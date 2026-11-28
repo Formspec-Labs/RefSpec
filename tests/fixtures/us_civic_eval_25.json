@@ -1,0 +1,283 @@
+{
+  "protocol": {
+    "decision": "Keep the optional sidecar only if paired ABBA gains at least 15 percentage points of paraphrase recall@3 with no added nonsense false positives.",
+    "cases": "Freeze 15 fixed anchors, 10 paraphrases, and 10 abstention probes before the baseline. Each in-domain query scores one success if any top-three card has an expected preferred or alternate label (case and punctuation insensitive).",
+    "held_constant": "Same pack, same cases, cutoff 3, fresh reader per arm, no feedback from scoring. Run lexical, hybrid, hybrid, lexical."
+  },
+  "disallowed_scheme_fragments": [
+    "gemet",
+    "nasa",
+    "osti",
+    "elsst",
+    "eurovoc",
+    "umthes",
+    "gcmd",
+    "icpsr",
+    "mesh",
+    "opm-competenc",
+    "opm-occupation"
+  ],
+  "disallowed_labels": [
+    "plasma technology"
+  ],
+  "queries": [
+    {
+      "query": "Medicare",
+      "expected_labels": [
+        "Medicare"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "medciare",
+      "expected_labels": [
+        "Medicare"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "CHIPS Act",
+      "expected_labels": [
+        "CHIPS Act"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "Clean Water Act",
+      "expected_labels": [
+        "Clean Water Act",
+        "Federal Water Pollution Control Act"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "Affordable Care Act",
+      "expected_labels": [
+        "Affordable Care Act"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "CERCLA",
+      "expected_labels": [
+        "CERCLA",
+        "Comprehensive Environmental Response, Compensation, and Liability Act"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "cloture",
+      "expected_labels": [
+        "cloture"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "reconciliation",
+      "expected_labels": [
+        "reconciliation",
+        "budget reconciliation"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "FNS",
+      "expected_labels": [
+        "Food and Nutrition Service"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "Food and Nutrition Service",
+      "expected_labels": [
+        "Food and Nutrition Service"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "EPA",
+      "expected_labels": [
+        "Environmental Protection Agency",
+        "U.S. Environmental Protection Agency"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "Bureau of the Fiscal Service",
+      "expected_labels": [
+        "Bureau of the Fiscal Service"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "National Endowment for the Arts",
+      "expected_labels": [
+        "National Endowment for the Arts"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "FERC CP26-20-000",
+      "expected_labels": [
+        "Federal Energy Regulatory Commission",
+        "FERC",
+        "natural gas pipeline certificate"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "nursing home staffing",
+      "expected_labels": [
+        "nursing home staffing",
+        "nursing homes",
+        "nursing facilities",
+        "nursing personnel"
+      ],
+      "is_paraphrase": false
+    },
+    {
+      "query": "How do I pay for prescription drugs under Medicare?",
+      "domain": "health",
+      "expected_labels": [
+        "Medicare",
+        "Medicare prescription drug coverage",
+        "Medicare prescription drugs"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "Who approves a new interstate natural gas pipeline?",
+      "domain": "energy",
+      "expected_labels": [
+        "Natural gas pipelines",
+        "Natural gas",
+        "Federal Energy Regulatory Commission",
+        "Natural gas pipeline certificate"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "Can a farmer get crop insurance after a bad harvest?",
+      "domain": "agriculture",
+      "expected_labels": [
+        "Crop insurance",
+        "Federal Crop Insurance Corporation",
+        "Risk Management Agency"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "Where do small businesses get workplace safety help?",
+      "domain": "small-business compliance",
+      "expected_labels": [
+        "Occupational safety and health",
+        "Occupational Safety and Health Administration",
+        "Workplace safety"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "How can Congress keep the government open without a full budget?",
+      "domain": "appropriations",
+      "expected_labels": [
+        "Continuing resolution",
+        "Continuing appropriations",
+        "Continuing resolutions"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "What is it called when Congress holds hearings to check how an agency is doing?",
+      "domain": "oversight",
+      "expected_labels": [
+        "Oversight",
+        "Congressional oversight",
+        "Congressional oversight and investigations"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "Can low-income renters get housing vouchers?",
+      "domain": "housing",
+      "expected_labels": [
+        "Housing choice vouchers",
+        "Rental assistance",
+        "Housing assistance",
+        "Rent subsidies",
+        "Housing subsidies"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "What protections apply when workers need unpaid family and medical leave?",
+      "domain": "labor",
+      "expected_labels": [
+        "Family and Medical Leave Act",
+        "Family and medical leave",
+        "Family leave"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "Who backs up my bank deposits if my bank fails?",
+      "domain": "banking",
+      "expected_labels": [
+        "Deposit insurance",
+        "Federal Deposit Insurance Corporation",
+        "Bank deposit insurance"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "What happens if someone asks for asylum at the border?",
+      "domain": "immigration",
+      "expected_labels": [
+        "Asylum",
+        "Asylum seekers",
+        "Political asylum",
+        "Refugees and asylum seekers"
+      ],
+      "is_paraphrase": true
+    },
+    {
+      "query": "plonk",
+      "abstain": true
+    },
+    {
+      "query": "snark",
+      "abstain": true
+    },
+    {
+      "query": "best pizza dough recipe",
+      "abstain": true
+    },
+    {
+      "query": "iPhone screen repair",
+      "abstain": true
+    },
+    {
+      "query": "sourdough starter hydration",
+      "abstain": true
+    },
+    {
+      "query": "taylor swift concert tickets",
+      "abstain": true
+    },
+    {
+      "query": "zibblewump",
+      "abstain": true
+    },
+    {
+      "query": "flarnok",
+      "abstain": true
+    },
+    {
+      "query": "easy guitar chord fingering",
+      "abstain": true
+    },
+    {
+      "query": "how to groom a poodle",
+      "abstain": true
+    }
+  ]
+}

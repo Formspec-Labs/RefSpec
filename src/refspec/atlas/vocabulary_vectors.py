@@ -789,6 +789,8 @@ def build_semantic_sidecar_from_arrays(
     vectors_f16: np.ndarray,
     rids_per_vector: Sequence[Sequence[int]],
     model_id: str,
+    trusted_pack_digest: str | None = None,
+    vectors_pre_normalized: bool = False,
     mode: Literal["auto", "flat_f16", "ivf_i8", "binary_i8"] = "auto",
     n_clusters: int = 1024,
     ivf_iterations: int = 12,
@@ -811,6 +813,8 @@ def build_semantic_sidecar_from_arrays(
         label="vocabulary pack",
     )
     out_path = _validate_output_path(output_path)
+    if out_path == resolved_pack:
+        raise VocabularyInputError("invalid_sidecar", "vector output must not overwrite the vocabulary pack")
     rec_min_cos = _validate_recommended_min_cosine(recommended_min_cosine, for_input=True)
     req_cal_mode = _validate_calibration_mode(calibration_mode, for_input=True)
     evt_sigma = _validate_calibration_evt_sigma(calibration_evt_sigma)
@@ -819,6 +823,8 @@ def build_semantic_sidecar_from_arrays(
 
     pack_id, source_manifest_digest, _, _ = _read_pack_meta_and_resources(resolved_pack, load_resources=False)
     pack_sha = _sha256_file(resolved_pack)
+    if trusted_pack_digest is not None and pack_sha != trusted_pack_digest:
+        raise VocabularyPackError("invalid_digest", "sidecar source pack digest differs from the external pin")
 
     arr = np.asarray(vectors_f16, dtype=np.float16)
     if arr.ndim != 2 or arr.shape[0] == 0 or arr.shape[1] == 0:
@@ -847,10 +853,14 @@ def build_semantic_sidecar_from_arrays(
     for start in range(0, n_vecs, _CHUNK_ROWS):
         end = min(start + _CHUNK_ROWS, n_vecs)
         chunk_f32 = arr[start:end].astype(np.float32)
-        _l2_normalize_rows_inplace(chunk_f32)
+        if vectors_pre_normalized:
+            if not np.allclose(np.linalg.norm(chunk_f32, axis=1), 1, atol=1e-3, rtol=0):
+                raise VocabularyInputError("invalid_vectors", "pre-normalized vectors must have unit length")
+        else:
+            _l2_normalize_rows_inplace(chunk_f32)
+            arr[start:end] = chunk_f32.astype(np.float16)
         if moment_acc is not None:
             moment_acc.update(chunk_f32)
-        arr[start:end] = chunk_f32.astype(np.float16)
 
     if moment_acc is not None:
         resolved_cal_mode, corpus_mean_f32, corpus_mean_norm_sq, corpus_pair_std, rec_min_cos = moment_acc.finalize(

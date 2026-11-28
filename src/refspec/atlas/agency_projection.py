@@ -53,6 +53,8 @@ AgencyRegistryNonEmissionReason = Literal[
     "noCounterpartInHeldFRRoster",
     "sameOrganizationReverseLookupCostRejected",
     "withdrawn",
+    "later_succession_batch",
+    "noCounterpartInHeldRosters",
 ]
 AGENCY_REGISTRY_NON_EMISSION_REASONS = frozenset(get_args(AgencyRegistryNonEmissionReason))
 

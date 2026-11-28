@@ -207,3 +207,63 @@ refspec-build-vocabulary-pack extract \
   `VocabularyInputError(ValueError)` (HTTP 400); pack corruption, digest
   mismatch, sidecar/encoder mismatch, or missing FTS5 raise
   `VocabularyPackError(RuntimeError)` (HTTP 503).
+
+## US civic core (RefSpec 0.1.0.dev28)
+
+`us-civic-core` is a search profile, not an Atlas RDF release profile.
+It compiles U.S. legislative and regulatory terms, court jurisdictions,
+federal spending classifications, and canonical agency cards. The
+[scheme allowlist](../src/refspec/atlas/vocabulary_pack_build.py) excludes
+scientific, international, and workforce vocabularies. The existing Atlas
+`core-regulatory` and `bibliographic-crosswalk` profiles do not change.
+
+Use the signed Atlas Parquet view's manifest digest and the separate
+[View 1.5 pin](decisions.md#ref-081):
+
+```sh
+refspec-build-vocabulary-pack build --pack-profile us-civic-core \
+  --view-root "$ATLAS_PARQUET_VIEW" --manifest-digest "$ATLAS_VIEW_SHA256" \
+  --congress-glossary-html "$CONGRESS_HTML" \
+  --usc-popular-names-parquet "$OLRC_POPULAR_NAMES" \
+  --agency-registry-view "$AGENCY_VIEW_15" --agency-registry-manifest-digest "$AGENCY_VIEW_SHA256" \
+  --output "$SCRATCH/vocabulary-pack.sqlite"
+```
+
+The Congress.gov capture contributes its 117 entries and publisher links.
+The OLRC index contributes one card per distinct normalized name with a
+citation. Publisher cross-references become aliases only when they have a
+unique target. Dated titles ending in `Act of YYYY` also get a yearless
+alias when it would not shadow a publisher name or another dated title.
+This sends `CHIPS Act` to the named division, not the larger CHIPS and
+Science Act. Four reconciliation
+headings absent from the Congress.gov capture are separately attributed to
+[GAO's federal budget glossary](https://www.govinfo.gov/content/pkg/GAOREPORTS-GAO-05-734SP/html/GAOREPORTS-GAO-05-734SP.htm).
+The agency cards join only approved roster identities. A dated successor
+is displayed separately rather than treated as another name for the old
+agency. An identifier such as `FERC CP26-20-000` is routed through the
+published FERC prefix directory. In the June 2025 PDF, page 1 lists CP under
+active standard docket prefixes, between CE (infrastructure information) and
+CX (categorical exclusions); its library is G. That context identifies the
+class of proceeding, not what happened in the individual docket.
+
+Run `tools/eval_us_civic_pack.py PACK --check-gates` before bundling.
+`tools/build_vocabulary_vectors.py` can compile an experimental sidecar
+against a loopback OpenAI-compatible server. For EmbeddingGemma 2 it uses
+[Google's document prompt](https://ai.google.dev/gemma/docs/embeddinggemma/model_card_2)
+and SpicyEngine's query prefix and dimension rules. The Wave 1 paired run
+killed the sidecar: paraphrase recall fell by 20 percentage points. Keep
+that artifact for replay; omit it from the release.
+
+`tools/build_refspec_release_bundle.py` verifies the pack and view pins,
+writes an immutable `releases/<sha256>/` directory, and updates
+`latest.json` atomically. Transfer the release directory before updating
+the pointer in object storage. The tool never uploads. An optional
+distribution seal must sign the included pack and sidecar; the upstream
+Atlas seal is not a signature over this new SQLite file.
+
+A hybrid evaluation with `--vpack` and `--check-gates` also requires a
+`KEEP` verdict on the paired lexical/hybrid test. To bundle a sidecar,
+pass its digest and the successful JSON report using `--vpack-eval-receipt`
+and `--vpack-eval-receipt-digest`. The report must state `gates_passed: true`,
+record `paired.verdict: "KEEP"`, and name the exact SQLite pack and sidecar
+SHA-256 digests. The bundle includes the report as a pinned member.

@@ -1,8 +1,8 @@
 """Small, transformation-free helpers for authenticating pinned input bytes.
 
-Both readers refuse a missing, non-regular, or swapped file and re-check the
-device/inode/size/mtime snapshot around the read, so a ``ValueError`` means the
-bytes did not match the ``sha256`` and length pin rather than that parsing failed.
+Readers refuse missing or non-regular files, open without following symlinks,
+and check the same descriptor around the read. They raise ``ValueError`` for
+unsafe inputs or pin mismatches, before any parsing takes place.
 """
 
 from __future__ import annotations
@@ -11,15 +11,20 @@ import hashlib
 import os
 import re
 import stat
+from contextlib import contextmanager, nullcontext
 from os import stat_result
 from pathlib import Path
 
 _SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
-def _validate_expected_pin(label: str, expected_sha256: str, expected_byte_length: int) -> None:
+def _validate_expected_sha256(label: str, expected_sha256: str) -> None:
     if _SHA256.fullmatch(expected_sha256) is None:
         raise ValueError(f"invalid expected SHA-256 for {label}: {expected_sha256!r}")
+
+
+def _validate_expected_pin(label: str, expected_sha256: str, expected_byte_length: int) -> None:
+    _validate_expected_sha256(label, expected_sha256)
     if (
         not isinstance(expected_byte_length, int)
         or isinstance(expected_byte_length, bool)
@@ -28,22 +33,59 @@ def _validate_expected_pin(label: str, expected_sha256: str, expected_byte_lengt
         raise ValueError(f"invalid expected byte length for {label}: {expected_byte_length}")
 
 
-def _regular_file_identity(path: Path, label: str) -> tuple[int, int]:
-    """Return ``(device, inode)`` for a regular file, refusing symlinks and other file types."""
-
-    try:
-        metadata = path.lstat()
-    except OSError as error:
-        raise ValueError(f"pinned input is missing or unsafe: {label}") from error
-    if not stat.S_ISREG(metadata.st_mode):
-        raise ValueError(f"pinned input is missing or unsafe: {label}")
-    return metadata.st_dev, metadata.st_ino
-
-
 def _snapshot_identity(metadata: stat_result) -> tuple[int, int, int, int]:
     """Return the device/inode/size/mtime tuple compared across a pinned read."""
 
     return metadata.st_dev, metadata.st_ino, metadata.st_size, metadata.st_mtime_ns
+
+
+@contextmanager
+def _open_regular_snapshot(path: Path, label: str):
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            before = os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode):
+                raise ValueError(f"pinned input is missing or unsafe: {label}")
+            stream = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
+    except OSError as error:
+        raise ValueError(f"pinned input is missing or unsafe: {label}") from error
+    with stream:
+        yield stream
+        if _snapshot_identity(before) != _snapshot_identity(os.fstat(stream.fileno())):
+            raise ValueError(f"pinned input changed while it was read: {label}")
+
+
+def snapshot_regular_file(
+    source: Path, target: Path | None, *, expected_sha256: str | None = None, logical_path: str,
+) -> tuple[str, int, tuple[int, int]]:
+    """Hash one regular-file read, optionally copying those exact bytes to a new private file.
+
+    Return the digest, byte count, and (device, inode) from the verified descriptor.
+    Supply the external digest for trusted inputs. Omit it only when measuring
+    the identity of an untrusted candidate. Callers own the staging directory.
+    """
+
+    if expected_sha256 is not None:
+        _validate_expected_sha256(logical_path, expected_sha256)
+    digest = hashlib.sha256()
+    size = 0
+    with _open_regular_snapshot(source, logical_path) as stream, (
+        target.open("xb") if target is not None else nullcontext()
+    ) as sink:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+            size += len(block)
+            if sink is not None:
+                sink.write(block)
+        metadata = os.fstat(stream.fileno())
+    observed = "sha256:" + digest.hexdigest()
+    if expected_sha256 is not None and observed != expected_sha256:
+        raise ValueError(f"input pin differs for {logical_path}: expected {expected_sha256}, observed {observed}")
+    return observed, size, (metadata.st_dev, metadata.st_ino)
 
 
 def _verify_observed_pin(
@@ -72,21 +114,7 @@ def verify_file_pin(
 
     label = logical_path or path.as_posix()
     _validate_expected_pin(label, expected_sha256, expected_byte_length)
-    path_identity = _regular_file_identity(path, label)
-
-    digest = hashlib.sha256()
-    observed_byte_length = 0
-    with path.open("rb") as stream:
-        before = os.fstat(stream.fileno())
-        if (before.st_dev, before.st_ino) != path_identity:
-            raise ValueError(f"pinned input changed before it was read: {label}")
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-            observed_byte_length += len(block)
-        after = os.fstat(stream.fileno())
-    if _snapshot_identity(before) != _snapshot_identity(after):
-        raise ValueError(f"pinned input changed while it was read: {label}")
-    observed_sha256 = "sha256:" + digest.hexdigest()
+    observed_sha256, observed_byte_length, _ = snapshot_regular_file(path, None, logical_path=label)
     _verify_observed_pin(
         label,
         expected_sha256,
@@ -108,16 +136,8 @@ def read_verified_file_pin(
 
     label = logical_path or path.as_posix()
     _validate_expected_pin(label, expected_sha256, expected_byte_length)
-    path_identity = _regular_file_identity(path, label)
-
-    with path.open("rb") as stream:
-        before = os.fstat(stream.fileno())
-        if (before.st_dev, before.st_ino) != path_identity:
-            raise ValueError(f"pinned input changed before it was read: {label}")
-        payload = stream.read()
-        after = os.fstat(stream.fileno())
-    if _snapshot_identity(before) != _snapshot_identity(after):
-        raise ValueError(f"pinned input changed while it was read: {label}")
+    with _open_regular_snapshot(path, label) as stream:
+        payload = stream.read(expected_byte_length + 1)
 
     observed_sha256 = "sha256:" + hashlib.sha256(payload).hexdigest()
     observed_byte_length = len(payload)

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from refspec.atlas.vocabulary_pack import AtlasVocabularyPack
-from refspec.atlas.vocabulary_pack_build import build_vocabulary_pack
+from refspec.atlas.vocabulary_pack_build import US_CIVIC_CORE_PROFILE, build_vocabulary_pack
 from refspec.atlas.vocabulary_protocols import (
     DEFAULT_CALIBRATION_EVT_SIGMA,
     DEFAULT_CURATED_SCHEME_WEIGHTS,
@@ -31,7 +31,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--view-root", type=Path, required=True)
     p_build.add_argument("--manifest-digest", required=True)
     p_build.add_argument("--output", type=Path, required=True)
-    p_build.add_argument("--scheme", action="append", dest="schemes", required=True)
+    selection = p_build.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--scheme", action="append", dest="schemes")
+    selection.add_argument("--pack-profile", choices=(US_CIVIC_CORE_PROFILE,))
+    p_build.add_argument("--congress-glossary-html", type=Path)
+    p_build.add_argument("--usc-popular-names-parquet", type=Path)
+    p_build.add_argument("--agency-registry-view", type=Path)
+    p_build.add_argument("--agency-registry-manifest-digest")
     p_build.add_argument("--language", action="append", dest="languages")
     p_build.add_argument("--no-mappings", action="store_true")
     p_build.add_argument("--no-derived", action="store_true")
@@ -128,6 +134,11 @@ def main(argv: list[str] | None = None) -> int:
             args.output,
             trusted_manifest_digest=args.manifest_digest,
             schemes=args.schemes,
+            pack_profile=args.pack_profile,
+            congress_glossary_html=args.congress_glossary_html,
+            usc_popular_names_parquet=args.usc_popular_names_parquet,
+            agency_registry_view=args.agency_registry_view,
+            agency_registry_manifest_digest=args.agency_registry_manifest_digest,
             languages=args.languages or ("en",),
             include_mappings=not args.no_mappings,
             include_derived=not args.no_derived,

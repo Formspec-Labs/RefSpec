@@ -99,6 +99,7 @@ from refspec.atlas.parquet_tables import (
     write_agency_registry_tables,
 )
 from refspec.atlas.v3_source_data import RegistryMappingRelease, RegistryRelease
+from refspec.input_pin import _open_regular_snapshot, read_verified_file_pin
 from refspec.registry.infrastructure.artifact_serialization import (
     canonical_json_bytes,
     sha256_digest,
@@ -195,9 +196,11 @@ def _digest_text(value: object, label: str) -> str:
 
 
 def _strict_json(path: Path, *, expected_digest: str | None = None) -> dict[str, Any]:
-    if path.is_symlink() or not path.is_file():
-        raise AtlasParquetViewError(f"JSON input is missing or unsafe: {path}")
-    raw = path.read_bytes()
+    try:
+        with _open_regular_snapshot(path, path.name) as stream:
+            raw = stream.read()
+    except (OSError, ValueError) as error:
+        raise AtlasParquetViewError(f"JSON input is missing or unsafe: {path}") from error
     if expected_digest is not None and sha256_digest(raw) != expected_digest:
         raise AtlasParquetViewError(f"JSON input digest differs: {path.name}")
 
@@ -1111,7 +1114,7 @@ AGENCY_REGISTRY_VIEW_RECORD_TYPE = "AgencyRegistryViewManifest"
 # and the name-key version consumers match aliases with. 1.2, the view
 # spicy-regs vendors now, stays verifiable against the release without the
 # alias batch.
-AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.4"
+AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.5"
 # Decoupled from AtlasParquetViewManifest's VIEW_IMPLEMENTATION_VERSION so Atlas
 # statements.parquet schema bumps (e.g. 3.3 effective periods) do not churn the
 # sealed AgencyRegistryViewManifest 1.4 pin when agency-registry tables did not change.
@@ -1119,6 +1122,7 @@ AGENCY_REGISTRY_VIEW_IMPLEMENTATION_VERSION = "3.2"
 LEGACY_AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.0"
 _AGENCY_REGISTRY_SCHEMAS_BY_VERSION: Mapping[str, Mapping[str, pa.Schema]] = {
     AGENCY_REGISTRY_VIEW_SCHEMA_VERSION: AGENCY_REGISTRY_TABLE_SCHEMAS,
+    "1.4": AGENCY_REGISTRY_TABLE_SCHEMAS,
     "1.3": AGENCY_REGISTRY_TABLE_SCHEMAS,
     "1.2": LEGACY_1_2_AGENCY_REGISTRY_TABLE_SCHEMAS,
     "1.1": LEGACY_1_1_AGENCY_REGISTRY_TABLE_SCHEMAS,
@@ -1155,19 +1159,19 @@ def _agency_registry_members(
         parquet = pq.ParquetFile(target)
         if parquet.schema_arrow != schema:
             raise AtlasParquetViewError(f"agency registry table schema differs: {relative}")
-        counts[role] = parquet.metadata.num_rows
-        members.append(
-            {
-                "byteLength": target.stat().st_size,
-                "mediaType": TABLE_MEDIA_TYPE,
-                "path": relative,
-                "role": role,
-                "rowCount": counts[role],
-                "schemaDigest": arrow_schema_sha256(parquet.schema_arrow),
-                "sha256": file_sha256(target),
-            }
-        )
+        descriptor = _agency_table_descriptor(relative, role, parquet, target.stat().st_size, file_sha256(target))
+        counts[role] = descriptor["rowCount"]
+        members.append(descriptor)
     return members, counts
+
+
+def _agency_table_descriptor(
+    relative: str, role: str, parquet: pq.ParquetFile, byte_length: int, digest: str,
+) -> dict[str, Any]:
+    return {
+        "byteLength": byte_length, "mediaType": TABLE_MEDIA_TYPE, "path": relative, "role": role,
+        "rowCount": parquet.metadata.num_rows, "schemaDigest": arrow_schema_sha256(parquet.schema_arrow), "sha256": digest,
+    }
 
 
 def _derived_inputs(rosters: Sequence[RegistryRelease]) -> tuple[RegistryRelease, AgencyProjection]:
@@ -1191,10 +1195,42 @@ def _view_identity(release_identity: Mapping[str, Any], fr_roster: RegistryRelea
     }
 
 
+def _check_agency_view_batch(
+    schema_version: str, identity: Mapping[str, Any], release: RegistryMappingRelease | None = None,
+) -> None:
+    if schema_version not in {"1.4", "1.5"}:
+        return
+    from refspec.atlas import v3_registry_alignments_entity as entity
+
+    digests = identity.get("candidatesDigests", {})
+    candidate = entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH
+    decisions = entity.AGENCY_REGISTRY_BATCH_2_DECISIONS_PATH
+    if not isinstance(digests, Mapping):
+        raise AtlasParquetViewError("agency registry view batch digests must be an object")
+    present = [candidate in digests]
+    if release is not None:
+        paths = {pin.logical_path for pin in release.inputs}
+        present += [
+            candidate in paths,
+            decisions in paths,
+            any(row.get("ownerDecision", {}).get("decisionsFile") == decisions for row in release.metadata["decisions"]),
+        ]
+    if schema_version == "1.4" and any(present):
+        raise AtlasParquetViewError("agency registry view schema 1.4 forbids Federal Register Batch 2")
+    if schema_version == "1.5" and (
+        not all(present) or digests[candidate] != entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_DIGEST
+    ):
+        raise AtlasParquetViewError("agency registry view schema 1.5 requires Federal Register Batch 2")
+
+
 def seal_agency_registry_view(
-    output: Path, release: RegistryMappingRelease, rosters: Sequence[RegistryRelease]
+    output: Path,
+    release: RegistryMappingRelease,
+    rosters: Sequence[RegistryRelease],
+    *,
+    schema_version: str = AGENCY_REGISTRY_VIEW_SCHEMA_VERSION,
 ) -> dict[str, Any]:
-    """Write the 1.3 agency registry view of ``release`` as its own closed, digest-pinned directory.
+    """Write a closed, digest-pinned Agency Registry View of the selected release.
 
     Eight tables -- four asserted (bridges, events, non-emissions, aliases), the
     current successors and organizations derived, and REF-038's projection and
@@ -1204,6 +1240,9 @@ def seal_agency_registry_view(
     vendors the view by.
     """
 
+    if schema_version not in {"1.4", AGENCY_REGISTRY_VIEW_SCHEMA_VERSION}:
+        raise AtlasParquetViewError("agency registry writer supports schemas 1.4 and 1.5")
+    _check_agency_view_batch(schema_version, release.metadata, release)
     if output.is_symlink() or output.exists():
         raise AtlasParquetViewError(f"refusing to replace existing output: {output}")
     view = build_agency_registry_view(release)
@@ -1231,7 +1270,7 @@ def seal_agency_registry_view(
         "members": members,
         "recordType": AGENCY_REGISTRY_VIEW_RECORD_TYPE,
         "release": identity,
-        "schemaVersion": AGENCY_REGISTRY_VIEW_SCHEMA_VERSION,
+        "schemaVersion": schema_version,
         "viewId": AGENCY_REGISTRY_VIEW_ID_PREFIX
         + canonical_payload_sha256({"construction": construction, "digest": view.digest, "release": identity}).removeprefix(
             "sha256:"
@@ -1244,6 +1283,86 @@ def seal_agency_registry_view(
     )
     os.rename(staged, output)
     return manifest
+
+
+def read_pinned_agency_registry_manifest(
+    directory: Path, *, expected_manifest_digest: str,
+) -> tuple[dict[str, Any], Mapping[str, pa.Schema]]:
+    """Authenticate the manifest, member bytes, schemas and closed file set."""
+
+    manifest, schemas, _ = _read_pinned_agency_registry_view(directory, expected_manifest_digest)
+    return manifest, schemas
+
+
+def read_pinned_agency_registry_tables(
+    directory: Path, *, expected_manifest_digest: str,
+) -> tuple[dict[str, Any], dict[str, pq.ParquetFile]]:
+    """Read the manifest and expose Parquet readers over the authenticated bytes."""
+
+    manifest, _, tables = _read_pinned_agency_registry_view(directory, expected_manifest_digest)
+    return manifest, tables
+
+
+def _read_agency_registry_manifest(directory: Path, expected_manifest_digest: str) -> dict[str, Any]:
+    """Authenticate only the manifest before choosing the release to verify against."""
+    if directory.is_symlink() or not directory.is_dir():
+        raise AtlasParquetViewError("agency registry view must be a regular directory")
+    digest = _digest_text(normalize_sha256_prefix(expected_manifest_digest), "expected view manifest digest")
+    return _strict_json(directory / MANIFEST_FILE, expected_digest=digest)
+
+
+def _read_pinned_agency_registry_view(
+    directory: Path, expected_manifest_digest: str,
+) -> tuple[dict[str, Any], Mapping[str, pa.Schema], dict[str, pq.ParquetFile]]:
+    manifest = _read_agency_registry_manifest(directory, expected_manifest_digest)
+    if (directory / "tables").is_symlink():
+        raise AtlasParquetViewError("agency registry tables directory must not be a symlink")
+    version = manifest.get("schemaVersion")
+    schemas = _AGENCY_REGISTRY_SCHEMAS_BY_VERSION.get(version) if isinstance(version, str) else None
+    if (
+        schemas is None
+        or set(manifest) != _AGENCY_REGISTRY_VIEW_FIELDS
+        or manifest["recordType"] != AGENCY_REGISTRY_VIEW_RECORD_TYPE
+    ):
+        raise AtlasParquetViewError("agency registry view manifest type, version or fields are unsupported")
+    payload = dict(manifest)
+    stated_payload_digest = _digest_text(payload.pop("canonicalPayloadDigest"), "view payload digest")
+    if canonical_payload_sha256(payload) != stated_payload_digest:
+        raise AtlasParquetViewError("agency registry view canonicalPayloadDigest differs")
+    if not isinstance(manifest["release"], Mapping):
+        raise AtlasParquetViewError("agency registry view release must be an object")
+    _check_agency_view_batch(version, manifest["release"])
+    members = manifest["members"]
+    if not isinstance(members, list) or len(members) < len(schemas):
+        raise AtlasParquetViewError("agency registry view members or counts differ from the bytes on disk")
+    tables: dict[str, pq.ParquetFile] = {}
+    counts: dict[str, int] = {}
+    for (role, schema), member in zip(schemas.items(), members, strict=False):
+        relative = agency_registry_table_relative_path(role)
+        if not isinstance(member, dict) or member.get("path") != relative or member.get("role") != role:
+            raise AtlasParquetViewError("agency registry view members or counts differ from the bytes on disk")
+        path = _safe_path(directory, relative)
+        try:
+            digest = _digest_text(member.get("sha256"), "agency table digest")
+            data = read_verified_file_pin(
+                path, expected_sha256=digest,
+                expected_byte_length=member.get("byteLength"), logical_path=relative,
+            )
+            table = pq.ParquetFile(pa.BufferReader(data))
+        except (OSError, ValueError) as error:
+            raise AtlasParquetViewError(f"agency registry table bytes differ or are unsafe: {relative}") from error
+        if table.schema_arrow != schema:
+            raise AtlasParquetViewError(f"agency registry table schema differs: {relative}")
+        descriptor = _agency_table_descriptor(relative, role, table, len(data), digest)
+        if member != descriptor:
+            raise AtlasParquetViewError("agency registry view members or counts differ from the bytes on disk")
+        counts[role] = descriptor["rowCount"]
+        tables[role] = table
+    if len(members) != len(schemas) or manifest["counts"] != counts:
+        raise AtlasParquetViewError("agency registry view members or counts differ from the bytes on disk")
+    if artifact_file_paths(directory) != {MANIFEST_FILE, *(member["path"] for member in members)}:
+        raise AtlasParquetViewError("agency registry view file membership is not closed")
+    return manifest, schemas, tables
 
 
 def verify_agency_registry_view(
@@ -1267,31 +1386,9 @@ def verify_agency_registry_view(
     1.0 view is held to the same release with the column 1.1 added set aside.
     """
 
-    if directory.is_symlink() or not directory.is_dir():
-        raise AtlasParquetViewError("agency registry view must be a regular directory")
-    expected_manifest_digest = normalize_sha256_prefix(expected_manifest_digest)
-    _digest_text(expected_manifest_digest, "expected view manifest digest")
-    manifest = _strict_json(directory / MANIFEST_FILE, expected_digest=expected_manifest_digest)
-    schemas = _AGENCY_REGISTRY_SCHEMAS_BY_VERSION.get(manifest.get("schemaVersion"))
-    if (
-        schemas is None
-        or set(manifest) != _AGENCY_REGISTRY_VIEW_FIELDS
-        or manifest["recordType"] != AGENCY_REGISTRY_VIEW_RECORD_TYPE
-    ):
-        raise AtlasParquetViewError("agency registry view manifest type, version or fields are unsupported")
-    payload = dict(manifest)
-    stated_payload_digest = _digest_text(payload.pop("canonicalPayloadDigest"), "view payload digest")
-    if canonical_payload_sha256(payload) != stated_payload_digest:
-        raise AtlasParquetViewError("agency registry view canonicalPayloadDigest differs")
-    members, counts = _agency_registry_members(directory, schemas)
-    if manifest["members"] != members or manifest["counts"] != counts:
-        raise AtlasParquetViewError("agency registry view members or counts differ from the bytes on disk")
-    if artifact_file_paths(directory) != {MANIFEST_FILE, *(member["path"] for member in members)}:
-        raise AtlasParquetViewError("agency registry view file membership is not closed")
-    rows = {
-        role: pq.read_table(_safe_path(directory, agency_registry_table_relative_path(role))).to_pylist()
-        for role in schemas
-    }
+    manifest, schemas, tables = _read_pinned_agency_registry_view(directory, expected_manifest_digest)
+    _check_agency_view_batch(manifest["schemaVersion"], release.metadata, release)
+    rows = {role: table.read().to_pylist() for role, table in tables.items()}
     bridges = rows[AGENCY_REGISTRY_BRIDGE_ROLE]
     events = rows[AGENCY_REGISTRY_EVENT_ROLE]
     non_emissions = rows[AGENCY_REGISTRY_NON_EMISSION_ROLE]
@@ -1357,6 +1454,8 @@ __all__ = [
     "AtlasParquetViewError",
     "VerifiedAtlasParquetSourceMetadata",
     "atlas_parquet_view_manifest",
+    "read_pinned_agency_registry_manifest",
+    "read_pinned_agency_registry_tables",
     "seal_agency_registry_view",
     "seal_atlas_parquet_view",
     "verify_agency_registry_view",

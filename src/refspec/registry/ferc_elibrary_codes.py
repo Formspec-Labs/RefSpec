@@ -38,12 +38,8 @@ from pathlib import Path
 from typing import Literal, Protocol, cast
 from urllib.parse import urlsplit
 
-from spicy_docs.extraction.pypdf import PdfReadError
-
-from refspec.pdf_text import fold_pdf_text, pdf_page_texts
 from refspec.registry.infrastructure.controlled_identifier import ControlledIdentifier
 from refspec.registry.infrastructure.pinned_acquisition import FetcherAcquisitionMode as AcquisitionMode
-from refspec.storage import canonical_json
 
 FERC_PUBLISHER = "Federal Energy Regulatory Commission"
 FERC_IDENTIFIER_AUTHORITY_URI = "https://www.ferc.gov/"
@@ -306,6 +302,10 @@ def _split_class_type_row(line: str) -> FercPublishedClassTypeRow:
 def parse_ferc_class_type_pdf(payload: bytes) -> FercPublishedClassTypeCapture:
     """Read every class/type table row from FERC's pinned January 2025 PDF."""
 
+    from spicy_docs.extraction.pypdf import PdfReadError
+
+    from refspec.pdf_text import fold_pdf_text, pdf_page_texts
+
     if not isinstance(payload, bytes) or not payload:
         raise FercSourceDriftError("FERC class/type PDF must be non-empty bytes")
     if len(payload) != FERC_CLASS_TYPE_PDF_BYTE_LENGTH or sha256_digest(payload) != FERC_CLASS_TYPE_PDF_SHA256:
@@ -346,6 +346,10 @@ _DOCKET_ROW = re.compile(
 
 def parse_ferc_docket_prefix_pdf(payload: bytes) -> FercPublishedDocketPrefixCapture:
     """Read every active and discontinued prefix from FERC's June 2025 PDF."""
+
+    from spicy_docs.extraction.pypdf import PdfReadError
+
+    from refspec.pdf_text import fold_pdf_text, pdf_page_texts
 
     if len(payload) != FERC_DOCKET_PREFIX_PDF_BYTE_LENGTH or sha256_digest(payload) != FERC_DOCKET_PREFIX_PDF_SHA256:
         raise FercSourceDriftError("FERC docket-prefix PDF failed its exact byte pin")
@@ -403,6 +407,8 @@ def parse_ferc_docket_prefix_pdf(payload: bytes) -> FercPublishedDocketPrefixCap
 
 def ferc_docket_prefix_extract_bytes(capture: FercPublishedDocketPrefixCapture) -> bytes:
     """Serialize one verified June 2025 docket-prefix capture into canonical packaged JSON bytes."""
+
+    from refspec.storage import canonical_json
 
     active_count = sum(row.status == "active" for row in capture.rows)
     discontinued_count = sum(row.status == "discontinued" for row in capture.rows)

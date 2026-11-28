@@ -524,7 +524,7 @@ wheels = [
 
 [[package]]
 name = "refspec"
-version = "0.1.0.dev27"
+version = "0.1.0.dev28"
 source = { editable = "." }
 dependencies = [
     { name = "backports-zstd" },

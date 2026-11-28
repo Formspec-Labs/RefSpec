@@ -7,7 +7,7 @@ Candidate decisions in release metadata account for every regulations.gov id,
 including the values for which no held roster contains the same entity.
 
 REF-072's agency registry release sits beside it, never revising it: the
-owner's batch-1 decisions become Federal Register identity bridges in REF-038's
+owner's batch decisions become Federal Register identity bridges in REF-038's
 shape, dated organization change events, and recorded non-emissions, read by
 digest from the committed candidates and decisions and refused whole if any
 decision is missing or stale.
@@ -1284,6 +1284,11 @@ _AGENCY_REGISTRY_ALIAS_BATCH_2_CANDIDATES_SHA256 = "sha256:a431bdaed24652cb6519a
 _AGENCY_REGISTRY_ALIAS_BATCH_2_CANDIDATES_BYTE_LENGTH = 193_712
 _AGENCY_REGISTRY_ALIAS_BATCH_2_DECISIONS_SHA256 = "sha256:152d34006077ea717cb67720ea3a050438e9a0a0f1ce47e41255ba9179ee16d6"
 _AGENCY_REGISTRY_ALIAS_BATCH_2_DECISIONS_BYTE_LENGTH = 51_917
+# REF-081 is standalone View 1.5 input, not part of the sealed Atlas 3.1 release.
+AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH = "plans/agency-registry-batch-2-candidates.json"
+AGENCY_REGISTRY_BATCH_2_DECISIONS_PATH = "plans/agency-registry-batch-2-decisions.json"
+AGENCY_REGISTRY_BATCH_2_CANDIDATES_DIGEST = "sha256:8be768e3ee4a11f288e168cc037bc04f01dc8311429727be329e0ef270fd778a"
+
 # Where an alias's cited public records are retained, with the manifest that pins their bytes.
 AGENCY_ALIAS_RECORDS_DIR = "research/evidence/agency-alias-records-2026-11-08"
 # The adjudicable content; replay-derived counts sit outside it on purpose.
@@ -1539,10 +1544,10 @@ class AgencyRegistryBatch(NamedTuple):
     partial: bool = False
 
 
-def agency_registry_batches() -> tuple[AgencyRegistryBatch, ...]:
-    """Batch 1, the succession batch, then the alias batch, in release order; built at call time, so a test can re-pin one file."""
+def agency_registry_batches(*, include_fr_batch_2: bool = False) -> tuple[AgencyRegistryBatch, ...]:
+    """Select the sealed Atlas batches or append the standalone View 1.5 adjudication."""
 
-    return (
+    batches = (
         AgencyRegistryBatch(
             _AGENCY_REGISTRY_CANDIDATES_PIN, _AGENCY_REGISTRY_DECISIONS_PIN, AGENCY_REGISTRY_CANDIDATES_DIGEST, (13, 9, 4)
         ),
@@ -1571,6 +1576,21 @@ def agency_registry_batches() -> tuple[AgencyRegistryBatch, ...]:
             partial=True,
         ),
     )
+
+    if not include_fr_batch_2:
+        return batches
+    return (*batches, AgencyRegistryBatch(
+        _plan_pin(
+            AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH,
+            "sha256:2e4e2ce2d4d4c35fa1b726bea976fedf71955c9fe5753c0f37b2f37f916e7ead", 153_550, "frBatch2OwnerCandidates",
+        ),
+        _plan_pin(
+            AGENCY_REGISTRY_BATCH_2_DECISIONS_PATH,
+            "sha256:57a07e3d83c44d929916a274092739d6f9854937e8e10f51a26cf6755698d9dd", 11_750, "frBatch2OwnerDecisions",
+        ),
+        AGENCY_REGISTRY_BATCH_2_CANDIDATES_DIGEST,
+        (29, 0, 19),
+    ))
 
 
 def _read_plan(pin: RegistryInputPin) -> Any:
@@ -1683,14 +1703,19 @@ def _bridge_endpoints(
     by_key: Mapping[str, RegistryRelease],
     resources: Mapping[str, Mapping[str, RegistryResource]],
     parents: Mapping[str, Mapping[str, str]],
+    *,
+    allow_opm: bool = False,
 ) -> tuple[tuple[RegistryRelease, RegistryResource, str, str], tuple[RegistryRelease, RegistryResource, str, str]]:
-    """Both re-derived endpoints of one bridge, refused unless it runs Federal Register to eCFR or Federal Hierarchy."""
+    """Both re-derived endpoints of an accepted Federal Register bridge."""
 
     source = _roster_record(by_key, resources, parents, item["source"])
     target = _roster_record(by_key, resources, parents, item["target"])
     _require(
-        source[0].key == FR and target[0].key in {ECFR, FH},
-        f"{item['candidate_id']} is not a Federal Register-to-eCFR or Federal Hierarchy bridge",
+        source[0].key == FR and (
+            target[0].key in {ECFR, FH} or (allow_opm and target[0].key == agency_projection.OPM_RELEASE_KEY)
+        ),
+        f"{item['candidate_id']} is not a Federal Register-to-eCFR or Federal Hierarchy bridge"
+        + (" (or a batch-2 OPM bridge)" if allow_opm else ""),
     )
     return source, target
 
@@ -1820,7 +1845,7 @@ def _non_emission(
     elif "value_id" in item:
         reason, reasoning = item["reason"], item["reasoning"]
     else:
-        reason, reasoning = "withdrawn", item["reason"]
+        reason, reasoning = item.get("reason_code", "withdrawn"), item["reason"]
     _require(
         reason in agency_projection.AGENCY_REGISTRY_NON_EMISSION_REASONS,
         f"{outcome.item_id} non-emission reason {reason!r} is outside the closed vocabulary",
@@ -1834,7 +1859,8 @@ def _non_emission(
     }
     if "source" in item:
         row["sourceResource"] = item["source"]["resource_iri"]
-        row["objectResource"] = item["target"]["resource_iri"]
+        if "target" in item:
+            row["objectResource"] = item["target"]["resource_iri"]
     else:
         row["sourceValue"] = item["value"]
     if "closest_alternative" in item:
@@ -1913,7 +1939,7 @@ def load_agency_registry_mapping_release(
     releases: Sequence[RegistryRelease],
     batches: Sequence[AgencyRegistryBatch] | None = None,
 ) -> RegistryMappingRelease:
-    """Emit exactly the owner's decisions on every batch: 13 bridges, 10 events, 4 recorded non-emissions.
+    """Emit the owner's decisions from the selected batches, without inferring new claims.
 
     Candidates never enter the release: it reads each batch's decisions and the
     candidate content they are bound to, both by digest, and re-derives every
@@ -1921,12 +1947,13 @@ def load_agency_registry_mapping_release(
     shape -- one way, Federal Register subject, a typed basis, both sealed
     names, both parents, two E4 records -- and cite their decisions file. The
     succession batch's events ride with batch 1's bridges, since a mapping
-    release carries at least one mapping. ``batches`` defaults to every batch;
+    release carries at least one mapping. ``batches`` defaults to the Atlas 3.1 inputs;
     batch 1 alone rebuilds the release the 1.0 and 1.1 views were sealed from.
     Nothing here revises REF-038's release or feeds its projection.
     """
 
     batches = agency_registry_batches() if batches is None else tuple(batches)
+    has_fr_batch_2 = any(batch.candidates.logical_path == AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH for batch in batches)
     by_key = _releases_by_key(releases)
     resources = {key: _resources_by_iri(by_key[key]) for key in agency_projection.AGENCY_ROSTER_RELEASE_KEYS}
     parents = {key: agency_projection.parent_by_subject(by_key[key]) for key in agency_projection.AGENCY_ROSTER_RELEASE_KEYS}
@@ -1935,6 +1962,7 @@ def load_agency_registry_mapping_release(
     item_decisions: list[Mapping[str, Any]] = []
     decided_on: list[str] = []
     for batch in batches:
+        fr_batch_2 = batch.candidates.logical_path == AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH
         candidates = _read_plan(batch.candidates)
         outcomes = agency_registry_outcomes(
             candidates,
@@ -1964,7 +1992,7 @@ def load_agency_registry_mapping_release(
                 (
                     (source_release, source_resource, source_field, source_name),
                     (target_release, target_resource, target_field, target_name),
-                ) = _bridge_endpoints(item, by_key, resources, parents)
+                ) = _bridge_endpoints(item, by_key, resources, parents, allow_opm=fr_batch_2)
                 # A top-level organization has no parent key, never a null one.
                 both_parents = {
                     side: parent
@@ -1986,7 +2014,10 @@ def load_agency_registry_mapping_release(
                     source_parents=parents[source_release.key],
                     source_field=source_field,
                     decided_at=_decided_at(outcome.decision),
-                    decision_record=AGENCY_REGISTRY_DECISION_RECORD,
+                    decision_record=(
+                        "docs/decisions.md#ref-081" if fr_batch_2
+                        else AGENCY_REGISTRY_DECISION_RECORD
+                    ),
                     shared_extra={"ownerDecision": owner_decision, "parents": both_parents},
                     decision_extra={
                         "candidateId": outcome.item_id,
@@ -2015,6 +2046,8 @@ def load_agency_registry_mapping_release(
             elif "alias_id" in item:
                 item_decisions.append(_alias_non_emission(outcome, item, owner_decision))
             else:
+                if "reason_code" in item:
+                    _roster_record(by_key, resources, parents, item["source"])
                 item_decisions.append(_non_emission(outcome, item, owner_decision))
         added = item_decisions[before[2]:]
         parity = (
@@ -2079,7 +2112,10 @@ def load_agency_registry_mapping_release(
                 "emit exactly the owner's current decisions on each adjudicated batch's candidates, bound to each "
                 "item's content digest; refuse the release while any decision is missing or stale"
             ),
-            "direction": "Federal Register subject to one eCFR or Federal Hierarchy object; no inverse",
+            "direction": (
+                "Federal Register subject to held eCFR, Federal Hierarchy or OPM objects; no inverse"
+                if has_fr_batch_2 else "Federal Register subject to one eCFR or Federal Hierarchy object; no inverse"
+            ),
             "events": (
                 "one dated atlas:OrganizationChangeEvent per accepted succession, never folded into identity, "
                 "with one E4 human-review record per public record"

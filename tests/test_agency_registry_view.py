@@ -67,7 +67,7 @@ def rosters() -> tuple[RegistryRelease, ...]:
 
 @pytest.fixture(scope="module")
 def release(rosters: tuple[RegistryRelease, ...]) -> RegistryMappingRelease:
-    return entity.load_agency_registry_mapping_release(rosters)
+    return view_tool.build_release(rosters)
 
 
 @pytest.fixture(scope="module")
@@ -83,15 +83,15 @@ def view(release: RegistryMappingRelease) -> agency_projection.AgencyRegistryVie
 
 
 def test_the_view_rows_are_exactly_the_release(view: agency_projection.AgencyRegistryView) -> None:
-    """Pin 13 bridges, one row per (event, result) -- 15 for 10 events -- 11 non-emissions, and 157 aliases."""
+    """Pin View 1.5 coverage: 42 bridges, 10 events, 30 non-emissions, and 157 aliases."""
 
     assert dict(view.coverage) == {
         "aliasCount": 157,
-        "bridgeCount": 13,
-        "decidedItemCount": 191,
+        "bridgeCount": 42,
+        "decidedItemCount": 239,
         "eventCount": 10,
         "eventResultRowCount": 15,
-        "nonEmissionCount": 11,
+        "nonEmissionCount": 30,
     }
     splits = {row["result"]: row for row in view.events if row["event_id"] == "event:fr232"}
     assert set(splits) == {_fr(499), _fr(501), _fr(503)}
@@ -106,6 +106,7 @@ def test_the_view_rows_are_exactly_the_release(view: agency_projection.AgencyReg
         entity.AGENCY_REGISTRY_SUCCESSION_CANDIDATES_PATH: entity.AGENCY_REGISTRY_SUCCESSION_CANDIDATES_DIGEST,
         entity.AGENCY_REGISTRY_ALIAS_CANDIDATES_PATH: entity.AGENCY_REGISTRY_ALIAS_CANDIDATES_DIGEST,
         entity.AGENCY_REGISTRY_ALIAS_BATCH_2_CANDIDATES_PATH: entity.AGENCY_REGISTRY_ALIAS_BATCH_2_CANDIDATES_DIGEST,
+        entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH: entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_DIGEST,
     }
     (fna,) = (row for row in view.events if row["event_id"] == "event:fr200")
     assert (fna["result"], fna["effective_date"], fna["decision"]["decided_on"]) == (_fr(625), "2026-06-24", "2026-10-03")
@@ -152,16 +153,16 @@ LEGACY_1_1_VIEW = ROOT / "tests" / "fixtures" / "agency_registry_view_1_1"
 LEGACY_1_1_VIEW_MANIFEST_SHA256 = "sha256:c7dc9310f9c11cd346245d7cf882f9eaf69b70b25f59841ae6004dca4944866e"
 
 
-def test_the_sealed_view_is_schema_1_2_and_the_1_1_and_1_0_views_still_verify(
+def test_the_sealed_view_is_schema_1_5_and_the_1_1_and_1_0_views_still_verify(
     tmp_path: Path, release: RegistryMappingRelease, batch_1_release: RegistryMappingRelease
 ) -> None:
-    """Pin the versions: new views are 1.2; 1.1 (no derived successors) and 1.0 (no original_parents) still verify.
+    """Pin the versions: new views are 1.5; 1.1 (no derived successors) and 1.0 (no original_parents) still verify.
 
     They verify against batch 1 alone, the release they were sealed from, and never against both batches.
     """
 
     sealed = _seal(tmp_path / "view", release)
-    assert sealed["schemaVersion"] == "1.4"
+    assert sealed["schemaVersion"] == "1.5"
     assert batch_1_release.source_release_digest == (
         "sha256:69001a4381ddf35cdba6d44fa52f579d7dfa07627c4c74da3dde2b0d8a39f8f0"
     ) != release.source_release_digest
@@ -207,6 +208,28 @@ def test_a_view_stating_another_version_is_refused(
         _verify(root, expected_manifest_digest=file_sha256(root / MANIFEST_FILE), release=release)
 
 
+@pytest.mark.parametrize(("actual", "wrong", "message"), [
+    ("1.5", "1.4", "1.4 forbids Federal Register Batch 2"),
+    ("1.4", "1.5", "1.5 requires Federal Register Batch 2"),
+])
+def test_schema_version_and_fr_batch_2_must_agree(tmp_path, rosters, actual, wrong, message):
+    release = view_tool.build_release(rosters, include_fr_batch_2=actual == "1.5")
+    root = tmp_path / "view"
+    with pytest.raises(AtlasParquetViewError, match=message):
+        seal_agency_registry_view(root, release, rosters, schema_version=wrong)
+    assert not root.exists()
+
+    manifest = seal_agency_registry_view(root, release, rosters, schema_version=actual)
+    path = root / MANIFEST_FILE
+    assert view_tool.main(["--verify", str(root), "--expected-manifest-sha256", file_sha256(path)]) == 0
+    manifest["schemaVersion"] = wrong
+    manifest.pop("canonicalPayloadDigest")
+    manifest["canonicalPayloadDigest"] = canonical_payload_sha256(manifest)
+    path.write_bytes(canonical_json_bytes(manifest))
+    with pytest.raises(AtlasParquetViewError, match=message):
+        _verify(root, expected_manifest_digest=file_sha256(path), release=release)
+
+
 def test_an_event_decision_without_its_originals_parents_is_refused(
     tmp_path: Path, release: RegistryMappingRelease
 ) -> None:
@@ -241,9 +264,9 @@ def test_the_sealed_view_is_deterministic_and_pinned(tmp_path: Path, release, vi
     assert first == second
     assert file_sha256(tmp_path / "a" / MANIFEST_FILE) == view_tool.VIEW_MANIFEST_SHA256
     assert {member["path"]: member["rowCount"] for member in first["members"]} == {
-        "tables/agency-registry-bridges.parquet": 13,
+        "tables/agency-registry-bridges.parquet": 42,
         "tables/agency-registry-events.parquet": 15,
-        "tables/agency-registry-non-emissions.parquet": 11,
+        "tables/agency-registry-non-emissions.parquet": 30,
         "tables/agency-registry-current-successors.parquet": 15,
         "tables/agency-registry-aliases.parquet": 157,
         "tables/agency-registry-organizations.parquet": 472,
@@ -277,14 +300,32 @@ def test_a_resealed_row_edit_is_refused(tmp_path: Path, release) -> None:
 
 
 def test_the_verify_command_checks_a_view_on_disk_against_the_release_it_rebuilds(
-    tmp_path: Path, release: RegistryMappingRelease
+    tmp_path: Path, release: RegistryMappingRelease, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Pin --verify, qualification's agency-view phase: the release's own view passes, a resealed edit is refused."""
 
     root = tmp_path / "view"
     _seal(root, release)
     pin = file_sha256(root / MANIFEST_FILE)
+    table_reads = []
+    read_table_pin = parquet_view.read_verified_file_pin
+
+    def count_table_read(path, **kwargs):
+        if path.suffix == ".parquet":
+            table_reads.append(path)
+        return read_table_pin(path, **kwargs)
+
+    monkeypatch.setattr(parquet_view, "read_verified_file_pin", count_table_read)
+    with pytest.raises(AtlasParquetViewError, match="JSON input digest differs"):
+        view_tool.main(["--verify", str(root), "--expected-manifest-sha256", "sha256:" + "0" * 64])
+    linked = tmp_path / "linked-view"
+    linked.mkdir()
+    (linked / MANIFEST_FILE).symlink_to(root / MANIFEST_FILE)
+    with pytest.raises(AtlasParquetViewError, match="JSON input is missing or unsafe"):
+        view_tool.main(["--verify", str(linked), "--expected-manifest-sha256", pin])
+    assert table_reads == []
     assert view_tool.main(["--verify", str(root), "--expected-manifest-sha256", pin]) == 0
+    assert sorted(table_reads) == sorted(root.glob("tables/*.parquet"))
 
     def edit(rows: dict[str, list[dict]]) -> None:
         rows[AGENCY_REGISTRY_BRIDGE_ROLE][0]["warrant"] = "publisherAssertion"
@@ -686,3 +727,25 @@ def test_a_resealed_alias_row_that_is_not_its_release_is_refused(tmp_path: Path,
     pin = _resealed_rows(root, edit)
     with pytest.raises(AtlasParquetViewError, match="differs from what its release states"):
         _verify(root, expected_manifest_digest=pin, release=release)
+
+
+def test_batch_2_bridges_and_non_emissions(view, rosters):
+    sheet = json.loads((ROOT / entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH).read_text())
+    bridges = [row for row in view.bridges if row["candidate_id"].startswith("batch2:")]
+    assert {(row["subject"], row["object"], row["basis"], row["decision"]["content_digest"]) for row in bridges} == {
+        (item["source"]["resource_iri"], item["target"]["resource_iri"], item["proposed_basis"], item["content_digest"])
+        for item in sheet["candidates"]
+    }
+    assert {row["subject"] for row in bridges} == {_fr(i) for i in (588, 196, 591, 589, 609, 372, 448, 600, 143, 604, 581)}
+    _, projection = parquet_view._derived_inputs(rosters)
+    coded = {row.org for row in projection.rows}
+    assert not coded.intersection(end for row in bridges for end in (row["subject"], row["object"]))
+    by_reason = {
+        reason: {row["subject"] for row in view.non_emissions if row["reason"] == reason}
+        for reason in ("later_succession_batch", "noCounterpartInHeldRosters")
+    }
+    assert by_reason["later_succession_batch"] == {_fr(i) for i in (198, 258, 140, 568, 452, 31, 290)}
+    assert by_reason["noCounterpartInHeldRosters"] == {_fr(i) for i in (223, 495, 601, 351, 33, 597, 380, 598, 618, 509, 400, 592)}
+    withheld = set().union(*by_reason.values())
+    assert withheld.isdisjoint(row["subject"] for row in view.bridges)
+    assert withheld.isdisjoint(original for row in view.events for original in row["originals"])

@@ -108,6 +108,28 @@ _SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:[^\s]+$")
 _LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$")
 
 
+US_CIVIC_CORE_PROFILE = "us-civic-core"
+_SCHEME_PREFIX = "urn:ref:atlas-resource-scheme:"
+# Closed allowlist over the signed Atlas view. Scientific, international and
+# personnel vocabularies are absent. The five roster schemes supply evidence
+# and descriptions only; when requested, the standalone registry supplies cards.
+US_CIVIC_CORE_SCHEMES = tuple(_SCHEME_PREFIX + name for name in (
+    "cfr-subject-index", "congress-billstatus-native-controls", "courtlistener-jurisdictions",
+    "crs-legislative-subject-terms", "crs-policy-areas", "ecfr-cfr-structure",
+    "federal-register-api-topics", "federal-register-thesaurus-2025", "ferc-elibrary-identifiers",
+    "ferc-elibrary-native-controls", "gao-cra-submission-form-controls", "gao-topics",
+    "governmentwide-spending-data-model", "governmentwide-spending-data-model:domain-values",
+    "govinfo-collections", "lda-filing-types", "lda-general-issue-codes", "nature-of-suit",
+    "omb-a11-budget-codes", "oversight-report-types", "sam-assistance-listing-controls",
+    "treasury-account-symbol-structure", "treasury-fast-book:fund-groups",
+    "unified-agenda-legal-authority-citations", "unified-agenda-native-controls", "usaspending-award-type-codes",
+))
+_AGENCY_ROSTER_SCHEMES = tuple(_SCHEME_PREFIX + name for name in (
+    "ecfr-agencies", "federal-register-native-controls:agencies", "federal-hierarchy",
+    "opm-ehri-workforce-codes:agency-subelement", "regulations-gov-native-controls:agencies",
+))
+
+
 @dataclass(frozen=True, slots=True)
 class VocabularyPackManifest:
     """Immutable metadata and integrity summary for a compiled Vocabulary Pack."""
@@ -600,12 +622,95 @@ def _discover_optional_search_view_roles(
     return [role for role in candidate_roles if role in declared]
 
 
+def _with_civic_inputs(
+    con: Any,
+    resources: str,
+    labels: str,
+    *,
+    glossary: Path | None,
+    popular_names: Path | None,
+    agency_view: Path | None,
+    agency_digest: str | None,
+) -> tuple[str, str, dict[str, str], dict[str, str], Any]:
+    """Feed supplemental rows through the same compiler and FTS indexes as Atlas."""
+
+    import pyarrow as pa
+
+    from refspec.atlas.us_civic_pack import (
+        GAO_BUDGET_GLOSSARY_SHA256,
+        SCHEME_LABELS,
+        agency_cards,
+        budget_procedure_cards,
+        glossary_cards,
+        popular_act_cards,
+    )
+
+    inputs = {"gaoBudgetGlossaryReference": GAO_BUDGET_GLOSSARY_SHA256}
+    cards = budget_procedure_cards()
+    registry = None
+    for name, path, load in (
+        ("congressGlossary", glossary, glossary_cards),
+        ("uscPopularNames", popular_names, popular_act_cards),
+    ):
+        if path is not None:
+            _reject_symlink_path(path, error_code="invalid_view", label=name)
+            try:
+                inputs[name], rows = load(path)
+            except (ValueError, OSError) as exc:
+                raise VocabularyPackError("invalid_view", f"{name} input was refused") from exc
+            cards.extend(rows)
+    if agency_view is not None and agency_digest is not None:
+        _reject_symlink_path(agency_view, error_code="invalid_view", label="agency registry view")
+        roster_schemes = ", ".join(map(_sql_quote, _AGENCY_ROSTER_SCHEMES))
+        roster = {
+            iri: (definition, source) for iri, definition, source in con.execute(
+                f"SELECT id, definition, source_record FROM {resources} WHERE scheme IN ({roster_schemes}) ORDER BY release"
+            ).fetchall()
+        }
+        registry = agency_cards(agency_view, agency_digest, roster)
+        cards.extend(registry.cards)
+        inputs["agencyRegistryView"] = agency_digest
+    if not cards:
+        return resources, labels, inputs, {}, registry
+
+    resource_rows = []
+    label_rows = []
+    scheme_labels = {}
+    for card in cards:
+        scheme_labels[card.scheme] = SCHEME_LABELS[card.scheme]
+        release = card.scheme + ":retained"
+        resource_rows.append({
+            "id": card.id, "scheme": card.scheme, "release": release, "definition": card.definition,
+            "source_record": card.source, "notations": list(card.citations),
+            "semantic_ring": "entity" if registry is not None and card.scheme.endswith(":us-civic-agencies") else "subject",
+        })
+        for index, value in enumerate((card.label, *card.aliases)):
+            label_rows.append({
+                "resource": card.id, "release": release, "id": f"{card.id}:label:{index}", "value": value,
+                "label_role": "alternate" if index else "preferred", "language": "en",
+            })
+    con.register("civic_resources", pa.Table.from_pylist(resource_rows))
+    con.register("civic_labels", pa.Table.from_pylist(label_rows))
+    resource_cols = "id, scheme, release, definition, source_record, notations, semantic_ring"
+    label_cols = "resource, release, id, value, label_role, language"
+    return (
+        f"(SELECT {resource_cols} FROM {resources} UNION ALL SELECT {resource_cols} FROM civic_resources)",
+        f"(SELECT {label_cols} FROM {labels} UNION ALL SELECT {label_cols} FROM civic_labels)",
+        inputs, scheme_labels, registry,
+    )
+
+
 def build_vocabulary_pack(
     view_root: Path | str,
     output_path: Path | str,
     *,
     trusted_manifest_digest: str,
     schemes: Iterable[str] | None = None,
+    pack_profile: str | None = None,
+    congress_glossary_html: Path | None = None,
+    usc_popular_names_parquet: Path | None = None,
+    agency_registry_view: Path | None = None,
+    agency_registry_manifest_digest: str | None = None,
     languages: Iterable[str] = ("en",),
     include_mappings: bool = True,
     include_derived: bool = True,
@@ -635,6 +740,20 @@ def build_vocabulary_pack(
     if include_agency_tables is not None and not isinstance(include_agency_tables, bool):
         raise VocabularyInputError("invalid_option", "include_agency_tables must be a bool or None")
 
+    civic = pack_profile == US_CIVIC_CORE_PROFILE
+    if pack_profile is not None and not civic:
+        raise VocabularyInputError("invalid_option", "unknown vocabulary pack profile")
+    if civic and schemes is not None:
+        raise VocabularyInputError("invalid_option", "us-civic-core has a fixed scheme allowlist")
+    supplements = (congress_glossary_html, usc_popular_names_parquet, agency_registry_view)
+    if not civic and any(supplements):
+        raise VocabularyInputError("invalid_option", "supplemental inputs require us-civic-core")
+    if bool(agency_registry_view) != bool(agency_registry_manifest_digest):
+        raise VocabularyInputError("invalid_option", "agency registry view and its manifest digest must be supplied together")
+    if agency_registry_view is not None and include_agency_tables is False:
+        raise VocabularyInputError("invalid_option", "cannot compile a registry view with agency tables disabled")
+    agency_digest = _normalize_digest(agency_registry_manifest_digest) if agency_registry_manifest_digest is not None else None
+
     raw_view = Path(view_root)
     _reject_symlink_path(raw_view, error_code="invalid_view_root", label="Atlas view path")
     try:
@@ -647,7 +766,7 @@ def build_vocabulary_pack(
     raw_out = Path(output_path)
     _reject_symlink_path(raw_out, error_code="invalid_pack", label="output vocabulary pack path")
 
-    norm_schemes = None if schemes is None else _normalize_schemes(schemes)
+    norm_schemes = _normalize_schemes(US_CIVIC_CORE_SCHEMES) if civic else (None if schemes is None else _normalize_schemes(schemes))
     norm_languages = _normalize_languages(languages)
     expected_digest = _normalize_digest(trusted_manifest_digest)
 
@@ -762,8 +881,8 @@ def build_vocabulary_pack(
         for role in active_roles
     }
 
-    res_pq = _sql_quote(str(member_paths["Resource"]))
-    lbl_pq = _sql_quote(str(member_paths["Label"]))
+    resources = f'read_parquet({_sql_quote(str(member_paths["Resource"]))})'
+    labels = f'read_parquet({_sql_quote(str(member_paths["Label"]))})'
     stm_pq = _sql_quote(str(member_paths["Statement"]))
     evd_pq = _sql_quote(str(member_paths["EvidenceBinding"])) if "EvidenceBinding" in member_paths else None
     drv_pq = _sql_quote(str(member_paths["derivedRelations"])) if "derivedRelations" in member_paths else None
@@ -781,6 +900,14 @@ def build_vocabulary_pack(
     con_sql: sqlite3.Connection | None = None
     try:
         con_duck = duckdb.connect(":memory:")
+        inputs, scheme_labels, registry = {}, {}, None
+        if civic:
+            resources, labels, inputs, scheme_labels, registry = _with_civic_inputs(
+                con_duck, resources, labels,
+                glossary=congress_glossary_html, popular_names=usc_popular_names_parquet,
+                agency_view=agency_registry_view, agency_digest=agency_digest,
+            )
+            schemes_sql = ", ".join(map(_sql_quote, (*US_CIVIC_CORE_SCHEMES, *scheme_labels)))
         con_sql = sqlite3.connect(str(tmp_path))
         _ensure_fts5(con_sql)
         con_sql.execute("PRAGMA page_size = 8192")
@@ -810,10 +937,10 @@ def build_vocabulary_pack(
         res_cur = con_duck.execute(
             f"""
             SELECT r.id, r.scheme, r.release, r.definition, r.source_record, r.notations, r.semantic_ring
-            FROM read_parquet({res_pq}) r
+            FROM {resources} r
             SEMI JOIN (
                 SELECT resource, release
-                FROM read_parquet({lbl_pq})
+                FROM {labels}
                 WHERE lower(language) IN ({langs_sql})
             ) l ON l.resource = r.id AND l.release = r.release
             {res_scheme_where}
@@ -847,7 +974,7 @@ def build_vocabulary_pack(
                 )
             con_sql.executemany("INSERT INTO resources VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", res_insert)
         n_resources = rid_counter
-        effective_schemes = norm_schemes if norm_schemes is not None else tuple(sorted(scheme_map))
+        effective_schemes = tuple(sorted(scheme_map)) if civic or norm_schemes is None else norm_schemes
         con_sql.executemany("INSERT INTO schemes (sid, uri) VALUES (?, ?)", [(v, k) for k, v in scheme_map.items()])
         con_sql.executemany(
             "INSERT INTO releases (rel_id, uri) VALUES (?, ?)", [(v, k) for k, v in release_map.items()]
@@ -859,9 +986,9 @@ def build_vocabulary_pack(
             f"""
             SELECT l.resource, l.release, l.id, l.value, l.label_role, l.language,
                    CASE l.label_role WHEN 'preferred' THEN 0 WHEN 'alternate' THEN 1 ELSE 2 END AS role_rank
-            FROM read_parquet({lbl_pq}) l
+            FROM {labels} l
             SEMI JOIN (
-                SELECT id, release FROM read_parquet({res_pq}) {lbl_scheme_where}
+                SELECT id, release FROM {resources} {lbl_scheme_where}
             ) r ON l.resource = r.id AND l.release = r.release
             WHERE lower(l.language) IN ({langs_sql})
             ORDER BY l.resource, l.release, role_rank, lower(l.value), l.value, l.id
@@ -1229,7 +1356,9 @@ def build_vocabulary_pack(
         lifecycle_pq: str | None = None
         agency_proj_pq: str | None = None
         lifecycle_filter_ids: set[str] | None = None
-        if should_include_agency:
+        if registry is not None:
+            pass  # Standalone registry takes precedence over Atlas agency tables.
+        elif should_include_agency:
             if "LifecycleEvent" in manifest_members_by_role:
                 lifecycle_pq = _sql_quote(
                     str(_safe_view_member_path(resolved_view, manifest_members_by_role["LifecycleEvent"].get("path")))
@@ -1339,6 +1468,17 @@ def build_vocabulary_pack(
                 )
             n_agency_projections = int(con_sql.execute("SELECT count(*) FROM agency_projections").fetchone()[0])
 
+        if registry is not None:
+            con_sql.execute("ALTER TABLE agency_change_events ADD COLUMN successor_org TEXT")
+            con_sql.execute("ALTER TABLE agency_change_events ADD COLUMN successor_label TEXT")
+            con_sql.executemany("INSERT INTO agency_change_events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", registry.events)
+            con_sql.executemany(
+                "INSERT OR IGNORE INTO agency_projections VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                registry.projections,
+            )
+            n_change_events = len(registry.events)
+            n_agency_projections = con_sql.execute("SELECT count(*) FROM agency_projections").fetchone()[0]
+
         # 6. Optimize FTS5 segments and write deterministic pack_meta including pack_id.
         con_sql.execute("INSERT INTO concepts_bm25(concepts_bm25) VALUES('optimize')")
         con_sql.execute("INSERT INTO vocab_terms_trigram(vocab_terms_trigram) VALUES('optimize')")
@@ -1371,6 +1511,8 @@ def build_vocabulary_pack(
             pack_id_parts["agency_change_events"] = n_change_events
         if n_agency_projections:
             pack_id_parts["agency_projections"] = n_agency_projections
+        if civic:
+            pack_id_parts.update(pack_profile=pack_profile, supplemental_sha256=inputs)
         pack_id = _compute_pack_id(pack_id_parts)
         meta_entries = {
             "record_type": PACK_RECORD_TYPE,
@@ -1399,6 +1541,12 @@ def build_vocabulary_pack(
             "agency_projection_count": str(n_agency_projections),
             "built_at": built_at,
         }
+        if civic:
+            meta_entries.update({
+                "pack_profile": US_CIVIC_CORE_PROFILE,
+                "supplemental_sha256_json": json.dumps(inputs, sort_keys=True, separators=(",", ":")),
+                "scheme_labels_json": json.dumps(scheme_labels, sort_keys=True, separators=(",", ":")),
+            })
         con_sql.executemany("INSERT INTO pack_meta (key, value) VALUES (?, ?)", list(meta_entries.items()))
         con_sql.commit()
         con_sql.execute("VACUUM")
