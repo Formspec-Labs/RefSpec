@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Score fixed US civic cases and optionally run lexical/hybrid ABBA."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+from time import perf_counter
+from typing import Any
+
+from refspec.atlas.vocabulary_pack import AtlasVocabularyPack
+
+FIXTURE = Path(__file__).resolve().parents[1] / "tests/fixtures/us_civic_eval_25.json"
+
+
+def _key(text: str) -> str:
+    return " ".join(re.findall(r"[^\W_]+", text.casefold()))
+
+
+def _score(case: dict, result: dict, fixture: dict) -> dict:
+    hits = result["concepts"]
+    forbidden = {_key(label) for label in fixture["disallowed_labels"]}
+    expected = {_key(label) for label in case.get("expected_labels", ())}
+    nonsense = [
+        hit["id"]
+        for hit in hits
+        if any(part in hit["scheme"].casefold() for part in fixture["disallowed_scheme_fragments"])
+        or _key(hit["label"]) in forbidden
+    ]
+    matched = any(
+        hit["id"] not in nonsense
+        and any(_key(label) in expected for label in [hit["label"], *(item["text"] for item in hit["labels"])])
+        for hit in hits
+    )
+    return {
+        "query": case["query"],
+        "paraphrase": case.get("is_paraphrase", False),
+        "abstention_probe": case.get("abstain", False),
+        "matched": matched,
+        "nonsense": nonsense,
+        "corrected_query": result["correctedQuery"],
+        "tier": result["tier"],
+        "hits": [{key: hit[key] for key in ("id", "scheme", "label")} for hit in hits],
+    }
+
+
+def _run(pack_path: Path, fixture: dict, index: Any = None, encoder: Any = None) -> dict:
+    started = perf_counter()
+    with AtlasVocabularyPack.open(pack_path, semantic_index=index, query_encoder=encoder) as pack:
+        opened = perf_counter()
+        results = [
+            _score(case, pack.lookup_with_meta_sync(case["query"], limit=3), fixture)
+            for case in fixture["queries"]
+        ]
+    return {
+        "arm": "lexical" if index is None else "hybrid",
+        "top3": sum(item["matched"] for item in results),
+        "paraphrase_top3": sum(item["matched"] and item["paraphrase"] for item in results),
+        "cross_domain_nonsense": sum(len(item["nonsense"]) for item in results),
+        "ood_false_positives": sum(item["abstention_probe"] and bool(item["hits"]) for item in results),
+        "open_ms": round((opened - started) * 1000, 3),
+        "lookup_total_ms": round((perf_counter() - opened) * 1000, 3),
+        "results": results,
+    }
+
+
+def _paired(passes: list[dict], n_paraphrases: int) -> dict:
+    a, b, b2, a2 = passes
+    gain = sum(x["paraphrase_top3"] for x in (b, b2)) - sum(x["paraphrase_top3"] for x in (a, a2))
+    total = 2 * n_paraphrases
+    added = 0
+    for control, treatment in ((a, b), (a2, b2)):
+        for before, after in zip(control["results"], treatment["results"], strict=True):
+            added += len(set(after["nonsense"]) - set(before["nonsense"]))
+            added += int(after["abstention_probe"] and bool(after["hits"]) and not before["hits"])
+    return {
+        "paraphrase_recall_gain_percentage_points": 100 * gain / total,
+        "added_nonsense_false_positives": added,
+        "verdict": "KEEP" if 100 * gain >= 15 * total and added == 0 else "KILL",
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pack", type=Path)
+    parser.add_argument("--json-out", type=Path)
+    parser.add_argument("--check-gates", action="store_true")
+    parser.add_argument("--vpack", type=Path)
+    parser.add_argument("--embedder-url")
+    parser.add_argument("--model-id", default="google/embeddinggemma-2")
+    args = parser.parse_args()
+    if bool(args.vpack) != bool(args.embedder_url):
+        parser.error("--vpack and --embedder-url must be supplied together")
+
+    fixture = json.loads(FIXTURE.read_text())
+    passes = [_run(args.pack, fixture)]
+    report: dict[str, Any] = {"passes": passes}
+    if args.vpack:
+        from refspec.atlas.local_embeddings import LocalEmbeddingEncoder
+        from refspec.atlas.vocabulary_vectors import AtlasSemanticSidecar
+
+        for _ in range(2):
+            with AtlasSemanticSidecar.open(args.vpack) as index:
+                encoder = LocalEmbeddingEncoder(args.embedder_url, args.model_id, index.dimensions)
+                passes.append(_run(args.pack, fixture, index, encoder))
+        passes.append(_run(args.pack, fixture))
+        report["paired"] = _paired(passes, sum(q.get("is_paraphrase", False) for q in fixture["queries"]))
+    report["gates_passed"] = all(
+        p["top3"] >= 22 and not p["cross_domain_nonsense"] and not p["ood_false_positives"] for p in passes
+    )
+    if args.json_out:
+        args.json_out.write_text(json.dumps(report, indent=2) + "\n")
+    summary = {**report, "passes": [{k: v for k, v in p.items() if k != "results"} for p in passes]}
+    print(json.dumps(summary, indent=2))
+    return int(args.check_gates and not report["gates_passed"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
