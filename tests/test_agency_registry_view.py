@@ -208,6 +208,28 @@ def test_a_view_stating_another_version_is_refused(
         _verify(root, expected_manifest_digest=file_sha256(root / MANIFEST_FILE), release=release)
 
 
+@pytest.mark.parametrize(("actual", "wrong", "message"), [
+    ("1.5", "1.4", "1.4 forbids Federal Register Batch 2"),
+    ("1.4", "1.5", "1.5 requires Federal Register Batch 2"),
+])
+def test_schema_version_and_fr_batch_2_must_agree(tmp_path, rosters, actual, wrong, message):
+    release = view_tool.build_release(rosters, include_fr_batch_2=actual == "1.5")
+    root = tmp_path / "view"
+    with pytest.raises(AtlasParquetViewError, match=message):
+        seal_agency_registry_view(root, release, rosters, schema_version=wrong)
+    assert not root.exists()
+
+    manifest = seal_agency_registry_view(root, release, rosters, schema_version=actual)
+    path = root / MANIFEST_FILE
+    assert view_tool.main(["--verify", str(root), "--expected-manifest-sha256", file_sha256(path)]) == 0
+    manifest["schemaVersion"] = wrong
+    manifest.pop("canonicalPayloadDigest")
+    manifest["canonicalPayloadDigest"] = canonical_payload_sha256(manifest)
+    path.write_bytes(canonical_json_bytes(manifest))
+    with pytest.raises(AtlasParquetViewError, match=message):
+        _verify(root, expected_manifest_digest=file_sha256(path), release=release)
+
+
 def test_an_event_decision_without_its_originals_parents_is_refused(
     tmp_path: Path, release: RegistryMappingRelease
 ) -> None:

@@ -6692,6 +6692,7 @@ and refuses a planted wrong value in each table.
    REF-073 ledger.
 
 
+<a id="ref-081"></a>
 ## REF-081 — Agency Registry View 1.5 adds the second Federal Register adjudication
 
 - **Decision:** Accept the 11 owner-adjudicated Federal Register identities

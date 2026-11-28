@@ -8,24 +8,36 @@ import subprocess
 import sys
 from contextlib import closing
 from pathlib import Path
+from shutil import copytree
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from test_atlas_vocabulary_pack import S_EURO, S_FR, _write_compact_fixture
 
-from refspec.atlas.us_civic_pack import ACTS, AGENCIES, popular_act_cards
+from refspec.atlas.parquet_artifact import file_sha256
+from refspec.atlas.parquet_tables import AGENCY_REGISTRY_ORGANIZATION_ROLE, agency_registry_table_relative_path
+from refspec.atlas.parquet_view import AtlasParquetViewError
+from refspec.atlas.us_civic_pack import ACTS, AGENCIES, agency_cards, popular_act_cards
 from refspec.atlas.vocabulary_pack import AtlasVocabularyPack, build_vocabulary_pack
 from refspec.atlas.vocabulary_protocols import VocabularyInputError, VocabularyPackError
 from refspec.registry.term_explanation import explain_term
 from tools import build_agency_registry_view as view_tool
 from tools.build_refspec_release_bundle import ReleaseBundleError, assert_portable_metadata, build_release_bundle
 
+EXTRA_LABELS = (
+    ("urn:ref:test:fiscal", "Fiscal"),
+    ("urn:ref:test:asylum", "Asylum"),
+    ("urn:ref:test:fns", "FNS"),
+    ("urn:ref:opm-ehri-agency-subelement:AH01", "National Endowment for the Arts"),
+    ("urn:ref:test:unrelated-nea", "National Endowment for the Arts"),
+)
+
 
 @pytest.fixture(scope="module")
 def published_civic(tmp_path_factory):
     root = tmp_path_factory.mktemp("civic-release")
-    source, pin = _write_compact_fixture(root / "atlas")
+    source, pin = _write_compact_fixture(root / "atlas", extra_fr_labels=EXTRA_LABELS)
     agency = root / "view"
     agency_digest = view_tool.build_view(agency)
     pack = root / "civic.sqlite"
@@ -45,7 +57,8 @@ def test_civic_profile_serves_registry_successor_and_approved_roster_handles(pub
             ("FNS", 200), ("Food and Nutrition Service", 200), ("Bureau of the Fiscal Service", 196),
             ("National Endowment for the Arts", 588),
         ):
-            (hit,) = pack.lookup_sync(text, limit=5)
+            hits = pack.lookup_sync(text, limit=5, schemes=(AGENCIES,))
+            hit = hits[0]
             assert hit["id"] == f"urn:ref:federal-register-agency:{fr_id}"
             assert hit["scheme"] == AGENCIES
             if fr_id == 200:
@@ -74,6 +87,56 @@ def test_civic_profile_serves_registry_successor_and_approved_roster_handles(pub
         assert refused["concepts"] == [] and refused["unexplainedReason"] == "ferc_docket_prefix_unknown"
 
 
+def test_agency_dedupe_keeps_unrelated_exact_match_and_calls_reranker(published_civic):
+    path, _, _, _ = published_civic
+    seen = []
+
+    class Reranker:
+        def rerank(self, *, query, candidates, limit):
+            assert query == "National Endowment for the Arts"
+            seen.extend((item["id"], item["_matchReason"]) for item in candidates)
+            return sorted(candidates, key=lambda item: item["id"] != "urn:ref:test:unrelated-nea")[:limit]
+
+    with AtlasVocabularyPack.open(path, candidate_reranker=Reranker()) as pack:
+        hits = pack.lookup_sync("National Endowment for the Arts", limit=2, group_identical_labels=False)
+        assert [hit["id"] for hit in hits] == ["urn:ref:test:unrelated-nea", "urn:ref:federal-register-agency:588"]
+    assert ("urn:ref:test:unrelated-nea", "exact_preferred") in seen
+    assert ("urn:ref:federal-register-agency:588", "exact_preferred") in seen
+    assert all(resource != "urn:ref:opm-ehri-agency-subelement:AH01" for resource, _ in seen)
+
+
+def test_civic_typo_and_nonsense_queries(published_civic):
+    with AtlasVocabularyPack.open(published_civic[0]) as pack:
+        result = pack.lookup_with_meta_sync("medciare")
+        assert result["correctedQuery"] == "medicare"
+        assert result["concepts"][0]["label"] == "Medicare"
+        assert pack.lookup_sync("asylum")[0]["label"] == "Asylum"
+        for query in ("plonk", "snark", "plonk asylum flarnok", "plonk asylum"):
+            assert pack.lookup_sync(query) == []
+
+
+def test_agency_cards_read_authenticated_snapshot_not_replacement(published_civic, tmp_path, monkeypatch):
+    from refspec.atlas import us_civic_pack
+
+    _, _, agency, pin = published_civic
+    copy = tmp_path / "view"
+    copytree(agency, copy)
+    member = copy / agency_registry_table_relative_path(AGENCY_REGISTRY_ORGANIZATION_ROLE)
+    baseline = agency_cards(copy, pin, {}).cards
+    authenticate = us_civic_pack.read_pinned_agency_registry_tables
+
+    def swap_after_authentication(*args, **kwargs):
+        result = authenticate(*args, **kwargs)
+        member.unlink()
+        member.write_bytes(b"replacement")
+        return result
+
+    monkeypatch.setattr(us_civic_pack, "read_pinned_agency_registry_tables", swap_after_authentication)
+    assert agency_cards(copy, pin, {}).cards == baseline
+    with pytest.raises(AtlasParquetViewError, match="table bytes differ"):
+        agency_cards(copy, pin, {})
+
+
 def test_federal_docket_lookup_runs_without_third_party_imports(published_civic):
     pack_path, _, _, _ = published_civic
     src = Path(__file__).resolve().parents[1] / "src"
@@ -86,7 +149,7 @@ with AtlasVocabularyPack.open({str(pack_path)!r}) as pack:
     assert result["tier"] == "identifier"
     assert "Interstate Natural Gas Pipeline" in result["termExplanation"]
 """
-    subprocess.run([sys.executable, "-I", "-S", "-c", code], check=True)
+    subprocess.run([sys.executable, "-I", "-S", "-B", "-c", code], check=True)
 
 
 def test_refuse_unpinned_supplement_and_profile_override(published_civic, tmp_path):
@@ -100,7 +163,6 @@ def test_refuse_unpinned_supplement_and_profile_override(published_civic, tmp_pa
 
 def test_popular_names_use_unique_publisher_crossrefs_and_keep_citations(tmp_path, monkeypatch):
     from refspec.atlas import us_civic_pack
-    from refspec.atlas.parquet_artifact import file_sha256
 
     def row(name, *, target=None, law=None, title=None, section=None, division=None):
         return {"name": name, "see_also": target, "table3_key": law, "usc_title": title, "usc_section": section, "division": division,
@@ -112,6 +174,9 @@ def test_popular_names_use_unique_publisher_crossrefs_and_keep_citations(tmp_pat
         row("ALPHA", target="Alpha Act"), row("ALPHA", target="Alpha Act"),
         row("Ambiguous", target="Alpha Act"), row("Ambiguous", target="Other Act"),
         row("Other Act", law="12-34"),
+        row("Clean Air Act of 1970", law="12-35"),
+        row("Alpha Act of 2001", law="12-36"),
+        row("Water Act of 2000", law="12-37"), row("Water Act of 2001", law="12-38"),
     ]
     pq.write_table(pa.Table.from_pylist(rows), path)
     pin = file_sha256(path)
@@ -119,7 +184,9 @@ def test_popular_names_use_unique_publisher_crossrefs_and_keep_citations(tmp_pat
     digest, cards = popular_act_cards(path)
     assert digest == pin
     assert [(c.scheme, c.label, c.aliases, c.citations) for c in cards] == [
-        (ACTS, "Alpha Act", ("ALPHA",), ("12 U.S.C. 34",)), (ACTS, "Other Act", (), ()),
+        (ACTS, "Alpha Act", ("ALPHA",), ("12 U.S.C. 34",)), (ACTS, "Alpha Act of 2001", (), ()),
+        (ACTS, "Clean Air Act of 1970", ("Clean Air Act",), ()), (ACTS, "Other Act", (), ()),
+        (ACTS, "Water Act of 2000", (), ()), (ACTS, "Water Act of 2001", (), ()),
     ]
     assert cards[0].definition == "12-34 division B; 12 U.S.C. 34"
     path.write_bytes(path.read_bytes() + b"changed")
@@ -128,7 +195,7 @@ def test_popular_names_use_unique_publisher_crossrefs_and_keep_citations(tmp_pat
 
 
 @pytest.mark.parametrize("path", [
-    "/Users/mike/pack", "/tmp/pack", "/private/build/pack", "file:///pack", "/var/build/file",
+    "/home/build/pack", "/tmp/pack", "/private/build/pack", "file:///pack", "/var/build/file",
     "C:\\Users\\me\\file", "started at /opt/bin/path", "\\\\host\\share",
 ])
 def test_release_metadata_notices_nested_developer_paths(path):
@@ -138,14 +205,13 @@ def test_release_metadata_notices_nested_developer_paths(path):
 
 
 def test_bundle_is_content_addressed_pinned_and_idempotent(published_civic, tmp_path):
-    from refspec.atlas.parquet_artifact import file_sha256
-
     pack, manifest, agency, agency_digest = published_civic
     target = tmp_path / "bundle"
     kwargs = {"pack": pack, "pack_digest": manifest.pack_sha256, "agency_view": agency, "agency_digest": agency_digest}
     pointer = build_release_bundle(target, **kwargs)
     assert pointer == build_release_bundle(target, **kwargs)
     assert pointer == json.loads((target / "latest.json").read_text())
+
     assert pointer["releaseVersion"] == "0.1.0.dev28"
     release = target / pointer["releasePath"]
     assert file_sha256(release / "release.json") == pointer["releaseManifestSha256"]
@@ -164,3 +230,63 @@ def test_bundle_is_content_addressed_pinned_and_idempotent(published_civic, tmp_
     with pytest.raises(ReleaseBundleError, match="absolute local path"):
         build_release_bundle(target, **{**kwargs, "pack": leaked, "pack_digest": file_sha256(leaked)})
     assert pointer == json.loads((target / "latest.json").read_text())
+
+
+@pytest.mark.parametrize(("key", "value", "message"), [
+    ("scheme_labels_json", r'{"urn:ref:test":"\/private\/tmp\/leak"}', "absolute local path"),
+    ("schemes_json", r'["\u002fprivate\u002ftmp\u002fleak"]', "absolute local path"),
+    ("extra", r'"\/private\/tmp\/leak"', "absolute local path"),
+    ("languages_json", '{"en":true}', "must be a JSON list"),
+    ("supplemental_sha256_json", '{"agencyRegistryView":"one","agencyRegistryView":"two"}', "not valid JSON"),
+])
+def test_bundle_refuses_nonportable_or_malformed_pack_json(published_civic, tmp_path, key, value, message):
+    pack, _, agency, agency_digest = published_civic
+    candidate = tmp_path / "pack.sqlite"
+    candidate.write_bytes(pack.read_bytes())
+    with closing(sqlite3.connect(candidate)) as con, con:
+        con.execute("INSERT OR REPLACE INTO pack_meta VALUES (?, ?)", (key, value))
+    with pytest.raises(ReleaseBundleError, match=message):
+        build_release_bundle(tmp_path / "bundle", pack=candidate, pack_digest=file_sha256(candidate),
+                             agency_view=agency, agency_digest=agency_digest)
+
+
+def test_bundle_requires_pinned_passing_eval_for_exact_sidecar(published_civic, tmp_path):
+    import numpy as np
+
+    from refspec.atlas.vocabulary_vectors import build_semantic_sidecar_from_arrays
+
+    pack, manifest, agency, agency_digest = published_civic
+    sidecar = tmp_path / "pack.vpack"
+    built = build_semantic_sidecar_from_arrays(
+        pack, sidecar, vectors_f16=np.array([[1, 0]], dtype=np.float16), rids_per_vector=[[1]], model_id="fixture",
+    )
+    receipt = tmp_path / "eval.json"
+    target = tmp_path / "bundle"
+    kwargs = {
+        "pack": pack, "pack_digest": manifest.pack_sha256, "agency_view": agency, "agency_digest": agency_digest,
+        "sidecar": sidecar, "sidecar_digest": built.sidecar_sha256,
+    }
+    good = {
+        "paired": {"verdict": "KEEP"}, "gates_passed": True,
+        "pack_sha256": manifest.pack_sha256, "sidecar_sha256": built.sidecar_sha256,
+    }
+    with pytest.raises(ReleaseBundleError, match="requires a pinned evaluation receipt"):
+        build_release_bundle(target, **kwargs)
+    for changes, message in (
+        ({"paired": {"verdict": "KILL"}}, "must show KEEP and passing gates"),
+        ({"gates_passed": 1}, "must show KEEP and passing gates"),
+        ({"pack_sha256": "different"}, "does not bind"),
+        ({"sidecar_sha256": "different"}, "does not bind"),
+    ):
+        receipt.write_text(json.dumps({**good, **changes}))
+        with pytest.raises(ReleaseBundleError, match=message):
+            build_release_bundle(target, **kwargs, sidecar_eval_receipt=receipt,
+                                 sidecar_eval_receipt_digest=file_sha256(receipt))
+        assert not (target / "latest.json").exists()
+    stale_digest = file_sha256(receipt)
+    receipt.write_text(json.dumps(good))
+    with pytest.raises(ReleaseBundleError, match="pin differs"):
+        build_release_bundle(target, **kwargs, sidecar_eval_receipt=receipt, sidecar_eval_receipt_digest=stale_digest)
+    pin = file_sha256(receipt)
+    release = build_release_bundle(target, **kwargs, sidecar_eval_receipt=receipt, sidecar_eval_receipt_digest=pin)
+    assert file_sha256(target / release["releasePath"] / "vpack-eval-receipt.json") == pin

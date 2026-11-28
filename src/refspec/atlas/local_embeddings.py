@@ -8,6 +8,8 @@ from http.client import HTTPConnection, HTTPException
 from ipaddress import ip_address
 from urllib.parse import urlsplit
 
+from refspec import __version__
+
 EG2_MODEL = "google/embeddinggemma-2"
 EG2_QUERY_PREFIX = "task: search result | query: "
 _MAX_BODY = 24 * 1024 * 1024
@@ -51,7 +53,9 @@ class LocalEmbeddingEncoder:
     def _encode(self, inputs: str | list[str], count: int) -> list[list[float]]:
         payload = json.dumps({"model": self.model_id, "input": inputs, "dimensions": self._width})
         try:
-            self._http.request("POST", self._path, body=payload, headers={"Content-Type": "application/json"})
+            self._http.request("POST", self._path, body=payload, headers={
+                "Content-Type": "application/json", "User-Agent": f"RefSpec/{__version__}",
+            })
             response = self._http.getresponse()
             if response.status != 200:
                 raise LocalEmbeddingError(f"embedding endpoint returned HTTP {response.status}")
@@ -59,6 +63,8 @@ class LocalEmbeddingEncoder:
             if len(raw) > _MAX_BODY:
                 raise LocalEmbeddingError("embedding response exceeds byte bound")
             data = json.loads(raw)
+            if not isinstance(data, dict) or data.get("model") != self.model_id:
+                raise LocalEmbeddingError("embedding response model differs from the configured model")
         except (HTTPException, OSError, ValueError) as exc:
             self.close()
             raise LocalEmbeddingError("could not read local embedding response") from exc
@@ -66,7 +72,7 @@ class LocalEmbeddingEncoder:
             self.close()
             raise
 
-        items = data.get("data") if isinstance(data, dict) else None
+        items = data.get("data")
         if not isinstance(items, list) or len(items) != count:
             raise LocalEmbeddingError("embedding response count differs")
         vectors: dict[int, list[float]] = {}

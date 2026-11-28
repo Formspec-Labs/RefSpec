@@ -218,7 +218,7 @@ scientific, international, and workforce vocabularies. The existing Atlas
 `core-regulatory` and `bibliographic-crosswalk` profiles do not change.
 
 Use the signed Atlas Parquet view's manifest digest and the separate
-[View 1.5 pin](decisions.md#ref-081--agency-registry-view-15-adds-the-second-federal-register-adjudication):
+[View 1.5 pin](decisions.md#ref-081):
 
 ```sh
 refspec-build-vocabulary-pack build --pack-profile us-civic-core \
@@ -231,9 +231,11 @@ refspec-build-vocabulary-pack build --pack-profile us-civic-core \
 
 The Congress.gov capture contributes its 117 entries and publisher links.
 The OLRC index contributes one card per distinct normalized name with a
-citation, and alternate names only when the publisher's cross-reference
-has a unique target. The CHIPS short form points to the Act's named
-division, not the larger CHIPS and Science Act. Four reconciliation
+citation. Publisher cross-references become aliases only when they have a
+unique target. Dated titles ending in `Act of YYYY` also get a yearless
+alias when it would not shadow a publisher name or another dated title.
+This sends `CHIPS Act` to the named division, not the larger CHIPS and
+Science Act. Four reconciliation
 headings absent from the Congress.gov capture are separately attributed to
 [GAO's federal budget glossary](https://www.govinfo.gov/content/pkg/GAOREPORTS-GAO-05-734SP/html/GAOREPORTS-GAO-05-734SP.htm).
 The agency cards join only approved roster identities. A dated successor
@@ -258,3 +260,10 @@ writes an immutable `releases/<sha256>/` directory, and updates
 the pointer in object storage. The tool never uploads. An optional
 distribution seal must sign the included pack and sidecar; the upstream
 Atlas seal is not a signature over this new SQLite file.
+
+A hybrid evaluation with `--vpack` and `--check-gates` also requires a
+`KEEP` verdict on the paired lexical/hybrid test. To bundle a sidecar,
+pass its digest and the successful JSON report using `--vpack-eval-receipt`
+and `--vpack-eval-receipt-digest`. The report must state `gates_passed: true`,
+record `paired.verdict: "KEEP"`, and name the exact SQLite pack and sidecar
+SHA-256 digests. The bundle includes the report as a pinned member.

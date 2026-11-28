@@ -119,7 +119,9 @@ def _refresh_pack_blobs(con: sqlite3.Connection) -> None:
     )
 
 
-def _write_compact_fixture(root: Path, *, include_derived: bool = True) -> tuple[Path, str]:
+def _write_compact_fixture(
+    root: Path, *, include_derived: bool = True, extra_fr_labels: tuple[tuple[str, str], ...] = (),
+) -> tuple[Path, str]:
     """Write a complete, schema-valid Atlas 3.1 compact Parquet search view fixture."""
 
     tables_dir = root / "tables"
@@ -403,6 +405,17 @@ def _write_compact_fixture(root: Path, *, include_derived: bool = True) -> tuple
             "source_record": "urn:ref:atlas-source-record:" + "c" * 64,
         },
     ]
+
+    for i, (resource, label) in enumerate(extra_fr_labels):
+        source_record = f"urn:ref:atlas-source-record:{i + 100:064x}"
+        resources.append({
+            "id": resource, "release": R_FR, "scheme": S_FR, "semantic_ring": "subject", "resource_profile": "Concept",
+            "source_record": source_record, "definition": None, "notes": [], "notations": [], "record_status": "active",
+        })
+        labels.append({
+            "id": f"urn:ref:atlas-label:fr-extra-{i}", "resource": resource, "label_role": "preferred",
+            "value": label, "language": "en", "release": R_FR, "source_record": source_record,
+        })
 
     statements = [
         {

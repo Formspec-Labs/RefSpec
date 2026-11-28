@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -16,9 +17,8 @@ from refspec.atlas.parquet_tables import (
     AGENCY_REGISTRY_BRIDGE_ROLE,
     AGENCY_REGISTRY_EVENT_ROLE,
     AGENCY_REGISTRY_ORGANIZATION_ROLE,
-    agency_registry_table_relative_path,
 )
-from refspec.atlas.parquet_view import read_pinned_agency_registry_manifest
+from refspec.atlas.parquet_view import read_pinned_agency_registry_tables
 from refspec.atlas.vocabulary_protocols import VocabularyPackError, normalize_text
 from refspec.input_pin import read_verified_file_pin
 from refspec.registry.act_resolution import _pinned_digests
@@ -34,6 +34,7 @@ GAO_BUDGET_GLOSSARY_SHA256 = "sha256:94d64940f46e008783394046a182d9eb363746727c2
 AGENCIES = SCHEME_PREFIX + "us-civic-agencies"
 SCHEME_LABELS = {GLOSSARY: "Congress.gov Legislative Glossary", ACTS: "U.S. Code Popular Names", BUDGET: "Congressional Budget Procedures", AGENCIES: "U.S. Federal Agencies"}
 OLRC = "https://uscode.house.gov/popularnames/popularnames.htm"
+_DATED_ACT = re.compile(r"(.+\sAct)\s+of\s+[0-9]{4}", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -127,10 +128,15 @@ def popular_act_cards(path: Path) -> tuple[str, list[Card]]:
                 break
             visited.add(target)
 
-    # The enacted title and division are stated by OLRC. Do not route this
-    # short form to the broader law (which also contains other divisions).
-    if "chips act of 2022" in acts:
-        alternate["chips act of 2022"].append("CHIPS Act")
+    # A yearless short title must not shadow a publisher name or another Act.
+    short_titles: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for key in acts:
+        if (match := _DATED_ACT.fullmatch(names[key])) and len((stem := match[1]).split()) >= 2:
+            short_titles[normalize_popular_name(stem)].append((key, stem))
+    for short_key, candidates in short_titles.items():
+        if short_key not in names and len(candidates) == 1:
+            (key, stem), = candidates
+            alternate[key].append(stem)
 
     cards = []
     for key, records in sorted(acts.items()):
@@ -162,14 +168,12 @@ class AgencyData:
 def agency_cards(directory: Path, digest: str, roster: dict[str, tuple[str | None, str]]) -> AgencyData:
     """Collapse only approved identity edges, not similar names or dated successions."""
 
-    import pyarrow.parquet as pq
-
-    manifest, _ = read_pinned_agency_registry_manifest(directory, expected_manifest_digest=digest)
+    manifest, tables = read_pinned_agency_registry_tables(directory, expected_manifest_digest=digest)
     if manifest["schemaVersion"] != "1.5":
         raise VocabularyPackError("invalid_view", "us-civic-core requires Agency Registry View 1.5")
 
     def rows(role: str) -> list[dict]:
-        return pq.read_table(directory / agency_registry_table_relative_path(role)).to_pylist()
+        return tables[role].read().to_pylist()
 
     organizations = {row["resource_iri"]: row for row in rows(AGENCY_REGISTRY_ORGANIZATION_ROLE)}
     bridges = rows(AGENCY_REGISTRY_BRIDGE_ROLE)

@@ -6,12 +6,15 @@ from __future__ import annotations
 import argparse
 import json
 import sqlite3
+import tempfile
 from contextlib import closing
 from pathlib import Path
 
 from refspec.atlas.local_embeddings import EG2_MODEL, LocalEmbeddingEncoder, document_prompt
 from refspec.atlas.vocabulary_pack import AtlasVocabularyPack
+from refspec.atlas.vocabulary_pack_build import _normalize_digest, _reject_symlink_path
 from refspec.atlas.vocabulary_vectors import SemanticSidecarManifest, build_semantic_sidecar_from_arrays
+from refspec.input_pin import snapshot_regular_file
 
 
 def build_vectors(
@@ -25,16 +28,32 @@ def build_vectors(
     batch_size: int = 16,
     timeout: float = 60,
 ) -> SemanticSidecarManifest:
-    import numpy as np
-
     if not 1 <= batch_size <= 128:
         raise ValueError("batch size must be 1–128")
-    with AtlasVocabularyPack.open(pack_path, trusted_pack_digest=pack_digest) as pack:
-        pack_path = pack.pack_path
-        stats = pack.stats()
+    if output.resolve() == pack_path.resolve():
+        raise ValueError("vector output must not overwrite the vocabulary pack")
+    _reject_symlink_path(pack_path, error_code="invalid_pack", label="vocabulary pack path")
+    _reject_symlink_path(output, error_code="invalid_sidecar", label="semantic sidecar output")
+    with tempfile.TemporaryDirectory(prefix="refspec-vectors-") as temp:
+        snapshot = Path(temp).resolve() / "pack.sqlite"
+        digest, _ = snapshot_regular_file(
+            pack_path, snapshot, expected_sha256=_normalize_digest(pack_digest), logical_path="vocabulary pack",
+        )
+        return _encode_snapshot(snapshot, output, digest, LocalEmbeddingEncoder(
+            encoder_url, model_id, dimensions, timeout=timeout,
+        ), batch_size)
+
+
+def _encode_snapshot(
+    pack_path: Path, output: Path, digest: str, encoder: LocalEmbeddingEncoder, batch_size: int,
+) -> SemanticSidecarManifest:
+    import numpy as np
+
     # Group identical prompts across source schemes, never unrelated labels.
     groups: dict[str, list[int]] = {}
-    with closing(sqlite3.connect(pack_path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+    with AtlasVocabularyPack.open(pack_path), closing(
+        sqlite3.connect(pack_path.as_uri() + "?mode=ro&immutable=1", uri=True)
+    ) as db:
         alternatives = db.execute("""
             SELECT rid, group_concat(value, '; ') FROM (
                 SELECT rid, value FROM labels WHERE role_rank = 1 ORDER BY rid, value_lower, value
@@ -45,11 +64,11 @@ def build_vectors(
             "SELECT rid, pref_label, definition FROM resources WHERE pref_label IS NOT NULL ORDER BY rid"
         ):
             content = "; ".join(part for part in (definition, aliases.get(rid)) if part) or label
-            prompt = document_prompt(model_id, label[:400], content[:1600])
+            prompt = document_prompt(encoder.model_id, label[:400], content[:1600])
             groups.setdefault(prompt, []).append(rid)
     prompts = list(groups)
-    vectors = np.empty((len(prompts), dimensions), dtype=np.float16)
-    with LocalEmbeddingEncoder(encoder_url, model_id, dimensions, timeout=timeout) as encoder:
+    vectors = np.empty((len(prompts), encoder.dimensions), dtype=np.float16)
+    with encoder:
         for start in range(0, len(prompts), batch_size):
             batch = prompts[start:start + batch_size]
             rows = np.asarray(encoder.encode_documents(batch), dtype=np.float32)
@@ -57,13 +76,10 @@ def build_vectors(
             if not np.all(np.isfinite(norms) & (norms > 1e-12)):
                 raise ValueError("local embedding vector norm cannot be represented")
             vectors[start:start + len(batch)] = rows / norms
-    # Do not bind vectors for an input that changed while the endpoint did work.
-    with AtlasVocabularyPack.open(pack_path, trusted_pack_digest=pack_digest) as current:
-        if current.pack_id != stats["packId"]:
-            raise ValueError("source pack identity changed while building vectors")
     return build_semantic_sidecar_from_arrays(
         pack_path, output, vectors_f16=vectors, rids_per_vector=list(groups.values()),
-        model_id=model_id, mode="flat_f16", calibration_mode="centered_covariance",
+        model_id=encoder.model_id, mode="flat_f16", calibration_mode="centered_covariance",
+        trusted_pack_digest=digest,
         vectors_pre_normalized=True,
     )
 

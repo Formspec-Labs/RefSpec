@@ -7,12 +7,15 @@ import argparse
 import hashlib
 import json
 import re
+import tempfile
 from pathlib import Path
 from time import perf_counter
 from typing import Any
 
-from refspec.atlas.vocabulary_pack import AtlasVocabularyPack, _sha256_file
+from refspec.atlas.vocabulary_pack import AtlasVocabularyPack
+from refspec.atlas.vocabulary_pack_build import _reject_symlink_path
 from refspec.atlas.vocabulary_protocols import LookupPolicy
+from refspec.input_pin import snapshot_regular_file
 
 FIXTURE = Path(__file__).resolve().parents[1] / "tests/fixtures/us_civic_eval_25.json"
 
@@ -86,7 +89,44 @@ def _paired(passes: list[dict], n_paraphrases: int) -> dict:
     }
 
 
-def main() -> int:
+def _evaluate(args: argparse.Namespace, scratch: Path) -> dict[str, Any]:
+    def snapshot(source: Path, name: str) -> tuple[Path, str]:
+        _reject_symlink_path(source, error_code="invalid_eval_input", label=name)
+        target = scratch / name
+        digest, _ = snapshot_regular_file(source, target, logical_path=name)
+        return target, digest
+
+    pack_path, pack_digest = snapshot(args.pack, "vocabulary-pack.sqlite")
+    frozen_bytes = FIXTURE.read_bytes()
+    fixture = json.loads(frozen_bytes)
+    passes = [_run(pack_path, fixture)]
+    report: dict[str, Any] = {
+        "fixture_sha256": "sha256:" + hashlib.sha256(frozen_bytes).hexdigest(),
+        "pack_sha256": pack_digest,
+        "passes": passes,
+    }
+    if args.vpack:
+        from refspec.atlas.local_embeddings import LocalEmbeddingEncoder
+        from refspec.atlas.vocabulary_vectors import AtlasSemanticSidecar
+
+        sidecar, report["sidecar_sha256"] = snapshot(args.vpack, "vocabulary-pack.vpack")
+        for _ in range(2):
+            with (
+                AtlasSemanticSidecar.open(sidecar) as index,
+                LocalEmbeddingEncoder(args.embedder_url, args.model_id, index.dimensions) as encoder,
+            ):
+                passes.append(_run(pack_path, fixture, index, encoder))
+        report["model_id"] = args.model_id
+        passes.append(_run(pack_path, fixture))
+        report["paired"] = _paired(passes, sum(q.get("is_paraphrase", False) for q in fixture["queries"]))
+    report["gates_passed"] = (
+        (not args.vpack or report["paired"]["verdict"] == "KEEP")
+        and all(p["top3"] >= 22 and not p["cross_domain_nonsense"] and not p["ood_false_positives"] for p in passes)
+    )
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pack", type=Path)
     parser.add_argument("--json-out", type=Path)
@@ -94,38 +134,15 @@ def main() -> int:
     parser.add_argument("--vpack", type=Path)
     parser.add_argument("--embedder-url")
     parser.add_argument("--model-id", default="google/embeddinggemma-2")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if bool(args.vpack) != bool(args.embedder_url):
         parser.error("--vpack and --embedder-url must be supplied together")
 
-    frozen_bytes = FIXTURE.read_bytes()
-    fixture = json.loads(frozen_bytes)
-    passes = [_run(args.pack, fixture)]
-    report: dict[str, Any] = {
-        "fixture_sha256": "sha256:" + hashlib.sha256(frozen_bytes).hexdigest(),
-        "pack_sha256": _sha256_file(args.pack),
-        "passes": passes,
-    }
-    if args.vpack:
-        from refspec.atlas.local_embeddings import LocalEmbeddingEncoder
-        from refspec.atlas.vocabulary_vectors import AtlasSemanticSidecar
-
-        for _ in range(2):
-            with (
-                AtlasSemanticSidecar.open(args.vpack) as index,
-                LocalEmbeddingEncoder(args.embedder_url, args.model_id, index.dimensions) as encoder,
-            ):
-                passes.append(_run(args.pack, fixture, index, encoder))
-        report["sidecar_sha256"] = _sha256_file(args.vpack)
-        report["model_id"] = args.model_id
-        passes.append(_run(args.pack, fixture))
-        report["paired"] = _paired(passes, sum(q.get("is_paraphrase", False) for q in fixture["queries"]))
-    report["gates_passed"] = all(
-        p["top3"] >= 22 and not p["cross_domain_nonsense"] and not p["ood_false_positives"] for p in passes
-    )
+    with tempfile.TemporaryDirectory(prefix="refspec-eval-") as temp:
+        report = _evaluate(args, Path(temp).resolve())
     if args.json_out:
         args.json_out.write_text(json.dumps(report, indent=2) + "\n")
-    summary = {**report, "passes": [{k: v for k, v in p.items() if k != "results"} for p in passes]}
+    summary = {**report, "passes": [{k: v for k, v in p.items() if k != "results"} for p in report["passes"]]}
     print(json.dumps(summary, indent=2))
     return int(args.check_gates and not report["gates_passed"])
 

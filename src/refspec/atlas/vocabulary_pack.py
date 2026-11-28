@@ -1262,28 +1262,35 @@ class AtlasVocabularyPack:
                     (tri_expr, len(tok) - max_dist, len(tok) + max_dist),
                 ).fetchall()
 
-                candidates: list[tuple[int, float, int, str]] = []
+                candidates: list[tuple[tuple[int, float, int, str], str]] = []
                 for cand_term, df in cand_rows:
                     cand_norm = normalize_text(str(cand_term))
                     dist = _damerau_levenshtein(tok, cand_norm, max_dist)
                     if dist > max_dist:
                         continue
                     dice = _trigram_dice(tok, cand_norm)
-                    transposed = dist == 1 and len(tok) == len(cand_norm) and sorted(tok) == sorted(cand_norm)
-                    if not transposed and dice < (0.65 if len(tok) <= 7 else 0.60):
-                        continue
-                    if int(df) < 2 and dist != 1:
-                        continue
-                    candidates.append((dist, -float(transposed or dice), -int(df), cand_norm))
+                    freq = int(df)
+                    if self._civic:
+                        transposed = dist == 1 and len(tok) == len(cand_norm) and sorted(tok) == sorted(cand_norm)
+                        if not transposed and dice < (0.65 if len(tok) <= 7 else 0.60):
+                            continue
+                        if freq < 2 and dist != 1:
+                            continue
+                        similarity = 1.0 if transposed else dice
+                    else:
+                        if dice < 0.55 or (freq < 2 and not (dist == 1 and dice >= 0.60)):
+                            continue
+                        similarity = dice
+                    candidates.append(((dist, -similarity, -freq, cand_norm), str(cand_term)))
                 if not candidates:
                     return None
-                candidates.sort()
-                best_dist, best_similarity, _, best_term = candidates[0]
-                if len(candidates) > 1:
-                    next_dist, next_similarity, _, _ = candidates[1]
+                candidates.sort(key=lambda candidate: candidate[0])
+                (best_dist, best_similarity, _, best_term), original = candidates[0]
+                if self._civic and len(candidates) > 1:
+                    next_dist, next_similarity, _, _ = candidates[1][0]
                     if next_dist == best_dist and next_similarity - best_similarity < 0.05:
                         return None
-                corrected.append(best_term)
+                corrected.append(best_term if self._civic else original)
                 changed = True
         return corrected if changed else None
 
@@ -1337,6 +1344,45 @@ class AtlasVocabularyPack:
         """Group duplicate normalized-label cards across schemes while preserving all source identities."""
 
         return group_by_identical_label(concepts, limit)
+
+    def _dedupe_agency_rids(
+        self, rids: list[int], reasons: dict[int, str], con: sqlite3.Connection,
+    ) -> list[int]:
+        """Use approved roster bridges, not names, to keep one card per agency."""
+        if not self._has_standalone_agencies or not rids:
+            return rids
+        agency_sid = self._sid_by_scheme.get("urn:ref:atlas-resource-scheme:us-civic-agencies")
+        identities: dict[int, set[str]] = defaultdict(set)
+        cards: dict[str, int] = {}
+        resources: dict[int, str] = {}
+        for rid, sid, resource, org in con.execute(
+            f"""SELECT r.rid, r.sid, r.id, p.org FROM resources r
+            LEFT JOIN agency_projections p ON p.source_value_kind = 'rosterResource' AND p.source_value = r.id
+                AND p.relation = 'https://refspec.org/ns/atlas/v3#sameEntityAs'
+            WHERE r.rid IN ({','.join('?' for _ in rids)})""",
+            rids,
+        ):
+            resources[rid] = resource
+            if sid == agency_sid:
+                cards[resource] = rid
+            elif org is not None:
+                identities[rid].add(org)
+        seen: set[str] = set()
+        deduplicated = []
+        for rid in rids:
+            resource = resources.get(rid)
+            agencies = (resource,) if resource in cards else identities.get(rid, ())
+            if len(agencies) == 1:
+                (org,) = agencies
+                if org in seen:
+                    continue
+                seen.add(org)
+                canonical_rid = cards.get(org, rid)
+                if rid in reasons and not reasons.get(canonical_rid, "").startswith("exact_"):
+                    reasons[canonical_rid] = reasons[rid]
+                rid = canonical_rid
+            deduplicated.append(rid)
+        return deduplicated
 
     # ------------------------------------------------------------------
     # Public Synchronous Query API
@@ -1412,6 +1458,9 @@ class AtlasVocabularyPack:
             f"SELECT term, doc_freq FROM vocab_terms WHERE term IN ({','.join('?' for _ in variants)})",
             sorted(variants),
         ))
+        # One-word headings can supplement, but cannot rescue, a query alone.
+        min_coverage = max(2, (len(query_terms) + 1) // 2)
+        allow_heads = len(query_terms.intersection(map(_civic_word_family, df))) >= min_coverage
         topical_sids = {
             sid for uri, sid in self._sid_by_scheme.items()
             if uri.endswith((":crs-legislative-subject-terms", ":federal-register-thesaurus-2025", ":federal-register-api-topics"))
@@ -1419,6 +1468,7 @@ class AtlasVocabularyPack:
         phrases_set = set(phrases)
         best: dict[int, tuple[int, int, int]] = {}
         heads: dict[int, tuple[int, int, str]] = {}
+        weak_terms: dict[int, set[str]] = defaultdict(set)
         preferred: dict[int, str] = {}
         for rid, sid, text, title, role, definition in con.execute(
             f"""SELECT l.rid, r.sid, l.value, r.pref_label, l.role_rank, CASE WHEN r.sid = ? THEN r.definition END
@@ -1435,12 +1485,37 @@ class AtlasVocabularyPack:
             if score is None:
                 continue
             if score == (1, 1, 0):
+                if not allow_heads:
+                    continue
                 freq = df.get(normalize_text(text), 0)
                 if len(text) < 5 or not 0 < freq <= max(6, self._max_rid // 300):
                     continue
+                weak_terms[rid].add(_civic_word_family(normalize_text(text)))
                 if role == 0 and sid in topical_sids:
                     heads[rid] = (freq, positions[rid], _civic_word_family(normalize_text(text)))
             best[rid] = max(score, best.get(rid, score))
+        if not any(score[1] >= 2 for score in best.values()):
+            if not best or not allow_heads:
+                return []
+            # No label has enough evidence. Try definitions, still requiring
+            # multiple content terms in the same card.
+            expr = "def_text: (" + " OR ".join(f'"{word}"' for word in sorted(df)) + ")"
+            defined = [rid for (rid,) in exec_bm25(expr, 120)]
+            definitions = dict(con.execute(
+                f"SELECT rid, definition FROM resources WHERE rid IN ({','.join('?' for _ in defined)})",
+                defined,
+            ))
+            grounded = []
+            corroborated: set[str] = set()
+            for rid in defined:
+                matched = query_terms.intersection(map(_civic_word_family, _tokenize(definitions[rid] or "")))
+                if len(matched) >= min_coverage:
+                    grounded.append(rid)
+                    corroborated.update(matched)
+            heads_with_context = [
+                rid for rid in sorted(best, key=positions.__getitem__) if weak_terms[rid] & corroborated
+            ]
+            return list(dict.fromkeys([*heads_with_context, *grounded]))[:limit]
         ranked = sorted(best, key=lambda rid: (best[rid], -positions[rid]), reverse=True)
         # Give one expressly named, specific topic a place near the top so
         # narrower related results cannot crowd it out.
@@ -1594,15 +1669,6 @@ class AtlasVocabularyPack:
                     match_reasons[rid] = _exact_role_reason(int(role_rank))
                     if len(exact_rids) >= fetch_limit:
                         break
-            if self._has_standalone_agencies and exact_rids:
-                agency_sid = self._sid_by_scheme.get("urn:ref:atlas-resource-scheme:us-civic-agencies")
-                if agency_sid is not None:
-                    canonical = [rid for rid in exact_rids if self._rid_matches_sids(rid, {agency_sid})]
-                    if canonical:
-                        concepts = self._hydrate(
-                            canonical[:limit], include_context=use_context, match_reasons=match_reasons, con=con,
-                        )
-                        return {"concepts": concepts, "query": query, "correctedQuery": None, "tier": "exact"}
             if exact_rids:
                 winning_tier = "exact"
 
@@ -1856,7 +1922,7 @@ class AtlasVocabularyPack:
                 final_rids = final_rids[:fetch_limit]
 
             hydrated = self._hydrate(
-                final_rids,
+                self._dedupe_agency_rids(final_rids, match_reasons, con),
                 include_context=use_context,
                 match_reasons=match_reasons if (use_context or needs_rerank_pool) else None,
                 attach_internal_match_reason=needs_rerank_pool and not use_context,
