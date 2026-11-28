@@ -34,9 +34,10 @@ from refspec.seal import (
 ROOT = Path(__file__).resolve().parents[1]
 SIGNERS = ROOT / "docs/seal-allowed-signers"
 SIGNERS_SHA256 = "sha256:86f66ef5dc1d2c0d2b34898bc82086e155e2311a543a41d2c0d8a9a2bc807725"
-# Skip complete web URLs before scanning for local paths in prose.
+# Stop at prose delimiters, except for brackets around an IPv6 host.
 _LOCAL_PATH = re.compile(
-    r"""https?://\S+|urn:(?:\[[a-f0-9:.]+\]|[^\s<>"'()\[\]{},;])+"""
+    r"""https?://(?:\[[a-f0-9:.]+\][^\s<>"'()\[\]]*|[^\s<>"'()\[\]]+)"""
+    r"""|urn:(?:\[[a-f0-9:.]+\]|[^\s<>"'()\[\]{},;])+"""
     r"""|(?P<local>file://|(?<![\w./\\~%+-])(?:\.{3,})?(?:[A-Z]:[\\/]|\\\\|/))""",
     re.IGNORECASE,
 )

@@ -28,6 +28,10 @@ from refspec.registry.term_explanation import explain_term
 from tools import build_agency_registry_view as view_tool
 from tools.build_refspec_release_bundle import ReleaseBundleError, assert_portable_metadata, build_release_bundle
 
+FISHER_ROSTER_IDS = (
+    "urn:ref:ecfr-agency:national-endowment-for-the-humanities",
+    *(f"urn:ref:test:fisher-roster:{index}" for index in range(1, 32)),
+)
 EXTRA_LABELS = (
     ("urn:ref:test:fiscal", "Fiscal"),
     ("urn:ref:test:asylum", "Asylum"),
@@ -42,7 +46,7 @@ EXTRA_LABELS = (
     ("urn:ref:test:plasma", "Plasma technology"),
     ("urn:ref:test:budget-act", "Budget Act"),
     ("urn:ref:test:medicare-active-enrollment", "Medicare Active Enrollment"),
-    ("urn:ref:ecfr-agency:national-endowment-for-the-humanities", "Fisher"),
+    *((resource, "Fisher") for resource in FISHER_ROSTER_IDS),
     ("urn:ref:test:fisheries-register", "Fisheries Register"),
 )
 
@@ -64,6 +68,10 @@ def published_civic(tmp_path_factory):
             replace(card, aliases=(*card.aliases, "Fisher")) if card.id == "urn:ref:federal-register-agency:589" else card
             for card in data.cards
         ]
+        kind, _, *bridge = next(
+            row for row in data.projections if row[:2] == ("rosterResource", FISHER_ROSTER_IDS[0])
+        )
+        data.projections.extend((kind, resource, *bridge) for resource in FISHER_ROSTER_IDS[1:])
         return data
 
     with pytest.MonkeyPatch.context() as patch:
@@ -125,13 +133,12 @@ def test_agency_dedupe_precedes_small_candidate_limit(published_civic):
 
 
 @pytest.mark.parametrize(("query", "correction"), [("Fisher", None), ("Fishre", "fisher")])
-def test_agency_alias_does_not_suppress_prefix_fallback(published_civic, query, correction):
+@pytest.mark.parametrize(("schemes", "agency"), [(None, "urn:ref:federal-register-agency:589"), ((S_FR,), FISHER_ROSTER_IDS[0])])
+def test_many_agency_aliases_do_not_suppress_prefix_fallback(published_civic, query, correction, schemes, agency):
     with AtlasVocabularyPack.open(published_civic[0]) as pack:
-        result = pack.lookup_with_meta_sync(query, limit=2, group_identical_labels=False)
+        result = pack.lookup_with_meta_sync(query, limit=2, schemes=schemes, group_identical_labels=False)
     assert result["correctedQuery"] == correction
-    assert [hit["id"] for hit in result["concepts"]] == [
-        "urn:ref:federal-register-agency:589", "urn:ref:test:fisheries-register",
-    ]
+    assert [hit["id"] for hit in result["concepts"]] == [agency, "urn:ref:test:fisheries-register"]
 
 
 @pytest.mark.parametrize(("schemes", "agency"), [
@@ -284,6 +291,7 @@ _PORTABILITY_DIVERGENCES = frozenset({
     "http://example.org/tmp/pack", "[https://example.org/private/resource]", "releases/tmp/example",
     "note: .../opt/secret/file",
     "https://example.org, [/opt/secret/file]",
+    "docs: <https://example.org/a>[/opt/secret/file]",
 })
 
 
@@ -313,6 +321,7 @@ def _legacy_has_local_path(value, *, previous=False):
     "[/opt/data/pack.sqlite]", "(/var/lib/foo)", "path=/etc/hosts", '["/srv/x"]',
     "note: [/opt/secret/file]", "details{/srv/secret}", "note,/etc/hosts",
     "https://example.org, [/opt/secret/file]", "note: .../opt/secret/file",
+    "docs: <https://example.org/a>[/opt/secret/file]",
 ])
 def test_release_metadata_notices_nested_developer_paths(path):
     for payload in (path, {"nested": [path]}, {path: 1}):

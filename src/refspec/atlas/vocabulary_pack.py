@@ -1620,6 +1620,23 @@ class AtlasVocabularyPack:
             )
             return f"{{pref_text alt_text}}: ({expr})" if self._civic else expr
 
+        bm25_from = "concepts_bm25"
+        bm25_filter = ""
+        if sorted_sids is not None:
+            bm25_from += " JOIN resources r ON r.rid = concepts_bm25.rowid"
+            bm25_filter = f"AND r.sid IN ({s_ph})"
+
+        def _exec_bm25(con: sqlite3.Connection, expr: str, sql_limit: int) -> sqlite3.Cursor:
+            return con.execute(
+                f"""
+                SELECT concepts_bm25.rowid FROM {bm25_from}
+                WHERE concepts_bm25 MATCH ? {bm25_filter}
+                ORDER BY bm25(concepts_bm25, 10.0, 5.0, 1.0), concepts_bm25.rowid
+                LIMIT ?
+                """,
+                (expr, *(sorted_sids or ()), sql_limit),
+            )
+
         # Tier 0-2 lexical retrieval under one borrowed SQLite connection.
         bm25_rids: list[int] = []
         bm25_set: set[int] = set()
@@ -1664,39 +1681,26 @@ class AtlasVocabularyPack:
                 bm25_cap = max(fetch_limit * 2, 30)
                 bm25_sql_limit = max(fetch_limit * 3, 40)
 
-                def _exec_bm25(expr: str, sql_limit: int) -> sqlite3.Cursor:
-                    if sorted_sids is not None:
-                        return con.execute(
-                            f"""
-                            SELECT concepts_bm25.rowid
-                            FROM concepts_bm25
-                            JOIN resources r ON r.rid = concepts_bm25.rowid
-                            WHERE concepts_bm25 MATCH ? AND r.sid IN ({s_ph})
-                            ORDER BY bm25(concepts_bm25, 10.0, 5.0, 1.0), concepts_bm25.rowid
-                            LIMIT ?
-                            """,
-                            [expr, *sorted_sids, sql_limit],
-                        )
-                    return con.execute(
-                        """
-                        SELECT rowid FROM concepts_bm25
-                        WHERE concepts_bm25 MATCH ?
-                        ORDER BY bm25(concepts_bm25, 10.0, 5.0, 1.0), rowid
-                        LIMIT ?
-                        """,
-                        (expr, sql_limit),
-                    )
+                def _add_bm25(expr: str) -> None:
+                    # Bridged rows can fill any raw SQL limit before the next distinct hit.
+                    sql_limit = -1 if self._has_standalone_agencies else bm25_sql_limit + len(bm25_set)
+                    rids: Iterable[int] = (rid for (rid,) in _exec_bm25(con, expr, sql_limit))
+                    if self._has_standalone_agencies:
+                        rids = self._dedupe_agency_rids(
+                            chain(bm25_rids, rids), match_reasons, con,
+                            allowed_sids=allowed_sids, limit=bm25_cap,
+                        )[len(bm25_rids):]
+                    for rid in rids:
+                        if rid not in bm25_set:
+                            bm25_set.add(rid)
+                            bm25_rids.append(rid)
+                            match_reasons.setdefault(rid, "bm25")
+                            if len(bm25_rids) >= bm25_cap:
+                                break
 
                 # Step 1a: Exact-token AND first so common short words (e.g. "law") avoid scanning
                 # 80k+ wildcard prefix postings and rank exact-token concepts ahead of prefix words.
-                exact_tok_expr = " AND ".join(f'"{t}"' for t in unique_tokens)
-                for (rid,) in _exec_bm25(exact_tok_expr, bm25_sql_limit):
-                    if rid not in bm25_set:
-                        bm25_set.add(rid)
-                        bm25_rids.append(rid)
-                        match_reasons.setdefault(rid, "bm25")
-                        if len(bm25_rids) >= bm25_cap:
-                            break
+                _add_bm25(" AND ".join(f'"{t}"' for t in unique_tokens))
 
                 # Step 1b: Wildcard prefix fallback ONLY when exact-token hits did not fill lexical_target
                 # (pure lexical) or bm25_cap (semantic), preserving typeahead and plural headings ("veteran" -> "Veterans").
@@ -1712,14 +1716,7 @@ class AtlasVocabularyPack:
                     )
 
                 if len(tokens[-1]) >= min_prefix and _needs_prefix():
-                    prefix_expr = _prefix_expression(tokens)
-                    for (rid,) in _exec_bm25(prefix_expr, bm25_sql_limit + len(bm25_set)):
-                        if rid not in bm25_set:
-                            bm25_set.add(rid)
-                            bm25_rids.append(rid)
-                            match_reasons.setdefault(rid, "bm25")
-                            if len(bm25_rids) >= bm25_cap:
-                                break
+                    _add_bm25(_prefix_expression(tokens))
                 # Step 1c: For 2-token queries with len(tokens[0]) >= 4 (e.g. "veteran benefits" -> "Veterans benefits"),
                 # run a targeted AND-prefix query instead of a full OR posting scan.
                 if (
@@ -1728,19 +1725,12 @@ class AtlasVocabularyPack:
                     and len(tokens[0]) >= 4
                     and _needs_prefix()
                 ):
-                    both_prefix_expr = _prefix_expression(tokens, prefix_first=True)
-                    for (rid,) in _exec_bm25(both_prefix_expr, bm25_sql_limit + len(bm25_set)):
-                        if rid not in bm25_set:
-                            bm25_set.add(rid)
-                            bm25_rids.append(rid)
-                            match_reasons.setdefault(rid, "bm25")
-                            if len(bm25_rids) >= bm25_cap:
-                                break
+                    _add_bm25(_prefix_expression(tokens, prefix_first=True))
                 if bm25_rids and winning_tier == "empty":
                     winning_tier = "bm25"
 
                 if self._civic and lp.enable_soft_or_fallback and len(exact_set | bm25_set) < lexical_target and len(unique_tokens) >= 3:
-                    for rid in self._civic_soft_labels(q_clean, con, _exec_bm25, bm25_cap):
+                    for rid in self._civic_soft_labels(q_clean, con, lambda expr, depth: _exec_bm25(con, expr, depth), bm25_cap):
                         if rid not in exact_set and rid not in bm25_set:
                             bm25_set.add(rid)
                             bm25_rids.append(rid)
@@ -1859,28 +1849,8 @@ class AtlasVocabularyPack:
                             match_reasons[rid] = "spelling_corrected"
                     if len(exact_rids) + len(bm25_rids) < fetch_limit:
                         corr_expr = _prefix_expression(corrected)
-                        if sorted_sids is not None:
-                            corr_bm25_rows = con.execute(
-                                f"""
-                                SELECT concepts_bm25.rowid
-                                FROM concepts_bm25
-                                JOIN resources r ON r.rid = concepts_bm25.rowid
-                                WHERE concepts_bm25 MATCH ? AND r.sid IN ({s_ph})
-                                ORDER BY bm25(concepts_bm25, 10.0, 5.0, 1.0), concepts_bm25.rowid
-                                LIMIT ?
-                                """,
-                                [corr_expr, *sorted_sids, fetch_limit * 2],
-                            )
-                        else:
-                            corr_bm25_rows = con.execute(
-                                """
-                                SELECT rowid FROM concepts_bm25
-                                WHERE concepts_bm25 MATCH ?
-                                ORDER BY bm25(concepts_bm25, 10.0, 5.0, 1.0), rowid
-                                LIMIT ?
-                                """,
-                                (corr_expr, fetch_limit * 2),
-                            )
+                        corr_sql_limit = -1 if self._has_standalone_agencies else fetch_limit * 2
+                        corr_bm25_rows = _exec_bm25(con, corr_expr, corr_sql_limit)
                         corr_bm25_rids: Iterable[int] = (rid for (rid,) in corr_bm25_rows)
                         if self._has_standalone_agencies:
                             # Count corrected exact and fallback matches together, without charging for aliases.
