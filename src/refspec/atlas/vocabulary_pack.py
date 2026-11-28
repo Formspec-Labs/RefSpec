@@ -31,7 +31,8 @@ from array import array
 from collections import defaultdict, deque
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -54,6 +55,7 @@ from refspec.atlas.vocabulary_pack_build import (
     PACK_SCHEMA_VERSION,
     SUPPORTED_PACK_SCHEMA_VERSIONS,
     SYMMETRIC_MAPPING_PREDICATES,
+    US_CIVIC_CORE_PROFILE,
     VocabularyPackManifest,
     _ensure_fts5,
     _normalize_digest,
@@ -251,6 +253,35 @@ def _edge_as_of_clause(alias: str, as_of_utc: str | None, *, has_columns: bool) 
     )
     return clause, (as_of_utc, as_of_utc)
 
+
+
+_CIVIC_QUERY_GLUE = _COMMON_FUNCTION_WORDS | {
+    "does", "get", "help", "happens", "need", "please", "someone", "want",
+}
+
+
+def _civic_label_words(text: str) -> list[str]:
+    return [word for word in _tokenize(text) if len(word) >= 3 and word not in _CIVIC_QUERY_GLUE]
+
+
+def _civic_word_family(word: str) -> str:
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
+def _civic_label_priority(query_words: list[str], label: str) -> tuple[int, int, int] | None:
+    label_words = list(dict.fromkeys(map(_civic_word_family, _civic_label_words(label))))
+    overlap = len(set(label_words).intersection(query_words))
+    if not overlap:
+        return None
+    if len(label_words) == 1:
+        return (1, 1, 0)
+    if overlap < 2:
+        return None
+    return (2 if overlap == len(label_words) else 1, overlap, overlap - len(label_words))
 
 def _from_little_endian_array(typecode: str, payload: bytes) -> array:
     arr = array(typecode)
@@ -568,6 +599,8 @@ class AtlasVocabularyPack:
         self.policy_version: str = meta["policy_version"]
         self.include_mappings: bool = meta.get("include_mappings") == "1"
         self.include_derived: bool = meta.get("include_derived") == "1"
+        self._civic = meta.get("pack_profile") == US_CIVIC_CORE_PROFILE
+        self._has_standalone_agencies = "agencyRegistryView" in json.loads(meta.get("supplemental_sha256_json", "{}"))
 
         if lookups_cache is not None:
             (
@@ -1087,6 +1120,23 @@ class AtlasVocabularyPack:
                             }
                         )
 
+            successors: dict[str, list[dict[str, str]]] = defaultdict(list)
+            if self._has_standalone_agencies:
+                agencies = [
+                    row[0] for row in res_map.values()
+                    if self._scheme_by_sid[row[1]].endswith(":us-civic-agencies")
+                ]
+                for start in range(0, len(agencies), _HYDRATE_CHUNK_SIZE):
+                    chunk = agencies[start : start + _HYDRATE_CHUNK_SIZE]
+                    ph = ",".join("?" for _ in chunk)
+                    for original, successor, name, effective in active_con.execute(
+                        f"""SELECT applies_to, successor_org, successor_label, effective_date
+                        FROM agency_change_events WHERE effective_date <= ? AND applies_to IN ({ph})
+                        ORDER BY effective_date, event_id""",
+                        [datetime.now(UTC).date().isoformat(), *chunk],
+                    ):
+                        successors[original].append({"id": successor, "label": name, "effectiveDate": effective})
+
             broader_map = self._fetch_broader_labels(unique_rids, con=active_con) if include_context else {}
 
         out: list[tuple[int, dict[str, Any]]] = []
@@ -1111,6 +1161,8 @@ class AtlasVocabularyPack:
                     "manifestDigest": self.manifest_digest,
                 },
             }
+            if res_id in successors:
+                concept["agencySuccessors"] = successors[res_id]
             if total_lbls > label_limit:
                 concept["labelsTruncated"] = True
                 concept["totalLabelCount"] = total_lbls
@@ -1176,9 +1228,8 @@ class AtlasVocabularyPack:
     ) -> list[str] | None:
         """Zero-ML spelling correction against real vocabulary words in ``vocab_terms_trigram``.
 
-        Enforces ``len(tok) >= 6``, ``trigram_dice(tok, cand) >= 0.55``, and
-        ``doc_freq >= 2 or (dist == 1 and dice >= 0.60)`` so short nonsense queries
-        (``"qwert"``, ``"plonk"``, ``"snark"``, ``"grump"``) abstain cleanly.
+        Keep known words and refuse ambiguous corrections. A single adjacent
+        transposition preserves the letters but may lose four trigrams.
         """
 
         if not tokens:
@@ -1211,25 +1262,27 @@ class AtlasVocabularyPack:
                     (tri_expr, len(tok) - max_dist, len(tok) + max_dist),
                 ).fetchall()
 
-                best_term: str | None = None
-                best_key: tuple[int, float, int, str] | None = None
+                candidates: list[tuple[int, float, int, str]] = []
                 for cand_term, df in cand_rows:
                     cand_norm = normalize_text(str(cand_term))
                     dist = _damerau_levenshtein(tok, cand_norm, max_dist)
                     if dist > max_dist:
                         continue
                     dice = _trigram_dice(tok, cand_norm)
-                    if dice < 0.55:
+                    transposed = dist == 1 and len(tok) == len(cand_norm) and sorted(tok) == sorted(cand_norm)
+                    if not transposed and dice < (0.65 if len(tok) <= 7 else 0.60):
                         continue
-                    df_int = int(df)
-                    if df_int < 2 and not (dist == 1 and dice >= 0.60):
+                    if int(df) < 2 and dist != 1:
                         continue
-                    key = (dist, -dice, -df_int, cand_norm)
-                    if best_key is None or key < best_key:
-                        best_key = key
-                        best_term = str(cand_term)
-                if best_term is None:
+                    candidates.append((dist, -float(transposed or dice), -int(df), cand_norm))
+                if not candidates:
                     return None
+                candidates.sort()
+                best_dist, best_similarity, _, best_term = candidates[0]
+                if len(candidates) > 1:
+                    next_dist, next_similarity, _, _ = candidates[1]
+                    if next_dist == best_dist and next_similarity - best_similarity < 0.05:
+                        return None
                 corrected.append(best_term)
                 changed = True
         return corrected if changed else None
@@ -1289,6 +1342,117 @@ class AtlasVocabularyPack:
     # Public Synchronous Query API
     # ------------------------------------------------------------------
 
+    def _civic_docket_lookup(
+        self, query: str, allowed_sids: set[int] | None, *, include_context: bool, limit: int,
+    ) -> dict[str, Any] | None:
+        if not self._civic or not any(char.isdecimal() for char in query):
+            return None
+        from refspec.registry.term_explanation import explain_ferc_docket
+
+        explanation = explain_ferc_docket(query)
+        if explanation is None:
+            return None
+        prefix = explanation.ferc_docket_prefix
+        if prefix is None:
+            return {
+                "concepts": [], "query": query, "correctedQuery": None, "tier": "identifier",
+                "unexplainedReason": explanation.unexplained_reason,
+            }
+        candidates = (
+            ("urn:ref:atlas-resource-scheme:ferc-elibrary-identifiers", normalize_text(prefix.definition)),
+            ("urn:ref:atlas-resource-scheme:us-civic-agencies", normalize_text(prefix.publisher)),
+        )
+        rids = []
+        with self._pool.borrow() as con:
+            for scheme, label in candidates:
+                sid = self._sid_by_scheme.get(scheme)
+                if sid is None or (allowed_sids is not None and sid not in allowed_sids):
+                    continue
+                row = con.execute(
+                    """SELECT l.rid FROM label_exact l JOIN resources r USING(rid)
+                    WHERE l.value_lower = ? AND r.sid = ? ORDER BY l.role_rank, l.rid LIMIT 1""",
+                    (label, sid),
+                ).fetchone()
+                if row:
+                    rids.append(row[0])
+            if not rids:
+                return None
+            concepts = self._hydrate(rids[:limit], include_context=include_context, con=con)
+        return {
+            "concepts": concepts, "query": query, "correctedQuery": None, "tier": "identifier",
+            "termExplanation": explanation.statement,
+        }
+
+    def _civic_soft_labels(
+        self, query: str, con: sqlite3.Connection, exec_bm25: Any, limit: int,
+    ) -> list[int]:
+        """A bounded rescue for conversational queries with real label evidence."""
+        words = _civic_label_words(query)
+        if len(set(words)) < 2:
+            return []
+        family = [_civic_word_family(word) for word in words]
+        query_terms = set(family)
+        variants = set(words) | query_terms
+        variants.update(word[:-1] + "ies" if word.endswith("y") else word + "s" for word in family)
+        expr = "{pref_text alt_text}: (" + " OR ".join(f'"{word}"' for word in sorted(variants)) + ")"
+        candidates = [rid for (rid,) in exec_bm25(expr, 120)]
+        # Recall approved agencies by exact phrases in their official descriptions,
+        # but require an independent name token as corroboration.
+        agency_sid = self._sid_by_scheme.get("urn:ref:atlas-resource-scheme:us-civic-agencies")
+        phrases = list(pairwise(words))
+        if agency_sid is not None and phrases:
+            agency_expr = "def_text: (" + " OR ".join(f'"{left} {right}"' for left, right in phrases) + ")"
+            candidates.extend(rid for (rid,) in exec_bm25(agency_expr, 100))
+        candidates = list(dict.fromkeys(candidates))
+        if not candidates:
+            return []
+        positions = {rid: index for index, rid in enumerate(candidates)}
+        ph = ",".join("?" for _ in candidates)
+        df = dict(con.execute(
+            f"SELECT term, doc_freq FROM vocab_terms WHERE term IN ({','.join('?' for _ in variants)})",
+            sorted(variants),
+        ))
+        topical_sids = {
+            sid for uri, sid in self._sid_by_scheme.items()
+            if uri.endswith((":crs-legislative-subject-terms", ":federal-register-thesaurus-2025", ":federal-register-api-topics"))
+        }
+        phrases_set = set(phrases)
+        best: dict[int, tuple[int, int, int]] = {}
+        heads: dict[int, tuple[int, int, str]] = {}
+        preferred: dict[int, str] = {}
+        for rid, sid, text, title, role, definition in con.execute(
+            f"""SELECT l.rid, r.sid, l.value, r.pref_label, l.role_rank, CASE WHEN r.sid = ? THEN r.definition END
+            FROM labels l JOIN resources r USING(rid) WHERE l.rid IN ({ph}) AND l.role_rank < 2""",
+            [agency_sid, *candidates],
+        ):
+            preferred[rid] = title
+            score = _civic_label_priority(family, text)
+            if definition and query_terms.intersection(map(_civic_word_family, _civic_label_words(text))):
+                definition_words = _tokenize(definition)
+                matches = phrases_set.intersection(pairwise(definition_words))
+                if matches:
+                    score = max(score or (0, 0, 0), (2, len(matches) + 1, 0))
+            if score is None:
+                continue
+            if score == (1, 1, 0):
+                freq = df.get(normalize_text(text), 0)
+                if len(text) < 5 or not 0 < freq <= max(6, self._max_rid // 300):
+                    continue
+                if role == 0 and sid in topical_sids:
+                    heads[rid] = (freq, positions[rid], _civic_word_family(normalize_text(text)))
+            best[rid] = max(score, best.get(rid, score))
+        ranked = sorted(best, key=lambda rid: (best[rid], -positions[rid]), reverse=True)
+        # Give one expressly named, specific topic a place near the top so
+        # narrower related results cannot crowd it out.
+        if heads:
+            leading_terms = set(map(_civic_word_family, _civic_label_words(preferred[ranked[0]])))
+            distinct = {rid: rank for rid, rank in heads.items() if rank[2] not in leading_terms}
+            if distinct:
+                head = min(distinct, key=distinct.__getitem__)
+                ranked.remove(head)
+                ranked.insert(1, head)
+        return ranked[:limit]
+
     def lookup_with_meta_sync(
         self,
         query: str,
@@ -1308,7 +1472,9 @@ class AtlasVocabularyPack:
         limit = _normalize_limit(limit, maximum=_MAX_LOOKUP_LIMIT, name="limit")
 
         lp = self._lookup_policy
-        use_grouping = lp.group_identical_labels if group_identical_labels is None else group_identical_labels
+        use_grouping = (
+            (self._civic or lp.group_identical_labels) if group_identical_labels is None else group_identical_labels
+        )
         use_context = lp.include_context if include_context is None else include_context
         eff_min_cosine, using_recommended_min = self._effective_min_cosine_with_source(min_cosine)
         eff_nprobe = lp.nprobe if nprobe is None else nprobe
@@ -1323,6 +1489,9 @@ class AtlasVocabularyPack:
                 return {"concepts": [], "query": query, "correctedQuery": None, "tier": "empty"}
 
         q_clean = query.strip()
+        routed = self._civic_docket_lookup(query, allowed_sids, include_context=use_context, limit=limit)
+        if routed is not None:
+            return routed
         ql = normalize_text(q_clean)
         ql_legacy_raw = q_clean.lower()
         exact_keys: tuple[str, ...] = (
@@ -1425,6 +1594,15 @@ class AtlasVocabularyPack:
                     match_reasons[rid] = _exact_role_reason(int(role_rank))
                     if len(exact_rids) >= fetch_limit:
                         break
+            if self._has_standalone_agencies and exact_rids:
+                agency_sid = self._sid_by_scheme.get("urn:ref:atlas-resource-scheme:us-civic-agencies")
+                if agency_sid is not None:
+                    canonical = [rid for rid in exact_rids if self._rid_matches_sids(rid, {agency_sid})]
+                    if canonical:
+                        concepts = self._hydrate(
+                            canonical[:limit], include_context=use_context, match_reasons=match_reasons, con=con,
+                        )
+                        return {"concepts": concepts, "query": query, "correctedQuery": None, "tier": "exact"}
             if exact_rids:
                 winning_tier = "exact"
 
@@ -1476,11 +1654,11 @@ class AtlasVocabularyPack:
                 need_prefix = (
                     len(bm25_rids) < bm25_cap if will_use_semantic else len(exact_set | bm25_set) < lexical_target
                 )
-                if need_prefix and len(tokens[-1]) >= 3:
+                if need_prefix and len(tokens[-1]) >= 4:
                     prefix_expr = " AND ".join(
                         f'"{t}"*' if i == len(tokens) - 1 else f'"{t}"' for i, t in enumerate(tokens)
                     )
-                    for (rid,) in _exec_bm25(prefix_expr, bm25_sql_limit + len(bm25_set)):
+                    for (rid,) in _exec_bm25(f"{{pref_text alt_text}}: ({prefix_expr})", bm25_sql_limit + len(bm25_set)):
                         if rid not in bm25_set:
                             bm25_set.add(rid)
                             bm25_rids.append(rid)
@@ -1495,9 +1673,9 @@ class AtlasVocabularyPack:
                     and len(tokens[0]) >= 4
                     and (len(bm25_rids) < bm25_cap if will_use_semantic else len(exact_set | bm25_set) < lexical_target)
                 ):
-                    t1_part = f'"{tokens[1]}"*' if len(tokens[1]) >= 3 else f'"{tokens[1]}"'
+                    t1_part = f'"{tokens[1]}"*' if len(tokens[1]) >= 4 else f'"{tokens[1]}"'
                     both_prefix_expr = f'"{tokens[0]}"* AND {t1_part}'
-                    for (rid,) in _exec_bm25(both_prefix_expr, bm25_sql_limit + len(bm25_set)):
+                    for (rid,) in _exec_bm25(f"{{pref_text alt_text}}: ({both_prefix_expr})", bm25_sql_limit + len(bm25_set)):
                         if rid not in bm25_set:
                             bm25_set.add(rid)
                             bm25_rids.append(rid)
@@ -1507,11 +1685,20 @@ class AtlasVocabularyPack:
                 if bm25_rids and winning_tier == "empty":
                     winning_tier = "bm25"
 
+                if self._civic and lp.enable_soft_or_fallback and len(exact_set | bm25_set) < lexical_target and len(unique_tokens) >= 3:
+                    for rid in self._civic_soft_labels(q_clean, con, _exec_bm25, bm25_cap):
+                        if rid not in exact_set and rid not in bm25_set:
+                            bm25_set.add(rid)
+                            bm25_rids.append(rid)
+                            match_reasons[rid] = "bm25_or"
+                    if bm25_rids and winning_tier == "empty":
+                        winning_tier = "bm25_or"
+
             # Tier 2: Abstention-gated soft OR BM25 for >=3 distinct tokens when AND yields fewer than lexical_target hits.
             # Filter out short/English function stopwords and drop `*` wildcards to eliminate 60-80 ms 0-hit cliffs!
             lexical_count = len(exact_set | bm25_set)
             lexical_target_or = fetch_limit if (use_grouping or needs_rerank_pool) else limit
-            if lp.enable_soft_or_fallback and lexical_count < lexical_target_or and len(unique_tokens) >= 3:
+            if not self._civic and lp.enable_soft_or_fallback and lexical_count < lexical_target_or and len(unique_tokens) >= 3:
                 or_tokens = [t for t in unique_tokens if len(t) >= 3 and t not in _COMMON_FUNCTION_WORDS]
                 if len(or_tokens) >= 2:
                     or_expr = " OR ".join(f'"{t}"' for t in or_tokens)
@@ -2517,11 +2704,12 @@ class AtlasVocabularyPack:
 
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         params.append(bounded_limit)
+        successor_columns = ", successor_org, successor_label" if self._has_standalone_agencies else ", NULL, NULL"
         with self._pool.borrow() as con:
             rows = con.execute(
                 f"""
                 SELECT event_id, applies_to, event_kind, effective_date,
-                       source_records_json, from_release, to_release
+                       source_records_json, from_release, to_release {successor_columns}
                 FROM agency_change_events
                 {where_sql}
                 ORDER BY effective_date, event_id
@@ -2538,8 +2726,9 @@ class AtlasVocabularyPack:
                 "sourceRecords": json.loads(str(src_json)),
                 "fromRelease": from_rel,
                 "toRelease": to_rel,
+                **({"successor": {"id": successor, "label": successor_label}} if successor else {}),
             }
-            for event_id, target, kind, eff_date, src_json, from_rel, to_rel in rows
+            for event_id, target, kind, eff_date, src_json, from_rel, to_rel, successor, successor_label in rows
         ]
 
     def agency_projections_sync(

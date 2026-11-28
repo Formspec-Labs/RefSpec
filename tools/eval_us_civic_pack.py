@@ -4,13 +4,15 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
 from time import perf_counter
 from typing import Any
 
-from refspec.atlas.vocabulary_pack import AtlasVocabularyPack
+from refspec.atlas.vocabulary_pack import AtlasVocabularyPack, _sha256_file
+from refspec.atlas.vocabulary_protocols import LookupPolicy
 
 FIXTURE = Path(__file__).resolve().parents[1] / "tests/fixtures/us_civic_eval_25.json"
 
@@ -48,7 +50,9 @@ def _score(case: dict, result: dict, fixture: dict) -> dict:
 
 def _run(pack_path: Path, fixture: dict, index: Any = None, encoder: Any = None) -> dict:
     started = perf_counter()
-    with AtlasVocabularyPack.open(pack_path, semantic_index=index, query_encoder=encoder) as pack:
+    with AtlasVocabularyPack.open(
+        pack_path, semantic_index=index, query_encoder=encoder, lookup_policy=LookupPolicy(fallback_on_encoder_error=False),
+    ) as pack:
         opened = perf_counter()
         results = [
             _score(case, pack.lookup_with_meta_sync(case["query"], limit=3), fixture)
@@ -94,17 +98,26 @@ def main() -> int:
     if bool(args.vpack) != bool(args.embedder_url):
         parser.error("--vpack and --embedder-url must be supplied together")
 
-    fixture = json.loads(FIXTURE.read_text())
+    frozen_bytes = FIXTURE.read_bytes()
+    fixture = json.loads(frozen_bytes)
     passes = [_run(args.pack, fixture)]
-    report: dict[str, Any] = {"passes": passes}
+    report: dict[str, Any] = {
+        "fixture_sha256": "sha256:" + hashlib.sha256(frozen_bytes).hexdigest(),
+        "pack_sha256": _sha256_file(args.pack),
+        "passes": passes,
+    }
     if args.vpack:
         from refspec.atlas.local_embeddings import LocalEmbeddingEncoder
         from refspec.atlas.vocabulary_vectors import AtlasSemanticSidecar
 
         for _ in range(2):
-            with AtlasSemanticSidecar.open(args.vpack) as index:
-                encoder = LocalEmbeddingEncoder(args.embedder_url, args.model_id, index.dimensions)
+            with (
+                AtlasSemanticSidecar.open(args.vpack) as index,
+                LocalEmbeddingEncoder(args.embedder_url, args.model_id, index.dimensions) as encoder,
+            ):
                 passes.append(_run(args.pack, fixture, index, encoder))
+        report["sidecar_sha256"] = _sha256_file(args.vpack)
+        report["model_id"] = args.model_id
         passes.append(_run(args.pack, fixture))
         report["paired"] = _paired(passes, sum(q.get("is_paraphrase", False) for q in fixture["queries"]))
     report["gates_passed"] = all(

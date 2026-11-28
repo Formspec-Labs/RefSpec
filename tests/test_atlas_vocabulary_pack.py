@@ -672,6 +672,10 @@ def test_build_open_lookup_typo_abstention_grouping_and_label_truncation(tmp_pat
         assert any(c["label"] == "Medicare" for c in typo1)
         typo2 = pack.lookup_sync("flood insurence", limit=5)
         assert typo2[0]["id"] == "urn:ref:fr:flood-insurance"
+        repeated = pack.lookup_with_meta_sync("flood flood insurence")
+        assert repeated["correctedQuery"] == "flood flood insurance"
+        assert pack.lookup_with_meta_sync("plonk")["concepts"] == []
+        assert pack.lookup_with_meta_sync("snark")["concepts"] == []
 
         # Strict abstention on nonsense query (0 false hits!)
         assert pack.lookup_sync("zxqvblargle nonexistent topic 999", limit=10) == []
@@ -1298,8 +1302,8 @@ def test_exact_token_bm25_before_prefix_fallback_and_typeahead(tmp_path: Path) -
         languages=("en",),
     )
 
-    # Inject 2 multi-word exact-"law" concepts and 2 single-word prefix-"law*" concepts ("Lawsuit", "Lawyer")
-    # so naive `"law"*` BM25 would rank shorter single-word "Lawsuit"/"Lawyer" ahead of "Criminal law"/"Tax law"!
+    # Include 3-letter and 4-letter prefixes, plus a definition-only
+    # wildcard match that has no label evidence.
     pack_path = tmp_path / "vocab_law.sqlite"
     pack_path.write_bytes(base_pack.read_bytes())
     con = sqlite3.connect(str(pack_path))
@@ -1312,6 +1316,9 @@ def test_exact_token_bm25_before_prefix_fallback_and_typeahead(tmp_path: Path) -
         (max_rid + 2, "urn:ref:fr:lawyer", "Lawyer"),
         (max_rid + 3, "urn:ref:fr:criminal-law", "Criminal law"),
         (max_rid + 4, "urn:ref:fr:tax-law", "Tax law"),
+        (max_rid + 5, "urn:ref:fr:civil-rule", "Civil rule"),
+        (max_rid + 6, "urn:ref:fr:rulebooks", "Rulebooks"),
+        (max_rid + 7, "urn:ref:fr:plasma", "Plasma technology"),
     ]
     for rid, res_id, pref in injected:
         con.execute(
@@ -1326,9 +1333,25 @@ def test_exact_token_bm25_before_prefix_fallback_and_typeahead(tmp_path: Path) -
         )
         con.execute("INSERT INTO label_exact(value_lower, role_rank, rid) VALUES (?, 0, ?)", (pref.lower(), rid))
         con.execute(
-            "INSERT INTO concepts_bm25(rowid, pref_text, alt_text, def_text) VALUES (?, ?, '', '')",
-            (rid, pref),
+            "INSERT INTO concepts_bm25(rowid, pref_text, alt_text, def_text) VALUES (?, ?, '', ?)",
+            (rid, pref, "CHIPS active and rulesets" if pref == "Plasma technology" else ""),
         )
+    # Frozen pre-fix FTS5 wildcard oracle. These are the only rows the
+    # old prefix made eligible in each case that the new one must refuse.
+    legacy_only = {"law": {"Lawsuit", "Lawyer"}, "rule": {"Plasma technology"}, "CHIPS Act": {"Plasma technology"}}
+    for query, expected in legacy_only.items():
+        tokens = query.lower().split()
+        old_expression = " AND ".join(f'"{token}"' for token in tokens[:-1]) + (" AND " if len(tokens) > 1 else "")
+        old_expression += f'"{tokens[-1]}"*'
+        old_labels = {
+            label for (label,) in con.execute(
+                """SELECT r.pref_label FROM concepts_bm25 JOIN resources r ON r.rid = concepts_bm25.rowid
+                WHERE concepts_bm25 MATCH ?""",
+                (old_expression,),
+            )
+        }
+        old_baseline = {"law": {"Criminal law", "Tax law"}, "rule": {"Civil rule", "Rulebooks"}}
+        assert old_labels - old_baseline.get(query, set()) == expected
     _refresh_pack_blobs(con)
     con.commit()
     con.close()
@@ -1338,11 +1361,10 @@ def test_exact_token_bm25_before_prefix_fallback_and_typeahead(tmp_path: Path) -
         top2 = pack.lookup_sync("law", limit=2)
         assert {c["label"] for c in top2} == {"Criminal law", "Tax law"}
 
-        # 2. When limit=5 exceeds exact-token hits, exact-"law" concepts STILL rank strictly ahead of prefix hits!
-        top5 = pack.lookup_sync("law", limit=5)
-        labels = [c["label"] for c in top5]
-        assert set(labels[:2]) == {"Criminal law", "Tax law"}
-        assert set(labels[2:4]) == {"Lawsuit", "Lawyer"}
+        # 2. Short prefixes and definition-only prefix expansions are deliberate divergences.
+        assert {c["label"] for c in pack.lookup_sync("law", limit=5)} == {"Criminal law", "Tax law"}
+        assert [c["label"] for c in pack.lookup_sync("rule", limit=5)] == ["Civil rule", "Rulebooks"]
+        assert pack.lookup_sync("CHIPS Act", limit=5) == []
 
         # 3. Partial-word typeahead ("medicar" -> 0 exact-token hits -> falls through to "medicar"*) hits Medicare!
         ta = pack.lookup_sync("medicar", limit=5)

@@ -789,6 +789,7 @@ def build_semantic_sidecar_from_arrays(
     vectors_f16: np.ndarray,
     rids_per_vector: Sequence[Sequence[int]],
     model_id: str,
+    vectors_pre_normalized: bool = False,
     mode: Literal["auto", "flat_f16", "ivf_i8", "binary_i8"] = "auto",
     n_clusters: int = 1024,
     ivf_iterations: int = 12,
@@ -847,10 +848,14 @@ def build_semantic_sidecar_from_arrays(
     for start in range(0, n_vecs, _CHUNK_ROWS):
         end = min(start + _CHUNK_ROWS, n_vecs)
         chunk_f32 = arr[start:end].astype(np.float32)
-        _l2_normalize_rows_inplace(chunk_f32)
+        if vectors_pre_normalized:
+            if not np.allclose(np.linalg.norm(chunk_f32, axis=1), 1, atol=1e-3, rtol=0):
+                raise VocabularyInputError("invalid_vectors", "pre-normalized vectors must have unit length")
+        else:
+            _l2_normalize_rows_inplace(chunk_f32)
+            arr[start:end] = chunk_f32.astype(np.float16)
         if moment_acc is not None:
             moment_acc.update(chunk_f32)
-        arr[start:end] = chunk_f32.astype(np.float16)
 
     if moment_acc is not None:
         resolved_cal_mode, corpus_mean_f32, corpus_mean_norm_sq, corpus_pair_std, rec_min_cos = moment_acc.finalize(

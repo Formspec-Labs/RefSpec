@@ -45,23 +45,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from refspec.registry.act_resolution import (
-    ActIndex,
-    act_name_absence_reason,
-    canonical_usc_iri,
-    resolve_act_name,
-)
-from refspec.registry.cfr_authority_notes import CfrAuthorityNotes, usc_citation
-from refspec.registry.citation_grammar import (
-    ActRelativeCitation,
-    CfrCitationRange,
-    find_cfr_citations,
-    normalize_popular_name,
-    stated_act_name,
-    stated_section,
-)
 from refspec.registry.ferc_elibrary_codes import (
     FERC_DOCKET_PREFIX_PDF_EDITION,
     FERC_PUBLISHER,
@@ -69,7 +54,10 @@ from refspec.registry.ferc_elibrary_codes import (
     FercPublishedDocketPrefixRow,
     load_packaged_ferc_docket_prefixes,
 )
-from refspec.registry.identifier_shapes import IdentifierKind, detect_identifier_shapes
+
+if TYPE_CHECKING:
+    from refspec.registry.act_resolution import ActIndex
+    from refspec.registry.cfr_authority_notes import CfrAuthorityNotes
 
 __all__ = [
     "EXPLANATION_KINDS",
@@ -80,6 +68,7 @@ __all__ = [
     "RinSubject",
     "TermExplanation",
     "acts_classifying",
+    "explain_ferc_docket",
     "explain_term",
     "parts_naming",
 ]
@@ -273,6 +262,8 @@ def parts_naming(usc_title: object, usc_section: object, notes: CfrAuthorityNote
     "et seq." -- 13.3% of notes cite at chapter level and 40 CFR 60 is one of
     them -- which is why the caller may not phrase this as "implements".
     """
+
+    from refspec.registry.cfr_authority_notes import usc_citation
 
     try:
         citation = usc_citation(usc_title, usc_section)
@@ -504,7 +495,18 @@ def _explain_act_section(
     index: ActIndex | None,
     notes: CfrAuthorityNotes | None,
 ) -> TermExplanation | None:
-    from refspec.registry.act_resolution import resolve_act_relative_citation
+    from refspec.registry.act_resolution import (
+        act_name_absence_reason,
+        canonical_usc_iri,
+        resolve_act_name,
+        resolve_act_relative_citation,
+    )
+    from refspec.registry.citation_grammar import (
+        ActRelativeCitation,
+        normalize_popular_name,
+        stated_act_name,
+        stated_section,
+    )
 
     name, section = stated_act_name(text), stated_section(text)
     if not name or not section:
@@ -550,6 +552,8 @@ def _explain_cfr_part(
     index: ActIndex | None,
     notes: CfrAuthorityNotes | None,
 ) -> TermExplanation | None:
+    from refspec.registry.citation_grammar import CfrCitationRange, find_cfr_citations
+
     citations = find_cfr_citations(text, expand_qualifiers=False)
     if not citations:
         return None
@@ -600,6 +604,12 @@ def _and_list(items: Sequence[str]) -> str:
     return ", ".join(items[:-1]) + f" and {items[-1]}"
 
 
+def explain_ferc_docket(text: str) -> TermExplanation | None:
+    """Read only the packaged FERC directory; no document or PDF dependencies."""
+
+    return _explain_ferc_docket(text.strip(), None, require_explicit_ferc=False)
+
+
 def explain_term(
     text: str,
     *,
@@ -640,6 +650,8 @@ def explain_term(
     explicit_ferc = _explain_ferc_docket(text, ferc_docket_prefixes, require_explicit_ferc=True)
     if explicit_ferc is not None:
         return explicit_ferc
+    from refspec.registry.identifier_shapes import IdentifierKind, detect_identifier_shapes
+
     for candidate in detect_identifier_shapes(text):
         if candidate.kind is IdentifierKind.RIN:
             if rin_subject is None:
