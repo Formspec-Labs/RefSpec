@@ -1,0 +1,294 @@
+{
+  "decisions": {
+    "batch2:fr140": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:90371c3960d0811a0e304adfb9318a1c926379d1df1ee34b4d610f33307f4ff8",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr143:ecfr-agency:engraving-and-printing-bureau": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:1b1bfbe621cb3a32030d4bc95e9ca4db84b01b177340e122aa873a54f0eb3b80",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr143:federal-hierarchy-org:100126434": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:1b1bfbe621cb3a32030d4bc95e9ca4db84b01b177340e122aa873a54f0eb3b80",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr143:opm-ehri-agency-subelement:TRAI": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:1b1bfbe621cb3a32030d4bc95e9ca4db84b01b177340e122aa873a54f0eb3b80",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr196:ecfr-agency:bureau-of-the-fiscal-service": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:390dd1f26ba22ca8ed9807130923b954d073099fef6f4c31afc0d4c7e0b6155e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr196:federal-hierarchy-org:100076578": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:390dd1f26ba22ca8ed9807130923b954d073099fef6f4c31afc0d4c7e0b6155e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr196:opm-ehri-agency-subelement:TRFD": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:390dd1f26ba22ca8ed9807130923b954d073099fef6f4c31afc0d4c7e0b6155e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr198": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:14fb1de7172587c73773938d23b20951de555eefa833cfc4bcd7c0267c1d4b31",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr223": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:7891f496615be89bf2778d5b72f7dc2266e73e541f1490c43ab91f2404df1d0e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr258": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:e6a5319a9924ebed4aa393c3cf7a23a9ead848177921397644c8a2b430a37c09",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr290": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:b82bcb47d1500fb17b297bf8b09fda026fa538d7a72152a704e4e058dd6e99e9",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr31": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:4b112a11700ef88d389db59f41b8369734b02a249081e3ead4bbbdf53aaccff5",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr33": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:407a9050318ff02be4531c0c14ac05516e1b5a231aaf4bfda0135d38a23f455b",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr351": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:9b3762f9c5279a743e0d72cf277d1e2f23a7b0a30fbe88864a2238a87e13b7af",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr372:ecfr-agency:national-technical-information-service": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:98ebfe5830f4fdc45bfebf1daf949e9aa5c1d5d9510d4c29d670285502c81b1e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr372:federal-hierarchy-org:100196017": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:98ebfe5830f4fdc45bfebf1daf949e9aa5c1d5d9510d4c29d670285502c81b1e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr372:opm-ehri-agency-subelement:CM62": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:98ebfe5830f4fdc45bfebf1daf949e9aa5c1d5d9510d4c29d670285502c81b1e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr380": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:96952faabbd039865ee0528d7a4c946e41db250f87caba8a484747c6fe57654c",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr400": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:998320cdd5e997f0749ad7e479250d18033cc16e75af40ad107192002294e11f",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr448:ecfr-agency:refugee-resettlement-office": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:771af08c7edcba0220a3eef0260e8669bcaf371d43786bcdfacc1b31d7c35f75",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr452": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:9ff7b3f33bb6cdc34ea0f8b1985ada3427f7d7129831b8b7fafbb2ae7bdeab85",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr495": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:02cdfd67942beefd12809a7f577fba5a652348b035b953ac3e194172f8a0f2f4",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr509": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:26a0be27e73784cd7744fe15246eb41475914639e6b9aa67b90eb490353412ec",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr568": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:491e949b271637e25274ccd3fa274d8a0a8547f7179a308c2bd795dbf4b09a2c",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr581:ecfr-agency:advocacy-and-outreach-office": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:3608b5db0cbc498f45bd3ff69e4c0a5421f7633f54441991b244f83b10fbff47",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr588:ecfr-agency:national-endowment-for-the-arts": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:e580a2bb53d6a89304fa26dac693d67c04b841120c28cdca1dcfdc55532785f9",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr588:federal-hierarchy-org:100241110": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:e580a2bb53d6a89304fa26dac693d67c04b841120c28cdca1dcfdc55532785f9",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr588:federal-hierarchy-org:300000252": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:e580a2bb53d6a89304fa26dac693d67c04b841120c28cdca1dcfdc55532785f9",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr588:opm-ehri-agency-subelement:AH01": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:e580a2bb53d6a89304fa26dac693d67c04b841120c28cdca1dcfdc55532785f9",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr589:ecfr-agency:national-endowment-for-the-humanities": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:6784cbe3950b7b60a506383f0ee44dd9f4af67074c0d6417bba3191339527b56",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr589:federal-hierarchy-org:100171765": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:6784cbe3950b7b60a506383f0ee44dd9f4af67074c0d6417bba3191339527b56",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr589:federal-hierarchy-org:300000253": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:6784cbe3950b7b60a506383f0ee44dd9f4af67074c0d6417bba3191339527b56",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr589:opm-ehri-agency-subelement:AH02": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:6784cbe3950b7b60a506383f0ee44dd9f4af67074c0d6417bba3191339527b56",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr591:ecfr-agency:institute-of-museum-and-library-services": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:4da51fd24c3a9d5440e4bbb38744731b01141442b4d8a74729c123fffeebc72c",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr591:federal-hierarchy-org:300000036": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:4da51fd24c3a9d5440e4bbb38744731b01141442b4d8a74729c123fffeebc72c",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr591:federal-hierarchy-org:300000248": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:4da51fd24c3a9d5440e4bbb38744731b01141442b4d8a74729c123fffeebc72c",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr591:opm-ehri-agency-subelement:AH03": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:4da51fd24c3a9d5440e4bbb38744731b01141442b4d8a74729c123fffeebc72c",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr592": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:5bf36a91d40f7f9bd0c404c790f755c0b9bdfbf422ea43859521199ce900ed69",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr597": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:d3969cd565d2174ee926d3ab7f64cc8f69499d1d199e0b1163d2bd90a9f4f65a",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr598": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:6b2a094bc0e0956e8f883a6bd35bc24c547f512e56413b95ef6bea4df5aef960",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr600:federal-hierarchy-org:100525304": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:09283a92c9e9484d5129c834c8b9f0b4d60c4e6deff49808a5057a0b93b9325e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr600:federal-hierarchy-org:100525883": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:09283a92c9e9484d5129c834c8b9f0b4d60c4e6deff49808a5057a0b93b9325e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr600:opm-ehri-agency-subelement:EDEZ": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:09283a92c9e9484d5129c834c8b9f0b4d60c4e6deff49808a5057a0b93b9325e",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr601": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:d892bcc60917312031d7805f58137eb6a01221a7441e9881b08327efff4223f8",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr604:opm-ehri-agency-subelement:AGAO": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:1225e7b1b8a7e4e62802fcb4131ef008b85eb6f796cf8b3d23fd5452510c5bce",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr609:ecfr-agency:great-lakes-st-lawrence-seaway-development-corporation": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:4750729309c901031721e8f448474fe67ff310b810b4600a0f120874a1a52a64",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr609:federal-hierarchy-org:100159874": {
+      "answer": "yes",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:4750729309c901031721e8f448474fe67ff310b810b4600a0f120874a1a52a64",
+      "decided_on": "2026-11-27"
+    },
+    "batch2:fr618": {
+      "answer": "confirm",
+      "channel": "decisionsFile",
+      "content_digest": "sha256:77e37fc05ab9ed26ace10d67343600abc143d9a76b03cda07a7091436b0b0814",
+      "decided_on": "2026-11-27"
+    }
+  },
+  "reviewer_iri": "urn:ref:reviewer:refspec-owner",
+  "schema_version": "refspec-agency-registry-batch-1-decisions/2"
+}

@@ -339,10 +339,12 @@ build-atlas-agency:
 		$(foreach key,$(ATLAS_AGENCY_RELEASES),--only-release $(key)) \
 		--output "$(ATLAS_AGENCY_ROOT)/distribution"
 
+# The independent Atlas audit replays View 1.4; Wave 1 builds 1.5 separately.
+AGENCY_REGISTRY_VIEW_AUDIT_SCHEMA ?= 1.4
 # The view refuses to replace a directory, so the rebuild starts empty.
 build-agency-registry-view:
 	rm -rf "$(AGENCY_REGISTRY_VIEW_ROOT)"
-	uv run python tools/build_agency_registry_view.py --output "$(AGENCY_REGISTRY_VIEW_ROOT)"
+	uv run python tools/build_agency_registry_view.py --output "$(AGENCY_REGISTRY_VIEW_ROOT)" --schema-version "$(AGENCY_REGISTRY_VIEW_AUDIT_SCHEMA)"
 
 # The determinism gate, in the miniature that runs in 6.4s measured (both
 # builds plus the comparison, 2026-08-13): build the same bounded release twice,

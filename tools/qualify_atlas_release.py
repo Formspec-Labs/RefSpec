@@ -297,9 +297,13 @@ print("authenticated transport inventory; full audit checks decompressed bytes")
             ],
         )
         if args.agency_view is None:
+            # The independent agency receipt still pins View 1.4.
             phase(
                 "build-agency-view",
-                [sys.executable, str(ROOT / "tools/build_agency_registry_view.py"), "--output", str(agency_view)],
+                [
+                    sys.executable, str(ROOT / "tools/build_agency_registry_view.py"),
+                    "--output", str(agency_view), "--schema-version", "1.4",
+                ],
             )
         agency_pin = pin(agency_view / "view-manifest.json", args.agency_view_manifest_sha256)
         phase(

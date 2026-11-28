@@ -6691,3 +6691,19 @@ and refuses a planted wrong value in each table.
    update in lockstep (`1f43609e…` / `8fc89dd5…`) and are recorded in the
    REF-073 ledger.
 
+
+## REF-081 — Agency Registry View 1.5 adds the second Federal Register adjudication
+
+- **Decision:** Accept the 11 owner-adjudicated Federal Register identities
+  in SpicyRegs `ss-szdp` (29 directed edges to held agency records). Record
+  seven deferrals to a dated succession batch and twelve Federal Register-only
+  decisions; neither group emits an identity or succession claim.
+- **Evidence:** [Batch 2 adjudication](../plans/agency-registry-batch-2-adjudication.md)
+  names the exact counterpart records, owner, date and digest. The builder
+  checks both endpoints against the held rosters and the tests verify the
+  new endpoints have no Regulations.gov code. Existing reverse-lookup
+  ambiguities in the unchanged REF-038 projection are not relabeled as resolutions.
+- **Delivery:** Standalone View 1.5 uses the same tables as 1.4. Its manifest
+  pin is `sha256:af8fefebc786f04c33ac4b19229e64be74cbb35f8331297790013e4be700b823`.
+  The Atlas 3.1 release does not take the new batch; historical views remain
+  verifiable against the batches that built them.
