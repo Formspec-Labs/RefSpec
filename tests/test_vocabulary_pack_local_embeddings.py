@@ -150,6 +150,47 @@ def test_vector_build_rechecks_original_inode_before_publishing(tmp_path, monkey
     assert output.read_bytes() == original
 
 
+@pytest.mark.parametrize("move_during_encoding", [False, True])
+def test_vector_build_protects_the_inode_opened_for_snapshot(tmp_path, monkeypatch, move_during_encoding):
+    from tools import build_vocabulary_vectors as tool
+
+    source, pin = _write_compact_fixture(tmp_path / "source")
+    replacement = tmp_path / "replacement.sqlite"
+    manifest = build_vocabulary_pack(source, replacement, trusted_manifest_digest=pin, schemes=(S_FR,))
+    verified = replacement.read_bytes()
+    pack = tmp_path / "pack.sqlite"
+    pack.write_bytes(b"original pack inode")
+    held = tmp_path / "original.sqlite"
+    output = tmp_path / "pack.vpack"
+    open_fd = tool.os.open
+    encode = tool._encode_snapshot
+
+    def swap_at_open(path, *args, **kwargs):
+        if path != pack:
+            return open_fd(path, *args, **kwargs)
+        pack.replace(held)
+        replacement.replace(pack)
+        fd = open_fd(path, *args, **kwargs)
+        pack.replace(replacement if move_during_encoding else output)
+        held.replace(pack)
+        return fd
+
+    def move_after_encoding(*args):
+        sidecar = encode(*args)
+        if move_during_encoding:
+            replacement.replace(output)
+        return sidecar
+
+    monkeypatch.setattr(tool.os, "open", swap_at_open)
+    monkeypatch.setattr(tool, "_encode_snapshot", move_after_encoding)
+    with mock_embedding_server() as (url, requests):
+        with pytest.raises(ValueError, match="must not overwrite the vocabulary pack"):
+            build_vectors(pack, output, pack_digest=manifest.pack_sha256, encoder_url=url, dimensions=128)
+        assert bool(requests) == move_during_encoding
+    assert output.read_bytes() == verified
+    assert pack.read_bytes() == b"original pack inode"
+
+
 def test_vector_build_uses_verified_snapshot_for_prompts_and_serializer(tmp_path, monkeypatch):
     from tools import build_vocabulary_vectors as tool
 

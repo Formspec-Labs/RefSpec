@@ -19,17 +19,21 @@ from refspec.atlas.vocabulary_vectors import SemanticSidecarManifest, build_sema
 from refspec.input_pin import snapshot_regular_file
 
 
-def _guard_output(pack_path: Path, output: Path, original: os.stat_result) -> None:
-    overlaps = output.resolve() == pack_path.resolve()
-    if not overlaps and os.path.lexists(output):
+def _guard_output(pack_path: Path, output: Path, *source_identities: tuple[int, int]) -> Path:
+    destination = output.resolve()
+    overlaps = destination == pack_path.resolve()
+    if not overlaps:
         try:
-            overlaps = os.path.samefile(pack_path, output)
+            metadata = destination.lstat()
+            overlaps = (
+                (metadata.st_dev, metadata.st_ino) in source_identities or os.path.samefile(pack_path, destination)
+            )
         except FileNotFoundError:
-            overlaps = False  # The source may have moved; its original inode still matters.
-        overlaps = overlaps or os.path.samestat(output.lstat(), original)
+            pass  # An input or output may have moved; the captured identities still apply.
     if overlaps:
         raise ValueError("vector output must not overwrite the vocabulary pack")
     _reject_symlink_path(output, error_code="invalid_sidecar", label="semantic sidecar output")
+    return destination
 
 
 def build_vectors(
@@ -50,18 +54,19 @@ def build_vectors(
         original = pack_path.stat(follow_symlinks=False)
     except OSError as error:
         raise ValueError("pinned input is missing or unsafe: vocabulary pack") from error
-    _guard_output(pack_path, output, original)
+    original_identity = original.st_dev, original.st_ino
+    _guard_output(pack_path, output, original_identity)
     with tempfile.TemporaryDirectory(prefix="refspec-vectors-") as temp:
         snapshot = Path(temp).resolve() / "pack.sqlite"
-        digest, _ = snapshot_regular_file(
+        digest, _, verified_identity = snapshot_regular_file(
             pack_path, snapshot, expected_sha256=_normalize_digest(pack_digest), logical_path="vocabulary pack",
         )
-        destination = output.resolve()
+        destination = _guard_output(pack_path, output, original_identity, verified_identity)
         destination.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".refspec-vectors-", dir=destination.parent) as staging:
             encoder = LocalEmbeddingEncoder(encoder_url, model_id, dimensions, timeout=timeout)
             manifest = _encode_snapshot(snapshot, Path(staging) / destination.name, digest, encoder, batch_size)
-            _guard_output(pack_path, output, original)
+            destination = _guard_output(pack_path, output, original_identity, verified_identity)
             os.replace(manifest.sidecar_path, destination)
         return replace(manifest, sidecar_path=destination)
 

@@ -61,9 +61,10 @@ def _open_regular_snapshot(path: Path, label: str):
 
 def snapshot_regular_file(
     source: Path, target: Path | None, *, expected_sha256: str | None = None, logical_path: str,
-) -> tuple[str, int]:
+) -> tuple[str, int, tuple[int, int]]:
     """Hash one regular-file read, optionally copying those exact bytes to a new private file.
 
+    Return the digest, byte count, and (device, inode) from the verified descriptor.
     Supply the external digest for trusted inputs. Omit it only when measuring
     the identity of an untrusted candidate. Callers own the staging directory.
     """
@@ -80,10 +81,11 @@ def snapshot_regular_file(
             size += len(block)
             if sink is not None:
                 sink.write(block)
+        metadata = os.fstat(stream.fileno())
     observed = "sha256:" + digest.hexdigest()
     if expected_sha256 is not None and observed != expected_sha256:
         raise ValueError(f"input pin differs for {logical_path}: expected {expected_sha256}, observed {observed}")
-    return observed, size
+    return observed, size, (metadata.st_dev, metadata.st_ino)
 
 
 def _verify_observed_pin(
@@ -112,7 +114,7 @@ def verify_file_pin(
 
     label = logical_path or path.as_posix()
     _validate_expected_pin(label, expected_sha256, expected_byte_length)
-    observed_sha256, observed_byte_length = snapshot_regular_file(path, None, logical_path=label)
+    observed_sha256, observed_byte_length, _ = snapshot_regular_file(path, None, logical_path=label)
     _verify_observed_pin(
         label,
         expected_sha256,

@@ -8,6 +8,7 @@ import sqlite3
 import subprocess
 import sys
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from shutil import copytree
 
@@ -16,12 +17,13 @@ import pyarrow.parquet as pq
 import pytest
 from test_atlas_vocabulary_pack import S_EURO, S_FR, _write_compact_fixture
 
+from refspec.atlas import us_civic_pack
 from refspec.atlas.parquet_artifact import file_sha256
 from refspec.atlas.parquet_tables import AGENCY_REGISTRY_ORGANIZATION_ROLE, agency_registry_table_relative_path
 from refspec.atlas.parquet_view import AtlasParquetViewError
 from refspec.atlas.us_civic_pack import ACTS, AGENCIES, agency_cards, popular_act_cards
 from refspec.atlas.vocabulary_pack import AtlasVocabularyPack, build_vocabulary_pack
-from refspec.atlas.vocabulary_protocols import VocabularyInputError, VocabularyPackError
+from refspec.atlas.vocabulary_protocols import LookupPolicy, VocabularyInputError, VocabularyPackError
 from refspec.registry.term_explanation import explain_term
 from tools import build_agency_registry_view as view_tool
 from tools.build_refspec_release_bundle import ReleaseBundleError, assert_portable_metadata, build_release_bundle
@@ -37,20 +39,39 @@ EXTRA_LABELS = (
     ("urn:ref:test:unrelated-nea", "National Endowment for the Arts"),
     ("urn:ref:test:lawsuit", "Lawsuit"),
     ("urn:ref:test:chips-active", "CHIPS active"),
+    ("urn:ref:test:plasma", "Plasma technology"),
+    ("urn:ref:test:budget-act", "Budget Act"),
+    ("urn:ref:test:medicare-active-enrollment", "Medicare Active Enrollment"),
+    ("urn:ref:ecfr-agency:national-endowment-for-the-humanities", "Fisher"),
+    ("urn:ref:test:fisheries-register", "Fisheries Register"),
 )
 
 
 @pytest.fixture(scope="module")
 def published_civic(tmp_path_factory):
     root = tmp_path_factory.mktemp("civic-release")
-    source, pin = _write_compact_fixture(root / "atlas", extra_fr_labels=EXTRA_LABELS)
+    source, pin = _write_compact_fixture(
+        root / "atlas", extra_fr_labels=EXTRA_LABELS,
+        extra_fr_definitions={"urn:ref:test:plasma": "Medicare active"},
+    )
     agency = root / "view"
     agency_digest = view_tool.build_view(agency)
     pack = root / "civic.sqlite"
-    manifest = build_vocabulary_pack(
-        source, pack, trusted_manifest_digest=pin, pack_profile="us-civic-core",
-        agency_registry_view=agency, agency_registry_manifest_digest=agency_digest,
-    )
+
+    def add_fisher_alias(*args):
+        data = agency_cards(*args)
+        data.cards = [
+            replace(card, aliases=(*card.aliases, "Fisher")) if card.id == "urn:ref:federal-register-agency:589" else card
+            for card in data.cards
+        ]
+        return data
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(us_civic_pack, "agency_cards", add_fisher_alias)
+        manifest = build_vocabulary_pack(
+            source, pack, trusted_manifest_digest=pin, pack_profile="us-civic-core",
+            agency_registry_view=agency, agency_registry_manifest_digest=agency_digest,
+        )
     return pack, manifest, agency, agency_digest
 
 
@@ -103,6 +124,31 @@ def test_agency_dedupe_precedes_small_candidate_limit(published_civic):
         ]
 
 
+@pytest.mark.parametrize(("query", "correction"), [("Fisher", None), ("Fishre", "fisher")])
+def test_agency_alias_does_not_suppress_prefix_fallback(published_civic, query, correction):
+    with AtlasVocabularyPack.open(published_civic[0]) as pack:
+        result = pack.lookup_with_meta_sync(query, limit=2, group_identical_labels=False)
+    assert result["correctedQuery"] == correction
+    assert [hit["id"] for hit in result["concepts"]] == [
+        "urn:ref:federal-register-agency:589", "urn:ref:test:fisheries-register",
+    ]
+
+
+@pytest.mark.parametrize(("schemes", "agency"), [
+    (None, "urn:ref:federal-register-agency:588"),
+    ((S_FR,), "urn:ref:ecfr-agency:national-endowment-for-the-arts"),
+])
+def test_agency_dedupe_precedes_spelling_exact_limit(published_civic, schemes, agency):
+    with AtlasVocabularyPack.open(
+        published_civic[0], lookup_policy=LookupPolicy(enable_soft_or_fallback=False),
+    ) as pack:
+        result = pack.lookup_with_meta_sync(
+            "National Endwoment for the Arts", limit=2, schemes=schemes, group_identical_labels=False,
+        )
+    assert result["correctedQuery"] == "national endowment for the arts"
+    assert [hit["id"] for hit in result["concepts"]] == [agency, "urn:ref:test:unrelated-nea"]
+
+
 def test_agency_dedupe_keeps_unrelated_exact_match_and_calls_reranker(published_civic):
     path, _, _, _ = published_civic
     seen = []
@@ -138,9 +184,16 @@ def test_civic_prefixes_require_four_characters_and_label_evidence(published_civ
         assert [hit["label"] for hit in pack.lookup_sync("flood insur", schemes=(S_FR,))] == ["Flood insurance"]
 
 
-def test_agency_cards_read_authenticated_snapshot_not_replacement(published_civic, tmp_path, monkeypatch):
-    from refspec.atlas import us_civic_pack
+@pytest.mark.parametrize(("query", "labels"), [
+    ("medciare act", []),
+    ("medciare active", ["Medicare Active Enrollment"]),
+])
+def test_civic_spelling_fallback_requires_four_characters_and_label_evidence(published_civic, query, labels):
+    with AtlasVocabularyPack.open(published_civic[0]) as pack:
+        assert [hit["label"] for hit in pack.lookup_sync(query, schemes=(S_FR,))] == labels
 
+
+def test_agency_cards_read_authenticated_snapshot_not_replacement(published_civic, tmp_path, monkeypatch):
     _, _, agency, pin = published_civic
     copy = tmp_path / "view"
     copytree(agency, copy)
@@ -220,18 +273,25 @@ def test_popular_names_use_unique_publisher_crossrefs_and_keep_citations(tmp_pat
 _LEGACY_LOCAL_PATH = re.compile(
     r"""file://|/(?:Users|tmp|private)/|(?:^|[\s"'=:(])(?:[A-Z]:[\\/]|\\\\|/(?!/))""", re.IGNORECASE
 )
+_PREVIOUS_URI_OR_LOCAL_PATH = re.compile(
+    r"""(?:https?://|urn:)(?:\[[a-f0-9:.]+\]|[^\s<>"'()\[\]{},;])+"""
+    r"""|(?P<local>file://|(?<![\w./\\~%+-])(?:[A-Z]:[\\/]|\\\\|/))""",
+    re.IGNORECASE,
+)
+_PATH_SCAN_DIVERGENCES = frozenset({"note: .../opt/secret/file", "see https://example.org/a;/b"})
 _PORTABILITY_DIVERGENCES = frozenset({
     "[/opt/data/pack.sqlite]", "note: [/opt/secret/file]", "details{/srv/secret}", "note,/etc/hosts",
     "http://example.org/tmp/pack", "[https://example.org/private/resource]", "releases/tmp/example",
+    "note: .../opt/secret/file",
     "https://example.org, [/opt/secret/file]",
 })
 
 
-def _legacy_has_local_path(value):
+def _legacy_has_local_path(value, *, previous=False):
     if isinstance(value, dict):
-        return any(_legacy_has_local_path(item) for pair in value.items() for item in pair)
+        return any(_legacy_has_local_path(item, previous=previous) for pair in value.items() for item in pair)
     if isinstance(value, (list, tuple)):
-        return any(map(_legacy_has_local_path, value))
+        return any(_legacy_has_local_path(item, previous=previous) for item in value)
     if not isinstance(value, str):
         return False
     if value.lstrip().startswith(('"', "{", "[")):
@@ -240,8 +300,11 @@ def _legacy_has_local_path(value):
         except ValueError:
             pass
         else:
-            return _legacy_has_local_path(decoded)
-    return _LEGACY_LOCAL_PATH.search(value.replace(r"\/", "/")) is not None
+            return _legacy_has_local_path(decoded, previous=previous)
+    text = value.replace(r"\/", "/")
+    if previous:
+        return any(match.lastgroup == "local" for match in _PREVIOUS_URI_OR_LOCAL_PATH.finditer(text))
+    return _LEGACY_LOCAL_PATH.search(text) is not None
 
 
 @pytest.mark.parametrize("path", [
@@ -249,11 +312,12 @@ def _legacy_has_local_path(value):
     "C:\\Users\\me\\file", "started at /opt/bin/path", "\\\\host\\share",
     "[/opt/data/pack.sqlite]", "(/var/lib/foo)", "path=/etc/hosts", '["/srv/x"]',
     "note: [/opt/secret/file]", "details{/srv/secret}", "note,/etc/hosts",
-    "https://example.org, [/opt/secret/file]",
+    "https://example.org, [/opt/secret/file]", "note: .../opt/secret/file",
 ])
 def test_release_metadata_notices_nested_developer_paths(path):
     for payload in (path, {"nested": [path]}, {path: 1}):
         assert _legacy_has_local_path(payload) == (path not in _PORTABILITY_DIVERGENCES)
+        assert _legacy_has_local_path(payload, previous=True) == (path not in _PATH_SCAN_DIVERGENCES)
         with pytest.raises(ReleaseBundleError, match="absolute local path"):
             assert_portable_metadata(payload)
 
@@ -262,9 +326,11 @@ def test_release_metadata_notices_nested_developer_paths(path):
     "http://example.org/tmp/pack", "[https://example.org/private/resource]", "urn:example:demo",
     "2026-11-28", "application/json", "agency-registry-view/tables/organizations.parquet",
     "releases/123", "releases/tmp/example", "http://[::1]/etc/hosts",
+    "see https://example.org/a;/b",
 ])
 def test_release_metadata_allows_portable_values(value):
     assert _legacy_has_local_path(value) == (value in _PORTABILITY_DIVERGENCES)
+    assert _legacy_has_local_path(value, previous=True) == (value in _PATH_SCAN_DIVERGENCES)
     assert_portable_metadata(value)
     assert_portable_metadata({"note": f"see [{value}] for details"})
 
@@ -276,8 +342,11 @@ def test_bundle_is_content_addressed_pinned_and_idempotent(published_civic, tmp_
     pointer = build_release_bundle(target, **kwargs)
     assert pointer == build_release_bundle(target, **kwargs)
     assert pointer == json.loads((target / "latest.json").read_text())
-    assert not _legacy_has_local_path(pointer)
-    assert not _legacy_has_local_path(json.loads((agency / "view-manifest.json").read_text()))
+    view_manifest = json.loads((agency / "view-manifest.json").read_text())
+    for payload in (pointer, view_manifest):
+        assert not _legacy_has_local_path(payload)
+        assert not _legacy_has_local_path(payload, previous=True)
+        assert_portable_metadata(payload)
 
     assert pointer["releaseVersion"] == "0.1.0.dev28"
     release = target / pointer["releasePath"]

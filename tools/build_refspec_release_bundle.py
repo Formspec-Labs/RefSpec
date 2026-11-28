@@ -34,10 +34,10 @@ from refspec.seal import (
 ROOT = Path(__file__).resolve().parents[1]
 SIGNERS = ROOT / "docs/seal-allowed-signers"
 SIGNERS_SHA256 = "sha256:86f66ef5dc1d2c0d2b34898bc82086e155e2311a543a41d2c0d8a9a2bc807725"
-# Consume URI tokens first, then look for local roots at text boundaries.
+# Skip complete web URLs before scanning for local paths in prose.
 _LOCAL_PATH = re.compile(
-    r"""(?:https?://|urn:)(?:\[[a-f0-9:.]+\]|[^\s<>"'()\[\]{},;])+"""
-    r"""|(?P<local>file://|(?<![\w./\\~%+-])(?:[A-Z]:[\\/]|\\\\|/))""",
+    r"""https?://\S+|urn:(?:\[[a-f0-9:.]+\]|[^\s<>"'()\[\]{},;])+"""
+    r"""|(?P<local>file://|(?<![\w./\\~%+-])(?:\.{3,})?(?:[A-Z]:[\\/]|\\\\|/))""",
     re.IGNORECASE,
 )
 _PACK_JSON_TYPES = {
@@ -100,7 +100,7 @@ def _pinned_member(source: Path, digest: str, target: Path | None = None) -> int
     if target is not None:
         target.parent.mkdir(parents=True, exist_ok=True)
     try:
-        _, size = snapshot_regular_file(source, target, expected_sha256=digest, logical_path="release member")
+        _, size, _ = snapshot_regular_file(source, target, expected_sha256=digest, logical_path="release member")
     except (OSError, ValueError) as error:
         raise ReleaseBundleError(str(error)) from error
     return size

@@ -32,7 +32,7 @@ from collections import defaultdict, deque
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from itertools import islice, pairwise
+from itertools import chain, islice, pairwise
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -1355,6 +1355,7 @@ class AtlasVocabularyPack:
         agency_sid = self._sid_by_scheme.get("urn:ref:atlas-resource-scheme:us-civic-agencies")
         canonical_sid = agency_sid if allowed_sids is None or agency_sid in allowed_sids else None
         seen: set[str] = set()
+        seen_rids: set[int] = set()
         deduplicated: list[int] = []
         remaining = iter(rids)
         while batch := list(islice(remaining, min(_HYDRATE_CHUNK_SIZE, max(limit, 16)))):
@@ -1371,6 +1372,9 @@ class AtlasVocabularyPack:
                 if org is not None:
                     identities[rid][org] = canonical
             for rid in batch:
+                if rid in seen_rids:
+                    continue
+                seen_rids.add(rid)
                 agencies = identities.get(rid, {})
                 if len(agencies) == 1:
                     ((org, canonical_rid),) = agencies.items()
@@ -1606,6 +1610,15 @@ class AtlasVocabularyPack:
         match_reasons: dict[int, str] = {}
         corrected_query: str | None = None
         winning_tier = "empty"
+        min_prefix = 4 if self._civic else 3
+
+        def _prefix_expression(terms: Sequence[str], *, prefix_first: bool = False) -> str:
+            last = len(terms) - 1
+            expr = " AND ".join(
+                f'"{term}"' + ("*" if (prefix_first and i == 0) or (i == last and len(term) >= min_prefix) else "")
+                for i, term in enumerate(terms)
+            )
+            return f"{{pref_text alt_text}}: ({expr})" if self._civic else expr
 
         # Tier 0-2 lexical retrieval under one borrowed SQLite connection.
         bm25_rids: list[int] = []
@@ -1688,16 +1701,18 @@ class AtlasVocabularyPack:
                 # Step 1b: Wildcard prefix fallback ONLY when exact-token hits did not fill lexical_target
                 # (pure lexical) or bm25_cap (semantic), preserving typeahead and plural headings ("veteran" -> "Veterans").
                 lexical_target = fetch_limit if (use_grouping or needs_rerank_pool) else limit
-                need_prefix = (
-                    len(bm25_rids) < bm25_cap if will_use_semantic else len(exact_set | bm25_set) < lexical_target
-                )
-                min_prefix = 4 if self._civic else 3
-                if need_prefix and len(tokens[-1]) >= min_prefix:
-                    prefix_expr = " AND ".join(
-                        f'"{t}"*' if i == len(tokens) - 1 else f'"{t}"' for i, t in enumerate(tokens)
+                prefix_target = bm25_cap if will_use_semantic else lexical_target
+
+                def _needs_prefix() -> bool:
+                    rids = bm25_rids if will_use_semantic else exact_set | bm25_set
+                    return len(rids) < prefix_target or (
+                        self._has_standalone_agencies and len(self._dedupe_agency_rids(
+                            rids, {}, con, allowed_sids=allowed_sids, limit=prefix_target,
+                        )) < prefix_target
                     )
-                    if self._civic:
-                        prefix_expr = f"{{pref_text alt_text}}: ({prefix_expr})"
+
+                if len(tokens[-1]) >= min_prefix and _needs_prefix():
+                    prefix_expr = _prefix_expression(tokens)
                     for (rid,) in _exec_bm25(prefix_expr, bm25_sql_limit + len(bm25_set)):
                         if rid not in bm25_set:
                             bm25_set.add(rid)
@@ -1711,12 +1726,9 @@ class AtlasVocabularyPack:
                     len(unique_tokens) == 2
                     and len(tokens) == 2
                     and len(tokens[0]) >= 4
-                    and (len(bm25_rids) < bm25_cap if will_use_semantic else len(exact_set | bm25_set) < lexical_target)
+                    and _needs_prefix()
                 ):
-                    t1_part = f'"{tokens[1]}"*' if len(tokens[1]) >= min_prefix else f'"{tokens[1]}"'
-                    both_prefix_expr = f'"{tokens[0]}"* AND {t1_part}'
-                    if self._civic:
-                        both_prefix_expr = f"{{pref_text alt_text}}: ({both_prefix_expr})"
+                    both_prefix_expr = _prefix_expression(tokens, prefix_first=True)
                     for (rid,) in _exec_bm25(both_prefix_expr, bm25_sql_limit + len(bm25_set)):
                         if rid not in bm25_set:
                             bm25_set.add(rid)
@@ -1814,6 +1826,7 @@ class AtlasVocabularyPack:
                 corrected = self._spell_correct_tokens(tokens, con=con)
                 if corrected is not None:
                     corr_phrase = " ".join(corrected)
+                    corr_exact_limit = -1 if self._has_standalone_agencies else fetch_limit
                     if sorted_sids is not None:
                         corr_exact_rows = con.execute(
                             f"""
@@ -1824,14 +1837,17 @@ class AtlasVocabularyPack:
                             ORDER BY le.role_rank, le.rid
                             LIMIT ?
                             """,
-                            [corr_phrase, *sorted_sids, fetch_limit],
+                            [corr_phrase, *sorted_sids, corr_exact_limit],
                         )
                     else:
                         corr_exact_rows = con.execute(
                             "SELECT rid FROM label_exact WHERE value_lower = ? ORDER BY role_rank, rid LIMIT ?",
-                            (corr_phrase, fetch_limit),
+                            (corr_phrase, corr_exact_limit),
                         )
-                    for (rid,) in corr_exact_rows:
+                    for rid in self._dedupe_agency_rids(
+                        (rid for (rid,) in corr_exact_rows), match_reasons, con,
+                        allowed_sids=allowed_sids, limit=fetch_limit,
+                    ):
                         if not dense_hits:
                             if rid not in exact_set:
                                 exact_set.add(rid)
@@ -1842,10 +1858,7 @@ class AtlasVocabularyPack:
                             bm25_rids.append(rid)
                             match_reasons[rid] = "spelling_corrected"
                     if len(exact_rids) + len(bm25_rids) < fetch_limit:
-                        corr_expr = " AND ".join(
-                            f'"{t}"*' if i == len(corrected) - 1 and len(t) >= 3 else f'"{t}"'
-                            for i, t in enumerate(corrected)
-                        )
+                        corr_expr = _prefix_expression(corrected)
                         if sorted_sids is not None:
                             corr_bm25_rows = con.execute(
                                 f"""
@@ -1868,7 +1881,14 @@ class AtlasVocabularyPack:
                                 """,
                                 (corr_expr, fetch_limit * 2),
                             )
-                        for (rid,) in corr_bm25_rows:
+                        corr_bm25_rids: Iterable[int] = (rid for (rid,) in corr_bm25_rows)
+                        if self._has_standalone_agencies:
+                            # Count corrected exact and fallback matches together, without charging for aliases.
+                            corr_bm25_rids = self._dedupe_agency_rids(
+                                chain(exact_rids, bm25_rids, corr_bm25_rids), match_reasons, con,
+                                allowed_sids=allowed_sids, limit=fetch_limit,
+                            )[len(exact_rids) + len(bm25_rids):]
+                        for rid in corr_bm25_rids:
                             if rid not in exact_set and rid not in bm25_set:
                                 bm25_set.add(rid)
                                 bm25_rids.append(rid)

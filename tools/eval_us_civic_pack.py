@@ -93,7 +93,7 @@ def _evaluate(args: argparse.Namespace, scratch: Path) -> dict[str, Any]:
     def snapshot(source: Path, name: str) -> tuple[Path, str]:
         _reject_symlink_path(source, error_code="invalid_eval_input", label=name)
         target = scratch / name
-        digest, _ = snapshot_regular_file(source, target, logical_path=name)
+        digest, _, _ = snapshot_regular_file(source, target, logical_path=name)
         return target, digest
 
     pack_path, pack_digest = snapshot(args.pack, "vocabulary-pack.sqlite")
