@@ -121,10 +121,33 @@ def test_vector_build_refuses_pack_as_output_before_encoding(tmp_path):
     pack.write_bytes(b"must survive")
     alias = tmp_path / "alias"
     alias.symlink_to(pack)
-    for output in (pack, tmp_path / ".." / tmp_path.name / pack.name, alias):
+    hardlink = tmp_path / "hardlink.vpack"
+    hardlink.hardlink_to(pack)
+    for output in (pack, tmp_path / ".." / tmp_path.name / pack.name, alias, hardlink):
         with pytest.raises(ValueError, match="must not overwrite the vocabulary pack"):
             build_vectors(pack, output, pack_digest="unused", encoder_url="unused")
         assert pack.read_bytes() == b"must survive"
+
+
+def test_vector_build_rechecks_original_inode_before_publishing(tmp_path, monkeypatch):
+    from tools import build_vocabulary_vectors as tool
+
+    source, pin = _write_compact_fixture(tmp_path / "source")
+    pack = tmp_path / "pack.sqlite"
+    manifest = build_vocabulary_pack(source, pack, trusted_manifest_digest=pin, schemes=(S_FR,))
+    original = pack.read_bytes()
+    output = tmp_path / "pack.vpack"
+    serialize = tool.build_semantic_sidecar_from_arrays
+
+    def move_pack_after_serializing(*args, **kwargs):
+        sidecar = serialize(*args, **kwargs)
+        pack.replace(output)
+        return sidecar
+
+    monkeypatch.setattr(tool, "build_semantic_sidecar_from_arrays", move_pack_after_serializing)
+    with mock_embedding_server() as (url, _), pytest.raises(ValueError, match="must not overwrite the vocabulary pack"):
+        build_vectors(pack, output, pack_digest=manifest.pack_sha256, encoder_url=url, dimensions=128)
+    assert output.read_bytes() == original
 
 
 def test_vector_build_uses_verified_snapshot_for_prompts_and_serializer(tmp_path, monkeypatch):

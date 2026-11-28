@@ -99,7 +99,7 @@ from refspec.atlas.parquet_tables import (
     write_agency_registry_tables,
 )
 from refspec.atlas.v3_source_data import RegistryMappingRelease, RegistryRelease
-from refspec.input_pin import read_verified_file_pin
+from refspec.input_pin import _open_regular_snapshot, read_verified_file_pin
 from refspec.registry.infrastructure.artifact_serialization import (
     canonical_json_bytes,
     sha256_digest,
@@ -196,9 +196,11 @@ def _digest_text(value: object, label: str) -> str:
 
 
 def _strict_json(path: Path, *, expected_digest: str | None = None) -> dict[str, Any]:
-    if path.is_symlink() or not path.is_file():
-        raise AtlasParquetViewError(f"JSON input is missing or unsafe: {path}")
-    raw = path.read_bytes()
+    try:
+        with _open_regular_snapshot(path, path.name) as stream:
+            raw = stream.read()
+    except (OSError, ValueError) as error:
+        raise AtlasParquetViewError(f"JSON input is missing or unsafe: {path}") from error
     if expected_digest is not None and sha256_digest(raw) != expected_digest:
         raise AtlasParquetViewError(f"JSON input digest differs: {path.name}")
 
@@ -1301,14 +1303,18 @@ def read_pinned_agency_registry_tables(
     return manifest, tables
 
 
+def _read_agency_registry_manifest(directory: Path, expected_manifest_digest: str) -> dict[str, Any]:
+    """Authenticate only the manifest before choosing the release to verify against."""
+    if directory.is_symlink() or not directory.is_dir():
+        raise AtlasParquetViewError("agency registry view must be a regular directory")
+    digest = _digest_text(normalize_sha256_prefix(expected_manifest_digest), "expected view manifest digest")
+    return _strict_json(directory / MANIFEST_FILE, expected_digest=digest)
+
+
 def _read_pinned_agency_registry_view(
     directory: Path, expected_manifest_digest: str,
 ) -> tuple[dict[str, Any], Mapping[str, pa.Schema], dict[str, pq.ParquetFile]]:
-    if directory.is_symlink() or not directory.is_dir():
-        raise AtlasParquetViewError("agency registry view must be a regular directory")
-    expected_manifest_digest = normalize_sha256_prefix(expected_manifest_digest)
-    _digest_text(expected_manifest_digest, "expected view manifest digest")
-    manifest = _strict_json(directory / MANIFEST_FILE, expected_digest=expected_manifest_digest)
+    manifest = _read_agency_registry_manifest(directory, expected_manifest_digest)
     if (directory / "tables").is_symlink():
         raise AtlasParquetViewError("agency registry tables directory must not be a symlink")
     version = manifest.get("schemaVersion")

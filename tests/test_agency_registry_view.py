@@ -300,14 +300,32 @@ def test_a_resealed_row_edit_is_refused(tmp_path: Path, release) -> None:
 
 
 def test_the_verify_command_checks_a_view_on_disk_against_the_release_it_rebuilds(
-    tmp_path: Path, release: RegistryMappingRelease
+    tmp_path: Path, release: RegistryMappingRelease, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Pin --verify, qualification's agency-view phase: the release's own view passes, a resealed edit is refused."""
 
     root = tmp_path / "view"
     _seal(root, release)
     pin = file_sha256(root / MANIFEST_FILE)
+    table_reads = []
+    read_table_pin = parquet_view.read_verified_file_pin
+
+    def count_table_read(path, **kwargs):
+        if path.suffix == ".parquet":
+            table_reads.append(path)
+        return read_table_pin(path, **kwargs)
+
+    monkeypatch.setattr(parquet_view, "read_verified_file_pin", count_table_read)
+    with pytest.raises(AtlasParquetViewError, match="JSON input digest differs"):
+        view_tool.main(["--verify", str(root), "--expected-manifest-sha256", "sha256:" + "0" * 64])
+    linked = tmp_path / "linked-view"
+    linked.mkdir()
+    (linked / MANIFEST_FILE).symlink_to(root / MANIFEST_FILE)
+    with pytest.raises(AtlasParquetViewError, match="JSON input is missing or unsafe"):
+        view_tool.main(["--verify", str(linked), "--expected-manifest-sha256", pin])
+    assert table_reads == []
     assert view_tool.main(["--verify", str(root), "--expected-manifest-sha256", pin]) == 0
+    assert sorted(table_reads) == sorted(root.glob("tables/*.parquet"))
 
     def edit(rows: dict[str, list[dict]]) -> None:
         rows[AGENCY_REGISTRY_BRIDGE_ROLE][0]["warrant"] = "publisherAssertion"

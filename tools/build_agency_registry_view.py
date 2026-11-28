@@ -21,7 +21,7 @@ from refspec.atlas.parquet_artifact import file_sha256
 from refspec.atlas.parquet_view import (
     AGENCY_REGISTRY_VIEW_SCHEMA_VERSION,
     MANIFEST_FILE,
-    read_pinned_agency_registry_manifest,
+    _read_agency_registry_manifest,
     seal_agency_registry_view,
     verify_agency_registry_view,
 )
@@ -70,15 +70,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.verify is not None:
         if not args.expected_manifest_sha256:
             parser.error("--verify needs --expected-manifest-sha256")
-        manifest, _ = read_pinned_agency_registry_manifest(
-            args.verify, expected_manifest_digest=args.expected_manifest_sha256,
-        )
+        manifest = _read_agency_registry_manifest(args.verify, args.expected_manifest_sha256)
         rosters = census.load_five_agency_rosters(ROOT)
         verify_agency_registry_view(
             args.verify,
             expected_manifest_digest=args.expected_manifest_sha256,
             release=build_release(
-                rosters, include_fr_batch_2=manifest["schemaVersion"] == "1.5",
+                rosters, include_fr_batch_2=manifest.get("schemaVersion") == AGENCY_REGISTRY_VIEW_SCHEMA_VERSION,
             ),
             rosters=rosters,
         )

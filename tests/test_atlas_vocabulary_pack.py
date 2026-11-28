@@ -1349,8 +1349,7 @@ def test_exact_token_bm25_before_prefix_fallback_and_typeahead(tmp_path: Path) -
             "INSERT INTO concepts_bm25(rowid, pref_text, alt_text, def_text) VALUES (?, ?, '', ?)",
             (rid, pref, "CHIPS active and rulesets" if pref == "Plasma technology" else ""),
         )
-    # Frozen pre-fix FTS5 wildcard oracle. These are the only rows the
-    # old prefix made eligible in each case that the new one must refuse.
+    # Frozen legacy FTS5 wildcard oracle, including definition-only matches.
     legacy_only = {"law": {"Lawsuit", "Lawyer"}, "rule": {"Plasma technology"}, "CHIPS Act": {"Plasma technology"}}
     for query, expected in legacy_only.items():
         tokens = query.lower().split()
@@ -1374,10 +1373,14 @@ def test_exact_token_bm25_before_prefix_fallback_and_typeahead(tmp_path: Path) -
         top2 = pack.lookup_sync("law", limit=2)
         assert {c["label"] for c in top2} == {"Criminal law", "Tax law"}
 
-        # 2. Short prefixes and definition-only prefix expansions are deliberate divergences.
-        assert {c["label"] for c in pack.lookup_sync("law", limit=5)} == {"Criminal law", "Tax law"}
-        assert [c["label"] for c in pack.lookup_sync("rule", limit=5)] == ["Civil rule", "Rulebooks"]
-        assert pack.lookup_sync("CHIPS Act", limit=5) == []
+        # 2. Exact-token hits precede legacy short-prefix and definition-only matches.
+        labels = [c["label"] for c in pack.lookup_sync("law", limit=5)]
+        assert set(labels[:2]) == {"Criminal law", "Tax law"}
+        assert set(labels[2:]) == {"Lawsuit", "Lawyer"}
+        labels = [c["label"] for c in pack.lookup_sync("rule", limit=5)]
+        assert labels[0] == "Civil rule"
+        assert set(labels[1:]) == {"Rulebooks", "Plasma technology"}
+        assert [c["label"] for c in pack.lookup_sync("CHIPS Act", limit=5)] == ["Plasma technology"]
 
         # 3. Partial-word typeahead ("medicar" -> 0 exact-token hits -> falls through to "medicar"*) hits Medicare!
         ta = pack.lookup_sync("medicar", limit=5)

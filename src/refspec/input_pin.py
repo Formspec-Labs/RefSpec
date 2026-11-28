@@ -42,13 +42,18 @@ def _snapshot_identity(metadata: stat_result) -> tuple[int, int, int, int]:
 @contextmanager
 def _open_regular_snapshot(path: Path, label: str):
     try:
-        stream = os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb")
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            before = os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode):
+                raise ValueError(f"pinned input is missing or unsafe: {label}")
+            stream = os.fdopen(fd, "rb")
+        except BaseException:
+            os.close(fd)
+            raise
     except OSError as error:
         raise ValueError(f"pinned input is missing or unsafe: {label}") from error
     with stream:
-        before = os.fstat(stream.fileno())
-        if not stat.S_ISREG(before.st_mode):
-            raise ValueError(f"pinned input is missing or unsafe: {label}")
         yield stream
         if _snapshot_identity(before) != _snapshot_identity(os.fstat(stream.fileno())):
             raise ValueError(f"pinned input changed while it was read: {label}")

@@ -32,7 +32,7 @@ from collections import defaultdict, deque
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from itertools import pairwise
+from itertools import islice, pairwise
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -1346,42 +1346,44 @@ class AtlasVocabularyPack:
         return group_by_identical_label(concepts, limit)
 
     def _dedupe_agency_rids(
-        self, rids: list[int], reasons: dict[int, str], con: sqlite3.Connection,
+        self, rids: Iterable[int], reasons: dict[int, str], con: sqlite3.Connection,
+        *, allowed_sids: set[int] | None, limit: int,
     ) -> list[int]:
         """Use approved roster bridges, not names, to keep one card per agency."""
-        if not self._has_standalone_agencies or not rids:
-            return rids
+        if not self._has_standalone_agencies:
+            return list(islice(rids, limit))
         agency_sid = self._sid_by_scheme.get("urn:ref:atlas-resource-scheme:us-civic-agencies")
-        identities: dict[int, set[str]] = defaultdict(set)
-        cards: dict[str, int] = {}
-        resources: dict[int, str] = {}
-        for rid, sid, resource, org in con.execute(
-            f"""SELECT r.rid, r.sid, r.id, p.org FROM resources r
-            LEFT JOIN agency_projections p ON p.source_value_kind = 'rosterResource' AND p.source_value = r.id
-                AND p.relation = 'https://refspec.org/ns/atlas/v3#sameEntityAs'
-            WHERE r.rid IN ({','.join('?' for _ in rids)})""",
-            rids,
-        ):
-            resources[rid] = resource
-            if sid == agency_sid:
-                cards[resource] = rid
-            elif org is not None:
-                identities[rid].add(org)
+        canonical_sid = agency_sid if allowed_sids is None or agency_sid in allowed_sids else None
         seen: set[str] = set()
-        deduplicated = []
-        for rid in rids:
-            resource = resources.get(rid)
-            agencies = (resource,) if resource in cards else identities.get(rid, ())
-            if len(agencies) == 1:
-                (org,) = agencies
-                if org in seen:
-                    continue
-                seen.add(org)
-                canonical_rid = cards.get(org, rid)
-                if rid in reasons and not reasons.get(canonical_rid, "").startswith("exact_"):
-                    reasons[canonical_rid] = reasons[rid]
-                rid = canonical_rid
-            deduplicated.append(rid)
+        deduplicated: list[int] = []
+        remaining = iter(rids)
+        while batch := list(islice(remaining, min(_HYDRATE_CHUNK_SIZE, max(limit, 16)))):
+            identities: dict[int, dict[str, int | None]] = defaultdict(dict)
+            for rid, org, canonical in con.execute(
+                f"""SELECT r.rid, CASE WHEN r.sid = ? THEN r.id ELSE p.org END, c.rid
+                FROM resources r
+                LEFT JOIN agency_projections p ON p.source_value_kind = 'rosterResource' AND p.source_value = r.id
+                    AND p.relation = 'https://refspec.org/ns/atlas/v3#sameEntityAs'
+                LEFT JOIN resources c ON c.id = p.org AND c.sid = ?
+                WHERE r.rid IN ({','.join('?' for _ in batch)})""",
+                (agency_sid, canonical_sid, *batch),
+            ):
+                if org is not None:
+                    identities[rid][org] = canonical
+            for rid in batch:
+                agencies = identities.get(rid, {})
+                if len(agencies) == 1:
+                    ((org, canonical_rid),) = agencies.items()
+                    if org in seen:
+                        continue
+                    seen.add(org)
+                    if canonical_rid is not None:
+                        if rid in reasons and not reasons.get(canonical_rid, "").startswith("exact_"):
+                            reasons[canonical_rid] = reasons[rid]
+                        rid = canonical_rid
+                deduplicated.append(rid)
+                if len(deduplicated) == limit:
+                    return deduplicated
         return deduplicated
 
     # ------------------------------------------------------------------
@@ -1606,69 +1608,38 @@ class AtlasVocabularyPack:
         winning_tier = "empty"
 
         # Tier 0-2 lexical retrieval under one borrowed SQLite connection.
-        exact_rids: list[int] = []
-        exact_set: set[int] = set()
         bm25_rids: list[int] = []
         bm25_set: set[int] = set()
         allowed_mask: bytes | None = None
 
         with self._pool.borrow() as con:
-            # Tier 0: Exact label match (preferred role before alternate, then canonical rid order).
-            # Push scheme filter into SQL BEFORE LIMIT so earlier-alphabetical schemes never crowd out selected schemes!
-            if len(exact_keys) == 1:
-                if sorted_sids is not None:
-                    exact_rows = con.execute(
-                        f"""
-                        SELECT le.rid, le.role_rank
-                        FROM label_exact le
-                        JOIN resources r ON r.rid = le.rid
-                        WHERE le.value_lower = ? AND r.sid IN ({s_ph})
-                        ORDER BY le.role_rank, le.rid
-                        LIMIT ?
-                        """,
-                        [exact_keys[0], *sorted_sids, fetch_limit * 2],
-                    )
-                else:
-                    exact_rows = con.execute(
-                        """
-                        SELECT rid, role_rank FROM label_exact
-                        WHERE value_lower = ?
-                        ORDER BY role_rank, rid
-                        LIMIT ?
-                        """,
-                        (exact_keys[0], fetch_limit * 2),
-                    )
-            else:
-                ek_ph = ",".join("?" for _ in exact_keys)
-                if sorted_sids is not None:
-                    exact_rows = con.execute(
-                        f"""
-                        SELECT le.rid, le.role_rank
-                        FROM label_exact le
-                        JOIN resources r ON r.rid = le.rid
-                        WHERE le.value_lower IN ({ek_ph}) AND r.sid IN ({s_ph})
-                        ORDER BY le.role_rank, le.rid
-                        LIMIT ?
-                        """,
-                        [*exact_keys, *sorted_sids, fetch_limit * 2],
-                    )
-                else:
-                    exact_rows = con.execute(
-                        f"""
-                        SELECT rid, role_rank FROM label_exact
-                        WHERE value_lower IN ({ek_ph})
-                        ORDER BY role_rank, rid
-                        LIMIT ?
-                        """,
-                        [*exact_keys, fetch_limit * 2],
-                    )
-            for rid, role_rank in exact_rows:
-                if rid not in exact_set:
-                    exact_set.add(rid)
-                    exact_rids.append(rid)
-                    match_reasons[rid] = _exact_role_reason(int(role_rank))
-                    if len(exact_rids) >= fetch_limit:
-                        break
+            # Filter before ranking; agency packs cap distinct results, not raw label rows.
+            exact_from = "label_exact le"
+            exact_filter = ""
+            if sorted_sids is not None:
+                exact_from += " JOIN resources r ON r.rid = le.rid"
+                exact_filter = f"AND r.sid IN ({s_ph})"
+            ek_ph = ",".join("?" for _ in exact_keys)
+            exact_rows = con.execute(
+                f"""
+                SELECT le.rid, le.role_rank FROM {exact_from}
+                WHERE le.value_lower IN ({ek_ph}) {exact_filter}
+                ORDER BY le.role_rank, le.rid
+                LIMIT ?
+                """,
+                (*exact_keys, *(sorted_sids or ()), -1 if self._has_standalone_agencies else fetch_limit * 2),
+            )
+
+            def _exact_matches() -> Iterator[int]:
+                for rid, role_rank in exact_rows:
+                    if rid not in match_reasons:
+                        match_reasons[rid] = _exact_role_reason(int(role_rank))
+                        yield rid
+
+            exact_rids = self._dedupe_agency_rids(
+                _exact_matches(), match_reasons, con, allowed_sids=allowed_sids, limit=fetch_limit,
+            )
+            exact_set = set(exact_rids)
             if exact_rids:
                 winning_tier = "exact"
 
@@ -1720,11 +1691,14 @@ class AtlasVocabularyPack:
                 need_prefix = (
                     len(bm25_rids) < bm25_cap if will_use_semantic else len(exact_set | bm25_set) < lexical_target
                 )
-                if need_prefix and len(tokens[-1]) >= 4:
+                min_prefix = 4 if self._civic else 3
+                if need_prefix and len(tokens[-1]) >= min_prefix:
                     prefix_expr = " AND ".join(
                         f'"{t}"*' if i == len(tokens) - 1 else f'"{t}"' for i, t in enumerate(tokens)
                     )
-                    for (rid,) in _exec_bm25(f"{{pref_text alt_text}}: ({prefix_expr})", bm25_sql_limit + len(bm25_set)):
+                    if self._civic:
+                        prefix_expr = f"{{pref_text alt_text}}: ({prefix_expr})"
+                    for (rid,) in _exec_bm25(prefix_expr, bm25_sql_limit + len(bm25_set)):
                         if rid not in bm25_set:
                             bm25_set.add(rid)
                             bm25_rids.append(rid)
@@ -1739,9 +1713,11 @@ class AtlasVocabularyPack:
                     and len(tokens[0]) >= 4
                     and (len(bm25_rids) < bm25_cap if will_use_semantic else len(exact_set | bm25_set) < lexical_target)
                 ):
-                    t1_part = f'"{tokens[1]}"*' if len(tokens[1]) >= 4 else f'"{tokens[1]}"'
+                    t1_part = f'"{tokens[1]}"*' if len(tokens[1]) >= min_prefix else f'"{tokens[1]}"'
                     both_prefix_expr = f'"{tokens[0]}"* AND {t1_part}'
-                    for (rid,) in _exec_bm25(f"{{pref_text alt_text}}: ({both_prefix_expr})", bm25_sql_limit + len(bm25_set)):
+                    if self._civic:
+                        both_prefix_expr = f"{{pref_text alt_text}}: ({both_prefix_expr})"
+                    for (rid,) in _exec_bm25(both_prefix_expr, bm25_sql_limit + len(bm25_set)):
                         if rid not in bm25_set:
                             bm25_set.add(rid)
                             bm25_rids.append(rid)
@@ -1904,25 +1880,23 @@ class AtlasVocabularyPack:
                         winning_tier = "spelling_corrected"
 
             if will_use_semantic:
+                # Rank the whole retrieved pool for agency packs; aliases must not use up fusion slots.
                 final_rids = self._rank_fusion.fuse(
                     exact_rids=exact_rids,
                     lexical_rids=bm25_rids,
                     dense_hits=dense_hits,
-                    limit=fetch_limit,
+                    limit=(
+                        len(exact_rids) + len(bm25_rids) + len(dense_hits)
+                        if self._has_standalone_agencies else fetch_limit
+                    ),
                 )
                 if final_rids and dense_hits and winning_tier in ("empty", "bm25", "bm25_or"):
                     winning_tier = "semantic_hybrid"
             else:
-                final_rids = list(exact_rids)
-                for rid in bm25_rids:
-                    if rid not in exact_set:
-                        final_rids.append(rid)
-                        if len(final_rids) >= fetch_limit:
-                            break
-                final_rids = final_rids[:fetch_limit]
+                final_rids = [*exact_rids, *(rid for rid in bm25_rids if rid not in exact_set)]
 
             hydrated = self._hydrate(
-                self._dedupe_agency_rids(final_rids, match_reasons, con),
+                self._dedupe_agency_rids(final_rids, match_reasons, con, allowed_sids=allowed_sids, limit=fetch_limit),
                 include_context=use_context,
                 match_reasons=match_reasons if (use_context or needs_rerank_pool) else None,
                 attach_internal_match_reason=needs_rerank_pool and not use_context,

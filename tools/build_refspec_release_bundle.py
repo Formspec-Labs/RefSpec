@@ -34,8 +34,11 @@ from refspec.seal import (
 ROOT = Path(__file__).resolve().parents[1]
 SIGNERS = ROOT / "docs/seal-allowed-signers"
 SIGNERS_SHA256 = "sha256:86f66ef5dc1d2c0d2b34898bc82086e155e2311a543a41d2c0d8a9a2bc807725"
+# Consume URI tokens first, then look for local roots at text boundaries.
 _LOCAL_PATH = re.compile(
-    r"""file://|/(?:Users|tmp|private)/|(?:^|[\s"'=:(])(?:[A-Z]:[\\/]|\\\\|/(?!/))""", re.IGNORECASE
+    r"""(?:https?://|urn:)(?:\[[a-f0-9:.]+\]|[^\s<>"'()\[\]{},;])+"""
+    r"""|(?P<local>file://|(?<![\w./\\~%+-])(?:[A-Z]:[\\/]|\\\\|/))""",
+    re.IGNORECASE,
 )
 _PACK_JSON_TYPES = {
     "schemes_json": list, "languages_json": list, "supplemental_sha256_json": dict, "scheme_labels_json": dict,
@@ -65,7 +68,7 @@ def assert_portable_metadata(value: Any) -> None:
             else:
                 assert_portable_metadata(decoded)
                 return
-        if _LOCAL_PATH.search(value.replace(r"\/", "/")):
+        if any(match.lastgroup == "local" for match in _LOCAL_PATH.finditer(value.replace(r"\/", "/"))):
             raise ReleaseBundleError("release metadata contains an absolute local path")
 
 

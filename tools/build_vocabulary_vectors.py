@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import tempfile
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 
 from refspec.atlas.local_embeddings import EG2_MODEL, LocalEmbeddingEncoder, document_prompt
@@ -15,6 +17,19 @@ from refspec.atlas.vocabulary_pack import AtlasVocabularyPack
 from refspec.atlas.vocabulary_pack_build import _normalize_digest, _reject_symlink_path
 from refspec.atlas.vocabulary_vectors import SemanticSidecarManifest, build_semantic_sidecar_from_arrays
 from refspec.input_pin import snapshot_regular_file
+
+
+def _guard_output(pack_path: Path, output: Path, original: os.stat_result) -> None:
+    overlaps = output.resolve() == pack_path.resolve()
+    if not overlaps and os.path.lexists(output):
+        try:
+            overlaps = os.path.samefile(pack_path, output)
+        except FileNotFoundError:
+            overlaps = False  # The source may have moved; its original inode still matters.
+        overlaps = overlaps or os.path.samestat(output.lstat(), original)
+    if overlaps:
+        raise ValueError("vector output must not overwrite the vocabulary pack")
+    _reject_symlink_path(output, error_code="invalid_sidecar", label="semantic sidecar output")
 
 
 def build_vectors(
@@ -30,18 +45,25 @@ def build_vectors(
 ) -> SemanticSidecarManifest:
     if not 1 <= batch_size <= 128:
         raise ValueError("batch size must be 1–128")
-    if output.resolve() == pack_path.resolve():
-        raise ValueError("vector output must not overwrite the vocabulary pack")
     _reject_symlink_path(pack_path, error_code="invalid_pack", label="vocabulary pack path")
-    _reject_symlink_path(output, error_code="invalid_sidecar", label="semantic sidecar output")
+    try:
+        original = pack_path.stat(follow_symlinks=False)
+    except OSError as error:
+        raise ValueError("pinned input is missing or unsafe: vocabulary pack") from error
+    _guard_output(pack_path, output, original)
     with tempfile.TemporaryDirectory(prefix="refspec-vectors-") as temp:
         snapshot = Path(temp).resolve() / "pack.sqlite"
         digest, _ = snapshot_regular_file(
             pack_path, snapshot, expected_sha256=_normalize_digest(pack_digest), logical_path="vocabulary pack",
         )
-        return _encode_snapshot(snapshot, output, digest, LocalEmbeddingEncoder(
-            encoder_url, model_id, dimensions, timeout=timeout,
-        ), batch_size)
+        destination = output.resolve()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".refspec-vectors-", dir=destination.parent) as staging:
+            encoder = LocalEmbeddingEncoder(encoder_url, model_id, dimensions, timeout=timeout)
+            manifest = _encode_snapshot(snapshot, Path(staging) / destination.name, digest, encoder, batch_size)
+            _guard_output(pack_path, output, original)
+            os.replace(manifest.sidecar_path, destination)
+        return replace(manifest, sidecar_path=destination)
 
 
 def _encode_snapshot(

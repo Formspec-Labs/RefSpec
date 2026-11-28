@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import subprocess
 import sys
@@ -29,8 +30,13 @@ EXTRA_LABELS = (
     ("urn:ref:test:fiscal", "Fiscal"),
     ("urn:ref:test:asylum", "Asylum"),
     ("urn:ref:test:fns", "FNS"),
+    ("urn:ref:ecfr-agency:national-endowment-for-the-arts", "National Endowment for the Arts"),
+    ("urn:ref:federal-hierarchy-org:100241110", "National Endowment for the Arts"),
+    ("urn:ref:federal-hierarchy-org:300000252", "National Endowment for the Arts"),
     ("urn:ref:opm-ehri-agency-subelement:AH01", "National Endowment for the Arts"),
     ("urn:ref:test:unrelated-nea", "National Endowment for the Arts"),
+    ("urn:ref:test:lawsuit", "Lawsuit"),
+    ("urn:ref:test:chips-active", "CHIPS active"),
 )
 
 
@@ -87,6 +93,16 @@ def test_civic_profile_serves_registry_successor_and_approved_roster_handles(pub
         assert refused["concepts"] == [] and refused["unexplainedReason"] == "ferc_docket_prefix_unknown"
 
 
+def test_agency_dedupe_precedes_small_candidate_limit(published_civic):
+    with AtlasVocabularyPack.open(published_civic[0]) as pack:
+        hits = pack.lookup_sync("National Endowment for the Arts", limit=2, group_identical_labels=False)
+        assert [hit["id"] for hit in hits] == ["urn:ref:federal-register-agency:588", "urn:ref:test:unrelated-nea"]
+        hits = pack.lookup_sync("National Endowment for the Arts", limit=2, schemes=(S_FR,), group_identical_labels=False)
+        assert [hit["id"] for hit in hits] == [
+            "urn:ref:ecfr-agency:national-endowment-for-the-arts", "urn:ref:test:unrelated-nea",
+        ]
+
+
 def test_agency_dedupe_keeps_unrelated_exact_match_and_calls_reranker(published_civic):
     path, _, _, _ = published_civic
     seen = []
@@ -113,6 +129,13 @@ def test_civic_typo_and_nonsense_queries(published_civic):
         assert pack.lookup_sync("asylum")[0]["label"] == "Asylum"
         for query in ("plonk", "snark", "plonk asylum flarnok", "plonk asylum"):
             assert pack.lookup_sync(query) == []
+
+
+def test_civic_prefixes_require_four_characters_and_label_evidence(published_civic):
+    with AtlasVocabularyPack.open(published_civic[0]) as pack:
+        for query in ("law", "CHIPS Act", "federal heal"):
+            assert pack.lookup_sync(query, schemes=(S_FR,)) == []
+        assert [hit["label"] for hit in pack.lookup_sync("flood insur", schemes=(S_FR,))] == ["Flood insurance"]
 
 
 def test_agency_cards_read_authenticated_snapshot_not_replacement(published_civic, tmp_path, monkeypatch):
@@ -194,14 +217,56 @@ def test_popular_names_use_unique_publisher_crossrefs_and_keep_citations(tmp_pat
         popular_act_cards(path)
 
 
+_LEGACY_LOCAL_PATH = re.compile(
+    r"""file://|/(?:Users|tmp|private)/|(?:^|[\s"'=:(])(?:[A-Z]:[\\/]|\\\\|/(?!/))""", re.IGNORECASE
+)
+_PORTABILITY_DIVERGENCES = frozenset({
+    "[/opt/data/pack.sqlite]", "note: [/opt/secret/file]", "details{/srv/secret}", "note,/etc/hosts",
+    "http://example.org/tmp/pack", "[https://example.org/private/resource]", "releases/tmp/example",
+    "https://example.org, [/opt/secret/file]",
+})
+
+
+def _legacy_has_local_path(value):
+    if isinstance(value, dict):
+        return any(_legacy_has_local_path(item) for pair in value.items() for item in pair)
+    if isinstance(value, (list, tuple)):
+        return any(map(_legacy_has_local_path, value))
+    if not isinstance(value, str):
+        return False
+    if value.lstrip().startswith(('"', "{", "[")):
+        try:
+            decoded = json.loads(value, object_pairs_hook=list)
+        except ValueError:
+            pass
+        else:
+            return _legacy_has_local_path(decoded)
+    return _LEGACY_LOCAL_PATH.search(value.replace(r"\/", "/")) is not None
+
+
 @pytest.mark.parametrize("path", [
     "/home/build/pack", "/tmp/pack", "/private/build/pack", "file:///pack", "/var/build/file",
     "C:\\Users\\me\\file", "started at /opt/bin/path", "\\\\host\\share",
+    "[/opt/data/pack.sqlite]", "(/var/lib/foo)", "path=/etc/hosts", '["/srv/x"]',
+    "note: [/opt/secret/file]", "details{/srv/secret}", "note,/etc/hosts",
+    "https://example.org, [/opt/secret/file]",
 ])
 def test_release_metadata_notices_nested_developer_paths(path):
-    for payload in ({"nested": [path]}, {path: 1}):
+    for payload in (path, {"nested": [path]}, {path: 1}):
+        assert _legacy_has_local_path(payload) == (path not in _PORTABILITY_DIVERGENCES)
         with pytest.raises(ReleaseBundleError, match="absolute local path"):
             assert_portable_metadata(payload)
+
+
+@pytest.mark.parametrize("value", [
+    "http://example.org/tmp/pack", "[https://example.org/private/resource]", "urn:example:demo",
+    "2026-11-28", "application/json", "agency-registry-view/tables/organizations.parquet",
+    "releases/123", "releases/tmp/example", "http://[::1]/etc/hosts",
+])
+def test_release_metadata_allows_portable_values(value):
+    assert _legacy_has_local_path(value) == (value in _PORTABILITY_DIVERGENCES)
+    assert_portable_metadata(value)
+    assert_portable_metadata({"note": f"see [{value}] for details"})
 
 
 def test_bundle_is_content_addressed_pinned_and_idempotent(published_civic, tmp_path):
@@ -211,6 +276,8 @@ def test_bundle_is_content_addressed_pinned_and_idempotent(published_civic, tmp_
     pointer = build_release_bundle(target, **kwargs)
     assert pointer == build_release_bundle(target, **kwargs)
     assert pointer == json.loads((target / "latest.json").read_text())
+    assert not _legacy_has_local_path(pointer)
+    assert not _legacy_has_local_path(json.loads((agency / "view-manifest.json").read_text()))
 
     assert pointer["releaseVersion"] == "0.1.0.dev28"
     release = target / pointer["releasePath"]
