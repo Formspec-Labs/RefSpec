@@ -235,7 +235,10 @@ citation. Publisher cross-references become aliases only when they have a
 unique target. Dated titles ending in `Act of YYYY` also get a yearless
 alias when it would not shadow a publisher name or another dated title.
 This sends `CHIPS Act` to the named division, not the larger CHIPS and
-Science Act. Four reconciliation
+Science Act. The reader returns `publisherUrl` for the current House Popular
+Name Tool, with a row link where RefSpec verified the publisher's anchor.
+`sourceRecord`, `release` and `provenance` still identify the retained data.
+Four reconciliation
 headings absent from the Congress.gov capture are separately attributed to
 [GAO's federal budget glossary](https://www.govinfo.gov/content/pkg/GAOREPORTS-GAO-05-734SP/html/GAOREPORTS-GAO-05-734SP.htm).
 The agency cards join only approved roster identities. A dated successor

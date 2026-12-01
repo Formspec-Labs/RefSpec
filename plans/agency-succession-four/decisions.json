@@ -1,0 +1,41 @@
+{
+  "schema_version": "refspec-agency-registry-batch-1-decisions/2",
+  "reviewer_iri": "urn:ref:reviewer:refspec-owner",
+  "decisions": {
+    "event:fr200": {
+      "answer": "accept",
+      "decided_on": "2026-10-03",
+      "content_digest": "sha256:3e163e87f9b9aeaf6c01f9dbf56faad4fa1867c782c5ec2a5d435e6c335c475e",
+      "channel": "questionTool",
+      "note": "Effective 2026-06-24, the 7 CFR chapter II heading rename in 91 FR 37779, as proposed. Answered through the round-5 coordinator's question tool and recorded from its relay. The owner also chose that spicy-regs codes FR 200 as FNA (the current successor wins); that rule is spicy-regs'."
+    },
+    "event:fr198": {
+      "answer": "accept",
+      "decided_on": "2026-11-30",
+      "content_digest": "sha256:6460243cc2173ca647e0a6d6906749edd90fd4d57239716316aa9f03a0d45c57",
+      "channel": "questionTool",
+      "note": "Owner approved all four proposed events in the reviewed succession packet."
+    },
+    "event:fr31": {
+      "answer": "accept",
+      "decided_on": "2026-11-30",
+      "content_digest": "sha256:a10702dbc3c3470c510655833261a99a4e70f65525b5376af83ba1373acd0a64",
+      "channel": "questionTool",
+      "note": "Owner approved all four proposed events in the reviewed succession packet."
+    },
+    "event:fr452": {
+      "answer": "accept",
+      "decided_on": "2026-11-30",
+      "content_digest": "sha256:8b9f6c8c8ef1c10d84ab06141cae0b13ba07a5a575c748ec22d28405ceffb82b",
+      "channel": "questionTool",
+      "note": "Owner approved all four proposed events in the reviewed succession packet."
+    },
+    "event:fr568": {
+      "answer": "accept-every-row",
+      "decided_on": "2026-11-30",
+      "content_digest": "sha256:32d1b69fd35ad3939c414e9f86adb0f39aaea74e2a67265bd5dc28ea9934a5b0",
+      "channel": "questionTool",
+      "note": "Owner approved all four proposed events in the reviewed succession packet."
+    }
+  }
+}

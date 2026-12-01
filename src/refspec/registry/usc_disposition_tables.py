@@ -811,12 +811,15 @@ class UscDispositionTables:
         *,
         section_end: object = None,
         appendix: bool = False,
+        note: bool = False,
     ) -> Disposition:
         """What became of one former section, of one subsection, or of a span."""
 
         section = normalize_section(former_section)
         wanted = normalize_subsection(subsection)
         end = normalize_section(section_end) or None
+        if note and (wanted or end is not None):
+            raise ValueError("A statutory-note lookup requires a single section without a pinpoint")
         recods = self._recodifications_for(former_title, appendix=appendix)
         if not recods:
             return Disposition(
@@ -883,7 +886,7 @@ class UscDispositionTables:
         tagged = tuple(
             pair
             for pair in self._tagged_rows.get(former_title, {}).get(section, ())
-            if pair[0] in allowed_names
+            if pair[0] in allowed_names and (not note or pair[1].former_note is not None)
         )
         if not tagged:
             return Disposition(

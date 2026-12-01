@@ -12,9 +12,11 @@ and would pass on the day the parse breaks.
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -280,7 +282,7 @@ def test_what_the_router_refuses(index, notes) -> None:
 def test_the_declared_vocabularies_are_closed() -> None:
     """Every declared reason and kind is reachable, or it is decoration."""
 
-    assert set(EXPLANATION_KINDS) == {"act_section", "cfr_part", "docket", "ferc_docket", "rin"}
+    assert set(EXPLANATION_KINDS) == {"act_section", "cfr_part", "docket", "ferc_docket", "rin", "omb_control_number"}
     assert "ferc_docket_prefix_unknown" in UNEXPLAINED_REASONS
     assert len(set(UNEXPLAINED_REASONS)) == len(UNEXPLAINED_REASONS)
 
@@ -652,3 +654,21 @@ def test_unrelated_inputs_do_not_load_ferc_directory(monkeypatch: pytest.MonkeyP
     assert explain_term("haddock").unexplained_reason == "unrecognised_shape"
     assert explain_term("RIN 2060-AV12").unexplained_reason == "rin_subject_not_owned_here"
     assert explain_term("EPA-HQ-OAR-2021-0317").unexplained_reason == "docket_documents_not_supplied"
+
+
+@pytest.mark.slow
+def test_omb_router_matches_publisher_request():
+    """Compare a public lookup with the fields printed in the dated inventory."""
+    path = Path(os.environ.get(
+        "REFSPEC_OIRA_INVENTORY_20261129_PATH",
+        ROOT / "output/registry-real-data-sources/current-inventory-2026-11-29.xml",
+    ))
+    with path.open("rb") as stream:
+        row = next(row for _, row in ET.iterparse(stream) if row.tag == "InformationCollectionRequest")
+    number = row.findtext("OMBControlNumber")
+    answer = explain_term(f"OMB Control Number {number}")
+    assert answer.kind == "omb_control_number" and answer.subject == number
+    request, = answer.omb_inventory.requests
+    assert (request.reference, request.title, request.agency_code) == (
+        row.findtext("ICRReferenceNumber"), row.findtext("Title"), row.findtext("AgencyCode"),
+    )

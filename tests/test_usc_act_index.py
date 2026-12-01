@@ -45,7 +45,6 @@ from refspec.registry.usc_act_index import (
     BulkFormatError,
     BulkRecord,
     StatutoryShortTitleMatch,
-    build,
     canonical_json,
     find_statutory_short_titles,
     iter_act_fragments,
@@ -513,8 +512,10 @@ def test_the_page_span_population_is_counted_whole_and_split() -> None:
     # The receipt field is new — the sealed 08-22 receipt predates it — so it
     # is proved by building fresh from the same pinned zip into a scratch
     # directory, never by writing over the sealed artifact.
+    from refspec.registry import usc_act_index
+
     with tempfile.TemporaryDirectory() as scratch:
-        receipt = build(
+        receipt = usc_act_index.build(
             Path(scratch) / "artifact",
             zip_path=ZIP_PATH,
             popular_names_from=OLD_DIR,
@@ -619,8 +620,10 @@ def test_the_popular_name_cite_coverage_is_order_free() -> None:
     never by writing over the sealed artifact.
     """
 
+    from refspec.registry import usc_act_index
+
     with tempfile.TemporaryDirectory() as scratch:
-        receipt = build(
+        receipt = usc_act_index.build(
             Path(scratch) / "artifact",
             zip_path=ZIP_PATH,
             popular_names_from=OLD_DIR,

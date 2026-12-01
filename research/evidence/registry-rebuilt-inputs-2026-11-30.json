@@ -1,0 +1,65 @@
+{
+  "inputs": {
+    "popularnames.htm": "65c5185e8e9508c8a22d8c2bf49d563808a45d053872af79d2bc95b7c2566a12",
+    "fr_docket_links.parquet": "1b752995f9af85840326396205bb2c8008d71dc6f51025b05e1f7002445f8673"
+  },
+  "historicalInputDigests": {
+    "popularnames.htm": "50687ac0116114b1d16ce59460f6092539cb00977c0c428e574a874b81e018b4",
+    "fr_docket_links.parquet": "b3409f0ada792a8c9534edcf87c290a8b39e482e4803f08656bfa9de4504fd45"
+  },
+  "docketLinks": 715080,
+  "byteIdenticalCrosswalkOutputs": {
+    "agency-crosswalk.parquet": "sha256:daba53700ece7f489852368e9ebcfb67f2fbd9d2ed1ad602834c50ff7ddc8036",
+    "cfr-part-agencies.parquet": "sha256:3e4282558f82877850048754a71d789adeec0edef788ed55009743506327a2d6",
+    "agency-codes.parquet": "sha256:21df47a27d8db957c9c6102f158df3043d391a8f0fb74dba98bd026b9aed44f8",
+    "agency-parents.parquet": "sha256:8eef8ed4e0659db21ed5f04e2e07e49f0eae1a7dde77cd1063285980af47aefe",
+    "quarantine.parquet": "sha256:02f7be4c4dfcc7b3ec95fd1a0cab0b5b2c475f14ed8a7915673458d0e7d9b54c"
+  },
+  "popularNames": {
+    "all_differences_collapse_under_the_loader_normalizer": true,
+    "derived_rows": 20865,
+    "differences": [
+      {
+        "column": "name_key",
+        "content_type": "see",
+        "derived": "kick-back'' racket act",
+        "frozen": "''kick-back'' racket act",
+        "name": "``Kick-Back'' Racket Act",
+        "normalized_agreement": true
+      },
+      {
+        "column": "name_key",
+        "content_type": "cite",
+        "derived": "spars'' act",
+        "frozen": "''spars'' act",
+        "name": "``SPARS'' Act",
+        "normalized_agreement": true
+      },
+      {
+        "column": "name_key",
+        "content_type": "cite",
+        "derived": "seeing-eye'' dogs on railroads act",
+        "frozen": "''seeing-eye'' dogs on railroads act",
+        "name": "``Seeing-Eye'' Dogs on Railroads Act",
+        "normalized_agreement": true
+      },
+      {
+        "column": "name_key",
+        "content_type": "cite",
+        "derived": "six triple eight'' congressional gold medal act of 2021",
+        "frozen": "''six triple eight'' congressional gold medal act of 2021",
+        "name": "``Six Triple Eight'' Congressional Gold Medal Act of 2021",
+        "normalized_agreement": true
+      }
+    ],
+    "frozen_rows": 20865,
+    "frozen_table": "output/usc-act-index-2026-08-22/usc-popular-names.parquet",
+    "parsed_rows_identical": true,
+    "rows_differing_only_in_a_derived_key": 4,
+    "rows_identical": false
+  },
+  "originalBytesMatched": {
+    "popularnames.htm": false,
+    "fr_docket_links.parquet": false
+  }
+}

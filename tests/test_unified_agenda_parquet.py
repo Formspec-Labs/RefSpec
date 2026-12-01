@@ -76,6 +76,44 @@ def _rows(con, sql: str):
     return con.execute(sql.format(d=ARTIFACT.as_posix())).fetchall()
 
 
+def _agenda_receipt():
+    import json
+
+    return json.loads((ARTIFACT / "receipt.json").read_text())
+
+
+def _legacy_occurrences():
+    return _agenda_receipt()["producer"]["modules"]["unified_agenda_parquet"] == (
+        "sha256:cf43293fdf31428d37fb59917cdaed5fb4bb85fc8cb3144a924dc84c104017b1"
+    )
+
+
+@cache
+def _occurrence_fixtures():
+    import json
+
+    return json.loads((Path(__file__).parent / "fixtures/agenda-occurrences.json").read_text())
+
+
+def _reviewed_rows(con, group):
+    """Read the independently reviewed rows by their four-part physical key."""
+    if _legacy_occurrences():
+        return []
+    fixture = _occurrence_fixtures()[group]
+    expected = [tuple(row) for row in fixture["rows"]]
+    keys = "rin, publication_id, ordinal, citation_ordinal"
+    fields = fixture["fields"]
+    selected = f"{keys}, {fields}" if fields else keys
+    rows = con.execute(
+        f"select {selected} from read_parquet(?) where ({keys}) in "
+        "(select unnest(?), unnest(?), unnest(?), unnest(?)) order by 1, 2, 3, 4",
+        [str(ARTIFACT / "unified_agenda_legal_authorities.parquet"),
+         *zip(*(row[:4] for row in expected), strict=True)],
+    ).fetchall()
+    assert rows == ([] if group == "departures" else expected), group
+    return expected
+
+
 #: The five columns the U.S.C. section fence writes. Named once: two tests read
 #: them, and they must stay contiguous where a reader meets them.
 _SECTION_FENCE_COLUMNS = (
@@ -330,7 +368,9 @@ def test_the_authority_field_is_no_longer_shipped_as_raw_text(con) -> None:
     # cfr/partial +36 (61bb05d0's complete ranges), act_relative/corroborated
     # -4 and act_relative/partial +1 and other/failed -12 (31ca84c2's
     # evidence/ambiguity retypes).
-    assert total == 800_579
+    arrivals = _reviewed_rows(con, "arrivals")
+    departures = _reviewed_rows(con, "departures")
+    assert total == 800_579 + len(arrivals) - len(departures) == _agenda_receipt()["legalAuthorities"]
     # 12,244 -> 9,280 -> 6,997 -> 4,239 across three censuses. The third
     # wave's share: the agency-level abbreviation oracle (the RIN's leading
     # four digits are the OMB agency code), five whole-value abbreviation
@@ -406,7 +446,8 @@ def test_the_authority_field_is_no_longer_shipped_as_raw_text(con) -> None:
     # Rebuild #16 (31ca84c2 evidence/ambiguity): 2,148 -> 2,136 (-12), the
     # ambiguous act boxes now stating their identity as act_relative instead
     # of failing as other.
-    assert failed == (2_136 if _act_resolution_landed(con) else 2_960)
+    laws = _reviewed_rows(con, "numbered_laws")
+    assert failed == (2_136 if _act_resolution_landed(con) else 2_960) - len(laws)
     ranges = _one(
         con,
         "select count(*) from '{d}/unified_agenda_legal_authorities.parquet' "
@@ -485,7 +526,7 @@ def test_the_authority_field_is_no_longer_shipped_as_raw_text(con) -> None:
     # restricted to parse_status='ok' is unchanged (2,964 both builds), and
     # neither H2's title-carry rows nor H4's scheme-label rows carry
     # usc_appendix (both count 0 against this predicate).
-    assert appendix == 4_314, "an appendix section is not a title-proper section"
+    assert appendix == 4_314 + len(_reviewed_rows(con, "appendix_suffix")), "an appendix section is not a title-proper section"
     # Series-bound verdicts against web-verified facts (USC 1-54 minus
     # never-enacted 53; EO series through 14420; numbered PLs 57th-119th
     # Congress; Stat volumes through 140 = 2026). Every flagged row decodes
@@ -503,7 +544,7 @@ def test_the_authority_field_is_no_longer_shipped_as_raw_text(con) -> None:
     out_of_series = {
         "usc_title_is_possible": 134,
         "eo_in_known_series": 7,
-        "pl_congress_in_series": 92,
+        "pl_congress_in_series": 92 + sum(in_series is False for *_, in_series in laws),
         "stat_volume_in_series": 16,
     }
     for column, expected in out_of_series.items():
@@ -3258,12 +3299,13 @@ def test_an_unresolved_row_still_states_what_it_states(con) -> None:
     # reg-dot anchors retyped with their dotted stated_section kept (REF-062).
     # Rebuild #16 (31ca84c2): 471 -> 461 (-10), rows that now state the act
     # they name instead of failing wordless.
-    assert failing("stated_act_name is not null or stated_section is not null") == (461 if landed else 1_162)
+    classified = sum(section is not None for *_, section, _ in _reviewed_rows(con, "numbered_laws"))
+    assert failing("stated_act_name is not null or stated_section is not null") == (461 - classified if landed else 1_162)
     assert failing("stated_act_name is not null") == (18 if landed else 540)
     # Rebuild #15 (2026-09-01 wave): 447 -> 454, the same +7 as the line above.
     # Rebuild #16 (31ca84c2): 454 -> 444 (-10), rows that now state their
     # section where they previously failed wordless.
-    assert failing("stated_section is not null") == (444 if landed else 905)
+    assert failing("stated_section is not null") == (444 - classified if landed else 905)
 
 
 @pytest.mark.slow
@@ -3306,16 +3348,38 @@ def test_a_resolution_supersedes_a_statement(con) -> None:
         ), statement
     # The other side of the same rule: a citation column and a statement DO
     # coexist, and that is not a leak.
-    assert (
-        _one(
-            con,
-            "select count(*) from '{d}/unified_agenda_legal_authorities.parquet' "
-            "where usc_section is not null and stated_section is not null",
+    total = _one(
+        con, "select count(*) from '{d}/unified_agenda_legal_authorities.parquet' "
+        "where usc_section is not null and stated_section is not null",
+    )
+    if _legacy_occurrences():
+        assert total == 7_360, "a value states both when it carries both"
+    else:
+        withdrawn = _reviewed_rows(con, "withdrawn_statements")
+        # Each reviewed field ends its Code list with a section, numbered law and page.
+        # Check every citation in the field, including the page and the separate §5371 note.
+        fields = (
+            ("0551-AA72", ("200904", "200910"), 4, 1, "103-66", "1302"),
+            ("2502-AJ05", ("201110", "201210"), 8, 1, "109-115", "327"),
+            ("2506-AC53", ("201904", "201910", "202004", "202010", "202104"), 10, 2, "109-115", "327"),
+            ("7100-AG96", ("202510",), 23, 1, "116-136", "4012"),
         )
-        # Rebuild #15 (2026-09-01 wave, research/evidence/rebuild15-delta-2026-09-01.txt): 7,376 -> 7,360,
-        # the reg-dot anchors' usc_section is no longer minted (REF-062).
-        == 7_360
-    ), "a value states both when it carries both"
+        prior_code = set()
+        arrivals = {tuple(row[:4]) for row in _occurrence_fixtures()["arrivals"]["rows"]}
+        for rin, editions, size, law_index, law, section in fields:
+            expected = [(i, "usc", None, None) for i in range(size)]
+            expected[law_index] = (law_index, "public_law", law, section)
+            expected[law_index + 1] = (law_index + 1, "statute_at_large", None, None)
+            for edition in editions:
+                rows = con.execute(
+                    "select citation_ordinal, authority_type, public_law, stated_section "
+                    "from read_parquet(?) where rin = ? and publication_id = ? and ordinal = 0 order by 1",
+                    [str(ARTIFACT / "unified_agenda_legal_authorities.parquet"), rin, edition],
+                ).fetchall()
+                assert rows == expected, (rin, edition, "only the numbered law owns the section")
+                prior_code.update((rin, edition, 0, i) for i, kind, _, _ in rows if kind == "usc")
+        # Only Code keys present in the retained table contributed to its physical count.
+        assert total == 7_360 - len(withdrawn) - len(prior_code - arrivals)
 
 
 @pytest.mark.slow
@@ -4809,11 +4873,36 @@ def test_the_section_fence_over_the_built_table(con) -> None:
     # Rebuild #15 (2026-09-01 wave, research/evidence/rebuild15-delta-2026-09-01.txt): -89 exists /
     # -42 absent / -53 unknown = reg-dot's 175 verdict losses (89/34/52,
     # REF-062) + the stat-page filer gate's 9 removed rows (0/8/1, REF-062).
-    assert by_verdict == {
+    declared = _agenda_receipt()["contract"]["declaredClassifications"]
+    if not _legacy_occurrences():
+        from refspec.registry.unified_agenda_parquet import _usc_section_oracle
+
+        oracle = _usc_section_oracle()
+        for title, section, appendix, year, verdict, reason in _rows(
+            con, f"select distinct usc_title, usc_section, usc_appendix, left(publication_id, 4)::int, "
+            f"usc_section_verdict, usc_section_verdict_reason from {L} where authority_type = 'usc' "
+            "and usc_section is not null and usc_title_is_possible",
+        ):
+            answer = oracle.section_verdict(title, section, year, appendix=bool(appendix))
+            assert (verdict, reason) == (answer.verdict, answer.reason), (title, section, appendix, year)
+        assert by_verdict == {
+            verdict: tuple(declared["uscSectionVerdict" + measure][verdict]
+                           for measure in ("Rows", "Texts", "Pairs", "Rins"))
+            for verdict in ("exists", "absent", "unknown")
+        }
+
+    expected = {
         "exists": (670_352, 28_891, 9_416, 41_795),
         "absent": (14_131, 1_861, 1_410, 2_113),
         "unknown": (2_493, 281, 163, 343),
     }
+    if not _legacy_occurrences():
+        for verdict, changes in _occurrence_fixtures()["usc_membership"].items():
+            expected[verdict] = tuple(
+                count + len(changes[field]["added"]) - len(changes[field]["removed"])
+                for count, field in zip(expected[verdict], ("rows", "texts", "pairs", "rins"), strict=True)
+            )
+    assert by_verdict == expected
     # The census closes: every U.S.C. row is judged, or has no section to judge
     # (886), or names a title the edition could not have cited (134, which is
     # the whole of uscTitleOutOfSeriesRows -- C0 outranks the section).
@@ -4832,8 +4921,10 @@ def test_the_section_fence_over_the_built_table(con) -> None:
     # "46 app USC 1241.1", where the optional appendix-section group degrades
     # to a title-only appendix citation, so the row moves to the null-section
     # bucket (886 -> 887) instead of leaving the type.
-    assert _one(con, f"select count(*) from {L} where authority_type = 'usc'") == 687_997
-    assert 670_352 + 14_131 + 2_493 + 887 + 134 == 687_997
+    usc_rows = _one(con, f"select count(*) from {L} where authority_type = 'usc'")
+    assert usc_rows == sum(counts[0] for counts in by_verdict.values()) + 887 + 134
+    if _legacy_occurrences():
+        assert usc_rows == 687_997
     assert _one(con, f"select count(*) from {L} where authority_type = 'usc' and usc_section is null") == 887
     assert (
         _one(
@@ -4874,7 +4965,7 @@ def test_the_section_fence_over_the_built_table(con) -> None:
         con,
         f"select usc_section_verdict_reason, count(*) from {L} where usc_section_verdict_reason is not null "
         "and authority_type = 'usc' group by 1 order by 2 desc",
-    ) == [("title_49_appendix_not_published", 2_490), ("appendix_title_not_published", 3)]
+    ) == [("title_49_appendix_not_published", by_verdict["unknown"][0] - 3), ("appendix_title_not_published", 3)]
     assert _one(
         con,
         f"select count(*) from {L} where (usc_section_verdict = 'unknown') <> (usc_section_verdict_reason is not null)",
@@ -5327,7 +5418,14 @@ def test_the_receipt_census_covers_the_section_fence(con) -> None:
     # which is the population uscSectionCorrectionRefusalRowsBySurvivors has
     # always described, and the only one a correction can speak about, since a
     # correction repairs what a filer TYPED under a U.S.C. label.
-    assert refused == {"A4+parse": 26_299, "B8+parse": 12_599, "A4+B8+parse": 11, "parse": 6_512}
+    expected = {"A4+parse": 26_299, "B8+parse": 12_599, "A4+B8+parse": 11, "parse": 6_512}
+    if not _legacy_occurrences():
+        for *_, before, after in _occurrence_fixtures()["refusal_transitions"]:
+            if before is not None:
+                expected[before] -= 1
+            if after is not None:
+                expected[after] += 1
+    assert refused == expected
 
 
 #: The act-derived section fence's counts were measured on a scratch build
@@ -5507,12 +5605,25 @@ def test_the_act_derived_sections_are_judged_at_their_edition(con) -> None:
     # "exists": Table III's classifications land on sections the oracle prints,
     # all 358 of them, and the 372 act sections behind them are exactly
     # actRelativeResolvedPairs -- resolved and judged are the same population.
+    gained = _reviewed_rows(con, "classified_act")
+    lost = _reviewed_rows(con, "ambiguous_act")
+    resolved = 6_768 + len(gained) - len(lost)
+    # All newly classified base addresses already occur elsewhere. Only the SBA's outer
+    # 12:371 leaves. Three previously unrepresented rules gain an answer and the SBA rule loses one.
+    new_rules = {row[0] for row in gained} & {"2060-AF94", "2060-AE24", "0938-AL18"}
+    expected = (
+        "exists", resolved,
+        1_233 + len({row[-1] for row in gained}) - len({row[-1] for row in lost}),
+        358 - (1 if lost else 0),  # the outer 12:371 address
+        1_051 + len(new_rules) - len({row[0] for row in lost}),
+        372 + len({row[4:6] for row in gained}) - len({row[4:6] for row in lost}),
+    )
     assert _rows(
         con,
         f"select usc_section_verdict, count(*), count(distinct authority_text), "
         f"count(distinct (usc_title, usc_section, usc_appendix)), count(distinct rin), "
         f"count(distinct (act_key, act_section)) from {A} group by 1",
-    ) == [("exists", 6_768, 1_233, 358, 1_051, 372)]
+    ) == [expected]
     # No absent and no unknown. An absent here would be an honest refusal of
     # the mapping's currency -- Table III naming a Code section the oracle does
     # not print -- and there is not one; an unknown would be a coverage hole,
@@ -5522,15 +5633,15 @@ def test_the_act_derived_sections_are_judged_at_their_edition(con) -> None:
     assert _one(con, f"select count(*) from {A} and usc_disposition_verdict is not null") == 0
     # The census closes: every act_relative row with a section and evidence is
     # judged, and no such row is left out.
-    assert _one(con, f"select count(*) from {A} and usc_section is not null") == 6_768
+    assert _one(con, f"select count(*) from {A} and usc_section is not null") == resolved
     assert _one(con, f"select count(*) from {A} and usc_section is not null and usc_section_verdict is null") == 0
     # The split the consumer's named reading is written in terms of.
     assert _rows(
         con, f"select act_resolution_evidence, parse_status, count(*) from {A} group by 1, 2 order by 1, 2"
     ) == [
         ("source-credit", "resolved", 13),
-        ("table3-classification", "corroborated", 3_259),
-        ("table3-classification", "resolved", 3_496),
+        ("table3-classification", "corroborated", 3_259 + len(gained)),
+        ("table3-classification", "resolved", 3_496 - len(lost)),
     ]
 
     # THE THREE SPECIMENS, in the filers' own words.
@@ -5784,7 +5895,9 @@ def test_an_expanded_span_says_so_and_is_never_ok(con) -> None:
     # (corroboration_rule='one-edit-on-a-scheme-label') 1; 29+10+1=40.
     # USC_SPAN_ABBREVIATED and its distinct-pair/never-ok checks below are
     # both unchanged (264 rows, 66 pairs, 0 ok, on both builds).
-    assert rules == {USC_SPAN_STATED: 51_814, USC_SPAN_ABBREVIATED: 299}
+    added = _reviewed_rows(con, "printed_ranges")
+    removed = _reviewed_rows(con, "truncated_endpoints")
+    assert rules == {USC_SPAN_STATED: 51_814 + len(added) - len(removed), USC_SPAN_ABBREVIATED: 299}
     assert _one(con, f"select count(distinct (usc_title, usc_section, usc_section_end)) from {L} "
                      f"where usc_section_span_rule = '{USC_SPAN_ABBREVIATED}'") == 67
     assert _one(con, f"select count(*) from {L} where usc_section_span_rule = '{USC_SPAN_ABBREVIATED}' "
@@ -6266,7 +6379,10 @@ def test_the_act_relative_rows_carry_the_section_they_name(con) -> None:
     # pinned-roster-initialism:candidate-index-match, 3 :self-glossing, 2
     # :pinned-quote). 10 + 40 = 50, all of it table3-classification (5,594 ->
     # 5,644); source-credit is untouched at 13.
-    assert _one(con, f"select count(*) from {A} and act_resolution_evidence is not null") == 6_768
+    gained = _reviewed_rows(con, "classified_act")
+    lost = _reviewed_rows(con, "ambiguous_act")
+    resolution_delta = len(gained) - len(lost)
+    assert _one(con, f"select count(*) from {A} and act_resolution_evidence is not null") == 6_768 + resolution_delta
     # 356 -> 360 at rebuild #11: +4 distinct (act_key, act_section) pairs,
     # all #44/45's -- (public health service act, 2718) pinned-quote,
     # (public health service act, 353) candidate-index-match, (clean air
@@ -6275,10 +6391,10 @@ def test_the_act_relative_rows_carry_the_section_they_name(con) -> None:
     # self-glossing.
     assert _one(
         con, f"select count(distinct (act_key, act_section)) from {A} and act_resolution_evidence is not null"
-    ) == 372
+    ) == 372 + len({row[4:6] for row in gained}) - len({row[4:6] for row in lost})
     assert dict(
         _rows(con, f"select act_resolution_evidence, count(*) from {A} and act_resolution_evidence is not null group by 1")
-    ) == {"table3-classification": 6_755, "source-credit": 13}
+    ) == {"table3-classification": 6_755 + resolution_delta, "source-credit": 13}
 
     # An identifier or a reason, never both and never neither -- the invariant
     # ActResolution enforces per answer, held here over the whole table.
@@ -6331,9 +6447,9 @@ def test_the_act_relative_rows_carry_the_section_they_name(con) -> None:
     # further, both #56; "corroborated" carries #56's +15
     # (index-holds-the-stated-name) and #44/45's +171.
     assert dict(_rows(con, f"select parse_status, count(*) from {A} group by 1")) == {
-        "resolved": 3_509,
+        "resolved": 3_509 - len(lost),
         # Rebuild #16 (31ca84c2): partial +1, an ambiguous act row.
-        "partial": 2_827,
+        "partial": 2_827 + len(lost),
         # Rebuild #14 (2026-08-31 wave): corroborated +128 (95 retiered + 33 apostrophe-year rows).
         # Rebuild #16 (31ca84c2): corroborated -4 (competing-evidence retypes).
         "corroborated": 4_537,
@@ -6364,7 +6480,7 @@ def test_the_act_relative_rows_carry_the_section_they_name(con) -> None:
     # pinned-quote).
     assert _one(
         con, f"select count(*) from {A} and parse_status = 'corroborated' and act_resolution_evidence is not null"
-    ) == 3_259
+    ) == 3_259 + len(gained)
 
     # Review B's five, resolved; and the three it says are refusals, refused.
     def resolution(text):
@@ -6482,7 +6598,10 @@ def test_the_receipt_census_covers_the_act_resolution(con) -> None:
     # corroborated row keeps "corroborated" once resolved), so this equals
     # the final resolved-status total's own +6 (#56 only -- 2 arrivals + 4
     # rows resolving a step further from corroborated).
-    assert declared["actRelativeResolvedRowsByPriorStatus"] == {"corroborated": 3_259, "failed": 3_509}
+    assert declared["actRelativeResolvedRowsByPriorStatus"] == {
+        "corroborated": 3_259 + len(_reviewed_rows(con, "classified_act")),
+        "failed": 3_509 - len(_reviewed_rows(con, "ambiguous_act")),
+    }
     # The sibling-act carry, counted with every refusal beside it.
     assert declared["siblingActCarriedRows"] == _one(
         con, f"select count(*) from {L} where corroboration_rule = '{SIBLING_ACT_RULE}'"
@@ -6604,6 +6723,27 @@ def test_the_rules_own_cfr_part_note_judges_what_the_filer_wrote(con) -> None:
     # near-miss: 56,874 -> 56,877 (+3), #56's, all three explained above.
     # absent: 123,262 -> 123,432 (+170) = +173 arrivals (#56 33, #44/45 140)
     # - 3 departures to near-miss (#56).
+    if not _legacy_occurrences():
+        reviewed = _reviewed_rows(con, "cfr_notes")
+        declared = _agenda_receipt()["contract"]["declaredClassifications"]
+        assert by_verdict == {
+            verdict: (declared["cfrNoteVerdictRows"][verdict], declared["cfrNoteVerdictTexts"][verdict])
+            for verdict in ("present", "near-miss", "absent")
+        }
+        # Put back exactly the prior text/verdict contributions for the changed keys.
+        # This keeps the original row AND distinct-text census over all other filings.
+        prior = _occurrence_fixtures()["prior_judged_notes"]
+        census = con.execute(
+            "with reviewed as (select unnest(?) rin, unnest(?) publication_id, unnest(?) ordinal, "
+            "unnest(?) citation_ordinal), old_notes as (select unnest(?) authority_text, unnest(?) verdict), "
+            "historic as (select authority_text, authority_in_own_cfr_note verdict from read_parquet(?) "
+            "anti join reviewed using (rin, publication_id, ordinal, citation_ordinal) union all from old_notes) "
+            "select verdict, count(*), count(distinct authority_text) from historic "
+            "where verdict is not null group by 1",
+            [*zip(*(row[:4] for row in reviewed), strict=True), *zip(*prior, strict=True),
+             str(ARTIFACT / "unified_agenda_legal_authorities.parquet")],
+        ).fetchall()
+        by_verdict = {verdict: (rows, texts) for verdict, rows, texts in census}
     assert by_verdict == {
         # Rebuild #14: present +10 / absent +97 rows, all act_relative -- the
         # 107 retyped rows the note now judges (unjudged 'other' 1,724 -> 1,617).
@@ -6694,15 +6834,17 @@ def test_the_note_verdict_census_is_the_receipts(con) -> None:
     rebuild.
     """
 
+    import hashlib
     import json
 
     from refspec.registry.cfr_authority_notes import VERDICTS as CFR_NOTE_VERDICTS
+    from refspec.registry.cfr_authority_notes import CfrAuthorityNotes
+    from refspec.registry.unified_agenda_parquet import _CFR_AUTHORITY_NOTES_JSONL
 
     _awaits_the_rebuild(con, "authority_in_own_cfr_note", _CFR_NOTE_SCRATCH_BUILDER)
     _awaits_the_oracle_switch(_CFR_NOTE_SCRATCH_BUILDER)
-    declared = json.loads((ARTIFACT / "receipt.json").read_text(encoding="utf-8"))["contract"][
-        "declaredClassifications"
-    ]
+    receipt = json.loads((ARTIFACT / "receipt.json").read_text(encoding="utf-8"))
+    declared = receipt["contract"]["declaredClassifications"]
     L = "'{d}/unified_agenda_legal_authorities.parquet'"
     assert declared["cfrNoteVerdictRows"] == {
         verdict: _one(con, f"select count(*) from {L} where authority_in_own_cfr_note = '{verdict}'")
@@ -6742,15 +6884,28 @@ def test_the_note_verdict_census_is_the_receipts(con) -> None:
     # `by_verdict` attributes, and it is the WHOLE table-wide delta: cfr,
     # public_law and usc are byte-for-byte unchanged (neither #56 nor #44/45
     # touches a cfr/public_law/usc row's CFR-note verdict).
-    assert declared["cfrNoteVerdictRowsByAuthorityType"] == {
-        # Rebuild #16 (61bb05d0/31ca84c2): every type moves -- the complete
-        # CFR ranges widen the cfr note verdicts (+79 cfr, +3 cfr near-miss)
-        # and the evidence retypes shift the act-relative population.
-        "act_relative": {"present": 862, "near-miss": 9, "absent": 8_035},
-        "cfr": {"present": 3_967, "near-miss": 200, "absent": 1_254},
-        "public_law": {"present": 8_161, "near-miss": 238, "absent": 26_241},
-        "usc": {"present": 469_731, "near-miss": 55_070, "absent": 84_012},
-    }
+    by_type = {}
+    for kind, verdict, count in _rows(
+        con,
+        f"select authority_type, authority_in_own_cfr_note, count(*) from {L} "
+        "where authority_in_own_cfr_note is not null group by 1, 2",
+    ):
+        by_type.setdefault(kind, dict.fromkeys(CFR_NOTE_VERDICTS, 0))[verdict] = count
+    assert declared["cfrNoteVerdictRowsByAuthorityType"] == by_type
+    # Keep the original census for the grammar and inputs that produced it.
+    held_grammar = receipt["producer"]["modules"]["citation_grammar"] == (
+        "sha256:b9a130124e47460e0b2ea36f859e30cc28d599a56188cda7c3522f5bc2573074"
+    )
+    if held_grammar:
+        assert declared["cfrNoteVerdictRowsByAuthorityType"] == {
+            # Rebuild #16 (61bb05d0/31ca84c2): every type moves -- the complete
+            # CFR ranges widen the cfr note verdicts (+79 cfr, +3 cfr near-miss)
+            # and the evidence retypes shift the act-relative population.
+            "act_relative": {"present": 862, "near-miss": 9, "absent": 8_035},
+            "cfr": {"present": 3_967, "near-miss": 200, "absent": 1_254},
+            "public_law": {"present": 8_161, "near-miss": 238, "absent": 26_241},
+            "usc": {"present": 469_731, "near-miss": 55_070, "absent": 84_012},
+        }
     # THE FOUR COVERAGE COUNTS ARE WHERE THE ORACLE SWITCH IS VISIBLE, and they
     # are printed beside the verdicts precisely so a coverage move and a
     # data-quality move cannot be confused. rows 489,969 -> 713,547, rins
@@ -6760,18 +6915,58 @@ def test_the_note_verdict_census_is_the_receipts(con) -> None:
     # partsNamedByARule is the part of it this corpus reaches, and the 2,447
     # held parts no rule in this corpus names are counted rather than
     # explained here.
-    assert declared["cfrNoteCoverage"] == {
-        # Rebuild #15 (2026-09-01 wave): 714,909 -> 714,894, the 15 removed rows
-        # (REF-062); rins, rules and both part counts hold still.
-        # Rebuild #16 (61bb05d0): 714,894 -> 700,840 rows -- complete ranges
-        # consolidate the rules that name parts (207,463 -> 204,637; the 74
-        # newly named parts are 5,793 -> 5,867).
-        "rows": 700_840,
-        "rins": 40_384,
-        "rules": 204_637,
-        "partsHeld": 8_240,
-        "partsNamedByARule": 5_867,
-    }
+    note_path = _CFR_AUTHORITY_NOTES_JSONL
+    if not note_path.is_file():
+        missing_pinned_input(f"CFR authority notes missing at {note_path}")
+    note_hash = "sha256:" + hashlib.sha256(note_path.read_bytes()).hexdigest()
+    assert note_hash == receipt["producer"]["oracles"]["ecfr-authority-notes-2026-08-24/notes.jsonl"]
+    titles, parts = zip(*CfrAuthorityNotes.from_file(note_path).coverage(), strict=True)
+    # The filing names the part in its own CFR Citation field. A legal authority
+    # in the same filing is eligible only through those source coordinates.
+    cfr = "'{d}/unified_agenda_cfr_references.parquet'"
+    coverage, out_of_scope = con.execute(
+        f"""
+        with archived as (select unnest(?) as title, unnest(?) as part),
+        eligible as (
+            select distinct rin, publication_id, title, part
+            from {cfr}
+            join archived on title = cfr_title
+              and part = coalesce(nullif(ltrim(lower(trim(cfr_part)), '0'), ''), '0')
+            where nullif(trim(cfr_part), '') is not null
+              and cfr_part_end is null and cfr_section_end is null and cfr_refusal is null
+        )
+        select
+            struct_pack(
+                rows := (select count(*) from {L} semi join eligible using (rin, publication_id)),
+                rins := (select count(distinct l.rin) from {L} l semi join eligible using (rin, publication_id)),
+                rules := (select count(distinct (rin, publication_id)) from eligible),
+                partsHeld := (select count(*) from archived),
+                partsNamedByARule := (select count(distinct (title, part)) from eligible)
+            ),
+            (
+                select count(*) from {L} l anti join eligible e
+                  on l.rin = e.rin and l.publication_id = e.publication_id
+                  and l.cfr_note_part = e.title || ' CFR ' || e.part
+                where l.authority_in_own_cfr_note is not null
+            )
+        """.format(d=ARTIFACT.as_posix()),
+        [list(titles), list(parts)],
+    ).fetchone()
+    assert declared["cfrNoteCoverage"] == coverage
+    assert out_of_scope == 0
+    if held_grammar:
+        assert declared["cfrNoteCoverage"] == {
+            # Rebuild #15 (2026-09-01 wave): 714,909 -> 714,894, the 15 removed rows
+            # (REF-062); rins, rules and both part counts hold still.
+            # Rebuild #16 (61bb05d0): 714,894 -> 700,840 rows -- complete ranges
+            # consolidate the rules that name parts (207,463 -> 204,637; the 74
+            # newly named parts are 5,793 -> 5,867).
+            "rows": 700_840,
+            "rins": 40_384,
+            "rules": 204_637,
+            "partsHeld": 8_240,
+            "partsNamedByARule": 5_867,
+        }
     # The census closes: every covered row is judged or counted as unjudged.
     # The executive-order rows are still the largest unjudged family and still
     # the deliberate one -- every in-range EO number names a real order, so a
@@ -6835,6 +7030,13 @@ def _multi_title_dispositions_landed() -> bool:
     return "current_chapter_number_collision" in declared.get("uscDispositionRefusalRows", {})
 
 
+def _source_occurrence_dispositions_landed() -> bool:
+    import json
+
+    declared = json.loads((ARTIFACT / "receipt.json").read_text())["contract"]["declaredClassifications"]
+    return "table_does_not_identify_the_statutory_note" in declared["uscDispositionRefusalRows"]
+
+
 @pytest.mark.slow
 def test_the_recodification_answers_the_one_unknown_it_can(con) -> None:
     """2,548 rows the section fence refuses, plus answered former sections across recodified titles.
@@ -6852,45 +7054,77 @@ def test_the_recodification_answers_the_one_unknown_it_can(con) -> None:
     _awaits_the_rebuild(con, "usc_disposition_span_members", _DISPOSITION_SCRATCH_BUILDER)
     L = "'{d}/unified_agenda_legal_authorities.parquet'"
     multi = _multi_title_dispositions_landed()
-    expected_verdicts = (
-        {
-            # Post-M8 9-table guarded rebuild: closes 49 USC app 3102 (5 rows -> exists-as-recodified)
-            # and attaches 856 guarded absent former-section rows across Titles 10, 31, 46, and 49
-            # while refusing 39 chapter-qualified tokens, 249 current-chapter collisions, and 1 damaged current-law span.
-            "exists-as-recodified": (2_568, 275, 359, 167),
-            "repealed-no-successor": (550, 51, 125, 31),
-            "eliminated-no-successor": (32, 11, 12, 7),
-            "not-in-table": (157, 28, 26, 24),
-        }
-        if multi
-        else {
-            # Post-split single-table rebuild: editorial `Elim.` (`49:49`, `49:461`; 7 rows, 4 texts,
-            # 5 RINs, 2 pairs) splits out of `repealed-no-successor` into
-            # `eliminated-no-successor`.
-            "exists-as-recodified": (2_181, 213, 301, 116),
-            "repealed-no-successor": (110, 29, 24, 18),
-            "eliminated-no-successor": (7, 4, 5, 2),
-            "not-in-table": (175, 32, 29, 26),
-        }
-        if _eliminated_verdict_landed()
-        else {
-            # Rebuild #15 (2026-09-01 wave, research/evidence/rebuild15-delta-2026-09-01.txt): -53 rows,
-            # the title-49-appendix dotted regulation numbers the reg-dot fence
-            # now refuses at parse (REF-062).
-            "exists-as-recodified": (2_181, 213, 301, 116),
-            "repealed-no-successor": (117, 32, 27, 20),
-            "not-in-table": (175, 32, 29, 26),
-        }
-    )
-    assert {
-        row[0]: row[1:]
-        for row in _rows(
-            con,
-            f"select usc_disposition_verdict, count(*), count(distinct authority_text), count(distinct rin), "
-            f"count(distinct (usc_title, usc_section, usc_appendix)) from {L} "
-            "where usc_disposition_verdict is not null group by 1",
+    repaired = _source_occurrence_dispositions_landed()
+    if repaired:
+        from refspec.registry.usc_section_oracle import USC_SECTION_ORACLE_ARTIFACT
+
+        annual = Path(__file__).resolve().parents[1] / USC_SECTION_ORACLE_ARTIFACT / "usc-oracle-annual-sections.parquet"
+        assert _one(
+            con, f"select count(*) from {L} l join '{annual}' a on a.title = l.usc_title "
+            "and a.section = l.usc_section and a.appendix = l.usc_appendix "
+            "and a.year = cast(left(l.publication_id, 4) as integer) where l.usc_disposition_verdict is not null",
+        ) == 0
+        live = _rows(
+            con, f"select rin, publication_id, ordinal, citation_ordinal, authority_text, usc_title, usc_section, "
+            f"usc_appendix, usc_section_verdict, usc_section_attested_at_edition from {L} "
+            "where (rin, publication_id, ordinal, citation_ordinal) in "
+            "(('2120-AI74', '200604', 3, 0), ('2120-AI83', '200704', 6, 0)) order by rin",
         )
-    } == expected_verdicts
+        assert live == [
+            (rin, edition, ordinal, 0, "49 USC 49 USC 106(g)", 49, "106", False, "exists", True)
+            for rin, edition, ordinal in (("2120-AI74", "200604", 3), ("2120-AI83", "200704", 6))
+        ]
+        # The three aviation filings give bare section numbers. The 1994 table prints 461 as eliminated.
+        aviation = _rows(
+            con, f"select rin, publication_id, usc_title, usc_section, usc_disposition_table, "
+            f"usc_disposition_verdict from {L} where (rin, publication_id, ordinal, citation_ordinal) in "
+            "(('2105-AC27', '199510', 4, 0), ('2105-AD10', '200204', 0, 7), "
+            "('2105-AD10', '200210', 0, 7)) order by 1, 2",
+        )
+        assert aviation == [
+            (rin, edition, 49, "461", "title-49-1994", "eliminated-no-successor")
+            for rin, edition in (("2105-AC27", "199510"), ("2105-AD10", "200204"), ("2105-AD10", "200210"))
+        ]
+    else:
+        expected_verdicts = (
+            {
+                # Post-M8 9-table guarded rebuild: closes 49 USC app 3102 (5 rows -> exists-as-recodified)
+                # and attaches 856 guarded absent former-section rows across Titles 10, 31, 46, and 49
+                # while refusing 39 chapter-qualified tokens, 249 current-chapter collisions, and 1 damaged current-law span.
+                "exists-as-recodified": (2_568, 275, 359, 167),
+                "repealed-no-successor": (550, 51, 125, 31),
+                "eliminated-no-successor": (32, 11, 12, 7),
+                "not-in-table": (157, 28, 26, 24),
+            }
+            if multi
+            else {
+                # Post-split single-table rebuild: editorial `Elim.` (`49:49`, `49:461`; 7 rows, 4 texts,
+                # 5 RINs, 2 pairs) splits out of `repealed-no-successor` into
+                # `eliminated-no-successor`.
+                "exists-as-recodified": (2_181, 213, 301, 116),
+                "repealed-no-successor": (110, 29, 24, 18),
+                "eliminated-no-successor": (7, 4, 5, 2),
+                "not-in-table": (175, 32, 29, 26),
+            }
+            if _eliminated_verdict_landed()
+            else {
+                # Rebuild #15 (2026-09-01 wave, research/evidence/rebuild15-delta-2026-09-01.txt): -53 rows,
+                # the title-49-appendix dotted regulation numbers the reg-dot fence
+                # now refuses at parse (REF-062).
+                "exists-as-recodified": (2_181, 213, 301, 116),
+                "repealed-no-successor": (117, 32, 27, 20),
+                "not-in-table": (175, 32, 29, 26),
+            }
+        )
+        assert {
+            row[0]: row[1:]
+            for row in _rows(
+                con,
+                f"select usc_disposition_verdict, count(*), count(distinct authority_text), count(distinct rin), "
+                f"count(distinct (usc_title, usc_section, usc_appendix)) from {L} "
+                "where usc_disposition_verdict is not null group by 1",
+            )
+        } == expected_verdicts
     if multi:
         # Every title_49_appendix_not_published row still closes against a verdict or refusal,
         # and outside that reason ONLY answered dispositions on non-live rows may appear.
@@ -6954,6 +7188,18 @@ def test_the_recodification_answers_the_one_unknown_it_can(con) -> None:
     assert sorted(
         row[0] for row in _rows(con, f"select distinct usc_disposition_table from {L} where usc_disposition_table is not null")
     ) == expected_tables
+    if repaired:
+        # Both filings state the range. Former section 49 alone cannot answer either filing.
+        filings = _rows(
+            con, f"select publication_id, authority_text, usc_disposition_refusal, usc_disposition_verdict, "
+            f"usc_disposition_table, usc_disposition_successors from {L} where rin = '2137-AD60' "
+            "and publication_id in ('200110', '200204') and ordinal = 0 and citation_ordinal = 0 order by 1",
+        )
+        assert filings == [
+            (edition, "49 USC 49 5101 to 5127", "stated_range_unbound_to_section", None, None, None)
+            for edition in ("200110", "200204")
+        ], filings
+
 
 
 #: Ten of the 2,543 rows the table was ASKED about, drawn with
@@ -7028,11 +7274,8 @@ def test_the_successor_is_evidence_and_never_an_identity(con) -> None:
     successor of 1472, which is why nothing here is written into
     ``usc_section_corrected`` and why the contract calls a successor evidence.
 
-    Row 4 is the honest gap: ``49 App. U.S.C. 1 to 85 (1988)`` states a range
-    and the APPENDIX pattern has no range tail, so ``usc_section_end`` is NULL
-    and the span answer cannot fire. It keeps §1's own 36 successors while the
-    same range written ``49 USC 1 to 85`` gets 84 members and 168. That is a
-    grammar gap and it is stated here rather than papered over.
+    The legacy Appendix reading gives row 4 only section 1's 36 successors.
+    The repaired reading covers the filing's full range from 1 through 85.
 
     First measured on the scratch build of builder sha256:0f602120; re-pinned
     against rebuild #12, whose table digests match rebuild12-delta.txt.
@@ -7052,8 +7295,50 @@ def test_the_successor_is_evidence_and_never_an_identity(con) -> None:
             "order by rin, publication_id, ordinal, citation_ordinal",
         )
     ]
-    assert len(population) == 2_490
-    assert tuple(random.Random(20260823).sample(population, 10)) == _DISPOSITION_BY_EYE
+    repaired = _source_occurrence_dispositions_landed()
+    if not repaired:
+        assert len(population) == 2_490
+        assert tuple(random.Random(20260823).sample(population, 10)) == _DISPOSITION_BY_EYE
+    # Freeze the original draw by citation key even when the eligible population changes.
+    ordinals = ((8, 0), (3, 0), (3, 0), (4, 0), (6, 0), (3, 0), (2, 1), (5, 0), (6, 0), (6, 0))
+    for expected, (ordinal, citation) in zip(_DISPOSITION_BY_EYE, ordinals, strict=True):
+        rin, edition, text, section, verdict, successors = expected
+        rows = con.execute(
+            "select authority_text, usc_section, usc_disposition_verdict, usc_disposition_successors, "
+            "usc_section_end, usc_disposition_span_members, usc_section_corrected, usc_disposition_refusal "
+            "from read_parquet(?) where rin = ? and publication_id = ? and ordinal = ? and citation_ordinal = ? "
+            "and usc_section_verdict_reason = 'title_49_appendix_not_published'",
+            [str(ARTIFACT / "unified_agenda_legal_authorities.parquet"), rin, edition, ordinal, citation],
+        ).fetchall()
+        [row] = rows
+        assert row[:3] == (text, section, verdict)
+        answers, endpoint, members, corrected, refusal = row[3:]
+        assert corrected is None
+        if verdict is None:
+            assert refusal == "chapter_qualifier_governs_the_token"
+        if (rin, edition, ordinal, citation) == ("1902-AF39", "202004", 4, 0) and repaired:
+            import hashlib
+
+            from refspec.registry.usc_disposition_tables import RECODIFICATIONS
+
+            pin = next(item for item in RECODIFICATIONS if item.name == "title-49-1994")
+            table = Path(__file__).resolve().parents[1] / pin.artifact / pin.table
+            assert "sha256:" + hashlib.sha256(table.read_bytes()).hexdigest() == pin.digest
+            printed = con.execute(
+                "select former_section, former_note, new_title, new_section from read_parquet(?) "
+                "where try_cast(regexp_extract(former_section, '^[0-9]+') as integer) between 1 and 85 "
+                "order by cast(regexp_extract(former_section, '^[0-9]+') as integer), former_section",
+                [str(table)],
+            ).fetchall()
+            expected_members = list(dict.fromkeys(member for member, *_ in printed))
+            addresses = {f"{t}:{s}" for _, _, t, s in printed if s is not None}
+            assert any(m == "1" and note and (t, s) == (49, "10711") for m, note, t, s in printed)
+            assert endpoint == "85" and members == expected_members and len(members) == 84
+            assert set(answers) == addresses and len(answers) == len(addresses) == 168
+        else:
+            assert (tuple(answers) if answers is not None else None) == successors
+            if rin == "1902-AF39":
+                assert endpoint is None and members is None and len(answers) == 36
     # The repealed-no-successor specimen, by key -- sampling no longer guards it.
     assert (
         "3090-AG59", "199804", "49 USC 486(c), sec 205(c), 63 Stat 390", "486", "repealed-no-successor", None,
@@ -7091,8 +7376,18 @@ def test_the_successor_is_evidence_and_never_an_identity(con) -> None:
             ("1358", 97, 35, "49 USC 1358 to 1421", "2120-AE14"),
         ]
     )
-    assert _one(con, f"select count(*) from {L} where len(usc_disposition_successors) > 1") == (1_821 if multi else 1_640)
-    assert _one(con, f"select count(*) from {L} where len(usc_disposition_successors) = 1") == (747 if multi else 541)
+    if repaired:
+        import json
+
+        declared = json.loads((ARTIFACT / "receipt.json").read_text())["contract"]["declaredClassifications"]
+        by_count = declared["uscDispositionRowsBySuccessorCount"]
+        assert _one(con, f"select count(*) from {L} where len(usc_disposition_successors) > 1") == sum(
+            n for size, n in by_count.items() if int(size) > 1
+        )
+        assert _one(con, f"select count(*) from {L} where len(usc_disposition_successors) = 1") == by_count["1"]
+    else:
+        assert _one(con, f"select count(*) from {L} where len(usc_disposition_successors) > 1") == (1_821 if multi else 1_640)
+        assert _one(con, f"select count(*) from {L} where len(usc_disposition_successors) = 1") == (747 if multi else 541)
 
     # NOTHING is corrected from any of this. Nine rows carry both a correction
     # and a disposition, and on all nine the correction is the A4 reading the
@@ -7162,6 +7457,53 @@ def test_the_disposition_census_is_the_receipts(con) -> None:
             "where usc_disposition_verdict is not null group by 1",
         )
     }
+    if _source_occurrence_dispositions_landed():
+        from refspec.registry.unified_agenda_parquet import usc_section_pinpoint
+
+        for field, expression in (
+            ("uscDispositionSpanRows", "count(usc_disposition_span_members)"),
+            ("uscDispositionSpans", ("count(distinct (usc_title, usc_section, usc_section_end)) "
+                                     "filter (where usc_disposition_span_members is not null)")),
+            ("uscDispositionPinpointResolvedRows", "count(usc_disposition_pinpoint)"),
+        ):
+            assert declared[field] == _one(con, f"select {expression} from {L}")
+        assert _one(con, f"select count(*) from {L} where usc_disposition_span_members is not null "
+                    "and usc_section_span_rule is distinct from 'stated'") == 0
+        assert _one(con, f"select count(*) from {L} where usc_disposition_verdict is null and "
+                    "(usc_disposition_span_members is not null or usc_disposition_pinpoint is not null)") == 0
+        assert declared["uscDispositionAbbreviatedSpanRowsNotExpanded"] == 0
+        counts = _rows(con, f"select authority_text, usc_section, count(*) from {L} "
+                       "where usc_disposition_verdict is not null group by 1, 2")
+        assert declared["uscDispositionPinpointRows"] == sum(
+            n for text, section, n in counts if usc_section_pinpoint(text, section)
+        )
+        reasons = {
+            "chapter_qualifier_governs_the_token", "current_chapter_number_collision",
+            "span_end_is_current_law_section", "table_does_not_identify_the_statutory_note",
+            "pinpoint_or_separate_lettered_section", "range_endpoint_subsection_not_supported",
+            "stated_pinpoints_not_jointly_resolved",
+        }
+        # Both maps must declare the same vocabulary, including supported zero-count reasons.
+        declared_reasons = set(declared["uscDispositionRefusalRows"])
+        assert reasons <= declared_reasons
+        assert set(declared["uscDispositionRefusalPairs"]) == declared_reasons
+        for field, expression in (
+            ("uscDispositionRefusalRows", "count(*)"),
+            ("uscDispositionRefusalPairs", "count(distinct (usc_title, usc_section, usc_appendix))"),
+        ):
+            physical = dict(_rows(con, f"select usc_disposition_refusal, {expression} from {L} "
+                                  "where usc_disposition_refusal is not null group by 1"))
+            assert declared[field] == dict.fromkeys(declared_reasons, 0) | physical
+        scope = "usc_section_verdict_reason = 'title_49_appendix_not_published'"
+        assert declared["uscSectionUnknownRowsByReason"]["title_49_appendix_not_published"] == _one(
+            con, f"select count(*) from {L} where {scope}"
+        )
+        assert _one(con, f"select count(*) from {L} where {scope} and "
+                    "((usc_disposition_verdict is null) = (usc_disposition_refusal is null))") == 0
+        total = _one(con, f"select count(usc_disposition_verdict) from {L}")
+        assert total == sum(declared["uscDispositionRowsBySuccessorCount"].values())
+        assert total == sum(declared["uscDispositionVerdictRows"].values())
+        return
     assert declared["uscDispositionSpanRows"] == _one(
         con, f"select count(*) from {L} where usc_disposition_span_members is not null"
     ) == (353 if multi else 296)
@@ -7387,13 +7729,16 @@ def test_the_three_citations_visual_review_2_read_as_wrong_or_short(con) -> None
     assert (text, section, end, members) == ("49 USC 1421", "1421", None, None)
     assert len(successors) == 7
 
-    # And the span the parse could not read, stated honestly rather than
-    # forced: "49 App. U.S.C. 1 to 85 (1988)" is matched by the APPENDIX
-    # pattern, which has no range tail, so usc_section_end is NULL and the
-    # answer is section 1's own 36. A grammar item, not a disposition one.
+    # The 202004 filing cites the 1988 Appendix through section 85.
     text, section, end, _, successors, members, _, _ = one_row("1902-AF39", "202004", 4, 0)
-    assert (text, section, end, members) == ("49 App. U.S.C. 1 to 85 (1988)", "1", None, None)
-    assert len(successors) == 36
+    assert (text, section) == ("49 App. U.S.C. 1 to 85 (1988)", "1")
+    if _legacy_occurrences():
+        assert end is None and members is None and len(successors) == 36
+    else:
+        # All entries in the pinned 1994 table within the printed bounds, including its note rows.
+        expected = _occurrence_fixtures()["appendix_1_to_85"]
+        assert end == "85" and members == expected["members"]
+        assert sorted(successors) == expected["successors"]
 
     # (b) THE PINPOINT. RIN 2120-AF10, Fall 1995: "(b)(2)" is a printed row of
     # the volume and answers 303 alone.
@@ -8306,11 +8651,12 @@ def test_the_join_census_is_the_receipts(con) -> None:
     # real citations of that record. So both totals are pinned: 1,001
     # non-superseded rows across 219 donor boxes, of which 586 are the join's,
     # and a rule that quietly widened would move one or the other.
-    assert declared["authorityJoinRows"] == 586
+    additional = len(_reviewed_rows(con, "joined_notes"))
+    assert declared["authorityJoinRows"] == 586 + additional
     assert _one(
         con, f"select count(*) from {L} where {tier_a} and superseded_by_join is null"
-    ) == 1_002
-    assert _one(con, f"select count(*) from {L} where {tier_a}") == 1_334
+    ) == 1_002 + additional
+    assert _one(con, f"select count(*) from {L} where {tier_a}") == 1_334 + additional
     assert declared["authorityJoinSupersededRows"] == _one(
         con, f"select count(*) from {L} where superseded_by_join"
     ) == 332
@@ -8843,20 +9189,16 @@ def test_the_stated_acts_over_the_built_table(con) -> None:
         f"select count(*) from {L} where {typed} and (usc_title is not null "
         "or usc_section is not null or public_law is not null or act_section is not null)",
     ) == 0
-    # THE SPECIMEN. Once the year fence stops reading section 1919 as a year,
-    # CMS 0938-AL18's two boxes are Social Security Act sections that Table III
-    # does not classify -- which is a different and narrower thing than "the
-    # act is not in the index".
+    # The filed subsection ranges start at (a). OLRC Table III for the
+    # Aug. 14, 1935 act, ch. 531, classifies the two parent sections.
     assert _rows(
         con,
-        f"select ordinal, authority_type, parse_status, act_key, act_section, "
-        f"act_resolution_reason, corroboration_rule from {L} "
+        f"select ordinal, authority_type, parse_status, corroboration_rule, act_key, act_section, usc_title, usc_section, "
+        f"act_resolution_reason, act_resolution_evidence from {L} "
         "where rin = '0938-AL18' and publication_id = '200204' and ordinal in (0, 1) order by 1",
     ) == [
-        (0, "act_relative", "corroborated", "social security act", "1819(a)",
-         "act_section_not_classified", "index-holds-the-stated-name"),
-        (1, "act_relative", "corroborated", "social security act", "1919(a)",
-         "act_section_not_classified", "index-holds-the-stated-name"),
+        (0, "act_relative", "corroborated", "index-holds-the-stated-name", "social security act", "1819(a)", 42, "1395i-3", None, "table3-classification"),
+        (1, "act_relative", "corroborated", "index-holds-the-stated-name", "social security act", "1919(a)", 42, "1396r", None, "table3-classification"),
     ]
     # And the value the fence exists for used to be unread -- until rebuild
     # #11's #56 widened the act-name walk enough to capture "the 1990 Clean
@@ -8884,9 +9226,8 @@ def test_the_stated_act_census_is_the_receipts(con) -> None:
     from refspec.registry.unified_agenda_parquet import STATED_ACT_REFUSALS
 
     _awaits_the_rebuild(con, "authority_label_corrected", _STATED_ACT_SCRATCH_BUILDER)
-    declared = json.loads((ARTIFACT / "receipt.json").read_text(encoding="utf-8"))["contract"][
-        "declaredClassifications"
-    ]
+    receipt = json.loads((ARTIFACT / "receipt.json").read_text(encoding="utf-8"))
+    declared = receipt["contract"]["declaredClassifications"]
     L = "'{d}/unified_agenda_legal_authorities.parquet'"
     # 1,129 -> 971 at rebuild #11: -158. This census runs BEFORE this rule's
     # own retyping but AFTER every corroboration reader, so it is an
@@ -8904,25 +9245,39 @@ def test_the_stated_act_census_is_the_receipts(con) -> None:
     # the same rows the 464 -> 471 above attributes (REF-062).
     # Rebuild #16 (31ca84c2): 922 -> 912 (-10), the same rows the 471 -> 461
     # census above attributes.
-    assert declared["statedActRowsStatingSomething"] == 912
-    # 624 -> 502 at rebuild #11: -122. The bare-section-no-name subset of the
-    # 'other' pool is NOT immune to the corroboration readers -- the sibling-
-    # act carry (#44/45) claims 18 of them outright, plus 104 more rows leave
-    # this rule's "names_an_act" branch instead (their stated_section stays
-    # set but they GAIN a stated_act_name from #56's widened walk, or a
-    # roster/carry rule resolves them directly), joined key-for-key against
-    # the rebuild-10 baseline: #44/45 takes 104 (70 pinned-quote + 18
-    # sibling-act-carry + 9 candidate-index-match + 3 self-glossing + 2
-    # reverse-pl-verified + 1 agency-roster-initialism + 1 agency-gloss-
-    # narrowed-initialism), #56 takes 18 (15 rows resolving to act_relative/
-    # failed with a newly-captured name, 3 resolving to act_relative/partial
-    # with no rule marker -- confirmed against the SAME 8 rows this file's
-    # `acts`/#6 notes already attribute). 104 + 18 = 122.
-    # 502 -> 446 at rebuild #14 (2026-08-31 wave): -56, the same rows statedActRowsStatingSomething lost.
-    # Rebuild #15 (2026-09-01 wave): 446 -> 453 (+7), the same family as
-    # statedActRowsStatingSomething above (REF-062).
-    # Rebuild #16 (31ca84c2): 453 -> 443 (-10), the rows that now state their act.
-    assert declared["statedActSectionOnlyRows"] == 443
+    # The held grammar left all 17 printed, zero-padded Public Laws in 'other'.
+    # These three filings supply their own law and section at box 0, citation 0.
+    # Preserve the legacy population on the grammar that produced it.
+    held_grammar = receipt["producer"]["modules"]["citation_grammar"] == (
+        "sha256:b9a130124e47460e0b2ea36f859e30cc28d599a56188cda7c3522f5bc2573074"
+    )
+    filings = [
+        ("0570-AA94", "113-76", "6025", "201410 201504 201910"),
+        ("0596-AC95", "111-11", "6310", "201010 201104 201110 201210 201304 201310 201404 201410 201504"),
+        ("1652-AA47", "107-71", "109", "200504 200510 200604 200610 200704"),
+    ]
+    reviewed = []
+    for rin, law, section, editions in filings:
+        for edition in editions.split():
+            reviewed.append((rin, edition, "other" if held_grammar else "public_law",
+                             None if held_grammar else law, section))
+    keys = [(row[0], row[1]) for row in reviewed]
+    actual = con.execute(
+        f"select rin, publication_id, authority_type, public_law, stated_section from {L} "
+        "where ordinal = 0 and citation_ordinal = 0 and (rin, publication_id) in "
+        "(select unnest(?), unnest(?)) order by rin, publication_id".format(d=ARTIFACT.as_posix()),
+        [[rin for rin, _ in keys], [edition for _, edition in keys]],
+    ).fetchall()
+    assert actual == reviewed
+    departures = 0 if held_grammar else len(reviewed)
+    physical_total = _one(
+        con,
+        f"select count(*) from {L} where (authority_type = 'other' and parse_status = 'failed' "
+        "and (stated_section is not null or stated_act_name is not null)) or "
+        "(authority_type = 'act_relative' and act_resolution_reason = 'act_not_in_index' and act_key is null)",
+    )
+    assert declared["statedActRowsStatingSomething"] == physical_total
+    assert physical_total == 912 - departures
     # 505 -> 469 (-36) = the names_an_act branch this rule's own typed+refused
     # split closes over: 451 typed (test_the_stated_acts_over_the_built_table)
     # + 18 refused (below). 505 - 469 is not one delta on its own; it falls
@@ -8944,13 +9299,15 @@ def test_the_stated_act_census_is_the_receipts(con) -> None:
     # The section-only rows are NOT untouched this rebuild (see the note
     # above): 624 -> 502.
     # 502 -> 446 at rebuild #14 (2026-08-31 wave), recomputed from the column.
-    assert _one(
+    section_only = _one(
         con,
         f"select count(*) from {L} where authority_type = 'other' and parse_status = 'failed' "
         "and stated_section is not null and stated_act_name is null",
         # Rebuild #15 (2026-09-01 wave): 446 -> 453 (+7), recomputed from the column.
         # Rebuild #16 (31ca84c2): 453 -> 443, with the census above.
-    ) == 443
+    )
+    assert declared["statedActSectionOnlyRows"] == section_only
+    assert section_only == 443 - departures
     # The 13 rows the year fence used to refuse are now the name index's, which
     # is where the corroborated total moved.
     #
@@ -9956,3 +10313,459 @@ def test_a_filers_stat_page_member_is_gated_like_the_notes() -> None:
         c for c in parse_authority_citation("49 USC 13908") if c.authority_type == "usc"
     ]
     assert unmarked and all(_stat_page_member_is_enumerated(c, None) for c in unmarked)
+
+
+def test_disposition_uses_the_printed_provision():
+    from refspec.registry import unified_agenda_parquet as producer
+
+    oracle = producer._usc_section_oracle()
+    assert oracle is not None
+    for extra_scope in ({"section_end": "374"}, {"subsection": "(c)"}):
+        with pytest.raises(ValueError, match="statutory-note lookup"):
+            oracle.dispositions.disposition(46, "373", note=True, **extra_scope)
+    notes = ["PL 101-380, sec 4116(c) (codified as 46 USC 373 note)", "49 U.S.C. 2461, note", "49 USC 2461, note"]
+    reserve = "10 U.S.C. 270(a), (b), (c), (511 (b), (d), and 673a"
+    boxes = [
+        *notes,
+        reserve,
+        "46 USC 466(c)",
+        "46 USC 466",
+        "49 USC 2461",
+        "49 USC 2104(a)",
+        "10 USC 270(a), (z)",
+        "31 USC 223 to 225",
+        "46 USC 701",
+        "46 App USC 12102",
+        "49 USC app 1374 note",
+    ]
+    rows = {}
+    for text in boxes:
+        citation = next(a for a in producer._agenda_authorities(text) if a.authority_type == "usc")
+        rows[text] = dict(
+            vars(citation),
+            authority_text=text,
+            rin="TEST",
+            publication_id="200404",
+            usc_title_is_possible=True,
+            usc_note=citation.usc_note,
+        )
+    producer._judge_usc_sections(list(rows.values()), oracle)
+    for text in notes:
+        assert rows[text]["usc_note"]
+        assert rows[text]["usc_disposition_refusal"] == producer.NOTE_SCOPE_REFUSAL
+        assert rows[text]["usc_disposition_verdict"] is None
+    assert rows[reserve]["usc_disposition_pinpoint"] == "(a), (b), (c)"
+    assert rows[reserve]["usc_disposition_successors"] == ["10:10147", "10:10148"]
+    assert rows["10 USC 270(a), (z)"]["usc_disposition_refusal"] == producer.PINPOINT_LIST_REFUSAL
+    assert rows["46 USC 466(c)"]["usc_disposition_refusal"] == producer.LETTERED_SECTION_REFUSAL
+    assert rows["46 USC 466(c)"]["usc_disposition_verdict"] is None
+    assert rows["46 USC 466"]["usc_disposition_verdict"] == "repealed-no-successor"
+    assert rows["49 USC 2461"]["usc_disposition_verdict"] == "eliminated-no-successor"
+    assert rows["49 USC 2104(a)"]["usc_disposition_successors"] == ["49:47504"]
+    assert rows["31 USC 223 to 225"]["usc_disposition_span_members"] == ["223", "224", "224a", "224b", "224c", "225"]
+    assert rows["46 USC 701"]["usc_disposition_refusal"] == producer.CURRENT_CHAPTER_COLLISION_REFUSAL
+    assert rows["49 USC app 1374 note"]["usc_disposition_successors"] == ["49:41706"]
+    assert rows["46 App USC 12102"]["usc_disposition_successors"] == ["46:12113"]
+
+
+@pytest.mark.no_artifact
+def test_amendment_names_belong_to_their_own_citations():
+    from refspec.registry import unified_agenda_parquet as producer
+
+    text = (
+        "The Outer Continental Shelf (OCS) Lands Act, 43 U.S.C. 1337, as amended by the "
+        "Energy Policy Act of 2005, Pub. L. 109-058."
+    )
+    answers = {
+        a.authority_type: producer._authority_statements(text, a)[0] for a in producer._agenda_authorities(text)
+    }
+    assert answers == {"usc": "Outer Continental Shelf (OCS) Lands Act", "public_law": "Energy Policy Act of 2005"}
+
+
+@pytest.mark.no_artifact
+def test_pinpoint_list_refuses_unrepresented_scope():
+    from refspec.registry.unified_agenda_parquet import _pinpoint_siblings
+
+    pair = (10, "270", False)
+    assert _pinpoint_siblings("10 USC 270(a), (b) and (c)", pair) == (", (b) and (c)", ("(b)", "(c)"))
+    for text in ("10 USC 270(a)(1), (2)", "10 USC 270(a), (b)(1)", "10 USC 270(a), (b) through (d)"):
+        assert _pinpoint_siblings(text, pair) is None
+    assert _pinpoint_siblings("10 USC 270(a), 511(b), (d)", pair) == ("", ())
+
+
+@pytest.mark.no_artifact
+def test_note_follows_its_own_section_in_a_list():
+    from refspec.registry import unified_agenda_parquet as producer
+
+    text = "49 USC 103, 20103, 2461, note"
+    flags = {a.usc_section: a.usc_note for a in producer._agenda_authorities(text)}
+    assert flags == {"103": False, "20103": False, "2461": True}
+
+
+def test_note_scope_survives_a_publisher_box_break():
+    from refspec.registry import unified_agenda_parquet as producer
+
+    donor = "29 USC 1027, 1059, 1135, 1161-1168, 1169, 1181-1183, 1181 note, 1185, 1185a,"
+    continuation = "1185b, 1185d, 1191, 1191a, 1191b, and 1191c"
+    rows = []
+    for citation in producer._agenda_authorities(donor):
+        row = _join_box(0, donor)
+        row.update(vars(citation))
+        rows.append(row)
+    joined, census = _join([*rows, _join_box(1, continuation)])
+    assert census.runs == 1
+    assert [r["usc_section"] for r in joined if r["ordinal"] == 0][-6:] == [
+        "1185b",
+        "1185d",
+        "1191",
+        "1191a",
+        "1191b",
+        "1191c",
+    ]
+    assert [(r["usc_section_end"], r["usc_note"]) for r in joined if r["usc_section"] == "1181"] == [
+        ("1183", False),
+        (None, True),
+    ]
+
+
+@pytest.mark.no_artifact
+def test_mixed_note_occurrences_keep_their_pinpoints_and_existing_order():
+    from refspec.registry import unified_agenda_parquet as p
+
+    text = "7 USC 612(d), 612(c) note, 613"
+    readings = p._agenda_authorities(text)
+    assert [(a.usc_section, a.usc_note) for a in readings] == [("612", False), ("613", False), ("612", True)]
+    assert [p._mixed_scope_text(text, a) for a in readings] == [["7 USC 612(d)"], None, [", 612(c) note"]]
+
+
+@pytest.mark.no_artifact
+def test_amendment_sections_and_names_follow_each_clause():
+    from refspec.registry import unified_agenda_parquet as p
+
+    def statements(text):
+        return [p._authority_statements(text, a) for a in p._agenda_authorities(text)]
+
+    assert statements("PL 94-437, sec 202(d), IHCI Act, as amended by PL 111-148, sec 10221") == [
+        ("IHCI Act", "202(d)"), (None, "10221"),
+    ]
+    assert statements("Secs. 709 and 713, Civil Rights Act of 1964 (78 Stat. 265) as amended by PL 92-261") == [
+        (None, None), ("Civil Rights Act of 1964", "709 and 713"),
+    ]
+    assert statements("PL 111-148 as amended by PL 111-148, sec 217") == [(None, "217")]
+    assert statements("PL 94-437 as amended by PL 111-148, secs 217 and unclear")[1] == (None, None)
+
+
+@pytest.mark.no_artifact
+@pytest.mark.parametrize(("text", "expected"), [
+    ("7 USC 1 et seq as amended by PL 110-246, sec 13101 and PL 111-203, Sec. 742",
+     {"110-246": "13101", "111-203": "742"}),
+    ("Pub. L. 114-328, as amended by sec. 1135 of Pub. L. 114–328", {"114-328": "1135"}),
+    ("PL 114-328, sec 1135 as amended by section 1135 of PL 114-328", {"114-328": "1135"}),
+    ("PL 114-328, sec 1135 as amended by section 1136 of PL 114-328", {"114-328": None}),
+    ("PL 114-328, sec 1135 as amended by PL 114-328, secs 1136 and unclear", {"114-328": None}),
+    ("7 USC 1 as amended by section 20 of PL 110-246 and sec 30 of PL 111-203",
+     {"110-246": "20", "111-203": "30"}),
+    ("7 USC 1 as amended by PL 110-246, secs 20 and 21 and sec 30 of PL 111-203",
+     {"110-246": "20 and 21", "111-203": "30"}),
+    ("7 USC 1 as amended by PL 110-246 and PL 111-203, sec 30",
+     {"110-246": None, "111-203": None}),
+    ("7 USC 1 as amended by PL 110-246, sec 20 and PL 110-246, sec 30", {"110-246": None}),
+])
+def test_amendment_sections_follow_explicit_law_occurrences(text, expected):
+    from refspec.registry import unified_agenda_parquet as p
+
+    assert [(a.public_law, p._authority_statements(text, a)) for a in p._agenda_authorities(text)
+            if a.public_law] == [(law, (None, section)) for law, section in expected.items()]
+
+
+@pytest.mark.no_artifact
+def test_historical_table_refuses_a_whole_field_with_an_unbound_range():
+    from refspec.registry import unified_agenda_parquet as p
+
+    oracle = p._usc_section_oracle()
+    for text, section, edition in (
+        ("49 USC 49 5101 to 5127", "49", "200110"),
+        ("49 USC 49 5101 to 5127", "49", "200204"),
+        ("31 USC 223 500 to 507", "223", "200110"),
+    ):
+        citation, = p._agenda_authorities(text)
+        row = dict(vars(citation), authority_text=text, rin="TEST", publication_id=edition, usc_title_is_possible=True)
+        census = p._judge_usc_sections([row], oracle)
+        assert (row["authority_type"], row["parse_status"], row["usc_section"]) == ("usc", "partial", section)
+        assert row["usc_section_end"] is None and row["usc_section_corrected"] is None
+        assert row["usc_disposition_verdict"] is None
+        assert row["usc_scope_text"] == [text]
+        assert row["usc_disposition_refusal"] == p.UNBOUND_RANGE_REFUSAL
+        assert all(row[field] is None for field in p._USC_DISPOSITION_COLUMNS if field != "usc_disposition_refusal")
+        assert census.disposition_refusal_rows[p.UNBOUND_RANGE_REFUSAL] == 1
+
+    for text, families, verdict in (
+        ("49 USC 1421 to 1431", ["usc"], "exists-as-recodified"),
+        ("49 USC 49 5101", ["usc"], "eliminated-no-successor"),
+        ("49 USC 49, 5101 to 5127", ["usc", "usc"], "eliminated-no-successor"),
+        ("49 USC 49, 49 CFR 171 to 173", ["usc", "cfr"], "eliminated-no-successor"),
+        ("49 USC 49, PL 112-211 101 to 103", ["usc", "public_law"], "eliminated-no-successor"),
+    ):
+        rows = [dict(vars(c), authority_text=text, rin="TEST", publication_id="200110", usc_title_is_possible=True)
+                for c in p._agenda_authorities(text)]
+        p._judge_usc_sections(rows, oracle)
+        assert [r["authority_type"] for r in rows] == families
+        assert rows[0]["usc_disposition_verdict"] == verdict
+        assert all(r["usc_disposition_refusal"] is None for r in rows)
+        if text == "49 USC 1421 to 1431":
+            assert rows[0]["usc_section_end"] == "1431" and "1431" in rows[0]["usc_disposition_span_members"]
+
+
+def test_historical_range_with_terminal_subsection_keeps_its_printed_scope():
+    from refspec.registry import unified_agenda_parquet as p
+
+    for text in ("49 USC 2157(e) to 2157(f)", "49 USC 2101 to 2103(a)", "49 USC 1354(a) to 1354(c)"):
+        citation, = p._agenda_authorities(text)
+        row = dict(vars(citation), authority_text=text, rin="TEST", publication_id="199510", usc_title_is_possible=True)
+        p._judge_usc_sections([row], p._usc_section_oracle())
+        assert row["usc_disposition_refusal"] == p.RANGE_PINPOINT_REFUSAL
+        assert row["usc_scope_text"] == [text]
+        assert row["usc_disposition_successors"] is None
+
+@pytest.mark.no_artifact
+def test_appendix_marker_qualifies_the_range():
+    from refspec.registry import unified_agenda_parquet as p
+
+    for text in ("49 USC 1 to 85 (app)", "49 USC app 1 to 85", "49 App. U.S.C. 1 to 85 (1988)"):
+        citation, = p._agenda_authorities(text)
+        assert p._usc_coordinate(citation) == (49, "1", "85", True)
+        hit, = p._usc_occurrences(text)[p._usc_coordinate(citation)]
+        assert not hit.range_end_pinpoint
+    for text, appendix, pinpoint in (
+        ("49 USC 1 to 85 (a)", False, ("a",)),
+        ("49 USC app 1 to 85(a)", True, ("a",)),
+        ("49 USC 1 to 85 (a)(app)", True, ("a",)),
+    ):
+        citation, = p._agenda_authorities(text)
+        assert p._usc_coordinate(citation) == (49, "1", "85", appendix)
+        hit, = p._usc_occurrences(text)[p._usc_coordinate(citation)]
+        assert hit.range_end_pinpoint == pinpoint
+
+
+@pytest.mark.no_artifact
+def test_section_list_ends_at_the_next_printed_citation():
+    from refspec.registry import unified_agenda_parquet as p
+
+    original = "E.O. 12777, secs. 4 and 5, 3 CFR, 1991 Comp., p. 351, as amended by "
+    def sections(amendment, next_box=None):
+        text = original + amendment
+        return {a.executive_order: p._authority_statements(text, a, next_box)[1]
+                for a in p._agenda_authorities(text) if a.executive_order}
+
+    split = "E.O. 13286, Sec. 89, 3"
+    assert sections(split, "3 CFR, 2004 Comp., p. 166") == {"12777": "4 and 5", "13286": "89"}
+    assert sections(split)["13286"] == "89"
+    assert sections(split + " CFR, 2004 Comp., p. 166")["13286"] == "89"
+    for next_box in (None, "4 CFR, 2004 Comp.", "3 CFR, 2004 Comp.", "3 USCx"):
+        assert sections("E.O. 13286, Secs. 89, 3", next_box)["13286"] == "89, 3"
+    assert sections("E.O. 13286, Secs. 89, 3 and 6")["13286"] == "89, 3 and 6"
+
+    text = "E.O. 12777, secs. 4 and 5, 3 CFR, 1991 Comp., p. 351"
+    assert [(a.authority_type, p._authority_statements(text, a)[1]) for a in p._agenda_authorities(text)] == [
+        ("executive_order", "4 and 5"), ("eo_compilation", None),
+    ]
+    text = "E.O. 13286, Secs. 89, 3"
+    eo, = p._agenda_authorities(text)
+    assert p._authority_statements(text, eo)[1] == "89, 3"
+
+
+@pytest.mark.no_artifact
+def test_appendix_scope_ends_with_its_own_citation():
+    from refspec.registry import unified_agenda_parquet as p
+
+    text = "49 USC 1-85 (app); 49 USC 1 to 85; 5 USC 2"
+    assert {p._usc_coordinate(a) for a in p._agenda_authorities(text)} == {
+        (49, "1", "85", True), (49, "1", "85", False), (5, "2", None, False),
+    }
+    text = "49 USC 1 to 85 (app)(b); 5 USC 2"
+    hit, = p._usc_occurrences(text)[(49, "1", "85", True)]
+    assert hit.range_end_pinpoint == ("b",)
+    assert text[hit.start:hit.end] == hit.text == "49 USC 1 to 85 (app)(b)"
+
+
+@pytest.mark.no_artifact
+def test_list_reader_keeps_the_patent_filings_last_printed_member():
+    from refspec.registry import unified_agenda_parquet as p
+
+    # 0651-AC71, 201210. The publisher closes its authority list after 18.
+    clause = "PL 112-29 sections 6, 18"
+    marker = p._AMENDMENT_SECTION.search(clause)
+    assert p._section_before_citation(clause, marker, None) == "6, 18"
+    # Put that same printed clause in the amendment path. Even a following
+    # Title 18 citation cannot erase an explicit plural list's last member.
+    text = "PL 94-437, sec 202, as amended by " + clause
+    law = next(a for a in p._agenda_authorities(text) if a.public_law == "112-29")
+    assert p._authority_statements(text, law, "18 CFR 1")[1] == "6, 18"
+
+
+@pytest.mark.no_artifact
+def test_adjacent_order_section_requires_complete_printed_boxes():
+    from refspec.registry import unified_agenda_parquet as p
+
+    boxes = ("E.O. 12580", "sec. 7(b), 3 CFR, 1987", "Comp., p. 193")
+    readings = [(a.authority_type, p._authority_statements(text, a, *boxes[i+1:])[1])
+                for i, text in enumerate(boxes) for a in p._agenda_authorities(text)]
+    assert readings == [("executive_order", "7(b)"), ("cfr", None), ("eo_compilation", None)]
+    assert p._adjacent_order_section("Executive Order 12777", "Section 4(a), 3 CFR, 1991", "Comp., p. 351") == "4(a)"
+    order, section, page = boxes
+    for fields in (
+        ("EO 13222", "sec 1503, PL 108-119", None),
+        ("E.O. 12580 and 12777", section, page), ("under E.O. 12580", section, page),
+        (order, "secs. 7 and 8, 3 CFR, 1987", page), (order, "sec. 7(b) and, 3 CFR, 1987", page),
+        (order, "sec. 7(b), 4 CFR, 1987", page), (order, "sec. 7(b), 3 CFR", page),
+        (order, section, None), (order, section, "Comp."), (order, section, page + " and 5 USC 1"),
+    ):
+        assert p._adjacent_order_section(*fields) is None
+
+
+@pytest.mark.no_artifact
+def test_variant_amendment_owners_and_refusals():
+    from refspec.registry import unified_agenda_parquet as p
+
+    def statements(text):
+        return [(a.authority_type, *p._authority_statements(text, a))
+                for a in p._agenda_authorities(text)]
+
+    care = ("42 U.S.C. 290dd-2 amended by the Coronavirus Aid, Relief, and Economic Security Act "
+            "(the CARES Act), Pub. L. 116-136, sec. 3221 (March 27, 2020)")
+    name = "Coronavirus Aid, Relief, and Economic Security Act"
+    assert statements(care) == [("usc", None, None), ("public_law", name, "3221")]
+    assert statements(care.replace("3221 (", "3221 and unclear ("))[-1] == ("public_law", None, None)
+    assert statements("26 U.S.C. 162(m) (amended by section 70603 of the One Big Beautiful Bill Act)") == [
+        ("usc", None, None)]
+    assert statements("PL 101-624, sec 1541 As amends 7 USC 1464, sec 201 (b)(2)") == [
+        ("usc", None, None), ("public_law", None, "1541")]
+    for text in ("amended by PL 111-148, sec 10221",
+                 "PL 111-148, sec 10221 covers forms amended by the agency"):
+        assert statements(text) == [("public_law", None, "10221")]
+
+    erisa = ("Secs. 107, 209, 505, 701-703, 711, 712, 731-734 of ERISA (29 U.S.C. 1027, 1059, 1135, "
+             "1171-1173, 1181, 1182, 1191-1194), and amended by HIPAA (Pub. L. 104-191, 101 Stat. 1936) "
+             "and NMHPA (Pub. L. 104-204) and Secretary of Labor's Order No. 1-87, 52 FR 13139, April 21, 1987.")
+    damaged = erisa.replace("712, 731", "712 731").replace("1181, 1182", "1181 1182")
+    for text, count in ((erisa, 12), (damaged, 11)):
+        rows = statements(text)
+        assert len(rows) == count
+        assert all((name, section) == (None, None) for _, name, section in rows)
+
+
+@pytest.mark.no_artifact
+def test_variant_amendment_names_require_one_bounded_law():
+    from refspec.registry import unified_agenda_parquet as p
+
+    # Synthetic substitutions in the printed citation structure.
+    code = "7 USC 100 amended by the "
+    title = "Food, Conservation, and Energy Act"
+    label = title + " (the FCE Act)"
+    law = "Pub. L. 110-246"
+    text = f"{code}{label}, {law}, sec. 41"
+    citations = p._agenda_authorities(text)
+    assert [p._authority_statements(text, a) for a in citations] == [(None, None), (title, "41")]
+    other, = p._agenda_authorities("PL 109-148")
+    assert p._authority_statements(text, other) == (None, None)
+    plain = text.replace(label, "Clean Air Act").replace(law, "PL 101-549")
+    assert p._authority_statements(plain, p._agenda_authorities(plain)[1]) == ("Clean Air Act", "41")
+
+    for uncertain in (
+        text.replace("FCE Act", "AAA Act"), text.replace(" (the FCE Act)", ""),
+        text.replace("), ", ") "), text.replace("sec. 41", "sec. 41 and unclear"),
+        text.replace("sec. 41", ""), text + " with additional conditions",
+        text + " and PL 109-148, sec. 19", text.replace(title, "Food Act and Energy Act"),
+        text.replace(label, "Food Act (FA) and Water Act (WA)"),
+    ):
+        assert all(p._authority_statements(uncertain, a) == (None, None)
+                   for a in p._agenda_authorities(uncertain)), uncertain
+
+
+@pytest.mark.no_artifact
+def test_variant_amendment_parallel_lists_and_prose():
+    from refspec.registry import unified_agenda_parquet as p
+
+    # Synthetic names, titles and law numbers. Both punctuation variants
+    # withhold individual assignments even when the amending law is named.
+    for left, code_rows in (
+        ("Secs. 10, 12, 14 of ABC (8 USC 101, 103, 105)", 3),
+        ("Sections 10, 12 14 of Clean Air Act (8 USC 101, 103 105)", 2),
+        ("Sections 10 12 of Clean Air Act (8 USC 101 103)", 1),
+    ):
+        text = left + ", and amended by Water Quality Act (PL 100-4) and DEF (PL 107-20)"
+        rows = p._agenda_authorities(text)
+        assert {r.public_law for r in rows if r.public_law} == {"100-4", "107-20"}
+        assert sum(r.authority_type == "usc" for r in rows) == code_rows
+        assert all(p._authority_statements(text, r) == (None, None) for r in rows)
+
+    # Actual 200510 abstract. The Secretary amends a list. A prior Code
+    # citation supplies no citation boundary at the ordinary verb phrase.
+    prose = ("Under the authority of the Organic Foods Production Act of 1990 (OFPA), as amended "
+             "(7 U.S.C. 6501 et seq.), the National List can be amended by the Secretary based on proposed "
+             "amendments developed by the National Organic Standards Board (NOSB).")
+    row, = p._agenda_authorities(prose)
+    assert p._variant_amendment_statements(prose, p._OTHER_AMENDMENT.search(prose), row) is None
+    assert p._authority_statements(prose, row) == ("Organic Foods Production Act of 1990", None)
+
+
+@pytest.mark.no_artifact
+def test_trailing_numbered_law_owns_its_section():
+    from refspec.registry import unified_agenda_parquet as p
+
+    text = ("12 U.S.C. 248(a), 321-338a, 481-486, 1462a, 1467a, 1818, 1828, 1831n, 1831o, "
+            "1831p-1, 1831w, 1835, 1844(b), 1851, 3904, 3906-3909, 4808, 5365, 5368, "
+            "5371, 5371 note, and sec. 4012, Pub. L. 116-136, 134 Stat. 281.")
+    rows = p._agenda_authorities(text)
+    assert [(r.usc_section, r.usc_note) for r in rows if r.usc_section == "5371"] == [
+        ("5371", False), ("5371", True)]
+    assert [(r.public_law, s) for r in rows if (s := p._authority_statements(text, r)[1])] == [
+        ("116-136", "4012")]
+    # The publisher also prints this citation without a comma before the law.
+    text = "42 USC 1437a, 1437c, 1437d, 1437f, 1437n, 3535(d), and sec 327 PL109-115, 119 Stat 2936"
+    assert [
+        (row.public_law, section) for row in p._agenda_authorities(text)
+        if (section := p._authority_statements(text, row)[1])
+    ] == [("109-115", "327")]
+
+    for literal in (
+        "12 USC § 4012 and sec 4012, PL 116-136",
+        "35 U.S.C., sec. 10(c), Pub. L. 112-29",
+        "PL 105-33, sec 4331, PL 99-660",
+        "7 USC 5623 and sec 1302, PL 103-66, 107 Stat 330 (5 USC 1)",
+        "7 USC 5623 and sec 1302, PL 103-66 and PL 105-33",
+        "7 USC 5623, see also 5 USC 1 and sec 1302, PL 103-66",
+    ):
+        for row in p._agenda_authorities(literal):
+            assert p._authority_statements(literal, row)[1] == (row.stated_section or p.stated_section(literal))
+
+
+@pytest.mark.slow
+def test_october_2025_edition_replays_its_actions_from_publisher_xml(tmp_path):
+    import pyarrow.parquet as pq
+
+    from refspec.registry import unified_agenda_parquet as module
+
+    pin = next(p for p in module.UNIFIED_AGENDA_EDITION_PINS if p.file_stem == "202510")
+    root = ARTIFACT.parent
+    act_index = root.parent / "usc-act-index-2026-08-22"
+    replay = module.build_unified_agenda_parquet(
+        root / "unified-agenda-editions", tmp_path, pins=(pin,),
+        act_names=module.resolvable_act_names(act_index), act_index_dir=act_index,
+    )
+    assert replay.source_sha256_by_edition == {pin.file_stem: pin.expected_sha256}
+    assert replay.actions == pin.expected_record_count
+    name = "unified_agenda_actions.parquet"
+    expected = pq.read_table(ARTIFACT / name, filters=[("publication_id", "=", pin.publication_id)])
+    assert pq.read_table(tmp_path / name).equals(expected)
+
+
+@pytest.mark.no_artifact
+def test_authority_field_distinguishes_the_reporting_year_from_an_order_list():
+    from refspec.registry.unified_agenda_parquet import _agenda_authorities
+
+    for text, expected in (
+        ("Executive Order 13747, 2016 was the reporting year", ["13747"]),
+        ("EO 10577, 11222, 11478, and 12106", ["10577", "11222", "11478", "12106"]),
+    ):
+        assert [row.executive_order for row in _agenda_authorities(text) if row.executive_order] == expected

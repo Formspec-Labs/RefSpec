@@ -1,12 +1,14 @@
 """Exact source maps, readable boundaries, native attributes and legacy parity."""
 import hashlib
 import json
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
 from uslm_text_oracle import read_text as old_uslm_read_text
 
+from conftest import missing_pinned_input
 from refspec.registry import ecfr, uslm
 
 FIXTURES = Path(__file__).parent / 'fixtures'
@@ -14,7 +16,8 @@ FIXTURES = Path(__file__).parent / 'fixtures'
 def mapped(xml, reader):
     """Read xml and assert exact source maps, node spans and text before returning the result."""
     result = reader(xml)
-    original = ''.join(ET.fromstring(xml).itertext())
+    root = ET.fromstring(xml)
+    original = ''.join(root.itertext())
     assert result['source_text'] == original
     assert ''.join(result['text'][p['start']:p['end']] for p in result['source_map'] if p['kind'] == 'source') == original
     cursor = 0
@@ -28,7 +31,7 @@ def mapped(xml, reader):
             assert value == part['text'] and value.isspace()
     assert cursor == len(result['text'])
     for path, node in result['nodes'].items():
-        actual = ET.fromstring(xml)
+        actual = root
         for position in path.split('/')[2:]:
             actual = actual[int(position[2:-1]) - 1]
         assert ''.join(actual.itertext()) == original[node['source_start']:node['source_end']]
@@ -67,6 +70,21 @@ def test_actual_ecfr_bodies_preserve_all_source_and_native_selectors(pin):
         assert '\t' in result['text']
         assert any(n['attributes'].get('colspan') == '2' for n in result['nodes'].values())
         assert any(n['tag']=='CAPTION' for n in result['nodes'].values())
+
+
+def test_publisher_ecfr_part_preserves_text_and_native_scope():
+    """Exercise the eCFR reader directly on the gate's unmodified publisher response."""
+    source_path = os.environ.get('REFSPEC_ECFR_TITLE_1_PART_18_XML_PATH')
+    if source_path is None:
+        missing_pinned_input('REFSPEC_ECFR_TITLE_1_PART_18_XML_PATH is materialized by the registry real-data gate')
+    result = mapped(Path(source_path).read_bytes(), ecfr.read_text)
+    assert result['nodes']['/*[1]']['attributes']['TYPE'] == 'PART'
+    assert result['nodes']['/*[1]']['attributes']['N'] == '18'
+    assert '§ 18.1 Original and copies required.' in result['source_text']
+    assert 'each agency submitting a document to be filed and published' in result['text']
+    with pytest.raises(ValueError, match='native title context'):
+        ecfr.section_addresses(result)
+
 
 @pytest.mark.parametrize(('body', 'expected'), [
     ('<HEAD>Heading</HEAD><P>One</P><P>Two</P>', 'Heading\n\nOne\n\nTwo'),

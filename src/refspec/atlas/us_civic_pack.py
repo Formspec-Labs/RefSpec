@@ -19,6 +19,7 @@ from refspec.atlas.parquet_tables import (
     AGENCY_REGISTRY_ORGANIZATION_ROLE,
 )
 from refspec.atlas.parquet_view import read_pinned_agency_registry_tables
+from refspec.atlas.us_civic_publisher import POPULAR_NAMES_CAPTURE, POPULAR_NAMES_SCHEME
 from refspec.atlas.vocabulary_protocols import VocabularyPackError, normalize_text
 from refspec.input_pin import read_verified_file_pin
 from refspec.registry.act_resolution import _pinned_digests
@@ -27,13 +28,13 @@ from refspec.registry.congress_legislative_glossary import GLOSSARY_2026_11_14, 
 
 SCHEME_PREFIX = "urn:ref:atlas-resource-scheme:"
 GLOSSARY = SCHEME_PREFIX + "congress-legislative-glossary"
-ACTS = SCHEME_PREFIX + "usc-popular-names"
+ACTS = POPULAR_NAMES_SCHEME
 BUDGET = SCHEME_PREFIX + "congressional-budget-procedures"
 GAO_BUDGET_GLOSSARY = "https://www.govinfo.gov/content/pkg/GAOREPORTS-GAO-05-734SP/html/GAOREPORTS-GAO-05-734SP.htm"
 GAO_BUDGET_GLOSSARY_SHA256 = "sha256:94d64940f46e008783394046a182d9eb363746727c2bbd03642b2faa8d70c8f3"
 AGENCIES = SCHEME_PREFIX + "us-civic-agencies"
 SCHEME_LABELS = {GLOSSARY: "Congress.gov Legislative Glossary", ACTS: "U.S. Code Popular Names", BUDGET: "Congressional Budget Procedures", AGENCIES: "U.S. Federal Agencies"}
-OLRC = "https://uscode.house.gov/popularnames/popularnames.htm"
+OLRC = POPULAR_NAMES_CAPTURE
 _DATED_ACT = re.compile(r"(.+\sAct)\s+of\s+[0-9]{4}", re.IGNORECASE)
 
 

@@ -1,5 +1,5 @@
 {
-  "evidenceDigest": "sha256:d941ee12bb277cda2c01ade00f36dd46af13ff165ea68cfb3dddcbd82b0e7f15",
+  "evidenceDigest": "sha256:89c9a9229978398da80e69481e212321fa695f3d3b35671c972c33b94f259dff",
   "experimental": true,
   "format": "refspec-atlas-index/experimental-v0",
   "implementationModules": [
@@ -35,6 +35,7 @@
     "refspec.registry.iri_minting",
     "refspec.registry.managed_releases.federal_register_thesaurus_2025_managed_release",
     "refspec.registry.managed_releases.icpsr_managed_release",
+    "refspec.registry.omb_inventory",
     "refspec.registry.packages.crs_source_concept_releases",
     "refspec.registry.packages.crs_source_packages",
     "refspec.registry.packages.federal_register_topics_package",
@@ -49,8 +50,8 @@
     "refspec.registry.uslm",
     "refspec.registry.xml_text"
   ],
-  "indexDigest": "sha256:ff84ca72cac05aa10b857e3b46a577bc3b154678b7a6adf3cf1e25f7ff281227",
-  "indexId": "urn:ref:atlas-index:ff84ca72cac05aa10b857e3b46a577bc3b154678b7a6adf3cf1e25f7ff281227",
+  "indexDigest": "sha256:cca29fcbbcd3402765fa5071492399cb68d48fc3339ad152222db505fcbabaaf",
+  "indexId": "urn:ref:atlas-index:cca29fcbbcd3402765fa5071492399cb68d48fc3339ad152222db505fcbabaaf",
   "nonAuthorizing": true,
   "recordedAt": "2026-09-26T00:00:00Z",
   "resourceCatalogDigest": "sha256:7764cdd375eb30519179d6c029433c77d7b65fc08b111d458c8bd9212c592987",
@@ -3096,7 +3097,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_oversight_report_types.py",
-          "sha256": "sha256:193adcaa7d8e1a29588192562f2f96672416197d3011daf605a2b81c8e8b3e68"
+          "sha256": "sha256:c483526a89159592d0c0abcbe3a41d4a05a54f3f498674432ffbf8586ce1951b"
         },
         {
           "kind": "sourceImplementation",
@@ -3661,7 +3662,7 @@
   ],
   "summary": {
     "exactReleaseCount": 6,
-    "implementationModuleCount": 45,
+    "implementationModuleCount": 46,
     "participationCounts": {
       "bridge": 34,
       "core": 1,

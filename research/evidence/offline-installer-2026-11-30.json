@@ -1,0 +1,20 @@
+{
+  "url": "https://data.spicygov.ai/refspec/releases/2026-11-30.1/refspec-0.1.0.dev30-spicygov.2-linux-x86_64.zip",
+  "status": 200,
+  "bytes": 113760866,
+  "sha256": "bf0abe28414efb8a161d8c9d3928e58eafa0986b39e4e3930554817384ab24d4",
+  "releaseSource": "f090808a",
+  "python": "CPython 3.12",
+  "platform": "linux-x86_64",
+  "spicyDocsSource": "49789a007dd156116b4be57a87688235dd923a5f",
+  "verification": {
+    "network": "disabled",
+    "wheelCount": 44,
+    "agenda": "matches receipt",
+    "agencyLookups": [
+      "140@1998-10-07",
+      "258@1999-04-01",
+      "290@1996-03-30"
+    ]
+  }
+}

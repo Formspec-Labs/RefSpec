@@ -1,6 +1,7 @@
 """Readable source boundaries preserve XML text and publisher element identity."""
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -66,3 +67,10 @@ def test_foreign_root_is_refused():
     """A root that is not a USLM uscDoc is refused."""
     with pytest.raises(ValueError, match='USLM uscDoc'):
         read_text(b'<html><p>Other format</p></html>')
+
+
+def test_read_text_on_the_retained_title_one_archive_member():
+    archive = FIXTURES.parent / "uscode-acquisition/xml_usc01@119-103.zip"
+    with ZipFile(archive) as title_zip:
+        result = check(title_zip.read("usc01.xml"))
+    assert "GENERAL PROVISIONS" in result["text"]

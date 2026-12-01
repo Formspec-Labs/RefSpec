@@ -327,8 +327,10 @@ class Citation:
             raise ValueError("only a U.S.C. citation carries a span")
 
 
-def usc_citation(title: object, section: object, section_end: object = None) -> Citation | None:
-    """``(40, "550")`` -> ``usc 40:550``. ``None`` where either half is missing."""
+def usc_citation(
+    title: object, section: object, section_end: object = None, *, appendix: bool = False,
+) -> Citation | None:
+    """Use separate note identities for a title and its historical Appendix, such as 50:468 and 50A:468."""
 
     if title is None:
         return None
@@ -336,7 +338,7 @@ def usc_citation(title: object, section: object, section_end: object = None) -> 
     if not normalized:
         return None
     end = normalize_section(section_end) or None
-    return Citation(family="usc", identity=f"{int(title)}:{normalized}", span_end=end)
+    return Citation(family="usc", identity=f"{int(title)}{'A' if appendix else ''}:{normalized}", span_end=end)
 
 
 def public_law_citation(public_law: object) -> Citation | None:
@@ -421,7 +423,7 @@ def note_body(note: object) -> str:
     return html.unescape(_AUTHORITY_LABEL.sub("", str(note or ""), count=1))
 
 
-def _carried_title_citations(segment: str, title: int) -> tuple[Citation, ...]:
+def _carried_title_citations(segment: str, title: int, *, appendix: bool) -> tuple[Citation, ...]:
     """A continued section list under the title stated one segment earlier.
 
     The publisher writes one authority list and elides the repeated title:
@@ -476,7 +478,9 @@ def _carried_title_citations(segment: str, title: int) -> tuple[Citation, ...]:
         citation
         for parsed in parse_authority_citation(f"{title} U.S.C. {segment.strip()}")
         if parsed.authority_type == "usc"
-        and (citation := usc_citation(parsed.usc_title, parsed.usc_section, parsed.usc_section_end)) is not None
+        and (citation := usc_citation(
+            parsed.usc_title, parsed.usc_section, parsed.usc_section_end, appendix=appendix,
+        )) is not None
     )
 
 
@@ -557,7 +561,9 @@ def read_note_citations(note: str, *, oracle: UscSectionOracle | None = None) ->
                 and oracle.section_is_enumerated(parsed.usc_title, parsed.usc_section, appendix=parsed.usc_appendix)
             ):
                 continue
-            offer(usc_citation(parsed.usc_title, parsed.usc_section, parsed.usc_section_end))
+            offer(usc_citation(
+                parsed.usc_title, parsed.usc_section, parsed.usc_section_end, appendix=parsed.usc_appendix,
+            ))
         elif parsed.authority_type == "public_law":
             offer(public_law_citation(parsed.public_law))
         elif parsed.authority_type == "cfr":
@@ -565,17 +571,19 @@ def read_note_citations(note: str, *, oracle: UscSectionOracle | None = None) ->
                                part_end=parsed.cfr_part_end, section_end=parsed.cfr_section_end,
                                refusal=parsed.cfr_refusal))
     title: int | None = None
+    appendix = False
     for segment in _NOTE_SEGMENT.split(body):
         parsed_segment = parse_authority_citation(segment)
         stated = [one for one in parsed_segment if one.authority_type == "usc" and one.usc_title is not None]
         if stated:
             title = stated[-1].usc_title
+            appendix = stated[-1].usc_appendix
         elif (
             title is not None
             and all(one.authority_type in {"other", "unstated"} for one in parsed_segment)
             and _SECTION_LIST_ONLY.match(segment.strip())
         ):
-            for carried in _carried_title_citations(segment, title):
+            for carried in _carried_title_citations(segment, title, appendix=appendix):
                 offer(carried)
         offer(act_citation(stated_act_name(segment)))
     return tuple(found)
@@ -654,17 +662,17 @@ class AuthorityNote:
         return {family: frozenset(values) for family, values in out.items()}
 
     @cached_property
-    def _usc_spans(self) -> tuple[tuple[int, tuple[int, str], tuple[int, str]], ...]:
+    def _usc_spans(self) -> tuple[tuple[str, tuple[int, str], tuple[int, str]], ...]:
         """The note's stated U.S.C. ranges, as ``(title, low key, high key)``."""
 
-        spans: list[tuple[int, tuple[int, str], tuple[int, str]]] = []
+        spans: list[tuple[str, tuple[int, str], tuple[int, str]]] = []
         for citation in self.citations:
             if citation.family != "usc" or citation.span_end is None:
                 continue
             title, section = citation.identity.split(":", 1)
             low, high = _section_order(section), _section_order(citation.span_end)
             if low is not None and high is not None and low <= high:
-                spans.append((int(title), low, high))
+                spans.append((title, low, high))
         return tuple(spans)
 
     def _span_covers(self, citation: Citation) -> bool:
@@ -672,7 +680,7 @@ class AuthorityNote:
         key = _section_order(section)
         if key is None:
             return False
-        return any(low <= key <= high for span_title, low, high in self._usc_spans if span_title == int(title))
+        return any(low <= key <= high for span_title, low, high in self._usc_spans if span_title == title)
 
     def judge(self, citation: Citation) -> str:
         """present / near-miss / absent, for one citation against this note."""

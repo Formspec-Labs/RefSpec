@@ -75,3 +75,11 @@ A path in this register is an input, not an archive. Before moving, renaming,
 or pruning one: find every receipt, test, or builder flag that names it (the
 SpicySearch search-view pins above are the known sharpest edge), re-point
 them first, and record the move here in the same change.
+
+## November 30 historical replay
+
+From RefSpec, run `uv run python tools/build_usc_popular_names.py --output /tmp/popular-replay --verify output/usc-act-index-2026-08-22`. The builder reads the retained August 31 HTML capture. The comparison checks parsed fields and reports each derived-key difference.
+
+For the crosswalk, use the Federal Register Parquet identified by `sourceSha256` in the replay receipt. With DuckDB 1.4.4, select rows through July 22, 2026 inclusive (`publication_date <= '2026-07-22'`) and write them to a scratch `federal_register.parquet`. Run `build_fr_docket_links` from the recorded SpicyRegs docket-links commit on that directory. Run the recorded crosswalk commit’s `tools/build_agency_crosswalk_artifact.py` with this reconstructed file as `--fr-docket-links` and the three original inputs under `output/registry-real-data-sources/rin-ontology-revision-candidate/`. Compare the SHA-256 of each output to the receipt. The link producer can vary row order among ties. The observed reconstruction reproduces all five sealed output files.
+
+[Replay receipt](../research/evidence/registry-historical-replay-2026-11-30.json)

@@ -65,7 +65,7 @@ import json
 import os
 import subprocess
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 from functools import cache
 from pathlib import Path, PurePosixPath
@@ -792,8 +792,7 @@ _TABLE: tuple[Interpretation, ...] = (
             ),
         ),
         reviewer=(
-            "mikewolfd (operator); Claude (Fable 5), "
-            "session https://claude.ai/code/session_01LQcDmLDtAnpSpMi1ZzUwTx"
+            "mikewolfd (operator); Claude (Fable 5)"
         ),
         reviewed_at="2026-08-31",
         notes=(
@@ -886,8 +885,7 @@ _TABLE: tuple[Interpretation, ...] = (
         ),
         reviewer=(
             "Claude (Fable 5), Lane E hand-validated-interpretations wave, rewritten in the Lane D "
-            "review pass 2026-08-31; operator mikewolfd; "
-            "session https://claude.ai/code/session_01LQcDmLDtAnpSpMi1ZzUwTx"
+            "review pass 2026-08-31; operator mikewolfd"
         ),
         reviewed_at="2026-08-31",
         notes=(
@@ -1309,6 +1307,27 @@ def lookup(source_value: str) -> Interpretation:
         raise NotReviewed(source_value) from None
 
 
+def reviewed_evidence() -> dict:
+    """Export reviewed readings with a content digest for each committed witness."""
+    from refspec.storage import canonical_json
+
+    root = _default_repository_root()
+    rows = (*load_interpretations(), *(lookup(key) for key in _fr_collision_rows_by_source_value()))
+    records = []
+    for row in rows:
+        record = asdict(row)
+        witnesses = []
+        for witness in row.witnesses:
+            path = _check_witness(root, row.source_value, witness)
+            raw = _git(root, "show", f"HEAD:{witness.path}")
+            if raw != path.read_bytes():
+                raise HandValidatedRegistryError(f"witness differs from HEAD: {witness.path}")
+            witnesses.append({**asdict(witness), "sha256": "sha256:" + hashlib.sha256(raw).hexdigest()})
+        records.append({**record, "witnesses": witnesses, "standing": "human-reviewed"})
+    digest = hashlib.sha256(canonical_json(records).encode()).hexdigest()
+    return {"records": records, "sha256": "sha256:" + digest}
+
+
 __all__ = [
     "DISPOSITIONS",
     "FR_COLLISION_CENSUS_ARTIFACT",
@@ -1324,4 +1343,5 @@ __all__ = [
     "load_interpretations",
     "lookup",
     "refused_federal_register_document_numbers",
+    "reviewed_evidence",
 ]

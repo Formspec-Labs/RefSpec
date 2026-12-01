@@ -21,7 +21,16 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from refspec.registry import omb_inventory, usc_act_index
 from refspec.storage import canonical_json
+
+try:
+    from tools import eo_roster_audit, usc_section_oracle_audit
+except ModuleNotFoundError as error:
+    if error.name != "tools":
+        raise
+    import eo_roster_audit
+    import usc_section_oracle_audit
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = REPOSITORY_ROOT / "research" / "evidence" / "registry-real-data-audit-2026-08-03" / "sources.json"
@@ -91,10 +100,8 @@ def _cfr_authority_note_test_inputs() -> dict[str, tuple[dict[str, Any], ...]]:
 def _usc_disposition_table_test_inputs() -> dict[str, tuple[dict[str, Any], ...]]:
     """Describe the printed volume each pinned recodification table was cut from.
 
-    Unlike its two neighbours -- ``usc_act_index.py``, whose acquisition URL was
-    never recorded, and ``usc_section_oracle.py``, whose 2.3 GB of publisher
-    zips were deleted after extraction -- this reader's publisher bytes ARE
-    retained here and reachable: govinfo's 1994 Title 49 volume is committed
+    This reader's publisher source is retained in Git: GovInfo's 1994
+    Title 49 volume is committed
     beside the derived table, 5,165,242 bytes, and the extractor re-checks the
     digest AND the byte length before it reads a page. So this is a testInput
     and not a blocker.
@@ -276,7 +283,61 @@ def _congress_glossary_test_inputs() -> dict[str, tuple[dict[str, Any], ...]]:
     },)}
 
 
+_ECFR_TITLE_1_PART_18 = {
+    "name": "ecfrTitle1Part18FullXml20260731",
+    "localPath": "output/registry-real-data-sources/ecfr-title-1-part-18-full-2026-07-31.xml",
+    "publisherUrl": "https://www.ecfr.gov/api/versioner/v1/full/2026-07-31/title-1.xml?part=18",
+    "sha256": "sha256:32ec60511131ff9f3ac87d2bc6168b9b2dff1df5f177916e8df546f07ae86583",
+    "byteLength": 15_270,
+    "acquisition": "zyteRawHttp",
+    "provenance": "publisherApiResponse",
+}
+
+_USCODE_TITLE_01_ARCHIVE = {
+    "name": "uscodeTitle01Release119103",
+    "localPath": "tests/fixtures/uscode-acquisition/xml_usc01@119-103.zip",
+    "publisherUrl": "https://uscode.house.gov/download/releasepoints/us/pl/119/103/xml_usc01@119-103.zip",
+    "sha256": "sha256:57b78a959a4cb8c07e31bc12af9682a81b03f4277e1f09a6cf131eb887859c9d",
+    "byteLength": 42_242,
+    "acquisition": "localArchive",
+    "provenance": "publisherCapture",
+}
+_USCODE_TITLE_01_XML = {
+    **_USCODE_TITLE_01_ARCHIVE,
+    "name": "uscodeTitle01Release119103Xml",
+    "archiveMember": {
+        "name": "usc01.xml",
+        "sha256": "sha256:d3228083661e8ad960658907809da6788939a2ebbe3ed48997484bf069004173",
+        "byteLength": 284_795,
+    },
+}
+
+_OIRA_INVENTORY = {
+    "name": "oiraCurrentInventory20261129",
+    "localPath": "output/registry-real-data-sources/current-inventory-2026-11-29.xml",
+    "publisherUrl": omb_inventory.SOURCE_URL,
+    "sha256": omb_inventory.SOURCE_SHA256,
+    "byteLength": omb_inventory.SOURCE_BYTES,
+    "provenance": "publisherDistribution",
+    "scope": "Original dated XML for replay. The installed lookup reads a separately pinned extract.",
+}
+
 TEST_INPUTS: dict[str, tuple[dict[str, Any], ...]] = {
+    "usc_act_index.py": ({
+        "name": "olrcTableIII11973",
+        "localPath": usc_act_index.BULK_SOURCE,
+        "publisherUrl": "https://uscode.house.gov/table3/table3-xml-bulk.zip",
+        "sha256": usc_act_index.BULK_SOURCE_DIGEST,
+        "byteLength": usc_act_index.BULK_SOURCE_BYTES,
+        "provenance": "publisherDistribution",
+        "scope": "The September 26 capture at the publisher URL matches the retained 119-73 ZIP byte for byte.",
+    },),
+    "uscode_cache.py": (_USCODE_TITLE_01_ARCHIVE,),
+    "uslm.py": (_USCODE_TITLE_01_XML,),
+    "xml_text.py": (_USCODE_TITLE_01_XML,),
+    "omb_inventory.py": (_OIRA_INVENTORY,),
+    "term_explanation.py": (_OIRA_INVENTORY,),
+    "ecfr.py": (_ECFR_TITLE_1_PART_18,),
     **_congress_glossary_test_inputs(),
     **_acquisition_wave_test_inputs(),
     **_cfr_authority_note_test_inputs(),
@@ -388,15 +449,7 @@ TEST_INPUTS: dict[str, tuple[dict[str, Any], ...]] = {
             "acquisition": "zyteRawHttp",
             "provenance": "publisherApiResponse",
         },
-        {
-            "name": "ecfrTitle1Part18FullXml20260731",
-            "localPath": "output/registry-real-data-sources/ecfr-title-1-part-18-full-2026-07-31.xml",
-            "publisherUrl": "https://www.ecfr.gov/api/versioner/v1/full/2026-07-31/title-1.xml?part=18",
-            "sha256": "sha256:32ec60511131ff9f3ac87d2bc6168b9b2dff1df5f177916e8df546f07ae86583",
-            "byteLength": 15_270,
-            "acquisition": "zyteRawHttp",
-            "provenance": "publisherApiResponse",
-        },
+        _ECFR_TITLE_1_PART_18,
         {
             "name": "federalRegisterDocument202615493",
             "localPath": "output/registry-real-data-sources/federal-register-document-2026-15493-zyte.json",
@@ -1354,126 +1407,32 @@ STRING_GRAMMAR_MODULES: frozenset[str] = frozenset(
     }
 )
 
+TEST_INPUTS["unified_agenda_parquet.py"] = TEST_INPUTS["unified_agenda_editions.py"]
+
 SOURCE_BLOCKERS: dict[str, list[str]] = {
-    # The builder does read the pinned editions, but its tests read the built
-    # artifact instead: parsing sixty publisher XML editions per test run buys
-    # nothing the artifact digests do not already pin. The gap is real, so it
-    # is named rather than claimed away -- the publisher-byte coverage for
-    # these editions lives in unified_agenda_editions.py, which reads them.
-    "unified_agenda_parquet.py": [(
-        "tests verify the built Parquet artifact against its receipt, not the "
-        "publisher editions it was built from; those bytes are covered by "
-        "unified_agenda_editions.py"
-    )],
     # The crosswalk carries the sealed 2026-08-02 build's mapping as curated
     # in-module rows. The sealed receipt and the three still-intact input
     # parquets came home 2026-08-31 to the repo's own output/
     # (docs/regeneration-inputs.md records the move); the fourth input was
-    # overwritten in place before the salvage and its sealed bytes survive
-    # nowhere, so the gap on it is permanent unless they resurface.
+    # overwritten before salvage. The July 22 reconstruction reproduces the outputs.
     "agency_crosswalk.py": [(
-        "publisher bytes are not retained here: the module embeds the sealed "
-        "agency-crosswalk-2026-08-02 mapping (316 codes, 914 ranked candidates) whose "
-        "receipt and three intact input parquets live at "
-        "output/registry-real-data-sources/rin-ontology-revision-candidate/ (came home "
-        "2026-08-31) with sha256 pins restated in AGENCY_CROSSWALK_INPUT_DIGESTS; "
-        "fr_docket_links.parquet was overwritten after sealing (893,766 rows vs the pinned "
-        "715,080) and the sealed bytes survive nowhere, so the sealed tier histogram can be "
-        "verified against the embedded rows but no longer exactly re-derived from the inputs"
+        "Three original input files match the August receipt. The July 22 reconstruction "
+        "of fr_docket_links.parquet reproduces all five sealed crosswalk tables byte for "
+        "byte. The original docket-link digest remains unresolved. See "
+        "research/evidence/registry-historical-replay-2026-11-30.json."
     )],
     # Act resolution reads sha256-pinned artifacts built from the OLRC pages
     # elsewhere; this repository does not retain the publisher bytes. Named,
     # rather than dressed up as a publisher capture it does not hold.
     "act_resolution.py": [(
-        "publisher bytes are not retained here: act resolution reads sha256-pinned "
+        "The August 31 recapture reproduces all parsed Popular Names records. The original "
+        "August 2 HTML digest remains unresolved. Act resolution reads sha256-pinned "
         "artifacts (output/usc-act-index-2026-08-02, output/usc-source-credit-index-2026-08-02) "
         "whose receipt records https://uscode.house.gov/popularnames/popularnames.htm at "
         "sha256:50687ac0116114b1d16ce59460f6092539cb00977c0c428e574a874b81e018b4"
     )],
-    # This reader DOES hold the publisher bytes -- OLRC's whole-of-Table-III
-    # release, output/registry-real-data-sources/olrc-table3-xml-bulk-119-73.zip,
-    # 14,966,992 bytes at sha256:93e1f233e081e47fc3680c4b699151c6d66329988fe21
-    # add3b6e9e62746aeea7, carrying fulldump@119-73.xml at 126,260,704 bytes --
-    # and the module pins all four numbers and re-checks them on every build and
-    # every --verify. What it cannot state is the URL those bytes arrived from:
-    # the 2026-08-05 acquisition pass recorded "fetched by plain curl" and no
-    # address (research/vocabulary-atlas-spine-and-rings-takeaways-2026-08-06.md),
-    # and OLRC has since moved to release point 119-102 -- probed 2026-08-22,
-    # /table3/, /download/releasepoints/us/pl/119/73/ and /classification/ all
-    # answer the site's soft-404 page for fulldump@119-73 in either extension,
-    # and neither download.shtml nor classification/tables.shtml links a bulk
-    # Table III file at all. A testInput must carry a publisherUrl, so naming
-    # the gap is the only honest entry: guessing a plausible OLRC path would
-    # pin a digest to an address nobody verified.
-    "usc_act_index.py": [
-        (
-            "the publisher bytes ARE retained and digest-pinned "
-            "(output/registry-real-data-sources/olrc-table3-xml-bulk-119-73.zip, 14966992 bytes, "
-            "sha256:93e1f233e081e47fc3680c4b699151c6d66329988fe21add3b6e9e62746aeea7), but their "
-            "acquisition URL was never recorded and OLRC no longer serves release point 119-73 at "
-            "any probed path, so no publisherUrl can be stated without inventing one"
-        )
-    ],
-    # The exact mirror of the entry above, and the reason it is a blocker
-    # rather than a testInput. Here the ACQUISITION IS RECORDED -- release
-    # point 119-102 and the 31 annual XHTML archives, both URLs stated in the
-    # module docstring and therefore in declaredUrls, with a re-fetch sha256
-    # and byte length for all 32 zips in
-    # research/evidence/usc-section-oracle-2026-08-24/README.md, plus a
-    # row-for-row reproduction check of all six derived tables from those
-    # bytes. Since 2026-08-31 the BYTES are back too -- all 32 publisher zips
-    # (~2.3 GB) sit at output/usc-annual-2026-08-24/ (REF-055: the repo's own
-    # gitignored output/ is the anchor) -- but this manifest has no per-zip
-    # testInput pinning them by localPath + digest yet, so the entry stays a
-    # named gap rather than a claimed coverage. The six DERIVED tables are pinned
-    # (_ORACLE_PINS, re-checked on every read, and asserted against the
-    # README's Files table by test_every_oracle_table_is_the_one_the_artifact_readme_states),
-    # but a derived Parquet is not a publisher byte and calling it one would
-    # claim coverage this reader does not have.
-    "usc_section_oracle.py": [
-        (
-            "the acquisition IS recorded and re-verified -- "
-            "https://uscode.house.gov/download/releasepoints/us/pl/119/102/xml_uscAll@119-102.zip "
-            "and the 31 annual XHTML archives, every zip carrying a re-fetch sha256, a matching "
-            "byte length and a row-for-row reproduction check in "
-            "research/evidence/usc-section-oracle-2026-08-24/README.md -- and since 2026-08-31 all "
-            "32 publisher zips (~2.3 GB) are retained at output/usc-annual-2026-08-24/; what this "
-            "manifest still lacks is a per-zip testInput (localPath + digest per archive), so the "
-            "publisher-byte coverage stays a named gap until that pin lands; the six DERIVED oracle "
-            "tables are digest-pinned in the module and re-checked on every load"
-        )
-    ],
-    # The publisher bytes ARE retained here -- NARA's 1939 disposition table
-    # (144,520 bytes, sha256:6575dcd8...) and the Federal Register issue of
-    # 1939-11-17 (2,400,332 bytes, sha256:9a6a961b...), both pinned in the
-    # evidence home's MANIFEST-sha256.csv and both read for CONTENT by
-    # tests/test_eo_roster.py. What the module does NOT do is consume them at
-    # runtime: `EoRosterOracle.from_directory` reads the DERIVED roster.csv,
-    # whose own sha256 is a literal in the module and is re-checked on every
-    # load. So no execution can be tied to the publisher digests, and
-    # declaring them as testInputs claims a runtime provenance this reader
-    # does not have -- which is exactly what the real-data gate caught when
-    # they were declared on 2026-09-02. Named rather than dressed up.
-    "eo_roster.py": [(
-        "publisher bytes are retained and pinned in "
-        "research/evidence/eo-roster-2026-08-31/ (NARA's 1939 disposition table and the "
-        "1939-11-17 Federal Register issue, both digest-pinned in MANIFEST-sha256.csv and "
-        "read for content by the module's own tests), but the reader consumes the DERIVED "
-        "roster.csv -- pinned in-module and re-verified on load -- so no execution is tied "
-        "to the publisher digests themselves"
-    )],
-    # The hand-validated layer has no publisher input BY DESIGN: its rows are
-    # human adjudications whose evidence is git-committed witness bytes the
-    # module itself verifies against HEAD (membership, byte-exact spelling,
-    # resolved containment) at load. There are no publisher bytes to pin that
-    # are not already someone else's -- each witness file is pinned where it
-    # lives. Named rather than dressed up as a capture it does not hold
-    # (REF-058).
-    "hand_validated_interpretations.py": [(
-        "curated human adjudications: inputs are git-committed witness files verified "
-        "byte-exact against HEAD by the module itself at load; no publisher input exists "
-        "by design (REF-058), so there is nothing independent left to pin here"
-    )],
+
+
 }
 
 NESTED_MODULE_AUDIT: dict[str, dict[str, Any]] = {
@@ -1863,6 +1822,7 @@ def build_manifest(repository_root: Path) -> dict[str, Any]:
         )
     auto_support = (nested_ids - configured_nested_ids) - set(unregistered_readers)
 
+    oracle_collection, oracle_historical = usc_section_oracle_audit.declarations(repository_root)
     direct_inputs: dict[str, list[dict[str, Any]]] = {}
     for module, _path in zip(module_ids, paths, strict=True):
         inputs = [dict(configured) for configured in TEST_INPUTS.get(module, ())]
@@ -1873,6 +1833,10 @@ def build_manifest(repository_root: Path) -> dict[str, Any]:
             inputs.extend(_icpsr_managed_release_test_inputs(repository_root))
         if module == "adapters/icpsr_zyte.py":
             inputs.append(_icpsr_index_page_a_test_input(repository_root))
+        if module == eo_roster_audit.MODULE:
+            inputs.append(eo_roster_audit.source_collection(repository_root))
+        if module == usc_section_oracle_audit.MODULE:
+            inputs.append(oracle_collection)
         direct_inputs[module] = inputs
 
     modules: list[dict[str, Any]] = []
@@ -1907,7 +1871,16 @@ def build_manifest(repository_root: Path) -> dict[str, Any]:
             )
         role = config["auditRole"]
         blockers = list(SOURCE_BLOCKERS.get(module, ()))
-        if role != "support" and not test_inputs and not blockers:
+        reviewed = module == "hand_validated_interpretations.py"
+        if reviewed:
+            source_status = "humanReviewed"
+        elif role == "support":
+            source_status = "notApplicable"
+        elif blockers or not test_inputs:
+            source_status = "blocked"
+        else:
+            source_status = "publisherBytes"
+        if source_status == "blocked" and not blockers:
             blockers.append("No independently pinned publisher input is configured for this reader.")
         modules.append(
             {
@@ -1915,12 +1888,19 @@ def build_manifest(repository_root: Path) -> dict[str, Any]:
                 "classification": classification,
                 "auditRole": role,
                 "coveredBy": list(config["coveredBy"]),
-                "sourceStatus": (
-                    "notApplicable" if role == "support" else ("blocked" if blockers else "publisherBytes")
-                ),
+                "sourceStatus": source_status,
+                **({"reviewedEvidenceDigest": "sha256:c7e7847513511c4cb7a2c66441e14d065acc21033d3db0edcb834a89282be43e"} if reviewed else {}),
                 "blockers": blockers,
                 "declaredUrls": sorted(declared_urls),
                 "testInputs": test_inputs,
+                **(
+                    {"derivedReplay": eo_roster_audit.replay_outputs(repository_root)}
+                    if module == eo_roster_audit.MODULE else {}
+                ),
+                **(
+                    {"historicalDerivation": oracle_historical}
+                    if module == usc_section_oracle_audit.MODULE else {}
+                ),
             }
         )
     return {

@@ -20,8 +20,20 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
+from pytest import StashKey
+
+from refspec.registry.gao_published_topics import GaoPublishedTopicPage
+
 _MODULES: dict[str, dict[str, Any]] = {}
 _CALL_DEPTH: ContextVar[int] = ContextVar("registry_receipt_call_depth", default=0)
+USC_DISPOSITION_REPLAY: StashKey[dict[str, Any]] = StashKey()
+EO_ROSTER_REPLAY: StashKey[dict[str, Any]] = StashKey()
+# One direct consumer call per compatibility facade suffices for the support gate.
+_FACADE_EXPORT = {
+    "citation_grammar": "parse_supreme_court_citation",
+    "identifier_shapes": "corrected_rin",
+    "iri_minting": "mint_cfr_iri",
+}
 _COUNT_FIELDS = frozenset(
     {
         "assignments",
@@ -34,6 +46,7 @@ _COUNT_FIELDS = frozenset(
         "labels",
         "mappings",
         "members",
+        "nodes",
         "observations",
         "records",
         "relations",
@@ -128,6 +141,8 @@ def _shape(value: object, *, depth: int = 0) -> Any:
 def _counts(value: object, *, depth: int = 0) -> dict[str, int]:
     if depth >= 3:
         return {}
+    if isinstance(value, GaoPublishedTopicPage):
+        return {"parsedTopics": 1}
     result: dict[str, int] = {}
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         for field in dataclasses.fields(value):
@@ -195,6 +210,11 @@ def _source_evidence(value: object, result: dict[str, set[Any]], *, depth: int =
         result["digests"].add("sha256:" + hashlib.sha256(value).hexdigest())
         return
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        if _type_name(value) == "refspec.registry.uscode_cache.SourceBytes":
+            # The title cache returns the archive and extracted member identities.
+            # Its established record fields store these digests without a prefix.
+            result["digests"].update(f"sha256:{digest}" for digest in (value.zip_sha256, value.xml_sha256))
+            result["byteLengths"].update((value.zip_bytes, value.xml_bytes))
         for field in dataclasses.fields(value):
             child = getattr(value, field.name)
             if field.name in {"byte_length", "source_byte_length"} and isinstance(child, int):
@@ -236,6 +256,14 @@ def _record(module_name: str, function_name: str, arguments: tuple[Any, ...], re
         "sample": _sample(result_value),
         "sourceEvidence": {key: sorted(values) for key, values in evidence.items()},
     }
+
+    if module_name == "unified_agenda_parquet" and function_name == "build_unified_agenda_parquet":
+        execution["counts"] = {"actions": result_value.actions, "editions": result_value.editions}
+    if module_name == "usc_act_index" and function_name == "build":
+        # These counts come from the builder's single pass over the verified XML.
+        measured = result_value["measured"]
+        execution["counts"] = {name: measured[name] for name in ("bulk_act_elements", "bulk_record_elements")}
+        execution["sample"] = measured["table3_keys_outside_the_url_grammar_sample"][:2]
 
     def evidence_key(candidate: Mapping[str, Any]) -> tuple[Any, ...]:
         """Group repeat calls without combining distinct source artifacts."""
@@ -314,14 +342,21 @@ def _wrap_module(module_name: str) -> None:
     module = importlib.import_module(qualified_name)
     _MODULES[module_name] = {"module": f"{module_name}.py", "executions": []}
     for function_name, function in tuple(vars(module).items()):
-        if function_name.startswith("_") or not inspect.isfunction(function) or function.__module__ != qualified_name:
+        if function_name.startswith("_") or not inspect.isfunction(function):
+            continue
+        if function.__module__ != qualified_name and not (
+            function_name == _FACADE_EXPORT.get(module_name)
+            and function_name in module.__all__
+            and function is getattr(importlib.import_module(f"spicy_docs.interpretation.{module_name}"), function_name)
+        ):
             continue
 
         @functools.wraps(function)
         def wrapped(*args: Any, __function: Any = function, __name: str = function_name, **kwargs: Any) -> Any:
             return _call_and_record(module_name, __name, __function, args, kwargs)
 
-        setattr(module, function_name, wrapped)
+        # Facade setattr forwards patches to spicy_docs. Observe only the legacy binding.
+        vars(module)[function_name] = wrapped
 
     for class_name, class_value in tuple(vars(module).items()):
         if (
@@ -377,6 +412,14 @@ def pytest_unconfigure(config: Any) -> None:
         "modules": [
             {
                 "module": module["module"],
+                **(
+                    {"eoRosterReplay": config.stash[EO_ROSTER_REPLAY]}
+                    if module["module"] == "eo_roster.py" and EO_ROSTER_REPLAY in config.stash else {}
+                ),
+                **(
+                    {"dispositionReplay": config.stash[USC_DISPOSITION_REPLAY]}
+                    if module["module"] == "usc_disposition_tables.py" and USC_DISPOSITION_REPLAY in config.stash else {}
+                ),
                 "executions": sorted(
                     module["executions"],
                     key=lambda execution: (

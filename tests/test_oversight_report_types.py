@@ -81,6 +81,9 @@ def test_module_import_opens_no_network_connection(monkeypatch: pytest.MonkeyPat
 
     import importlib
     import socket
+    import sys
+
+    from refspec import registry
 
     def refuse(*args: object, **kwargs: object) -> None:
         raise AssertionError("module import attempted a network connection")
@@ -88,7 +91,10 @@ def test_module_import_opens_no_network_connection(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(socket.socket, "connect", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
 
-    reloaded = importlib.reload(oversight)
+    # Import a fresh module while preserving the configured module for later tests.
+    monkeypatch.delitem(sys.modules, oversight.__name__)
+    monkeypatch.delattr(registry, "oversight_report_types")
+    reloaded = importlib.import_module(oversight.__name__)
 
     assert hasattr(reloaded, "acquire_oversight_report_types_page")
     assert hasattr(reloaded, "OversightPageFetcher")

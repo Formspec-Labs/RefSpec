@@ -1057,3 +1057,18 @@ def test_the_eo_roster_is_a_real_consulting_consumer() -> None:
     from refspec.registry import eo_roster
     assert eo_roster.EoRosterOracle.flag_for(8284) is lookup("8284")
     assert eo_roster.EoRosterOracle.flag_for(8248) is None
+
+
+def test_reviewed_evidence_binds_each_reading_to_its_witness_bytes():
+    from hashlib import sha256
+
+    from refspec.registry.hand_validated_interpretations import reviewed_evidence
+
+    records = reviewed_evidence()["records"]
+    assert {row["source_value"] for row in records} == {
+        row.source_value for row in (*load_interpretations(), *module._FR_COLLISION_TABLE)
+    }
+    for row in records:
+        assert row["standing"] == "human-reviewed"
+        for witness in row["witnesses"]:
+            assert witness["sha256"] == "sha256:" + sha256((ROOT / witness["path"]).read_bytes()).hexdigest()

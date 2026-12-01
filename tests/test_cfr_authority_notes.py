@@ -734,7 +734,7 @@ def _repository_carrying_only_the_notes_cache(tmp_path: Path) -> Path:
 
 
 def test_the_oracle_gate_is_pinned_by_the_count_it_moves(notes: CfrAuthorityNotes, tmp_path: Path) -> None:
-    """30,234 USC citations with the repository's oracle, 30,123 without one.
+    """The historical Appendix in 49 CFR part 33 adds the same two citations with and without the oracle.
 
     The missing-oracle degradation is fail-CLOSED but SILENT: nothing in the
     reader, the receipt or the digest says "never asked" rather than "gated,
@@ -748,13 +748,13 @@ def test_the_oracle_gate_is_pinned_by_the_count_it_moves(notes: CfrAuthorityNote
     """
 
     gated = sum(citation.family == "usc" for note in notes.records for citation in note.citations)
-    assert gated == 30_234
+    assert gated == 30_236
 
     notes_path = _repository_carrying_only_the_notes_cache(tmp_path)
     assert _default_oracle(notes_path) is None
     ungated_notes = CfrAuthorityNotes.from_file(notes_path)
     ungated = sum(citation.family == "usc" for note in ungated_notes.records for citation in note.citations)
-    assert ungated == 30_123
+    assert ungated == 30_125
     assert gated - ungated == 111
 
     faa = ungated_notes.note(14, "121")
@@ -904,3 +904,15 @@ def test_a_subdivisions_note_is_the_parts_witness_and_says_so(notes: CfrAuthorit
     assert notes.note(5, "550").authority_level == "subdivision"
     # And the ordinary case is the overwhelming one.
     assert sum(1 for note in notes.records if note.authority_level == "part") == 8_160
+
+
+def test_part_33_names_the_appendix_and_its_printed_range(notes: CfrAuthorityNotes) -> None:
+    part = [(49, "33")]
+    # The part cites the Defense Production Act in the Title 50 Appendix.
+    for section in ("2061", "2100", "2171", "468"):
+        assert notes.judge(usc_citation(50, section, appendix=True), part).verdict == "present"
+        assert notes.judge(usc_citation(50, section), part).verdict != "present"
+    carried = read_note_citations("Authority: 50 U.S.C. App. § 468; 469; 50 U.S.C. 82; 83.")
+    assert [(c.identity, c.span_end) for c in carried if c.family == "usc"] == [
+        ("50A:468", None), ("50:82", None), ("50A:469", None), ("50:83", None),
+    ]

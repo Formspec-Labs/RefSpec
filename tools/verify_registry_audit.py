@@ -22,16 +22,27 @@ import sys
 import tempfile
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
+from zipfile import BadZipFile, ZipFile
+
+try:
+    from tools import eo_roster_audit, usc_section_oracle_audit
+except ModuleNotFoundError as error:
+    if error.name != "tools":
+        raise
+    import eo_roster_audit
+    import usc_section_oracle_audit
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE_MANIFEST = (
     REPOSITORY_ROOT / "research" / "evidence" / "registry-real-data-audit-2026-08-03" / "sources.json"
 )
 TEST_INPUT_ENVIRONMENT = {
+    "oiraCurrentInventory20261129": "REFSPEC_OIRA_INVENTORY_20261129_PATH",
     "congressLegislativeGlossary20261114": "REFSPEC_CONGRESS_LEGISLATIVE_GLOSSARY_PATH",
     "courtlistenerJurisdictions": "REFSPEC_COURTLISTENER_JURISDICTIONS_PATH",
     "crsProductsPage20260803": "REFSPEC_CRS_PRODUCTS_PATH",
@@ -131,6 +142,24 @@ def _verify_test_input(payload: bytes, descriptor: Mapping[str, Any], label: str
         raise RegistryAuditError(f"{label} digest drift: expected {expected_digest}, got {actual_digest}")
 
 
+def _verify_archive_member(payload: bytes, member: object, label: str) -> None:
+    """Verify the pinned bytes a reader consumes from an already verified ZIP."""
+    if not isinstance(member, Mapping):
+        raise RegistryAuditError(f"{label} has an invalid archive member pin")
+    name, length = member.get("name"), member.get("byteLength")
+    if not isinstance(name, str) or not isinstance(length, int) or length < 0:
+        raise RegistryAuditError(f"{label} archive member must declare name and byteLength")
+    try:
+        with ZipFile(BytesIO(payload)) as archive:
+            matches = [info for info in archive.infolist() if info.filename == name]
+            if len(matches) != 1 or matches[0].is_dir() or matches[0].file_size != length:
+                raise RegistryAuditError(f"{label} archive member differs from its name or length pin")
+            with archive.open(matches[0]) as stream:
+                _verify_test_input(stream.read(length + 1), member, f"{label} member {name!r}")
+    except (BadZipFile, NotImplementedError, RuntimeError) as error:
+        raise RegistryAuditError(f"{label} could not read its pinned ZIP member: {error}") from error
+
+
 def _normalize_test_input(payload: bytes, descriptor: Mapping[str, Any]) -> bytes:
     """Apply the declared normalization, refusing any name other than ``stripCompToxSentryTrace``."""
     normalization = descriptor.get("normalization")
@@ -183,6 +212,9 @@ def pinned_input_environment(repository_root: Path, source_manifest: Mapping[str
 def materialize_test_inputs(
     repository_root: Path,
     source_manifest: Mapping[str, Any],
+    *,
+    focused: bool = False,
+    oracle_archives: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     """Resolve publisher artifacts from the JSON manifest for existing opt-in tests."""
 
@@ -191,11 +223,13 @@ def materialize_test_inputs(
     def resolve_path(descriptor: Mapping[str, Any], *, label: str) -> Path:
         return _owned_path(repository_root, descriptor, label=label)
 
-    def materialize_file(descriptor: Mapping[str, Any], *, label: str) -> Path:
+    def materialize_file(descriptor: Mapping[str, Any], *, label: str, retained_only: bool) -> Path:
         local_path = resolve_path(descriptor, label=label)
         if local_path.is_file():
             payload = _normalize_test_input(local_path.read_bytes(), descriptor)
         else:
+            if retained_only or descriptor.get("acquisition") == "localArchive":
+                raise RegistryAuditError(f"{label} is missing from the retained archive: {local_path}")
             if descriptor.get("acquisition") == "browserExport":
                 raise RegistryAuditError(
                     f"{label} requires the documented browser export at {local_path}"
@@ -221,9 +255,25 @@ def materialize_test_inputs(
             local_path.parent.mkdir(parents=True, exist_ok=True)
             local_path.write_bytes(payload)
         _verify_test_input(payload, descriptor, label)
+        if "archiveMember" in descriptor:
+            _verify_archive_member(payload, descriptor["archiveMember"], label)
         return local_path
 
     for module in source_manifest["modules"]:
+        if module["module"] == usc_section_oracle_audit.MODULE:
+            try:
+                observed = usc_section_oracle_audit.verify_source_row(repository_root, module)
+            except (OSError, ValueError) as error:
+                raise RegistryAuditError(str(error)) from error
+            if oracle_archives is not None:
+                oracle_archives.update(observed)
+            continue
+        retained_only = module.get("module") == eo_roster_audit.MODULE
+        if retained_only:
+            try:
+                eo_roster_audit.verify_source_row(repository_root, module)
+            except ValueError as error:
+                raise RegistryAuditError(str(error)) from error
         for descriptor in module["testInputs"]:
             name = descriptor["name"]
             if descriptor.get("kind") == "sourceCollection":
@@ -239,9 +289,10 @@ def materialize_test_inputs(
                     materialize_file(
                         member,
                         label=f"source collection {name!r} member {member.get('name')!r}",
+                        retained_only=retained_only,
                     )
             else:
-                local_path = materialize_file(descriptor, label=f"test input {name!r}")
+                local_path = materialize_file(descriptor, label=f"test input {name!r}", retained_only=retained_only)
             rendered_path = str(local_path)
             if name in resolved and resolved[name] != rendered_path:
                 raise RegistryAuditError(
@@ -249,7 +300,7 @@ def materialize_test_inputs(
                 )
             resolved[name] = rendered_path
     missing = sorted(set(TEST_INPUT_ENVIRONMENT) - set(resolved))
-    if missing:
+    if missing and not focused:
         raise RegistryAuditError(f"source-link manifest omits required test inputs: {missing}")
     return resolved
 
@@ -298,6 +349,7 @@ def direct_test_paths(repository_root: Path, rows: Sequence[Mapping[str, Any]]) 
             # tests/test_<module>.py of its own, so the auditor names the
             # suites that exercise each module directly.
             "ecfr.py": ("tests/test_ecfr_text.py", "tests/test_ecfr_addresses.py"),
+            "usc_disposition_tables.py": ("tests/test_usc_disposition_tables.py", "tools/test_usc_disposition_replay.py"),
             "uscode_cache.py": ("tests/test_uscode_acquisition_shared.py",),
             "uslm.py": ("tests/test_uslm_text.py", "tests/test_uslm_source_paths.py"),
             "xml_text.py": ("tests/test_xml_text_shared.py",),
@@ -325,9 +377,53 @@ def real_data_evidence_failures(rows: Sequence[Mapping[str, Any]]) -> tuple[str,
         module = str(row["module"])
         if row["auditRole"] == "support":
             continue
+        if module == "hand_validated_interpretations.py" and row["sourceStatus"] == "humanReviewed":
+            continue
         if row["sourceStatus"] != "publisherBytes":
             blockers = row.get("blockers") or ["publisher-origin source evidence is unavailable"]
             failures.extend(f"{module}: {blocker}" for blocker in blockers)
+    return tuple(failures)
+
+
+def _disposition_replay_failures(source_row: Mapping, receipt: Mapping) -> tuple[str, ...]:
+    """Require each printed table's replay pins and matching measured reader lookup."""
+    from refspec.registry.usc_disposition_tables import RECODIFICATIONS
+
+    prefix = "usc_disposition_tables.py: "
+    inputs = source_row["testInputs"]
+    pins = {
+        (r.source_url, r.source_local_path or f"{r.artifact}/{Path(r.source_url).name}", r.source_digest, r.source_bytes)
+        for r in RECODIFICATIONS
+    }
+    if (source_row["auditRole"], source_row["sourceStatus"]) != ("dataReader", "publisherBytes") or (
+        len(inputs) != len(pins)
+        or {(p.get("publisherUrl"), p.get("localPath"), p.get("sha256"), p.get("byteLength")) for p in inputs} != pins
+    ):
+        return (prefix + "expected the catalog's pinned printed volumes",)
+    replay = receipt.get("dispositionReplay")
+    if not isinstance(replay, Mapping) or set(replay) != {r.table for r in RECODIFICATIONS}:
+        return (prefix + "incomplete disposition table replay",)
+    failures = []
+    for rec in RECODIFICATIONS:
+        for call in receipt["executions"]:
+            sample = call.get("sample")
+            count = call.get("counts", {}).get("rows")
+            if (
+                call.get("function") == "UscDispositionTables.disposition"
+                and isinstance(call.get("shape"), Mapping)
+                and call["shape"].get("type") == "refspec.registry.usc_disposition_tables.Disposition"
+                and isinstance(sample, Mapping) and sample.get("recodification") == rec.name
+                and type(count) is int and count > 0 and sample.get("rows")
+                and set(call.get("sourceEvidence", {}).get("digests", ())) == {rec.source_digest, rec.digest}
+                and replay[rec.table] == {
+                    "pdf": {"sha256": rec.source_digest, "byteLength": rec.source_bytes},
+                    "tableSha256": rec.digest,
+                    "lookup": [sample.get("former_title"), sample.get("former_section"), count],
+                }
+            ):
+                break
+        else:
+            failures.append(prefix + f"{rec.table} lacks matching raw replay and reader lookup")
     return tuple(failures)
 
 
@@ -365,6 +461,14 @@ def execution_receipt_failures(
     failures: list[str] = []
     for source_row in source_manifest["modules"]:
         module = source_row["module"]
+        if module in {eo_roster_audit.MODULE, usc_section_oracle_audit.MODULE, "usc_disposition_tables.py"} and sum(
+            isinstance(row, Mapping) and row.get("module") == module for row in receipt_rows
+        ) > 1:
+            label = {eo_roster_audit.MODULE: "EO", usc_section_oracle_audit.MODULE: "oracle"}.get(
+                module, "disposition",
+            )
+            failures.append(f"{module}: current execution contains duplicate {label} module receipts")
+            continue
         receipt = by_module.get(module)
         executions = receipt.get("executions", []) if isinstance(receipt, Mapping) else []
         role = source_row["auditRole"]
@@ -382,6 +486,26 @@ def execution_receipt_failures(
                 failures.append(f"{module}: declared {role} coverage is incomplete: {missing_coverage}")
         elif role not in {"dataReader", "support"}:
             failures.append(f"{module}: unknown audit role {role!r}")
+        if module == eo_roster_audit.MODULE:
+            failures.extend(eo_roster_audit.receipt_failures(source_row, receipt))
+            continue
+        if module == usc_section_oracle_audit.MODULE:
+            failures.extend(usc_section_oracle_audit.receipt_failures(source_row, receipt))
+            continue
+        if module == "usc_disposition_tables.py":
+            failures.extend(_disposition_replay_failures(source_row, receipt))
+        if source_row["sourceStatus"] == "humanReviewed":
+            digest = source_row.get("reviewedEvidenceDigest")
+            if module != "hand_validated_interpretations.py" or not digest or not any(
+                call.get("function") == "reviewed_evidence"
+                and isinstance(call.get("sample"), Mapping)
+                and call["sample"].get("sha256") == digest
+                and digest in call.get("sourceEvidence", {}).get("digests", ())
+                and call.get("counts", {}).get("records", 0) > 0
+                for call in executions
+            ):
+                failures.append(f"{module}: verified human-reviewed evidence differs from the manifest")
+            continue
         if role == "support":
             continue
         needs_parsed_counts = role in {"dataReader", "downstreamProjection"}
@@ -400,8 +524,11 @@ def execution_receipt_failures(
                     for member in descriptor.get("members", ())
                     if isinstance(member, Mapping) and isinstance(member.get("sha256"), str)
                 )
-            elif isinstance(descriptor.get("sha256"), str):
-                pinned_digests.add(descriptor["sha256"])
+            else:
+                member = descriptor.get("archiveMember", descriptor)
+                digest = member.get("sha256") if isinstance(member, Mapping) else None
+                if isinstance(digest, str):
+                    pinned_digests.add(digest)
         if source_row["sourceStatus"] != "publisherBytes":
             continue
         if not pinned_digests:
@@ -464,12 +591,15 @@ def run_direct_tests(
     rows: Sequence[Mapping[str, Any]],
     *,
     test_inputs: Mapping[str, str] | None = None,
+    scratch_dir: Path | None = None,
 ) -> tuple[dict[str, int | float], dict[str, Any]]:
     """Run each registry module's direct tests with execution receipts."""
 
     tests = direct_test_paths(repository_root, rows)
     selected = [str(path.relative_to(repository_root)) for path in tests]
-    with tempfile.TemporaryDirectory(prefix="refspec-registry-audit-") as temporary_directory:
+    with tempfile.TemporaryDirectory(
+        prefix="refspec-registry-audit-", dir=scratch_dir, delete=scratch_dir is None,
+    ) as temporary_directory:
         report_path = Path(temporary_directory) / "pytest.xml"
         receipt_path = Path(temporary_directory) / "registry-receipts.json"
         completed = subprocess.run(
@@ -482,6 +612,7 @@ def run_direct_tests(
                 "tools.registry_real_data_pytest_plugin",
                 f"--registry-receipt-output={receipt_path}",
                 f"--junitxml={report_path}",
+                *(["--basetemp", str(Path(temporary_directory) / "pytest")] if scratch_dir else []),
                 *selected,
             ],
             cwd=repository_root,
@@ -622,6 +753,8 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository-root", type=Path, default=REPOSITORY_ROOT)
     parser.add_argument("--source-manifest", type=Path, default=DEFAULT_SOURCE_MANIFEST)
+    parser.add_argument("--module", help="qualify one registry module, using its path within the registry")
+    parser.add_argument("--scratch-dir", type=Path, help="retain direct-test files under this existing directory")
     parser.add_argument("--run-tests", action="store_true", help="run every available direct module test")
     parser.add_argument(
         "--run-all-tests",
@@ -644,18 +777,43 @@ def main(argv: Sequence[str] | None = None) -> int:
         source_manifest = load_source_manifest(args.source_manifest, repository_root)
         rows = tuple(source_manifest["modules"])
         verify_inventory(repository_root, rows)
+        if args.module:
+            if args.run_all_tests:
+                raise RegistryAuditError("--module is incompatible with --run-all-tests")
+            rows = tuple(row for row in rows if row["module"] == args.module)
+            if not rows:
+                raise RegistryAuditError(f"unknown registry module: {args.module}")
+            source_manifest = {**source_manifest, "modules": rows, "moduleCount": len(rows)}
         import_audited_modules(repository_root, rows)
         direct_test_paths(repository_root, rows)
         direct_test_result = None
         full_suite_result = None
         execution_receipts = None
         if args.run_tests or args.run_all_tests or args.require_real_data:
-            test_inputs = materialize_test_inputs(repository_root, source_manifest)
+            oracle_archives: dict[str, Any] = {}
+            test_inputs = materialize_test_inputs(
+                repository_root, source_manifest, focused=bool(args.module), oracle_archives=oracle_archives,
+            )
             direct_test_result, execution_receipts = run_direct_tests(
                 repository_root,
                 rows,
                 test_inputs=test_inputs,
+                scratch_dir=args.scratch_dir,
             )
+            if oracle_archives and args.require_real_data:
+                oracle_source = next(row for row in rows if row["module"] == usc_section_oracle_audit.MODULE)
+                history = oracle_source["historicalDerivation"]
+                try:
+                    oracle_consumer = usc_section_oracle_audit.qualify_reader(repository_root, history)
+                except (OSError, ValueError) as error:
+                    raise RegistryAuditError(f"current U.S. Code oracle reader failed: {error}") from error
+                for receipt in execution_receipts["modules"]:
+                    if receipt["module"] == usc_section_oracle_audit.MODULE:
+                        receipt["oracleHistoricalDerivation"] = {
+                            "historicalRecord": history["record"],
+                            "archives": oracle_archives,
+                            "consumer": oracle_consumer,
+                        }
         evidence_failures = ()
         if args.require_real_data:
             evidence_failures = (

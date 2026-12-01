@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from xml.etree.ElementTree import ParseError
+from zipfile import ZipFile
 
 import pytest
 from xml_text_oracle import read_text as old_read_text
@@ -135,3 +136,10 @@ def test_shared_parser_does_not_relax_profile_selection(profile):
         old_read_text(xml, profile=profile)
     with pytest.raises(ValueError):
         xml_text.read_text(xml, profile=profile)
+
+
+def test_read_text_on_the_retained_title_one_archive_member():
+    archive = FIXTURES / "uscode-acquisition/xml_usc01@119-103.zip"
+    with ZipFile(archive) as title_zip:
+        source = title_zip.read("usc01.xml")
+    assert xml_text.read_text(source, profile="uslm") == old_read_text(source, profile="uslm")

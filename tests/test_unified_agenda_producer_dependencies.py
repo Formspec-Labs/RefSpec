@@ -12,6 +12,8 @@ from refspec.registry import unified_agenda_parquet as builder
 
 DEPENDENCIES = {
     "spicy_docs.interpretation.citation_grammar",
+    "spicy_docs_citations.executive_orders",
+    "spicy_docs_citations.keys",
     "spicy_docs.interpretation.identifier_shapes",
     "spicy_docs.sources.unified_agenda.projection",
     "spicy_docs.sources.unified_agenda.records",

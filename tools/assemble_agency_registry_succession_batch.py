@@ -240,22 +240,39 @@ def render_adjudication_sheet(report: Mapping[str, Any], decisions: entity_align
         "",
     ]
     for event in report["events"]:
-        row = rows[event["rows"][0]]
+        members = [rows[row_id] for row_id in event["rows"]]
+        targets = " and ".join(dict.fromkeys(batch1._named(row["target"]) for row in members))
+        guidance = "`wrong-date` with a note naming the date"
+        if "wrong-functions" in answers[event["event_id"]]:
+            guidance += ", `wrong-functions` with a note naming the row"
+        fields = []
+        for index, row in enumerate(members):
+            rejected = row["closest_rejected_alternative"]
+            fields.extend((
+                ("Row", f"`{row['candidate_id']}`"),
+                ("Original", f"{batch1._named(row['source'])}, parent {batch1._parent(row['source'])}"),
+                ("Result", f"{batch1._named(row['target'])}, parent {batch1._parent(row['target'])}"),
+            ))
+            if row["functions_taken"]:
+                fields.append(("Functions", row["functions_taken"]))
+            if index == 0:
+                fields.append(("Proposed date", batch1._date_text(event)))
+            fields.extend((
+                ("Reasoning", row["reasoning"]),
+                ("Closest rejected alternative", f"{rejected['description']} Rejected: {rejected['why_rejected']}"),
+            ))
+            if len(members) > 1:
+                fields.append(("Records this row cites", " · ".join(record["citation"] for record in row["public_records"])))
         lines.extend(
             [
-                f"## `{event['event_id']}`: did {batch1._originals(event)} become {batch1._named(row['target'])}?",
+                f"## `{event['event_id']}`: did {batch1._originals(event)} become {targets}?",
                 "",
-                f"Answers: {' / '.join(f'`{answer}`' for answer in answers[event['event_id']])} (`wrong-date` with a note naming the date).",
+                f"Answers: {' / '.join(f'`{answer}`' for answer in answers[event['event_id']])} ({guidance}).",
                 "",
                 *batch1._table(
                     ("Field", "Value"),
                     (
-                        ("Row", f"`{row['candidate_id']}`"),
-                        ("Original", f"{batch1._named(row['source'])}, parent {batch1._parent(row['source'])}"),
-                        ("Result", f"{batch1._named(row['target'])}, parent {batch1._parent(row['target'])}"),
-                        ("Proposed date", batch1._date_text(event)),
-                        ("Reasoning", row["reasoning"]),
-                        ("Closest rejected alternative", f"{row['closest_rejected_alternative']['description']} Rejected: {row['closest_rejected_alternative']['why_rejected']}"),
+                        *fields,
                         ("Owner note", event["owner_note"]),
                         ("Owner decision / date", batch1._decision_cell(decisions, event["event_id"])),
                     ),

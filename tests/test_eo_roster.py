@@ -41,6 +41,7 @@ from refspec.registry.eo_roster import (
     is_valid_eo_candidate,
     window_for,
 )
+from tools import eo_roster_audit, registry_real_data_pytest_plugin, verify_registry_audit
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE_HOME = ROOT / EO_ROSTER_ARTIFACT
@@ -149,6 +150,69 @@ def test_the_roster_is_parsed_from_the_very_bytes_that_were_hashed() -> None:
     assert "read_bytes" not in loader and "open(" not in loader, (
         "the roster loader must parse the verified buffer, never re-open the file it hashed"
     )
+
+
+@pytest.fixture(scope="module")
+def eo_replay_proof(tmp_path_factory: pytest.TempPathFactory) -> dict:
+    """Qualify the archived publisher inputs through a fresh production roster load."""
+    proof, replayed_roster = eo_roster_audit.replay_archive(ROOT, tmp_path_factory.mktemp("eo-archive") / "replay")
+    assert ROSTER_PATH.resolve() == ROSTER_PATH
+    oracle_reader = oracle()
+    verify_pinned = eo_roster._verify_pinned_roster
+    loads = []
+
+    def observe_load(directory: Path) -> bytes:
+        payload = verify_pinned(directory)
+        assert payload == replayed_roster, "runtime roster differs from the replayed roster"
+        path = directory / eo_roster._ROSTER_FILE
+        loads.append({"localPath": path.relative_to(ROOT).as_posix(), **eo_roster_audit.fingerprint(payload)})
+        return payload
+
+    rows = list(csv.DictReader(replayed_roster.decode("utf-8").splitlines()))
+    assert len(rows) == eo_roster_audit.ROSTER_ROWS
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(eo_roster, "_verify_pinned_roster", observe_load)
+        for row in rows:
+            verdict = oracle_reader.verdict(int(row["eo_number"]))
+            assert (verdict.verdict, verdict.window, verdict.source) == ("exists", row["window"], row["source"])
+    assert len(loads) == 1 and loads[0]["localPath"] == eo_roster_audit.ROSTER.as_posix()
+    return {**proof, "readerRead": loads[0], "verdictRows": len(rows)}
+
+
+def test_raw_replay_matches_the_roster_bytes_parsed_by_the_reader(eo_replay_proof, pytestconfig) -> None:
+    pytestconfig.stash[registry_real_data_pytest_plugin.EO_ROSTER_REPLAY] = eo_replay_proof
+
+
+def test_replay_will_not_write_inside_the_archive() -> None:
+    with pytest.raises(ValueError, match="outside the evidence archive"):
+        eo_roster_audit.replay_archive(ROOT, EVIDENCE_HOME / "derived")
+
+
+@pytest.mark.parametrize(
+    ("field", "replacement", "message"),
+    [
+        ("sourceReads", {}, "raw reads differ"),
+        ("outputs", {}, "six pinned derived outputs"),
+        ("readerRead", {"localPath": "alternate/roster.csv"}, "canonical roster"),
+        ("readerRead", {"sha256": "sha256:" + "f" * 64}, "canonical roster"),
+        ("verdictRows", 1, "no measured runtime roster verdicts"),
+    ],
+)
+def test_registry_gate_refuses_detached_eo_replay(eo_replay_proof, field, replacement, message) -> None:
+    """A reader call needs the same raw replay and canonical buffer in its receipt."""
+    source_manifest = verify_registry_audit.load_source_manifest(verify_registry_audit.DEFAULT_SOURCE_MANIFEST, ROOT)
+    row = next(row for row in source_manifest["modules"] if row["module"] == eo_roster_audit.MODULE)
+    receipts = {
+        "format": "refspec-registry-execution-receipts/v1",
+        "modules": [{
+            "module": eo_roster_audit.MODULE,
+            "executions": [{"function": "EoRosterOracle.verdict", "shape": "EoVerdict", "sample": {"eo_number": 8284}}],
+            "eoRosterReplay": {**eo_replay_proof, field: replacement},
+        }],
+    }
+    assert any(message in failure for failure in verify_registry_audit.execution_receipt_failures(
+        {"modules": [row]}, receipts
+    ))
 
 
 def test_a_drifted_roster_refuses_loudly_and_names_itself(tmp_path: Path) -> None:

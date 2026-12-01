@@ -10,21 +10,11 @@ agency slug does a given regulations.gov agency *code* (``agency_code``, e.g.
 ``FAA``, the docket-ID prefix) stand for? The receipt's artifact_id is
 ``urn:spicyregs:agency-crosswalk-artifact:80864133d2e5d484fef4afd0``.
 
-**Decision-tree branch taken: curated data, not re-derivation (branch 3).**
-The ledger asked for a re-derivation from raw inputs if they are available
-locally, or the sealed mapping shipped as curated reference data with the
-rules documented if not. Three of the four raw inputs (``federal_register``,
-``dockets``, ``documents``) match the receipt's pinned digests; the fourth,
-``fr_docket_links.parquet``, does not -- it has been overwritten since the
-2026-08-02 build (893,766 rows against the pinned 715,080, extra
-document-metadata columns, a different sha256) -- so exact re-derivation is
-not currently possible. ``AGENCY_CROSSWALK`` therefore ships the sealed
-artifact's 316 agency-code rows and 914 ranked candidate rows as curated
-reference data, and ``AGENCY_CROSSWALK_TIER_HISTOGRAM`` pins the sealed
-receipt's own accounting rather than a fresh derivation; ``tier_histogram()``
-checks the shipped data still adds up to it. See
-``AGENCY_CROSSWALK_REGENERATION_STATUS`` for the full gap and the measured
-near-miss rebuild.
+The registry ships the sealed August 2 mapping. Three original inputs match
+their receipt digests. Rebuilding the docket links from Federal Register
+records through July 22 reproduces all five sealed output files byte for
+byte. The reconstructed links have a different digest from the original.
+See the November 30 replay in ``research/evidence/``.
 
 **The three measured rules**, load-bearing enough that the reference
 builder's docstring names them explicitly, and reimplemented here (not
@@ -123,19 +113,11 @@ AGENCY_CROSSWALK_INPUT_ROW_COUNTS: Mapping[str, int] = {
 }
 
 AGENCY_CROSSWALK_REGENERATION_STATUS = (
-    "As of 2026-08-31, federal_register.parquet, dockets.parquet, and "
-    "documents.parquet under AGENCY_CROSSWALK_REGENERATION_INPUTS (moved "
-    "home from the corpora staging ground this same day) match "
-    "AGENCY_CROSSWALK_INPUT_DIGESTS byte-for-byte. fr_docket_links.parquet "
-    "does not, and stayed behind at AGENCY_CROSSWALK_CORRUPTED_INPUT_PATH: "
-    "the file there now holds 893,766 rows (pinned: "
-    "715,080) with additional document-metadata columns, sha256:e55cc0ab... "
-    "(pinned: sha256:b3409f0a...). A rebuild against the current file "
-    "reproduces confident:124 / probable:30 / ambiguous:23 / unmapped:139 -- "
-    "one code short of AGENCY_CROSSWALK_TIER_HISTOGRAM's sealed "
-    "confident:124 / probable:29 / ambiguous:23 / unmapped:140. This module "
-    "therefore ships the sealed mapping as curated data (decision-tree "
-    "branch 3) rather than re-deriving it."
+    "The July 22 reconstruction contains 715,080 docket links. With the three "
+    "original inputs it reproduces all five sealed outputs byte for byte. The "
+    "original docket-link digest remains unresolved. The later 893,766-row "
+    "file changes the tier distribution. See "
+    "research/evidence/registry-historical-replay-2026-11-30.json."
 )
 
 # --------------------------------------------------------------------------
