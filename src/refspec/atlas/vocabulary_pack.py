@@ -30,7 +30,7 @@ import threading
 from array import array
 from collections import defaultdict, deque
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from itertools import chain, islice, pairwise
 from pathlib import Path
@@ -38,6 +38,7 @@ from typing import Any
 from urllib.parse import quote
 
 from refspec.atlas.effective_period import EffectivePeriodError, normalize_as_of_utc
+from refspec.atlas.us_civic_publisher import civic_publisher_url
 from refspec.atlas.vocabulary_pack_build import (
     _BROADER_URI,
     _STMT_KIND_DERIVED,
@@ -1161,6 +1162,8 @@ class AtlasVocabularyPack:
                     "manifestDigest": self.manifest_digest,
                 },
             }
+            if publisher_url := civic_publisher_url(concept["scheme"], concept["label"], concept["sourceRecord"]):
+                concept["publisherUrl"] = publisher_url
             if res_id in successors:
                 concept["agencySuccessors"] = successors[res_id]
             if total_lbls > label_limit:
@@ -1394,12 +1397,24 @@ class AtlasVocabularyPack:
     # Public Synchronous Query API
     # ------------------------------------------------------------------
 
-    def _civic_docket_lookup(
+    def _civic_identifier_lookup(
         self, query: str, allowed_sids: set[int] | None, *, include_context: bool, limit: int,
     ) -> dict[str, Any] | None:
         if not self._civic or not any(char.isdecimal() for char in query):
             return None
-        from refspec.registry.term_explanation import explain_ferc_docket
+        from refspec.registry.term_explanation import explain_ferc_docket, explain_omb_control_number
+
+        # Inventory requests are instance data outside the pack's concept schemes.
+        if allowed_sids is None and (omb := explain_omb_control_number(query)) is not None:
+            result = {
+                "concepts": [], "query": query, "correctedQuery": None, "tier": "identifier",
+                "ombInventory": asdict(omb.omb_inventory),
+            }
+            if omb.unexplained_reason:
+                result["unexplainedReason"] = omb.unexplained_reason
+            else:
+                result["termExplanation"] = omb.statement
+            return result
 
         explanation = explain_ferc_docket(query)
         if explanation is None:
@@ -1570,7 +1585,7 @@ class AtlasVocabularyPack:
                 return {"concepts": [], "query": query, "correctedQuery": None, "tier": "empty"}
 
         q_clean = query.strip()
-        routed = self._civic_docket_lookup(query, allowed_sids, include_context=use_context, limit=limit)
+        routed = self._civic_identifier_lookup(query, allowed_sids, include_context=use_context, limit=limit)
         if routed is not None:
             return routed
         ql = normalize_text(q_clean)

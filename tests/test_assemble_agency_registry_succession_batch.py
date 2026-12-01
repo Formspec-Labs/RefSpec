@@ -103,3 +103,23 @@ def test_a_decision_binds_to_the_event_and_stales_when_it_changes(report: dict[s
         entity_alignments.decisions_from_json(
             {**document, "decisions": {"succ:fr200:fr625": document["decisions"]["event:fr200"]}}, report, label="test"
         )
+
+
+def test_real_split_renders_every_row_under_one_decision(report: dict[str, Any]) -> None:
+    batch = json.loads((ROOT / succession.batch1.REPORT_JSON).read_text())
+    event = next(event for event in batch["events"] if event["event_id"] == "event:fr232")
+    rows = [row for row in batch["candidates"] if row.get("event_id") == event["event_id"]]
+    assert len(rows) == len(event["rows"]) > 1
+    sheet = succession.render_adjudication_sheet(
+        {**report, "events": [event], "candidates": rows}, entity_alignments.NO_DECISIONS
+    )
+    assert sheet.count("## `event:fr232`") == sheet.count("| Owner decision / date |") == 1
+    assert sheet.count(event["content_digest"]) == 1
+    blocks = sheet.split("| Row | ")[1:]
+    assert len(blocks) == len(rows)
+    for row, block in zip(rows, blocks, strict=True):
+        assert block.startswith(f"`{row['candidate_id']}` |")
+        assert f"| Result | {succession.batch1._named(row['target'])}, parent " in block
+        assert f"| Functions | {row['functions_taken']} |" in block
+        assert row["reasoning"] in block
+        assert row["closest_rejected_alternative"]["why_rejected"] in block

@@ -1,19 +1,32 @@
 # Vendored dependencies
 
-`spicy_docs-0.85.0+readers.20261127.1-py3-none-any.whl` supplies shared source readers,
-shared citation grammar / identifier shapes / URN minting, and bounded U.S. Code
-acquisition with validated archive member delivery.
-SHA-256: `e9b90612537f0bf9c2277c1d6c5656e063d1609df1ea9c6153de319ae8ee737c`.
-Provider source: SpicyDocs `32941222503d5e46a50433656276967369ed8802` (on top of
-`adce9334`, `3f1547a0`, `60179be2`), with Rulespec Artifacts 1.1.2.
+`spicy_docs-0.85.0+readers.20261201.2.1-py3-none-any.whl` and
+`spicy_docs_citations-0.2.1-py3-none-any.whl` supply shared source readers,
+shared citation grammar / identifier shapes / URN minting, executive-order
+field parsing, and bounded U.S. Code acquisition with validated archive member
+delivery.
+
+- `spicy_docs-0.85.0+readers.20261201.2.1-py3-none-any.whl`
+  SHA-256: `b8ee7ef8c205e9d24d68915f924a8a058029f7c573d3fb911b6de9c80bd51b93`.
+- `spicy_docs_citations-0.2.1-py3-none-any.whl`
+  SHA-256: `5b8c0999d456f8ae45a1ebc8b49d975f3b5eafdb2f2a46e9fd6a254138cb615f`.
+- Provider source: SpicyDocs commit `1e794775b857ecd5f3f6a53fb90fd568303af9ef`,
+  with Rulespec Artifacts 1.1.3. The Agenda producer reads executive orders
+  through the shared field API, and the eCFR authority-note reader preserves
+  the distinction between a U.S. Code title and its historical Appendix.
+
+Superseded SpicyDocs `0.85.0+readers.20261127.1` (SHA-256
+`e9b90612537f0bf9c2277c1d6c5656e063d1609df1ea9c6153de319ae8ee737c`, SpicyDocs
+`32941222503d5e46a50433656276967369ed8802`) and intermediate `20261129.2` /
+`20261130.3` wheels were removed when `0.85.0+readers.20261201.2.1` was pinned.
 RefSpec 0.1.0.dev10 retains snapshot acceptance, normalization and interpretation.
 Its title cache records original HTTP facts; its corpus and annual tools process
 validated members without reopening ZIPs. See [U.S. Code inputs](../docs/uscode-acquisition.md).
 
 Python 3.12, PyArrow 25.0.1 and DuckDB 1.5.5 or later remain unchanged. Existing
 sealed artifacts are unchanged; comparing a new writer to older Parquet bytes
-requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261127.1
-and Rulespec Artifacts 1.1.2. Sibling pins move on their own schedule, so read
+requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261201.2.1,
+SpicyDocs Citations 0.2.1, and Rulespec Artifacts 1.1.3. Sibling pins move on their own schedule, so read
 each repository's `pyproject.toml` rather than a list here; SpicySearch vendors
 RefSpec in optional groups only, and its runtime does not depend on RefSpec.
 
@@ -166,21 +179,21 @@ bytes come from, not whether anyone else can get them, so that field stays
 `localUnpublished` until an index exists -- the same event that deletes this
 directory.
 
-**Why a second wheel.** `rulespec_artifacts-1.1.2-py3-none-any.whl` is
+**Why a second wheel.** `rulespec_artifacts-1.1.3-py3-none-any.whl` is
 vendored alongside it because rc19, like rc18, declares a `rulespec-artifacts>=1.0.11`
 floor where rc16 and rc17 declared a hard `==1.0.9`, so 1.0.9 no longer
 satisfies it. That dependency arrived with the shared platform-artifact
 protocol. RefSpec now uses its bounded local blob writer for BILLSTATUS
 captures. The package is also required by rulespec-conformance, and `rulespec-artifacts` is on no index either, so it
 is vendored on the same interim terms and should be deleted at the same
-time. Version 1.1.2 is the exact dependency of SpicyDocs 0.50.0, built in
-`packages/rulespec-artifacts` from Rulespec's release commit
-`23d5f2d98973b2a7f1bf7ce4c9c7a786a4f369ab` and shared by the whole stack; the same
-procedure reproduces 1.1.1 from `a3acb04`. Its SHA-256 digest is
-`7d547cd432b1d533b93dcfd3802e4a0e179de6e89301fd6faa8bb917b99830ef`.
-It adds opt-in DocumentCapture v2 and v1 checker fixes after 1.0.14; 1.1.2 changes
-only its version and ships platform fixtures that name it, where 1.1.1's named
-1.1.0. The bounded local blob writer and public exports remain.
+time. Version 1.1.3 is the exact dependency of SpicyDocs 0.85.0+readers.20261201.2.1;
+its SHA-256 digest is
+`c551f489c54ef912fdc33fb056d37e5f079bbeb1a8cb4e6f6e52844aecb333ca`.
+It supersedes Rulespec Artifacts 1.1.2 (built from Rulespec commit
+`23d5f2d98973b2a7f1bf7ce4c9c7a786a4f369ab`, SHA-256
+`7d547cd432b1d533b93dcfd3802e4a0e179de6e89301fd6faa8bb917b99830ef`, which
+added opt-in DocumentCapture v2 and v1 checker fixes after 1.0.14). The
+bounded local blob writer and public exports remain.
 
 **What rc19 changed in the contract.** The context declares `oa:XPathSelector`,
 already a bound Core selector class, and the release version; no space widened.

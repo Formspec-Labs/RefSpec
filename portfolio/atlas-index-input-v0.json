@@ -33,6 +33,7 @@
     "refspec.registry.iri_minting",
     "refspec.registry.managed_releases.federal_register_thesaurus_2025_managed_release",
     "refspec.registry.managed_releases.icpsr_managed_release",
+    "refspec.registry.omb_inventory",
     "refspec.registry.packages.crs_source_concept_releases",
     "refspec.registry.packages.crs_source_packages",
     "refspec.registry.packages.federal_register_topics_package",

@@ -345,6 +345,7 @@ def test_source_concept_distribution_reader_rejects_reinventoried_payload_tamper
         package_root,
     )
     concepts = package_root / "concepts.jsonl"
+    concepts.chmod(0o644)
     concepts.write_bytes(concepts.read_bytes() + b"\n")
     distribution = _portable_row_for_directory(
         _distribution_row(distributions, package_id),

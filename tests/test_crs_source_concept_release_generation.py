@@ -188,6 +188,7 @@ def test_check_refuses_tampered_release_bytes(tmp_path: Path) -> None:
     output = tmp_path / "tampered"
     shutil.copytree(EVIDENCE_ROOT, output)
     concepts = output / "legislative-subjects" / "concepts.jsonl"
+    concepts.chmod(0o644)
     concepts.write_bytes(concepts.read_bytes() + b"{}\n")
 
     result = _run(

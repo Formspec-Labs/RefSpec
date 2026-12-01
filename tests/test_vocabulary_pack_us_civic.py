@@ -9,6 +9,7 @@ import subprocess
 import sys
 from contextlib import closing
 from dataclasses import replace
+from importlib.metadata import version
 from pathlib import Path
 from shutil import copytree
 
@@ -122,6 +123,19 @@ def test_civic_profile_serves_registry_successor_and_approved_roster_handles(pub
         assert refused["concepts"] == [] and refused["unexplainedReason"] == "ferc_docket_prefix_unknown"
 
 
+def test_civic_exact_omb_inventory_lookup(published_civic):
+    with AtlasVocabularyPack.open(published_civic[0]) as pack:
+        hit = pack.lookup_with_meta_sync("OMB Control Number 0693-0103", limit=1)
+        assert hit["tier"] == "identifier" and hit["concepts"] == []
+        assert "2 requests" in hit["termExplanation"]
+        assert len(hit["ombInventory"]["requests"]) == 2
+        miss = pack.lookup_with_meta_sync("OMB Control Number 9999-9999")
+        assert miss["unexplainedReason"] == "omb_control_number_not_in_inventory"
+        assert miss["ombInventory"]["report_date"] == "2026-11-29"
+        assert "ombInventory" not in pack.lookup_with_meta_sync("0693-0103")
+        assert "ombInventory" not in pack.lookup_with_meta_sync("OMB Control Number 0693-0103", schemes=(S_FR,))
+
+
 def test_agency_dedupe_precedes_small_candidate_limit(published_civic):
     with AtlasVocabularyPack.open(published_civic[0]) as pack:
         hits = pack.lookup_sync("National Endowment for the Arts", limit=2, group_identical_labels=False)
@@ -189,6 +203,42 @@ def test_civic_prefixes_require_four_characters_and_label_evidence(published_civ
         for query in ("law", "CHIPS Act", "federal heal"):
             assert pack.lookup_sync(query, schemes=(S_FR,)) == []
         assert [hit["label"] for hit in pack.lookup_sync("flood insur", schemes=(S_FR,))] == ["Flood insurance"]
+
+
+def test_named_laws_keep_capture_provenance_and_use_verified_publisher_anchors(tmp_path, monkeypatch):
+    source, pin = _write_compact_fixture(tmp_path / "atlas", extra_fr_labels=EXTRA_LABELS)
+    rows = [
+        ("CHIPS Act of 2022", "117-167", "A"),
+        ("CHIPS and Science Act of 2022", "117-167", None),
+        ("Unmapped Act", "117-168", None),
+    ]
+    names = tmp_path / "popular-names.parquet"
+    pq.write_table(pa.Table.from_pylist([
+        {"name": label, "table3_key": law, "division": division, "see_also": None,
+         "usc_title": None, "usc_section": None, "statutes_at_large_volume": None, "statutes_at_large_page": None}
+        for label, law, division in rows
+    ]), names)
+    monkeypatch.setattr(us_civic_pack, "_pinned_digests", lambda _: {"test": file_sha256(names)})
+    path = tmp_path / "civic.sqlite"
+    manifest = build_vocabulary_pack(
+        source, path, trusted_manifest_digest=pin, pack_profile="us-civic-core", usc_popular_names_parquet=names,
+    )
+    collection = "https://uscode.house.gov/popularnames/popularnames.html"
+    with AtlasVocabularyPack.open(path, trusted_pack_digest=manifest.pack_sha256) as pack:
+        for query, anchor, definition in (
+            ("CHIPS Act", "#CHIPSActof2022", "117-167 division A"),
+            ("CHIPS and Science Act", "#CHIPSandScienceActof2022", "117-167"),
+            ("Unmapped Act", "", "117-168"),
+        ):
+            result = pack.lookup_with_meta_sync(query, schemes=(ACTS,))
+            assert result["tier"] == "exact"
+            concept = result["concepts"][0]
+            assert concept["definition"] == definition
+            assert concept["sourceRecord"] == "https://uscode.house.gov/popularnames/popularnames.htm"
+            assert concept["release"] == f"{ACTS}:retained"
+            assert concept["provenance"]["manifestDigest"] == pin
+            assert concept["publisherUrl"] == collection + anchor
+        assert "publisherUrl" not in pack.lookup_sync("Asylum", schemes=(S_FR,))[0]
 
 
 @pytest.mark.parametrize(("query", "labels"), [
@@ -357,7 +407,7 @@ def test_bundle_is_content_addressed_pinned_and_idempotent(published_civic, tmp_
         assert not _legacy_has_local_path(payload, previous=True)
         assert_portable_metadata(payload)
 
-    assert pointer["releaseVersion"] == "0.1.0.dev28"
+    assert pointer["releaseVersion"] == version("refspec")
     release = target / pointer["releasePath"]
     assert file_sha256(release / "release.json") == pointer["releaseManifestSha256"]
     for member in pointer["members"]:

@@ -144,12 +144,12 @@ def test_the_recorded_arithmetic_is_the_measured_arithmetic() -> None:
 
     owed = len(LEGAL_AUTHORITIES_SCHEMA.names) - len(_KEYS["legal-authorities"]) - len(_IGNORED)
     assert (len(LEGAL_AUTHORITIES_SCHEMA.names), len(_KEYS["legal-authorities"]), len(_IGNORED)) == (
-        98,
+        99,
         4,
         1,
     )
-    assert owed == 93
-    assert owed - len(_PREVIOUSLY_BLIND_LEGAL_AUTHORITIES_COLUMNS) == 48
+    assert owed == 94
+    assert owed - len(_PREVIOUSLY_BLIND_LEGAL_AUTHORITIES_COLUMNS) == 49
 
     # And timetables, where the hand list happened to be complete: 16 - 4 - 1
     # is 11, and none of the 11 were blind.
@@ -210,14 +210,14 @@ def test_previously_blind_columns_are_now_diffed() -> None:
 
 
 def test_legal_authorities_value_column_count() -> None:
-    """98 schema columns, less the 4-column key and the one deliberate
-    exclusion, is 93 -- pinned as a number so a column quietly added to
+    """99 schema columns, less the 4-column key and the one deliberate
+    exclusion, is 94 -- pinned as a number so a column quietly added to
     ``ignore`` (rather than to ``values``, where the schema puts it) changes
     a count here even if it passes the set-membership tripwire above by
     accident of some other column moving the other way."""
 
-    assert len(LEGAL_AUTHORITIES_SCHEMA.names) == 98
-    assert len(TABLES["legal-authorities"]["values"]) == 93
+    assert len(LEGAL_AUTHORITIES_SCHEMA.names) == 99
+    assert len(TABLES["legal-authorities"]["values"]) == 94
 
 
 def test_timetables_value_column_count() -> None:

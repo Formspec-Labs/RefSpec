@@ -1,0 +1,155 @@
+{
+  "crosswalk": {
+    "historicalReceipt": "sha256:5c7510d2a6249bb30f533b72c33524c59e42f65a74ddc1e4626d9b7eef4c800e",
+    "source": "output/registry-real-data-sources/regulatory-native-current/federal_register.parquet",
+    "sourceSha256": "sha256:702018767f73b914ef11696b47ff360e616acc2da4769f40b0d0d90f03c5ffea",
+    "through": "2026-07-22",
+    "buildCommits": {
+      "docketLinks": "067d5cd4e12bbf54cb4da1bf6000aefc9568321b",
+      "crosswalk": "3a472f0dfa2f96a13df1c6ded86ab2e6c9402c70"
+    },
+    "reconstructedInput": {
+      "path": "july22/fr_docket_links.parquet",
+      "rows": 715080,
+      "sha256": "sha256:ae3aa3b547a0cc12d42d88a9f918750ad43e058940dfa4ca220179ecb6a2d475"
+    },
+    "historicalInput": {
+      "path": "output/rin-ontology-revision-candidate/fr_docket_links.parquet",
+      "rows": 715080,
+      "sha256": "sha256:b3409f0ada792a8c9534edcf87c290a8b39e482e4803f08656bfa9de4504fd45"
+    },
+    "byteIdenticalOutputs": {
+      "agency-codes.parquet": {
+        "rows": 316,
+        "sha256": "sha256:21df47a27d8db957c9c6102f158df3043d391a8f0fb74dba98bd026b9aed44f8"
+      },
+      "agency-crosswalk.parquet": {
+        "rows": 914,
+        "sha256": "sha256:daba53700ece7f489852368e9ebcfb67f2fbd9d2ed1ad602834c50ff7ddc8036"
+      },
+      "agency-parents.parquet": {
+        "rows": 448,
+        "sha256": "sha256:8eef8ed4e0659db21ed5f04e2e07e49f0eae1a7dde77cd1063285980af47aefe"
+      },
+      "cfr-part-agencies.parquet": {
+        "rows": 34612,
+        "sha256": "sha256:3e4282558f82877850048754a71d789adeec0edef788ed55009743506327a2d6"
+      },
+      "quarantine.parquet": {
+        "rows": 35662,
+        "sha256": "sha256:02f7be4c4dfcc7b3ec95fd1a0cab0b5b2c475f14ed8a7915673458d0e7d9b54c"
+      }
+    },
+    "matchingReceiptFields": [
+      "artifacts",
+      "counts",
+      "coverage",
+      "coverage_labels",
+      "docket_normalization",
+      "evidence_paths",
+      "schema_version",
+      "thresholds",
+      "tier_policy"
+    ],
+    "laterSnapshotCandidates": 1089,
+    "secondReplay": {
+      "source": "corpora/_preserved-2026-08-27/landing-output/source-catalog-release-regulations-gov-2021-2025-metadata-complete-inputs/federal_register.parquet",
+      "sourceSha256": "sha256:e03c2f992def3dc4df6f6987ddb9d5aed4ad407e13d2d7cf6dbb5851370e30b9",
+      "through": "2026-07-22",
+      "linkRows": 715080,
+      "linkSha256": "sha256:af610d107444873f04391963cde469479f052fc6165a56103ee9cffec7f9ca6f",
+      "outputDigests": {
+        "agency-crosswalk.parquet": "sha256:daba53700ece7f489852368e9ebcfb67f2fbd9d2ed1ad602834c50ff7ddc8036",
+        "cfr-part-agencies.parquet": "sha256:3e4282558f82877850048754a71d789adeec0edef788ed55009743506327a2d6",
+        "agency-codes.parquet": "sha256:21df47a27d8db957c9c6102f158df3043d391a8f0fb74dba98bd026b9aed44f8",
+        "agency-parents.parquet": "sha256:8eef8ed4e0659db21ed5f04e2e07e49f0eae1a7dde77cd1063285980af47aefe",
+        "quarantine.parquet": "sha256:02f7be4c4dfcc7b3ec95fd1a0cab0b5b2c475f14ed8a7915673458d0e7d9b54c"
+      }
+    }
+  },
+  "popularNames": {
+    "all_differences_collapse_under_the_loader_normalizer": true,
+    "derived_rows": 20865,
+    "differences": [
+      {
+        "column": "name_key",
+        "content_type": "see",
+        "derived": "kick-back'' racket act",
+        "frozen": "''kick-back'' racket act",
+        "name": "``Kick-Back'' Racket Act",
+        "normalized_agreement": true
+      },
+      {
+        "column": "name_key",
+        "content_type": "cite",
+        "derived": "spars'' act",
+        "frozen": "''spars'' act",
+        "name": "``SPARS'' Act",
+        "normalized_agreement": true
+      },
+      {
+        "column": "name_key",
+        "content_type": "cite",
+        "derived": "seeing-eye'' dogs on railroads act",
+        "frozen": "''seeing-eye'' dogs on railroads act",
+        "name": "``Seeing-Eye'' Dogs on Railroads Act",
+        "normalized_agreement": true
+      },
+      {
+        "column": "name_key",
+        "content_type": "cite",
+        "derived": "six triple eight'' congressional gold medal act of 2021",
+        "frozen": "''six triple eight'' congressional gold medal act of 2021",
+        "name": "``Six Triple Eight'' Congressional Gold Medal Act of 2021",
+        "normalized_agreement": true
+      }
+    ],
+    "frozen_rows": 20865,
+    "frozen_table": "output/usc-act-index-2026-08-22/usc-popular-names.parquet",
+    "parsed_rows_identical": true,
+    "rows_differing_only_in_a_derived_key": 4,
+    "rows_identical": false
+  },
+  "backupSearch": {
+    "root": "~/Work",
+    "regularFileSizesBytes": [
+      11101679,
+      82748978
+    ],
+    "regularFileCandidates": 0,
+    "findErrors": 0,
+    "zipMinimumArchiveSizeBytes": 100000,
+    "zipSearch": {
+      "zip_archives_searched": 1355,
+      "unreadable": 6,
+      "candidates": []
+    },
+    "relatedTarSearch": {
+      "archives": 35,
+      "candidates": [],
+      "errors": []
+    },
+    "invalidZipFollowup": {
+      "localHeadersRead": 48,
+      "matchingMemberNames": 0,
+      "archives": {
+        "Table III XML": 1,
+        "congressional hearing packages": 2,
+        "browser traces": 3
+      }
+    },
+    "gitBlobSizeSearch": {
+      "RefSpec": 32471,
+      "spicy-regs": 37219,
+      "parent": 11871
+    },
+    "gitBlobSizeMatches": 0,
+    "workDriveFilenameSearch": {
+      "substrings": [
+        "fr_docket_links",
+        "popularnames.htm"
+      ],
+      "results": 0
+    }
+  }
+}

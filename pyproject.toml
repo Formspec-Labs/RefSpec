@@ -1,11 +1,11 @@
 [project]
 name = "refspec"
-version = "0.1.0.dev28"
+version = "0.1.0.dev31"
 description = "Reference implementation and bindings for the Regulatory Evidence Framework"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "spicy-docs[acquisition,pdf-pypdf]==0.85.0+readers.20261127.1",
+    "spicy-docs[acquisition,pdf-pypdf]==0.85.0+readers.20261201.2.1",
     "backports-zstd==1.6.0; python_version < '3.14'",
     "duckdb>=1.5.5,<2",
     "jsonschema>=4.26,<5",
@@ -23,7 +23,7 @@ dependencies = [
     "rulespec-conformance==0.2.0rc19",
     # Shared exact-byte storage for retained publisher captures; also required
     # by rulespec-conformance. Pin the qualified vendored wheel.
-    "rulespec-artifacts==1.1.2",
+    "rulespec-artifacts==1.1.3",
 ]
 
 [project.optional-dependencies]
@@ -40,8 +40,12 @@ refspec-validate-atlas-parquet = "refspec.atlas.parquet_preflight_cli:main"
 refspec-validate = "refspec.binding:main"
 refspec-release-graph-gate = "refspec.release_graph:main"
 
+[tool.uv]
+# The full SpicyDocs reader depends on its standalone citation reader.
+find-links = ["vendor"]
+
 [tool.uv.sources]
-spicy-docs = { path = "vendor/spicy_docs-0.85.0+readers.20261127.1-py3-none-any.whl" }
+spicy-docs = { path = "vendor/spicy_docs-0.85.0+readers.20261201.2.1-py3-none-any.whl" }
 # Vendored until a package index exists for rulespec-conformance. See
 # vendor/README.md for why, and for the bump procedure. The path is
 # relative so `uv lock`/`uv sync --frozen` are hermetic on CI runners,
@@ -49,7 +53,7 @@ spicy-docs = { path = "vendor/spicy_docs-0.85.0+readers.20261127.1-py3-none-any.
 rulespec-conformance = { path = "vendor/rulespec_conformance-0.2.0rc19-py3-none-any.whl" }
 # Shared immutable artifacts and local blob storage. Use the qualified wheel
 # because this package is not yet available from an index.
-rulespec-artifacts = { path = "vendor/rulespec_artifacts-1.1.2-py3-none-any.whl" }
+rulespec-artifacts = { path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" }
 
 [dependency-groups]
 dev = [

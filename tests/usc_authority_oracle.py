@@ -16,10 +16,8 @@ from refspec.registry.citation_grammar import (
     _DFARS_SELF_CITATION,
     _DIRECTIVE_SYSTEMS,
     _EO_COMPILATION,
-    _EXECUTIVE_ORDER_ABBREVIATED,
-    _EXECUTIVE_ORDER_LIST_TAIL,
-    _EXECUTIVE_ORDER_SPELLED,
     _FAR_SELF_CITATION,
+    _LEFT,
     _OMB_INSTRUMENT,
     _PRESIDENTIAL_DOCUMENT_KINDS,
     _PROCLAMATION,
@@ -27,6 +25,7 @@ from refspec.registry.citation_grammar import (
     _PUBLIC_LAW_DOT,
     _REORGANIZATION_PLAN,
     _REVISED_STATUTES,
+    _RIGHT,
     _RIN_TOKEN,
     _STATUTE_AT_LARGE,
     _STATUTE_LETTERED_PAGE,
@@ -72,6 +71,14 @@ from refspec.registry.citation_grammar import (
 )
 
 _USC_NOTE_TAIL = re.compile(r"\s+notes?\b")
+_EXECUTIVE_ORDER_ABBREVIATED = re.compile(
+    rf"{_LEFT}(?:EOs?\.?|E0|E\.\s*O\.?s?)\s*(?:No\.?s?\.?\s*)?(?P<number>\d{{4,5}}){_RIGHT}"
+)
+_EXECUTIVE_ORDER_SPELLED = re.compile(
+    rf"{_LEFT}(?:Executive\s+Orders?|Exec\.?\s*(?:Orders?|Ord\.?))\s*(?:Nos?\.?\s*)?(?P<number>[1-9]\d*){_RIGHT}",
+    re.IGNORECASE,
+)
+_EXECUTIVE_ORDER_LIST_TAIL = re.compile(r"\s*(?:,\s*(?:and\s+)?|\s+and\s+)(?P<number>1?\d{4,5})\b")
 
 
 def parse_authority_citation(text: str) -> tuple[AuthorityCitation, ...]:

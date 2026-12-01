@@ -96,10 +96,6 @@ def _execution(*, digests: list[str], counts: dict[str, int]) -> dict:
         "in the SpicySearch checkout whose AGENTS.md states the rule, so it runs in any quiet "
         "window in which no lane needs that lock -- never mid-batch. The complete suite is NOT part of the "
         "run: the tool reaches it only when the gate has no failures, and the gate will have them. "
-        "What is derivable before running: from the current manifest and "
-        "`real_data_evidence_failures`, the gate stays `failed` and gains exactly one "
-        "evidence-derived gap, term_explanation's, which has no publisher input of its own by "
-        "design; the receipt-derived gaps are observed by the run and cannot be predicted. "
         "THREE TRAPS FOR WHOEVER RUNS IT: plain `verify_registry_audit.py` writes realDataGate "
         "{status: notEvaluated, failures: []} over a summary that honestly says `failed` with "
         "named gaps; only the --require-real-data form (the make target's) preserves them. The "
@@ -223,6 +219,7 @@ def test_materializer_rejects_paths_outside_refspec(tmp_path: Path) -> None:
     manifest = {
         "modules": [
             {
+                "module": "naics.py",
                 "testInputs": [
                     {
                         "name": "naics2022Xlsx",
@@ -230,7 +227,7 @@ def test_materializer_rejects_paths_outside_refspec(tmp_path: Path) -> None:
                         "sha256": "sha256:" + "0" * 64,
                         "byteLength": 1,
                     }
-                ]
+                ],
             }
         ]
     }
@@ -248,6 +245,7 @@ def test_materializer_rejects_local_bytes_that_drift_from_the_pin(tmp_path: Path
     manifest = {
         "modules": [
             {
+                "module": "naics.py",
                 "testInputs": [
                     {
                         "name": "naics2022Xlsx",
@@ -255,7 +253,7 @@ def test_materializer_rejects_local_bytes_that_drift_from_the_pin(tmp_path: Path
                         "sha256": "sha256:" + "0" * 64,
                         "byteLength": len(b"wrong"),
                     }
-                ]
+                ],
             }
         ]
     }
@@ -349,6 +347,24 @@ def test_receipt_gate_checks_collection_capture_and_member_pins() -> None:
         _receipts(_execution(digests=[capture, member_a], counts={"concepts": 7})),
     )
     assert any(member_b in failure for failure in failures)
+
+
+def test_receipt_collector_attributes_only_the_legacy_facade_call() -> None:
+    from unittest.mock import patch
+
+    from spicy_docs.interpretation import iri_minting as canonical
+
+    from refspec.registry import iri_minting as facade
+
+    original = canonical.mint_cfr_iri
+    with patch.dict(vars(facade), mint_cfr_iri=original), patch.dict(vars(canonical)), patch.dict(receipt_plugin._MODULES):
+        receipt_plugin._wrap_module("iri_minting")
+        executions = receipt_plugin._MODULES["iri_minting"]["executions"]
+        expected = canonical.mint_cfr_iri(7, "273", "9")
+        assert canonical.mint_cfr_iri is original
+        assert executions == []
+        assert facade.mint_cfr_iri(7, "273", "9") == expected
+        assert [entry["function"] for entry in executions] == ["mint_cfr_iri"]
 
 
 def test_receipt_collector_preserves_distinct_pinned_inputs() -> None:

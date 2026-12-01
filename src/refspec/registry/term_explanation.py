@@ -33,10 +33,10 @@ List — 95 rows (77 active, 18 discontinued), digest-pinned and visually
 attested in :mod:`refspec.registry.ferc_elibrary_codes` — was captured and
 packaged for offline lookup; routing states only the authoritative prefix
 code, status, eLibrary library, definition, and source provenance from that
-directory, never facts about an individual proceeding beyond its prefix. The
-remaining top unanswered families from REF-070 (EPA FRL, SEC release, FAA
-airworthiness, SEC rule filing, OMB control) stay blocked on acquisition and
-unrouted. Coverage is not the claim — this route wins on answer quality, not
+directory, never facts about an individual proceeding beyond its prefix.
+OIRA's dated Current Inventory answers explicitly labeled OMB control numbers.
+The remaining top unanswered families (EPA FRL, SEC release, FAA airworthiness,
+SEC rule filing) stay blocked on acquisition. Coverage is not the claim — this route wins on answer quality, not
 on documents found.
 """
 
@@ -54,6 +54,7 @@ from refspec.registry.ferc_elibrary_codes import (
     FercPublishedDocketPrefixRow,
     load_packaged_ferc_docket_prefixes,
 )
+from refspec.registry.omb_inventory import InventoryLookup, lookup_omb_control_number
 
 if TYPE_CHECKING:
     from refspec.registry.act_resolution import ActIndex
@@ -69,15 +70,12 @@ __all__ = [
     "TermExplanation",
     "acts_classifying",
     "explain_ferc_docket",
+    "explain_omb_control_number",
     "explain_term",
     "parts_naming",
 ]
 
-#: The five shapes a non-expert is handed. The first four were already
-#: recognised on 2026-09-06; ``ferc_docket`` joined once FERC's 95-row June
-#: 2025 Docket Prefix List was captured, visually attested, and packaged for
-#: offline lookup (REF-070).
-EXPLANATION_KINDS = ("act_section", "cfr_part", "docket", "ferc_docket", "rin")
+EXPLANATION_KINDS = ("act_section", "cfr_part", "docket", "ferc_docket", "rin", "omb_control_number")
 
 UNEXPLAINED_REASONS = (
     #: Nothing in the routed grammars read this string at all.
@@ -115,6 +113,8 @@ UNEXPLAINED_REASONS = (
     "docket_documents_not_supplied",
     #: A FERC-shaped docket whose prefix is absent from FERC's 95-row directory.
     "ferc_docket_prefix_unknown",
+    #: The dated OIRA report lists no request for this number.
+    "omb_control_number_not_in_inventory",
 )
 
 
@@ -218,6 +218,7 @@ class TermExplanation:
     #: FERC's pinned June 2025 Docket Prefix List.
     ferc_docket_prefix: FercDocketPrefixExplanation | None = None
     unexplained_reason: str | None = None
+    omb_inventory: InventoryLookup | None = None
 
     def __post_init__(self) -> None:
         if (self.statement is None) == (self.unexplained_reason is None):
@@ -269,7 +270,8 @@ def parts_naming(usc_title: object, usc_section: object, notes: CfrAuthorityNote
         citation = usc_citation(usc_title, usc_section)
     except ValueError:
         # An APPENDIX title -- "50 App." -- which the note grammar's citation
-        # identity cannot express, since it is `int(title):section`. Found by
+        # numeric title argument cannot express. The note reader accepts its
+        # Appendix flag separately. Found by
         # widening the verification sample from 120 acts to 400, where it
         # crashed rather than answered. Returning empty is correct and slightly
         # lossy: it means "no note names this" where the truth is "this reader
@@ -610,6 +612,21 @@ def explain_ferc_docket(text: str) -> TermExplanation | None:
     return _explain_ferc_docket(text.strip(), None, require_explicit_ferc=False)
 
 
+def explain_omb_control_number(text: str) -> TermExplanation | None:
+    """Only an explicit field label can identify an OMB number in free text."""
+    inventory = lookup_omb_control_number(text)
+    if inventory is None:
+        return None
+    number = inventory.control_number
+    count = len(inventory.requests)
+    if count == 0:
+        return TermExplanation(text, kind="omb_control_number", subject=number, omb_inventory=inventory,
+                               unexplained_reason="omb_control_number_not_in_inventory")
+    description = f"one request ({inventory.requests[0].title.strip()})" if count == 1 else f"{count} requests"
+    return TermExplanation(text, kind="omb_control_number", subject=number, omb_inventory=inventory,
+                           statement=f"OIRA's {inventory.report_date} Current Inventory lists {description} for {number}.")
+
+
 def explain_term(
     text: str,
     *,
@@ -621,7 +638,7 @@ def explain_term(
 ) -> TermExplanation:
     """Route one handed term to the authority that owns it.
 
-    Order is act-relative, then CFR citation, then explicit ``FERC``-labeled
+    Order is explicitly labeled OMB control number, then act-relative, then CFR citation, then explicit ``FERC``-labeled
     docket, then ``identifier_shapes`` (RIN and Regulations.gov docket), then
     unqualified FERC docket. Act-relative and CFR citations are the most
     specific readings, explicit ``FERC`` labels prevent ``FERC Docket No.
@@ -643,6 +660,8 @@ def explain_term(
     text = str(text or "").strip()
     if not text:
         return TermExplanation(text=text, unexplained_reason="unrecognised_shape")
+    if (omb := explain_omb_control_number(text)) is not None:
+        return omb
     for reader in (_explain_act_section, _explain_cfr_part):
         found = reader(text, index, notes)
         if found is not None:

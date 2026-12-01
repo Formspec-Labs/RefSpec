@@ -1,0 +1,36 @@
+{
+  "existing_fr200_source_pin": {
+    "path": "research/evidence/fns-fna-succession-2026-10-03/manifest.json",
+    "sha256": "sha256:47c7dade378cabc5c9293f00211293f64b0e3f847b759be41246280ed7a8c481"
+  },
+  "sources": [
+    {
+      "event_id": "event:fr31",
+      "file": "plans/agency-succession-four/evidence/foreign-affairs-22-usc-ch74.html",
+      "sha256": "34802c52684e6e639e8115723afe35aa22e8c14bd318976d8b55762cd46b5f1d",
+      "size": 142033,
+      "url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title22/html/USCODE-2024-title22-chap74.htm"
+    },
+    {
+      "event_id": "event:fr198",
+      "file": "plans/agency-succession-four/evidence/fcs-63-fr-9721.pdf",
+      "sha256": "082aaa56eeb59dc63b0d984b691db7f4b127a80822384136ff88db0586966125",
+      "size": 171137,
+      "url": "https://www.govinfo.gov/content/pkg/FR-1998-02-26/pdf/98-4949.pdf"
+    },
+    {
+      "event_id": "event:fr452",
+      "file": "plans/agency-succession-four/evidence/rtc-61-fr-53360.html",
+      "sha256": "8f8d9facd4592b407e7d13a8cca4ba501e37ef3472c42dddaea063c7dad08627",
+      "size": 11828,
+      "url": "https://www.govinfo.gov/content/pkg/FR-1996-10-11/html/96-25726.htm"
+    },
+    {
+      "event_id": "event:fr568",
+      "file": "plans/agency-succession-four/evidence/boem-76-fr-64432.pdf",
+      "sha256": "e36eab31c64cc90e0630125b757c7f6640ce5ce62bcabb28ad18cfa4f90b37e5",
+      "size": 1584047,
+      "url": "https://www.govinfo.gov/content/pkg/FR-2011-10-18/pdf/2011-22675.pdf"
+    }
+  ]
+}

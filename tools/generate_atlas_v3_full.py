@@ -799,7 +799,7 @@ REGISTRY_DESCRIPTORS_PROOF_LOGICAL_PATH = "refspec/bindings/atlas/3.1/tests/regi
 # edited that day, is NOT index evidence and moved nothing here). The
 # descriptors .nq graph is byte-identical both times; only the proof's
 # inputs.atlasIndexDigest moved, and this pin moves with it.
-REGISTRY_DESCRIPTORS_PROOF_EXPECTED_DIGEST = "sha256:a82d5c66acda316376bd872c798d5a682f54753439f16b881f68ab15017b9dfd"
+REGISTRY_DESCRIPTORS_PROOF_EXPECTED_DIGEST = "sha256:02a1f76e367cc784f482302ded9c005cb43024d3a520c881531d2bf580ab3fda"
 
 
 def _load_validator() -> Any:

@@ -34,6 +34,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 
 import pyarrow as pa
@@ -64,6 +65,7 @@ from refspec.registry.cfr_authority_notes import (
 # present/near-miss/absent -- and a bare second import would shadow the first.
 from refspec.registry.cfr_authority_notes import VERDICTS as CFR_NOTE_VERDICTS
 from refspec.registry.citation_grammar import (
+    _APPENDIX_MARKER,
     CONGRESS_CURRENT,
     EO_HIGHEST_KNOWN,
     FR_PAGE_HIGHEST_KNOWN,
@@ -78,6 +80,11 @@ from refspec.registry.citation_grammar import (
     act_name_with_trailing_year,
     find_act_relative_citations,
     find_cfr_citations,
+    find_eo_compilation_locators,
+    find_executive_order_citations,
+    find_public_law_citations,
+    find_statute_citations,
+    find_usc_citations,
     names_citation_structure,
     normalize_popular_name,
     parse_agenda_timetable_citation,
@@ -374,6 +381,9 @@ LEGAL_AUTHORITIES_SCHEMA = pa.schema(
         pa.field("usc_title", pa.int32(), nullable=True),
         pa.field("usc_section", pa.string(), nullable=True),
         pa.field("usc_section_end", pa.string(), nullable=True),
+        # Literal occurrences when ordinary and note readings share a coordinate,
+        # or a historical lookup cannot represent a printed range endpoint.
+        pa.field("usc_scope_text", pa.list_(pa.string()), nullable=True),
         #: How usc_section_end was arrived at: "stated" when the publisher
         #: wrote both ends, "abbreviated" when the grammar expanded a GPO
         #: span ("2671-80" is §§2671–2680). An expanded span is never typed
@@ -546,25 +556,10 @@ LEGAL_AUTHORITIES_SCHEMA = pa.schema(
         #: former sections where the volume prints 84 (including lettered ones
         #: -- 1a, 5a, 15b -- a count could not reach at all).
         pa.field("usc_disposition_span_members", pa.list_(pa.string()), nullable=True),
-        #: The subsection the CITATION stated, where the pinned table RESOLVED
-        #: it: the answer beside it is the printed rows that speak for that
-        #: subsection and no others. "49 USC 1651(b)(2)" answers 303 alone
-        #: where bare "1651" answers 101 and 303, because the table prints
-        #: "1651(b)(2) -> 303" as its own row. Resolved does not always mean
-        #: NARROWER -- a printed row naming no subsection speaks for every
-        #: subsection of its section, so "49 USC 486(c)" resolves to the same
-        #: "481-496 -> Rep." the bare section gets. NULL where the citation
-        #: states no pinpoint, and NULL where it states one the table cannot
-        #: resolve: there the section's own rows come back whole, which is the
-        #: module's rule that a subsection narrows and never accuses.
+        #: The resolved pinpoint path or the full printed list of sibling
+        #: pinpoints. A list carries the union of their table successors.
         pa.field("usc_disposition_pinpoint", pa.string(), nullable=True),
-        #: Why no table was read for a row the fence sent here. NULL on every
-        #: row that got an answer. The one refusal today is
-        #: "chapter_qualifier_governs_the_token": the citation writes "ch" once
-        #: over a list ("49 USC 106(g), ch 447 and 451"), the parse hands the
-        #: second member on as a bare section, and the number is a CURRENT
-        #: chapter of the title -- so reading it against the pre-1994 table
-        #: would answer about a repealed 1930s block the filer never cited.
+        #: Why the producer withheld a disposition for this citation.
         pa.field("usc_disposition_refusal", pa.string(), nullable=True),
         #: WHICH pinned table answered, by its own name in
         #: usc_disposition_tables.RECODIFICATIONS (all nine tables across Titles
@@ -832,6 +827,338 @@ _STATED_IDENTITY_COLUMNS: tuple[str, ...] = tuple(
     for column in _CITATION_IDENTITY_COLUMNS[1:]
     if column != "cfr_refusal" and LEGAL_AUTHORITIES_SCHEMA.field(column).nullable
 )
+
+
+_AMENDED_BY = re.compile(r"\bas\s+amended\s+by\b", re.IGNORECASE)
+
+
+_CITATION_HEAD = re.compile(r"(?P<title>\d+)\s+(?:C\.?\s*F\.?\s*R|U\.?\s*S\.?\s*C|Stat)\b", re.IGNORECASE)
+_SECTION_CITATION_BOUNDARY = re.compile(r"(?:,\s*(?:and\s+)?|\s+and\s+)(?=" + _CITATION_HEAD.pattern + ")", re.IGNORECASE)
+
+
+def _singular_section(marker):
+    return marker.group().strip().lower().rstrip(".") in {"sec", "section", "§"}
+
+
+def _section_before_citation(clause, marker, next_box):
+    # A printed legal citation starts its own reference. A box can break
+    # after the title number and repeat that title at the next box's head.
+    boundary = _SECTION_CITATION_BOUNDARY.search(clause, marker.end())
+    tail = clause[marker.end():boundary.start() if boundary else None]
+    if not boundary and _singular_section(marker) and next_box and (head := _CITATION_HEAD.match(next_box)):
+        tail = re.sub(r",\s*" + head["title"] + r"\s*$", "", tail)
+    member = _AMENDMENT_MEMBERS.match(tail)
+    if member and not _INCOMPLETE_MEMBERS.match(tail, member.end()):
+        return member.group()
+    return None
+
+
+def _adjacent_order_section(text, next_box, compilation_box):
+    """Read an order's section only when both neighboring boxes finish its locator."""
+    if not next_box or not compilation_box:
+        return None
+    orders = find_executive_order_citations(text, authority_field=True)
+    if len(orders) != 1 or orders[0].matched_text != text:
+        return None
+    marker = _AMENDMENT_SECTION.match(next_box)
+    if not marker or not _singular_section(marker):
+        return None
+    boundary = _SECTION_CITATION_BOUNDARY.search(next_box, marker.end())
+    if not boundary or not re.fullmatch(_ABBREV_SECTION_TOKEN, next_box[marker.end():boundary.start()]):
+        return None
+    if not re.match(r"Comp\b", compilation_box, re.IGNORECASE):
+        return None
+    locator = next_box[boundary.end():] + " " + compilation_box
+    hits = find_eo_compilation_locators(locator)
+    if len(hits) == 1 and hits[0].text == locator and hits[0].locator.page and not hits[0].refusal:
+        return next_box[marker.end():boundary.start()]
+    return None
+
+
+_OTHER_AMENDMENT = re.compile(r"\b(?:amended\s+by|as\s+amends)\b", re.IGNORECASE)
+
+
+def _act_label(label):
+    """Read a whole act name or a publisher's abbreviated label."""
+    return (stated_act_name(label) == label
+            or (re.fullmatch(_ABBREV_TOKEN, label) is not None and label not in _ABBREV_LABEL_TOKENS))
+
+
+# Both numeric lists can lack a comma between members. This grammar only
+# detects parallel lists for refusal. It never assigns their members.
+_NEXT_NUMBERS = r"(?:,? \d+(?:-\d+)?)+"
+_PARALLEL_ACT = re.compile(rf"(?:Secs\.|Sections) \d+(?:-\d+)?{_NEXT_NUMBERS} of (.+?) \(([^()]+)\), and")
+
+
+def _parallel_act_sections(left, right, laws):
+    match = _PARALLEL_ACT.fullmatch(left)
+    if not match or not laws or not _act_label(match[1]):
+        return False
+    code = find_usc_citations(match[2])
+    label, opening, _ = right.partition(" (")
+    return (bool(code) and code[0].start == 0
+            and re.fullmatch(_NEXT_NUMBERS, match[2][code[0].end:]) is not None
+            and opening == " (" and _act_label(label) and laws[0].start == len(label) + len(opening)
+            and re.match(r"(?:, [^()]+)?\)", right[laws[0].end:]) is not None)
+
+
+def _named_amending_law(right, laws, authority):
+    if not laws:
+        return None
+    law = laws[0]
+    # Read the label only within the span before the explicit numbered law.
+    head = re.fullmatch(rf"(?:the )?([A-Z].*?)(?: \((?:the )?({_ABBREV_TOKEN})(?: Act)?\))?(,? +)", right[:law.start])
+    if not head:
+        return None
+    title, alias, separator = head.groups()
+    words = title.replace(", ", " ")
+    stated = stated_act_name(words)
+    if stated is None:
+        return None
+    # An alias verifies which words belong to a comma-bearing title.
+    initials = {_act_initialism(words.lower()), _act_initialism(words.removesuffix(" Act").lower())}
+    if (stated != words or separator != ", " or ("," in title and not alias)
+            or len(laws) != 1 or authority.public_law != law.citation.public_law
+            or re.findall(r"\bActs?\b", words, re.IGNORECASE) != ["Act"]
+            or (alias and alias not in initials)):
+        return None, None
+    suffix = _DATED_LAW_SECTION.fullmatch(right, law.end)
+    if suffix and suffix["section"].isdecimal():
+        return title, suffix["section"]
+    return None, None
+
+
+def _variant_amendment_statements(text, marker, authority):
+    """Return None for ordinary prose, a pair for a recognized citation boundary."""
+    left = text[:marker.start()].strip()
+    right = text[marker.end():].strip()
+    if marker[0].lower().startswith("as"):
+        laws = find_public_law_citations(left)
+        usc = find_usc_citations(right)
+        if (len(laws) == 1 and laws[0].start == 0 and usc and usc[0].start == 0
+                and _AMENDMENT_SECTION.match(left[laws[0].end:].lstrip(", "))):
+            suffix = _AFTER_LAW.fullmatch(left, laws[0].end)
+            if suffix and authority.public_law == laws[0].citation.public_law and not find_public_law_citations(right):
+                return None, suffix["section"]
+            # A second "sec" after a Code address does not identify its statute.
+            return None, None
+        return None
+
+    laws = find_public_law_citations(right)
+    if _parallel_act_sections(left, right, laws):
+        return None, None
+
+    parenthetical = left.endswith("(")
+    base = left[:-1].rstrip() if parenthetical else left
+    usc = find_usc_citations(base)
+    if len(usc) != 1 or usc[0].start != 0 or usc[0].end != len(base):
+        return None
+    if (
+        parenthetical
+        and right.endswith(")")
+        and _AMENDMENT_SECTION.match(right)
+        and authority.authority_type == "usc"
+        and re.search(r"\bof the [\w -]+ Act\)$", right, re.IGNORECASE)
+    ):
+        # A section "of the [named] Act" has no owner on the original USC row.
+        return None, None
+    return None if parenthetical else _named_amending_law(right, laws, authority)
+
+
+_FINAL_LAW_SECTION = re.compile(r",?\s+and\s+(?:sec(?:tion)?\.?|§)\s*(\d+)(?:\s*,\s*|\s+)", re.IGNORECASE)
+
+
+def _ends_with_section_of_law(text, section):
+    """A complete USC list followed by 'and sec. N, [law], [page]'."""
+    marker = _FINAL_LAW_SECTION.search(text)
+    if not marker or marker[1] != section:
+        return False
+    laws = find_public_law_citations(text)
+    if len(laws) != 1 or laws[0].start != marker.end():
+        return False
+    tail = text[laws[0].end:].strip().removesuffix(".")
+    if tail:
+        pages = find_statute_citations(tail)
+        if len(pages) != 1 or tail[:pages[0].start].strip() != "," or pages[0].end != len(tail):
+            return False
+    prefix = text[:marker.start()]
+    if _AMENDMENT_SECTION.search(prefix):
+        return False
+    end = 0
+    for hit in find_usc_citations(prefix):
+        if hit.refusal or prefix[end:hit.start].strip() not in ("", ","):
+            return False
+        end = hit.end
+    return end > 0 and end == len(prefix)
+
+
+def _authority_statements(text, authority, next_box=None, compilation_box=None):
+    """Read statements from the clause that contains this citation's identity."""
+    if authority.authority_type == "other" or not _AMENDED_BY.search(text):
+        if authority.authority_type != "other" and (marker := _OTHER_AMENDMENT.search(text)):
+            reading = _variant_amendment_statements(text, marker, authority)
+            if reading is not None:
+                return reading
+        # An unread box can carry statements before its citation is identified.
+        section = authority.stated_section or stated_section(text)
+        if (section and authority.authority_type in ("usc", "statute_at_large")
+                and _ends_with_section_of_law(text, section)):
+            section = None
+        if authority.executive_order:
+            if section is None:
+                section = _adjacent_order_section(text, next_box, compilation_box)
+            for marker in _AMENDMENT_SECTION.finditer(text):
+                if re.search(r"(?<!\d)" + authority.executive_order + r"\s*,?\s*$", text[:marker.start()]):
+                    reading = _section_before_citation(text, marker, next_box)
+                    if _SECTION_CITATION_BOUNDARY.search(text, marker.end()) or (reading and "," in reading):
+                        section = reading
+                    break
+        elif authority.authority_type in ("cfr", "eo_compilation") and _SECTION_CITATION_BOUNDARY.search(text):
+            marker = _AMENDMENT_SECTION.search(text)
+            boundary = _SECTION_CITATION_BOUNDARY.search(text, marker.end()) if marker else None
+            if boundary and _AMENDMENT_MEMBERS.fullmatch(text, marker.end(), boundary.start()):
+                section = None
+        return authority.stated_act_name or stated_act_name(text), section
+
+    def identity(citation):
+        return tuple(getattr(citation, col, None) for col in _CITATION_IDENTITY_COLUMNS)
+
+    wanted = identity(authority)
+    matches = [
+        clause for clause in _AMENDED_BY.split(text)
+        if any(identity(a) == wanted for a in _agenda_authorities(clause))
+    ]
+    if authority.public_law:
+        occurrences = [(clause, find_public_law_citations(clause)) for clause in matches]
+        if len(matches) > 1 or any(len(laws) > 1 for _, laws in occurrences):
+            return None, _repeated_or_coordinated_law_section(occurrences, authority.public_law)
+    if len(matches) != 1:
+        return None, None
+    clause, = matches
+    # More than one numbered law in the clause leaves the owner ambiguous.
+    citations = _agenda_authorities(clause)
+    if any(len({getattr(a, field) for a in citations if getattr(a, field)}) > 1
+           for field in ("public_law", "executive_order")):
+        return None, None
+    name = stated_act_name(clause)
+    head = re.sub(r"^the\s+", "", clause.partition(",")[0].strip(), flags=re.IGNORECASE)
+    plain = re.sub(r"\s+\([A-Z]{2,}\)", "", head)
+    if plain != head and stated_act_name(plain) == plain:
+        name = head
+    markers = list(_AMENDMENT_SECTION.finditer(clause))
+    section = None
+    if len(markers) == 1:
+        marker = markers[0]
+        boundary = _SECTION_CITATION_BOUNDARY.search(clause, marker.end())
+        if not (boundary and authority.authority_type in ("cfr", "eo_compilation")):
+            section = _section_before_citation(clause, marker, next_box if text.endswith(clause) else None)
+        # If adjoining evidence is unavailable, a singular section followed
+        # by a bare number matching the earlier parallel locator is ambiguous.
+        if section and authority.executive_order and _singular_section(marker) and next_box is None:
+            prefix, comma, last = section.rpartition(",")
+            earlier = text[:text.find(clause)]
+            if comma and any(head["title"] == last.strip() for head in _SECTION_CITATION_BOUNDARY.finditer(earlier)):
+                section = prefix.rstrip()
+    if name and name.casefold() not in clause.casefold():
+        name = None
+    return name, section
+
+
+def _usc_coordinate(citation):
+    return citation.usc_title, citation.usc_section, citation.usc_section_end, citation.usc_appendix
+
+
+_APPENDIX_WORD = re.compile(rf"(?<!\w){_APPENDIX_MARKER}(?!\w)")
+_APPENDIX_SUFFIX = re.compile(rf"\s*\(\s*{_APPENDIX_MARKER}\s*\)")
+
+
+@lru_cache(maxsize=1024)
+def _appendix_readings(text):
+    """Keep original offsets and use the shared range reader for both spellings."""
+    original = find_usc_citations(text)
+    # Blank the marker in place. The plain range reader can then read the
+    # far end after a prefix marker, and every offset still addresses the box.
+    plain = _APPENDIX_SUFFIX.sub(lambda m: " " * len(m.group()), text)
+    plain = _APPENDIX_WORD.sub(lambda m: " " * len(m.group()), plain)
+    ranges = {h.start: h for h in find_usc_citations(plain) if h.citation.usc_section_end and not h.refusal}
+    readings = []
+    for hit in original:
+        citation = hit.citation
+        corrected = hit
+        if citation.usc_appendix and not hit.refusal and hit.start in ranges:
+            span = ranges[hit.start]
+            if span.citation.usc_section == citation.usc_section and span.end > hit.end:
+                corrected = replace(span, citation=replace(span.citation, usc_appendix=True),
+                                    text=text[hit.start:span.end])
+        elif citation.usc_section_end:
+            labels = tuple(label for label in hit.range_end_pinpoint if not _APPENDIX_WORD.fullmatch(label))
+            suffix = _APPENDIX_SUFFIX.match(text, hit.end)
+            if labels != hit.range_end_pinpoint or suffix:
+                span = ranges.get(hit.start)
+                end = max(hit.end, suffix.end() if suffix else hit.end, span.end if span else hit.end)
+                corrected = replace(hit, citation=replace(citation, usc_appendix=True),
+                                    range_end_pinpoint=span.range_end_pinpoint if span else labels,
+                                    end=end, text=text[hit.start:end])
+        readings.append((hit, corrected))
+    return tuple(readings)
+
+
+@lru_cache(maxsize=1024)
+def _usc_occurrences(text):
+    by_coordinate = {}
+    hits = (h for _, h in _appendix_readings(text)) if _APPENDIX_WORD.search(text) else find_usc_citations(text)
+    for hit in hits:
+        by_coordinate.setdefault(_usc_coordinate(hit.citation), []).append(hit)
+    return by_coordinate
+
+
+def _agenda_authorities(text):
+    """Preserve the original field order and append distinct printed readings."""
+    citations = parse_authority_citation(text)
+    if _APPENDIX_WORD.search(text):
+        variants = {}
+        for old, new in _appendix_readings(text):
+            variants.setdefault(_usc_coordinate(old.citation), {})[_usc_coordinate(new.citation)] = new.citation
+        updated, extra = [], []
+        for citation in citations:
+            key = _usc_coordinate(citation)
+            readings = variants.get(key, {})
+            if not readings or set(readings) == {key}:
+                updated.append(citation)
+                continue
+            # Keep the original ordinal if the field also prints its ordinary
+            # coordinate. Additional meanings follow the existing field rows.
+            ordered = sorted(readings.values(), key=lambda c: _usc_coordinate(c) != key)
+            for index, reading in enumerate(ordered):
+                (extra if index else updated).append(replace(
+                    citation, usc_appendix=reading.usc_appendix, usc_section_end=reading.usc_section_end,
+                    usc_section_span_rule=reading.usc_section_span_rule,
+                ))
+        citations = tuple(updated + extra)
+    if "note" not in text.lower():
+        return citations
+    occurrences = _usc_occurrences(text)
+    result, extra = [], []
+    existing = {(_usc_coordinate(c), c.usc_note) for c in citations if c.authority_type == "usc"}
+    for citation in citations:
+        if citation.authority_type == "usc" and not citation.usc_note:
+            key = _usc_coordinate(citation)
+            hits = occurrences.get(key, ())
+            if hits and all(h.citation.usc_note and not h.refusal for h in hits):
+                citation = replace(citation, usc_note=True)
+            elif (key, True) not in existing and {h.citation.usc_note for h in hits if not h.refusal} == {False, True}:
+                extra.append(replace(citation, usc_note=True))
+                existing.add((key, True))
+        result.append(citation)
+    return tuple(result + extra)
+
+
+def _mixed_scope_text(text, citation):
+    if citation.authority_type == "usc" and "note" in text.lower():
+        hits = _usc_occurrences(text).get(_usc_coordinate(citation), ())
+        if {h.citation.usc_note for h in hits if not h.refusal} == {False, True}:
+            return [h.text for h in hits if not h.refusal and h.citation.usc_note == citation.usc_note]
+    return None
 
 
 def _citation_identity(row: Mapping[str, object]) -> tuple[object, ...]:
@@ -1422,6 +1749,8 @@ _PRODUCER_MODULES: tuple[str, ...] = (
     # identifier shapes moved to the wheel; their executing code still belongs
     # in each new build receipt, including the shared XML dependencies.
     "spicy_docs.interpretation.citation_grammar",
+    "spicy_docs_citations.executive_orders",
+    "spicy_docs_citations.keys",
     "spicy_docs.interpretation.identifier_shapes",
     "spicy_docs.sources.unified_agenda.projection",
     "spicy_docs.sources.unified_agenda.records",
@@ -1450,7 +1779,7 @@ def _producer_module_source(name: str) -> Path:
     receipt.
     """
 
-    if name.startswith("spicy_docs."):
+    if name.startswith(("spicy_docs.", "spicy_docs_citations.")):
         from refspec.registry.infrastructure.artifact_serialization import producer_module_source
 
         return producer_module_source(name)
@@ -2236,6 +2565,47 @@ _ABBREV_SECTION_LIST = (
     rf"{_ABBREV_SECTION_TOKEN}"
     rf"(?:(?:\s*(?:,|and|or|&|/)\s*|\s+(?:to|through)\s+)+{_ABBREV_SECTION_MEMBER})*"
 )
+_AMENDMENT_SECTION = re.compile(r"(?<!\w)(?:sec(?:tion)?s?\b\.?|§{1,2})\s*(?=\d)", re.IGNORECASE)
+_AMENDMENT_MEMBERS = re.compile(_ABBREV_SECTION_LIST, re.IGNORECASE)
+_INCOMPLETE_MEMBERS = re.compile(r"(?:[\w(–—-]|\.\d|\s*(?:,\s*)?(?:and|or|through|to)\b|\s+(?:\d|C\.?F\.?R|U\.?S\.?C|Stat\b))", re.IGNORECASE)
+
+
+# Around shared law spans, accept only complete items joined by "and".
+# The same section-list grammar reads pre-law and post-law statements.
+_LAW_SECTION = rf"{_AMENDMENT_SECTION.pattern}(?P<section>(?>{_ABBREV_SECTION_LIST}))"
+_BEFORE_LAW = re.compile(rf"\s*(?:{_LAW_SECTION}\s+of\s+)?", re.IGNORECASE)
+_AFTER_LAW = re.compile(rf"(?:(?:\s*,)?\s*{_LAW_SECTION})?", re.IGNORECASE)
+_LAW_CONJUNCTION = re.compile(r"\s*,?\s*\band\s+", re.IGNORECASE)
+
+
+def _repeated_or_coordinated_law_section(clauses, wanted):
+    """Collect explicit sections for one law only when every matched clause is legible."""
+    sections = set()
+    for clause, laws in clauses:
+        coordinated = len({law.citation.public_law for law in laws}) > 1
+        pos = 0
+        for index, law in enumerate(laws):
+            if index:
+                join = _LAW_CONJUNCTION.match(clause, pos, law.start)
+                if not join:
+                    return None
+                pos = join.end()
+            before = _BEFORE_LAW.fullmatch(clause, pos, law.start)
+            if not before:
+                return None
+            end = laws[index + 1].start if index + 1 < len(laws) else len(clause)
+            after = _AFTER_LAW.match(clause, law.end, end)
+            local = {s for s in (before["section"], after["section"]) if s}
+            if coordinated and not local:
+                return None  # A shared modifier on a list of laws has no single owner.
+            if law.citation.public_law == wanted:
+                sections.update(local)
+            pos = after.end()
+        if clause[pos:].strip() not in ("", ",", "."):
+            return None
+    return next(iter(sections)) if len(sections) == 1 else None
+
+
 #: A scheme LABEL in front of the initialism, which the filer wrote and which
 #: names no part of the citation the initialism makes: "42 USC BBA 4106"
 #: (0938-AI89), "42 USC /RCRA 3004(a)(q)" (2050-AE01), "/TSCA 4" and
@@ -3675,14 +4045,20 @@ _USC_DISPOSITION_COLUMNS: tuple[str, ...] = (
     "usc_disposition_refusal",
 )
 
-#: The three named refusals the disposition block publishes, declared once so
-#: the writer, the census and the contract cannot drift apart. See
-#: :func:`~refspec.registry.citation_grammar.usc_token_is_chapter_qualified`
-#: and the guards in :func:`_judge_usc_sections`.
 CHAPTER_QUALIFIED_REFUSAL = "chapter_qualifier_governs_the_token"
 CURRENT_CHAPTER_COLLISION_REFUSAL = "current_chapter_number_collision"
 SPAN_END_CURRENT_LAW_REFUSAL = "span_end_is_current_law_section"
+NOTE_SCOPE_REFUSAL = "table_does_not_identify_the_statutory_note"
+LETTERED_SECTION_REFUSAL = "pinpoint_or_separate_lettered_section"
+PINPOINT_LIST_REFUSAL = "stated_pinpoints_not_jointly_resolved"
+RANGE_PINPOINT_REFUSAL = "range_endpoint_subsection_not_supported"
+UNBOUND_RANGE_REFUSAL = "stated_range_unbound_to_section"
 _DISPOSITION_REFUSALS = (
+    UNBOUND_RANGE_REFUSAL,
+    RANGE_PINPOINT_REFUSAL,
+    NOTE_SCOPE_REFUSAL,
+    LETTERED_SECTION_REFUSAL,
+    PINPOINT_LIST_REFUSAL,
     CHAPTER_QUALIFIED_REFUSAL,
     CURRENT_CHAPTER_COLLISION_REFUSAL,
     SPAN_END_CURRENT_LAW_REFUSAL,
@@ -4024,6 +4400,42 @@ def _refuse_unprintable_span_ends(authorities, oracle, tally: _Tally):
             row["parse_status"] = "partial"
 
 
+# A list of siblings is a different question from a single nested path.
+# Include ranges and nested siblings in detection so an unsupported tail
+# cannot silently become a positive answer for the first label.
+_PINPOINT_CONTINUATION = re.compile(
+    r"\s*(?P<link>,\s*(?:and\b|or\b)?|and\b|or\b|&|to\b|through\b|[-–—])"
+    r"\s*(?P<labels>(?:\([^()\s]{1,8}\))+)", re.IGNORECASE,
+)
+
+
+def _pinpoint_siblings(text, pair):
+    """Return the printed suffix and sibling labels, or None for ambiguous scope."""
+    if not _PINPOINT_CONTINUATION.search(text):
+        return "", ()
+    tails = set()
+    for hit in find_usc_citations(text):
+        citation = hit.citation
+        if (citation.usc_title, citation.usc_section, citation.usc_appendix) != pair or not hit.pinpoint:
+            continue
+        end = hit.end
+        labels = []
+        while match := _PINPOINT_CONTINUATION.match(text, end):
+            path = match["labels"]
+            if (
+                not re.fullmatch(r"\([A-Za-z0-9]{1,4}\)", path)
+                or len(hit.pinpoint) != 1
+                or match["link"].lower() in {"to", "through", "-", "–", "—"}
+            ):
+                return None
+            labels.append(path)
+            end = match.end()
+        tails.add((text[hit.end : end], tuple(labels)))
+    if len(tails) != 1:
+        return None
+    return tails.pop()
+
+
 def _judge_usc_sections(
     authorities: list[dict[str, object]],
     oracle: UscSectionOracle | None,
@@ -4119,7 +4531,7 @@ def _judge_usc_sections(
     exists_not_at_edition = title_impossible = not_stated = 0
 
     held_by_rule = _held_parts_by_rule(references or [], cfr_notes)
-    cfr_present_memo: dict[tuple[str, str, int, str], bool] = {}
+    cfr_present_memo: dict[tuple[str, str, int, str, bool], bool] = {}
 
     def attested_in_own_cfr_note(row: Mapping[str, object], title_num: int, sec_norm: str) -> bool:
         if row.get("authority_in_own_cfr_note") == "present":
@@ -4127,7 +4539,8 @@ def _judge_usc_sections(
         if cfr_notes is None:
             return False
         rin_key, pub_key = str(row.get("rin") or ""), str(row.get("publication_id") or "")
-        memo_key = (rin_key, pub_key, title_num, sec_norm)
+        appendix = bool(row.get("usc_appendix"))
+        memo_key = (rin_key, pub_key, title_num, sec_norm, appendix)
         cached = cfr_present_memo.get(memo_key)
         if cached is not None:
             return cached
@@ -4135,7 +4548,7 @@ def _judge_usc_sections(
         if not parts:
             cfr_present_memo[memo_key] = False
             return False
-        citation = usc_citation(title_num, sec_norm)
+        citation = usc_citation(title_num, sec_norm, appendix=appendix)
         note_verdict = cfr_notes.judge(citation, parts) if citation is not None else None
         is_present = note_verdict is not None and note_verdict.verdict == "present"
         cfr_present_memo[memo_key] = is_present
@@ -4174,6 +4587,11 @@ def _judge_usc_sections(
                         if usc_token_is_chapter_qualified(raw_txt, cand_ch):
                             rin_qualified_chapters.setdefault((rin_str, t_int), set()).add(cand_ch)
 
+    def refuse(row, pair, reason):
+        row["usc_disposition_refusal"] = reason
+        disposition_refusal_rows[reason] += 1
+        disposition_refusal_pairs[reason].add(pair)
+
     def publish(
         row: dict[str, object],
         pair: tuple[int, str, bool],
@@ -4185,11 +4603,59 @@ def _judge_usc_sections(
         """Write one table answer onto a row, and count it. ONE writer."""
         nonlocal span_rows, pinpoint_rows, pinpoint_resolved_rows
 
+        if row.get("usc_note") and moved.answered:
+            # A table can print both a section and its notes (49 App. USC 1374).
+            # A law-specific note also needs that law's identity before attribution.
+            moved = oracle.dispositions.disposition(pair[0], pair[1], appendix=pair[2], note=True)
+            plain_note = rf"(?:§\s*)?{re.escape(pair[1])}\s+\(?notes?\)?\.?"
+            if (
+                stated_span
+                or stated_pinpoint
+                or not moved.answered
+                or not all(re.fullmatch(plain_note, r.former_text, re.IGNORECASE) for r in moved.rows)
+            ):
+                refuse(row, pair, NOTE_SCOPE_REFUSAL)
+                return
+
+        answers = [moved]
+        pinpoint = "".join(f"({label})" for label in moved.subsection) if moved.subsection_resolved else None
+        if stated_pinpoint:
+            siblings = _pinpoint_siblings(row["authority_text"], pair)
+            if siblings is None:
+                refuse(row, pair, PINPOINT_LIST_REFUSAL)
+                return
+            tail, labels = siblings
+            if labels:
+                answers.extend(
+                    oracle.disposition(pair[0], pair[1], appendix=pair[2], subsection=label) for label in labels
+                )
+                if stated_span or not all(
+                    a.subsection_resolved and (a.verdict, a.recodification) == (moved.verdict, moved.recodification)
+                    for a in answers
+                ):
+                    refuse(row, pair, PINPOINT_LIST_REFUSAL)
+                    return
+                pinpoint = stated_pinpoint + tail
+
+            for answer in answers:
+                if (
+                    len(answer.subsection) == 1
+                    and re.fullmatch("[a-z]", answer.subsection[0])
+                    and answer.answered
+                    and not any(r.former_subsection for r in answer.rows)
+                ):
+                    lettered = pair[1] + answer.subsection[0]
+                    if oracle.disposition(pair[0], lettered, appendix=pair[2]).answered:
+                        refuse(row, pair, LETTERED_SECTION_REFUSAL)
+                        return
+
         # De-duplicated on the ADDRESS, so two printed rows that differ only by
         # a pinpoint into the same successor ("308(e)" beside "308") are one
         # entry: this column is addresses, and the pinpoint lives in the
         # table's own printed text where it can be read.
-        successors = list(dict.fromkeys(f"{one.title}:{one.section}" for one in moved.successors))
+        successors = list(
+            dict.fromkeys(f"{one.title}:{one.section}" for answer in answers for one in answer.successors)
+        )
         row["usc_disposition_verdict"] = moved.verdict
         row["usc_disposition_successors"] = successors or None
         row["usc_disposition_table"] = moved.recodification
@@ -4197,9 +4663,7 @@ def _judge_usc_sections(
         # A one-section answer says so by leaving this NULL rather than by
         # restating the section a consumer already has in usc_section.
         row["usc_disposition_span_members"] = list(moved.covers) if moved.members else None
-        row["usc_disposition_pinpoint"] = (
-            "".join(f"({label})" for label in moved.subsection) if moved.subsection_resolved else None
-        )
+        row["usc_disposition_pinpoint"] = pinpoint
         if moved.members and stated_span is not None:
             span_rows += 1
             disposition_spans.add((pair[0], pair[1], normalize_section(stated_span)))
@@ -4245,6 +4709,10 @@ def _judge_usc_sections(
         # not move; the only values that do are these six columns' own.
         if verdict.disposition is not None:
             stated_span = row["usc_section_end"] if row["usc_section_span_rule"] == USC_SPAN_STATED else None
+            source = row.get("authority_join_text") or row.get("authority_carry_text") or row["authority_text"]
+            coordinate = (title, section, row["usc_section_end"], bool(row["usc_appendix"]))
+            hits = _usc_occurrences(source).get(coordinate, ())
+            bounded = [hit.text for hit in hits if hit.range_end_pinpoint]
             # Guard 1 (outside title_49_appendix_not_published): a bare absent
             # token whose (title, section) is ALSO a current chapter of that
             # title (e.g. Coast Guard `46 U.S.C. 701` = Ch. 701 Port Security,
@@ -4254,15 +4722,25 @@ def _judge_usc_sections(
             # agency's own CFR authority note attests that exact U.S.C. section
             # (e.g. Army `32 CFR 552` citing former `31 U.S.C. 71`, transferred
             # to `31:3526` and `31:3702`).
-            if (
+            if bounded:
+                row["usc_scope_text"] = bounded
+                refuse(row, pair, RANGE_PINPOINT_REFUSAL)
+            elif (
+                source == row["authority_text"]
+                and row["usc_section_end"] is None
+                and len(hits) == 1 and hits[0].start == 0
+                and re.fullmatch(r"\s+[0-9]+\s+to\s+[0-9]+\s*", source[hits[0].end:], re.IGNORECASE)
+            ):
+                # The printed range after the parsed prefix has no separator or title.
+                row["usc_scope_text"] = [source]
+                refuse(row, pair, UNBOUND_RANGE_REFUSAL)
+            elif (
                 verdict.verdict == "absent"
                 and not pair[2]
                 and (pair[0], pair[1]) in oracle.chapters
                 and not attested_in_own_cfr_note(row, pair[0], pair[1])
             ):
-                row["usc_disposition_refusal"] = CURRENT_CHAPTER_COLLISION_REFUSAL
-                disposition_refusal_rows[CURRENT_CHAPTER_COLLISION_REFUSAL] += 1
-                disposition_refusal_pairs[CURRENT_CHAPTER_COLLISION_REFUSAL].add(pair)
+                refuse(row, pair, CURRENT_CHAPTER_COLLISION_REFUSAL)
             # Guard 2 (outside title_49_appendix_not_published): a stated span
             # whose far endpoint is a LIVE current-release section not listed as
             # a former section (e.g. damaged `49 USC 2011 to 20113` for
@@ -4278,9 +4756,7 @@ def _judge_usc_sections(
                 not in oracle.dispositions.former_sections(pair[0], appendix=pair[2])
                 and oracle.is_current_release_section(pair[0], stated_span, appendix=pair[2])
             ):
-                row["usc_disposition_refusal"] = SPAN_END_CURRENT_LAW_REFUSAL
-                disposition_refusal_rows[SPAN_END_CURRENT_LAW_REFUSAL] += 1
-                disposition_refusal_pairs[SPAN_END_CURRENT_LAW_REFUSAL].add(pair)
+                refuse(row, pair, SPAN_END_CURRENT_LAW_REFUSAL)
             else:
                 if row["usc_section_end"] is not None and stated_span is None:
                     abbreviated_span_rows += 1
@@ -4443,9 +4919,7 @@ def _judge_usc_sections(
                     stated_pinpoint=cand_pinpoint,
                 )
                 continue
-            row["usc_disposition_refusal"] = CHAPTER_QUALIFIED_REFUSAL
-            disposition_refusal_rows[CHAPTER_QUALIFIED_REFUSAL] += 1
-            disposition_refusal_pairs[CHAPTER_QUALIFIED_REFUSAL].add(pair)
+            refuse(row, pair, CHAPTER_QUALIFIED_REFUSAL)
 
     return _UscSectionCensus(
         rows_by_verdict=rows_by_verdict,
@@ -4661,7 +5135,7 @@ def _cfr_row_citation(row: Mapping[str, object]):
 
 
 _CFR_NOTE_CITATION_BY_TYPE: Mapping[str, Callable[[Mapping[str, object]], object]] = {
-    "usc": lambda row: usc_citation(row["usc_title"], row["usc_section"]),
+    "usc": lambda row: usc_citation(row["usc_title"], row["usc_section"], appendix=bool(row.get("usc_appendix"))),
     "public_law": lambda row: public_law_citation(row["public_law"]),
     "cfr": _cfr_row_citation,
     #: Resolved key first, the name as stated where nothing resolved it --
@@ -6039,8 +6513,8 @@ def _joined_citation_row(donor: Mapping[str, object], citation, joined: str, cal
         usc_note=False,
     )
     row.update({column: getattr(citation, column) for column in _JOIN_CITATION_COLUMNS})
-    row["stated_act_name"] = citation.stated_act_name or stated_act_name(joined)
-    row["stated_section"] = citation.stated_section or stated_section(joined)
+    row["stated_act_name"], row["stated_section"] = _authority_statements(joined, citation)
+    row["usc_scope_text"] = _mixed_scope_text(joined, citation)
     publication_id = donor["publication_id"]
     row["usc_title_is_possible"] = calendar.usc_title_is_possible(citation.usc_title, publication_id)
     row["eo_in_known_series"] = calendar.eo_in_known_series(citation.executive_order)
@@ -6053,7 +6527,7 @@ def _joined_citation_row(donor: Mapping[str, object], citation, joined: str, cal
     return row
 
 
-def _join_arrivals(joined: str, donor_rows, present, all_fragments_are_bare: bool, calendar):
+def _join_arrivals(joined: str, produced, donor_rows, present, all_fragments_are_bare: bool, calendar):
     """(rows, welded) -- what the joined string adds, and what it may not weld.
 
     An arrival that differs from a citation the donor already read ONLY in its
@@ -6071,9 +6545,7 @@ def _join_arrivals(joined: str, donor_rows, present, all_fragments_are_bare: boo
         row["authority_type"] in _JOIN_TYPES_THAT_TAKE_A_SECTION for row in donor_rows
     )
     arrivals, welded = [], 0
-    for citation in parse_authority_citation(joined):
-        if citation.authority_type == "other":
-            continue
+    for citation in produced:
         row = _joined_citation_row(donor_rows[0], citation, joined, calendar)
         identity = (row["authority_type"], *_join_citation_key(row),
                     row["stated_act_name"], row["stated_section"])
@@ -6231,14 +6703,10 @@ def _join_box_runs(authorities: list[dict[str, object]], oracle, calendar) -> tu
                 _BARE_SECTION_BOX.fullmatch(texts[position].strip()) is not None
                 for position, _signal in signals
             )
+            produced = [a for a in _agenda_authorities(joined) if a.authority_type != "other"]
             arrivals, welded = _join_arrivals(
-                joined, rows[index], present, all_bare, calendar
+                joined, produced, rows[index], present, all_bare, calendar
             )
-            produced = [
-                citation
-                for citation in parse_authority_citation(joined)
-                if citation.authority_type != "other"
-            ]
             reason = None
             # A join may only ADD. Every value the donor read alone has to
             # survive in some joined reading, or the join is a different
@@ -6754,7 +7222,7 @@ def _carry_usc_titles(
                 refusals["the-box-is-shaped-like-a-public-law-number"] += 1
                 continue
             carried = f"{donor[1]} U.S.C. {text}"
-            citations = list(parse_authority_citation(carried))
+            citations = list(_agenda_authorities(carried))
             if not citations or any(one.authority_type != "usc" for one in citations):
                 refusals["the-carry-does-not-read"] += 1
                 continue
@@ -6784,6 +7252,7 @@ def _carry_usc_titles(
                     "usc_note": one.usc_note,
                     "usc_title_carried_from_ordinal": int(donor[0]),
                     "authority_carry_text": carried,
+                    "usc_scope_text": _mixed_scope_text(carried, one),
                 }
                 for one in citations
             ]
@@ -7249,6 +7718,7 @@ _TEXT_DATE = re.compile(
     r"\b(January|February|March|April|May|June|July|August|September|October|November|December)"
     r"\s+(\d{1,2}),?\s+((?:1[89]|20)\d{2})"
 )
+_DATED_LAW_SECTION = re.compile(rf",\s*{_LAW_SECTION}(?: \({_TEXT_DATE.pattern}\))?", re.IGNORECASE)
 _MONTHS = {m: i + 1 for i, m in enumerate(
     ("January", "February", "March", "April", "May", "June", "July",
      "August", "September", "October", "November", "December"))}
@@ -8284,7 +8754,7 @@ def _read_damaged_scheme_label(row, oracle, calendar, roster_pairs, tally: _Tall
             # member unaffirmed refuses the whole value: the repair is a claim
             # about the LABEL, and a label that makes four sections real and
             # one imaginary was not the damage.
-            citations = list(parse_authority_citation(repaired))
+            citations = list(_agenda_authorities(repaired))
             if any(citation.authority_type == "other" for citation in citations):
                 continue
             readings = [
@@ -8971,7 +9441,9 @@ def build_unified_agenda_parquet(
                 # parse_authority_citation always returns at least one row —
                 # unreadable text comes back typed "other"/"failed" — so no
                 # empty-branch here can silently drop a string.
-                parsed_authorities = list(parse_authority_citation(text))
+                next_box = record.legal_authorities[ordinal + 1] if ordinal + 1 < len(record.legal_authorities) else None
+                compilation_box = record.legal_authorities[ordinal + 2] if ordinal + 2 < len(record.legal_authorities) else None
+                parsed_authorities = list(_agenda_authorities(text))
                 # An authority the grammars cannot read may still be an
                 # act-relative citation — "Clean Air Act sec 112" — decidable
                 # only against the OLRC's own name index (the index IS the
@@ -9153,6 +9625,7 @@ def build_unified_agenda_parquet(
                     # same table, and a spelling it knows that the grammar
                     # does not (". . ." with spaces, RIN 0625-AA66) would
                     # otherwise flag a rule whose row denies the flag.
+                    name, section_statement = (None, None) if resolved_act_key else _authority_statements(text, authority, next_box, compilation_box)
                     unstated_kind = _unstated_kind(text)
                     authorities.append(
                         {
@@ -9254,12 +9727,9 @@ def build_unified_agenda_parquet(
                             # for Defense" in 2006 and 2007 editions) used to
                             # come out holding neither, which is the one thing
                             # a refusal must never cost.
-                            "stated_act_name": (
-                                None if resolved_act_key else (authority.stated_act_name or stated_act_name(text))
-                            ),
-                            "stated_section": (
-                                None if resolved_act_key else (authority.stated_section or stated_section(text))
-                            ),
+                            "stated_act_name": name,
+                            "stated_section": section_statement,
+                            "usc_scope_text": _mixed_scope_text(text, authority),
                             "fr_volume": authority.fr_volume,
                             "fr_page": authority.fr_page,
                             "fr_volume_in_series": calendar.fr_volume_in_series(
@@ -9698,15 +10168,11 @@ def build_unified_agenda_parquet(
             "49:101 and 49:303, because the volume prints '1651(b)(2) -> 303' as a row "
             "of its own. Where the table knows the section but not that subsection the "
             "answer comes back UNNARROWED and usc_disposition_pinpoint is NULL: a "
-            "subsection narrows and never accuses. usc_disposition_refusal names a row "
-            "where no table was read at all -- 'chapter_qualifier_governs_the_token', "
-            "where the citation writes 'ch' once over a list ('49 USC 106(g), ch 447 "
-            "and 451'), the parse hands the later member on as a bare section, the "
-            "number is a CURRENT chapter of the title in the pinned oracle's register, "
-            "the row's own usc_appendix denies it is an appendix citation, and the "
-            "record cites current law in that title. All three disposition columns are "
-            "NULL there: an answer about a repealed 1930s block would be a true fact "
-            "about a citation this filer did not make"
+            "subsection narrows and never accuses. For a list of sibling pinpoints the "
+            "producer requires an answer for every member and publishes their distinct successors. "
+            "usc_disposition_refusal records unsupported note or pinpoint scope, competing "
+            "section identities, and chapter or span conflicts. The historical table and "
+            "the publisher's original text remain available for review."
         ),
         "theRulesOwnCfrPartNoteIsAWitness": (
             "authority_in_own_cfr_note is the PUBLISHER's answer key beside the filer's "
