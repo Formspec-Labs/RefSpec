@@ -8,6 +8,7 @@ full logical-record view and canonical RDF remain the audit sources.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import os
 import shutil
@@ -38,7 +39,7 @@ from refspec.atlas.parquet_tables import (
     derived_relation_table_relative_path,
 )
 from refspec.atlas.parquet_view import verify_atlas_parquet_view
-from refspec.registry.infrastructure.artifact_serialization import canonical_json_bytes
+from refspec.registry.infrastructure.artifact_serialization import canonical_json_bytes, sha256_digest
 
 SEARCH_VIEW_RECORD_TYPE = "AtlasParquetSearchViewManifest"
 # 1.2 (ss-2zlv) adds nullable ``effective_period_start`` and
@@ -393,17 +394,35 @@ def _write_role(source: Path, target: Path, role: CompactRecordRole) -> int:
     return count
 
 
+def _copy_file_sha256(source: Path, target: Path) -> tuple[int, str]:
+    """Copy a file while computing its byte length and SHA-256 digest in-flight."""
+
+    digest = hashlib.sha256()
+    byte_length = 0
+    with source.open("rb") as reader, target.open("wb") as writer:
+        for chunk in iter(lambda: reader.read(1 << 20), b""):
+            writer.write(chunk)
+            digest.update(chunk)
+            byte_length += len(chunk)
+    return byte_length, "sha256:" + digest.hexdigest()
+
+
 def build_atlas_parquet_search_view(
     full_view: Path,
     output: Path,
     *,
     expected_manifest_digest: str,
+    verify_full_view: bool = True,
+    verify_written: bool = False,
 ) -> dict[str, Any]:
     """Build one immutable compact search view from a verified full view.
 
     Refuses to replace existing output, carries the optional agency-projection
-    and derived-relation tables through by verbatim byte copy, and re-verifies
-    the assembled view before renaming it into place.
+    and derived-relation tables through by single-pass hashed byte copy, and
+    promotes the closed view atomically. Pass ``verify_full_view=False`` when
+    the caller just verified ``full_view`` against ``expected_manifest_digest``
+    in the same pipeline; pass ``verify_written=True`` to additionally re-hash
+    the freshly written compact tables from disk before renaming into place.
     """
 
     if output.is_symlink() or output.exists():
@@ -411,6 +430,7 @@ def build_atlas_parquet_search_view(
     full_manifest = verify_atlas_parquet_view(
         full_view,
         expected_manifest_digest=expected_manifest_digest,
+        verify_member_bytes=verify_full_view,
     )
     # The full view may also ship REF-038's agency-projection tables and
     # REF-042's derived-relations table, carried here as separate optional
@@ -463,8 +483,8 @@ def build_atlas_parquet_search_view(
                 continue
             source = full_view / source_member["path"]
             target = temporary / relative
-            shutil.copyfile(source, target)
-            if target.stat().st_size != source_member["byteLength"] or file_sha256(target) != source_member["sha256"]:
+            copied_bytes, copied_sha = _copy_file_sha256(source, target)
+            if copied_bytes != source_member["byteLength"] or copied_sha != source_member["sha256"]:
                 raise AtlasParquetSearchViewError(f"optional table copy differs from the full view: {role}")
             copied_schema = pq.ParquetFile(target).schema_arrow
             if (
@@ -519,11 +539,15 @@ def build_atlas_parquet_search_view(
             "viewId": SEARCH_VIEW_ID_PREFIX + identity.removeprefix("sha256:"),
         }
         manifest["canonicalPayloadDigest"] = canonical_payload_sha256(manifest)
-        (temporary / MANIFEST_FILE).write_bytes(canonical_json_bytes(manifest))
-        verify_atlas_parquet_search_view(
-            temporary,
-            expected_manifest_digest=file_sha256(temporary / MANIFEST_FILE),
-        )
+        manifest_bytes = canonical_json_bytes(manifest)
+        (temporary / MANIFEST_FILE).write_bytes(manifest_bytes)
+        if verify_written:
+            verify_atlas_parquet_search_view(
+                temporary,
+                expected_manifest_digest=sha256_digest(manifest_bytes),
+            )
+        elif artifact_file_paths(temporary) != {MANIFEST_FILE, *(member["path"] for member in members)}:
+            raise AtlasParquetSearchViewError("compact view file membership is not closed")
         os.rename(temporary, output)
         return manifest
     except BaseException:

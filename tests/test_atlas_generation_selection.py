@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from refspec.atlas.generation import generation_store, require_selection_output, select_atlas_generation, selection_path
-from tools import compare_build_trees, seal_distribution
+from tools import compare_build_trees
 from tools import generate_atlas_v3_full as generator
 
 
@@ -313,31 +313,6 @@ def test_comparison_pins_only_selected_generation_and_covers_report_and_view(tmp
     assert compare_build_trees.main([str(first), str(second)]) == 1
 
 
-@pytest.mark.parametrize("command", ["mint", "verify"])
-def test_seal_cli_selects_once_and_passes_concrete_siblings(tmp_path, monkeypatch, writer, command):
-    output = tmp_path / "chosen"
-    writer(output)
-    old = select_atlas_generation(output)
-    original = seal_distribution.select_atlas_generation
-    def select(path):
-        result = original(path)
-        writer(output, "new")
-        return result
-    def consume(args, generation):
-        assert generation == old
-        assert generation.distribution == old.distribution
-        assert generation.parquet_view == old.parquet_view
-        assert generation.seal == old.seal
-        return 0
-    monkeypatch.setattr(seal_distribution, "select_atlas_generation", select)
-    monkeypatch.setattr(seal_distribution, "_mint" if command == "mint" else "_verify", consume)
-    args = ["tool", command, "--selection", str(output)]
-    if command == "mint":
-        args += ["--private-key", "fixture-key", "--signer-identity", "fixture"]
-    monkeypatch.setattr(sys, "argv", args)
-    assert seal_distribution.main() == 0
-
-
 def test_cli_rebuild_preserves_selector_name(tmp_path, monkeypatch, writer):
     output = tmp_path / "chosen"
     writer(output)
@@ -517,35 +492,8 @@ def test_make_consumers_refuse_unsupported_path_forms(tmp_path, writer, target, 
     assert "must be a builder generation symlink" in completed.stderr
 
 
-def _seal_argv(command, selection, *extra):
-    key = ["--private-key", "x", "--signer-identity", "y"] if command == "mint" else []
-    return ["seal", command, "--selection", str(selection), *key, *extra]
-
-
-@pytest.mark.parametrize("command", ["mint", "verify"])
-@pytest.mark.parametrize("flag", ["--distribution", "--parquet-view", "--seal", "--output"])
-def test_seal_cli_refuses_unsupported_artifact_arguments(monkeypatch, command, flag):
-    monkeypatch.setattr(sys, "argv", _seal_argv(command, "unused", flag, "unused"))
-    with pytest.raises(SystemExit) as refusal:
-        seal_distribution.main()
-    assert refusal.value.code == 2
-
-
-@pytest.mark.parametrize("command", ["mint", "verify"])
-def test_seal_cli_refuses_a_non_selector(tmp_path, monkeypatch, capsys, command):
-    legacy = tmp_path / "legacy" / "distribution"  # A pre-selection release: a real directory.
-    legacy.mkdir(parents=True)
-    (legacy / "atlas-manifest.json").write_text("{}")
-    monkeypatch.setattr(sys, "argv", _seal_argv(command, legacy))
-    assert seal_distribution.main() == 1
-    assert "must be a builder generation symlink" in capsys.readouterr().err
-    assert not list(tmp_path.rglob("*seal*.json"))
-
-
 @pytest.mark.parametrize("target,variables,message", [
     ("audit-atlas-v3-source-fidelity", ["ATLAS_V3_AUDIT_ROOT="], "ATLAS_V3_AUDIT_ROOT must name"),
-    ("verify-distribution-seal", ["SEAL_ROOT="], "SEAL_ROOT must name"),
-    ("seal-distribution", ["SEAL_ROOT=", "SEAL_KEY=k"], "SEAL_ROOT must name"),
 ])
 def test_make_targets_require_their_selector_variable(tmp_path, target, variables, message):
     completed, commands = _run_make(tmp_path, target, *variables)

@@ -738,6 +738,8 @@ def _write_sidecar_sections(
     tmp_fd, tmp_name = tempfile.mkstemp(prefix=f".{out_path.name}.", suffix=".tmp", dir=str(out_path.parent))
     tmp_path = Path(tmp_name)
 
+    hasher = hashlib.sha256()
+    size_bytes = 0
     try:
         try:
             handle = os.fdopen(tmp_fd, "wb")
@@ -745,26 +747,32 @@ def _write_sidecar_sections(
             os.close(tmp_fd)
             raise
         with handle:
-            handle.write(SIDECAR_MAGIC)
-            handle.write(struct.pack("<Q", len(header_bytes)))
-            handle.write(header_bytes)
+            def _emit(chunk: bytes | bytearray | memoryview) -> None:
+                nonlocal size_bytes
+                handle.write(chunk)
+                hasher.update(chunk)
+                size_bytes += len(chunk)
+
+            _emit(SIDECAR_MAGIC)
+            _emit(struct.pack("<Q", len(header_bytes)))
+            _emit(header_bytes)
             for name, buf in sections:
                 target_off = sec_meta[name]["offset"]
-                pad = target_off - handle.tell()
+                pad = target_off - size_bytes
                 if pad > 0:
-                    handle.write(b"\x00" * pad)
-                handle.write(buf)
+                    _emit(b"\x00" * pad)
+                _emit(buf)
         os.chmod(tmp_path, 0o644)
         os.replace(tmp_path, out_path)
     except BaseException:
         tmp_path.unlink(missing_ok=True)
         raise
 
-    sidecar_sha = _sha256_file(out_path)
+    sidecar_sha = f"sha256:{hasher.hexdigest()}"
     return SemanticSidecarManifest(
         sidecar_path=out_path,
         sidecar_sha256=sidecar_sha,
-        size_bytes=out_path.stat().st_size,
+        size_bytes=size_bytes,
         pack_id=pack_id,
         pack_sha256=pack_sha,
         source_manifest_digest=source_manifest_digest,

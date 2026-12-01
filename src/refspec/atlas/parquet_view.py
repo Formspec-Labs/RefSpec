@@ -30,6 +30,7 @@ import importlib.metadata
 import json
 import os
 import re
+import shutil
 import tempfile
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -264,11 +265,17 @@ class VerifiedAtlasParquetSourceMetadata:
 def verify_atlas_parquet_source_metadata(
     root: Path,
     expected_manifest_digest: str,
+    *,
+    verify_pack_bytes: bool = True,
 ) -> VerifiedAtlasParquetSourceMetadata:
     """Verify the Atlas manifest, supporting members, and pack inventory.
 
     This check is not an Atlas release-conformance verdict; call the
-    independent Atlas validator for that verdict.
+    independent Atlas validator for that verdict. When ``verify_pack_bytes`` is
+    ``False``, pack and non-summary member presence, symlink safety, exact byte
+    lengths, pack identity, and closed membership are verified without re-hashing
+    multi-GB stored payloads (used when another phase in the same pipeline owns
+    byte/content verification).
     """
 
     if root.is_symlink() or not root.is_dir():
@@ -354,7 +361,9 @@ def verify_atlas_parquet_source_metadata(
             continue
         if path.is_symlink() or not path.is_file():
             raise AtlasParquetViewError(f"Atlas member is missing or unsafe: {member.get('path')}")
-        if path.stat().st_size != member.get("byteLength") or file_sha256(path) != member.get("digest"):
+        if path.stat().st_size != member.get("byteLength") or (
+            verify_pack_bytes and file_sha256(path) != member.get("digest")
+        ):
             raise AtlasParquetViewError(f"Atlas member bytes differ: {member.get('path')}")
     for pack in packs:
         path = _safe_path(root, pack.get("path"))
@@ -365,7 +374,9 @@ def verify_atlas_parquet_source_metadata(
             raise AtlasParquetViewError("Atlas RDF pack descriptor is malformed")
         if path.is_symlink() or not path.is_file():
             raise AtlasParquetViewError(f"Atlas RDF pack is missing or unsafe: {pack.get('path')}")
-        if path.stat().st_size != transport.get("byteLength") or file_sha256(path) != transport.get("digest"):
+        if path.stat().st_size != transport.get("byteLength") or (
+            verify_pack_bytes and file_sha256(path) != transport.get("digest")
+        ):
             raise AtlasParquetViewError(f"Atlas RDF pack transport differs: {pack.get('path')}")
         expected_id = "urn:ref:atlas:pack:" + str(content.get("digest", "")).removeprefix("sha256:")
         if pack.get("packId") != expected_id:
@@ -856,14 +867,19 @@ def seal_atlas_parquet_view(
     expected_manifest_digest: str,
     agency_projection: Mapping[str, Any],
     derived_relations: Mapping[str, Any],
+    verified_source: VerifiedAtlasParquetSourceMetadata | None = None,
+    verify_written_bytes: bool = False,
 ) -> dict[str, Any]:
     """Close a view over tables the Atlas builder already wrote.
 
     The builder streams the tables out of the graph it is already walking, so
     by the time the distribution manifest exists the tables are on disk and
-    only their authenticated identity is missing.  This verifies that manifest,
-    writes the view manifest against it, re-verifies the closed result, and
-    promotes it.
+    only their authenticated identity is missing.  This verifies that manifest
+    (or reuses a ``verified_source`` already authenticated by the caller),
+    hashes the staged tables once, writes the view manifest against it, runs
+    cross-table referential/content checks, and promotes it. Pass
+    ``verify_written_bytes=True`` to additionally re-hash every freshly staged
+    Parquet table from disk before promotion.
     """
 
     if output.is_symlink() or output.exists():
@@ -871,7 +887,21 @@ def seal_atlas_parquet_view(
     if staged_tables.is_symlink() or not staged_tables.is_dir():
         raise AtlasParquetViewError(f"staged Parquet tables are missing or unsafe: {staged_tables}")
     output.parent.mkdir(parents=True, exist_ok=True)
-    input_ = verify_atlas_parquet_source_metadata(distribution, expected_manifest_digest)
+    if verified_source is not None:
+        normalized_expected = _digest_text(
+            normalize_sha256_prefix(expected_manifest_digest),
+            "expected manifest digest",
+        )
+        if distribution.is_symlink() or not distribution.is_dir():
+            raise AtlasParquetViewError("Atlas distribution root must be a regular directory")
+        if (
+            verified_source.root != distribution.resolve()
+            or verified_source.manifest_digest != normalized_expected
+        ):
+            raise AtlasParquetViewError("verified Atlas source metadata does not match distribution pin")
+        input_ = verified_source
+    else:
+        input_ = verify_atlas_parquet_source_metadata(distribution, expected_manifest_digest)
     members, counts = _staged_table_members(staged_tables)
     manifest = atlas_parquet_view_manifest(
         input_,
@@ -881,8 +911,17 @@ def seal_atlas_parquet_view(
         agency_projection=agency_projection,
         derived_relations=derived_relations,
     )
-    (staged_tables / MANIFEST_FILE).write_bytes(canonical_json_bytes(manifest))
-    verify_atlas_parquet_view(staged_tables, expected_manifest_digest=file_sha256(staged_tables / MANIFEST_FILE))
+    manifest_bytes = canonical_json_bytes(manifest)
+    (staged_tables / MANIFEST_FILE).write_bytes(manifest_bytes)
+    if verify_written_bytes:
+        verify_atlas_parquet_view(staged_tables, expected_manifest_digest=sha256_digest(manifest_bytes))
+    else:
+        # _staged_table_members already hashed every table, verified Arrow schemas,
+        # row counts, byte lengths, and closed membership; run only the cross-table
+        # referential and logical-content checks without re-hashing multi-GB bytes.
+        _verify_evidence_binds_served_statements(staged_tables)
+        _verify_agency_projection_content(staged_tables, manifest)
+        _verify_derived_relation_content(staged_tables, manifest)
     os.rename(staged_tables, output)
     return manifest
 
@@ -982,8 +1021,16 @@ def verify_atlas_parquet_view(
     directory: Path,
     *,
     expected_manifest_digest: str,
+    verify_member_bytes: bool = True,
 ) -> dict[str, Any]:
-    """Verify a closed Atlas Parquet view against its external manifest pin."""
+    """Verify a closed Atlas Parquet view against its external manifest pin.
+
+    When ``verify_member_bytes`` is ``False``, the manifest pin, canonical
+    payload digest, member paths, symlink safety, exact file sizes, Parquet
+    footer schemas/row counts, metadata blocks, and closed membership are
+    verified without re-hashing or full-scanning every Parquet table (used when
+    an earlier phase in the same pipeline already verified the same pinned view).
+    """
 
     if directory.is_symlink() or not directory.is_dir():
         raise AtlasParquetViewError("Atlas Parquet view must be a regular directory")
@@ -1067,7 +1114,9 @@ def verify_atlas_parquet_view(
         expected_files.add(path.relative_to(directory).as_posix())
         if path.is_symlink() or not path.is_file():
             raise AtlasParquetViewError(f"Parquet member is missing or unsafe: {member['path']}")
-        if path.stat().st_size != member["byteLength"] or file_sha256(path) != member["sha256"]:
+        if path.stat().st_size != member["byteLength"] or (
+            verify_member_bytes and file_sha256(path) != member["sha256"]
+        ):
             raise AtlasParquetViewError(f"Parquet member bytes differ: {member['path']}")
         parquet = pq.ParquetFile(path)
         if parquet.schema_arrow != schema:
@@ -1080,20 +1129,23 @@ def verify_atlas_parquet_view(
         counts[role] = row_count
     if observed_roles != expected_roles or counts != manifest["counts"]:
         raise AtlasParquetViewError("Atlas Parquet roles or aggregate counts differ")
-    _verify_evidence_binds_served_statements(directory)
+    if verify_member_bytes:
+        _verify_evidence_binds_served_statements(directory)
     if has_agency_projection_block:
         _validated_agency_projection_metadata(
             manifest["agencyProjection"],
             counts,
         )
-        _verify_agency_projection_content(directory, manifest)
+        if verify_member_bytes:
+            _verify_agency_projection_content(directory, manifest)
     if has_derived_relations_block:
         _validated_derived_relation_metadata(
             manifest["derivedRelations"],
             counts,
             None,
         )
-        _verify_derived_relation_content(directory, manifest)
+        if verify_member_bytes:
+            _verify_derived_relation_content(directory, manifest)
     if artifact_file_paths(directory) != expected_files:
         raise AtlasParquetViewError("Atlas Parquet view file membership is not closed")
     return manifest
@@ -1229,15 +1281,17 @@ def seal_agency_registry_view(
     rosters: Sequence[RegistryRelease],
     *,
     schema_version: str = AGENCY_REGISTRY_VIEW_SCHEMA_VERSION,
+    deep_verify: bool = False,
 ) -> dict[str, Any]:
     """Write a closed, digest-pinned Agency Registry View of the selected release.
 
     Eight tables -- four asserted (bridges, events, non-emissions, aliases), the
     current successors and organizations derived, and REF-038's projection and
     abstentions -- and a manifest, written with the Atlas view's one writer
-    contract, re-verified from the bytes on disk against the release and the
-    rosters, then promoted. The manifest's own sha256 is the pin a consumer
-    vendors the view by.
+    contract, checked for schema/count/closed membership, then promoted. Pass
+    ``deep_verify=True`` to additionally run :func:`verify_agency_registry_view`
+    (rebuilding from ``release`` and ``rosters`` and diffing every row) before
+    promotion. The manifest's own sha256 is the pin a consumer vendors the view by.
     """
 
     if schema_version not in {"1.4", AGENCY_REGISTRY_VIEW_SCHEMA_VERSION}:
@@ -1250,47 +1304,63 @@ def seal_agency_registry_view(
     organizations = agency_organization_rows(fr_roster, projection, view.events)
     output.parent.mkdir(parents=True, exist_ok=True)
     staged = Path(tempfile.mkdtemp(prefix=f".{output.name}.", dir=output.parent))
-    write_agency_registry_tables(staged, view, organizations, projection)
-    members, counts = _agency_registry_members(staged)
-    construction = {
-        "compression": COMPRESSION,
-        "compressionLevel": COMPRESSION_LEVEL,
-        "implementation": VIEW_IMPLEMENTATION,
-        "implementationVersion": AGENCY_REGISTRY_VIEW_IMPLEMENTATION_VERSION,
-        "parquetVersion": PARQUET_VERSION,
-        "pyarrowVersion": importlib.metadata.version("pyarrow"),
-        "rowGroupSize": ROW_GROUP_SIZE,
-    }
-    identity = _view_identity(view.release, fr_roster, projection)
-    manifest: dict[str, Any] = {
-        "construction": construction,
-        "counts": counts,
-        "coverage": dict(view.coverage),
-        "digest": view.digest,
-        "members": members,
-        "recordType": AGENCY_REGISTRY_VIEW_RECORD_TYPE,
-        "release": identity,
-        "schemaVersion": schema_version,
-        "viewId": AGENCY_REGISTRY_VIEW_ID_PREFIX
-        + canonical_payload_sha256({"construction": construction, "digest": view.digest, "release": identity}).removeprefix(
-            "sha256:"
-        ),
-    }
-    manifest["canonicalPayloadDigest"] = canonical_payload_sha256(manifest)
-    (staged / MANIFEST_FILE).write_bytes(canonical_json_bytes(manifest))
-    verify_agency_registry_view(
-        staged, expected_manifest_digest=file_sha256(staged / MANIFEST_FILE), release=release, rosters=rosters
-    )
-    os.rename(staged, output)
-    return manifest
+    try:
+        write_agency_registry_tables(staged, view, organizations, projection)
+        members, counts = _agency_registry_members(staged)
+        construction = {
+            "compression": COMPRESSION,
+            "compressionLevel": COMPRESSION_LEVEL,
+            "implementation": VIEW_IMPLEMENTATION,
+            "implementationVersion": AGENCY_REGISTRY_VIEW_IMPLEMENTATION_VERSION,
+            "parquetVersion": PARQUET_VERSION,
+            "pyarrowVersion": importlib.metadata.version("pyarrow"),
+            "rowGroupSize": ROW_GROUP_SIZE,
+        }
+        identity = _view_identity(view.release, fr_roster, projection)
+        manifest: dict[str, Any] = {
+            "construction": construction,
+            "counts": counts,
+            "coverage": dict(view.coverage),
+            "digest": view.digest,
+            "members": members,
+            "recordType": AGENCY_REGISTRY_VIEW_RECORD_TYPE,
+            "release": identity,
+            "schemaVersion": schema_version,
+            "viewId": AGENCY_REGISTRY_VIEW_ID_PREFIX
+            + canonical_payload_sha256({"construction": construction, "digest": view.digest, "release": identity}).removeprefix(
+                "sha256:"
+            ),
+        }
+        manifest["canonicalPayloadDigest"] = canonical_payload_sha256(manifest)
+        manifest_bytes = canonical_json_bytes(manifest)
+        (staged / MANIFEST_FILE).write_bytes(manifest_bytes)
+        if artifact_file_paths(staged) != {MANIFEST_FILE, *(member["path"] for member in members)}:
+            raise AtlasParquetViewError("agency registry view file membership is not closed")
+        if deep_verify:
+            verify_agency_registry_view(
+                staged, expected_manifest_digest=sha256_digest(manifest_bytes), release=release, rosters=rosters
+            )
+        os.rename(staged, output)
+        return manifest
+    except BaseException:
+        shutil.rmtree(staged, ignore_errors=True)
+        raise
 
 
 def read_pinned_agency_registry_manifest(
-    directory: Path, *, expected_manifest_digest: str,
+    directory: Path,
+    *,
+    expected_manifest_digest: str,
+    copy_to: Path | None = None,
 ) -> tuple[dict[str, Any], Mapping[str, pa.Schema]]:
-    """Authenticate the manifest, member bytes, schemas and closed file set."""
+    """Authenticate the manifest, member bytes, schemas and closed file set.
 
-    manifest, schemas, _ = _read_pinned_agency_registry_view(directory, expected_manifest_digest)
+    When ``copy_to`` is supplied, the authenticated manifest and member bytes
+    already read and hashed in memory are written to ``copy_to`` in the same
+    pass, avoiding a second read-and-hash pass over the view.
+    """
+
+    manifest, schemas, _ = _read_pinned_agency_registry_view(directory, expected_manifest_digest, copy_to=copy_to)
     return manifest, schemas
 
 
@@ -1312,7 +1382,10 @@ def _read_agency_registry_manifest(directory: Path, expected_manifest_digest: st
 
 
 def _read_pinned_agency_registry_view(
-    directory: Path, expected_manifest_digest: str,
+    directory: Path,
+    expected_manifest_digest: str,
+    *,
+    copy_to: Path | None = None,
 ) -> tuple[dict[str, Any], Mapping[str, pa.Schema], dict[str, pq.ParquetFile]]:
     manifest = _read_agency_registry_manifest(directory, expected_manifest_digest)
     if (directory / "tables").is_symlink():
@@ -1337,6 +1410,7 @@ def _read_pinned_agency_registry_view(
         raise AtlasParquetViewError("agency registry view members or counts differ from the bytes on disk")
     tables: dict[str, pq.ParquetFile] = {}
     counts: dict[str, int] = {}
+    verified_bytes: list[tuple[str, bytes]] = []
     for (role, schema), member in zip(schemas.items(), members, strict=False):
         relative = agency_registry_table_relative_path(role)
         if not isinstance(member, dict) or member.get("path") != relative or member.get("role") != role:
@@ -1358,10 +1432,19 @@ def _read_pinned_agency_registry_view(
             raise AtlasParquetViewError("agency registry view members or counts differ from the bytes on disk")
         counts[role] = descriptor["rowCount"]
         tables[role] = table
+        if copy_to is not None:
+            verified_bytes.append((relative, data))
     if len(members) != len(schemas) or manifest["counts"] != counts:
         raise AtlasParquetViewError("agency registry view members or counts differ from the bytes on disk")
     if artifact_file_paths(directory) != {MANIFEST_FILE, *(member["path"] for member in members)}:
         raise AtlasParquetViewError("agency registry view file membership is not closed")
+    if copy_to is not None:
+        copy_to.mkdir(parents=True, exist_ok=True)
+        (copy_to / MANIFEST_FILE).write_bytes(canonical_json_bytes(manifest))
+        for relative, data in verified_bytes:
+            target = copy_to / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
     return manifest, schemas, tables
 
 

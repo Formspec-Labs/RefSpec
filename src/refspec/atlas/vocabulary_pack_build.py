@@ -1549,7 +1549,8 @@ def build_vocabulary_pack(
             })
         con_sql.executemany("INSERT INTO pack_meta (key, value) VALUES (?, ?)", list(meta_entries.items()))
         con_sql.commit()
-        con_sql.execute("VACUUM")
+        if con_sql.execute("PRAGMA freelist_count").fetchone()[0] > 0:
+            con_sql.execute("VACUUM")
         con_sql.close()
         con_sql = None
         con_duck.close()

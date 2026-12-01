@@ -561,6 +561,35 @@ def test_trusted_writer_receipts_reject_same_size_stored_pack_tampering(
         generator._trusted_writer_receipt_checks(tmp_path, manifest=manifest)
 
 
+def test_candidate_writer_trusts_in_flight_digests_without_rehashing_packs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """_write_candidate_distribution hashes written members in-flight and does not re-hash packs or re-parse accounting."""
+    graphs = _receipted_test_graphs()
+    compiled_validation = _compiled_test_report(graphs)
+    hashed: list[Path] = []
+    original_sha = generator._sha256_file
+
+    def spy_sha(path: Path) -> str:
+        hashed.append(path)
+        return original_sha(path)
+
+    monkeypatch.setattr(generator, "_sha256_file", spy_sha)
+    result, manifest = generator._write_candidate_distribution(
+        tmp_path,
+        graphs,
+        releases=(_test_release_plan(),),
+        compiled_validation=compiled_validation,
+        construction_seeds=(_test_construction_seed(),),
+        created_at=_TEST_CREATED_AT,
+    )
+    assert result["status"] == "passed"
+    assert not any(path.is_relative_to(tmp_path) for path in hashed), f"re-hashed freshly written files: {hashed}"
+    # Standalone _trusted_writer_receipt_checks still defaults to verify_bytes=True.
+    assert generator._trusted_writer_receipt_checks(tmp_path, manifest=manifest)["status"] == "passed"
+
+
 @pytest.mark.parametrize(
     ("mismatch", "message"),
     (

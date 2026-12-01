@@ -79,3 +79,17 @@ def test_every_tier_has_one_make_target_and_only_the_fast_tier_runs_in_ci() -> N
     assert jobs_by_tier["slow"] == [] and jobs_by_tier["full-atlas"] == [], "a heavy tier is running in CI"
     assert {"push", "pull_request"} <= set(triggers)
     assert "if" not in workflow["jobs"][jobs_by_tier["fast"][0]], "the fast tier must run on every push"
+
+
+def test_release_workflow_gates_shapes_benchmark_and_compact_view_and_drops_seal_stub() -> None:
+    """Release CI gates optional 2-hr SHACL benchmark & legacy compact view and omits the dead seal stub."""
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+    triggers = workflow[True] if True in workflow else workflow["on"]
+    inputs = triggers["workflow_dispatch"]["inputs"]
+    assert inputs["run_shapes_benchmark"]["default"] is False
+    assert inputs["build_compact_view"]["default"] is False
+    steps = workflow["jobs"]["release"]["steps"]
+    names = [step.get("name", "") for step in steps]
+    assert not any("Mint the seal" in name for name in names)
+    bench = next(step for step in steps if "Shapes scale benchmark" in step.get("name", ""))
+    assert "inputs.run_shapes_benchmark" in str(bench.get("if", ""))

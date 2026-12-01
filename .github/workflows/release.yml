@@ -24,6 +24,21 @@ on:
           pointer. Existing real distribution directories are preserved and refused.
         required: true
         type: string
+      run_shapes_benchmark:
+        description: >-
+          Opt-in: run the standalone 2-hour SHACL scale benchmark (performs an
+          extra full 101M-quad RDF parse). Disabled on default releases until a
+          3.1-full-development baseline is recorded.
+        required: false
+        default: false
+        type: boolean
+      build_compact_view:
+        description: >-
+          Opt-in: additionally materialize the legacy 799 MB compact Parquet
+          search view during qualification. Disabled on default releases.
+        required: false
+        default: false
+        type: boolean
   schedule:
     # Feeds the reproducible-rebuild job below, which is `if: false` until a
     # runner and an artifact store exist (Order of execution step 6), so
@@ -134,13 +149,19 @@ jobs:
       # than a phase's own cleanup, so the budget, not the step, must fire.
       - name: Qualify the completed distribution and views
         timeout-minutes: 365
+        env:
+          BUILD_COMPACT_VIEW: ${{ inputs.build_compact_view }}
         run: |
           distribution_pin="$(sha256sum "$DISTRIBUTION_ROOT/atlas-manifest.json" | cut -d' ' -f1)"
           full_view_pin="$(sha256sum "$PARQUET_VIEW_ROOT/view-manifest.json" | cut -d' ' -f1)"
+          compact_view_arg=""
+          if [ "$BUILD_COMPACT_VIEW" = "true" ]; then
+            compact_view_arg="--compact-view $COMPACT_VIEW_ROOT"
+          fi
           make qualify-atlas-release ATLAS_QUALIFICATION_ARGS="\
             --distribution $DISTRIBUTION_ROOT --distribution-manifest-sha256 $distribution_pin \
             --full-view $PARQUET_VIEW_ROOT --full-view-manifest-sha256 $full_view_pin \
-            --compact-view $COMPACT_VIEW_ROOT --report-root $QUALIFICATION_ROOT \
+            $compact_view_arg --report-root $QUALIFICATION_ROOT \
             --disk-root ${DISTRIBUTION_SELECTION%/distribution} \
             --agency-view-manifest-sha256 sha256:c89935debe320e35aaf748ea0519457c1618b49e13d79ddb33cbc30051b5a118 \
             --agency-audit-evidence-manifest $ATLAS_AGENCY_EVIDENCE_MANIFEST \
@@ -151,36 +172,14 @@ jobs:
             --cgroup-parent $ATLAS_CGROUP_PARENT"
           uv run --no-sync pytest tests/test_atlas_v3_validator_regressions.py -q -m release_tier
 
-      # Job 3b: shapes scale gate. Constraint cost is emergent, not
-      # compositional: the Jena spike measured every constraint in one node
-      # shape individually fast at 29.3M quads (literalForm-only 42.3s, +closed
-      # 42.5s, sh:class over 590k instances 44.0s) and that shape whole at over
-      # 1,829s, and pySHACL has the same exposure. So no reading of a shapes
-      # diff predicts what it costs at release scale -- only a clock on real
-      # data does, and this is the only place a release-scale clock exists.
-      #
-      # It re-parses the packs rather than reusing the step above, because
-      # steps are separate processes; only the SHACL phase is timed, the parse
-      # is reported and not gated. Budget is the acceptance step's, less the
-      # semantic gates it does not run.
-      #
-      # tools/atlas-shacl-scale-baseline.json carries the recorded numbers,
-      # keyed by scale class and validation mode. Today it holds the bounded
-      # Federal Register measurements (2.5s SHACL over 53,507 quads, audit and
-      # default, 2026-08-13); it holds NO `3.1-full-development` entry, because
-      # no post-optimization full-scale run has been measured -- so on the
-      # first release-scale run this step prints its measurement, says it is
-      # not a verdict, and exits 0. Recording that first number is one command,
-      # printed by the step itself and run against the distribution this job
-      # just built:
-      #   REFSPEC_ATLAS_VALIDATION_MODE=audit uv run python \
-      #     tools/benchmark_atlas_shacl_scale.py --distribution "$DISTRIBUTION_ROOT" \
-      #     --write-baseline --note "..."
-      # committed in the same change. From then on the step fails past 3x, and
-      # a shapes change that is worth its new cost moves the baseline in the
-      # same commit that raises it. Baselines are machine-bound, so the first
-      # measurement on this runner supersedes any laptop number for its class.
+      # Job 3b: shapes scale gate (opt-in via inputs.run_shapes_benchmark).
+      # Disabled on default releases to avoid a 3rd full 101M-quad RDF parse and
+      # a 2-hour ungated benchmark while no `3.1-full-development` baseline
+      # exists in tools/atlas-shacl-scale-baseline.json. Pass
+      # `run_shapes_benchmark=true` on workflow_dispatch when benchmarking a
+      # shapes change or recording the release-scale baseline.
       - name: Shapes scale benchmark (3x regression gate on the SHACL phase)
+        if: ${{ inputs.run_shapes_benchmark }}
         timeout-minutes: 120
         env:
           REFSPEC_ATLAS_VALIDATION_MODE: audit
@@ -192,70 +191,11 @@ jobs:
             uv run --frozen python tools/benchmark_atlas_shacl_scale.py \
               --distribution "$DISTRIBUTION_ROOT"
 
-      # Job 4: seal minting. INTENTIONALLY A STUB -- `if: false`. Arms only
-      # once the key-custody decision (Seal design §2, docs/seal-design.md)
-      # provides a signing key as a secret: an offline/hardware-backed
-      # OpenSSH ed25519 key (v1) or, per that section's documented upgrade
-      # path, Sigstore keyless via GitHub OIDC. Seal design §2 requires that
-      # "signing happens only in the dedicated release workflow, never
-      # beside an ad-hoc build" and that "the private key never exists on a
-      # build runner" outside of it -- this step, gated behind the two steps
-      # above, is that dedicated place. Arming is:
-      #   1. mint the key per seal-design.md §2 and store it as repo secrets
-      #      ATLAS_SEAL_PRIVATE_KEY (the key material) and
-      #      ATLAS_SEAL_SIGNER_IDENTITY (the principal in `allowed_signers`);
-      #   2. flip `if: false` to `if: true` below.
-      # Nothing else changes: create_seal() (src/refspec/seal.py) already
-      # refuses to sign unless atlas-acceptance.json's verdict is "passed"
-      # and the distribution passes the same closed-membership walk
-      # verify_seal runs, so a bad build cannot reach a signature by
-      # construction, seal or no seal step.
-      - name: Mint the seal (STUB -- not armed)
-        if: false
-        env:
-          ATLAS_SEAL_PRIVATE_KEY: ${{ secrets.ATLAS_SEAL_PRIVATE_KEY }}
-          ATLAS_SEAL_SIGNER_IDENTITY: ${{ secrets.ATLAS_SEAL_SIGNER_IDENTITY }}
-        run: |
-          set -euo pipefail
-          key_path="$RUNNER_TEMP/atlas-seal-signing-key"
-          umask 077
-          printf '%s' "$ATLAS_SEAL_PRIVATE_KEY" > "$key_path"
-          # Exact invocation this step mints once armed -- create_seal's
-          # signature is `create_seal(root, private_key_path,
-          # signer_identity, *, seal_path=None, parquet_view_path=None)`; the default seal_path
-          # (beside the distribution root, never inside it) is correct here.
-          # `create_seal` also walks the served Parquet view beside the
-          # distribution and binds its manifest digest into the payload; the
-          # builder writes it at $PARQUET_VIEW_ROOT, which is where
-          # `default_parquet_view_path` looks.
-          uv run python - "$DISTRIBUTION_ROOT" "$key_path" "$ATLAS_SEAL_SIGNER_IDENTITY" <<'PY'
-          import sys
-          from pathlib import Path
-
-          from refspec.seal import create_seal
-
-          root, private_key_path, signer_identity = sys.argv[1:4]
-          seal_path = create_seal(Path(root), Path(private_key_path), signer_identity)
-          print(f"sealed: {seal_path}")
-          PY
-          rm -f "$key_path"
-
-      # Job 5: upload the distribution's small receipts, not the ~1.1 GB
-      # packs. What ships in the artifact store, if anything, and how it is
-      # addressed by consumers, is exactly Order of execution step 6's
-      # pending "+ artifact store" decision -- until it lands, GitHub's
-      # own artifact storage is a holding pattern for the receipts alone,
-      # cheap enough (three small JSON files) not to wait on that decision.
-      # These four are precisely the files the seal's payload transitively
-      # covers (Seal design §1): the manifest, the self-attested acceptance
-      # receipt whose digest the manifest pins as a member, the
-      # producer-validation receipt the acceptance receipt's own digest
-      # inputs reference, and the served Parquet view's manifest, whose
-      # digest the 3.1 seal payload binds directly. The qualification and
-      # phase receipts follow them, and the step runs after a failure too:
-      # a failed or capacity-stopped phase is exactly the evidence to keep.
-      # if-no-files-found stays `error`: it fires only when no path matches
-      # at all, which means the job never reached a receipt-writing step.
+      # Job 4: upload the distribution's small receipts, not the ~1.1 GB packs.
+      # Runs after a failure too: a failed or capacity-stopped phase is exactly
+      # the evidence to keep. if-no-files-found stays `error`: it fires only
+      # when no path matches at all, which means the job never reached a
+      # receipt-writing step.
       - name: Upload the distribution and view receipts
         if: always()
         uses: actions/upload-artifact@v4
@@ -268,7 +208,7 @@ jobs:
             ${{ env.DISTRIBUTION_ROOT }}/atlas-acceptance.json
             ${{ env.DISTRIBUTION_ROOT }}/atlas-producer-validation.json
             ${{ env.PARQUET_VIEW_ROOT }}/view-manifest.json
-            ${{ env.COMPACT_VIEW_ROOT }}/search-view-manifest.json
+            ${{ env.COMPACT_VIEW_ROOT }}/*.json
             ${{ env.QUALIFICATION_ROOT }}/qualification.json
             ${{ env.QUALIFICATION_ROOT }}/source-fidelity.json
             ${{ env.QUALIFICATION_ROOT }}/*.json

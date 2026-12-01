@@ -4642,3 +4642,54 @@ def test_calibrated_sidecar_integration_and_strict_majority_soft_or_abstention(t
             guided_auto = guided.search_rids(q_70, top_k=5, min_cosine=None, allowed_rids={all_rids[0]})
             assert all(isinstance(r, int) and isinstance(s, float) for r, s in guided_auto)
 
+
+def test_build_vocabulary_pack_guards_vacuum_on_freelist_count(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """build_vocabulary_pack queries PRAGMA freelist_count and skips VACUUM when freelist_count == 0."""
+    from refspec.atlas import vocabulary_pack_build as vpb
+
+    view_root, digest = _write_compact_fixture(tmp_path / "view")
+    seen_sql: list[str] = []
+    real_connect = vpb.sqlite3.connect
+
+    class _TracingConnection:
+        def __init__(self, inner: sqlite3.Connection, *, force_freelist: int | None) -> None:
+            self._inner = inner
+            self._force_freelist = force_freelist
+
+        def execute(self, sql: str, *args, **kwargs):
+            seen_sql.append(sql.strip())
+            if sql.strip().upper() == "PRAGMA FREELIST_COUNT" and self._force_freelist is not None:
+                return self._inner.execute(f"SELECT {self._force_freelist}")
+            return self._inner.execute(sql, *args, **kwargs)
+
+        def __getattr__(self, name: str):
+            return getattr(self._inner, name)
+
+    monkeypatch.setattr(
+        vpb.sqlite3,
+        "connect",
+        lambda *a, **kw: _TracingConnection(real_connect(*a, **kw), force_freelist=0),
+    )
+    out_skip = tmp_path / "pack_skip.sqlite"
+    manifest_skip = build_vocabulary_pack(view_root, out_skip, trusted_manifest_digest=digest)
+    assert "PRAGMA freelist_count" in seen_sql
+    assert "VACUUM" not in seen_sql
+    with AtlasVocabularyPack.open(out_skip, trusted_pack_digest=manifest_skip.pack_sha256) as pack:
+        assert pack.lookup_sync("Medicare", limit=3)
+
+    seen_sql.clear()
+    monkeypatch.setattr(
+        vpb.sqlite3,
+        "connect",
+        lambda *a, **kw: _TracingConnection(real_connect(*a, **kw), force_freelist=4),
+    )
+    out_run = tmp_path / "pack_run.sqlite"
+    manifest_run = build_vocabulary_pack(view_root, out_run, trusted_manifest_digest=digest)
+    assert "PRAGMA freelist_count" in seen_sql
+    assert "VACUUM" in seen_sql
+    with AtlasVocabularyPack.open(out_run, trusted_pack_digest=manifest_run.pack_sha256) as pack:
+        assert pack.lookup_sync("Medicare", limit=3)
+

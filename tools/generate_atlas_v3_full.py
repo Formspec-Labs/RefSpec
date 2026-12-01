@@ -101,7 +101,7 @@ from refspec.atlas.parquet_tables import (
     write_agency_projection_tables,
     write_derived_relation_table,
 )
-from refspec.atlas.parquet_view import seal_atlas_parquet_view
+from refspec.atlas.parquet_view import VerifiedAtlasParquetSourceMetadata, seal_atlas_parquet_view
 from refspec.atlas.registry_claim_input import (
     ATLAS_CLAIM_RECORD_TYPE,
     ATLAS_CLAIM_RECORD_VERSION,
@@ -9083,10 +9083,25 @@ def _write_graph_packs(
     return packs, graph_descriptors
 
 
-def _file_member(path: Path, *, role: str, media_type: str) -> dict[str, Any]:
+def _write_canonical_json_file(path: Path, payload: Any) -> tuple[str, int]:
+    """Serialize canonical REF JSON once, write it, and return (sha256_digest, byte_length)."""
+
+    raw = ATLAS_VALIDATE.canonical_json_bytes(payload)
+    path.write_bytes(raw)
+    return "sha256:" + hashlib.sha256(raw).hexdigest(), len(raw)
+
+
+def _file_member(
+    path: Path,
+    *,
+    role: str,
+    media_type: str,
+    digest: str | None = None,
+    byte_length: int | None = None,
+) -> dict[str, Any]:
     return {
-        "byteLength": path.stat().st_size,
-        "digest": _sha256_file(path),
+        "byteLength": path.stat().st_size if byte_length is None else byte_length,
+        "digest": _sha256_file(path) if digest is None else digest,
         "mediaType": media_type,
         "path": path.name,
         "role": role,
@@ -9097,8 +9112,16 @@ def _trusted_writer_receipt_checks(
     output: Path,
     *,
     manifest: Mapping[str, Any],
+    verify_bytes: bool = True,
+    known_construction_summary: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Reconcile a trusted writer's receipts without rereading RDF content."""
+    """Reconcile a trusted writer's receipts without rereading RDF content.
+
+    When ``verify_bytes`` is ``False``, pack and member digests captured
+    in-flight by this writer are trusted while manifest structure, symlink
+    safety, exact file sizes, pack identities, and closed file membership are
+    still verified against ``output``.
+    """
 
     ATLAS_VALIDATE._check_pack_manifest(manifest)
     members_by_role = {member["role"]: member for member in manifest["members"]}
@@ -9109,11 +9132,18 @@ def _trusted_writer_receipt_checks(
         output,
         construction_member["path"],
     )
-    construction_summary = ATLAS_VALIDATE._load_json(
-        construction_path,
-        require_canonical=True,
-        expected_digest=construction_member["digest"],
-    )
+    if known_construction_summary is not None and not verify_bytes:
+        if construction_path.is_symlink() or not construction_path.is_file():
+            raise ValueError(f"manifest member is missing or unsafe: {construction_member['path']}")
+        if construction_path.stat().st_size != construction_member["byteLength"]:
+            raise ValueError(f"serialized member differs from manifest: {construction_path.name}")
+        construction_summary: Any = known_construction_summary
+    else:
+        construction_summary = ATLAS_VALIDATE._load_json(
+            construction_path,
+            require_canonical=True,
+            expected_digest=construction_member["digest"],
+        )
     if not isinstance(construction_summary, Mapping):
         raise TypeError("construction summary root is not an object")
     expected_files = {
@@ -9135,7 +9165,9 @@ def _trusted_writer_receipt_checks(
         transport = pack["transport"]
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"stored pack is missing or unsafe: {pack['path']}")
-        if path.stat().st_size != transport["byteLength"] or _sha256_file(path) != transport["digest"]:
+        if path.stat().st_size != transport["byteLength"] or (
+            verify_bytes and _sha256_file(path) != transport["digest"]
+        ):
             raise ValueError(f"stored pack transport differs: {pack['path']}")
         expected_pack_id = "urn:ref:atlas:pack:" + pack["content"]["digest"].removeprefix("sha256:")
         if pack["packId"] != expected_pack_id:
@@ -9146,7 +9178,9 @@ def _trusted_writer_receipt_checks(
         path = output / member["path"]
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"manifest member is missing or unsafe: {member['path']}")
-        if path.stat().st_size != member["byteLength"] or _sha256_file(path) != member["digest"]:
+        if path.stat().st_size != member["byteLength"] or (
+            verify_bytes and _sha256_file(path) != member["digest"]
+        ):
             raise ValueError(f"serialized member differs from manifest: {path.name}")
 
     return {
@@ -9448,9 +9482,11 @@ def _construction_summary(
 def _construction_summary_receipt(
     path: Path,
     summary: Mapping[str, Any],
+    *,
+    digest: str | None = None,
 ) -> dict[str, Any]:
     return {
-        "digest": _sha256_file(path),
+        "digest": _sha256_file(path) if digest is None else digest,
         "path": path.name,
         "profile": _CONSTRUCTION_SUMMARY_RECEIPT_PROFILE,
         "releaseCount": summary["releaseCount"],
@@ -9526,6 +9562,10 @@ def _check_producer_validation_receipt(
     manifest: Mapping[str, Any],
     accounting_path: Path,
     construction_summary_path: Path,
+    accounting: Mapping[str, Any] | None = None,
+    accounting_digest: str | None = None,
+    construction_summary: Mapping[str, Any] | None = None,
+    construction_summary_digest: str | None = None,
 ) -> None:
     """Bind the portable producer receipt to the exact serialized candidate."""
 
@@ -9558,15 +9598,19 @@ def _check_producer_validation_receipt(
         raise ValueError("producer asserted inventory digest differs")
     if report.get("counts") != manifest.get("counts"):
         raise ValueError("producer counts differ from the candidate manifest")
-    if report.get("sourceAccountingDigest") != _sha256_file(accounting_path):
+    expected_accounting_digest = _sha256_file(accounting_path) if accounting_digest is None else accounting_digest
+    if report.get("sourceAccountingDigest") != expected_accounting_digest:
         raise ValueError("producer source accounting digest differs")
-    accounting = json.loads(accounting_path.read_bytes())
-    if report.get("sourceReleaseCount") != accounting.get("totals", {}).get("sourceReleases"):
+    resolved_accounting = json.loads(accounting_path.read_bytes()) if accounting is None else accounting
+    if report.get("sourceReleaseCount") != resolved_accounting.get("totals", {}).get("sourceReleases"):
         raise ValueError("producer source release count differs")
-    construction_summary = json.loads(construction_summary_path.read_bytes())
+    resolved_summary = (
+        json.loads(construction_summary_path.read_bytes()) if construction_summary is None else construction_summary
+    )
     expected_construction_receipt = _construction_summary_receipt(
         construction_summary_path,
-        construction_summary,
+        resolved_summary,
+        digest=construction_summary_digest,
     )
     if report.get("constructionSummary") != expected_construction_receipt:
         raise ValueError("producer construction summary receipt differs")
@@ -9658,12 +9702,15 @@ def _write_candidate_distribution(
         graphs.accounting,
         next(row["inventoryDigest"] for row in graph_descriptors if row["role"] == "asserted"),
     )
-    accounting_path.write_bytes(ATLAS_VALIDATE.canonical_json_bytes(graphs.accounting))
+    source_accounting_digest, source_accounting_bytes = _write_canonical_json_file(
+        accounting_path,
+        graphs.accounting,
+    )
     # The producer validated this exact ledger; stamping only closed it over
     # the graph digest, so the receipt attests the file as written.
     compiled_validation = {
         **compiled_validation,
-        "sourceAccountingDigest": _sha256_file(accounting_path),
+        "sourceAccountingDigest": source_accounting_digest,
     }
 
     binding_digests = ATLAS_VALIDATE._binding_digests()
@@ -9680,9 +9727,12 @@ def _write_candidate_distribution(
         plans=releases,
         record_counts=record_counts,
         seeds=construction_seeds,
-        source_accounting_digest=_sha256_file(accounting_path),
+        source_accounting_digest=source_accounting_digest,
     )
-    construction_summary_path.write_bytes(ATLAS_VALIDATE.canonical_json_bytes(construction_summary))
+    construction_summary_digest, construction_summary_bytes = _write_canonical_json_file(
+        construction_summary_path,
+        construction_summary,
+    )
     producer_validation = _producer_validation_receipt(
         compiled_validation,
         binding=binding,
@@ -9690,14 +9740,18 @@ def _write_candidate_distribution(
         construction_summary_receipt=_construction_summary_receipt(
             construction_summary_path,
             construction_summary,
+            digest=construction_summary_digest,
         ),
     )
-    producer_validation_path.write_bytes(ATLAS_VALIDATE.canonical_json_bytes(producer_validation))
+    producer_validation_digest, producer_validation_bytes = _write_canonical_json_file(
+        producer_validation_path,
+        producer_validation,
+    )
     acceptance_inputs = {
         "atlasDigest": graph_descriptors[0]["inventoryDigest"],
         **binding_digests,
-        "producerValidationDigest": _sha256_file(producer_validation_path),
-        "sourceAccountingDigest": _sha256_file(accounting_path),
+        "producerValidationDigest": producer_validation_digest,
+        "sourceAccountingDigest": source_accounting_digest,
     }
     validator_identity = ATLAS_VALIDATE.validator_identity()
     distribution_id = _distribution_id(graphs.accounting)
@@ -9727,7 +9781,7 @@ def _write_candidate_distribution(
         "verdict": "passed",
         "version": "3.1",
     }
-    acceptance_path.write_bytes(ATLAS_VALIDATE.canonical_json_bytes(acceptance))
+    acceptance_digest, acceptance_bytes = _write_canonical_json_file(acceptance_path, acceptance)
 
     manifest = {
         "binding": binding,
@@ -9741,21 +9795,29 @@ def _write_candidate_distribution(
                 accounting_path,
                 role="sourceAccounting",
                 media_type="application/json",
+                digest=source_accounting_digest,
+                byte_length=source_accounting_bytes,
             ),
             _file_member(
                 acceptance_path,
                 role="acceptance",
                 media_type="application/json",
+                digest=acceptance_digest,
+                byte_length=acceptance_bytes,
             ),
             _file_member(
                 producer_validation_path,
                 role="producerValidation",
                 media_type="application/json",
+                digest=producer_validation_digest,
+                byte_length=producer_validation_bytes,
             ),
             _file_member(
                 construction_summary_path,
                 role="constructionSummary",
                 media_type="application/json",
+                digest=construction_summary_digest,
+                byte_length=construction_summary_bytes,
             ),
         ],
         "packs": packs,
@@ -9808,12 +9870,21 @@ def _write_candidate_distribution(
         acceptance,
         member_digests,
     )
-    writer_receipts = _trusted_writer_receipt_checks(output, manifest=manifest)
+    writer_receipts = _trusted_writer_receipt_checks(
+        output,
+        manifest=manifest,
+        verify_bytes=False,
+        known_construction_summary=construction_summary,
+    )
     _check_producer_validation_receipt(
         producer_validation,
         manifest=manifest,
         accounting_path=accounting_path,
         construction_summary_path=construction_summary_path,
+        accounting=graphs.accounting,
+        accounting_digest=source_accounting_digest,
+        construction_summary=construction_summary,
+        construction_summary_digest=construction_summary_digest,
     )
     graphs.release()
     result: dict[str, Any] = {
@@ -9841,6 +9912,7 @@ def _write_streamed_candidate_distribution(
     construction_seeds: Sequence[ReleaseConstructionSeed],
     parquet_tables: Path | None = None,
     agency_projection: AgencyProjection | None = None,
+    written_meta: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Write one candidate from release spools instead of a resident graph."""
 
@@ -9917,6 +9989,7 @@ def _write_streamed_candidate_distribution(
         next(row["inventoryDigest"] for row in graph_descriptors if row["role"] == "asserted"),
     )
     source_accounting_digest = _write_canonical_source_accounting_stream(accounting_path, streamed.accounting)
+    source_accounting_bytes = accounting_path.stat().st_size
     compiled_validation = {
         **streamed.compiled_validation,
         "sourceAccountingDigest": source_accounting_digest,
@@ -9937,7 +10010,10 @@ def _write_streamed_candidate_distribution(
         seeds=construction_seeds,
         source_accounting_digest=source_accounting_digest,
     )
-    construction_summary_path.write_bytes(ATLAS_VALIDATE.canonical_json_bytes(construction_summary))
+    construction_summary_digest, construction_summary_bytes = _write_canonical_json_file(
+        construction_summary_path,
+        construction_summary,
+    )
     producer_validation = _producer_validation_receipt(
         compiled_validation,
         binding=binding,
@@ -9945,14 +10021,18 @@ def _write_streamed_candidate_distribution(
         construction_summary_receipt=_construction_summary_receipt(
             construction_summary_path,
             construction_summary,
+            digest=construction_summary_digest,
         ),
     )
-    producer_validation_path.write_bytes(ATLAS_VALIDATE.canonical_json_bytes(producer_validation))
+    producer_validation_digest, producer_validation_bytes = _write_canonical_json_file(
+        producer_validation_path,
+        producer_validation,
+    )
     acceptance_inputs = {
         "atlasDigest": graph_descriptors[0]["inventoryDigest"],
         **binding_digests,
-        "producerValidationDigest": _sha256_file(producer_validation_path),
-        "sourceAccountingDigest": _sha256_file(accounting_path),
+        "producerValidationDigest": producer_validation_digest,
+        "sourceAccountingDigest": source_accounting_digest,
     }
     validator_identity = ATLAS_VALIDATE.validator_identity()
     distribution_id = _distribution_id(streamed.accounting)
@@ -9978,7 +10058,7 @@ def _write_streamed_candidate_distribution(
         "verdict": "passed",
         "version": "3.1",
     }
-    acceptance_path.write_bytes(ATLAS_VALIDATE.canonical_json_bytes(acceptance))
+    acceptance_digest, acceptance_bytes = _write_canonical_json_file(acceptance_path, acceptance)
     manifest = {
         "binding": binding,
         "counts": dict(compiled_counts),
@@ -9987,17 +10067,33 @@ def _write_streamed_candidate_distribution(
         "format": "refspec-atlas-packed-nquads-3.1",
         "graphs": graph_descriptors,
         "members": [
-            _file_member(accounting_path, role="sourceAccounting", media_type="application/json"),
-            _file_member(acceptance_path, role="acceptance", media_type="application/json"),
+            _file_member(
+                accounting_path,
+                role="sourceAccounting",
+                media_type="application/json",
+                digest=source_accounting_digest,
+                byte_length=source_accounting_bytes,
+            ),
+            _file_member(
+                acceptance_path,
+                role="acceptance",
+                media_type="application/json",
+                digest=acceptance_digest,
+                byte_length=acceptance_bytes,
+            ),
             _file_member(
                 producer_validation_path,
                 role="producerValidation",
                 media_type="application/json",
+                digest=producer_validation_digest,
+                byte_length=producer_validation_bytes,
             ),
             _file_member(
                 construction_summary_path,
                 role="constructionSummary",
                 media_type="application/json",
+                digest=construction_summary_digest,
+                byte_length=construction_summary_bytes,
             ),
         ],
         "packs": packs,
@@ -10008,7 +10104,7 @@ def _write_streamed_candidate_distribution(
         manifest,
         terminal_lf=False,
     )
-    manifest_path.write_bytes(ATLAS_VALIDATE.canonical_json_bytes(manifest))
+    manifest_digest, _ = _write_canonical_json_file(manifest_path, manifest)
 
     _STATUS.phase("validate-candidate-metadata")
     schemas, registry = ATLAS_VALIDATE._schema_registry()
@@ -10046,13 +10142,26 @@ def _write_streamed_candidate_distribution(
         streamed.accounting,
     )
     ATLAS_VALIDATE._check_acceptance_metadata(manifest, acceptance, member_digests)
-    writer_receipts = _trusted_writer_receipt_checks(output, manifest=manifest)
+    writer_receipts = _trusted_writer_receipt_checks(
+        output,
+        manifest=manifest,
+        verify_bytes=False,
+        known_construction_summary=construction_summary,
+    )
     _check_producer_validation_receipt(
         producer_validation,
         manifest=manifest,
         accounting_path=accounting_path,
         construction_summary_path=construction_summary_path,
+        accounting=streamed.accounting,
+        accounting_digest=source_accounting_digest,
+        construction_summary=construction_summary,
+        construction_summary_digest=construction_summary_digest,
     )
+    if written_meta is not None:
+        written_meta["manifest_digest"] = manifest_digest
+        written_meta["source_accounting_digest"] = source_accounting_digest
+        written_meta["construction_summary"] = construction_summary
     result: dict[str, Any] = {
         "independentFileConsumerValidation": {
             "performedByGenerator": False,
@@ -10473,6 +10582,7 @@ def _write_streamed_distribution(
         generation.mkdir()
         candidate = generation / "distribution"
         staged_tables = temporary_root / "tables" if parquet_view else None
+        written_meta: dict[str, Any] = {}
         result, manifest = _write_streamed_candidate_distribution(
             candidate,
             streamed,
@@ -10481,30 +10591,50 @@ def _write_streamed_distribution(
             construction_seeds=construction_seeds,
             parquet_tables=staged_tables,
             agency_projection=agency_projection,
+            written_meta=written_meta,
         )
+        manifest_digest = written_meta.get("manifest_digest") or _sha256_file(candidate / "atlas-manifest.json")
         if staged_tables is not None:
             _STATUS.phase("seal-parquet-view")
+            verified_source = (
+                VerifiedAtlasParquetSourceMetadata(
+                    root=candidate.resolve(),
+                    manifest=manifest,
+                    manifest_digest=manifest_digest,
+                    construction_summary=written_meta["construction_summary"],
+                )
+                if "construction_summary" in written_meta
+                else None
+            )
+            seal_kwargs: dict[str, Any] = {
+                "expected_manifest_digest": manifest_digest,
+                "agency_projection": _agency_projection_manifest_metadata(
+                    agency_projection,
+                    agency_projection_missing_keys,
+                ),
+                "derived_relations": _derived_relation_view_metadata(streamed.derived_rows),
+            }
+            if verified_source is not None:
+                seal_kwargs["verified_source"] = verified_source
             seal_atlas_parquet_view(
                 candidate,
                 staged_tables,
                 generation / "parquet-view",
-                expected_manifest_digest=_sha256_file(candidate / "atlas-manifest.json"),
-                agency_projection=_agency_projection_manifest_metadata(
-                    agency_projection,
-                    agency_projection_missing_keys,
-                ),
-                derived_relations=_derived_relation_view_metadata(streamed.derived_rows),
+                **seal_kwargs,
             )
         partitioned_summary: dict[str, Any] | None = None
         if partitioned_accounting:
             _STATUS.phase("write-partitioned-source-accounting")
             partition_dir = generation / DEFAULT_PARTITIONED_ACCOUNTING_DIR
             release_keys_by_iri = {seed.source_release_iri: seed.key for seed in construction_seeds}
+            source_accounting_digest = written_meta.get("source_accounting_digest") or _sha256_file(
+                candidate / "atlas-source-accounting.json"
+            )
             partition_manifest = write_partitioned_source_accounting(
                 streamed.accounting,
                 partition_dir,
                 release_keys_by_source_iri=release_keys_by_iri,
-                monolithic_digest=_sha256_file(candidate / "atlas-source-accounting.json"),
+                monolithic_digest=source_accounting_digest,
             )
             partitioned_summary = {
                 "manifestDigest": _sha256_file(partition_dir / "accounting-manifest.json"),
@@ -10516,7 +10646,7 @@ def _write_streamed_distribution(
             **_plain(generation_report),
             "distribution": {
                 "id": distribution_id,
-                "manifestDigest": _sha256_file(candidate / "atlas-manifest.json"),
+                "manifestDigest": manifest_digest,
                 "path": "distribution",
             },
             "productionRelationScope": relation_scope,

@@ -749,3 +749,35 @@ def test_batch_2_bridges_and_non_emissions(view, rosters):
     withheld = set().union(*by_reason.values())
     assert withheld.isdisjoint(row["subject"] for row in view.bridges)
     assert withheld.isdisjoint(original for row in view.events for original in row["originals"])
+
+
+def test_seal_agency_registry_view_skips_immediate_rebuild_unless_deep_verify(
+    tmp_path: Path,
+    release: RegistryMappingRelease,
+    rosters: tuple[RegistryRelease, ...],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """seal_agency_registry_view skips immediate rebuild+diff by default and honors deep_verify=True."""
+    calls: list[Path] = []
+    original_verify = parquet_view.verify_agency_registry_view
+
+    def spy_verify(directory: Path, **kwargs):
+        calls.append(directory)
+        return original_verify(directory, **kwargs)
+
+    monkeypatch.setattr(parquet_view, "verify_agency_registry_view", spy_verify)
+    fast_root = tmp_path / "fast"
+    manifest_fast = seal_agency_registry_view(fast_root, release, rosters)
+    assert calls == []
+    # Explicit external verification still succeeds byte-for-byte.
+    assert original_verify(
+        fast_root,
+        expected_manifest_digest=file_sha256(fast_root / MANIFEST_FILE),
+        release=release,
+        rosters=rosters,
+    ) == manifest_fast
+
+    deep_root = tmp_path / "deep"
+    manifest_deep = seal_agency_registry_view(deep_root, release, rosters, deep_verify=True)
+    assert len(calls) == 1
+    assert manifest_deep == manifest_fast

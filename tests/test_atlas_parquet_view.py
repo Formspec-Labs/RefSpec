@@ -1783,3 +1783,76 @@ def test_release_map_page_draws_every_concept_and_links_back() -> None:
         capture_output=True,
         text=True,
     )
+
+
+def test_seal_atlas_parquet_view_single_pass_and_verified_source_skip_rehash(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Passing verified_source skips 7.3 GB pack re-hashing, and seal hashes staged tables once."""
+    from refspec.atlas import parquet_view as pv
+
+    source = tmp_path / "atlas"
+    source.mkdir()
+    source_pin = _fixture_distribution(source)
+    verified = pv.verify_atlas_parquet_source_metadata(source, source_pin, verify_pack_bytes=False)
+    staged = tmp_path / ".staged-tables"
+    _stage_tables(source, staged)
+
+    hashed: list[Path] = []
+    original_hash = pv.file_sha256
+
+    def counted_hash(path: Path) -> str:
+        hashed.append(path)
+        return original_hash(path)
+
+    monkeypatch.setattr(pv, "file_sha256", counted_hash)
+    output = tmp_path / "parquet-view"
+    manifest = seal_atlas_parquet_view(
+        source,
+        staged,
+        output,
+        expected_manifest_digest=source_pin,
+        agency_projection={"status": "notEmitted", "missingReleaseKeys": ["regulations-gov-agencies-roster-2026-08-16"]},
+        derived_relations={"status": "notEmitted"},
+        verified_source=verified,
+    )
+    # Zero pack hashes and strictly 1 hash per staged Parquet table (no duplicate self-verify re-hash).
+    assert not any(path.is_relative_to(source) for path in hashed)
+    assert len(hashed) == len(CompactRecordRole)
+    assert verify_atlas_parquet_view(output, expected_manifest_digest=original_hash(output / "view-manifest.json")) == manifest
+
+
+def test_build_search_view_trusted_full_view_skips_redundant_hashes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """--trusted-full-view + default verify_written=False skips full-view and post-write re-hashing."""
+    from refspec.atlas import parquet_search_view as psv
+    from refspec.atlas import parquet_view as pv
+
+    source = tmp_path / "atlas"
+    source.mkdir()
+    source_pin = _fixture_distribution(source)
+    full = tmp_path / "full"
+    _seal_view(source, full, expected_manifest_digest=source_pin)
+    full_pin = file_sha256(full / "view-manifest.json")
+
+    hashed_full: list[Path] = []
+    hashed_compact: list[Path] = []
+    orig_pv_hash = pv.file_sha256
+    orig_psv_hash = psv.file_sha256
+    monkeypatch.setattr(pv, "file_sha256", lambda p: (hashed_full.append(p), orig_pv_hash(p))[1])
+    monkeypatch.setattr(psv, "file_sha256", lambda p: (hashed_compact.append(p), orig_psv_hash(p))[1])
+
+    compact = tmp_path / "compact"
+    manifest = build_atlas_parquet_search_view(
+        full,
+        compact,
+        expected_manifest_digest=full_pin,
+        verify_full_view=False,
+    )
+    assert hashed_full == []
+    assert len(hashed_compact) == len(CompactRecordRole)
+    monkeypatch.undo()
+    assert verify_atlas_parquet_search_view(compact, expected_manifest_digest=file_sha256(compact / "search-view-manifest.json")) == manifest

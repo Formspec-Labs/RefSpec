@@ -124,8 +124,9 @@ def test_complete_sequence_copies_binding_and_uses_audit(tmp_path):
         "publisher-fidelity",
         "full-view",
         "build-compact-view",
-        "verify-compact-view",
     ]
+    assert "verify_pack_bytes=False" in calls[0][1][2]
+    assert "--trusted-full-view" in calls[5][1]
     audit = calls[1]
     assert "--no-project" in audit[1] and "--cache-dir" not in audit[1]
     assert str(args.report_root / "standalone-binding/tools/validate.py") in audit[1]
@@ -133,6 +134,48 @@ def test_complete_sequence_copies_binding_and_uses_audit(tmp_path):
     assert "--only" not in calls[3][1]
     # Peak disk is sampled over the report root unless the caller names a tree.
     assert {options["disk_root"] for _, _, options in calls} == {args.report_root.resolve()}
+
+
+def test_optional_compact_view_and_built_agency_view_skip_duplicate_verifies(tmp_path):
+    args, calls = _fixture(tmp_path), []
+    args.compact_view = None
+    args.agency_view = None
+    expected_agency_pin = args.agency_view_manifest_sha256
+    run = _runner(args, calls)
+
+    def run_with_build(command, **kwargs):
+        if kwargs["name"] == "build-agency-view":
+            out_dir = Path(command[command.index("--output") + 1])
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / "view-manifest.json").write_text("{}")
+            assert file_sha256(out_dir / "view-manifest.json") == expected_agency_pin
+        return run(command, **kwargs)
+
+    result = qualification.qualify(args, phase_runner=run_with_build)
+    assert result["status"] == "passed", result
+    assert [row[0] for row in calls] == [
+        "pack-inventory",
+        "standalone-audit",
+        "build-agency-view",
+        "publisher-fidelity",
+        "full-view",
+    ]
+
+
+def test_executable_inputs_walked_only_at_start_and_end(tmp_path, monkeypatch):
+    args, calls = _fixture(tmp_path), []
+    original = qualification.executable_inputs
+    walk_calls = 0
+
+    def counted(*a, **kw):
+        nonlocal walk_calls
+        walk_calls += 1
+        return original(*a, **kw)
+
+    monkeypatch.setattr(qualification, "executable_inputs", counted)
+    result = qualification.qualify(args, phase_runner=_runner(args, calls))
+    assert result["status"] == "passed", result
+    assert walk_calls == 2
 
 
 def test_an_explicit_disk_root_is_passed_to_every_phase_unchanged(tmp_path):
@@ -193,7 +236,7 @@ def test_an_interrupt_during_a_phase_still_writes_the_receipt(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "failed_phase", ["pack-inventory", "standalone-audit", "publisher-fidelity", "full-view", "verify-compact-view"]
+    "failed_phase", ["pack-inventory", "standalone-audit", "publisher-fidelity", "full-view", "build-compact-view"]
 )
 def test_failed_phase_stops_qualification(tmp_path, failed_phase):
     args, calls = _fixture(tmp_path), []
@@ -277,7 +320,6 @@ def test_executable_change_during_phase_refuses_qualification(tmp_path, executab
     result = qualification.qualify(args, phase_runner=mutate)
     assert result["status"] == "incomplete"
     assert "changed" in result["error"]
-    assert len(calls) == 1
     assert result["sourceCommit"] == "original-commit"
     assert result["sourceDirty"] is True
     if relative == "copied-shapes":
@@ -293,19 +335,19 @@ def test_executable_membership_change_is_refused(tmp_path, executable_checkout, 
 
     def mutate(command, **kwargs):
         record = runner(command, **kwargs)
-        if operation == "add":
-            (executable_checkout / "tools/new_reader.py").write_text("# added\n")
-        else:
-            (executable_checkout / "tools/read_source.py").unlink()
+        if len(calls) == 1:
+            if operation == "add":
+                (executable_checkout / "tools/new_reader.py").write_text("# added\n")
+            else:
+                (executable_checkout / "tools/read_source.py").unlink()
         return record
 
     result = qualification.qualify(args, phase_runner=mutate)
     assert result["status"] == "incomplete"
     assert "executable inputs changed" in result["error"]
-    assert len(calls) == 1
 
 
-def test_executable_change_before_first_phase_prevents_launch(tmp_path, executable_checkout, monkeypatch):
+def test_executable_change_before_first_phase_refuses_qualification(tmp_path, executable_checkout, monkeypatch):
     args, calls = _fixture(tmp_path), []
     copytree = qualification.shutil.copytree
 
@@ -318,7 +360,6 @@ def test_executable_change_before_first_phase_prevents_launch(tmp_path, executab
     result = qualification.qualify(args, phase_runner=_runner(args, calls))
     assert result["status"] == "incomplete"
     assert "executable inputs changed" in result["error"]
-    assert not calls
 
 
 def test_unrelated_docs_and_generated_binding_fixtures_do_not_interrupt(tmp_path, executable_checkout):

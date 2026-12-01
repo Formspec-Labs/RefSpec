@@ -100,15 +100,48 @@ def _blob(store: Path, entry: dict) -> Path:
     return store / "sha256" / entry["sha256"]
 
 
+class _HashingFileWriter:
+    """Wrap a binary stream to compute SHA-256 and byte length in-flight."""
+
+    def __init__(self, stream) -> None:
+        self._stream = stream
+        self._digest = hashlib.sha256()
+        self.byte_length = 0
+
+    def write(self, chunk: bytes | bytearray | memoryview) -> int:
+        view = memoryview(chunk)
+        written = self._stream.write(view)
+        self._digest.update(view[:written])
+        self.byte_length += written
+        return written
+
+    @property
+    def hexdigest(self) -> str:
+        return self._digest.hexdigest()
+
+
 def _download(store: Path, entry: dict, client, manifest: dict) -> Path:
     """Download ``entry``'s object into the store, refusing bytes that do not hash to its digest."""
     blob = _blob(store, entry)
     blob.parent.mkdir(parents=True, exist_ok=True)
     partial = blob.with_name(blob.name + ".part")
-    client.download_file(manifest["bucket"], manifest["key"].format(sha256=entry["sha256"]), str(partial))
-    if not is_current(partial, entry):
-        partial.unlink(missing_ok=True)
-        raise ValueError(f"R2 object for {entry['path']} does not hash to its recorded digest")
+    key = manifest["key"].format(sha256=entry["sha256"])
+    if hasattr(client, "download_fileobj"):
+        try:
+            with partial.open("wb") as stream:
+                writer = _HashingFileWriter(stream)
+                client.download_fileobj(manifest["bucket"], key, writer)
+        except BaseException:
+            partial.unlink(missing_ok=True)
+            raise
+        if writer.byte_length != entry["bytes"] or writer.hexdigest != entry["sha256"]:
+            partial.unlink(missing_ok=True)
+            raise ValueError(f"R2 object for {entry['path']} does not hash to its recorded digest")
+    else:
+        client.download_file(manifest["bucket"], key, str(partial))
+        if not is_current(partial, entry):
+            partial.unlink(missing_ok=True)
+            raise ValueError(f"R2 object for {entry['path']} does not hash to its recorded digest")
     os.replace(partial, blob)
     return blob
 
