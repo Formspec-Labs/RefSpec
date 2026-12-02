@@ -1,16 +1,16 @@
 # Vendored dependencies
 
-`spicy_docs-0.85.0+readers.20261202.11-py3-none-any.whl` and
-`spicy_docs_citations-1.1.0-py3-none-any.whl` supply shared source readers,
+`spicy_docs-0.85.0+readers.20261202.12-py3-none-any.whl` and
+`spicy_docs_citations-1.2.0-py3-none-any.whl` supply shared source readers,
 shared citation grammar / identifier shapes / URN minting, executive-order
 field parsing, and bounded U.S. Code acquisition with validated archive member
 delivery.
 
-- `spicy_docs-0.85.0+readers.20261202.11-py3-none-any.whl`
-  SHA-256: `8e67083bdbc568b1f0c2cf78905f21e8fb710487b21f7adc31e56c54d7408d96`.
-- `spicy_docs_citations-1.1.0-py3-none-any.whl`
-  SHA-256: `48fb7aca50f44e46a54c8c9916ed5f29e63d68c25cdb0f3d16f2aeb2fcd6191e`.
-- Provider source: SpicyDocs commit `76bc9548a7ea006499fe6e53ef8bae6ab5552246`,
+- `spicy_docs-0.85.0+readers.20261202.12-py3-none-any.whl`
+  SHA-256: `f9aa4cbe547e0af7d5eeb7ba7b1c22b0885453844dad3519eeff76fc89e573f1`.
+- `spicy_docs_citations-1.2.0-py3-none-any.whl`
+  SHA-256: `b2a4baa3df4654d28cb5e32bbcc4fec2a13fa74043e3fc8f17be91a9cb9dc7a8`.
+- Provider source: SpicyDocs commit `07fa3e5a4ed5625f83c51202646cd3285d1dfd93`,
   with Rulespec Artifacts 1.1.3. The Agenda producer reads executive orders
   through the shared field API, and the eCFR authority-note reader preserves
   the distinction between a U.S. Code title and its historical Appendix.
@@ -19,16 +19,16 @@ Superseded SpicyDocs `0.85.0+readers.20261127.1` (SHA-256
 `e9b90612537f0bf9c2277c1d6c5656e063d1609df1ea9c6153de319ae8ee737c`, SpicyDocs
 `32941222503d5e46a50433656276967369ed8802`) and intermediate `20261129.2` /
 `20261130.3` / `20261201.2.1` (with SpicyDocs Citations `0.2.1`) / `20261202.10.0`
-(with SpicyDocs Citations `1.0.0`) wheels were removed when `0.85.0+readers.20261202.11`
-was pinned.
+(with SpicyDocs Citations `1.0.0`) / `20261202.11` (with SpicyDocs Citations
+`1.1.0`) wheels were removed when `0.85.0+readers.20261202.12` was pinned.
 RefSpec 0.1.0.dev10 retains snapshot acceptance, normalization and interpretation.
 Its title cache records original HTTP facts; its corpus and annual tools process
 validated members without reopening ZIPs. See [U.S. Code inputs](../docs/uscode-acquisition.md).
 
 Python 3.12, PyArrow 25.0.1 and DuckDB 1.5.5 or later remain unchanged. Existing
 sealed artifacts are unchanged; comparing a new writer to older Parquet bytes
-requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261202.11,
-SpicyDocs Citations 1.1.0, and Rulespec Artifacts 1.1.3. Sibling pins move on their own schedule, so read
+requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261202.12,
+SpicyDocs Citations 1.2.0, and Rulespec Artifacts 1.1.3. Sibling pins move on their own schedule, so read
 each repository's `pyproject.toml` rather than a list here; SpicySearch vendors
 RefSpec in optional groups only, and its runtime does not depend on RefSpec.
 
@@ -188,7 +188,7 @@ satisfies it. That dependency arrived with the shared platform-artifact
 protocol. RefSpec now uses its bounded local blob writer for BILLSTATUS
 captures. The package is also required by rulespec-conformance, and `rulespec-artifacts` is on no index either, so it
 is vendored on the same interim terms and should be deleted at the same
-time. Version 1.1.3 is the exact dependency of SpicyDocs 0.85.0+readers.20261202.11;
+time. Version 1.1.3 is the exact dependency of SpicyDocs 0.85.0+readers.20261202.12;
 its SHA-256 digest is
 `c551f489c54ef912fdc33fb056d37e5f079bbeb1a8cb4e6f6e52844aecb333ca`.
 It supersedes Rulespec Artifacts 1.1.2 (built from Rulespec commit
