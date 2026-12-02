@@ -94,6 +94,7 @@ from refspec.atlas.derived_graph.mesh_tree_numbers import (
 )
 from refspec.atlas.generation import generation_store, require_selection_output, select_atlas_generation
 from refspec.atlas.parquet_tables import (
+    CORE_SERVING_RECORD_ROLES,
     TABLE_DIRECTORY,
     TABLE_NAMES,
     AtlasParquetTableWriter,
@@ -6287,8 +6288,13 @@ class _StreamingGraphSpool:
         *,
         resource_owner_tokens: Mapping[str, str],
         catalog: Graph,
+        include_provenance: bool = True,
     ) -> None:
         self.root = root
+        self.include_provenance = include_provenance
+        self._parquet_roles: tuple[CompactRecordRole, ...] = (
+            tuple(CompactRecordRole) if include_provenance else CORE_SERVING_RECORD_ROLES
+        )
         self.rdf_root = root / "rdf"
         self.compact_root = root / "compact"
         self.sorted_compact_root = root / "compact-sorted"
@@ -6317,7 +6323,7 @@ class _StreamingGraphSpool:
         self.total_content_bytes = 0
         self.dependencies: dict[PackSpoolKey, set[PackSpoolKey]] = defaultdict(set)
         self.compact_paths = {
-            role: self.compact_root / f"{role.value}.jsonl" for role in CompactRecordRole
+            role: self.compact_root / f"{role.value}.jsonl" for role in self._parquet_roles
         }
         self.sorted_compact_paths: dict[CompactRecordRole, Path] = {}
         self.role_counts: Counter[CompactRecordRole] = Counter()
@@ -6538,6 +6544,10 @@ class _StreamingGraphSpool:
                         f"producer and binding compact roles differ for {subject}: "
                         f"{role.value}, {independent_role}"
                     )
+                if role not in self._parquet_roles:
+                    # Provenance tables are opt-in; canonical RDF counts stay exact.
+                    self._increment_counts(graph, subject, role, plan.key, served=False)
+                    continue
                 if role is CompactRecordRole.EVIDENCE_BINDING and ATLAS_VALIDATE.binds_change_event(graph, subject):
                     # Counted, never served: evidence-bindings.parquet omits
                     # change-event bindings while lifecycle-events.parquet
@@ -6686,9 +6696,9 @@ class _StreamingGraphSpool:
     def write_parquet(self, output: Path) -> None:
         """External-sort compact records and preserve the old Parquet order."""
 
-        writer = AtlasParquetTableWriter(output)
+        writer = AtlasParquetTableWriter(output, include_provenance=self.include_provenance)
         try:
-            for role in CompactRecordRole:
+            for role in self._parquet_roles:
                 source = self.compact_paths[role]
                 source.touch(exist_ok=True)
                 sorted_path = self.sorted_compact_root / f"{role.value}.jsonl"
@@ -6823,7 +6833,7 @@ class _StreamingGraphSpool:
         identity_root = self.root / "rdf-record-ids"
         identity_root.mkdir(exist_ok=True)
         unsorted_paths = {
-            role: identity_root / f"{role.value}.unsorted.txt" for role in CompactRecordRole
+            role: identity_root / f"{role.value}.unsorted.txt" for role in self._parquet_roles
         }
         with ExitStack() as stack:
             streams = {
@@ -6842,7 +6852,7 @@ class _StreamingGraphSpool:
                     )
                     asserted = dataset.graph(URIRef(_ROLE_GRAPH_IDS["asserted"]))
                     ids_by_role = ATLAS_VALIDATE._served_record_ids_by_role(asserted)
-                    for role in CompactRecordRole:
+                    for role in self._parquet_roles:
                         for identity in sorted(ids_by_role[role.value]):
                             streams[role].write(identity + "\n")
                 finally:
@@ -6906,7 +6916,7 @@ class _StreamingGraphSpool:
         # Run the binding-owned exhaustive identity comparison first. A table
         # substitution must be reported as an RDF-to-served-view failure, not
         # hidden by the producer spool's additional self-consistency check.
-        for role in CompactRecordRole:
+        for role in self._parquet_roles:
             parquet = pq.ParquetFile(view / TABLE_DIRECTORY / TABLE_NAMES[role])
             with rdf_ids_by_role[role].open("r", encoding="utf-8", newline="") as rdf_ids:
                 served_batch: list[str] = []
@@ -6944,7 +6954,7 @@ class _StreamingGraphSpool:
                     )
                     reachability_rows += len(served_batch)
 
-        for role in CompactRecordRole:
+        for role in self._parquet_roles:
             expected_path = self.sorted_compact_paths[role]
             parquet = pq.ParquetFile(view / TABLE_DIRECTORY / TABLE_NAMES[role])
             wanted = ATLAS_VALIDATE._compact_sample_indices(self.role_counts[role])
@@ -7686,6 +7696,7 @@ def _stream_construct_graphs(
     *,
     prebuild: ProducerPrebuildValidation,
     spool_root: Path,
+    include_provenance: bool = True,
 ) -> _StreamedConstruction:
     """Construct the full distribution through bounded graphs and disk spools."""
 
@@ -7723,6 +7734,7 @@ def _stream_construct_graphs(
         prebuild.pack_plans,
         resource_owner_tokens=resource_owner_tokens,
         catalog=catalog,
+        include_provenance=include_provenance,
     )
     accounting_rows: list[dict[str, Any]] = []
     source_total = len(releases)
@@ -8760,10 +8772,10 @@ def _project_logical_records(
                 # change-event bindings while lifecycle-events.parquet serves
                 # the events themselves (REF-072).
                 continue
-            if parquet is None:
-                # `--no-parquet-view`: the counts are a construction fact and
-                # are still owed, but projecting each record would be work
-                # nothing reads.
+            if parquet is None or role not in parquet.roles:
+                # `--no-parquet-view` or core-serving view without provenance:
+                # the counts are a construction fact and are still owed, but
+                # projecting an omitted role would be work nothing reads.
                 continue
             parquet.add(
                 role,
@@ -9626,6 +9638,7 @@ def _write_candidate_distribution(
     construction_seeds: Sequence[ReleaseConstructionSeed] = (),
     parquet_tables: Path | None = None,
     agency_projection: AgencyProjection | None = None,
+    include_provenance: bool = True,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Write and producer-validate a candidate that is not yet publishable.
 
@@ -9662,7 +9675,11 @@ def _write_candidate_distribution(
     producer_validation_path = output / "atlas-producer-validation.json"
     record_counts: dict[str, dict[str, int]] = {}
     _STATUS.phase("write-rdf-packs-and-parquet-tables")
-    parquet = None if parquet_tables is None else AtlasParquetTableWriter(parquet_tables)
+    parquet = (
+        None
+        if parquet_tables is None
+        else AtlasParquetTableWriter(parquet_tables, include_provenance=include_provenance)
+    )
     parquet_parity: dict[str, Any] | None = None
     try:
         packs, graph_descriptors = _write_graph_packs(
@@ -9691,7 +9708,11 @@ def _write_candidate_distribution(
         # asserted graph at the end of this function, and the comparand needs
         # the graph the rows were emitted from, not a re-parse of the packs.
         _STATUS.phase("check-parquet-view-against-rdf")
-        parquet_parity = _check_parquet_view_against_graph(parquet_tables, graphs.asserted)
+        parquet_parity = _check_parquet_view_against_graph(
+            parquet_tables,
+            graphs.asserted,
+            include_provenance=include_provenance,
+        )
         if graphs.asserted.revision != graphs.sealed_asserted_revision:
             raise ValueError("asserted graph changed while checking the Parquet view")
     _STATUS.phase("write-receipts-and-manifest")
@@ -10554,6 +10575,7 @@ def _write_streamed_distribution(
     agency_projection: AgencyProjection | None = None,
     agency_projection_missing_keys: Sequence[str] = (),
     partitioned_accounting: bool = False,
+    include_provenance: bool | None = None,
 ) -> dict[str, Any]:
     """Finish sibling artifacts, retain them, then atomically select them once.
 
@@ -10613,6 +10635,11 @@ def _write_streamed_distribution(
                     agency_projection_missing_keys,
                 ),
                 "derived_relations": _derived_relation_view_metadata(streamed.derived_rows),
+                "include_provenance": (
+                    bool(getattr(getattr(streamed, "spool", None), "include_provenance", True))
+                    if include_provenance is None
+                    else include_provenance
+                ),
             }
             if verified_source is not None:
                 seal_kwargs["verified_source"] = verified_source
@@ -11030,7 +11057,12 @@ def _direct_source_counts(
     return counts
 
 
-def _check_parquet_view_against_graph(view: Path, asserted: Graph) -> dict[str, Any]:
+def _check_parquet_view_against_graph(
+    view: Path,
+    asserted: Graph,
+    *,
+    include_provenance: bool = True,
+) -> dict[str, Any]:
     """Prove the emitted Parquet tables against the graph they were built from.
 
     The comparand is the binding validator's, not this file's: the producer
@@ -11045,18 +11077,21 @@ def _check_parquet_view_against_graph(view: Path, asserted: Graph) -> dict[str, 
       only in them is one the distribution never asserted, and a repeated id
       is both at once.  Counts cannot see any of the three and the row sample
       reads too few positions to, so the identities have to be compared.
-    * every source-record row, exhaustively -- ``sha256(native_payload)``
-      against the ``source_digest`` column that row publishes.  This is a
-      column scan, so breadth is nearly free, and ``atlas:sourceDigest`` is
-      what a record-level citation resolves through.
+    * every source-record row, exhaustively (when provenance tables are emitted)
+      -- ``sha256(native_payload)`` against the ``source_digest`` column that
+      row publishes.  This is a column scan, so breadth is nearly free, and
+      ``atlas:sourceDigest`` is what a record-level citation resolves through.
     * up to five stable positions per table -- the whole row against
       ``ATLAS_VALIDATE.parquet_row_from_rdf``, which re-derives every column,
       including all five warrant columns, from the asserted RDF.
     """
 
+    active_roles: tuple[CompactRecordRole, ...] = (
+        tuple(CompactRecordRole) if include_provenance else CORE_SERVING_RECORD_ROLES
+    )
     payload_rows = 0
     served_ids: dict[str, list[str]] = {}
-    for role in CompactRecordRole:
+    for role in active_roles:
         parquet = pq.ParquetFile(view / TABLE_DIRECTORY / TABLE_NAMES[role])
         identities: list[str] = []
         if role is CompactRecordRole.SOURCE_RECORD:
@@ -11079,13 +11114,14 @@ def _check_parquet_view_against_graph(view: Path, asserted: Graph) -> dict[str, 
     # Before any row is reconciled: a table carrying a record the graph never
     # asserted has no RDF facts to compare a row against, so reaching the
     # sample first would report the absence rather than the substitution.
+    expected_ids = ATLAS_VALIDATE._served_record_ids_by_role(asserted)
     ATLAS_VALIDATE._check_explorer_reachability(
         served_ids,
-        ATLAS_VALIDATE._served_record_ids_by_role(asserted),
+        {role.value: expected_ids[role.value] for role in active_roles},
     )
 
     sampled_rows = 0
-    for role in CompactRecordRole:
+    for role in active_roles:
         parquet = pq.ParquetFile(view / TABLE_DIRECTORY / TABLE_NAMES[role])
         row_count = parquet.metadata.num_rows
         wanted = ATLAS_VALIDATE._compact_sample_indices(row_count)
@@ -11330,6 +11366,7 @@ def build_distribution(
     include_keys: frozenset[str] | None = None,
     profile: str | None = None,
     parquet_view: bool = True,
+    include_provenance: bool = False,
     partitioned_accounting: bool = False,
 ) -> None:
     """Build, validate, and atomically select a complete retained Atlas 3 generation.
@@ -11343,9 +11380,12 @@ def build_distribution(
 
     ``parquet_view`` emits the typed Parquet view beside the distribution inside
     the generation, from the same bounded release graphs that feed the canonical
-    RDF spools. ``partitioned_accounting`` additionally emits per-release
-    source-accounting JSON shards beside the distribution for scalable
-    inspection while leaving ``atlas-source-accounting.json`` intact.
+    RDF spools. By default only the six core serving tables are emitted; pass
+    ``include_provenance=True`` to also materialize ``source-records.parquet``
+    and ``evidence-bindings.parquet`` (~934 MB at full Atlas scale).
+    ``partitioned_accounting`` additionally emits per-release source-accounting
+    JSON shards beside the distribution for scalable inspection while leaving
+    ``atlas-source-accounting.json`` intact.
     """
 
     output = require_selection_output(output)
@@ -11392,6 +11432,7 @@ def build_distribution(
             mapping_queue,
             prebuild=prebuild,
             spool_root=Path(raw_spool),
+            include_provenance=include_provenance,
         )
         _STATUS.phase("write-distribution")
         result = _write_streamed_distribution(
@@ -11404,6 +11445,7 @@ def build_distribution(
             agency_projection=agency_projection,
             agency_projection_missing_keys=agency_projection_missing_keys,
             partitioned_accounting=partitioned_accounting,
+            include_provenance=include_provenance,
         )
     print(json.dumps(result, indent=2, sort_keys=True))
 
@@ -11453,6 +11495,14 @@ def main() -> int:
         "--no-parquet-view",
         action="store_true",
         help=("skip the typed Parquet view emitted beside the distribution during the build's single graph walk"),
+    )
+    parser.add_argument(
+        "--include-provenance",
+        action="store_true",
+        help=(
+            "opt-in: also emit source-records.parquet and evidence-bindings.parquet (~934 MB at full Atlas scale) "
+            "in the typed Parquet view; omitted by default for core serving views"
+        ),
     )
     parser.add_argument(
         "--partitioned-accounting",
@@ -11516,6 +11566,7 @@ def main() -> int:
             registry_claim_inputs=registry_claim_inputs,
             include_keys=include_keys,
             parquet_view=not args.no_parquet_view,
+            include_provenance=args.include_provenance,
             partitioned_accounting=args.partitioned_accounting,
         )
     except BaseException as error:

@@ -36,6 +36,14 @@ on:
         required: false
         default: false
         type: boolean
+      include_provenance:
+        description: >-
+          Opt-in: also materialize source-records.parquet and
+          evidence-bindings.parquet (~934 MB) in the Atlas Parquet view.
+          Disabled on default core-serving releases.
+        required: false
+        default: false
+        type: boolean
   schedule:
     # Feeds the reproducible-rebuild job below, which is `if: false` until a
     # runner and an artifact store exist (Order of execution step 6), so
@@ -110,13 +118,21 @@ jobs:
 
       - name: Build with an exclusive resource budget
         timeout-minutes: 185
+        env:
+          INCLUDE_PROVENANCE: ${{ inputs.include_provenance }}
         run: |
+          provenance_args=()
+          if [ "$INCLUDE_PROVENANCE" = "true" ]; then
+            provenance_args=(--include-provenance)
+          fi
           uv run python tools/run_atlas_phase.py \
             --name build --report "${DISTRIBUTION_SELECTION%/distribution}/build-phase.json" \
             --rss-gib 18 --footprint-gib 18 --timeout-seconds 10800 \
             --cgroup-parent "$ATLAS_CGROUP_PARENT" \
             --disk-root "${DISTRIBUTION_SELECTION%/distribution}" -- \
-            uv run --frozen python tools/generate_atlas_v3_full.py --output "$DISTRIBUTION_SELECTION"
+            uv run --frozen python tools/generate_atlas_v3_full.py \
+              --output "$DISTRIBUTION_SELECTION" \
+              "${provenance_args[@]}"
 
       - name: Pin one completed generation for every consumer
         run: |

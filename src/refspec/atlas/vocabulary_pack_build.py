@@ -796,10 +796,11 @@ def build_vocabulary_pack(
         roles_to_verify = ["Resource", "Label", "Statement"]
         if include_mappings:
             roles_to_verify.append("EvidenceBinding")
-        if has_search_manifest and optional_candidates:
+        active_manifest_file = parquet_manifest_file if has_parquet_manifest else search_manifest_file
+        if (has_search_manifest or has_parquet_manifest) and optional_candidates:
             roles_to_verify.extend(
                 _discover_optional_search_view_roles(
-                    search_manifest_file,
+                    active_manifest_file,
                     candidate_roles=optional_candidates,
                 )
             )
@@ -837,6 +838,7 @@ def build_vocabulary_pack(
             manifest = verify_atlas_parquet_view(
                 resolved_view,
                 expected_manifest_digest=expected_digest,
+                roles=roles_to_verify,
             )
         except AtlasParquetViewError as exc:
             raise VocabularyPackError("invalid_view", str(exc)) from exc

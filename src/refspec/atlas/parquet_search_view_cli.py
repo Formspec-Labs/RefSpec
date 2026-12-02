@@ -24,6 +24,11 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="skip re-hashing full-view Parquet members when the caller already verified the pinned full view",
     )
+    parser.add_argument(
+        "--omit-provenance",
+        action="store_true",
+        help="omit or skip optional provenance tables (evidence-bindings, source-records)",
+    )
     return parser
 
 
@@ -37,6 +42,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         manifest = verify_atlas_parquet_search_view(
             args.output,
             expected_manifest_digest=args.expected_manifest_sha256,
+            include_provenance=not args.omit_provenance,
         )
     else:
         if args.full_view is None:
@@ -46,6 +52,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             args.output,
             expected_manifest_digest=args.expected_manifest_sha256,
             verify_full_view=not args.trusted_full_view,
+            include_provenance=False if args.omit_provenance else None,
         )
     print(
         json.dumps(

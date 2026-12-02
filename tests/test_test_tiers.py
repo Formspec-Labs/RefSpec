@@ -88,6 +88,7 @@ def test_release_workflow_gates_shapes_benchmark_and_compact_view_and_drops_seal
     inputs = triggers["workflow_dispatch"]["inputs"]
     assert inputs["run_shapes_benchmark"]["default"] is False
     assert inputs["build_compact_view"]["default"] is False
+    assert inputs["include_provenance"]["default"] is False
     steps = workflow["jobs"]["release"]["steps"]
     names = [step.get("name", "") for step in steps]
     assert not any("Mint the seal" in name for name in names)

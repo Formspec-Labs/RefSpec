@@ -18,6 +18,11 @@ def _parser() -> argparse.ArgumentParser:
         required=True,
         help=f"external SHA-256 pin for the view's {MANIFEST_FILE}",
     )
+    parser.add_argument(
+        "--skip-provenance",
+        action="store_true",
+        help="skip hashing and reading optional provenance tables (source-records, evidence-bindings)",
+    )
     return parser
 
 
@@ -26,15 +31,19 @@ def main(argv: Iterable[str] | None = None) -> int:
     manifest = verify_atlas_parquet_view(
         args.view,
         expected_manifest_digest=args.expected_manifest_sha256,
+        include_provenance=not args.skip_provenance,
     )
+    payload: dict[str, object] = {
+        "counts": manifest["counts"],
+        "manifest": str(args.view / MANIFEST_FILE),
+        "status": "passed",
+        "viewId": manifest["viewId"],
+    }
+    if "provenanceTables" in manifest:
+        payload["provenanceTables"] = manifest["provenanceTables"]
     print(
         json.dumps(
-            {
-                "counts": manifest["counts"],
-                "manifest": str(args.view / MANIFEST_FILE),
-                "status": "passed",
-                "viewId": manifest["viewId"],
-            },
+            payload,
             sort_keys=True,
             separators=(",", ":"),
         )

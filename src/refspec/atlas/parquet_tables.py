@@ -228,6 +228,19 @@ TABLE_NAMES: Mapping[CompactRecordRole, str] = {
     CompactRecordRole.LIFECYCLE_EVENT: "lifecycle-events.parquet",
 }
 
+#: Provenance-only tables (source-records + evidence-bindings, ~934 MB / 59.3%
+#: of a full Atlas Parquet view). Emitted opt-in via ``include_provenance=True``
+#: so core serving views omit them by default while canonical RDF remains intact.
+PROVENANCE_RECORD_ROLES: frozenset[CompactRecordRole] = frozenset(
+    {
+        CompactRecordRole.EVIDENCE_BINDING,
+        CompactRecordRole.SOURCE_RECORD,
+    }
+)
+CORE_SERVING_RECORD_ROLES: tuple[CompactRecordRole, ...] = tuple(
+    role for role in CompactRecordRole if role not in PROVENANCE_RECORD_ROLES
+)
+
 AGENCY_PROJECTION_ROLE = "agencyProjection"
 AGENCY_PROJECTION_UNRESOLVED_ROLE = "agencyProjectionUnresolved"
 
@@ -920,21 +933,30 @@ def parquet_row(role: CompactRecordRole, row: Mapping[str, Any]) -> dict[str, An
 
 
 class AtlasParquetTableWriter:
-    """Write the eight typed tables, streaming, one row group at a time.
+    """Write the typed Atlas Parquet tables, streaming, one row group at a time.
 
     Records may arrive in any interleaving of roles, so every writer stays
     open until :meth:`close`.  Memory is bounded by one row group per role,
     never by the size of a table -- the builder streams 32M quads' worth of
     logical records through this without materializing them.
+
+    Pass ``include_provenance=False`` to emit only the six core serving tables
+    (:data:`CORE_SERVING_RECORD_ROLES`), omitting the optional provenance pair
+    (:data:`PROVENANCE_RECORD_ROLES`: ``source-records.parquet`` and
+    ``evidence-bindings.parquet``).
     """
 
-    def __init__(self, output: Path) -> None:
+    def __init__(self, output: Path, *, include_provenance: bool = True) -> None:
         self._output = output
         self._directory = output / TABLE_DIRECTORY
         self._directory.mkdir(parents=True, exist_ok=True)
-        self._buffers: dict[CompactRecordRole, list[dict[str, Any]]] = {role: [] for role in CompactRecordRole}
-        self._counts: dict[CompactRecordRole, int] = dict.fromkeys(CompactRecordRole, 0)
-        self._wrote: dict[CompactRecordRole, bool] = dict.fromkeys(CompactRecordRole, False)
+        self.include_provenance = include_provenance
+        self.roles: tuple[CompactRecordRole, ...] = (
+            tuple(CompactRecordRole) if include_provenance else CORE_SERVING_RECORD_ROLES
+        )
+        self._buffers: dict[CompactRecordRole, list[dict[str, Any]]] = {role: [] for role in self.roles}
+        self._counts: dict[CompactRecordRole, int] = dict.fromkeys(self.roles, 0)
+        self._wrote: dict[CompactRecordRole, bool] = dict.fromkeys(self.roles, False)
         self._writers: dict[CompactRecordRole, pq.ParquetWriter] = {
             role: pq.ParquetWriter(
                 self._directory / TABLE_NAMES[role],
@@ -946,7 +968,7 @@ class AtlasParquetTableWriter:
                 version=PARQUET_VERSION,
                 data_page_version=DATA_PAGE_VERSION,
             )
-            for role in CompactRecordRole
+            for role in self.roles
         }
         self._closed = False
 
@@ -955,6 +977,10 @@ class AtlasParquetTableWriter:
 
         if self._closed:
             raise AtlasParquetTableError("Atlas Parquet table writer is closed")
+        if role not in self._buffers:
+            raise AtlasParquetTableError(
+                f"role {role.value!r} is disabled when include_provenance=False"
+            )
         buffer = self._buffers[role]
         buffer.append(parquet_row(role, record))
         if len(buffer) >= ROW_GROUP_SIZE:
@@ -986,7 +1012,7 @@ class AtlasParquetTableWriter:
             raise AtlasParquetTableError("Atlas Parquet table writer is closed")
         members: list[dict[str, Any]] = []
         try:
-            for role in CompactRecordRole:
+            for role in self.roles:
                 self._flush(role)
                 if not self._wrote[role]:
                     self._writers[role].write_table(TABLE_SCHEMAS[role].empty_table())
@@ -994,7 +1020,7 @@ class AtlasParquetTableWriter:
             self._closed = True
             for writer in self._writers.values():
                 writer.close()
-        for role in CompactRecordRole:
+        for role in self.roles:
             relative = table_relative_path(role)
             target = self._directory / TABLE_NAMES[role]
             members.append(
@@ -1010,7 +1036,7 @@ class AtlasParquetTableWriter:
                     "sha256": file_sha256(target),
                 }
             )
-        return members, {role.value: self._counts[role] for role in CompactRecordRole}
+        return members, {role.value: self._counts[role] for role in self.roles}
 
     def __enter__(self) -> AtlasParquetTableWriter:
         return self
@@ -1025,12 +1051,16 @@ class AtlasParquetTableWriter:
 def write_parquet_tables(
     output: Path,
     records_by_role: Iterable[tuple[CompactRecordRole, Sequence[Mapping[str, Any]]]],
+    *,
+    include_provenance: bool = True,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
-    """Write every table from an iterable of (role, records) batches."""
+    """Write every enabled table from an iterable of (role, records) batches."""
 
-    writer = AtlasParquetTableWriter(output)
+    writer = AtlasParquetTableWriter(output, include_provenance=include_provenance)
     try:
         for role, records in records_by_role:
+            if not include_provenance and role in PROVENANCE_RECORD_ROLES:
+                continue
             writer.extend(role, records)
         return writer.close()
     except BaseException:
@@ -1053,6 +1083,7 @@ __all__ = [
     "AGENCY_REGISTRY_TABLE_SCHEMAS",
     "COMPRESSION",
     "COMPRESSION_LEVEL",
+    "CORE_SERVING_RECORD_ROLES",
     "DATA_PAGE_VERSION",
     "DERIVED_RELATION_DECISION",
     "DERIVED_RELATION_ID_PREFIX",
@@ -1065,6 +1096,7 @@ __all__ = [
     "LEGACY_1_2_AGENCY_REGISTRY_TABLE_SCHEMAS",
     "LEGACY_3_2_TABLE_SCHEMAS",
     "PARQUET_VERSION",
+    "PROVENANCE_RECORD_ROLES",
     "ROW_GROUP_SIZE",
     "TABLE_MEDIA_TYPE",
     "TABLE_NAMES",

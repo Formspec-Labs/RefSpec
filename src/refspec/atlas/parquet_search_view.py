@@ -33,8 +33,10 @@ from refspec.atlas.parquet_tables import (
     AGENCY_PROJECTION_ROLE,
     AGENCY_PROJECTION_TABLE_SCHEMAS,
     AGENCY_PROJECTION_UNRESOLVED_ROLE,
+    CORE_SERVING_RECORD_ROLES,
     DERIVED_RELATION_ROLE,
     DERIVED_RELATION_TABLE_SCHEMA,
+    PROVENANCE_RECORD_ROLES,
     agency_projection_table_relative_path,
     derived_relation_table_relative_path,
 )
@@ -414,6 +416,7 @@ def build_atlas_parquet_search_view(
     expected_manifest_digest: str,
     verify_full_view: bool = True,
     verify_written: bool = False,
+    include_provenance: bool | None = None,
 ) -> dict[str, Any]:
     """Build one immutable compact search view from a verified full view.
 
@@ -423,6 +426,10 @@ def build_atlas_parquet_search_view(
     the caller just verified ``full_view`` against ``expected_manifest_digest``
     in the same pipeline; pass ``verify_written=True`` to additionally re-hash
     the freshly written compact tables from disk before renaming into place.
+    Pass ``include_provenance=False`` to omit ``evidence-bindings.parquet`` and
+    ``source-records.parquet`` even when the source view carries them; when
+    ``None``, provenance tables are emitted if and only if the source view
+    carries them.
     """
 
     if output.is_symlink() or output.exists():
@@ -431,6 +438,7 @@ def build_atlas_parquet_search_view(
         full_view,
         expected_manifest_digest=expected_manifest_digest,
         verify_member_bytes=verify_full_view,
+        include_provenance=include_provenance is not False,
     )
     # The full view may also ship REF-038's agency-projection tables and
     # REF-042's derived-relations table, carried here as separate optional
@@ -443,6 +451,15 @@ def build_atlas_parquet_search_view(
             verbatim_members[member["role"]] = member
         else:
             by_role[CompactRecordRole(member["role"])] = member
+    has_full_provenance = PROVENANCE_RECORD_ROLES <= set(by_role)
+    if include_provenance is True and not has_full_provenance:
+        raise AtlasParquetSearchViewError(
+            "full view omits provenance tables; cannot build search view with provenance"
+        )
+    emit_provenance = has_full_provenance if include_provenance is None else include_provenance
+    active_roles: tuple[CompactRecordRole, ...] = (
+        tuple(CompactRecordRole) if emit_provenance else CORE_SERVING_RECORD_ROLES
+    )
     projection_seen = {
         role for role in verbatim_members if role in PROJECTION_MEMBER_ROLES
     }
@@ -457,7 +474,7 @@ def build_atlas_parquet_search_view(
         table_root.mkdir()
         members = []
         counts = {}
-        for role in CompactRecordRole:
+        for role in active_roles:
             source = full_view / by_role[role]["path"]
             relative = f"tables/{by_role[role]['path'].split('/')[-1]}"
             target = temporary / relative
@@ -504,7 +521,7 @@ def build_atlas_parquet_search_view(
                     "sha256": source_member["sha256"],
                 }
             )
-        construction = {
+        construction: dict[str, Any] = {
             "compression": "zstd",
             "compressionLevel": COMPRESSION_LEVEL,
             "implementation": SEARCH_VIEW_IMPLEMENTATION,
@@ -514,6 +531,8 @@ def build_atlas_parquet_search_view(
             "referenceEncoding": "nativeTextWithSelectiveParquetDictionaries",
             "rowGroupSize": ROW_GROUP_SIZE,
         }
+        if not emit_provenance:
+            construction["includeProvenance"] = False
         input_pin = {
             "atlas": full_manifest["input"],
             "fullViewId": full_manifest["viewId"],
@@ -560,13 +579,14 @@ def verify_atlas_parquet_search_view(
     *,
     expected_manifest_digest: str,
     roles: Collection[str] | None = None,
+    include_provenance: bool = True,
 ) -> dict[str, Any]:
     """Verify closed membership, schemas, counts, and exact compact-view bytes.
 
-    When ``roles`` is supplied, the manifest digest, canonical payload digest,
-    status, symlink safety, and closed file-membership set are still verified,
-    while byte-hashing and Parquet schema/row-count inspection are scoped to
-    the requested member roles.
+    When ``roles`` is supplied or ``include_provenance=False``, the manifest
+    digest, canonical payload digest, status, symlink safety, and closed
+    file-membership set are still verified, while byte-hashing and Parquet
+    schema/row-count inspection are scoped to the requested member roles.
     """
 
     if directory.is_symlink() or not directory.is_dir():
@@ -612,6 +632,7 @@ def verify_atlas_parquet_search_view(
     }:
         raise AtlasParquetSearchViewError("compact view status is unsupported")
     known_roles = {role.value for role in CompactRecordRole} | set(_VERBATIM_TABLE_SCHEMAS)
+    provenance_role_names = {role.value for role in PROVENANCE_RECORD_ROLES}
     selected_roles: frozenset[str] | None = None
     if roles is not None:
         selected_roles = frozenset(roles)
@@ -620,6 +641,9 @@ def verify_atlas_parquet_search_view(
             raise AtlasParquetSearchViewError(
                 f"compact view verification requested unsupported roles: {sorted(unknown_roles)}"
             )
+    if not include_provenance:
+        base_roles = known_roles if selected_roles is None else set(selected_roles)
+        selected_roles = frozenset(base_roles - provenance_role_names)
     expected_files = {MANIFEST_FILE}
     counts: dict[str, int] = {}
     seen: set[CompactRecordRole] = set()
@@ -659,8 +683,12 @@ def verify_atlas_parquet_search_view(
         if parquet.metadata.num_rows != member["rowCount"]:
             raise AtlasParquetSearchViewError(f"compact view row count differs: {member['path']}")
         counts[role_key] = parquet.metadata.num_rows
-    if seen != set(CompactRecordRole) or counts != manifest["counts"]:
+    if seen not in (set(CompactRecordRole), set(CORE_SERVING_RECORD_ROLES)) or counts != manifest["counts"]:
         raise AtlasParquetSearchViewError("compact view roles or aggregate counts differ")
+    if seen == set(CORE_SERVING_RECORD_ROLES) and manifest["construction"].get("includeProvenance") is not False:
+        raise AtlasParquetSearchViewError("compact view omits provenance tables without construction.includeProvenance=False")
+    if seen == set(CompactRecordRole) and manifest["construction"].get("includeProvenance") is False:
+        raise AtlasParquetSearchViewError("compact view carries provenance tables while construction.includeProvenance=False")
     projection_seen = seen_verbatim_roles & PROJECTION_MEMBER_ROLES
     if projection_seen and projection_seen != PROJECTION_MEMBER_ROLES:
         raise AtlasParquetSearchViewError(
