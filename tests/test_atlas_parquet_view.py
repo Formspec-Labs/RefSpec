@@ -758,7 +758,11 @@ def test_warrant_columns_carry_every_axis_and_the_optional_referent(
     assert row["evidence_role"] == "urn:test:role"
     assert row["evidentiary_function"] == "urn:test:function"
     assert row["based_on_attestation"] is None
-    assert manifest["schemaVersion"] == VIEW_SCHEMA_VERSION == "3.3"
+    assert manifest["schemaVersion"] == VIEW_SCHEMA_VERSION == "3.4"
+    assert manifest["provenanceTables"] == {
+        "roles": ["EvidenceBinding", "SourceRecord"],
+        "status": "emitted",
+    }
 
 
 def test_logical_records_preserved_is_computed_from_the_record_contract() -> None:
@@ -1856,3 +1860,152 @@ def test_build_search_view_trusted_full_view_skips_redundant_hashes(
     assert len(hashed_compact) == len(CompactRecordRole)
     monkeypatch.undo()
     assert verify_atlas_parquet_search_view(compact, expected_manifest_digest=file_sha256(compact / "search-view-manifest.json")) == manifest
+
+
+def test_core_serving_parquet_view_omits_provenance_and_stays_end_to_end_compatible(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Core serving views (3.4, include_provenance=False) omit source-records & evidence-bindings cleanly."""
+    from refspec.atlas import parquet_view as pv
+    from refspec.atlas.parquet_tables import CORE_SERVING_RECORD_ROLES, PROVENANCE_RECORD_ROLES
+
+    source = tmp_path / "atlas"
+    source.mkdir()
+    source_pin = _fixture_distribution(source)
+
+    # 1. Stage core-only (6 tables) and prove AtlasParquetTableWriter refuses provenance rows.
+    staged_core = tmp_path / ".staged-core"
+    writer = AtlasParquetTableWriter(staged_core, include_provenance=False)
+    for role, records in _STAGED_RECORDS[str(source.resolve())].items():
+        if role in PROVENANCE_RECORD_ROLES:
+            if records:
+                with pytest.raises(AtlasParquetTableError, match="include_provenance=False"):
+                    writer.add(role, normalize_compact_record(role, records[0]))
+            continue
+        for record in records:
+            writer.add(role, normalize_compact_record(role, record))
+    writer.close()
+
+    assert not (staged_core / "tables/source-records.parquet").exists()
+    assert not (staged_core / "tables/evidence-bindings.parquet").exists()
+
+    core_view = tmp_path / "core-view"
+    core_manifest = seal_atlas_parquet_view(
+        source,
+        staged_core,
+        core_view,
+        expected_manifest_digest=source_pin,
+        agency_projection={"status": "notEmitted", "missingReleaseKeys": ["regulations-gov-agencies-roster-2026-08-16"]},
+        derived_relations={"status": "notEmitted"},
+        include_provenance=False,
+    )
+    core_pin = file_sha256(core_view / "view-manifest.json")
+    assert core_manifest["schemaVersion"] == VIEW_SCHEMA_VERSION == "3.4"
+    assert core_manifest["provenanceTables"] == {
+        "omittedRoles": ["EvidenceBinding", "SourceRecord"],
+        "status": "notEmitted",
+    }
+    assert core_manifest["construction"]["includeProvenance"] is False
+    assert core_manifest["status"]["logicalRecordsPreserved"] is False
+    assert set(core_manifest["counts"]) == {role.value for role in CORE_SERVING_RECORD_ROLES}
+    assert verify_atlas_parquet_view(core_view, expected_manifest_digest=core_pin) == core_manifest
+
+    # 2. Core view gets a distinct viewId vs full provenance view of the same distribution.
+    full_view = tmp_path / "full-view"
+    full_manifest = _seal_view(source, full_view, expected_manifest_digest=source_pin)
+    assert full_manifest["viewId"] != core_manifest["viewId"]
+    assert full_manifest["status"]["logicalRecordsPreserved"] is True
+
+    # 3. VocabularyPack builds cleanly from a core-serving 3.4 view without provenance tables,
+    #    and when building from a legacy 3.3 full view never hashes source-records.parquet!
+    from refspec.atlas.vocabulary_pack_build import build_vocabulary_pack
+
+    pack_out = tmp_path / "core-pack.sqlite"
+    build_vocabulary_pack(
+        core_view,
+        pack_out,
+        trusted_manifest_digest=core_pin,
+        include_mappings=False,
+    )
+    assert pack_out.is_file()
+
+    # 4. Compact search view, DuckDB view, and explorer all serve core-only views cleanly.
+    compact_core = tmp_path / "compact-core"
+    compact_manifest = build_atlas_parquet_search_view(
+        core_view,
+        compact_core,
+        expected_manifest_digest=core_pin,
+    )
+    compact_pin = file_sha256(compact_core / "search-view-manifest.json")
+    assert compact_manifest["construction"]["includeProvenance"] is False
+    assert set(compact_manifest["counts"]) == {role.value for role in CORE_SERVING_RECORD_ROLES}
+    assert verify_atlas_parquet_search_view(compact_core, expected_manifest_digest=compact_pin) == compact_manifest
+
+    with pytest.raises(AtlasParquetSearchViewError, match="omits provenance tables"):
+        build_atlas_parquet_search_view(
+            core_view,
+            tmp_path / "compact-fail",
+            expected_manifest_digest=core_pin,
+            include_provenance=True,
+        )
+
+    with open_atlas_explorer(compact_core, trusted_manifest_digest=compact_pin) as explorer_view:
+        resource_id = _STAGED_RECORDS[str(source.resolve())][CompactRecordRole.RESOURCE][0]["id"]
+        detail = atlas_parquet_resource(explorer_view, str(resource_id))
+        assert detail["id"] == resource_id
+        assert all(rel["evidence"] == [] and rel["evidence_count"] == 0 for rel in detail["relations"])
+        model = build_atlas_explorer_model(explorer_view)
+        assert model["distribution"]["counts"]["sourceRecords"] == 0
+
+    # 5. Half-emitted provenance staged directory is refused.
+    half_staged = tmp_path / ".staged-half"
+    _stage_tables(source, half_staged)
+    (half_staged / "tables/source-records.parquet").unlink()
+    with pytest.raises(AtlasParquetViewError, match="provenance tables must be emitted together"):
+        seal_atlas_parquet_view(
+            source,
+            half_staged,
+            tmp_path / "half-view",
+            expected_manifest_digest=source_pin,
+            agency_projection={"status": "notEmitted", "missingReleaseKeys": ["regulations-gov-agencies-roster-2026-08-16"]},
+            derived_relations={"status": "notEmitted"},
+        )
+
+    # 6. Legacy 3.3 full views stay verifiable in-place, and include_provenance=False skips hashing provenance files.
+    legacy_3_3 = tmp_path / "legacy-3-3"
+    (legacy_3_3 / "tables").mkdir(parents=True)
+    for member in full_manifest["members"]:
+        (legacy_3_3 / member["path"]).write_bytes((full_view / member["path"]).read_bytes())
+    legacy_manifest = {
+        k: v for k, v in full_manifest.items() if k not in ("provenanceTables", "canonicalPayloadDigest")
+    }
+    legacy_manifest["schemaVersion"] = pv.LEGACY_VIEW_SCHEMA_VERSION_3_3
+    legacy_manifest["construction"] = {
+        k: v for k, v in full_manifest["construction"].items() if k != "includeProvenance"
+    }
+    legacy_manifest["canonicalPayloadDigest"] = canonical_payload_sha256(legacy_manifest)
+    (legacy_3_3 / "view-manifest.json").write_bytes(canonical_json_bytes(legacy_manifest))
+    legacy_pin = file_sha256(legacy_3_3 / "view-manifest.json")
+    assert verify_atlas_parquet_view(legacy_3_3, expected_manifest_digest=legacy_pin)["schemaVersion"] == "3.3"
+
+    hashed: list[Path] = []
+    orig_hash = pv.file_sha256
+    monkeypatch.setattr(pv, "file_sha256", lambda p: (hashed.append(p), orig_hash(p))[1])
+    verify_atlas_parquet_view(legacy_3_3, expected_manifest_digest=legacy_pin, include_provenance=False)
+    hashed_names = {p.name for p in hashed}
+    assert "source-records.parquet" not in hashed_names
+    assert "evidence-bindings.parquet" not in hashed_names
+    assert "resources.parquet" in hashed_names
+
+    hashed.clear()
+    build_vocabulary_pack(
+        legacy_3_3,
+        tmp_path / "legacy-pack.sqlite",
+        trusted_manifest_digest=legacy_pin,
+        include_mappings=False,
+    )
+    pack_hashed_names = {p.name for p in hashed}
+    assert "source-records.parquet" not in pack_hashed_names
+    assert "evidence-bindings.parquet" not in pack_hashed_names
+    assert "resources.parquet" in pack_hashed_names

@@ -34,7 +34,7 @@ import shutil
 import sys
 import tempfile
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -77,6 +77,7 @@ from refspec.atlas.parquet_tables import (
     AGENCY_REGISTRY_TABLE_SCHEMAS,
     COMPRESSION,
     COMPRESSION_LEVEL,
+    CORE_SERVING_RECORD_ROLES,
     DERIVED_RELATION_DECISION,
     DERIVED_RELATION_ID_PREFIX,
     DERIVED_RELATION_ROLE,
@@ -86,6 +87,7 @@ from refspec.atlas.parquet_tables import (
     LEGACY_1_2_AGENCY_REGISTRY_TABLE_SCHEMAS,
     LEGACY_3_2_TABLE_SCHEMAS,
     PARQUET_VERSION,
+    PROVENANCE_RECORD_ROLES,
     ROW_GROUP_SIZE,
     TABLE_MEDIA_TYPE,
     TABLE_SCHEMAS,
@@ -119,16 +121,21 @@ from refspec.registry.infrastructure.semantic_foundation import SEMANTIC_RINGS
 # ``effective_period_end`` columns on ``statements.parquet`` so dated
 # ``rkaf:EffectivePeriod`` assertions survive into the served view without
 # inventing absent dates; 3.2, 3.1, and 3.0 views stay verifiable via
-# ``LEGACY_3_2_TABLE_SCHEMAS``.
-VIEW_SCHEMA_VERSION = "3.3"
+# ``LEGACY_3_2_TABLE_SCHEMAS``. 3.4 (ss-6jmd) makes the heavy provenance pair
+# (``source-records.parquet`` + ``evidence-bindings.parquet``, ~934 MB)
+# opt-in via ``provenanceTables`` so core serving views omit them by default
+# while 3.0–3.3 views remain verifiable in-place.
+VIEW_SCHEMA_VERSION = "3.4"
+LEGACY_VIEW_SCHEMA_VERSION_3_3 = "3.3"
 LEGACY_VIEW_SCHEMA_VERSION_3_2 = "3.2"
 LEGACY_VIEW_SCHEMA_VERSION = "3.1"
 LEGACY_VIEW_SCHEMA_VERSION_3_0 = "3.0"
 VIEW_RECORD_TYPE = "AtlasParquetViewManifest"
 VIEW_IMPLEMENTATION = "refspec.atlas.parquet_view"
-VIEW_IMPLEMENTATION_VERSION = "3.3"
+VIEW_IMPLEMENTATION_VERSION = "3.4"
 VIEW_ID_PREFIX = "urn:ref:atlas-parquet-view:"
 MANIFEST_FILE = "view-manifest.json"
+PROVENANCE_ROLE_NAMES: tuple[str, ...] = tuple(sorted(role.value for role in PROVENANCE_RECORD_ROLES))
 
 _DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 _ROOT_MANIFEST_FIELDS = frozenset(
@@ -175,15 +182,18 @@ _VIEW_MANIFEST_FIELDS = frozenset(
         "derivedRelations",
         "input",
         "members",
+        "provenanceTables",
         "recordType",
         "schemaVersion",
         "status",
         "viewId",
     }
 )
-#: 3.1 carried the agency-projection block; 3.0 carried neither optional
-#: table category. Both stay verifiable so already-sealed views do not.
-_LEGACY_3_1_VIEW_MANIFEST_FIELDS = _VIEW_MANIFEST_FIELDS - {"derivedRelations"}
+#: 3.3 and 3.2 always carried all eight tables without a provenanceTables block;
+#: 3.1 carried agencyProjection; 3.0 carried neither optional table category.
+#: All stay verifiable so already-sealed views remain readable in-place.
+_LEGACY_3_3_VIEW_MANIFEST_FIELDS = _VIEW_MANIFEST_FIELDS - {"provenanceTables"}
+_LEGACY_3_1_VIEW_MANIFEST_FIELDS = _LEGACY_3_3_VIEW_MANIFEST_FIELDS - {"derivedRelations"}
 _LEGACY_3_0_VIEW_MANIFEST_FIELDS = _LEGACY_3_1_VIEW_MANIFEST_FIELDS - {"agencyProjection"}
 
 
@@ -796,6 +806,40 @@ def _verify_derived_relation_content(
         )
 
 
+def _provenance_tables_metadata(include_provenance: bool) -> dict[str, Any]:
+    """Return the manifest provenanceTables block for emitted or omitted provenance."""
+
+    if include_provenance:
+        return {"roles": list(PROVENANCE_ROLE_NAMES), "status": "emitted"}
+    return {"omittedRoles": list(PROVENANCE_ROLE_NAMES), "status": "notEmitted"}
+
+
+def _validated_provenance_tables_metadata(
+    provenance_tables: object,
+    counts: Mapping[str, int],
+) -> dict[str, Any]:
+    """Validate the provenanceTables block against the table counts it describes."""
+
+    if not isinstance(provenance_tables, Mapping):
+        raise AtlasParquetViewError("provenance tables metadata must be an object")
+    metadata = dict(provenance_tables)
+    status = metadata.get("status")
+    present = {role for role in PROVENANCE_ROLE_NAMES if role in counts}
+    if status == "emitted":
+        if set(metadata) != {"roles", "status"} or metadata["roles"] != list(PROVENANCE_ROLE_NAMES):
+            raise AtlasParquetViewError("emitted provenance tables metadata fields differ")
+        if present != set(PROVENANCE_ROLE_NAMES):
+            raise AtlasParquetViewError("emitted provenance tables metadata lacks provenance table counts")
+        return {"roles": list(PROVENANCE_ROLE_NAMES), "status": "emitted"}
+    if status == "notEmitted":
+        if set(metadata) != {"omittedRoles", "status"} or metadata["omittedRoles"] != list(PROVENANCE_ROLE_NAMES):
+            raise AtlasParquetViewError("absent provenance tables metadata fields differ")
+        if present:
+            raise AtlasParquetViewError("absent provenance tables metadata accompanies emitted provenance tables")
+        return {"omittedRoles": list(PROVENANCE_ROLE_NAMES), "status": "notEmitted"}
+    raise AtlasParquetViewError("provenance tables metadata has an unsupported status")
+
+
 def atlas_parquet_view_manifest(
     input_: VerifiedAtlasParquetSourceMetadata,
     members: Sequence[Mapping[str, Any]],
@@ -804,20 +848,32 @@ def atlas_parquet_view_manifest(
     source_representation: str,
     agency_projection: Mapping[str, Any],
     derived_relations: Mapping[str, Any],
+    provenance_tables: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Assemble the view manifest for tables that are already written.
 
     ``logicalRecordsPreserved`` is computed from the schema against the logical
-    record contract -- the claim was hard-coded ``True`` while four warrant
-    axes had no column, which is what made it false.
+    record contract and requires provenance tables to be emitted -- the claim
+    was hard-coded ``True`` while four warrant axes had no column, and must
+    likewise be ``False`` for core serving views that omit ``SourceRecord`` and
+    ``EvidenceBinding``.
     """
 
     gaps = unpreserved_record_fields()
+    if provenance_tables is None:
+        present_provenance = {role for role in PROVENANCE_ROLE_NAMES if role in counts}
+        if present_provenance and present_provenance != set(PROVENANCE_ROLE_NAMES):
+            raise AtlasParquetViewError("provenance tables must be emitted together")
+        provenance_metadata = _provenance_tables_metadata(bool(present_provenance))
+    else:
+        provenance_metadata = _validated_provenance_tables_metadata(provenance_tables, counts)
+    provenance_emitted = provenance_metadata["status"] == "emitted"
     construction = {
         "compression": COMPRESSION,
         "compressionLevel": COMPRESSION_LEVEL,
         "implementation": VIEW_IMPLEMENTATION,
         "implementationVersion": VIEW_IMPLEMENTATION_VERSION,
+        "includeProvenance": provenance_emitted,
         "parquetVersion": PARQUET_VERSION,
         "pyarrowVersion": importlib.metadata.version("pyarrow"),
         "rowGroupSize": ROW_GROUP_SIZE,
@@ -841,6 +897,7 @@ def atlas_parquet_view_manifest(
         "derivedRelations": derived_metadata,
         "input": input_pin,
         "members": [dict(member) for member in members],
+        "provenanceTables": provenance_metadata,
         "recordType": VIEW_RECORD_TYPE,
         "schemaVersion": VIEW_SCHEMA_VERSION,
         "status": {
@@ -848,7 +905,7 @@ def atlas_parquet_view_manifest(
             "containsExactRdfTable": False,
             "derivedView": True,
             "expansion": "not_used",
-            "logicalRecordsPreserved": logical_records_preserved(),
+            "logicalRecordsPreserved": logical_records_preserved() and provenance_emitted,
         },
         "viewId": VIEW_ID_PREFIX + identity.removeprefix("sha256:"),
     }
@@ -870,6 +927,7 @@ def seal_atlas_parquet_view(
     derived_relations: Mapping[str, Any],
     verified_source: VerifiedAtlasParquetSourceMetadata | None = None,
     verify_written_bytes: bool = False,
+    include_provenance: bool | None = None,
 ) -> dict[str, Any]:
     """Close a view over tables the Atlas builder already wrote.
 
@@ -880,7 +938,10 @@ def seal_atlas_parquet_view(
     hashes the staged tables once, writes the view manifest against it, runs
     cross-table referential/content checks, and promotes it. Pass
     ``verify_written_bytes=True`` to additionally re-hash every freshly staged
-    Parquet table from disk before promotion.
+    Parquet table from disk before promotion. Pass ``include_provenance`` to
+    assert whether the optional provenance pair (``source-records.parquet`` +
+    ``evidence-bindings.parquet``) is present or omitted; when ``None``, the
+    staged tables determine it (enforcing all-or-none).
     """
 
     if output.is_symlink() or output.exists():
@@ -903,7 +964,10 @@ def seal_atlas_parquet_view(
         input_ = verified_source
     else:
         input_ = verify_atlas_parquet_source_metadata(distribution, expected_manifest_digest)
-    members, counts = _staged_table_members(staged_tables)
+    members, counts, provenance_emitted = _staged_table_members(
+        staged_tables,
+        include_provenance=include_provenance,
+    )
     manifest = atlas_parquet_view_manifest(
         input_,
         members,
@@ -911,6 +975,7 @@ def seal_atlas_parquet_view(
         source_representation=BUILDER_SOURCE_REPRESENTATION,
         agency_projection=agency_projection,
         derived_relations=derived_relations,
+        provenance_tables=_provenance_tables_metadata(provenance_emitted),
     )
     manifest_bytes = canonical_json_bytes(manifest)
     (staged_tables / MANIFEST_FILE).write_bytes(manifest_bytes)
@@ -920,25 +985,44 @@ def seal_atlas_parquet_view(
         # _staged_table_members already hashed every table, verified Arrow schemas,
         # row counts, byte lengths, and closed membership; run only the cross-table
         # referential and logical-content checks without re-hashing multi-GB bytes.
-        _verify_evidence_binds_served_statements(staged_tables)
+        if provenance_emitted:
+            _verify_evidence_binds_served_statements(staged_tables)
         _verify_agency_projection_content(staged_tables, manifest)
         _verify_derived_relation_content(staged_tables, manifest)
     os.rename(staged_tables, output)
     return manifest
 
 
-def _staged_table_members(staged: Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def _staged_table_members(
+    staged: Path,
+    *,
+    include_provenance: bool | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, int], bool]:
     """Re-read the staged tables so the manifest describes the bytes on disk."""
 
     members: list[dict[str, Any]] = []
     counts: dict[str, int] = {}
+    provenance_present = {
+        role: _safe_path(staged, table_relative_path(role)).is_file()
+        for role in PROVENANCE_RECORD_ROLES
+    }
+    if len(set(provenance_present.values())) != 1:
+        raise AtlasParquetViewError("provenance tables must be emitted together")
+    provenance_emitted = all(provenance_present.values())
+    if include_provenance is True and not provenance_emitted:
+        raise AtlasParquetViewError("staged Parquet provenance tables are missing when include_provenance=True")
+    if include_provenance is False and provenance_emitted:
+        raise AtlasParquetViewError("staged Parquet provenance tables are present when include_provenance=False")
+    active_roles: tuple[CompactRecordRole, ...] = (
+        tuple(CompactRecordRole) if provenance_emitted else CORE_SERVING_RECORD_ROLES
+    )
     contracts: list[tuple[str, str, pa.Schema]] = [
         (
             role.value,
             table_relative_path(role),
             TABLE_SCHEMAS[role],
         )
-        for role in CompactRecordRole
+        for role in active_roles
     ]
     projection_present = {
         role: _safe_path(
@@ -990,7 +1074,7 @@ def _staged_table_members(staged: Path) -> tuple[list[dict[str, Any]], dict[str,
         )
     if artifact_file_paths(staged) != {member["path"] for member in members}:
         raise AtlasParquetViewError("staged Parquet table directory is not closed")
-    return members, counts
+    return members, counts, provenance_emitted
 
 
 def _verify_evidence_binds_served_statements(directory: Path) -> None:
@@ -1023,6 +1107,8 @@ def verify_atlas_parquet_view(
     *,
     expected_manifest_digest: str,
     verify_member_bytes: bool = True,
+    roles: Collection[str] | None = None,
+    include_provenance: bool = True,
 ) -> dict[str, Any]:
     """Verify a closed Atlas Parquet view against its external manifest pin.
 
@@ -1031,6 +1117,11 @@ def verify_atlas_parquet_view(
     footer schemas/row counts, metadata blocks, and closed membership are
     verified without re-hashing or full-scanning every Parquet table (used when
     an earlier phase in the same pipeline already verified the same pinned view).
+
+    Pass ``include_provenance=False`` or an explicit ``roles`` subset to verify
+    the manifest pin, exact file sizes, and closed membership while scoping
+    byte-hashing and Parquet reads to the requested roles (skipping the ~934 MB
+    provenance tables when opening an existing full view for core serving).
     """
 
     if directory.is_symlink() or not directory.is_dir():
@@ -1042,8 +1133,11 @@ def verify_atlas_parquet_view(
     if schema_version == VIEW_SCHEMA_VERSION:
         expected_manifest_fields = _VIEW_MANIFEST_FIELDS
         core_schemas = TABLE_SCHEMAS
+    elif schema_version == LEGACY_VIEW_SCHEMA_VERSION_3_3:
+        expected_manifest_fields = _LEGACY_3_3_VIEW_MANIFEST_FIELDS
+        core_schemas = TABLE_SCHEMAS
     elif schema_version == LEGACY_VIEW_SCHEMA_VERSION_3_2:
-        expected_manifest_fields = _VIEW_MANIFEST_FIELDS
+        expected_manifest_fields = _LEGACY_3_3_VIEW_MANIFEST_FIELDS
         core_schemas = LEGACY_3_2_TABLE_SCHEMAS
     elif schema_version == LEGACY_VIEW_SCHEMA_VERSION:
         expected_manifest_fields = _LEGACY_3_1_VIEW_MANIFEST_FIELDS
@@ -1061,13 +1155,21 @@ def verify_atlas_parquet_view(
     actual_payload_digest = _digest_text(payload.pop("canonicalPayloadDigest"), "view payload digest")
     if canonical_payload_sha256(payload) != actual_payload_digest:
         raise AtlasParquetViewError("Atlas Parquet view canonicalPayloadDigest differs")
+    has_provenance_block = schema_version == VIEW_SCHEMA_VERSION
+    if has_provenance_block:
+        raw_provenance = manifest["provenanceTables"]
+        if not isinstance(raw_provenance, Mapping) or raw_provenance.get("status") not in ("emitted", "notEmitted"):
+            raise AtlasParquetViewError("provenance tables metadata has an unsupported status")
+        provenance_emitted = raw_provenance["status"] == "emitted"
+    else:
+        provenance_emitted = True
     status = manifest["status"]
     expected_status: dict[str, Any] = {
         "canonicalAtlas": False,
         "containsExactRdfTable": False,
         "derivedView": True,
         "expansion": "not_used",
-        "logicalRecordsPreserved": logical_records_preserved(),
+        "logicalRecordsPreserved": logical_records_preserved() and provenance_emitted,
     }
     if gaps := unpreserved_record_fields():
         expected_status["unpreservedRecordFields"] = {role: list(fields) for role, fields in sorted(gaps.items())}
@@ -1077,15 +1179,20 @@ def verify_atlas_parquet_view(
     counts: dict[str, int] = {}
     has_agency_projection_block = schema_version in (
         VIEW_SCHEMA_VERSION,
+        LEGACY_VIEW_SCHEMA_VERSION_3_3,
         LEGACY_VIEW_SCHEMA_VERSION_3_2,
         LEGACY_VIEW_SCHEMA_VERSION,
     )
     has_derived_relations_block = schema_version in (
         VIEW_SCHEMA_VERSION,
+        LEGACY_VIEW_SCHEMA_VERSION_3_3,
         LEGACY_VIEW_SCHEMA_VERSION_3_2,
     )
+    active_core_roles: tuple[CompactRecordRole, ...] = (
+        tuple(CompactRecordRole) if provenance_emitted else CORE_SERVING_RECORD_ROLES
+    )
     schema_by_role = {
-        role.value: core_schemas[role] for role in CompactRecordRole
+        role.value: core_schemas[role] for role in active_core_roles
     }
     if (
         has_agency_projection_block
@@ -1097,6 +1204,22 @@ def verify_atlas_parquet_view(
         and manifest["derivedRelations"]["status"] == "emitted"
     ):
         schema_by_role[DERIVED_RELATION_ROLE] = DERIVED_RELATION_TABLE_SCHEMA
+    known_roles = (
+        {role.value for role in CompactRecordRole}
+        | set(AGENCY_PROJECTION_TABLE_SCHEMAS)
+        | {DERIVED_RELATION_ROLE}
+    )
+    selected_roles: frozenset[str] | None = None
+    if roles is not None:
+        selected_roles = frozenset(roles)
+        unknown_roles = selected_roles - known_roles
+        if unknown_roles:
+            raise AtlasParquetViewError(
+                f"Atlas Parquet view verification requested unsupported roles: {sorted(unknown_roles)}"
+            )
+    if not include_provenance:
+        base_roles = set(schema_by_role) if selected_roles is None else set(selected_roles)
+        selected_roles = frozenset(base_roles - set(PROVENANCE_ROLE_NAMES))
     expected_roles = set(schema_by_role)
     observed_roles: set[str] = set()
     for member in manifest["members"]:
@@ -1115,9 +1238,12 @@ def verify_atlas_parquet_view(
         expected_files.add(path.relative_to(directory).as_posix())
         if path.is_symlink() or not path.is_file():
             raise AtlasParquetViewError(f"Parquet member is missing or unsafe: {member['path']}")
-        if path.stat().st_size != member["byteLength"] or (
-            verify_member_bytes and file_sha256(path) != member["sha256"]
-        ):
+        if path.stat().st_size != member["byteLength"]:
+            raise AtlasParquetViewError(f"Parquet member bytes differ: {member['path']}")
+        if selected_roles is not None and role not in selected_roles:
+            counts[role] = member["rowCount"]
+            continue
+        if verify_member_bytes and file_sha256(path) != member["sha256"]:
             raise AtlasParquetViewError(f"Parquet member bytes differ: {member['path']}")
         parquet = pq.ParquetFile(path)
         if parquet.schema_arrow != schema:
@@ -1130,14 +1256,25 @@ def verify_atlas_parquet_view(
         counts[role] = row_count
     if observed_roles != expected_roles or counts != manifest["counts"]:
         raise AtlasParquetViewError("Atlas Parquet roles or aggregate counts differ")
-    if verify_member_bytes:
+    if has_provenance_block:
+        _validated_provenance_tables_metadata(manifest["provenanceTables"], counts)
+    if (
+        verify_member_bytes
+        and provenance_emitted
+        and (
+            selected_roles is None
+            or {CompactRecordRole.EVIDENCE_BINDING.value, CompactRecordRole.STATEMENT.value} <= selected_roles
+        )
+    ):
         _verify_evidence_binds_served_statements(directory)
     if has_agency_projection_block:
         _validated_agency_projection_metadata(
             manifest["agencyProjection"],
             counts,
         )
-        if verify_member_bytes:
+        if verify_member_bytes and (
+            selected_roles is None or set(AGENCY_PROJECTION_TABLE_SCHEMAS) <= selected_roles
+        ):
             _verify_agency_projection_content(directory, manifest)
     if has_derived_relations_block:
         _validated_derived_relation_metadata(
@@ -1145,7 +1282,9 @@ def verify_atlas_parquet_view(
             counts,
             None,
         )
-        if verify_member_bytes:
+        if verify_member_bytes and (
+            selected_roles is None or DERIVED_RELATION_ROLE in selected_roles
+        ):
             _verify_derived_relation_content(directory, manifest)
     if artifact_file_paths(directory) != expected_files:
         raise AtlasParquetViewError("Atlas Parquet view file membership is not closed")
@@ -1567,6 +1706,8 @@ __all__ = [
     "AGENCY_REGISTRY_VIEW_SCHEMA_VERSION",
     "BUILDER_SOURCE_REPRESENTATION",
     "LEGACY_AGENCY_REGISTRY_VIEW_SCHEMA_VERSION",
+    "LEGACY_VIEW_SCHEMA_VERSION_3_3",
+    "PROVENANCE_ROLE_NAMES",
     "AtlasParquetViewError",
     "VerifiedAtlasParquetSourceMetadata",
     "atlas_parquet_view_manifest",

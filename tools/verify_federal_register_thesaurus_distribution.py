@@ -139,14 +139,21 @@ def _measure_distribution(
     labels: set[tuple[str, str, str]] = set()
     statements: set[tuple[str, str, str]] = set()
     source_records: set[str] = set()
+    resource_source_records: set[str] = set()
     releases: set[str] = set()
     label_roles: Counter[str] = Counter()
+    member_roles = {member["role"] for member in view_manifest["members"]}
     for role in CompactRecordRole:
+        if role.value not in member_roles:
+            continue
         table = pq.ParquetFile(parquet_view / TABLE_DIRECTORY / TABLE_NAMES[role])
         for batch in table.iter_batches():
             rows = batch.to_pylist()
             if role is CompactRecordRole.RESOURCE:
-                resources.update(row["id"] for row in rows)
+                for row in rows:
+                    resources.add(row["id"])
+                    if row.get("source_record"):
+                        resource_source_records.add(row["source_record"])
             elif role is CompactRecordRole.LABEL:
                 for row in rows:
                     labels.add((row["resource"], row["label_role"], row["value"]))
@@ -159,6 +166,8 @@ def _measure_distribution(
                 source_records.update(row["id"] for row in rows)
             elif role is CompactRecordRole.RELEASE:
                 releases.update(row["id"] for row in rows)
+    if CompactRecordRole.SOURCE_RECORD.value not in member_roles:
+        source_records = resource_source_records
     return {
         "distributionId": verified.manifest["distributionId"],
         "labelRoleCounts": dict(sorted(label_roles.items())),

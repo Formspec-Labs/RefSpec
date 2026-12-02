@@ -28,6 +28,7 @@ from refspec.atlas.parquet_search_view import (
     AtlasParquetSearchViewError,
     verify_atlas_parquet_search_view,
 )
+from refspec.atlas.parquet_tables import PROVENANCE_RECORD_ROLES
 
 ATLAS_DUCKDB_TABLES: Mapping[CompactRecordRole, str] = MappingProxyType(
     {
@@ -166,8 +167,13 @@ class AtlasDuckDBView:
         root: str | Path,
         *,
         trusted_manifest_digest: str,
+        include_provenance: bool = True,
     ) -> AtlasDuckDBView:
-        """Verify a compact view and open a disposable DuckDB query session."""
+        """Verify a compact view and open a disposable DuckDB query session.
+
+        Pass ``include_provenance=False`` to skip verifying and mounting the
+        optional provenance tables (``evidence-bindings`` and ``source-records``).
+        """
 
         resolved = Path(root).resolve(strict=True)
         try:
@@ -175,6 +181,7 @@ class AtlasDuckDBView:
             manifest = verify_atlas_parquet_search_view(
                 resolved,
                 expected_manifest_digest=digest,
+                include_provenance=include_provenance,
             )
         except (AtlasParquetSearchViewError, ValueError) as error:
             raise AtlasDuckDBViewError(str(error)) from error
@@ -183,6 +190,7 @@ class AtlasDuckDBView:
                 CompactRecordRole(member["role"]): resolved / member["path"]
                 for member in manifest["members"]
                 if member["role"] in _COMPACT_RECORD_ROLE_VALUES
+                and (include_provenance or CompactRecordRole(member["role"]) not in PROVENANCE_RECORD_ROLES)
             }
         )
         temporary_directory = tempfile.TemporaryDirectory(prefix="refspec-atlas-duckdb-")
@@ -750,33 +758,37 @@ class AtlasDuckDBView:
             (resource_id, resource_id, resource_id, status, resource_id, status, *as_of_params),
         )
         relation_ids = [relation["id"] for relation in asserted_relations]
-        evidence_rows = self.query_rows(
-            """
-            SELECT
-                evidence.*,
-                source.source_release,
-                source.source_locator
-            FROM atlas_evidence_bindings AS evidence
-            LEFT JOIN atlas_source_records AS source ON source.id = evidence.source_record
-            WHERE evidence.statement = ANY(?)
-            ORDER BY evidence.statement, evidence.evidence_id
-            """,
-            (relation_ids,),
-        )
         evidence_by_statement: dict[str, list[dict[str, Any]]] = {}
-        for row in evidence_rows:
-            evidence_by_statement.setdefault(row["statement"], []).append(
-                {
-                    "attestedAt": row["attested_at"],
-                    "decision": row["decision"],
-                    "id": f"urn:ref:atlas-evidence:{row['evidence_id'].hex()}",
-                    "attestor": row["attestor"],
-                    "evidenceRole": row["evidence_role"],
-                    "sourceLocator": row["source_locator"],
-                    "sourceRecord": row["source_record"],
-                    "sourceRelease": row["source_release"],
-                }
+        if (
+            CompactRecordRole.EVIDENCE_BINDING in self.tables
+            and CompactRecordRole.SOURCE_RECORD in self.tables
+        ):
+            evidence_rows = self.query_rows(
+                """
+                SELECT
+                    evidence.*,
+                    source.source_release,
+                    source.source_locator
+                FROM atlas_evidence_bindings AS evidence
+                LEFT JOIN atlas_source_records AS source ON source.id = evidence.source_record
+                WHERE evidence.statement = ANY(?)
+                ORDER BY evidence.statement, evidence.evidence_id
+                """,
+                (relation_ids,),
             )
+            for row in evidence_rows:
+                evidence_by_statement.setdefault(row["statement"], []).append(
+                    {
+                        "attestedAt": row["attested_at"],
+                        "decision": row["decision"],
+                        "id": f"urn:ref:atlas-evidence:{row['evidence_id'].hex()}",
+                        "attestor": row["attestor"],
+                        "evidenceRole": row["evidence_role"],
+                        "sourceLocator": row["source_locator"],
+                        "sourceRecord": row["source_record"],
+                        "sourceRelease": row["source_release"],
+                    }
+                )
         for relation in asserted_relations:
             evidence = evidence_by_statement.get(relation["id"], [])
             relation["evidence"] = evidence

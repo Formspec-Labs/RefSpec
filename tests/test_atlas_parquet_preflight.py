@@ -639,3 +639,28 @@ def test_duckdb_matches_copied_arrow_oracle_on_real_rows_and_mutations(tmp_path:
             if parquet_actual != expected:
                 disagreements[name + "/parquet"] = (expected, parquet_actual)
     assert disagreements == EXPECTED_ORACLE_DIVERGENCES
+
+
+def test_preflight_accepts_core_serving_tables_without_provenance_and_rejects_half_provenance() -> None:
+    """Core serving views (omitting both SourceRecord and EvidenceBinding) pass; half-provenance fails."""
+    base = _tables()
+    core = {k: v for k, v in base.items() if k not in {"SourceRecord", "EvidenceBinding"}}
+    dist_counts = _observed_distribution_counts(base)
+    result = validate_atlas_parquet_tables(
+        core,
+        view_counts=_counts(core),
+        distribution_counts=dist_counts,
+    )
+    assert result["status"] == "passed"
+    assert "source-record-closure" not in result["checks"]
+    assert "immutable-evidence-coverage" not in result["checks"]
+    assert "release-membership-and-profile" in result["checks"]
+
+    for omitted in ("SourceRecord", "EvidenceBinding"):
+        half = {k: v for k, v in base.items() if k != omitted}
+        with pytest.raises(AtlasParquetPreflightError, match="preflight.tables"):
+            validate_atlas_parquet_tables(
+                half,
+                view_counts=_counts(half),
+                distribution_counts=dist_counts,
+            )

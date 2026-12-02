@@ -18,6 +18,7 @@ import pyarrow as pa
 
 from refspec.atlas.compact_pack import CompactRecordRole
 from refspec.atlas.parquet_artifact import normalize_sha256_prefix
+from refspec.atlas.parquet_tables import CORE_SERVING_RECORD_ROLES, PROVENANCE_RECORD_ROLES
 from refspec.atlas.parquet_view import (
     verify_atlas_parquet_source_metadata,
     verify_atlas_parquet_view,
@@ -136,7 +137,12 @@ def _validate_relations(
             f"duplicate values for {columns}",
         )
 
-    core = sorted(role.value for role in CompactRecordRole)
+    provenance_role_names = {role.value for role in PROVENANCE_RECORD_ROLES}
+    has_provenance = provenance_role_names <= roles
+    core = sorted(
+        role.value
+        for role in (CompactRecordRole if has_provenance else CORE_SERVING_RECORD_ROLES)
+    )
     for role in core:
         bad(role, "id IS NULL", role.casefold() + "-identity", "logical record identifier is null")
     for role in core:
@@ -154,16 +160,15 @@ def _validate_relations(
     statement_counts = dict(
         db.execute('SELECT statement_type, count(*) FROM "Statement" GROUP BY statement_type').fetchall()
     )
-    expected = {
-        name: observed[role]
-        for name, role in (
-            ("resources", "Resource"),
-            ("labels", "Label"),
-            ("sourceRecords", "SourceRecord"),
-            ("identifiers", "Identifier"),
-            ("relationAssertions", "Statement"),
-        )
-    }
+    count_pairs = [
+        ("resources", "Resource"),
+        ("labels", "Label"),
+        ("identifiers", "Identifier"),
+        ("relationAssertions", "Statement"),
+    ]
+    if has_provenance:
+        count_pairs.append(("sourceRecords", "SourceRecord"))
+    expected = {name: observed[role] for name, role in count_pairs}
     expected["releases"] = db.execute(
         "SELECT count(*) FROM \"Release\" WHERE release_type = 'AtlasRelease'"
     ).fetchone()[0]
@@ -182,7 +187,8 @@ def _validate_relations(
     if expected != actual:
         _fail("preflight.counts", f"distribution counts differ: expected={expected}, actual={actual}")
 
-    foreign("Resource", "source_record", "SourceRecord", "resource-source-record")
+    if has_provenance:
+        foreign("Resource", "source_record", "SourceRecord", "resource-source-record")
     bad(
         "Release",
         "release_type IS NULL OR release_type NOT IN ('AtlasRelease', 'SourceRelease')",
@@ -202,10 +208,12 @@ def _validate_relations(
             "resource-release",
             f"{column} differs from its release",
         )
-    foreign("SourceRecord", "source_release", "source_releases", "source-release")
+    if has_provenance:
+        foreign("SourceRecord", "source_release", "source_releases", "source-release")
 
     foreign("Label", "resource", "Resource", "label-resource")
-    foreign("Label", "source_record", "SourceRecord", "label-source-record")
+    if has_provenance:
+        foreign("Label", "source_record", "SourceRecord", "label-source-record")
     equal("Label", "resource", "Resource", "release", "release", "label-release", "release differs from its resource")
     equal(
         "Label",
@@ -223,7 +231,8 @@ def _validate_relations(
     unique("Label", "resource, value, language", "label-role-overlap")
 
     foreign("Identifier", "identifies", "Resource", "identifier-resource")
-    foreign("Identifier", "source_record", "SourceRecord", "identifier-source-record")
+    if has_provenance:
+        foreign("Identifier", "source_record", "SourceRecord", "identifier-source-record")
     check(
         'SELECT identifier_scheme, identifier_value FROM "Identifier" '
         "GROUP BY identifier_scheme, identifier_value HAVING count(DISTINCT identifies) > 1",
@@ -278,13 +287,19 @@ def _validate_relations(
         "same-ring assertion has cross-ring context",
     )
 
-    foreign("assignments", "subject", "SourceRecord", "assignment-source-record")
+    if has_provenance:
+        foreign("assignments", "subject", "SourceRecord", "assignment-source-record")
     foreign("assignments", "object", "Resource", "assignment-resource")
-    for key, target, left, right, detail in (
-        ("subject", "SourceRecord", "source_release", "source_release", "source release differs from its SourceRecord"),
+    assignment_checks = [
         ("object", "Resource", "target_release", "release", "target release does not contain its resource"),
         ("object", "Resource", "semantic_ring", "semantic_ring", "semantic ring differs from its resource"),
-    ):
+    ]
+    if has_provenance:
+        assignment_checks.insert(
+            0,
+            ("subject", "SourceRecord", "source_release", "source_release", "source release differs from its SourceRecord"),
+        )
+    for key, target, left, right, detail in assignment_checks:
         equal("assignments", key, target, left, right, "assignment", detail)
     bad(
         "Statement",
@@ -338,35 +353,37 @@ def _validate_relations(
             "effective_period_end precedes effective_period_start",
         )
 
-    foreign("EvidenceBinding", "statement", "Statement", "evidence-statement")
-    foreign("EvidenceBinding", "source_record", "SourceRecord", "evidence-source-record")
-    equal(
-        "EvidenceBinding",
-        "source_record",
-        "SourceRecord",
-        "evidence_source_digest",
-        "content_digest",
-        "evidence-digest",
-        "does not pin its exact SourceRecord",
-    )
-    check(
-        'SELECT a.id FROM "Statement" a ANTI JOIN "EvidenceBinding" b ON a.id = b.statement',
-        "evidence-coverage",
-        "statement has no evidence binding",
-    )
-    bad("EvidenceBinding", f"decision IS NULL OR decision <> '{APPROVED}'", "evidence-decision", "is not approved")
-    methods = ", ".join("'" + method + "'" for method in sorted(REVIEW_METHODS))
-    bad(
-        "EvidenceBinding",
-        f"evidence_role IS NULL OR evidence_role NOT IN ({methods})",
-        "evidence-method",
-        "uses an unsupported review method",
-    )
-    executed_checks = (
-        list(PREFLIGHT_CHECKS)
-        if has_start and has_end
-        else [name for name in PREFLIGHT_CHECKS if name != "effective-period"]
-    )
+    if has_provenance:
+        foreign("EvidenceBinding", "statement", "Statement", "evidence-statement")
+        foreign("EvidenceBinding", "source_record", "SourceRecord", "evidence-source-record")
+        equal(
+            "EvidenceBinding",
+            "source_record",
+            "SourceRecord",
+            "evidence_source_digest",
+            "content_digest",
+            "evidence-digest",
+            "does not pin its exact SourceRecord",
+        )
+        check(
+            'SELECT a.id FROM "Statement" a ANTI JOIN "EvidenceBinding" b ON a.id = b.statement',
+            "evidence-coverage",
+            "statement has no evidence binding",
+        )
+        bad("EvidenceBinding", f"decision IS NULL OR decision <> '{APPROVED}'", "evidence-decision", "is not approved")
+        methods = ", ".join("'" + method + "'" for method in sorted(REVIEW_METHODS))
+        bad(
+            "EvidenceBinding",
+            f"evidence_role IS NULL OR evidence_role NOT IN ({methods})",
+            "evidence-method",
+            "uses an unsupported review method",
+        )
+    omitted_checks: set[str] = set()
+    if not (has_start and has_end):
+        omitted_checks.add("effective-period")
+    if not has_provenance:
+        omitted_checks.update({"source-record-closure", "immutable-evidence-coverage"})
+    executed_checks = [name for name in PREFLIGHT_CHECKS if name not in omitted_checks]
     return {
         "checks": executed_checks,
         "counts": dict(view_counts),
@@ -389,11 +406,17 @@ def validate_atlas_parquet_tables(
     The memory limit governs DuckDB's buffer manager, not total process RSS.
     """
 
-    expected_roles = {role.value for role in CompactRecordRole}
-    missing = sorted(expected_roles - set(tables))
+    core_roles = {role.value for role in CORE_SERVING_RECORD_ROLES}
+    provenance_roles = {role.value for role in PROVENANCE_RECORD_ROLES}
+    all_compact_roles = core_roles | provenance_roles
+    table_roles = set(tables)
+    missing = sorted(core_roles - table_roles)
+    present_provenance = provenance_roles & table_roles
+    if present_provenance and present_provenance != provenance_roles:
+        missing = sorted(set(missing) | (provenance_roles - present_provenance))
     if missing:
         _fail("preflight.tables", f"view omits record roles: {missing}")
-    unknown = sorted(set(tables) - expected_roles - DERIVED_VIEW_TABLES)
+    unknown = sorted(table_roles - all_compact_roles - DERIVED_VIEW_TABLES)
     if unknown:
         _fail("preflight.tables", f"view carries unknown tables: {unknown}")
     with (

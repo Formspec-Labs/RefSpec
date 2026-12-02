@@ -265,7 +265,7 @@ ATLAS_FR_RELEASE_MANIFEST_SHA256 ?= 82849145f517850c652e34150ff6a1e73f01d89ca9e0
 # The served Parquet view is a separate sealed artifact with its own external
 # pin; the seal payload binds both digests, and the view manifest names this
 # distribution manifest back.
-ATLAS_FR_RELEASE_VIEW_SHA256 ?= 89ba922698e2ace7e3691fd301f8631cad25c037814bfad4a0048c2444071ff6
+ATLAS_FR_RELEASE_VIEW_SHA256 ?= fc0b570044624772526833d6ad66cea47c4a0b667a64e9653a08e8e88759fa24
 # Beside the distribution, never inside it, for the reason stated above the
 # source-fidelity receipt.
 ATLAS_FR_RELEASE_RECEIPT ?= $(ATLAS_FR_RELEASE_ROOT)-verification-receipt.json

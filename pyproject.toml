@@ -59,11 +59,9 @@ rulespec-artifacts = { path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl"
 dev = [
     "pytest>=8,<9",
     "pytest-xdist>=3.6,<4",
-    # Six frontier/benchmark test modules import these directly; they were
-    # previously satisfied out-of-band by the dev venv, which broke any clean
-    # `uv sync --frozen` checkout (including CI). Declared where they are used.
+    # Vocabulary vector tests import numpy directly; declared where used so
+    # clean `uv sync --frozen` checkouts (including CI) stay self-contained.
     "numpy>=1.26,<3",
-    "scipy>=1.11,<2",
     # Pinned exactly. `make lint` gates the tree, so a ruff release that adds a
     # rule would otherwise fail the build with no change to this repository.
     # Moving the pin is how new rules get adopted: deliberately, in one commit.
@@ -87,9 +85,6 @@ dev = [
     # its S3 API. SpicyDocs' acquisition extra already locks it; declared here
     # because this repository imports it directly.
     "boto3>=1.40,<2",
-    # tools/benchmark_beyond_equivalence_candidate_retrieval.py's canonical-order
-    # test needs it; pinned to the version the benchmark itself runs with.
-    "rapidfuzz==3.14.3",
     # tests/test_test_tiers.py reads the CI workflow to prove each tier has a job.
     "pyyaml>=6,<7",
 ]

@@ -336,16 +336,18 @@ def _spool_parquet_records(
                 _explorer_hash_prefix(endpoint, _EXPLORER_RECORD_PREFIX_LENGTH),
                 {"id": endpoint, "relations": [row["id"]]},
             )
-    for row in _iter_rows(view.tables[CompactRecordRole.EVIDENCE_BINDING]):
-        record = _evidence_record(row)
-        raw.append(_explorer_hash_prefix(record["id"], _EXPLORER_RECORD_PREFIX_LENGTH), record)
-        augment.append(
-            _explorer_hash_prefix(row["statement"], _EXPLORER_RECORD_PREFIX_LENGTH),
-            {"evidenceBindings": [record["id"]], "id": row["statement"]},
-        )
-    for row in _iter_rows(view.tables[CompactRecordRole.SOURCE_RECORD]):
-        record = _source_record(row)
-        raw.append(_explorer_hash_prefix(row["id"], _EXPLORER_RECORD_PREFIX_LENGTH), record)
+    if CompactRecordRole.EVIDENCE_BINDING in view.tables:
+        for row in _iter_rows(view.tables[CompactRecordRole.EVIDENCE_BINDING]):
+            record = _evidence_record(row)
+            raw.append(_explorer_hash_prefix(record["id"], _EXPLORER_RECORD_PREFIX_LENGTH), record)
+            augment.append(
+                _explorer_hash_prefix(row["statement"], _EXPLORER_RECORD_PREFIX_LENGTH),
+                {"evidenceBindings": [record["id"]], "id": row["statement"]},
+            )
+    if CompactRecordRole.SOURCE_RECORD in view.tables:
+        for row in _iter_rows(view.tables[CompactRecordRole.SOURCE_RECORD]):
+            record = _source_record(row)
+            raw.append(_explorer_hash_prefix(row["id"], _EXPLORER_RECORD_PREFIX_LENGTH), record)
     for row in _iter_rows(view.tables[CompactRecordRole.RELEASE]):
         record = _release_record(row)
         raw.append(_explorer_hash_prefix(row["id"], _EXPLORER_RECORD_PREFIX_LENGTH), record)
@@ -501,7 +503,11 @@ def _lifecycle_status_ids(view: AtlasParquetExplorer) -> tuple[set[str], set[str
 def _coverage(view: AtlasParquetExplorer) -> tuple[dict[str, Any], dict[str, int]]:
     resource_rings = _group_counts(view.tables[CompactRecordRole.RESOURCE], "semantic_ring")
     resource_releases = _group_counts(view.tables[CompactRecordRole.RESOURCE], "release")
-    source_releases = _group_counts(view.tables[CompactRecordRole.SOURCE_RECORD], "source_release")
+    source_releases = (
+        _group_counts(view.tables[CompactRecordRole.SOURCE_RECORD], "source_release")
+        if CompactRecordRole.SOURCE_RECORD in view.tables
+        else Counter()
+    )
     relation_kinds: Counter[str] = Counter()
     relation_rings: Counter[str] = Counter()
     cross_pairs: Counter[tuple[str, str]] = Counter()
@@ -623,10 +629,14 @@ def build_atlas_explorer_model(
             }
         )
     statement_ids = {row["id"] for row in statement_rows}
-    evidence_rows = _table_rows_for_values(
-        view.tables[CompactRecordRole.EVIDENCE_BINDING],
-        "statement",
-        statement_ids,
+    evidence_rows = (
+        _table_rows_for_values(
+            view.tables[CompactRecordRole.EVIDENCE_BINDING],
+            "statement",
+            statement_ids,
+        )
+        if CompactRecordRole.EVIDENCE_BINDING in view.tables
+        else []
     )
     evidence_by_statement: dict[str, list[dict[str, Any]]] = defaultdict(list)
     source_record_ids = {row["source_record"] for row in resource_rows} | {
@@ -644,10 +654,14 @@ def build_atlas_explorer_model(
                 "sourceRecord": row["source_record"],
             }
         )
-    source_rows = _table_rows_for_values(
-        view.tables[CompactRecordRole.SOURCE_RECORD],
-        "id",
-        source_record_ids,
+    source_rows = (
+        _table_rows_for_values(
+            view.tables[CompactRecordRole.SOURCE_RECORD],
+            "id",
+            source_record_ids,
+        )
+        if CompactRecordRole.SOURCE_RECORD in view.tables
+        else []
     )
     releases = list(_iter_rows(view.tables[CompactRecordRole.RELEASE]))
     member_counts = _group_counts(view.tables[CompactRecordRole.RESOURCE], "release")
@@ -714,7 +728,7 @@ def build_atlas_explorer_model(
         "releases": len(atlas_releases),
         "resources": counts[CompactRecordRole.RESOURCE.value],
         "sourceAssignments": coverage["assertedRelationsByKind"].get("sourceAssignment", 0),
-        "sourceRecords": counts[CompactRecordRole.SOURCE_RECORD.value],
+        "sourceRecords": counts.get(CompactRecordRole.SOURCE_RECORD.value, 0),
     }
     resource_index = [
         {

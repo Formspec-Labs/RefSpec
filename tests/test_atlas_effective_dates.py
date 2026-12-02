@@ -723,8 +723,8 @@ def test_end_to_end_before_start_end_after_undated_and_lifecycle_separation(
     ids = corpus["ids"]
     graph = corpus["graph"]
 
-    # 1. Full Parquet view (3.3) & Validator RDF<->Parquet parity on EVERY statement row!
-    assert corpus["full_manifest"]["schemaVersion"] == VIEW_SCHEMA_VERSION == "3.3"
+    # 1. Full Parquet view (3.4) & Validator RDF<->Parquet parity on EVERY statement row!
+    assert corpus["full_manifest"]["schemaVersion"] == VIEW_SCHEMA_VERSION == "3.4"
     assert corpus["search_manifest"]["schemaVersion"] == SEARCH_VIEW_SCHEMA_VERSION == "1.2"
     full_stmt_rows = pq.read_table(corpus["full_view"] / "tables/statements.parquet").to_pylist()
     assert len(full_stmt_rows) == 6
@@ -1169,10 +1169,14 @@ def test_legacy_3_2_full_view_and_1_1_search_view_and_legacy_sqlite_pack_stay_re
             dst_path.write_bytes(src_path.read_bytes())
             legacy_members.append(dict(member))
     legacy_full_manifest = {
-        **corpus["full_manifest"],
-        "members": legacy_members,
-        "schemaVersion": LEGACY_VIEW_SCHEMA_VERSION_3_2,
+        k: v for k, v in corpus["full_manifest"].items() if k != "provenanceTables"
     }
+    legacy_full_manifest.update(
+        {
+            "members": legacy_members,
+            "schemaVersion": LEGACY_VIEW_SCHEMA_VERSION_3_2,
+        }
+    )
     legacy_full_manifest.pop("canonicalPayloadDigest")
     legacy_full_manifest["canonicalPayloadDigest"] = canonical_payload_sha256(legacy_full_manifest)
     (legacy_full / "view-manifest.json").write_bytes(canonical_json_bytes(legacy_full_manifest))

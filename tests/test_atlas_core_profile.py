@@ -321,11 +321,13 @@ def test_cli_partitioned_accounting_flag_forwarded_to_build_distribution(
         include_keys: object = None,
         profile: object = None,
         parquet_view: bool = True,
+        include_provenance: bool = False,
         partitioned_accounting: bool = False,
     ) -> None:
         captured.append(
             {
                 "include_keys": include_keys,
+                "include_provenance": include_provenance,
                 "partitioned_accounting": partitioned_accounting,
             }
         )
@@ -338,7 +340,11 @@ def test_cli_partitioned_accounting_flag_forwarded_to_build_distribution(
 
     monkeypatch.setattr(sys, "argv", ["gen", "--output", str(tmp_path / "out"), "--quiet"])
     assert gen.main() == 0
-    assert captured[-1] == {"include_keys": None, "partitioned_accounting": False}
+    assert captured[-1] == {
+        "include_keys": None,
+        "include_provenance": False,
+        "partitioned_accounting": False,
+    }
 
     monkeypatch.setattr(
         sys,
@@ -349,11 +355,13 @@ def test_cli_partitioned_accounting_flag_forwarded_to_build_distribution(
             str(tmp_path / "out"),
             "--profile",
             "core-regulatory",
+            "--include-provenance",
             "--partitioned-accounting",
             "--quiet",
         ],
     )
     assert gen.main() == 0
+    assert captured[-1]["include_provenance"] is True
     assert captured[-1]["partitioned_accounting"] is True
     assert captured[-1]["include_keys"] == gen.resolve_profile_release_keys("core-regulatory")
 
