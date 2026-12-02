@@ -23,11 +23,13 @@ verification workflow.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import heapq
 import json
 import math
 import re
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -99,25 +101,24 @@ def _runs(series: Sequence[tuple[str, float | None, str]]) -> list[tuple[str, fl
 
 
 def _local_timeline(versions: Sequence[DatedVersion]) -> list[tuple[str, float | None, str]]:
+    if not versions:
+        return []
     points = sorted({v.start for v in versions} | {v.end for v in versions if v.end is not None})
+    start_rank = {d: idx for idx, d in enumerate(points)}
+    ordered = sorted(enumerate(versions), key=lambda item: (item[1].start, item[0]))
+    active_heap: list[tuple[int, int, DatedVersion]] = []
+    pos = 0
     out: list[tuple[str, float | None, str]] = []
     for date_str in points:
-        active = [v for v in versions if v.start <= date_str and (v.end is None or date_str < v.end)]
-        latest = max(active, key=lambda v: v.start, default=None)
+        while pos < len(ordered) and ordered[pos][1].start <= date_str:
+            orig_idx, ver = ordered[pos]
+            heapq.heappush(active_heap, (-start_rank[ver.start], orig_idx, ver))
+            pos += 1
+        while active_heap and active_heap[0][2].end is not None and active_heap[0][2].end <= date_str:
+            heapq.heappop(active_heap)
+        latest = active_heap[0][2] if active_heap else None
         out.append((date_str, latest.value if latest is not None else None, latest.source if latest is not None else ""))
     return out
-
-
-def _at_date(
-    timeline: Sequence[tuple[str, float | None, str, str]],
-    date_str: str,
-) -> tuple[float | None, str | None, str | None]:
-    current: tuple[float | None, str | None, str | None] = (None, None, None)
-    for d, value, since, source in timeline:
-        if d > date_str:
-            break
-        current = (value, since, source)
-    return current
 
 
 def _same_value(left: float, right: float, *, money: bool, tolerance: float) -> bool:
@@ -157,19 +158,38 @@ def compare_dated_series(
     """Compare local and counterpart dated step functions with an ``as_of`` projection cutoff."""
     local_tl = _runs(_local_timeline(local_versions))
     counterpart_tl = _runs([(d, v, "") for d, v in sorted(counterpart_series, key=lambda item: item[0])])
+
+    by_start: dict[str, list[DatedVersion]] = defaultdict(list)
+    for ver in local_versions:
+        by_start[ver.start].append(ver)
     conflicts = sorted(
         {
-            f"{a.start}: {a.source} vs {b.source}"
-            for i, a in enumerate(local_versions)
-            for b in local_versions[i + 1 :]
-            if a.start == b.start and not _same_value(a.value, b.value, money=money, tolerance=tolerance)
+            f"{start}: {a.source} vs {b.source}"
+            for start, group in by_start.items()
+            if len(group) > 1
+            for i, a in enumerate(group)
+            for b in group[i + 1 :]
+            if not _same_value(a.value, b.value, money=money, tolerance=tolerance)
         }
     )
+
     points = sorted({d for d, *_ in local_tl} | {d for d, *_ in counterpart_tl})
     segments: list[dict[str, Any]] = []
+    loc_idx = 0
+    cp_idx = 0
+    loc: float | None = None
+    loc_since: str | None = None
+    source: str | None = None
+    cp: float | None = None
+    cp_since: str | None = None
+
     for index, date_str in enumerate(points):
-        loc, loc_since, source = _at_date(local_tl, date_str)
-        cp, cp_since, _ = _at_date(counterpart_tl, date_str)
+        while loc_idx < len(local_tl) and local_tl[loc_idx][0] <= date_str:
+            _, loc, loc_since, source = local_tl[loc_idx]
+            loc_idx += 1
+        while cp_idx < len(counterpart_tl) and counterpart_tl[cp_idx][0] <= date_str:
+            _, cp, cp_since, _ = counterpart_tl[cp_idx]
+            cp_idx += 1
         if loc is None and cp is None:
             continue
         if loc is None:
@@ -198,7 +218,11 @@ def compare_dated_series(
             "projected": projected,
         }
         prev = segments[-1] if segments else None
-        if prev and all(prev[k] == seg[k] for k in ("verdict", "local", "counterpart", "projected", "local_source")):
+        if (
+            prev
+            and prev["to"] == seg["from"]
+            and all(prev[k] == seg[k] for k in ("verdict", "local", "counterpart", "projected", "local_source"))
+        ):
             prev["to"] = seg["to"]
         else:
             segments.append(seg)
@@ -220,7 +244,10 @@ def compare_dated_series(
             return cp_first is not None and seg["from"] > cp_first
         return True
 
-    current = [s for s in segments if _counts_for_present(s)]
+    for seg in segments:
+        seg["eligible"] = _counts_for_present(seg)
+
+    current = [s for s in segments if s["eligible"]]
     worst = min((s["verdict"] for s in current), key=SEVERITY_ORDER.index, default="no-overlap")
     return {
         "target": target_id,
@@ -234,10 +261,17 @@ def compare_dated_series(
 
 
 def first_difference(comparison: Mapping[str, Any]) -> dict[str, Any] | None:
-    """Return the first non-projected segment matching the comparison's worst verdict."""
+    """Return the first verdict-eligible segment matching the comparison's worst verdict."""
     verdict = comparison.get("verdict")
     for seg in comparison.get("segments") or []:
-        if isinstance(seg, Mapping) and not seg.get("projected") and seg.get("verdict") == verdict:
+        if not isinstance(seg, Mapping):
+            continue
+        if "eligible" in seg:
+            if not seg.get("eligible"):
+                continue
+        elif seg.get("projected"):
+            continue
+        if seg.get("verdict") == verdict:
             return dict(seg)
     return None
 
@@ -248,13 +282,24 @@ def first_difference(comparison: Mapping[str, Any]) -> dict[str, Any] | None:
 
 
 def triage_slug(key: str) -> str:
-    """Filesystem-safe deterministic artifact slug for one finding key."""
+    """Collision-resistant filesystem-safe deterministic artifact slug for one finding key."""
     if not isinstance(key, str) or not key.strip():
         raise ValueError("finding key must be a non-empty string")
-    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", key.strip())[:150].strip("._")
-    if not cleaned:
-        raise ValueError(f"finding key {key!r} does not produce a usable artifact slug")
-    return cleaned
+    normalized = key.strip()
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:12]
+    prefix = re.sub(r"[^A-Za-z0-9_.-]+", "_", normalized)[:120].strip("._") or "finding"
+    return f"{prefix}-{digest}"
+
+
+def triage_request_sha256(request: Mapping[str, Any]) -> str:
+    """Canonical ``sha256:<64-hex>`` digest binding a triage request to its replay response."""
+    canonical = {
+        key: request[key]
+        for key in ("schema", "finding_key", "model", "system", "user", "response_schema")
+        if key in request
+    }
+    encoded = json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=True, default=str)
+    return "sha256:" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 def build_triage_evidence(
@@ -311,6 +356,7 @@ def build_triage_request(
     taxonomy: DisagreementTaxonomy | None = None,
     *,
     model: str = DEFAULT_TRIAGE_MODEL,
+    finding_key: str | None = None,
 ) -> dict[str, Any]:
     """Construct the deterministic triage request payload written to ``request.json``."""
     tax = taxonomy if taxonomy is not None else default_taxonomy()
@@ -324,13 +370,21 @@ def build_triage_request(
         "when answering `unclassified`.\n\nEvidence:\n"
         + json.dumps(bundle, indent=1, default=str, sort_keys=True)
     )
-    return {
+    resolved_key = finding_key
+    if resolved_key is None and isinstance(bundle.get("finding"), Mapping):
+        raw_key = bundle["finding"].get("key")
+        if isinstance(raw_key, str) and raw_key.strip():
+            resolved_key = raw_key.strip()
+    request: dict[str, Any] = {
         "schema": TRIAGE_ARTIFACT_SCHEMA,
+        "finding_key": resolved_key,
         "model": model,
         "system": SYSTEM_PROMPT,
         "user": user,
         "response_schema": build_triage_schema(tax),
     }
+    request["request_sha256"] = triage_request_sha256(request)
+    return request
 
 
 def _observed_numbers(first: Mapping[str, Any]) -> list[float]:
@@ -394,24 +448,55 @@ def verify_triage_answer(
                 if pin_err:
                     problems.append(pin_err)
 
-    if cause == "unclassified":
-        return problems
-
+    # Validate the arithmetic object schema BEFORE branching on `unclassified`.
     arithmetic = answer.get("arithmetic")
+    arith_valid_shape = False
+    expression: object = None
+    equals: object = None
     if not isinstance(arithmetic, Mapping):
-        problems.append("a classified answer needs an `arithmetic` object with `expression` and `equals`")
-        return problems
-    unknown_arith = set(arithmetic) - _ARITHMETIC_KEYS
-    if unknown_arith:
-        problems.append(f"arithmetic has unknown keys: {sorted(unknown_arith)}")
+        problems.append("triage answer requires an `arithmetic` object with `expression` and `equals`")
+    else:
+        unknown_arith = set(arithmetic) - _ARITHMETIC_KEYS
+        if unknown_arith:
+            problems.append(f"arithmetic has unknown keys: {sorted(unknown_arith)}")
+        missing_arith = sorted(_ARITHMETIC_KEYS - set(arithmetic))
+        if missing_arith:
+            problems.append(f"arithmetic is missing required keys: {missing_arith}")
+        expression = arithmetic.get("expression")
+        equals = arithmetic.get("equals")
+        if not isinstance(expression, str):
+            problems.append("arithmetic.expression must be a string")
+        if not is_finite_number(equals):
+            problems.append(f"arithmetic.equals must be a finite number, got {equals!r}")
+        arith_valid_shape = (
+            not unknown_arith
+            and not missing_arith
+            and isinstance(expression, str)
+            and is_finite_number(equals)
+        )
 
-    expression = arithmetic.get("expression")
-    equals = arithmetic.get("equals")
-    if not isinstance(expression, str) or not expression.strip():
-        problems.append("a classified answer needs non-empty arithmetic that evaluates")
+    if cause == "unclassified":
+        if arith_valid_shape:
+            assert isinstance(expression, str)
+            equals_num = float(equals)  # type: ignore[arg-type]
+            if expression.strip():
+                try:
+                    evaluated = evaluate_arithmetic(expression)
+                except ArithmeticEvaluationError as exc:
+                    problems.append(f"unclassified arithmetic expression must be empty or evaluate ({exc})")
+                else:
+                    if not math.isclose(evaluated, equals_num, abs_tol=tolerance, rel_tol=1e-9):
+                        problems.append(f"arithmetic mismatch: {expression} = {evaluated}, not {equals}")
+            elif not math.isclose(equals_num, 0.0, abs_tol=1e-12, rel_tol=0.0):
+                problems.append(f"unclassified empty arithmetic must set equals=0, got {equals!r}")
         return problems
-    if not is_finite_number(equals):
-        problems.append(f"arithmetic.equals must be a finite number, got {equals!r}")
+
+    if not arith_valid_shape:
+        return problems
+
+    assert isinstance(expression, str)
+    if not expression.strip():
+        problems.append("a classified answer needs non-empty arithmetic that evaluates")
         return problems
     try:
         evaluated = evaluate_arithmetic(expression)
@@ -424,10 +509,23 @@ def verify_triage_answer(
         problems.append(f"arithmetic mismatch: {expression} = {evaluated}, not {equals}")
 
     first = bundle.get("first_difference")
-    if isinstance(first, Mapping):
-        observed = _observed_numbers(first)
-        if observed and not any(math.isclose(equals_num, obs, abs_tol=tolerance, rel_tol=1e-9) for obs in observed):
-            problems.append(f"the arithmetic's result {equals} is none of the observed numbers {observed}")
+    if not isinstance(first, Mapping):
+        problems.append(
+            "a classified answer requires a `first_difference` observation with at least one finite numeric value"
+        )
+        return problems
+    if first.get("projected") is True or first.get("eligible") is False:
+        problems.append("a classified answer cannot rely on a projected or verdict-excluded `first_difference`")
+        return problems
+    observed = _observed_numbers(first)
+    if not observed:
+        problems.append(
+            "a classified answer requires at least one finite observed number at `first_difference` "
+            "(cannot clear blocking status without numeric observation)"
+        )
+        return problems
+    if not any(math.isclose(equals_num, obs, abs_tol=tolerance, rel_tol=1e-9) for obs in observed):
+        problems.append(f"the arithmetic's result {equals} is none of the observed numbers {observed}")
 
     return problems
 
@@ -452,7 +550,14 @@ def _load_strict_json(path: Path) -> Any:
     )
 
 
-def _load_replay_response(replay_dir: Path, slug_name: str, default_model: str) -> TriageCallResult:
+def _load_replay_response(
+    replay_dir: Path,
+    slug_name: str,
+    default_model: str,
+    *,
+    expected_key: str,
+    expected_request_sha256: str,
+) -> TriageCallResult:
     response_path = replay_dir / slug_name / "response.json"
     if not response_path.is_file():
         return TriageCallResult(None, default_model, error=f"missing replay artifact: {response_path}")
@@ -462,6 +567,25 @@ def _load_replay_response(replay_dir: Path, slug_name: str, default_model: str) 
         return TriageCallResult(None, default_model, error=f"invalid replay JSON ({response_path}): {exc}")
     if not isinstance(recorded, Mapping):
         return TriageCallResult(None, default_model, error="replay response.json must be a JSON object")
+
+    recorded_key = recorded.get("finding_key")
+    if recorded_key != expected_key:
+        return TriageCallResult(
+            None,
+            default_model,
+            error=f"replay response finding_key mismatch: expected {expected_key!r}, got {recorded_key!r}",
+        )
+    recorded_digest = recorded.get("request_sha256")
+    if recorded_digest != expected_request_sha256:
+        return TriageCallResult(
+            None,
+            default_model,
+            error=(
+                "replay response request_sha256 mismatch: "
+                f"expected {expected_request_sha256!r}, got {recorded_digest!r}"
+            ),
+        )
+
     stop_reason = recorded.get("stop_reason")
     error = recorded.get("error")
     model = str(recorded.get("model") or default_model)
@@ -506,22 +630,46 @@ def run_triage(
     artifact_dir.mkdir(parents=True, exist_ok=True)
 
     bundle = build_triage_evidence(finding, comparison=comparison, extra_evidence=extra_evidence)
-    req = build_triage_request(bundle, tax, model=model)
+    req = build_triage_request(bundle, tax, model=model, finding_key=key)
+    req_digest = req["request_sha256"]
+
     request_path = artifact_dir / "request.json"
+    response_path = artifact_dir / "response.json"
+    check_path = artifact_dir / "check.json"
+
+    # Load replay input BEFORE cleaning/overwriting artifact_dir so in-place replay works safely.
+    call_result: TriageCallResult | None = None
+    if replay_dir is not None:
+        call_result = _load_replay_response(
+            Path(replay_dir),
+            slug_name,
+            model,
+            expected_key=key,
+            expected_request_sha256=req_digest,
+        )
+
+    # Clear stale prior-run outputs before emitting current artifacts so reruns and dry-runs
+    # never leave old response.json / check.json beside a fresh request.json.
+    for stale_path in (response_path, check_path):
+        if stale_path.exists():
+            stale_path.unlink()
+
     request_path.write_text(json.dumps(req, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
 
     if replay_dir is not None:
-        call_result = _load_replay_response(Path(replay_dir), slug_name, model)
+        assert call_result is not None
     elif responder is not None:
         try:
             call_result = responder(req)
         except Exception as exc:  # noqa: BLE001 - fail-closed responder boundary
             call_result = TriageCallResult(None, model, error=f"{type(exc).__name__}: {exc}")
     else:
-        return {"key": key, "status": "dry-run", "request": str(request_path)}
+        return {"key": key, "status": "dry-run", "request": str(request_path), "request_sha256": req_digest}
 
     response_doc = {
         "schema": TRIAGE_ARTIFACT_SCHEMA,
+        "finding_key": key,
+        "request_sha256": req_digest,
         "payload": call_result.payload,
         "model": call_result.model,
         "raw_text": call_result.raw_text,
@@ -530,15 +678,20 @@ def run_triage(
         "error": call_result.error,
         "date": datetime.now(UTC).date().isoformat(),
     }
-    response_path = artifact_dir / "response.json"
     response_path.write_text(json.dumps(response_doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    check_path = artifact_dir / "check.json"
     if call_result.error or call_result.payload is None:
         err_msg = call_result.error or "empty triage payload"
-        check_doc = {"schema": TRIAGE_ARTIFACT_SCHEMA, "key": key, "status": "error", "problems": [err_msg], "blocks": True}
+        check_doc = {
+            "schema": TRIAGE_ARTIFACT_SCHEMA,
+            "key": key,
+            "request_sha256": req_digest,
+            "status": "error",
+            "problems": [err_msg],
+            "blocks": True,
+        }
         check_path.write_text(json.dumps(check_doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        return {"key": key, "status": "error", "error": err_msg, "check": str(check_path)}
+        return {"key": key, "status": "error", "error": err_msg, "blocks": True, "check": str(check_path)}
 
     problems = verify_triage_answer(call_result.payload, bundle, tax, tolerance=tolerance)
     status = "rejected" if problems else "proposed"
@@ -546,6 +699,7 @@ def run_triage(
     check_doc = {
         "schema": TRIAGE_ARTIFACT_SCHEMA,
         "key": key,
+        "request_sha256": req_digest,
         "status": status,
         "problems": problems,
         "blocks": blocks,
@@ -559,6 +713,7 @@ def run_triage(
         "blocks": blocks,
         "answer": call_result.payload,
         "model": call_result.model,
+        "request_sha256": req_digest,
         "artifact_dir": str(artifact_dir),
     }
     if not problems:
@@ -620,10 +775,17 @@ def main(argv: Iterable[str] | None = None) -> int:
         taxonomy = load_taxonomy(args.taxonomy) if args.taxonomy is not None else default_taxonomy()
         findings = _load_findings_file(args.findings)
         by_key: dict[str, dict[str, Any]] = {}
+        seen_slugs: dict[str, str] = {}
         for row in findings:
             key = _finding_key(row)
             if key in by_key:
                 raise ValueError(f"duplicate finding key {key!r} in {args.findings}")
+            slug = triage_slug(key)
+            if slug in seen_slugs:
+                raise ValueError(
+                    f"finding keys {seen_slugs[slug]!r} and {key!r} collide on artifact slug {slug!r}"
+                )
+            seen_slugs[slug] = key
             by_key[key] = row
         if args.finding:
             missing = [k for k in args.finding if k not in by_key]

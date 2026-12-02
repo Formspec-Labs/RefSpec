@@ -34,6 +34,7 @@ from typing import Any, Literal
 from refspec.crosswalk.dispositions import (
     is_commit_sha,
     is_pin_ref,
+    is_pinned_code_url,
     is_sha256_digest,
     is_url,
     validate_pinned_code_url,
@@ -377,14 +378,91 @@ def _validate_iso_date(value: object, label: str) -> str:
     return value
 
 
+def _extract_urls(text: str) -> list[str]:
+    return [token.rstrip(".,;:") for token in re.findall(r"https?://[^\s)\]>\"']+", text)]
+
+
 def _check_embedded_urls(text: str, label: str) -> list[str]:
     errors: list[str] = []
-    for token in re.findall(r"https?://[^\s)\]>\"']+", text):
-        cleaned = token.rstrip(".,;:")
+    for cleaned in _extract_urls(text):
         pin_err = validate_pinned_code_url(cleaned, label)
         if pin_err:
             errors.append(pin_err)
     return errors
+
+
+def _has_immutable_rename_pin(
+    *,
+    evidence: str,
+    source_commit: object,
+    source_digest: object,
+    evidence_url: object,
+) -> bool:
+    return (
+        is_commit_sha(source_commit)
+        or is_sha256_digest(source_digest)
+        or is_pinned_code_url(evidence_url)
+        or any(is_pinned_code_url(url) for url in _extract_urls(evidence))
+    )
+
+
+def _validate_rename_fields(
+    *,
+    from_id: object,
+    to_id: object,
+    table: object,
+    date_val: object,
+    evidence: object,
+    source_commit: object,
+    source_digest: object,
+    evidence_url: object,
+    label: str,
+) -> tuple[str, list[str]]:
+    errors: list[str] = []
+    if not isinstance(from_id, str) or not from_id.strip():
+        errors.append(f"{label}.from must be a non-empty string")
+    if not isinstance(to_id, str) or not to_id.strip():
+        errors.append(f"{label}.to must be a non-empty string")
+    if isinstance(from_id, str) and isinstance(to_id, str) and from_id.strip() == to_id.strip():
+        errors.append(f"{label} cannot rename an identifier to itself ({from_id!r})")
+    if not isinstance(table, str) or not table.strip():
+        errors.append(f"{label}.table must be a non-empty string")
+    try:
+        date_str = _validate_iso_date(date_val, f"{label}.date")
+    except ValueError as exc:
+        errors.append(str(exc))
+        date_str = ""
+    if not isinstance(evidence, str) or len(evidence.strip()) < MIN_RENAME_EVIDENCE_LENGTH:
+        errors.append(
+            f"{label}.evidence must be at least {MIN_RENAME_EVIDENCE_LENGTH} non-whitespace characters "
+            "documenting why the two identifiers denote the same concept"
+        )
+    else:
+        errors.extend(_check_embedded_urls(evidence, f"{label}.evidence"))
+
+    if source_commit is not None and not is_commit_sha(source_commit):
+        errors.append(f"{label}.source_commit must be a 40-hex lowercase commit SHA, got {source_commit!r}")
+    if source_digest is not None and not is_sha256_digest(source_digest):
+        errors.append(f"{label}.source_digest must be 'sha256:<64-hex>', got {source_digest!r}")
+    if evidence_url is not None:
+        if not is_url(evidence_url):
+            errors.append(f"{label}.evidence_url must be an http(s) URL")
+        else:
+            pin_err = validate_pinned_code_url(evidence_url, f"{label}.evidence_url")
+            if pin_err:
+                errors.append(pin_err)
+
+    if isinstance(evidence, str) and not _has_immutable_rename_pin(
+        evidence=evidence,
+        source_commit=source_commit,
+        source_digest=source_digest,
+        evidence_url=evidence_url,
+    ):
+        errors.append(
+            f"{label} requires at least one immutable pinned evidence reference "
+            "(source_commit, source_digest, or a 40-hex commit-pinned GitHub code URL)"
+        )
+    return date_str, errors
 
 
 def parse_renames(document: Mapping[str, Any]) -> tuple[RenameEntry, ...]:
@@ -416,43 +494,30 @@ def parse_renames(document: Mapping[str, Any]) -> tuple[RenameEntry, ...]:
         to_id = row.get("to")
         table = row.get("table")
         evidence = row.get("evidence")
-        if not isinstance(from_id, str) or not from_id.strip():
-            errors.append(f"{label}.from must be a non-empty string")
-        if not isinstance(to_id, str) or not to_id.strip():
-            errors.append(f"{label}.to must be a non-empty string")
-        if isinstance(from_id, str) and isinstance(to_id, str) and from_id.strip() == to_id.strip():
-            errors.append(f"{label} cannot rename an identifier to itself ({from_id!r})")
-        if not isinstance(table, str) or not table.strip():
-            errors.append(f"{label}.table must be a non-empty string")
-        try:
-            date_str = _validate_iso_date(row.get("date"), f"{label}.date")
-        except ValueError as exc:
-            errors.append(str(exc))
-            date_str = ""
-        if not isinstance(evidence, str) or len(evidence.strip()) < MIN_RENAME_EVIDENCE_LENGTH:
-            errors.append(
-                f"{label}.evidence must be at least {MIN_RENAME_EVIDENCE_LENGTH} non-whitespace characters "
-                "documenting why the two identifiers denote the same concept"
-            )
-        else:
-            errors.extend(_check_embedded_urls(evidence, f"{label}.evidence"))
-
         source_commit = row.get("source_commit")
-        if source_commit is not None and not is_commit_sha(source_commit):
-            errors.append(f"{label}.source_commit must be a 40-hex lowercase commit SHA, got {source_commit!r}")
         source_digest = row.get("source_digest")
-        if source_digest is not None and not is_sha256_digest(source_digest):
-            errors.append(f"{label}.source_digest must be 'sha256:<64-hex>', got {source_digest!r}")
         evidence_url = row.get("evidence_url")
-        if evidence_url is not None:
-            if not is_url(evidence_url):
-                errors.append(f"{label}.evidence_url must be an http(s) URL")
-            else:
-                pin_err = validate_pinned_code_url(evidence_url, f"{label}.evidence_url")
-                if pin_err:
-                    errors.append(pin_err)
 
-        if not errors and isinstance(from_id, str) and isinstance(to_id, str) and isinstance(table, str) and isinstance(evidence, str):
+        date_str, row_errors = _validate_rename_fields(
+            from_id=from_id,
+            to_id=to_id,
+            table=table,
+            date_val=row.get("date"),
+            evidence=evidence,
+            source_commit=source_commit,
+            source_digest=source_digest,
+            evidence_url=evidence_url,
+            label=label,
+        )
+        errors.extend(row_errors)
+
+        if (
+            not errors
+            and isinstance(from_id, str)
+            and isinstance(to_id, str)
+            and isinstance(table, str)
+            and isinstance(evidence, str)
+        ):
             entries.append(
                 RenameEntry(
                     from_id=from_id.strip(),
@@ -475,12 +540,27 @@ def validate_renames(
     renames: Sequence[RenameEntry],
     mapped_ids_by_table: Mapping[str, Collection[str]],
 ) -> list[GovernanceFinding]:
-    """Validate rename entries against current mapped tables (target mapped, source unmapped, no chains/cycles)."""
+    """Validate rename entries for pinned evidence AND topology (target mapped, source unmapped, no chains/cycles)."""
     findings: list[GovernanceFinding] = []
     by_table: dict[str, dict[str, RenameEntry]] = {}
+    mapped_cache: dict[str, set[str] | frozenset[str]] = {}
 
     for entry in renames:
         where = f"{entry.table}:{entry.from_id}"
+        _, ev_errors = _validate_rename_fields(
+            from_id=entry.from_id,
+            to_id=entry.to_id,
+            table=entry.table,
+            date_val=entry.date,
+            evidence=entry.evidence,
+            source_commit=entry.source_commit,
+            source_digest=entry.source_digest,
+            evidence_url=entry.evidence_url,
+            label=where,
+        )
+        for ev_err in ev_errors:
+            findings.append(GovernanceFinding("error", "invalid-rename-evidence", where, ev_err))
+
         if entry.table not in mapped_ids_by_table:
             findings.append(
                 GovernanceFinding(
@@ -504,7 +584,11 @@ def validate_renames(
             continue
         table_renames[entry.from_id] = entry
 
-        mapped = set(mapped_ids_by_table[entry.table])
+        mapped = mapped_cache.get(entry.table)
+        if mapped is None:
+            raw_mapped = mapped_ids_by_table[entry.table]
+            mapped = raw_mapped if isinstance(raw_mapped, (set, frozenset)) else set(raw_mapped)
+            mapped_cache[entry.table] = mapped
         if entry.to_id not in mapped:
             findings.append(
                 GovernanceFinding(
@@ -548,20 +632,27 @@ def resolve_identifier(
 ) -> IdentifierResolution:
     """Resolve an identifier strictly via direct match or explicit validated rename (zero silent auto-aliasing).
 
-    ``candidates`` are returned strictly as advisory review suggestions when the
-    identifier is unresolved and are NEVER applied automatically.
+    Refuses any rename entry that fails pinned-evidence or topology validation
+    (unpinned prose, duplicate source, unmapped target, still-mapped source, or
+    chain/cycle). ``candidates`` are returned strictly as advisory review
+    suggestions when the identifier is unresolved and are NEVER applied
+    automatically.
     """
     advisory = tuple(dict.fromkeys(c for c in candidates if isinstance(c, str) and c.strip()))
     if not isinstance(identifier, str) or not identifier.strip():
         return IdentifierResolution(status="unresolved", resolved_id=None, rename=None, advisory_candidates=advisory)
-    mapped = set(mapped_ids)
+    mapped = mapped_ids if isinstance(mapped_ids, (set, frozenset)) else set(mapped_ids)
     if identifier in mapped:
         return IdentifierResolution(status="direct", resolved_id=identifier)
 
-    matching = [entry for entry in renames if entry.table == table and entry.from_id == identifier]
+    table_renames = [entry for entry in renames if entry.table == table]
+    matching = [entry for entry in table_renames if entry.from_id == identifier]
     if len(matching) == 1:
         entry = matching[0]
-        if entry.to_id in mapped and entry.from_id not in mapped:
+        findings = validate_renames(table_renames, {table: mapped})
+        affected = {f"{table}:{entry.from_id}", f"{table}:{entry.to_id}"}
+        has_entry_error = any(f.level == "error" and f.where in affected for f in findings)
+        if not has_entry_error and entry.to_id in mapped and entry.from_id not in mapped:
             return IdentifierResolution(status="renamed", resolved_id=entry.to_id, rename=entry)
 
     return IdentifierResolution(status="unresolved", resolved_id=None, rename=None, advisory_candidates=advisory)

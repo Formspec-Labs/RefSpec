@@ -25,6 +25,7 @@ import hashlib
 import json
 import math
 import re
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -113,6 +114,14 @@ def is_url(value: object) -> bool:
     return isinstance(value, str) and value.startswith(("http://", "https://"))
 
 
+def is_pinned_code_url(value: object) -> bool:
+    """True when ``value`` is a GitHub code URL pinned to a full 40-lowercase-hex commit SHA."""
+    if not isinstance(value, str):
+        return False
+    match = _GITHUB_CODE_URL_RE.match(value) or _RAW_GITHUB_URL_RE.match(value)
+    return match is not None and COMMIT_SHA_RE.fullmatch(match["ref"]) is not None
+
+
 def validate_pinned_code_url(value: object, label: str) -> str | None:
     """Require any GitHub code link to cite a full 40-lowercase-hex commit SHA."""
     if not isinstance(value, str):
@@ -126,6 +135,57 @@ def validate_pinned_code_url(value: object, label: str) -> str | None:
         f"{label} cites {match['owner']}/{match['repo']} at ref {match['ref']!r}; "
         f"cite a 40-hex lowercase commit SHA, not a branch, tag, or short SHA: {value}"
     )
+
+
+def _normalize_pin_constraints(pin: object) -> dict[str, str] | None:
+    if isinstance(pin, str):
+        if is_commit_sha(pin):
+            return {"commit": pin}
+        if is_sha256_digest(pin):
+            return {"digest": pin}
+        return None
+    if isinstance(pin, Mapping):
+        out: dict[str, str] = {}
+        if "commit" in pin and is_commit_sha(pin["commit"]):
+            out["commit"] = pin["commit"]
+        if "digest" in pin and is_sha256_digest(pin["digest"]):
+            out["digest"] = pin["digest"]
+        return out or None
+    return None
+
+
+def _reconcile_source_pins(
+    doc_pins: Mapping[str, Any] | None,
+    entry_pins: Mapping[str, Any] | None,
+    label: str,
+) -> tuple[dict[str, Any], list[str]]:
+    """Combine document-level and entry-level source_pins while refusing conflicting pins."""
+    merged: dict[str, Any] = dict(doc_pins) if isinstance(doc_pins, Mapping) else {}
+    errors: list[str] = []
+    if not isinstance(entry_pins, Mapping):
+        return merged, errors
+    for source_name, entry_pin in entry_pins.items():
+        if source_name not in merged:
+            merged[source_name] = entry_pin
+            continue
+        doc_norm = _normalize_pin_constraints(merged[source_name])
+        entry_norm = _normalize_pin_constraints(entry_pin)
+        if doc_norm is None or entry_norm is None:
+            continue
+        combined = dict(doc_norm)
+        conflict = False
+        for field_key, val in entry_norm.items():
+            if field_key in combined and combined[field_key] != val:
+                errors.append(
+                    f"{label}.source_pins.{source_name} conflicts with document source_pins.{source_name} "
+                    f"on {field_key} ({val!r} != {combined[field_key]!r})"
+                )
+                conflict = True
+            else:
+                combined[field_key] = val
+        if not conflict:
+            merged[source_name] = next(iter(combined.values())) if len(combined) == 1 else combined
+    return merged, errors
 
 
 def validate_source_pins(pins: object, label: str) -> list[str]:
@@ -358,6 +418,7 @@ def validate_dispositions(
         errors.append(f"dispositions document has unknown top-level keys: {sorted(unknown_top)}")
     if document.get("schema") != DISPOSITIONS_SCHEMA:
         errors.append(f"dispositions schema must be {DISPOSITIONS_SCHEMA!r}, got {document.get('schema')!r}")
+    doc_pins = document.get("source_pins") if isinstance(document.get("source_pins"), Mapping) else None
     if "source_pins" in document and document["source_pins"] is not None:
         errors.extend(validate_source_pins(document["source_pins"], "source_pins"))
 
@@ -414,8 +475,11 @@ def validate_dispositions(
         if has_subject_all and entry["subject_all"] is not True:
             errors.append(f"{label} `subject_all` may only be `true`")
 
+        entry_pins = entry.get("source_pins") if isinstance(entry.get("source_pins"), Mapping) else None
         if "source_pins" in entry and entry["source_pins"] is not None:
             errors.extend(validate_source_pins(entry["source_pins"], f"{label}.source_pins"))
+        merged_pins, pin_conflicts = _reconcile_source_pins(doc_pins, entry_pins, label)
+        errors.extend(pin_conflicts)
 
         pinned = entry.get("pinned")
         if pinned is not None:
@@ -449,7 +513,26 @@ def validate_dispositions(
                 if not isinstance(digest, str) or HEX64_RE.fullmatch(digest) is None:
                     errors.append(f"{label} selector_binding.rows_sha256 must be a 64-char lowercase hex sha256")
 
-        errors.extend(_validate_evidence(entry.get("evidence"), entry.get("linked_issue"), label, repo_root))
+        evidence = entry.get("evidence")
+        errors.extend(_validate_evidence(evidence, entry.get("linked_issue"), label, repo_root))
+
+        if expires is True and isinstance(cause, str) and cause in tax.cause_ids and not tax.is_blocking(cause):
+            has_live_binding = (
+                bool(merged_pins)
+                or (isinstance(pinned, Mapping) and bool(pinned))
+                or (isinstance(binding, Mapping) and bool(binding))
+                or (
+                    isinstance(evidence, Mapping)
+                    and isinstance(evidence.get("row_arithmetic"), list)
+                    and bool(evidence["row_arithmetic"])
+                )
+            )
+            if not has_live_binding:
+                errors.append(
+                    f"{label}: expiring non-blocking disposition (cause={cause!r}, expires_on_source_change=true) "
+                    "requires at least one live evidence binding (source_pins, pinned, selector_binding, or "
+                    "evidence.row_arithmetic)"
+                )
 
     return errors
 
@@ -504,19 +587,6 @@ def _pinned_values_hold(pinned: Mapping[str, Any], row: Mapping[str, Any], toler
         if expected != actual:
             return False
     return True
-
-
-def _row_matches_entry(entry: Mapping[str, Any], row: Mapping[str, Any]) -> bool:
-    if row.get("subject") != entry["subject"] or row.get("counterpart") != entry["counterpart"]:
-        return False
-    row_rid = row.get("record_id")
-    if not _valid_record_scalar(row_rid):
-        return False
-    if entry.get("record_id") is not None:
-        return type(row_rid) is type(entry["record_id"]) and row_rid == entry["record_id"]
-    if entry.get("record_ids") is not None:
-        return any(type(row_rid) is type(target) and row_rid == target for target in entry["record_ids"])
-    return entry.get("subject_all") is True
 
 
 def _row_arithmetic_holds(checks: Sequence[Mapping[str, Any]], rows: Sequence[Mapping[str, Any]]) -> bool:
@@ -580,6 +650,22 @@ def apply_dispositions(
     entries = list(dispositions_doc["entries"])
     entry_by_id = {entry["id"]: entry for entry in entries}
 
+    # Pre-index selectors by (subject, counterpart, type(rid), rid) and (subject, counterpart)
+    # so matching scales in O(rows + total_selector_items) instead of O(rows * entries * selector_size).
+    by_exact_rid: dict[tuple[str, str, type, Any], list[Mapping[str, Any]]] = defaultdict(list)
+    by_subject_all: dict[tuple[str, str], list[Mapping[str, Any]]] = defaultdict(list)
+    for entry in entries:
+        subject = entry["subject"]
+        counterpart = entry["counterpart"]
+        if entry.get("record_id") is not None:
+            rid = entry["record_id"]
+            by_exact_rid[(subject, counterpart, type(rid), rid)].append(entry)
+        elif entry.get("record_ids") is not None:
+            for rid in entry["record_ids"]:
+                by_exact_rid[(subject, counterpart, type(rid), rid)].append(entry)
+        elif entry.get("subject_all") is True:
+            by_subject_all[(subject, counterpart)].append(entry)
+
     # Pass 1: tentative match + strict conservation check (one row -> at most one entry)
     row_winner: list[str | None] = [None] * len(discrepancies)
     entry_rows: dict[str, list[Mapping[str, Any]]] = {entry["id"]: [] for entry in entries}
@@ -589,10 +675,22 @@ def apply_dispositions(
     for idx, row in enumerate(discrepancies):
         if not isinstance(row, Mapping):
             raise DispositionValidationError([f"discrepancies[{idx}] must be an object"])
+        subject = row.get("subject")
+        counterpart = row.get("counterpart")
+        row_rid = row.get("record_id")
+        if (
+            isinstance(subject, str)
+            and isinstance(counterpart, str)
+            and _valid_record_scalar(row_rid)
+        ):
+            candidates: tuple[Mapping[str, Any], ...] = (
+                *by_exact_rid.get((subject, counterpart, type(row_rid), row_rid), ()),
+                *by_subject_all.get((subject, counterpart), ()),
+            )
+        else:
+            candidates = ()
         matched_ids: list[str] = []
-        for entry in entries:
-            if not _row_matches_entry(entry, row):
-                continue
+        for entry in candidates:
             pinned = entry.get("pinned")
             if pinned is not None and not _pinned_values_hold(pinned, row, pin_tolerance):
                 pin_failed[entry["id"]] = True
@@ -616,11 +714,11 @@ def apply_dispositions(
     for entry in entries:
         entry_id = entry["id"]
         rows = entry_rows[entry_id]
-        merged_pins: dict[str, Any] = {}
-        if doc_pins:
-            merged_pins.update(doc_pins)
-        if isinstance(entry.get("source_pins"), Mapping):
-            merged_pins.update(entry["source_pins"])
+        entry_pins = entry.get("source_pins") if isinstance(entry.get("source_pins"), Mapping) else None
+        merged_pins, pin_conflicts = _reconcile_source_pins(doc_pins, entry_pins, entry_id)
+        if pin_conflicts:
+            invalid[entry_id] = "source_pin_conflict"
+            continue
         pin_reason = _source_pins_hold(merged_pins or None, current_source_pins)
         if pin_reason is not None and (entry["expires_on_source_change"] or entry.get("source_pins")):
             invalid[entry_id] = pin_reason

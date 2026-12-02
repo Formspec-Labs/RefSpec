@@ -20,6 +20,7 @@ from refspec.crosswalk import (
     DatedVersion,
     DispositionConservationError,
     DispositionValidationError,
+    RenameEntry,
     TriageCallResult,
     UnresolvedEntry,
     apply_dispositions,
@@ -43,6 +44,7 @@ from refspec.crosswalk import (
     run_triage,
     selected_rows_sha256,
     shrink_unresolved_baseline,
+    triage_request_sha256,
     triage_slug,
     validate_dispositions,
     validate_pinned_code_url,
@@ -153,6 +155,16 @@ def test_deterministic_arithmetic_and_row_arithmetic_safety() -> None:
         with pytest.raises(ArithmeticEvaluationError):
             row_expression_variables(bad_row_expr)
 
+    # Length, AST node count, live non-finite fact, and intermediate float overflow bounds.
+    with pytest.raises(ArithmeticEvaluationError, match="maximum length"):
+        evaluate_arithmetic("1 + " * 300 + "1")
+    with pytest.raises(ArithmeticEvaluationError, match="maximum AST complexity"):
+        evaluate_arithmetic(" + ".join(["1"] * 140))
+    with pytest.raises(ArithmeticEvaluationError, match="non-finite"):
+        evaluate_arithmetic("1e308 * 10")
+    with pytest.raises(ArithmeticEvaluationError, match="not a finite number"):
+        evaluate_row_arithmetic("left + facts.scale", {"left": 1.0, "facts": {"scale": float("nan")}})
+
 
 # ---------------------------------------------------------------------------
 # 3. Evidence-backed dispositions with expires_on_source_change & 40-hex pins
@@ -164,6 +176,7 @@ def _valid_disposition_doc(
     expires: bool = True,
     source_pins: dict[str, Any] | None = None,
     pinned: dict[str, Any] | None = None,
+    include_default_pin: bool = True,
 ) -> dict[str, Any]:
     entry: dict[str, Any] = {
         "id": "fr-annual-vs-monthly",
@@ -182,6 +195,8 @@ def _valid_disposition_doc(
         entry["source_pins"] = source_pins
     if pinned is not None:
         entry["pinned"] = pinned
+    elif include_default_pin and source_pins is None and expires:
+        entry["pinned"] = {"left": 780.0, "right": 65.0}
     return {"schema": DISPOSITIONS_SCHEMA, "entries": [entry]}
 
 
@@ -258,10 +273,51 @@ def test_dispositions_reject_missing_expiry_bad_arithmetic_bad_pins_and_unbounde
     assert len(pin_errors) == 2
 
     # Unbounded subject_all without selector_binding
-    doc_unbounded = _valid_disposition_doc()
+    doc_unbounded = _valid_disposition_doc(include_default_pin=False)
     del doc_unbounded["entries"][0]["record_id"]
     doc_unbounded["entries"][0]["subject_all"] = True
     assert any("selector_binding" in e for e in validate_dispositions(doc_unbounded))
+
+    # Expiring non-blocking disposition without ANY live evidence binding (no source_pins/pinned/selector_binding/row_arithmetic) is rejected.
+    doc_unbound_expiring = _valid_disposition_doc(expires=True, include_default_pin=False)
+    unbound_errors = validate_dispositions(doc_unbound_expiring)
+    assert any("live evidence binding" in e for e in unbound_errors), unbound_errors
+    with pytest.raises(DispositionValidationError, match="live evidence binding"):
+        apply_dispositions([], doc_unbound_expiring)
+
+    # Conflicting document-level and entry-level source_pins for the same source are rejected.
+    doc_conflict_pins = _valid_disposition_doc(source_pins={"rulespec": PIN_COMMIT_B})
+    doc_conflict_pins["source_pins"] = {"rulespec": PIN_COMMIT_A}
+    conflict_errors = validate_dispositions(doc_conflict_pins)
+    assert any("conflicts with document source_pins.rulespec" in e for e in conflict_errors), conflict_errors
+
+    # Complementary document-level commit + entry-level digest for the same source are both enforced.
+    doc_comp_pins = _valid_disposition_doc(source_pins={"rulespec": PIN_DIGEST_A})
+    doc_comp_pins["source_pins"] = {"rulespec": PIN_COMMIT_A}
+    assert validate_dispositions(doc_comp_pins) == []
+    sample_row = {
+        "subject": "urn:ref:concept:benefit-cap",
+        "counterpart": "policyengine",
+        "record_id": "case-1",
+        "left": 780.0,
+        "right": 65.0,
+    }
+    assert (
+        apply_dispositions(
+            [sample_row],
+            doc_comp_pins,
+            current_source_pins={"rulespec": {"commit": PIN_COMMIT_A, "digest": PIN_DIGEST_A}},
+        ).passed
+        is True
+    )
+    assert (
+        apply_dispositions(
+            [sample_row],
+            doc_comp_pins,
+            current_source_pins={"rulespec": {"commit": PIN_COMMIT_A, "digest": PIN_DIGEST_B}},
+        ).expired_reasons["fr-annual-vs-monthly"]
+        == "source_pin_changed"
+    )
 
 
 def test_dispositions_expire_on_source_change_pin_drift_selector_drift_and_conservation() -> None:
@@ -330,14 +386,39 @@ def test_dispositions_expire_on_source_change_pin_drift_selector_drift_and_conse
     assert sel_drifted.expired_reasons["multi-entry"] == "selector_binding_violated"
     assert sel_drifted.unclassified_count == 2
 
-    # 4. Conservation check forbids two entries claiming the same row.
+    # 4. Live row_arithmetic failure expires the entry and reverts the row to unclassified.
+    row_arith_doc = {
+        "schema": DISPOSITIONS_SCHEMA,
+        "entries": [
+            {
+                "id": "live-row-arith",
+                "subject": "urn:ref:concept:benefit-cap",
+                "counterpart": "policyengine",
+                "cause": "convention",
+                "record_id": "case-1",
+                "expires_on_source_change": True,
+                "evidence": {
+                    "mechanism": "Annual local value equals 12x monthly counterpart value.",
+                    "row_arithmetic": [{"expression": "left / 12 - right", "equals": 0.0}],
+                },
+            }
+        ],
+    }
+    assert apply_dispositions(rows, row_arith_doc).passed is True
+    row_arith_failed = apply_dispositions(changed_rows, row_arith_doc)
+    assert row_arith_failed.passed is False
+    assert row_arith_failed.expired_reasons["live-row-arith"] == "row_arithmetic_failed"
+    assert row_arith_failed.unclassified_count == 1
+    assert row_arith_failed.blocking_count == 1
+
+    # 5. Conservation check forbids two entries claiming the same row.
     double_doc = _valid_disposition_doc()
     second = dict(double_doc["entries"][0], id="duplicate-claim")
     double_doc["entries"].append(second)
     with pytest.raises(DispositionConservationError, match="claimed by multiple entries"):
         apply_dispositions(rows, double_doc)
 
-    # 5. Bool/unhashable record_id never raises TypeError or collides True == 1.
+    # 6. Bool/unhashable record_id never raises TypeError or collides True == 1.
     int_doc = _valid_disposition_doc()
     int_doc["entries"][0]["record_id"] = 1
     weird_rows = [
@@ -471,38 +552,89 @@ def test_explicit_evidence_backed_renames_prevent_silent_auto_aliasing() -> None
     assert unrecorded.advisory_candidates == ("urn:ref:agency:new-code",)
 
     # Structural violations caught: target unmapped, source still mapped, chain/cycle.
-    bad_findings = validate_renames(
-        parse_renames(
-            {
-                "schema": RENAMES_SCHEMA,
-                "renames": [
-                    {
-                        "from": "a",
-                        "to": "b",
-                        "table": "t",
-                        "date": "2026-08-15",
-                        "evidence": "First hop rename documented in source bulletin.",
-                    },
-                    {
-                        "from": "b",
-                        "to": "c",
-                        "table": "t",
-                        "date": "2026-08-15",
-                        "evidence": "Second hop rename documented in source bulletin.",
-                    },
-                ],
-            }
-        ),
-        {"t": {"a", "c"}},
+    chained_renames = parse_renames(
+        {
+            "schema": RENAMES_SCHEMA,
+            "renames": [
+                {
+                    "from": "a",
+                    "to": "b",
+                    "table": "t",
+                    "date": "2026-08-15",
+                    "evidence": "First hop rename documented in pinned source release.",
+                    "source_commit": PIN_COMMIT_A,
+                },
+                {
+                    "from": "b",
+                    "to": "c",
+                    "table": "t",
+                    "date": "2026-08-15",
+                    "evidence": "Second hop rename documented in pinned source release.",
+                    "source_commit": PIN_COMMIT_A,
+                },
+            ],
+        }
     )
+    bad_findings = validate_renames(chained_renames, {"t": {"a", "c"}})
     codes = {f.code for f in bad_findings}
     assert {"rename-source-still-mapped", "rename-target-unmapped", "rename-chain-or-cycle"} <= codes
 
-    # Bad schema inputs refused: short evidence, self-rename, invalid date, unpinned branch link.
+    # Hand-constructed unpinned RenameEntry or chained RenameEntry MUST NOT resolve via resolve_identifier.
+    unpinned_entry = RenameEntry(
+        from_id="urn:ref:agency:unpinned-old",
+        to_id="urn:ref:agency:new-code",
+        table="agencies",
+        date="2026-08-15",
+        evidence="Prose assertion with more than twenty characters but no immutable pin.",
+    )
+    assert any(
+        f.code == "invalid-rename-evidence"
+        for f in validate_renames([unpinned_entry], {"agencies": mapped["agencies"]})
+    )
+    unpinned_res = resolve_identifier(
+        "urn:ref:agency:unpinned-old",
+        table="agencies",
+        mapped_ids=mapped["agencies"],
+        renames=[unpinned_entry],
+    )
+    assert unpinned_res.status == "unresolved" and unpinned_res.resolved_id is None
+
+    chain_res = resolve_identifier("a", table="t", mapped_ids={"b", "c"}, renames=chained_renames)
+    assert chain_res.status == "unresolved" and chain_res.resolved_id is None
+
+    # Bad schema inputs refused: short evidence, prose-only without pin, self-rename, invalid date, unpinned branch link.
     for bad_row in (
-        {"from": "x", "to": "x", "table": "t", "date": "2026-08-15", "evidence": "A long enough self-rename explanation."},
-        {"from": "x", "to": "y", "table": "t", "date": "2026-08-15", "evidence": "too short"},
-        {"from": "x", "to": "y", "table": "t", "date": "2026-02-30", "evidence": "A long enough calendar explanation."},
+        {
+            "from": "x",
+            "to": "x",
+            "table": "t",
+            "date": "2026-08-15",
+            "evidence": "A long enough self-rename explanation.",
+            "source_commit": PIN_COMMIT_A,
+        },
+        {
+            "from": "x",
+            "to": "y",
+            "table": "t",
+            "date": "2026-08-15",
+            "evidence": "too short",
+            "source_commit": PIN_COMMIT_A,
+        },
+        {
+            "from": "x",
+            "to": "y",
+            "table": "t",
+            "date": "2026-08-15",
+            "evidence": "Prose-only rename explanation without any commit, digest, or pinned URL.",
+        },
+        {
+            "from": "x",
+            "to": "y",
+            "table": "t",
+            "date": "2026-02-30",
+            "evidence": "A long enough calendar explanation.",
+            "source_commit": PIN_COMMIT_A,
+        },
         {
             "from": "x",
             "to": "y",
@@ -554,6 +686,39 @@ def test_dated_series_comparison_respects_as_of_projection_boundary_and_hints() 
     )
     assert conflicting["conflicts"] == ["2025-01-01: src:a vs src:b"]
 
+    # Leading gap before local coverage begins is excluded; first_difference MUST select the eligible post-coverage gap.
+    leading_gap = compare_dated_series(
+        "gov.leading_gap",
+        local_versions=[DatedVersion("2020-01-01", "2022-01-01", 100.0, "local:2020")],
+        counterpart_series=[("2019-01-01", 100.0), ("2022-01-01", 120.0)],
+        as_of="2026-01-01",
+    )
+    assert leading_gap["verdict"] == "uncovered-local"
+    first_elig = first_difference(leading_gap)
+    assert first_elig is not None
+    assert first_elig["from"] == "2022-01-01"
+    assert first_elig["counterpart"] == 120.0
+    assert first_elig["eligible"] is True
+
+    # Internal gap where both sides are None must NOT merge surrounding equal segments.
+    internal_gap = compare_dated_series(
+        "gov.internal_gap",
+        local_versions=[
+            DatedVersion("2020-01-01", "2021-01-01", 50.0, "local:2020"),
+            DatedVersion("2022-01-01", None, 50.0, "local:2020"),
+        ],
+        counterpart_series=[
+            ("2020-01-01", 50.0),
+            ("2021-01-01", None),
+            ("2022-01-01", 50.0),
+        ],
+        as_of="2026-01-01",
+    )
+    assert [(s["from"], s["to"]) for s in internal_gap["segments"]] == [
+        ("2020-01-01", "2021-01-01"),
+        ("2022-01-01", None),
+    ]
+
 
 def _triage_answer(**overrides: Any) -> dict[str, Any]:
     ans: dict[str, Any] = {
@@ -585,7 +750,7 @@ def test_triage_verifier_enforces_deterministic_arithmetic_and_schema() -> None:
     assert verify_triage_answer(_triage_answer(), bundle, tax) == []
     assert verify_triage_answer(_triage_answer(arithmetic={"expression": "780 - 65", "equals": 715}), bundle, tax) == []
 
-    # Unclassified answer is permitted without reconciling arithmetic.
+    # Unclassified answer is permitted with empty expression + 0, but still enforces arithmetic schema.
     assert (
         verify_triage_answer(
             _triage_answer(cause="unclassified", arithmetic={"expression": "", "equals": 0}),
@@ -594,6 +759,53 @@ def test_triage_verifier_enforces_deterministic_arithmetic_and_schema() -> None:
         )
         == []
     )
+    assert any(
+        "arithmetic" in p
+        for p in verify_triage_answer(_triage_answer(cause="unclassified", arithmetic="bad"), bundle, tax)
+    )
+    assert any(
+        "unknown keys" in p
+        for p in verify_triage_answer(
+            _triage_answer(cause="unclassified", arithmetic={"expression": "", "equals": 0, "extra": 1}),
+            bundle,
+            tax,
+        )
+    )
+    assert any(
+        "equals=0" in p
+        for p in verify_triage_answer(
+            _triage_answer(cause="unclassified", arithmetic={"expression": "", "equals": 5}),
+            bundle,
+            tax,
+        )
+    )
+
+    # Classified answer WITHOUT a finite observed number (missing/null/excluded first_difference) MUST be rejected.
+    for empty_bundle in (
+        build_triage_evidence({"key": "k", "cause": "unclassified"}),
+        build_triage_evidence({"key": "k", "cause": "unclassified", "first_difference": {"local": None, "counterpart": None}}),
+        build_triage_evidence(
+            {
+                "key": "k",
+                "cause": "unclassified",
+                "first_difference": {"local": 780.0, "counterpart": 65.0, "eligible": False},
+            }
+        ),
+    ):
+        no_obs_probs = verify_triage_answer(
+            _triage_answer(cause="convention", arithmetic={"expression": "1 + 1", "equals": 2}),
+            empty_bundle,
+            tax,
+        )
+        assert no_obs_probs, empty_bundle
+        assert (
+            verify_triage_answer(
+                _triage_answer(cause="unclassified", arithmetic={"expression": "", "equals": 0}),
+                empty_bundle,
+                tax,
+            )
+            == []
+        )
 
     # Wrong arithmetic result.
     assert any("not 70" in p for p in verify_triage_answer(_triage_answer(arithmetic={"expression": "780 / 12", "equals": 70}), bundle, tax))
@@ -626,18 +838,36 @@ def test_triage_dry_run_replay_and_cli_round_trip(tmp_path: Path) -> None:
         "first_difference": {"local": 780.0, "counterpart": 65.0, "verdict": "disagree"},
     }
 
+    # 0. Distinct keys differing only in punctuation produce distinct collision-resistant slugs.
+    assert triage_slug("a:b") != triage_slug("a/b")
+
     # 1. Dry-run writes request.json only, never response.json.
     dry_out = tmp_path / "dry"
     dry_rec = run_triage(key, finding, out_dir=dry_out)
     assert dry_rec["status"] == "dry-run"
-    assert (dry_out / triage_slug(key) / "request.json").is_file()
+    req_path = dry_out / triage_slug(key) / "request.json"
+    assert req_path.is_file()
     assert not (dry_out / triage_slug(key) / "response.json").exists()
+    req_doc = json.loads(req_path.read_text(encoding="utf-8"))
+    req_digest = req_doc["request_sha256"]
+    assert req_digest == triage_request_sha256(req_doc)
+    assert req_doc["finding_key"] == key
 
-    # 2. Replay valid artifact -> proposed.
+    # 2. Replay valid artifact bound to finding_key + request_sha256 -> proposed.
     replay_good = tmp_path / "replay_good"
     good_dir = replay_good / triage_slug(key)
     good_dir.mkdir(parents=True)
-    (good_dir / "response.json").write_text(json.dumps({"payload": _triage_answer(), "model": "test-model"}), encoding="utf-8")
+    (good_dir / "response.json").write_text(
+        json.dumps(
+            {
+                "finding_key": key,
+                "request_sha256": req_digest,
+                "payload": _triage_answer(),
+                "model": "test-model",
+            }
+        ),
+        encoding="utf-8",
+    )
 
     out_good = tmp_path / "run_good"
     rec_good = run_triage(key, finding, out_dir=out_good, replay_dir=replay_good)
@@ -646,12 +876,68 @@ def test_triage_dry_run_replay_and_cli_round_trip(tmp_path: Path) -> None:
     assert "proposal" in rec_good
     assert json.loads((out_good / triage_slug(key) / "check.json").read_text(encoding="utf-8"))["problems"] == []
 
-    # 3. Replay invalid arithmetic -> rejected (NO proposal).
+    # Repeat dry-run in an existing directory removes stale response.json and check.json.
+    dry_again = run_triage(key, finding, out_dir=out_good)
+    assert dry_again["status"] == "dry-run"
+    assert (out_good / triage_slug(key) / "request.json").is_file()
+    assert not (out_good / triage_slug(key) / "response.json").exists()
+    assert not (out_good / triage_slug(key) / "check.json").exists()
+
+    # 3. Replay with mismatched finding_key or stale request_sha256 fails closed with status="error".
+    replay_wrong_digest = tmp_path / "replay_wrong_digest"
+    wrong_dir = replay_wrong_digest / triage_slug(key)
+    wrong_dir.mkdir(parents=True)
+    (wrong_dir / "response.json").write_text(
+        json.dumps(
+            {
+                "finding_key": key,
+                "request_sha256": "sha256:" + "0" * 64,
+                "payload": _triage_answer(cause="convention"),
+                "model": "test-model",
+            }
+        ),
+        encoding="utf-8",
+    )
+    stale_rec = run_triage(key, finding, out_dir=tmp_path / "run_stale", replay_dir=replay_wrong_digest)
+    assert stale_rec["status"] == "error"
+    assert stale_rec["blocks"] is True
+    assert "request_sha256 mismatch" in stale_rec["error"]
+
+    # 4. Replay of observation-free finding proposing `convention` MUST be rejected (blocks stays True).
+    no_obs_finding = {"key": "snap:missing_obs", "cause": "unclassified"}
+    no_obs_req = build_triage_request(build_triage_evidence(no_obs_finding), finding_key="snap:missing_obs")
+    replay_no_obs = tmp_path / "replay_no_obs"
+    no_obs_dir = replay_no_obs / triage_slug("snap:missing_obs")
+    no_obs_dir.mkdir(parents=True)
+    (no_obs_dir / "response.json").write_text(
+        json.dumps(
+            {
+                "finding_key": "snap:missing_obs",
+                "request_sha256": no_obs_req["request_sha256"],
+                "payload": _triage_answer(cause="convention", arithmetic={"expression": "1 + 1", "equals": 2}),
+                "model": "test-model",
+            }
+        ),
+        encoding="utf-8",
+    )
+    rec_no_obs = run_triage("snap:missing_obs", no_obs_finding, out_dir=tmp_path / "run_no_obs", replay_dir=replay_no_obs)
+    assert rec_no_obs["status"] == "rejected"
+    assert rec_no_obs["blocks"] is True
+    assert "proposal" not in rec_no_obs
+
+    # 5. Replay invalid arithmetic -> rejected (NO proposal).
     replay_bad = tmp_path / "replay_bad"
     bad_dir = replay_bad / triage_slug(key)
     bad_dir.mkdir(parents=True)
     (bad_dir / "response.json").write_text(
-        json.dumps({"payload": _triage_answer(arithmetic={"expression": "1 + 1", "equals": 3}), "model": "test-model"}),
+        json.dumps(
+            {
+                "finding_key": key,
+                "request_sha256": req_digest,
+                "payload": _triage_answer(arithmetic={"expression": "1 + 1", "equals": 3}),
+                "model": "test-model",
+            }
+        ),
         encoding="utf-8",
     )
     out_bad = tmp_path / "run_bad"
@@ -660,7 +946,7 @@ def test_triage_dry_run_replay_and_cli_round_trip(tmp_path: Path) -> None:
     assert "proposal" not in rec_bad
     assert rec_bad["problems"]
 
-    # 4. Responder failure fails closed.
+    # 6. Responder failure fails closed.
     err_rec = run_triage(
         key,
         finding,
@@ -669,7 +955,7 @@ def test_triage_dry_run_replay_and_cli_round_trip(tmp_path: Path) -> None:
     )
     assert err_rec["status"] == "error"
 
-    # 5. CLI --replay round-trip with --fail-on-rejected.
+    # 7. CLI --replay round-trip with --fail-on-rejected, plus non-colliding `a:b` & `a/b` batch.
     findings_file = tmp_path / "findings.json"
     findings_file.write_text(json.dumps({"findings": [finding]}), encoding="utf-8")
 
@@ -716,3 +1002,35 @@ def test_triage_dry_run_replay_and_cli_round_trip(tmp_path: Path) -> None:
     assert cli_fail.returncode == 1
     parsed_fail = json.loads(cli_fail.stdout)
     assert parsed_fail[0]["status"] == "rejected"
+
+    pair_findings = tmp_path / "pair_findings.json"
+    pair_findings.write_text(
+        json.dumps(
+            {
+                "findings": [
+                    {"key": "a:b", "cause": "unclassified", "first_difference": {"local": 10, "counterpart": 5}},
+                    {"key": "a/b", "cause": "unclassified", "first_difference": {"local": 20, "counterpart": 5}},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    pair_out = tmp_path / "pair_out"
+    cli_pair = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "refspec.crosswalk.triage",
+            "--findings",
+            str(pair_findings),
+            "--unclassified",
+            "--out",
+            str(pair_out),
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert cli_pair.returncode == 0, cli_pair.stderr
+    pair_recs = json.loads(cli_pair.stdout)
+    assert len({r["request"] for r in pair_recs}) == 2
