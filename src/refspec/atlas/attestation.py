@@ -37,6 +37,9 @@ DEFAULT_ORACLE_ENGINE = "publisher"
 #: Receipt type emitted by ``tools/verify_atlas_source_fidelity.py``.
 SOURCE_FIDELITY_RECEIPT_TYPE = "AtlasSourceFidelityReceipt"
 
+#: Exhaustive set of supported scalar comparison kinds in ``report["concepts"]``.
+KNOWN_COMPARISON_KINDS = frozenset({"amount", "exact", "bool", "boolean"})
+
 
 @dataclass(frozen=True, slots=True)
 class OracleIdentity:
@@ -229,6 +232,32 @@ def _comparison_stopped(row: Mapping[str, Any]) -> bool:
     )
 
 
+def _case_skipped(case: Mapping[str, Any]) -> bool:
+    return bool(
+        case.get("skipped")
+        or case.get("skip_reason")
+        or ("executed" in case and case["executed"] is not True)
+    )
+
+
+def _case_stopped(case: Mapping[str, Any]) -> bool:
+    return bool(
+        _comparison_stopped(case)
+        or case.get("left_errors")
+        or case.get("right_errors")
+    )
+
+
+def _error_field_count(value: object, label: str) -> tuple[int, list[str]]:
+    if value is None:
+        return 0, []
+    if isinstance(value, list):
+        return len(value), []
+    if isinstance(value, int) and not isinstance(value, bool):
+        return max(0, value), [f"{label} must be a list when present, got {value!r}"]
+    return (1 if value else 0), [f"{label} must be a list when present, got {type(value).__name__}"]
+
+
 def _missing_side(row: Mapping[str, Any], side: str | None) -> bool:
     if row.get("kind") == "missing_both" or (side is not None and row.get("kind") == f"missing_{side}"):
         return True
@@ -298,7 +327,7 @@ def _authority(concept_decl: Mapping[str, Any]) -> tuple[str, float, float] | No
     kind = concept_decl.get("comparison")
     tolerance = concept_decl.get("tolerance", 0)
     relative_tolerance = concept_decl.get("relative_tolerance", 0)
-    if not isinstance(kind, str) or not kind:
+    if not isinstance(kind, str) or kind not in KNOWN_COMPARISON_KINDS:
         return None
     tol_num = _amount(tolerance)
     rel_num = _amount(relative_tolerance)
@@ -322,15 +351,21 @@ def scalar_verdict(concept_decl: Mapping[str, Any] | None, left: object, right: 
         return math.isclose(left_num, right_num, abs_tol=tolerance, rel_tol=relative_tolerance)
     if kind == "exact":
         return _values_agree(left, right)
-    return bool(left) == bool(right)
+    if kind in {"bool", "boolean"}:
+        if not isinstance(left, bool) or not isinstance(right, bool):
+            return None
+        return left is right
+    return None
 
 
 def _scalar_row_valid(row: Mapping[str, Any], matched: bool, concept_decl: Mapping[str, Any] | None) -> bool:
+    if "matches" in row and row["matches"] is not matched:
+        return False
     left, right = row.get("left"), row.get("right")
     difference = row.get("difference")
     if concept_decl is None:
         same = left is not None and right is not None and _values_agree(left, right)
-        if matched is not same and (matched or same):
+        if matched is not same:
             return False
         numeric = (
             left is not None
@@ -449,9 +484,11 @@ def _value_row(
 def _case_concepts(case: Mapping[str, Any]) -> set[str]:
     if isinstance(case.get("concept"), str) and case["concept"].strip():
         return {case["concept"]}
+    matches = case.get("matches") if isinstance(case.get("matches"), list) else ()
+    mismatches = case.get("mismatches") if isinstance(case.get("mismatches"), list) else ()
     return {
         row["concept"]
-        for row in [*(case.get("matches") or []), *(case.get("mismatches") or [])]
+        for row in (*matches, *mismatches)
         if isinstance(row, Mapping) and isinstance(row.get("concept"), str) and row["concept"].strip()
     }
 
@@ -472,6 +509,10 @@ class OutputEvidence:
     def __init__(self, report: Mapping[str, Any], *, subject_engine: str = DEFAULT_SUBJECT_ENGINE) -> None:
         self.report = report
         self.subject_engine = subject_engine
+        self.container_problems: list[str] = []
+        self.invalid_concept_declarations: set[str] = set()
+        self.skipped_case_count = 0
+        self.stopped_case_count = 0
         self.observed_by_output: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
         self.observed_by_case_output: dict[tuple[str, str, object], list[dict[str, Any]]] = defaultdict(list)
         self.ledger_targets: dict[tuple[str, str], set[str]] = defaultdict(set)
@@ -498,8 +539,11 @@ class OutputEvidence:
         self.sides_by_engine: dict[str, set[str]] = defaultdict(set)
         self._returned_rows: dict[tuple[str, str, str, frozenset[str]], list[dict[str, Any]]] = {}
         self._returned_by_case: dict[tuple[str, str, str, frozenset[str]], dict[object, list[dict[str, Any]]]] = {}
+        self._observed_cache: dict[tuple[Any, ...], bool] = {}
 
         engines = report.get("engines")
+        if engines is not None and not isinstance(engines, Mapping):
+            self.container_problems.append("report.engines must be an object when present")
         self.engines: Mapping[str, Any] = engines if isinstance(engines, Mapping) else {}
         self.grid_targets = {
             engine: _as_names(targets)
@@ -516,9 +560,16 @@ class OutputEvidence:
             if isinstance(self.engines.get(side), str) and self.engines[side].strip()
         }
 
+        raw_aggregates = report.get("aggregates")
+        if raw_aggregates is not None and not isinstance(raw_aggregates, list):
+            self.container_problems.append("report.aggregates must be a list when present")
+            aggregates_list: list[Any] = []
+        else:
+            aggregates_list = raw_aggregates or []
+
         compared_concepts = {
             row["concept"]
-            for row in report.get("aggregates") or []
+            for row in aggregates_list
             if isinstance(row, Mapping)
             and isinstance(row.get("concept"), str)
             and row["concept"].strip()
@@ -529,9 +580,21 @@ class OutputEvidence:
         sole_concept = next(iter(compared_concepts)) if len(compared_concepts) == 1 else None
         self.compared_concepts = compared_concepts
 
-        for row in report.get("observed_outputs") or []:
+        raw_observed = report.get("observed_outputs")
+        if raw_observed is not None and not isinstance(raw_observed, list):
+            self.container_problems.append("report.observed_outputs must be a list when present")
+            observed_list: list[Any] = []
+        else:
+            observed_list = raw_observed or []
+
+        for idx, row in enumerate(observed_list):
             if not isinstance(row, Mapping):
+                self.container_problems.append(f"report.observed_outputs[{idx}] must be an object")
                 continue
+            if _case_skipped(row):
+                self.skipped_case_count += 1
+            if _comparison_stopped(row):
+                self.stopped_case_count += 1
             engine = row.get("engine")
             variable = _variable_of(row)
             record_id = _record_id_of(row)
@@ -550,18 +613,48 @@ class OutputEvidence:
                 if not _contradiction(row_dict):
                     self.clean_ledger_targets[(engine, concept)].add(variable)
 
-        raw_cases = report.get("cases") if "cases" in report else report.get("records")
-        for case in raw_cases or []:
+        cases_key = "cases" if "cases" in report else "records"
+        raw_cases = report.get(cases_key)
+        if raw_cases is not None and not isinstance(raw_cases, list):
+            self.container_problems.append(f"report.{cases_key} must be a list when present")
+            cases_list: list[Any] = []
+        else:
+            cases_list = raw_cases or []
+
+        malformed_case_errors = False
+        for idx, case in enumerate(cases_list):
             if not isinstance(case, Mapping):
+                self.container_problems.append(f"report.{cases_key}[{idx}] must be an object")
                 continue
+            if _case_skipped(case):
+                self.skipped_case_count += 1
+            if _case_stopped(case):
+                self.stopped_case_count += 1
+            for err_key in ("left_errors", "right_errors", "errors"):
+                err_val = case.get(err_key)
+                if err_val is not None and not isinstance(err_val, list):
+                    malformed_case_errors = True
+            raw_matches = case.get("matches")
+            if raw_matches is not None and not isinstance(raw_matches, list):
+                self.container_problems.append(f"report.{cases_key}[{idx}].matches must be a list when present")
+                case_matches: list[Any] = []
+            else:
+                case_matches = raw_matches or []
+            raw_case_mismatches = case.get("mismatches")
+            if raw_case_mismatches is not None and not isinstance(raw_case_mismatches, list):
+                self.container_problems.append(f"report.{cases_key}[{idx}].mismatches must be a list when present")
+                case_mismatches: list[Any] = []
+            else:
+                case_mismatches = raw_case_mismatches or []
+
             record_id = _record_id_of(case)
             retained = [
                 (True, row)
-                for row in case.get("matches") or []
+                for row in case_matches
                 if _actual_comparison(row, grid_engines)
             ] + [
                 (False, row)
-                for row in case.get("mismatches") or []
+                for row in case_mismatches
                 if _actual_comparison(row, grid_engines)
             ]
             self.actual_comparisons.extend((record_id, row) for _, row in retained if isinstance(row, Mapping))
@@ -601,7 +694,9 @@ class OutputEvidence:
 
         for record_id, cases in self.cases_by_id.items():
             for case in cases:
-                for row in [*(case.get("matches") or []), *(case.get("mismatches") or [])]:
+                c_matches = case.get("matches") if isinstance(case.get("matches"), list) else ()
+                c_mismatches = case.get("mismatches") if isinstance(case.get("mismatches"), list) else ()
+                for row in (*c_matches, *c_mismatches):
                     if not isinstance(row, Mapping):
                         continue
                     variable = _variable_of(row)
@@ -616,7 +711,14 @@ class OutputEvidence:
                         if isinstance(row_concept, str) and side in row:
                             self.comparisons_by_engine_concept[(engine, row_concept)].append((record_id, row, side))
 
-        for row in report.get("mismatches") or []:
+        raw_mismatches = report.get("mismatches")
+        if raw_mismatches is not None and not isinstance(raw_mismatches, list):
+            self.container_problems.append("report.mismatches must be a list when present")
+            mismatches_list: list[Any] = []
+        else:
+            mismatches_list = raw_mismatches or []
+
+        for row in mismatches_list:
             if not _actual_comparison(row, grid_engines) or not isinstance(row, Mapping):
                 continue
             record_id = _record_id_of(row)
@@ -638,16 +740,28 @@ class OutputEvidence:
                 if isinstance(row_concept, str) and value_key and value_key in row:
                     self.top_mismatches_by_engine_concept[(engine, row_concept)].append((record_id, row, value_key))
 
-        for row in report.get("aggregates") or []:
-            if isinstance(row, Mapping) and isinstance(row.get("concept"), str) and row["concept"].strip():
+        for idx, row in enumerate(aggregates_list):
+            if not isinstance(row, Mapping):
+                self.container_problems.append(f"report.aggregates[{idx}] must be an object")
+                continue
+            if isinstance(row.get("concept"), str) and row["concept"].strip():
                 self.aggregates_by_concept[row["concept"]].append(row)
 
         stamp = report.get("attestation")
         raw_summary = report.get("summary")
         summary: Mapping[str, Any] = raw_summary if isinstance(raw_summary, Mapping) else {}
         self.contradicted_scalar_comparisons: set[tuple[object, str]] = set()
+        self.contradicted_named_comparisons: set[tuple[object, str, str]] = set()
         self.scalar_verdicts_reconciled = True
-        self._reconcile_scalar_verdicts(report, summary)
+        self._reconcile_scalar_verdicts(report, summary, mismatches_list)
+
+        self._scored_member_mismatch_total = sum(
+            any(not matched for _, matched in rows) for rows in self.scored_members.values()
+        )
+        self._scored_member_valid_cases: dict[tuple[str, str], set[object]] = defaultdict(set)
+        for (row_concept, variable, record_id), rows in self.scored_members.items():
+            if all(_scored_member_valid(row, matched) for row, matched in rows):
+                self._scored_member_valid_cases[(row_concept, variable)].add(record_id)
 
         identities = {
             (
@@ -680,7 +794,10 @@ class OutputEvidence:
         skipped_count = summary.get("skipped_count", 0)
         summary_error_count = summary.get("error_count", 0)
         self.execution_valid = (
-            (stamp is None or (isinstance(stamp, Mapping) and stamp.get("executed", True) is True and not _contradiction(stamp)))
+            not self.container_problems
+            and not malformed_case_errors
+            and self.stopped_case_count == 0
+            and (stamp is None or (isinstance(stamp, Mapping) and stamp.get("executed", True) is True and not _contradiction(stamp)))
             and not _contradiction(report)
             and not _contradiction(summary)
             and strict_nonneg_int(summary_error_count) == 0
@@ -692,46 +809,112 @@ class OutputEvidence:
             )
         )
 
-    def _reconcile_scalar_verdicts(self, report: Mapping[str, Any], summary: Mapping[str, Any]) -> None:
+    def _reconcile_scalar_verdicts(
+        self,
+        report: Mapping[str, Any],
+        summary: Mapping[str, Any],
+        mismatches_list: Sequence[Any],
+    ) -> None:
+        raw_concepts = report.get("concepts")
+        if raw_concepts is not None and not isinstance(raw_concepts, list):
+            self.container_problems.append("report.concepts must be a list when present")
+            concepts_list: list[Any] = []
+        else:
+            concepts_list = raw_concepts or []
+
         declared: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
-        for row in report.get("concepts") or []:
-            if isinstance(row, Mapping) and isinstance(row.get("id"), str) and row["id"].strip():
-                declared[row["id"]].append(row)
-        authorities = {
-            concept: rows[0]
-            for concept, rows in declared.items()
-            if len(rows) == 1 and _authority(rows[0]) is not None
-        }
-        retained: list[tuple[object, Mapping[str, Any], bool]] = [
-            (record_id, row, matched)
-            for record_id, cases in self.cases_by_id.items()
-            for case in cases
-            for matched, key in ((True, "matches"), (False, "mismatches"))
-            for row in case.get(key) or []
-            if isinstance(row, Mapping)
-        ] + [
-            (_record_id_of(row), row, False)
-            for row in report.get("mismatches") or []
-            if isinstance(row, Mapping) and valid_record_id(_record_id_of(row))
-        ]
-        verdicts: dict[tuple[object, str], set[bool]] = defaultdict(set)
-        for record_id, row, matched in retained:
-            if (
-                _variable_of(row) is not None
-                or not isinstance(row.get("concept"), str)
-                or not ("left" in row or "right" in row)
-            ):
+        for idx, row in enumerate(concepts_list):
+            if not isinstance(row, Mapping):
+                self.container_problems.append(f"report.concepts[{idx}] must be an object")
                 continue
-            identity = (record_id, row["concept"])
-            verdicts[identity].add(matched)
-            if not _scalar_row_valid(row, matched, authorities.get(row["concept"])):
-                self.contradicted_scalar_comparisons.add(identity)
-        for identity, retained_verdicts in verdicts.items():
+            if isinstance(row.get("id"), str) and row["id"].strip():
+                declared[row["id"]].append(row)
+
+        authorities: dict[str, Mapping[str, Any]] = {}
+        for concept, rows in declared.items():
+            if len(rows) == 1 and _authority(rows[0]) is not None:
+                authorities[concept] = rows[0]
+            else:
+                self.invalid_concept_declarations.add(concept)
+
+        left_engines = [eng for eng, sides in self.sides_by_engine.items() if sides == {"left"}]
+        right_engines = [eng for eng, sides in self.sides_by_engine.items() if sides == {"right"}]
+        sole_left = left_engines[0] if len(left_engines) == 1 else None
+        sole_right = right_engines[0] if len(right_engines) == 1 else None
+
+        def _row_for_verdict(row: Mapping[str, Any]) -> Mapping[str, Any] | None:
+            if "left" in row or "right" in row:
+                return row
+            if sole_left and sole_right and (sole_left in row or sole_right in row):
+                return {**row, "left": row.get(sole_left), "right": row.get(sole_right)}
+            return None
+
+        retained: list[tuple[object, Mapping[str, Any], bool]] = []
+        for record_id, cases in self.cases_by_id.items():
+            for case in cases:
+                for matched, key in ((True, "matches"), (False, "mismatches")):
+                    raw_rows = case.get(key)
+                    if not isinstance(raw_rows, list):
+                        continue
+                    for row in raw_rows:
+                        if isinstance(row, Mapping):
+                            retained.append((record_id, row, matched))
+        for row in mismatches_list:
+            if isinstance(row, Mapping) and valid_record_id(_record_id_of(row)):
+                retained.append((_record_id_of(row), row, False))
+
+        unnamed_verdicts: dict[tuple[object, str], set[bool]] = defaultdict(set)
+        named_verdicts: dict[tuple[object, str, str], set[bool]] = defaultdict(set)
+        for record_id, row, matched in retained:
+            row_concept = row.get("concept")
+            if not isinstance(row_concept, str) or not row_concept.strip():
+                continue
+            eval_row = _row_for_verdict(row)
+            if eval_row is None:
+                continue
+            variable = _variable_of(row)
+            if variable is None:
+                identity = (record_id, row_concept)
+                unnamed_verdicts[identity].add(matched)
+                if row_concept in self.invalid_concept_declarations or not _scalar_row_valid(
+                    eval_row, matched, authorities.get(row_concept)
+                ):
+                    self.contradicted_scalar_comparisons.add(identity)
+            else:
+                named_identity = (record_id, row_concept, variable)
+                named_verdicts[named_identity].add(matched)
+                if row_concept in self.invalid_concept_declarations:
+                    self.contradicted_named_comparisons.add(named_identity)
+                    continue
+                eff_decl: Mapping[str, Any] | None = authorities.get(row_concept)
+                if "tolerance" in row or "relative_tolerance" in row:
+                    merged_decl: dict[str, Any] = dict(eff_decl) if eff_decl is not None else {"comparison": "amount"}
+                    if "tolerance" in row:
+                        merged_decl["tolerance"] = row["tolerance"]
+                    if "relative_tolerance" in row:
+                        merged_decl["relative_tolerance"] = row["relative_tolerance"]
+                    if _authority(merged_decl) is None:
+                        self.contradicted_named_comparisons.add(named_identity)
+                        continue
+                    eff_decl = merged_decl
+                if not _scalar_row_valid(eval_row, matched, eff_decl):
+                    self.contradicted_named_comparisons.add(named_identity)
+
+        for identity, retained_verdicts in unnamed_verdicts.items():
             if len(retained_verdicts) > 1:
                 self.contradicted_scalar_comparisons.add(identity)
-        member_verdicts = [{matched for _, matched in rows} for rows in self.scored_members.values()]
-        mismatches = sum(False in found for found in (*verdicts.values(), *member_verdicts))
-        matches = sum(found == {True} for found in (*verdicts.values(), *member_verdicts))
+        for named_identity, retained_verdicts in named_verdicts.items():
+            if len(retained_verdicts) > 1:
+                self.contradicted_named_comparisons.add(named_identity)
+
+        extra_member_verdicts = [
+            {matched for _, matched in rows}
+            for (row_concept, variable, record_id), rows in self.scored_members.items()
+            if (record_id, row_concept, variable) not in named_verdicts
+        ]
+        all_verdicts = (*unnamed_verdicts.values(), *named_verdicts.values(), *extra_member_verdicts)
+        mismatches = sum(False in found for found in all_verdicts)
+        matches = sum(found == {True} for found in all_verdicts)
         mismatch_count = summary.get("mismatch_count", 0)
         match_count = summary.get("match_count")
         if mismatches and not _count_covers(mismatch_count, mismatches):
@@ -809,6 +992,17 @@ class OutputEvidence:
         self._returned_by_case[key] = by_case
         return collected
 
+    def rows_by_case(
+        self,
+        *,
+        engine: str,
+        concept: str,
+        output: str,
+        targets: Collection[str] = (),
+    ) -> Mapping[object, list[dict[str, Any]]]:
+        self.rows(engine=engine, concept=concept, output=output, targets=targets)
+        return self._returned_by_case[(engine, concept, output, frozenset(targets))]
+
     def rows_for_case(
         self,
         *,
@@ -822,43 +1016,38 @@ class OutputEvidence:
         return self._returned_by_case[(engine, concept, output, frozenset(targets))].get(record_id, ())
 
     def scored_member_cases(self, concept: str, output: str) -> set[object]:
-        """Member comparison identities whose own verdict and residual are retained."""
-        mismatches = sum(any(not matched for _, matched in rows) for rows in self.scored_members.values())
-        retained = (self.report.get("summary") or {}).get("mismatch_count", 0)
+        """Member comparison identities whose own verdict and residual are retained (O(1) lookup)."""
+        raw_summary = self.report.get("summary")
+        retained = raw_summary.get("mismatch_count", 0) if isinstance(raw_summary, Mapping) else 0
         admitted = strict_nonneg_int(retained)
-        if admitted is None or admitted < mismatches:
+        if admitted is None or admitted < self._scored_member_mismatch_total:
             return set()
-        return {
-            record_id
-            for (row_concept, variable, record_id), rows in self.scored_members.items()
-            if row_concept == concept
-            and variable == output
-            and all(_scored_member_valid(row, matched) for row, matched in rows)
-        }
+        return set(self._scored_member_valid_cases.get((concept, output), ()))
 
 
-def observed_output_value(
-    report: Mapping[str, Any],
+def _observed_output_value_uncached(
+    evidence: OutputEvidence,
     *,
     record_id: object,
     output: str,
     value: object,
     engine: str,
     concept: str,
-    declared_type: type | None = None,
-    targets: Collection[str] = (),
-    evidence: OutputEvidence | None = None,
-    allow_str: bool = False,
+    declared_type: type | None,
+    targets: Collection[str],
+    allow_str: bool,
 ) -> bool:
-    """Whether an executed comparison returned this finite, non-null record/output value."""
-    evidence = evidence if evidence is not None else OutputEvidence(report)
-    if evidence.report is not report:
-        raise ValueError("OutputEvidence belongs to another report")
     if not evidence.execution_valid or not valid_record_id(record_id):
         return False
     if record_id in evidence.unreconciled_cases:
         return False
-    if not evidence.scalar_verdicts_reconciled or (record_id, concept) in evidence.contradicted_scalar_comparisons:
+    if concept in evidence.invalid_concept_declarations:
+        return False
+    if (
+        not evidence.scalar_verdicts_reconciled
+        or (record_id, concept) in evidence.contradicted_scalar_comparisons
+        or (record_id, concept, output) in evidence.contradicted_named_comparisons
+    ):
         return False
     if (
         evidence.comparisons_complete
@@ -976,6 +1165,60 @@ def observed_output_value(
     return True
 
 
+def observed_output_value(
+    report: Mapping[str, Any],
+    *,
+    record_id: object,
+    output: str,
+    value: object,
+    engine: str,
+    concept: str,
+    declared_type: type | None = None,
+    targets: Collection[str] = (),
+    evidence: OutputEvidence | None = None,
+    allow_str: bool = False,
+) -> bool:
+    """Whether an executed comparison returned this finite, non-null record/output value."""
+    evidence = evidence if evidence is not None else OutputEvidence(report)
+    if evidence.report is not report:
+        raise ValueError("OutputEvidence belongs to another report")
+    if not is_valid_observed_value(value, declared_type=declared_type, allow_str=allow_str):
+        return False
+    cache_key: tuple[Any, ...] | None
+    try:
+        cache_key = (
+            record_id,
+            engine,
+            concept,
+            output,
+            frozenset(targets),
+            declared_type,
+            allow_str,
+            type(value),
+            value,
+        )
+        cached = evidence._observed_cache.get(cache_key)
+    except TypeError:
+        cache_key = None
+        cached = None
+    if cached is not None:
+        return cached
+    result = _observed_output_value_uncached(
+        evidence,
+        record_id=record_id,
+        output=output,
+        value=value,
+        engine=engine,
+        concept=concept,
+        declared_type=declared_type,
+        targets=targets,
+        allow_str=allow_str,
+    )
+    if cache_key is not None:
+        evidence._observed_cache[cache_key] = result
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Attestation core
 # ---------------------------------------------------------------------------
@@ -1021,14 +1264,7 @@ def _targets(
     resolved = resolver.resolve(concept, engine)
     if resolved:
         return resolved
-    recorded_vars = {
-        variable
-        for row in report.get("observed_outputs") or []
-        if isinstance(row, Mapping)
-        and row.get("engine") == engine
-        and row.get("concept") == concept
-        and (variable := _variable_of(row)) is not None
-    }
+    recorded_vars = value_evidence.ledger_targets.get((engine, concept))
     if recorded_vars:
         return frozenset(recorded_vars)
     if concept in value_evidence.compared_concepts:
@@ -1049,18 +1285,21 @@ def _observed_cases(
     targets = _targets(report, engine, concept, resolver, value_evidence)
     if output not in targets:
         return set()
+    by_case = value_evidence.rows_by_case(engine=engine, concept=concept, output=output, targets=targets)
+    declared_type = resolver.output_type(output, engine)
     return {
-        row["case_id"]
-        for row in value_evidence.rows(engine=engine, concept=concept, output=output, targets=targets)
-        if observed_output_value(
+        record_id
+        for record_id, rows in by_case.items()
+        if rows
+        and observed_output_value(
             report,
-            record_id=row["case_id"],
+            record_id=record_id,
             output=output,
-            value=row.get("value"),
+            value=rows[0].get("value"),
             engine=engine,
             concept=concept,
             targets=targets,
-            declared_type=resolver.output_type(output, engine),
+            declared_type=declared_type,
             evidence=value_evidence,
             allow_str=allow_str,
         )
@@ -1078,6 +1317,18 @@ def _paired_cases(
     *,
     allow_str: bool = False,
 ) -> set[object]:
+    if (
+        not isinstance(subject_engine, str)
+        or not subject_engine.strip()
+        or not isinstance(oracle_engine, str)
+        or not oracle_engine.strip()
+        or subject_engine == oracle_engine
+    ):
+        return set()
+    subject_side = value_evidence.side_for_engine(subject_engine)
+    oracle_side = value_evidence.side_for_engine(oracle_engine)
+    if subject_side is None or oracle_side is None or subject_side == oracle_side:
+        return set()
     oracle_targets = _targets(report, oracle_engine, concept, resolver, value_evidence)
     subject_targets = _targets(report, subject_engine, concept, resolver, value_evidence)
     if output in subject_targets:
@@ -1085,11 +1336,6 @@ def _paired_cases(
     elif len(oracle_targets) == 1 and len(subject_targets) == 1:
         subject_output = next(iter(subject_targets))
     else:
-        return set()
-    if (
-        value_evidence.side_for_engine(subject_engine) is None
-        or value_evidence.side_for_engine(oracle_engine) is None
-    ):
         return set()
     paired = _observed_cases(
         report, oracle_engine, concept, output, resolver, value_evidence, allow_str=allow_str
@@ -1114,10 +1360,9 @@ def _error_count(report: Mapping[str, Any], summary: Mapping[str, Any]) -> tuple
 
     raw_errors = report.get("errors")
     if raw_errors is not None:
-        if isinstance(raw_errors, list):
-            counts.append(len(raw_errors))
-        else:
-            problems.append("report.errors must be a list when present")
+        err_n, err_probs = _error_field_count(raw_errors, "report.errors")
+        counts.append(err_n)
+        problems.extend(err_probs)
 
     by_engine = summary.get("errors_by_engine")
     if by_engine is not None:
@@ -1145,18 +1390,18 @@ def _error_count(report: Mapping[str, Any], summary: Mapping[str, Any]) -> tuple
         else:
             problems.append("summary.errors_by_engine must be a mapping or list")
 
-    raw_cases = report.get("cases") if "cases" in report else report.get("records")
+    cases_key = "cases" if "cases" in report else "records"
+    raw_cases = report.get(cases_key)
     case_errors = 0
     if isinstance(raw_cases, list):
-        for case in raw_cases:
+        for idx, case in enumerate(raw_cases):
             if not isinstance(case, Mapping):
                 continue
-            case_errors += len(case.get("left_errors") or []) + len(case.get("right_errors") or [])
+            for field_name in ("left_errors", "right_errors", "errors"):
+                err_n, err_probs = _error_field_count(case.get(field_name), f"{cases_key}[{idx}].{field_name}")
+                case_errors += err_n
+                problems.extend(err_probs)
             if case.get("error"):
-                case_errors += 1
-            if isinstance(case.get("errors"), list):
-                case_errors += len(case["errors"])
-            elif case.get("errors"):
                 case_errors += 1
     counts.append(case_errors)
     return max(counts, default=0), problems
@@ -1167,16 +1412,26 @@ def _identity_problems(
     oracle: OracleIdentity,
     suite: str,
 ) -> tuple[list[str], str | None]:
-    provenance = (report.get("provenance") or {}).get("oracle") if isinstance(report.get("provenance"), Mapping) else None
+    raw_prov = report.get("provenance")
+    provenance = raw_prov.get("oracle") if isinstance(raw_prov, Mapping) else None
     if not isinstance(provenance, Mapping) or not provenance:
+        if oracle.source_id:
+            return [
+                f"{suite}: report omits provenance.oracle; cannot verify declared oracle identity {oracle.source_id!r}"
+            ], None
         return [], None
     problems: list[str] = []
     drift: str | None = None
     recorded_source = provenance.get("source_id") or provenance.get("model") or provenance.get("system")
-    if oracle.source_id and recorded_source and str(recorded_source) != oracle.source_id:
-        problems.append(
-            f"{suite}: report ran oracle identity {recorded_source!r}, but declared {oracle.source_id!r}"
-        )
+    if oracle.source_id:
+        if not recorded_source:
+            problems.append(
+                f"{suite}: provenance.oracle omits source_id; cannot verify declared oracle identity {oracle.source_id!r}"
+            )
+        elif str(recorded_source) != oracle.source_id:
+            problems.append(
+                f"{suite}: report ran oracle identity {recorded_source!r}, but declared {oracle.source_id!r}"
+            )
     recorded_release = provenance.get("release") or provenance.get("version")
     if oracle.release and recorded_release and str(recorded_release) != str(oracle.release):
         drift = str(recorded_release)
@@ -1216,9 +1471,11 @@ def _stamp_problems(
     if "engines" in stamp and _engine_names(stamp) != engines:
         problems.append("attestation engines contradict the report body")
 
+    raw_aggregates = report.get("aggregates")
+    aggregates_list = raw_aggregates if isinstance(raw_aggregates, list) else ()
     aggregate_counts = {
         row["concept"]: strict_nonneg_int(row.get("comparison_count")) or 0
-        for row in report.get("aggregates") or []
+        for row in aggregates_list
         if isinstance(row, Mapping) and isinstance(row.get("concept"), str)
     }
     outputs = stamp.get("outputs")
@@ -1265,7 +1522,7 @@ def _attested_outputs(
     *,
     allow_str: bool = False,
 ) -> tuple[frozenset[str], int, bool]:
-    if not value_evidence.execution_valid:
+    if not value_evidence.execution_valid or subject_engine == oracle_engine:
         return frozenset(), 0, False
     candidates: set[tuple[str, str]] = set()
     complete = True
@@ -1279,9 +1536,11 @@ def _attested_outputs(
                 candidates.add((concept, variable))
         complete = stamp.get("outputs_complete", True) is not False
 
+    raw_aggregates = report.get("aggregates")
+    aggregates_list = raw_aggregates if isinstance(raw_aggregates, list) else ()
     concepts: set[str] = {
         row["concept"]
-        for row in report.get("aggregates") or []
+        for row in aggregates_list
         if isinstance(row, Mapping)
         and isinstance(row.get("concept"), str)
         and row["concept"].strip()
@@ -1296,9 +1555,11 @@ def _attested_outputs(
         for _, row in value_evidence.actual_comparisons:
             if isinstance(row.get("concept"), str) and row["concept"].strip():
                 concepts.add(row["concept"])
-        for row in report.get("observed_outputs") or []:
-            if isinstance(row, Mapping) and isinstance(row.get("concept"), str) and row["concept"].strip():
-                concepts.add(row["concept"])
+        raw_observed = report.get("observed_outputs")
+        if isinstance(raw_observed, list):
+            for row in raw_observed:
+                if isinstance(row, Mapping) and isinstance(row.get("concept"), str) and row["concept"].strip():
+                    concepts.add(row["concept"])
 
     for concept in concepts:
         targets = _targets(report, oracle_engine, concept, resolver, value_evidence)
@@ -1362,6 +1623,12 @@ def attest_execution(
     problems: list[str] = []
     if raw_summary is not None and not isinstance(raw_summary, Mapping):
         problems.append(f"{suite}: summary must be an object")
+    problems.extend(f"{suite}: {item}" for item in value_evidence.container_problems)
+    if value_evidence.invalid_concept_declarations:
+        problems.append(
+            f"{suite}: concept(s) {sorted(value_evidence.invalid_concept_declarations)} declare an unsupported "
+            "or duplicate comparison rule"
+        )
 
     if report.get("waived") is True or report.get("waiver") or report.get("waivers") or report.get("attestation_waivers"):
         problems.append(
@@ -1388,9 +1655,14 @@ def attest_execution(
         problems.append(f"{suite}: summary.skipped_count must be a non-negative integer")
     elif skipped_count > 0:
         problems.append(f"{suite}: report carries {skipped_count} skipped comparison(s) — skipped runs cannot attest")
+    if value_evidence.skipped_case_count > 0:
+        problems.append(
+            f"{suite}: {value_evidence.skipped_case_count} retained case(s) marked skipped/unexecuted "
+            "— skipped runs cannot attest"
+        )
 
     engines = _engine_names(report)
-    executed = True
+    executed = value_evidence.skipped_case_count == 0
     if stamped:
         problems.extend(
             _stamp_problems(
@@ -1430,12 +1702,32 @@ def attest_execution(
     if error_count > 0:
         problems.append(f"{suite}: report carries {error_count} error(s) — zero errors are required")
 
+    if not isinstance(subject_engine, str) or not subject_engine.strip():
+        problems.append(f"{suite}: subject_engine must be a non-empty string")
+    if not isinstance(oracle_engine, str) or not oracle_engine.strip():
+        problems.append(f"{suite}: oracle engine must be a non-empty string")
+    if subject_engine == oracle_engine:
+        problems.append(
+            f"{suite}: subject engine {subject_engine!r} and declared oracle {oracle_engine!r} must be distinct engines"
+        )
     if subject_engine not in engines:
         problems.append(f"{suite}: engines {sorted(engines)} do not include subject engine {subject_engine!r}")
     if oracle_engine not in engines:
         problems.append(f"{suite}: engines {sorted(engines)} do not include declared oracle {oracle_engine!r}")
     if len(engines) < 2:
         problems.append(f"{suite}: engines {sorted(engines)} name fewer than two distinct engines")
+    subject_side = value_evidence.side_for_engine(subject_engine)
+    oracle_side = value_evidence.side_for_engine(oracle_engine)
+    if (
+        subject_engine != oracle_engine
+        and subject_side is not None
+        and oracle_side is not None
+        and subject_side == oracle_side
+    ):
+        problems.append(
+            f"{suite}: subject engine {subject_engine!r} and declared oracle {oracle_engine!r} "
+            f"resolve to the same comparison side {subject_side!r}"
+        )
 
     release_drift: str | None = None
     if isinstance(oracle, OracleIdentity):
@@ -1487,30 +1779,301 @@ def attest_execution(
 # ---------------------------------------------------------------------------
 
 
-def _capped_failure_total(result_row: Mapping[str, Any]) -> int:
+def _capped_failure_info(result_row: Mapping[str, Any], label: str) -> tuple[int, list[str]]:
+    problems: list[str] = []
     failures = result_row.get("failures")
     if isinstance(failures, Mapping):
-        total = strict_nonneg_int(failures.get("totalCount"))
         items = failures.get("items")
-        item_len = len(items) if isinstance(items, list) else 0
+        if not isinstance(items, list):
+            problems.append(f"{label}: failures.items must be a list")
+            item_len = 0
+        else:
+            item_len = len(items)
+        total = strict_nonneg_int(failures.get("totalCount"))
         if total is None:
-            return max(1, item_len)
-        return max(total, item_len)
+            problems.append(f"{label}: failures.totalCount must be a non-negative integer")
+            return max(1, item_len), problems
+        if total < item_len:
+            problems.append(f"{label}: failures.totalCount ({total}) < retained items ({item_len})")
+            total = item_len
+        if "truncated" in failures:
+            trunc = failures.get("truncated")
+            if not isinstance(trunc, bool):
+                problems.append(f"{label}: failures.truncated must be a boolean")
+            elif trunc != (total > item_len):
+                problems.append(
+                    f"{label}: failures.truncated={trunc!r} contradicts totalCount={total}, retained={item_len}"
+                )
+        return total, problems
+
     if isinstance(failures, list):
-        return len(failures)
-    return 1 if failures else 0
+        item_len = len(failures)
+        if "failuresTotalCount" in result_row:
+            total = strict_nonneg_int(result_row.get("failuresTotalCount"))
+            if total is None:
+                problems.append(f"{label}: failuresTotalCount must be a non-negative integer")
+                return max(1, item_len), problems
+            if total < item_len:
+                problems.append(f"{label}: failuresTotalCount ({total}) < retained failures ({item_len})")
+                total = item_len
+        else:
+            total = item_len
+        if "failuresTruncated" in result_row:
+            trunc = result_row.get("failuresTruncated")
+            if not isinstance(trunc, bool):
+                problems.append(f"{label}: failuresTruncated must be a boolean")
+            elif trunc != (total > item_len):
+                problems.append(
+                    f"{label}: failuresTruncated={trunc!r} contradicts failuresTotalCount={total}, retained={item_len}"
+                )
+        return total, problems
+
+    if failures is None and "failures" not in result_row and "failuresTotalCount" not in result_row:
+        return 0, problems
+    if failures is None and "failuresTotalCount" in result_row:
+        total = strict_nonneg_int(result_row.get("failuresTotalCount"))
+        if total is None:
+            problems.append(f"{label}: failuresTotalCount must be a non-negative integer")
+            return 1, problems
+        return total, problems
+    problems.append(f"{label}: failures must be a list or capped-list object")
+    return 1, problems
+
+
+def _capped_failure_total(result_row: Mapping[str, Any]) -> int:
+    total, _ = _capped_failure_info(result_row, str(result_row.get("check") or "<result>"))
+    return total
+
+
+def _capped_source_findings_info(
+    result_row: Mapping[str, Any],
+    label: str,
+) -> tuple[int, list[Mapping[str, Any]], int, list[str]]:
+    problems: list[str] = []
+    raw = result_row.get("sourceFindings")
+    counts_by_kind: object = None
+    if isinstance(raw, Mapping):
+        raw_items = raw.get("items")
+        if not isinstance(raw_items, list):
+            problems.append(f"{label}: sourceFindings.items must be a list")
+            items: list[Mapping[str, Any]] = []
+            raw_len = 0
+        else:
+            items = [row for row in raw_items if isinstance(row, Mapping)]
+            raw_len = len(raw_items)
+        total = strict_nonneg_int(raw.get("totalCount"))
+        if total is None:
+            problems.append(f"{label}: sourceFindings.totalCount must be a non-negative integer")
+            total = raw_len
+        elif total < raw_len:
+            problems.append(f"{label}: sourceFindings.totalCount ({total}) < retained items ({raw_len})")
+            total = raw_len
+        if "truncated" in raw:
+            trunc = raw.get("truncated")
+            if not isinstance(trunc, bool):
+                problems.append(f"{label}: sourceFindings.truncated must be a boolean")
+            elif trunc != (total > raw_len):
+                problems.append(
+                    f"{label}: sourceFindings.truncated={trunc!r} contradicts totalCount={total}, retained={raw_len}"
+                )
+        counts_by_kind = raw.get("countsByKind", result_row.get("sourceFindingsCountsByKind"))
+    elif isinstance(raw, list):
+        items = [row for row in raw if isinstance(row, Mapping)]
+        raw_len = len(raw)
+        if "sourceFindingsTotalCount" in result_row:
+            total = strict_nonneg_int(result_row.get("sourceFindingsTotalCount"))
+            if total is None:
+                problems.append(f"{label}: sourceFindingsTotalCount must be a non-negative integer")
+                total = raw_len
+            elif total < raw_len:
+                problems.append(f"{label}: sourceFindingsTotalCount ({total}) < retained findings ({raw_len})")
+                total = raw_len
+        else:
+            total = raw_len
+        if "sourceFindingsTruncated" in result_row:
+            trunc = result_row.get("sourceFindingsTruncated")
+            if not isinstance(trunc, bool):
+                problems.append(f"{label}: sourceFindingsTruncated must be a boolean")
+            elif trunc != (total > raw_len):
+                problems.append(
+                    f"{label}: sourceFindingsTruncated={trunc!r} contradicts "
+                    f"sourceFindingsTotalCount={total}, retained={raw_len}"
+                )
+        counts_by_kind = result_row.get("sourceFindingsCountsByKind")
+    elif raw is None and "sourceFindings" not in result_row:
+        return 0, [], 0, problems
+    else:
+        problems.append(f"{label}: sourceFindings must be a list or capped-list object")
+        return 0, [], 0, problems
+
+    retained_by_kind: dict[str, int] = defaultdict(int)
+    for item in items:
+        kind = item.get("kind")
+        if isinstance(kind, str) and kind:
+            retained_by_kind[kind] += 1
+    retained_model = retained_by_kind.get("model", 0)
+    omitted = max(0, total - raw_len)
+
+    if counts_by_kind is not None:
+        if not isinstance(counts_by_kind, Mapping):
+            problems.append(f"{label}: sourceFindingsCountsByKind must be an object")
+            model_count = retained_model + omitted
+        else:
+            valid_counts = True
+            parsed_counts: dict[str, int] = {}
+            for kind_key, kind_val in counts_by_kind.items():
+                admitted = strict_nonneg_int(kind_val)
+                if not isinstance(kind_key, str) or not kind_key or admitted is None:
+                    valid_counts = False
+                    break
+                parsed_counts[kind_key] = admitted
+            if not valid_counts or sum(parsed_counts.values()) != total:
+                problems.append(
+                    f"{label}: sourceFindingsCountsByKind must map non-empty kinds to non-negative ints summing to {total}"
+                )
+                model_count = retained_model + omitted
+            elif any(parsed_counts.get(kind, 0) < count for kind, count in retained_by_kind.items()):
+                problems.append(f"{label}: sourceFindingsCountsByKind is lower than retained finding kind counts")
+                model_count = max(parsed_counts.get("model", 0), retained_model) + omitted
+            else:
+                model_count = parsed_counts.get("model", 0)
+    else:
+        # Fail closed when findings are truncated without kind breakdown: the
+        # omitted tail could contain model findings that would violate ceilings.
+        model_count = retained_model + omitted
+
+    return total, items, model_count, problems
 
 
 def _capped_source_findings(result_row: Mapping[str, Any]) -> tuple[int, list[Mapping[str, Any]]]:
-    raw = result_row.get("sourceFindings")
-    if isinstance(raw, Mapping):
-        items = [row for row in raw.get("items") or [] if isinstance(row, Mapping)]
-        total = strict_nonneg_int(raw.get("totalCount"))
-        return max(total or 0, len(items)), items
-    if isinstance(raw, list):
-        items = [row for row in raw if isinstance(row, Mapping)]
-        return len(items), items
-    return 0, []
+    total, items, _, _ = _capped_source_findings_info(result_row, str(result_row.get("check") or "<result>"))
+    return total, items
+
+
+def _attest_agency_comparison(
+    agency: object,
+    *,
+    suite: str,
+    name: str,
+) -> tuple[int, int, list[str]]:
+    """Validate real ``tools/atlas_independent_agency.py`` evidence and count paired observations.
+
+    Counted paired populations for an agency audit are:
+    1. ``sum(comparedRows.values())`` — every row compared between the dedicated
+       agency registry view and independent evidence tables.
+    2. ``rawRosterEndpointsChecked`` — independently verified raw roster endpoint
+       records backing the agency candidates.
+
+    ``rdfQuadCount`` must also be strictly positive so an empty agency RDF pack
+    can never attest, and ``failures`` must be an empty list.
+    """
+    problems: list[str] = []
+    errors = 0
+    if not isinstance(agency, Mapping):
+        return 0, 1, [f"{suite}: comparison {name!r} is missing independentAgencyComparison object"]
+    if agency.get("status") != "passed":
+        problems.append(
+            f"{suite}: comparison {name!r} independentAgencyComparison status={agency.get('status')!r} is not 'passed'"
+        )
+        errors += 1
+    failures = agency.get("failures")
+    if not isinstance(failures, list):
+        problems.append(f"{suite}: comparison {name!r} independentAgencyComparison.failures must be a list")
+        errors += 1
+    elif failures:
+        problems.append(
+            f"{suite}: comparison {name!r} independentAgencyComparison carries {len(failures)} failure(s)"
+        )
+        errors += len(failures)
+
+    compared_rows = agency.get("comparedRows")
+    compared_total = 0
+    if not isinstance(compared_rows, Mapping) or not compared_rows:
+        problems.append(
+            f"{suite}: comparison {name!r} independentAgencyComparison.comparedRows must be a non-empty object"
+        )
+        errors += 1
+    else:
+        for table_name, count_val in compared_rows.items():
+            admitted = strict_nonneg_int(count_val)
+            if not isinstance(table_name, str) or not table_name.strip() or admitted is None:
+                problems.append(
+                    f"{suite}: comparison {name!r} independentAgencyComparison.comparedRows[{table_name!r}] "
+                    "must be a non-negative integer"
+                )
+                errors += 1
+            else:
+                compared_total += admitted
+        if compared_total <= 0:
+            problems.append(
+                f"{suite}: comparison {name!r} independentAgencyComparison.comparedRows sums to 0"
+            )
+            errors += 1
+
+    endpoints_checked = strict_nonneg_int(agency.get("rawRosterEndpointsChecked"))
+    if endpoints_checked is None or endpoints_checked <= 0:
+        problems.append(
+            f"{suite}: comparison {name!r} independentAgencyComparison.rawRosterEndpointsChecked must be > 0, "
+            f"got {agency.get('rawRosterEndpointsChecked')!r}"
+        )
+        errors += 1
+
+    quad_count = strict_nonneg_int(agency.get("rdfQuadCount"))
+    if quad_count is None or quad_count <= 0:
+        problems.append(
+            f"{suite}: comparison {name!r} independentAgencyComparison.rdfQuadCount must be > 0, "
+            f"got {agency.get('rdfQuadCount')!r}"
+        )
+        errors += 1
+
+    alias_records = agency.get("aliasRecordsRead")
+    if alias_records is not None:
+        if not isinstance(alias_records, list):
+            problems.append(
+                f"{suite}: comparison {name!r} independentAgencyComparison.aliasRecordsRead must be a list"
+            )
+            errors += 1
+        elif any(not isinstance(rec, Mapping) or rec.get("match") is not True for rec in alias_records):
+            problems.append(
+                f"{suite}: comparison {name!r} independentAgencyComparison.aliasRecordsRead has unmatched record(s)"
+            )
+            errors += 1
+
+    if problems:
+        return 0, errors, problems
+    assert endpoints_checked is not None
+    return compared_total + endpoints_checked, 0, []
+
+
+def _parse_construction_units_ledger(
+    coverage: Mapping[str, Any],
+    suite: str,
+) -> tuple[dict[str, str] | None, list[str]]:
+    """Parse ``coverage.constructionUnits`` into ``{key: status}`` when present."""
+    if "constructionUnits" not in coverage:
+        return None, []
+    raw_units = coverage.get("constructionUnits")
+    if not isinstance(raw_units, list):
+        return {}, [f"{suite}: coverage.constructionUnits must be a list"]
+    ledger: dict[str, str] = {}
+    problems: list[str] = []
+    for idx, entry in enumerate(raw_units):
+        if not isinstance(entry, Mapping):
+            problems.append(f"{suite}: coverage.constructionUnits[{idx}] must be an object")
+            continue
+        key = entry.get("key")
+        status = entry.get("status")
+        if not isinstance(key, str) or not key.strip():
+            problems.append(f"{suite}: coverage.constructionUnits[{idx}] is missing a valid key")
+            continue
+        if key in ledger:
+            problems.append(f"{suite}: coverage.constructionUnits duplicates key {key!r}")
+            continue
+        if not isinstance(status, str) or not status.strip():
+            problems.append(f"{suite}: coverage.constructionUnits[{key!r}] is missing a valid status")
+            continue
+        ledger[key] = status
+    return ledger, problems
 
 
 def attest_source_fidelity_receipt(
@@ -1521,7 +2084,10 @@ def attest_source_fidelity_receipt(
     """Attest an ``AtlasSourceFidelityReceipt`` emitted by ``tools/verify_atlas_source_fidelity.py``.
 
     Refuses empty/scoped-out/errored receipts and requires strictly positive
-    paired publisher/Atlas claim observations on real loaded comparisons.
+    paired publisher/Atlas claim observations on real loaded comparisons,
+    explicit bridge inventories (``readingExceptions``), consistent capped
+    failure/finding totals, passing persisted gates (when present), and
+    reconciled exact construction-unit ownership.
     """
     if not isinstance(receipt, Mapping):
         return ExecutionAttestation(
@@ -1547,6 +2113,8 @@ def attest_source_fidelity_receipt(
     passed = receipt.get("passed")
     if passed is not True:
         problems.append(f"{suite}: receipt passed={passed!r} — only passed=true runs may attest")
+    if "auditPassed" in receipt and receipt.get("auditPassed") is not True:
+        problems.append(f"{suite}: receipt auditPassed={receipt.get('auditPassed')!r} is not true")
 
     results = receipt.get("results")
     error_count = 0
@@ -1554,27 +2122,53 @@ def attest_source_fidelity_receipt(
         problems.append(f"{suite}: receipt must contain a non-empty results list")
         error_count += 1
     else:
-        for row in results:
+        for idx, row in enumerate(results):
             if not isinstance(row, Mapping):
-                problems.append(f"{suite}: receipt result entry must be an object")
+                problems.append(f"{suite}: receipt result entry [{idx}] must be an object")
                 error_count += 1
                 continue
-            row_failures = _capped_failure_total(row)
+            label = f"{suite}: check {row.get('check')!r}"
+            row_failures, fail_probs = _capped_failure_info(row, label)
+            problems.extend(fail_probs)
+            _, _, _, find_probs = _capped_source_findings_info(row, label)
+            problems.extend(find_probs)
             error_count += row_failures
             if row.get("passed") is not True or row_failures > 0:
-                problems.append(
-                    f"{suite}: check {row.get('check')!r} did not pass (failures={row_failures})"
-                )
+                if row_failures == 0:
+                    error_count += 1
+                problems.append(f"{label} did not pass (failures={row_failures})")
+
+    if "gates" in receipt:
+        gates = receipt.get("gates")
+        if not isinstance(gates, list):
+            problems.append(f"{suite}: receipt gates must be a list when present")
+            error_count += 1
+        else:
+            for idx, gate in enumerate(gates):
+                if not isinstance(gate, Mapping):
+                    problems.append(f"{suite}: receipt gate entry [{idx}] must be an object")
+                    error_count += 1
+                    continue
+                label = f"{suite}: gate {gate.get('check')!r}"
+                gate_failures, gate_fail_probs = _capped_failure_info(gate, label)
+                problems.extend(gate_fail_probs)
+                if gate.get("passed") is not True or gate_failures > 0:
+                    error_count += max(1, gate_failures)
+                    problems.append(f"{label} did not pass (failures={gate_failures})")
 
     lang_scope = receipt.get("languageScope")
     if isinstance(lang_scope, Mapping):
-        scan_failures = lang_scope.get("atlasScanFailures") or []
-        if scan_failures:
+        scan_failures = lang_scope.get("atlasScanFailures")
+        if scan_failures is not None and not isinstance(scan_failures, list):
+            error_count += 1
+            problems.append(f"{suite}: languageScope.atlasScanFailures must be a list")
+        elif scan_failures:
             error_count += len(scan_failures)
             problems.append(f"{suite}: languageScope carries {len(scan_failures)} atlasScanFailures")
 
     comparisons = receipt.get("comparisons")
     attested_comparisons: set[str] = set()
+    attested_release_keys: set[str] = set()
     paired_claim_total = 0
     loaded_case_count = 0
 
@@ -1591,6 +2185,16 @@ def attest_source_fidelity_receipt(
                 problems.append(f"{suite}: comparison row is missing a valid name")
                 error_count += 1
                 continue
+
+            comp_valid = True
+            if "readingExceptions" not in comp or not isinstance(comp.get("readingExceptions"), list):
+                problems.append(
+                    f"{suite}: comparison {name!r} must declare readingExceptions as a list "
+                    "(cannot invent 0 bridge artifacts)"
+                )
+                error_count += 1
+                comp_valid = False
+
             status = comp.get("fidelityStatus")
             pub_loaded = comp.get("publisherLoaded") is True
             atlas_loaded = comp.get("atlasLoaded") is True
@@ -1611,11 +2215,15 @@ def attest_source_fidelity_receipt(
                 problems.append(f"{suite}: comparison {name!r} claimScope is missing or not 'exact'")
                 error_count += 1
                 continue
+
             families = claim_scope.get("claimFamilies")
             comp_pairs = 0
             if isinstance(families, list):
                 for fam in families:
                     if not isinstance(fam, Mapping):
+                        problems.append(f"{suite}: comparison {name!r} claimFamilies entry must be an object")
+                        error_count += 1
+                        comp_valid = False
                         continue
                     src_n = strict_nonneg_int(fam.get("sourceClaimCount"))
                     atl_n = strict_nonneg_int(fam.get("atlasClaimCount"))
@@ -1624,31 +2232,78 @@ def attest_source_fidelity_receipt(
                             f"{suite}: comparison {name!r} family {fam.get('name')!r} has non-integer claim counts"
                         )
                         error_count += 1
+                        comp_valid = False
                         continue
                     if fam.get("status") == "exact" and src_n > 0 and atl_n > 0 and src_n == atl_n:
                         comp_pairs += src_n
+            elif families is not None:
+                problems.append(f"{suite}: comparison {name!r} claimFamilies must be a list")
+                error_count += 1
+                comp_valid = False
+
             if comp.get("kind") == "agency":
-                agency = claim_scope.get("independentAgencyComparison")
-                if isinstance(agency, Mapping) and agency.get("status") == "passed":
-                    agency_checked = strict_nonneg_int(
-                        agency.get("checkedCount", agency.get("comparedCount", agency.get("entityCount")))
-                    )
-                    if agency_checked is not None and agency_checked > 0:
-                        comp_pairs += agency_checked
-            if comp_pairs > 0:
+                agency_pairs, agency_errors, agency_problems = _attest_agency_comparison(
+                    claim_scope.get("independentAgencyComparison"),
+                    suite=suite,
+                    name=name,
+                )
+                if agency_problems:
+                    problems.extend(agency_problems)
+                    error_count += agency_errors
+                    comp_valid = False
+                else:
+                    comp_pairs += agency_pairs
+
+            if comp_pairs > 0 and comp_valid:
                 loaded_case_count += 1
                 paired_claim_total += comp_pairs
                 attested_comparisons.add(name)
-            else:
+                raw_keys = comp.get("releaseKeys")
+                if isinstance(raw_keys, list):
+                    for key in raw_keys:
+                        if isinstance(key, str) and key.strip():
+                            attested_release_keys.add(key)
+            elif comp_pairs <= 0:
                 problems.append(
                     f"{suite}: comparison {name!r} produced 0 paired publisher/Atlas claim observations"
                 )
 
     coverage = receipt.get("coverage")
-    if isinstance(coverage, Mapping):
+    if not isinstance(coverage, Mapping):
+        problems.append(f"{suite}: receipt is missing coverage object")
+    else:
         covered_units = strict_nonneg_int(coverage.get("coveredUnitCount"))
         if covered_units is None or covered_units <= 0:
             problems.append(f"{suite}: coverage.coveredUnitCount must be > 0, got {coverage.get('coveredUnitCount')!r}")
+        ledger, ledger_problems = _parse_construction_units_ledger(coverage, suite)
+        problems.extend(ledger_problems)
+        if ledger is not None:
+            exact_ledger_keys = {key for key, unit_status in ledger.items() if unit_status == "exact"}
+            non_exact_claimed = sorted(key for key in attested_release_keys if key in ledger and ledger[key] != "exact")
+            if non_exact_claimed:
+                problems.append(
+                    f"{suite}: attested comparison releaseKeys contradict constructionUnits status: {non_exact_claimed}"
+                )
+            unowned_exact = sorted(exact_ledger_keys - attested_release_keys)
+            if unowned_exact:
+                problems.append(
+                    f"{suite}: coverage.constructionUnits marks exact unit(s) without an attested comparison: "
+                    f"{unowned_exact}"
+                )
+            exact_unit_count = strict_nonneg_int(coverage.get("exactUnitCount"))
+            if exact_unit_count is not None and exact_unit_count != len(exact_ledger_keys):
+                problems.append(
+                    f"{suite}: coverage.exactUnitCount ({exact_unit_count}) contradicts "
+                    f"constructionUnits exact count ({len(exact_ledger_keys)})"
+                )
+            total_unit_count = strict_nonneg_int(coverage.get("constructionUnitCount"))
+            if total_unit_count is not None and total_unit_count != len(ledger):
+                problems.append(
+                    f"{suite}: coverage.constructionUnitCount ({total_unit_count}) contradicts "
+                    f"constructionUnits length ({len(ledger)})"
+                )
+            if exact_ledger_keys and not (attested_release_keys & exact_ledger_keys):
+                problems.append(f"{suite}: no attested releaseKey matches any exact construction unit")
 
     if loaded_case_count <= 0:
         problems.append(f"{suite}: strictly positive attested comparison case_count is required (got 0)")
@@ -1690,8 +2345,11 @@ def summarize_source_fidelity_receipt(
 ) -> dict[str, Any]:
     """Derive a monotonic-ratchet summary from an ``AtlasSourceFidelityReceipt``.
 
-    Coverage is granted ONLY to units backed by an eligible execution
-    attestation: an errored, empty, or unattested receipt scores ``covered: 0``.
+    Coverage is granted ONLY to exact construction units backed by an eligible
+    execution attestation: an errored, empty, or unattested receipt scores
+    ``covered: 0``. Missing or malformed ``readingExceptions`` never silently
+    invent ``bridge_artifacts: 0`` (the field is emitted as ``None`` so ratchet
+    checks fail closed).
     """
     attestation = attest_source_fidelity_receipt(receipt, required_comparisons=required_comparisons)
     coverage = receipt.get("coverage") if isinstance(receipt.get("coverage"), Mapping) else {}
@@ -1700,21 +2358,39 @@ def summarize_source_fidelity_receipt(
 
     attested_units: set[str] = set()
     bridge_artifacts = 0
+    bridge_inventory_complete = True
     comparisons = receipt.get("comparisons") if isinstance(receipt.get("comparisons"), list) else []
+    if not comparisons:
+        bridge_inventory_complete = False
     for comp in comparisons:
         if not isinstance(comp, Mapping):
+            bridge_inventory_complete = False
             continue
-        exceptions = comp.get("readingExceptions")
-        if isinstance(exceptions, list):
-            bridge_artifacts += len(exceptions)
+        if "readingExceptions" not in comp or not isinstance(comp.get("readingExceptions"), list):
+            bridge_inventory_complete = False
+        else:
+            bridge_artifacts += len(comp["readingExceptions"])
         if attestation.eligible and comp.get("name") in attestation.attested_outputs:
             for key in comp.get("releaseKeys") or ():
                 if isinstance(key, str) and key.strip():
                     attested_units.add(key)
 
-    covered = len(attested_units) if attestation.eligible else 0
-    if attestation.eligible and covered == 0:
-        covered = strict_nonneg_int(coverage.get("exactUnitCount")) or 0
+    ledger, _ = _parse_construction_units_ledger(coverage, scope)
+    if not attestation.eligible:
+        covered = 0
+    elif ledger is not None:
+        exact_ledger_keys = {key for key, unit_status in ledger.items() if unit_status == "exact"}
+        covered = len(attested_units & exact_ledger_keys)
+    else:
+        raw_covered_units = coverage.get("coveredUnits")
+        if isinstance(raw_covered_units, list):
+            known_covered = {u for u in raw_covered_units if isinstance(u, str) and u.strip()}
+            covered = len(attested_units & known_covered)
+        else:
+            covered = len(attested_units)
+        exact_count = strict_nonneg_int(coverage.get("exactUnitCount"))
+        if exact_count is not None:
+            covered = min(covered, exact_count) if covered > 0 else exact_count
 
     pipeline_failures = 0
     model_findings = 0
@@ -1723,9 +2399,10 @@ def summarize_source_fidelity_receipt(
         if not isinstance(row, Mapping):
             pipeline_failures += 1
             continue
-        pipeline_failures += _capped_failure_total(row)
-        _, findings = _capped_source_findings(row)
-        model_findings += sum(1 for item in findings if item.get("kind") == "model")
+        row_failures, _ = _capped_failure_info(row, str(row.get("check") or "<result>"))
+        pipeline_failures += row_failures
+        _, _, row_model_findings, _ = _capped_source_findings_info(row, str(row.get("check") or "<result>"))
+        model_findings += row_model_findings
 
     unexplained_total = pipeline_failures + len(uncovered_units) + (0 if attestation.eligible else len(attestation.problems))
     return {
@@ -1733,7 +2410,7 @@ def summarize_source_fidelity_receipt(
         "covered": covered,
         "unexplained_total": unexplained_total,
         "local_encoding_open": pipeline_failures + model_findings,
-        "bridge_artifacts": bridge_artifacts,
+        "bridge_artifacts": bridge_artifacts if bridge_inventory_complete else None,
         "items_in_scope": items_in_scope,
         "attested": attestation.eligible,
     }

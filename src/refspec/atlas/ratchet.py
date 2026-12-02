@@ -108,6 +108,11 @@ class RatchetInvariant:
             raise ValueError(f"summary must be an object, got {type(summary).__name__}")
         raw_scope = summary["scope"] if "scope" in summary else summary.get("jurisdiction")
         scope = _require_nonempty_str(raw_scope, "summary.scope")
+        if summary.get("attested") is not True:
+            raise ValueError(
+                f"[{scope}] summary must carry explicit `attested: true` from verified execution attestation "
+                f"(got {summary.get('attested')!r})"
+            )
         covered = _require_count(summary.get("covered"), f"[{scope}] summary.covered")
         unexplained = _require_count(summary.get("unexplained_total"), f"[{scope}] summary.unexplained_total")
         if "bridge_artifacts" not in summary:
@@ -137,10 +142,10 @@ def check_regressions(ratchet: RatchetInvariant, summary: Mapping[str, Any]) -> 
     if not isinstance(summary, Mapping):
         return [f"[{ratchet.scope}] RATCHET invalid: live summary must be an object"]
 
-    if summary.get("attested") is False:
+    if summary.get("attested") is not True:
         violations.append(
-            f"[{ratchet.scope}] RATCHET unattested: live summary failed non-waivable execution "
-            "attestation and cannot satisfy conformance invariants."
+            f"[{ratchet.scope}] RATCHET unattested: live summary must carry explicit `attested: true` "
+            f"from non-waivable execution attestation (got {summary.get('attested')!r})."
         )
 
     covered = strict_nonneg_int(summary.get("covered"))
@@ -337,8 +342,9 @@ def tighten_ratchet_document(
         raise ValueError(f"pinned scope(s) vanished from live summaries: {vanished}")
     updated: dict[str, RatchetInvariant] = dict(ratchets)
     for scope, summary in sorted(live.items()):
+        candidate = RatchetInvariant.from_summary(summary)
         if scope not in updated:
-            updated[scope] = RatchetInvariant.from_summary(summary)
+            updated[scope] = candidate
         elif not init_only:
             updated[scope] = tighten_ratchet(updated[scope], summary)
     return build_ratchet_document(updated)

@@ -131,7 +131,12 @@ def _valid_fidelity_receipt(**overrides: Any) -> dict[str, Any]:
             "constructionUnitCount": 2,
             "coveredUnitCount": 2,
             "exactUnitCount": 2,
+            "coveredUnits": ["eurovoc-4.24", "eurovoc-domains-4.24"],
             "uncoveredUnits": [],
+            "constructionUnits": [
+                {"key": "eurovoc-4.24", "kind": "vocabulary", "status": "exact"},
+                {"key": "eurovoc-domains-4.24", "kind": "vocabulary", "status": "exact"},
+            ],
         },
         "comparisons": [
             {
@@ -161,8 +166,85 @@ def _valid_fidelity_receipt(**overrides: Any) -> dict[str, Any]:
                 "check": "label-fidelity",
                 "passed": True,
                 "summary": "exact",
-                "failures": {"totalCount": 0, "truncated": False, "items": []},
-                "sourceFindings": {"totalCount": 0, "truncated": False, "items": []},
+                "failures": [],
+                "failuresTotalCount": 0,
+                "failuresTruncated": False,
+                "failuresDigest": "sha256:00",
+                "sourceFindings": [],
+                "sourceFindingsTotalCount": 0,
+                "sourceFindingsTruncated": False,
+                "sourceFindingsDigest": "sha256:00",
+                "sourceFindingsCountsByKind": {},
+            }
+        ],
+    }
+    receipt.update(overrides)
+    return receipt
+
+
+def _valid_agency_fidelity_receipt(**overrides: Any) -> dict[str, Any]:
+    """Producer-shaped receipt matching tools/atlas_independent_agency.py:1466 and verify_atlas_source_fidelity.py."""
+    receipt: dict[str, Any] = {
+        "type": "AtlasSourceFidelityReceipt",
+        "verifier": "atlas-source-fidelity/16",
+        "passed": True,
+        "languageScope": {"atlasScanFailures": []},
+        "coverage": {
+            "constructionUnitCount": 1,
+            "coveredUnitCount": 1,
+            "exactUnitCount": 1,
+            "coveredUnits": ["us-federal-agencies-bridge"],
+            "uncoveredUnits": [],
+            "constructionUnits": [
+                {"key": "us-federal-agencies-bridge", "kind": "agency", "status": "exact"},
+            ],
+        },
+        "comparisons": [
+            {
+                "name": "us-federal-agencies",
+                "kind": "agency",
+                "releaseKeys": ["us-federal-agencies-bridge"],
+                "publisherLoaded": True,
+                "atlasLoaded": True,
+                "fidelityStatus": "exact",
+                "readingExceptions": [],
+                "claimScope": {
+                    "status": "exact",
+                    "claimFamilies": [],
+                    "independentAgencyComparison": {
+                        "status": "passed",
+                        "failures": [],
+                        "rdfQuadCount": 4200,
+                        "rawRosterEndpointsChecked": 62,
+                        "aliasRecordsRead": [{"id": "a1", "match": True}],
+                        "comparedRows": {
+                            "bridges": 13,
+                            "events": 15,
+                            "non-emissions": 11,
+                            "aliases": 157,
+                            "current-successors": 15,
+                            "projection": 321,
+                            "projection-unresolved": 10,
+                            "organizations": 472,
+                        },
+                    },
+                },
+            }
+        ],
+        "results": [
+            {
+                "check": "agency-fidelity",
+                "passed": True,
+                "summary": "exact",
+                "failures": [],
+                "failuresTotalCount": 0,
+                "failuresTruncated": False,
+                "failuresDigest": "sha256:00",
+                "sourceFindings": [],
+                "sourceFindingsTotalCount": 0,
+                "sourceFindingsTruncated": False,
+                "sourceFindingsDigest": "sha256:00",
+                "sourceFindingsCountsByKind": {},
             }
         ],
     }
@@ -236,7 +318,7 @@ def test_null_and_nonfinite_values_cannot_attest(bad_value: Any) -> None:
 
 
 def test_values_on_different_records_or_concepts_never_pair() -> None:
-    report = {
+    split_records = {
         "suite": "split-records",
         "case_count": 2,
         "engines": {"left": "atlas", "right": "publisher"},
@@ -247,10 +329,117 @@ def test_values_on_different_records_or_concepts_never_pair() -> None:
             {"case_id": "rec-2", "engine": "publisher", "concept": "urn:ref:c1", "variable": "count", "value": 5},
         ],
     }
-    att = attest_execution(report, expected_outputs=("count",))
-    assert att.eligible is False
-    assert att.attested_record_pairs == 0
-    assert att.attested_outputs == frozenset()
+    att_records = attest_execution(split_records, expected_outputs=("count",))
+    assert att_records.eligible is False
+    assert att_records.attested_record_pairs == 0
+    assert att_records.attested_outputs == frozenset()
+
+    split_concepts = {
+        "suite": "split-concepts",
+        "case_count": 1,
+        "engines": {"left": "atlas", "right": "publisher"},
+        "aggregates": [
+            {"concept": "urn:ref:c1", "comparison_count": 1},
+            {"concept": "urn:ref:c2", "comparison_count": 1},
+        ],
+        "summary": {"comparison_count": 2, "match_count": 0, "mismatch_count": 0, "error_count": 0},
+        "observed_outputs": [
+            {"case_id": "rec-1", "engine": "atlas", "concept": "urn:ref:c1", "variable": "count", "value": 5},
+            {"case_id": "rec-1", "engine": "publisher", "concept": "urn:ref:c2", "variable": "count", "value": 5},
+        ],
+    }
+    att_concepts = attest_execution(split_concepts, expected_outputs=("count",))
+    assert att_concepts.eligible is False
+    assert att_concepts.attested_record_pairs == 0
+    assert att_concepts.attested_outputs == frozenset()
+
+
+def test_same_engine_cannot_attest_itself_even_with_two_declared_engines() -> None:
+    binding_mod = _load_binding_tool("conformance_attestation")
+    report = {
+        "suite": "self-attesting-engine",
+        "case_count": 1,
+        "engines": {"left": "atlas", "right": "publisher"},
+        "aggregates": [{"concept": "urn:ref:c1", "comparison_count": 1}],
+        "summary": {"comparison_count": 1, "match_count": 1, "mismatch_count": 0, "error_count": 0},
+        "observed_outputs": [
+            {"case_id": "rec-1", "engine": "atlas", "concept": "urn:ref:c1", "variable": "count", "value": 5},
+        ],
+    }
+    pkg = attest_execution(report, subject_engine="atlas", oracle="atlas", expected_outputs=("count",))
+    bnd = binding_mod.attest_execution(report, subject_engine="atlas", oracle="atlas", expected_outputs=("count",))
+    assert pkg.eligible is False
+    assert pkg.attested_record_pairs == 0
+    assert any("distinct engines" in p for p in pkg.problems), pkg.problems
+    assert pkg.to_dict() == bnd.to_dict()
+
+
+def test_named_singleton_verdict_and_unknown_comparison_kind_fail_closed() -> None:
+    binding_mod = _load_binding_tool("conformance_attestation")
+
+    # Named singleton forged match (left=10, right=3, difference=0) with explicit variable name.
+    forged_named = _valid_report()
+    forged_named.pop("attestation")
+    forged_named["cases"][0]["matches"][0].update(
+        {"variable": "pref_label_count", "left": 10, "right": 3, "difference": 0}
+    )
+    forged_named["cases"].pop(1)
+    forged_named["case_count"] = 1
+    forged_named["aggregates"][0]["comparison_count"] = 1
+    forged_named["summary"]["comparison_count"] = 1
+    forged_named["summary"]["match_count"] = 1
+
+    pkg_forged = attest_execution(forged_named, expected_outputs=("pref_label_count",))
+    bnd_forged = binding_mod.attest_execution(forged_named, expected_outputs=("pref_label_count",))
+    assert pkg_forged.eligible is False
+    assert pkg_forged.attested_record_pairs == 0
+    assert pkg_forged.to_dict() == bnd_forged.to_dict()
+
+    # Unknown comparison kind ("fuzzy") must never fall back to truthiness or exact comparison.
+    unknown_kind = _valid_report()
+    unknown_kind.pop("attestation")
+    unknown_kind["concepts"][0]["comparison"] = "fuzzy"
+    pkg_fuzzy = attest_execution(unknown_kind, expected_outputs=("pref_label_count",))
+    bnd_fuzzy = binding_mod.attest_execution(unknown_kind, expected_outputs=("pref_label_count",))
+    assert pkg_fuzzy.eligible is False
+    assert pkg_fuzzy.attested_record_pairs == 0
+    assert any("unsupported" in p for p in pkg_fuzzy.problems), pkg_fuzzy.problems
+    assert pkg_fuzzy.to_dict() == bnd_fuzzy.to_dict()
+
+
+def test_skipped_case_without_comparisons_and_malformed_containers_fail_structured() -> None:
+    binding_mod = _load_binding_tool("conformance_attestation")
+
+    # One clean pair + one explicitly skipped case with empty matches/mismatches.
+    skipped_report = _valid_report()
+    skipped_report.pop("attestation")
+    skipped_report["cases"].append(
+        {"case_id": "http://eurovoc.europa.eu/skip", "skipped": True, "matches": [], "mismatches": []}
+    )
+    skipped_report["case_count"] = 3
+    pkg_skip = attest_execution(skipped_report, expected_outputs=("pref_label_count",))
+    bnd_skip = binding_mod.attest_execution(skipped_report, expected_outputs=("pref_label_count",))
+    assert pkg_skip.eligible is False
+    assert any("skipped" in p for p in pkg_skip.problems), pkg_skip.problems
+    assert pkg_skip.to_dict() == bnd_skip.to_dict()
+
+    # Malformed integer left_errors / non-list containers must fail structurally, never raise TypeError.
+    malformed = _valid_report()
+    malformed.pop("attestation")
+    malformed["cases"][0]["left_errors"] = 1
+    pkg_bad_err = attest_execution(malformed, expected_outputs=("pref_label_count",))
+    bnd_bad_err = binding_mod.attest_execution(malformed, expected_outputs=("pref_label_count",))
+    assert pkg_bad_err.eligible is False
+    assert pkg_bad_err.error_count >= 1
+    assert any("left_errors" in p for p in pkg_bad_err.problems), pkg_bad_err.problems
+    assert pkg_bad_err.to_dict() == bnd_bad_err.to_dict()
+
+    bad_containers = _valid_report(cases="not-a-list", observed_outputs=42, concepts="invalid")
+    bad_containers.pop("attestation")
+    pkg_bad_cont = attest_execution(bad_containers, expected_outputs=("pref_label_count",))
+    bnd_bad_cont = binding_mod.attest_execution(bad_containers, expected_outputs=("pref_label_count",))
+    assert pkg_bad_cont.eligible is False
+    assert pkg_bad_cont.to_dict() == bnd_bad_cont.to_dict()
 
 
 def test_zero_and_false_are_valid_same_record_observations() -> None:
@@ -351,6 +540,16 @@ def test_oracle_identity_blocks_wrong_source_and_records_release_drift() -> None
     assert att_wrong_source.eligible is False
     assert any("declared 'gemet'" in p for p in att_wrong_source.problems)
 
+    # Requesting an OracleIdentity.source_id on a report without provenance fails closed.
+    no_prov = _valid_report()
+    att_missing_prov = attest_execution(
+        no_prov,
+        oracle=OracleIdentity(engine="publisher", source_id="eurovoc"),
+        expected_outputs=("pref_label_count",),
+    )
+    assert att_missing_prov.eligible is False
+    assert any("provenance.oracle" in p for p in att_missing_prov.problems)
+
 
 def test_value_predicate_and_evidence_context_guard() -> None:
     assert is_valid_observed_value(0) is True
@@ -403,6 +602,138 @@ def test_source_fidelity_receipt_attestation_and_vacuous_refusals() -> None:
     assert missing_req.eligible is False
     assert any("gemet" in p for p in missing_req.problems)
 
+    # Missing or malformed readingExceptions fails attestation and never invents 0 bridge artifacts.
+    missing_bridge = _valid_fidelity_receipt()
+    del missing_bridge["comparisons"][0]["readingExceptions"]
+    att_missing_bridge = attest_source_fidelity_receipt(missing_bridge)
+    assert att_missing_bridge.eligible is False
+    assert any("readingExceptions" in p for p in att_missing_bridge.problems)
+    assert summarize_source_fidelity_receipt(missing_bridge)["bridge_artifacts"] is None
+
+    # Phantom releaseKeys not in coverage.constructionUnits cannot inflate covered count.
+    phantom = _valid_fidelity_receipt()
+    phantom["comparisons"][0]["releaseKeys"] = ["eurovoc-4.24", "eurovoc-domains-4.24", "phantom-unit"]
+    assert summarize_source_fidelity_receipt(phantom)["covered"] == 2
+
+    # ReleaseKey whose ledger status is not exact fails attestation.
+    bad_ledger = _valid_fidelity_receipt()
+    bad_ledger["coverage"]["constructionUnits"][1]["status"] = "differences-found"
+    bad_ledger["coverage"]["exactUnitCount"] = 1
+    assert attest_source_fidelity_receipt(bad_ledger).eligible is False
+    assert summarize_source_fidelity_receipt(bad_ledger)["covered"] == 0
+
+
+def test_agency_source_fidelity_receipt_producer_shape_and_refusals() -> None:
+    binding_mod = _load_binding_tool("conformance_attestation")
+    agency_receipt = _valid_agency_fidelity_receipt()
+
+    pkg_att = attest_source_fidelity_receipt(agency_receipt, required_comparisons=("us-federal-agencies",))
+    bnd_att = binding_mod.attest_source_fidelity_receipt(
+        agency_receipt, required_comparisons=("us-federal-agencies",)
+    )
+    expected_pairs = sum(
+        agency_receipt["comparisons"][0]["claimScope"]["independentAgencyComparison"]["comparedRows"].values()
+    ) + 62
+    assert pkg_att.eligible is True, pkg_att.problems
+    assert pkg_att.case_count == 1
+    assert pkg_att.comparison_count == expected_pairs
+    assert pkg_att.attested_outputs == frozenset({"us-federal-agencies"})
+    assert pkg_att.to_dict() == bnd_att.to_dict()
+
+    pkg_sum = summarize_source_fidelity_receipt(agency_receipt)
+    bnd_sum = binding_mod.summarize_source_fidelity_receipt(agency_receipt)
+    assert pkg_sum == bnd_sum
+    assert pkg_sum["attested"] is True
+    assert pkg_sum["covered"] == 1
+    assert pkg_sum["bridge_artifacts"] == 0
+
+    # Negative agency mutations must fail closed in both package and standalone binding.
+    for mutator, fragment in (
+        (
+            lambda r: r["comparisons"][0]["claimScope"]["independentAgencyComparison"].update(
+                {"comparedRows": {"bridges": 0}}
+            ),
+            "comparedRows",
+        ),
+        (
+            lambda r: r["comparisons"][0]["claimScope"]["independentAgencyComparison"].update(
+                {"rawRosterEndpointsChecked": 0}
+            ),
+            "rawRosterEndpointsChecked",
+        ),
+        (
+            lambda r: r["comparisons"][0]["claimScope"]["independentAgencyComparison"].update({"rdfQuadCount": 0}),
+            "rdfQuadCount",
+        ),
+        (
+            lambda r: r["comparisons"][0]["claimScope"]["independentAgencyComparison"].update(
+                {"failures": [{"path": "x", "reason": "bad"}]}
+            ),
+            "failure",
+        ),
+    ):
+        mutated = copy.deepcopy(agency_receipt)
+        mutator(mutated)
+        p_res = attest_source_fidelity_receipt(mutated)
+        b_res = binding_mod.attest_source_fidelity_receipt(mutated)
+        assert p_res.eligible is False
+        assert any(fragment in prob for prob in p_res.problems), p_res.problems
+        assert p_res.to_dict() == b_res.to_dict()
+
+
+def test_source_fidelity_flat_capped_counts_and_truncated_model_findings() -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
+    binding_mod = _load_binding_tool("conformance_attestation")
+
+    # 1. Real producer flat capped failure total (237 total, 100 retained).
+    many_failures = _valid_fidelity_receipt(passed=False)
+    many_failures["results"][0].update(
+        {
+            "passed": False,
+            "failures": [f"f-{i}" for i in range(100)],
+            "failuresTotalCount": 237,
+            "failuresTruncated": True,
+        }
+    )
+    att_237 = attest_source_fidelity_receipt(many_failures)
+    assert att_237.eligible is False
+    assert att_237.error_count == 237
+    assert att_237.to_dict() == binding_mod.attest_source_fidelity_receipt(many_failures).to_dict()
+    assert summarize_source_fidelity_receipt(many_failures)["unexplained_total"] >= 237
+
+    # 2. Contradictory receipt: passed=True, failures=[], failuresTotalCount=237.
+    contradictory = _valid_fidelity_receipt()
+    contradictory["results"][0].update(
+        {"failures": [], "failuresTotalCount": 237, "failuresTruncated": True}
+    )
+    att_contra = attest_source_fidelity_receipt(contradictory)
+    assert att_contra.eligible is False
+    assert att_contra.error_count == 237
+    assert att_contra.to_dict() == binding_mod.attest_source_fidelity_receipt(contradictory).to_dict()
+
+    # 3. Real _capped_result emits sourceFindingsCountsByKind over truncated tail (100 source + 50 model).
+    findings = [verifier.Finding("source", "src", f"s-{i}") for i in range(100)] + [
+        verifier.Finding("model", "src", f"m-{i}") for i in range(50)
+    ]
+    capped_row = verifier._capped_result(verifier.CheckResult("label-fidelity", True, "capped", [], findings))
+    assert capped_row["sourceFindingsTotalCount"] == 150
+    assert capped_row["sourceFindingsTruncated"] is True
+    assert capped_row["sourceFindingsCountsByKind"] == {"model": 50, "source": 100}
+
+    with_trunc_model = _valid_fidelity_receipt()
+    with_trunc_model["results"] = [capped_row]
+    sum_with_counts = summarize_source_fidelity_receipt(with_trunc_model)
+    assert sum_with_counts["local_encoding_open"] == 50
+    assert sum_with_counts == binding_mod.summarize_source_fidelity_receipt(with_trunc_model)
+
+    # 4. Truncated sourceFindings WITHOUT sourceFindingsCountsByKind fails closed using omitted tail.
+    without_kind_counts = copy.deepcopy(with_trunc_model)
+    del without_kind_counts["results"][0]["sourceFindingsCountsByKind"]
+    sum_no_counts = summarize_source_fidelity_receipt(without_kind_counts)
+    assert sum_no_counts["local_encoding_open"] == 50
+    assert sum_no_counts == binding_mod.summarize_source_fidelity_receipt(without_kind_counts)
+
 
 # ---------------------------------------------------------------------------
 # Monotonic conformance ratchet (including mandatory bridge_artifacts_max)
@@ -425,6 +756,7 @@ def test_ratchet_enforces_monotonic_floor_ceilings_and_refuses_missing_bridge_ce
         "local_encoding_open": 1,
         "bridge_artifacts": 3,
         "items_in_scope": 12,
+        "attested": True,
     }
     assert check_regressions(pinned, ok_summary) == []
 
@@ -455,8 +787,14 @@ def test_ratchet_enforces_monotonic_floor_ceilings_and_refuses_missing_bridge_ce
     no_bridge = {k: v for k, v in ok_summary.items() if k != "bridge_artifacts"}
     assert any("bridge_artifacts" in v for v in check_regressions(pinned, no_bridge))
 
-    # Unattested live summary cannot pass ratchet.
-    assert any("RATCHET unattested" in v for v in check_regressions(pinned, {**ok_summary, "attested": False}))
+    # Missing, False, or non-bool `attested` on raw summary is refused on check AND init/tighten.
+    no_attested = {k: v for k, v in ok_summary.items() if k != "attested"}
+    for bad_summary in (no_attested, {**ok_summary, "attested": False}, {**ok_summary, "attested": 1}):
+        assert any("RATCHET unattested" in v for v in check_regressions(pinned, bad_summary))
+        with pytest.raises(ValueError, match="attested: true"):
+            RatchetInvariant.from_summary(bad_summary)
+        with pytest.raises(ValueError, match="attested: true"):
+            tighten_ratchet(pinned, bad_summary)
 
     # Booleans are rejected as counts.
     assert any("`covered`" in v for v in check_regressions(pinned, {**ok_summary, "covered": True}))
@@ -479,6 +817,7 @@ def test_ratchet_tightening_is_strictly_monotonic_and_never_raises_ceilings() ->
         "local_encoding_open": 4,
         "bridge_artifacts": 9,
         "items_in_scope": 12,
+        "attested": True,
     }
     tightened_worse = tighten_ratchet(existing, worse)
     assert tightened_worse.covered_min == 10
@@ -494,6 +833,7 @@ def test_ratchet_tightening_is_strictly_monotonic_and_never_raises_ceilings() ->
         "local_encoding_open": 0,
         "bridge_artifacts": 1,
         "items_in_scope": 13,
+        "attested": True,
     }
     tightened_better = tighten_ratchet(existing, better)
     assert tightened_better == RatchetInvariant(
@@ -517,8 +857,8 @@ def test_ratchet_document_detects_vanished_unpinned_and_duplicate_keys(tmp_path:
 
     # Missing atlas-b (vanished) and unexpected atlas-c (unpinned) both fail.
     live = [
-        {"scope": "atlas-a", "covered": 5, "unexplained_total": 0, "bridge_artifacts": 1},
-        {"scope": "atlas-c", "covered": 1, "unexplained_total": 0, "bridge_artifacts": 0},
+        {"scope": "atlas-a", "covered": 5, "unexplained_total": 0, "bridge_artifacts": 1, "attested": True},
+        {"scope": "atlas-c", "covered": 1, "unexplained_total": 0, "bridge_artifacts": 0, "attested": True},
     ]
     violations = check_ratchet_document(doc, live)
     assert any("atlas-b" in v and "vanished" in v for v in violations)
@@ -534,9 +874,15 @@ def test_ratchet_document_detects_vanished_unpinned_and_duplicate_keys(tmp_path:
     with pytest.raises(ValueError, match="duplicate"):
         load_ratchet_file(dup_path)
 
-    # tighten_ratchet_document refuses vanished scopes.
+    # tighten_ratchet_document refuses vanished scopes AND unattested summaries (even init_only=True).
     with pytest.raises(ValueError, match="vanished"):
         tighten_ratchet_document(doc, live)
+    unattested_live = [
+        {"scope": "atlas-a", "covered": 5, "unexplained_total": 0, "bridge_artifacts": 1},
+        {"scope": "atlas-b", "covered": 3, "unexplained_total": 0, "bridge_artifacts": 0, "attested": True},
+    ]
+    with pytest.raises(ValueError, match="attested: true"):
+        tighten_ratchet_document(doc, unattested_live, init_only=True)
 
 
 # ---------------------------------------------------------------------------
@@ -578,7 +924,7 @@ def test_binding_conformance_attestation_does_not_import_refspec_and_matches_pac
         assert attest_source_fidelity_receipt(rcpt).to_dict() == binding_mod.attest_source_fidelity_receipt(rcpt).to_dict()
         assert summarize_source_fidelity_receipt(rcpt) == binding_mod.summarize_source_fidelity_receipt(rcpt)
 
-    # Parity over ratchets (including missing bridge_artifacts_max)
+    # Parity over ratchets (including missing bridge_artifacts_max and missing attested)
     doc = {
         "schema": RATCHET_SCHEMA,
         "ratchets": [
@@ -587,7 +933,7 @@ def test_binding_conformance_attestation_does_not_import_refspec_and_matches_pac
         ],
     }
     summaries = [
-        {"scope": "s1", "covered": 5, "unexplained_total": 0, "bridge_artifacts": 0},
+        {"scope": "s1", "covered": 5, "unexplained_total": 0, "bridge_artifacts": 0, "attested": True},
         {"scope": "s2", "covered": 4, "unexplained_total": 1, "bridge_artifacts": 2},
     ]
     assert check_ratchet_document(doc, summaries) == binding_mod.check_ratchet_document(doc, summaries)
@@ -599,11 +945,24 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     receipt_path = tmp_path / "receipt.json"
     ratchet_path = tmp_path / "ratchet.json"
     summary_path = tmp_path / "summary.json"
+    unattested_summary_path = tmp_path / "unattested_summary.json"
 
     report_path.write_text(json.dumps(_valid_report()), encoding="utf-8")
     bad_report_path.write_text(json.dumps(_valid_report(case_count=0)), encoding="utf-8")
     receipt_path.write_text(json.dumps(_valid_fidelity_receipt()), encoding="utf-8")
     summary_path.write_text(
+        json.dumps(
+            {
+                "scope": "atlas-source-fidelity",
+                "covered": 2,
+                "unexplained_total": 0,
+                "bridge_artifacts": 0,
+                "attested": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+    unattested_summary_path.write_text(
         json.dumps({"scope": "atlas-source-fidelity", "covered": 2, "unexplained_total": 0, "bridge_artifacts": 0}),
         encoding="utf-8",
     )
@@ -611,7 +970,7 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     tool = str(BINDING_TOOLS / "conformance_attestation.py")
     validator = str(BINDING_TOOLS / "validate.py")
 
-    # Standalone attestation CLI passes valid, rejects 0-case report
+    # Standalone attestation CLI passes valid, rejects 0-case report and self-attestation.
     ok = subprocess.run([sys.executable, tool, "attest", "--report", str(report_path)], capture_output=True, text=True)
     assert ok.returncode == 0, ok.stderr
     assert json.loads(ok.stdout)["eligible"] is True
@@ -620,7 +979,32 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     assert bad.returncode == 1
     assert json.loads(bad.stdout)["eligible"] is False
 
-    # Standalone ratchet init -> check pass -> regression fail
+    self_att = subprocess.run(
+        [sys.executable, tool, "attest", "--report", str(report_path), "--subject-engine", "atlas", "--oracle", "atlas"],
+        capture_output=True,
+        text=True,
+    )
+    assert self_att.returncode == 1
+    assert any("distinct engines" in p for p in json.loads(self_att.stdout)["problems"])
+
+    # Standalone ratchet init rejects unattested summary, succeeds on attested summary.
+    bad_init = subprocess.run(
+        [
+            sys.executable,
+            tool,
+            "ratchet",
+            "--ratchet",
+            str(ratchet_path),
+            "--summary",
+            str(unattested_summary_path),
+            "--init",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert bad_init.returncode == 1
+    assert "attested: true" in bad_init.stderr
+
     init = subprocess.run(
         [sys.executable, tool, "ratchet", "--ratchet", str(ratchet_path), "--summary", str(summary_path), "--init"],
         capture_output=True,
@@ -635,7 +1019,7 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     )
     assert chk.returncode == 0, chk.stderr
 
-    # validate.py --verify-attestation and --check-ratchet (both direct receipt and summary)
+    # validate.py --verify-attestation and --check-ratchet (both direct receipt AND raw summary)
     v_att = subprocess.run(
         [sys.executable, validator, "--verify-attestation", str(receipt_path), "--quiet"],
         capture_output=True,
@@ -644,13 +1028,29 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     assert v_att.returncode == 0, v_att.stderr
     assert json.loads(v_att.stdout)["eligible"] is True
 
-    v_rat = subprocess.run(
+    v_rat_receipt = subprocess.run(
         [sys.executable, validator, "--check-ratchet", str(ratchet_path), str(receipt_path), "--quiet"],
         capture_output=True,
         text=True,
     )
-    assert v_rat.returncode == 0, v_rat.stderr
-    assert json.loads(v_rat.stdout)["passed"] is True
+    assert v_rat_receipt.returncode == 0, v_rat_receipt.stderr
+    assert json.loads(v_rat_receipt.stdout)["passed"] is True
+
+    v_rat_summary = subprocess.run(
+        [sys.executable, validator, "--check-ratchet", str(ratchet_path), str(summary_path), "--quiet"],
+        capture_output=True,
+        text=True,
+    )
+    assert v_rat_summary.returncode == 0, v_rat_summary.stderr
+    assert json.loads(v_rat_summary.stdout)["passed"] is True
+
+    v_rat_unattested = subprocess.run(
+        [sys.executable, validator, "--check-ratchet", str(ratchet_path), str(unattested_summary_path), "--quiet"],
+        capture_output=True,
+        text=True,
+    )
+    assert v_rat_unattested.returncode == 1
+    assert "RATCHET unattested" in v_rat_unattested.stderr
 
     # Mutate ratchet to drop bridge_artifacts_max -> validate.py MUST fail closed
     broken_ratchet = json.loads(ratchet_path.read_text(encoding="utf-8"))
@@ -671,6 +1071,7 @@ def test_verify_atlas_source_fidelity_cli_enforces_attestation_and_ratchet(
 ) -> None:
     import tools.verify_atlas_source_fidelity as verifier
 
+    binding_mod = _load_binding_tool("conformance_attestation")
     dist_dir = tmp_path / "dist"
     dist_dir.mkdir()
     ratchet_path = tmp_path / "ratchet.json"
@@ -682,7 +1083,7 @@ def test_verify_atlas_source_fidelity_cli_enforces_attestation_and_ratchet(
         "run_checks",
         lambda _ctx: [verifier.CheckResult("label-fidelity", True, "exact")],
     )
-    monkeypatch.setattr(verifier, "_receipt", lambda _ctx, _results: receipt_state["payload"])
+    monkeypatch.setattr(verifier, "_receipt", lambda _ctx, _results: copy.deepcopy(receipt_state["payload"]))
 
     write_ratchet_file(
         ratchet_path,
@@ -700,7 +1101,28 @@ def test_verify_atlas_source_fidelity_cli_enforces_attestation_and_ratchet(
         ),
     )
 
-    assert verifier.main(["--distribution", str(dist_dir), "--require-attested", "--ratchet", str(ratchet_path)]) == 0
+    clean_out = tmp_path / "clean-receipt.json"
+    assert (
+        verifier.main(
+            [
+                "--distribution",
+                str(dist_dir),
+                "--output",
+                str(clean_out),
+                "--require-attested",
+                "--ratchet",
+                str(ratchet_path),
+            ]
+        )
+        == 0
+    )
+    clean_written = json.loads(clean_out.read_text(encoding="utf-8"))
+    assert clean_written["passed"] is True
+    assert clean_written["auditPassed"] is True
+    assert [g["check"] for g in clean_written["gates"]] == ["execution-attestation", "conformance-ratchet"]
+    assert all(g["passed"] is True for g in clean_written["gates"])
+    assert attest_source_fidelity_receipt(clean_written).eligible is True
+    assert binding_mod.attest_source_fidelity_receipt(clean_written).eligible is True
 
     # Vacuous receipt fails both --require-attested and --ratchet.
     vacuous = _valid_fidelity_receipt()
@@ -710,10 +1132,39 @@ def test_verify_atlas_source_fidelity_cli_enforces_attestation_and_ratchet(
     assert verifier.main(["--distribution", str(dist_dir), "--require-attested"]) == 1
     assert verifier.main(["--distribution", str(dist_dir), "--ratchet", str(ratchet_path)]) == 1
 
-    # Rising bridge_artifacts (readingExceptions) trips bridge_artifacts_max even when attested.
+    # Rising bridge_artifacts trips ratchet AND writes a failed receipt whose persisted gates/status agree.
     bridge_bump = _valid_fidelity_receipt()
     bridge_bump["comparisons"][0]["readingExceptions"] = [{"reason": "fallback-read"}]
     receipt_state["payload"] = bridge_bump
     assert verifier.main(["--distribution", str(dist_dir), "--require-attested"]) == 0
-    assert verifier.main(["--distribution", str(dist_dir), "--ratchet", str(ratchet_path)]) == 1
+
+    failed_out = tmp_path / "failed-ratchet-receipt.json"
+    assert (
+        verifier.main(
+            [
+                "--distribution",
+                str(dist_dir),
+                "--output",
+                str(failed_out),
+                "--require-attested",
+                "--ratchet",
+                str(ratchet_path),
+            ]
+        )
+        == 1
+    )
+    written = json.loads(failed_out.read_text(encoding="utf-8"))
+    assert written["passed"] is False
+    assert written["auditPassed"] is True
+    assert written["results"] == bridge_bump["results"]
+    gates_by_name = {g["check"]: g for g in written["gates"]}
+    assert gates_by_name["execution-attestation"]["passed"] is True
+    assert gates_by_name["conformance-ratchet"]["passed"] is False
+    assert any("bridge_artifacts" in msg for msg in gates_by_name["conformance-ratchet"]["failures"])
+    # Offline attestation MUST reject the persisted failed-ratchet receipt.
+    offline_pkg = attest_source_fidelity_receipt(written)
+    offline_bnd = binding_mod.attest_source_fidelity_receipt(written)
+    assert offline_pkg.eligible is False
+    assert any("conformance-ratchet" in p for p in offline_pkg.problems), offline_pkg.problems
+    assert offline_pkg.to_dict() == offline_bnd.to_dict()
 

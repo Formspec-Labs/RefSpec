@@ -3912,7 +3912,7 @@ def test_the_binding_tools_import_nothing_from_the_refspec_package() -> None:
 
     import ast
 
-    for name in ("validate.py", "build_fixtures.py", "rdf_canonical.py"):
+    for name in ("validate.py", "build_fixtures.py", "rdf_canonical.py", "conformance_attestation.py"):
         tree = ast.parse((BINDING_ROOT / "tools" / name).read_text(encoding="utf-8"))
         imported = {
             module.split(".", 1)[0]

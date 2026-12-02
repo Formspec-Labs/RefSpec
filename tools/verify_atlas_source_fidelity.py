@@ -26411,6 +26411,7 @@ def _capped_result(result: CheckResult) -> dict[str, Any]:
     findings, finding_total, findings_truncated, finding_digest = _capped_receipt_list(
         [finding.as_dict() for finding in result.source_findings]
     )
+    finding_counts_by_kind = dict(sorted(Counter(finding.kind for finding in result.source_findings).items()))
     return {
         "check": result.name,
         "passed": result.passed,
@@ -26423,6 +26424,7 @@ def _capped_result(result: CheckResult) -> dict[str, Any]:
         "sourceFindingsTotalCount": finding_total,
         "sourceFindingsTruncated": findings_truncated,
         "sourceFindingsDigest": finding_digest,
+        "sourceFindingsCountsByKind": finding_counts_by_kind,
     }
 
 
@@ -26807,16 +26809,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     results = run_checks(ctx)
 
-    payload: dict[str, Any] | None = None
+    audit_receipt: dict[str, Any] | None = None
     if args.output is not None or args.require_attested or args.ratchet is not None:
-        payload = _receipt(ctx, results)
+        audit_receipt = _receipt(ctx, results)
 
-    if args.require_attested and payload is not None:
+    gate_results: list[CheckResult] = []
+    if args.require_attested and audit_receipt is not None:
         from refspec.atlas.attestation import attest_source_fidelity_receipt
 
-        attestation = attest_source_fidelity_receipt(payload)
-        if not attestation.eligible:
-            results.append(
+        attestation = attest_source_fidelity_receipt(audit_receipt)
+        if attestation.eligible:
+            gate_results.append(
+                _result(
+                    "execution-attestation",
+                    f"attested ({attestation.case_count} comparison(s), {attestation.comparison_count} paired claims)",
+                    [],
+                )
+            )
+        else:
+            gate_results.append(
                 _result(
                     "execution-attestation",
                     "source-fidelity receipt failed non-waivable execution attestation",
@@ -26824,24 +26835,47 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
             )
 
-    if args.ratchet is not None and payload is not None:
+    if args.ratchet is not None and audit_receipt is not None:
         from refspec.atlas.attestation import summarize_source_fidelity_receipt
         from refspec.atlas.ratchet import check_ratchet_document, load_ratchet_file
 
         try:
             ratchet_doc = load_ratchet_file(args.ratchet)
-            live_summary = summarize_source_fidelity_receipt(payload, scope=args.ratchet_scope)
+            live_summary = summarize_source_fidelity_receipt(audit_receipt, scope=args.ratchet_scope)
             violations = check_ratchet_document(ratchet_doc, live_summary)
         except (OSError, ValueError) as error:
             violations = [f"{type(error).__name__}: {error}"]
         if violations:
-            results.append(
+            gate_results.append(
                 _result(
                     "conformance-ratchet",
                     "source-fidelity summary regressed or violated monotonic conformance ratchet",
                     violations,
                 )
             )
+        else:
+            gate_results.append(
+                _result(
+                    "conformance-ratchet",
+                    f"conformance ratchet satisfied for scope {args.ratchet_scope!r}",
+                    [],
+                )
+            )
+
+    results.extend(gate_results)
+    overall_passed = all(result.passed for result in results) and (
+        audit_receipt is None or bool(audit_receipt.get("passed"))
+    )
+
+    payload: dict[str, Any] | None = None
+    if audit_receipt is not None:
+        if gate_results:
+            payload = dict(audit_receipt)
+            payload["auditPassed"] = bool(audit_receipt.get("passed"))
+            payload["gates"] = [_capped_result(gate) for gate in gate_results]
+            payload["passed"] = overall_passed
+        else:
+            payload = audit_receipt
 
     if args.output is not None and payload is not None:
         try:
@@ -26855,10 +26889,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                     [f"{type(error).__name__}: {error}"],
                 )
             )
+            overall_passed = False
 
     print(render(results))
 
-    return 0 if all(result.passed for result in results) else 1
+    return 0 if overall_passed else 1
 
 
 if __name__ == "__main__":  # pragma: no cover
