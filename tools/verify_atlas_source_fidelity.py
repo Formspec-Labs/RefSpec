@@ -26761,6 +26761,25 @@ def main(argv: Sequence[str] | None = None) -> int:
             "(scoped out), never as covered or failed."
         ),
     )
+    parser.add_argument(
+        "--require-attested",
+        action="store_true",
+        help=(
+            "require non-waivable execution attestation (positive attested comparisons, "
+            "paired publisher/Atlas claim counts, and zero failures) on the audit receipt."
+        ),
+    )
+    parser.add_argument(
+        "--ratchet",
+        type=Path,
+        default=None,
+        help="check the audit receipt summary against a pinned monotonic conformance ratchet JSON.",
+    )
+    parser.add_argument(
+        "--ratchet-scope",
+        default="atlas-source-fidelity",
+        help="scope name to evaluate inside --ratchet (default: atlas-source-fidelity).",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -26788,10 +26807,45 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     results = run_checks(ctx)
 
-    if args.output is not None:
+    payload: dict[str, Any] | None = None
+    if args.output is not None or args.require_attested or args.ratchet is not None:
+        payload = _receipt(ctx, results)
+
+    if args.require_attested and payload is not None:
+        from refspec.atlas.attestation import attest_source_fidelity_receipt
+
+        attestation = attest_source_fidelity_receipt(payload)
+        if not attestation.eligible:
+            results.append(
+                _result(
+                    "execution-attestation",
+                    "source-fidelity receipt failed non-waivable execution attestation",
+                    list(attestation.problems),
+                )
+            )
+
+    if args.ratchet is not None and payload is not None:
+        from refspec.atlas.attestation import summarize_source_fidelity_receipt
+        from refspec.atlas.ratchet import check_ratchet_document, load_ratchet_file
+
+        try:
+            ratchet_doc = load_ratchet_file(args.ratchet)
+            live_summary = summarize_source_fidelity_receipt(payload, scope=args.ratchet_scope)
+            violations = check_ratchet_document(ratchet_doc, live_summary)
+        except (OSError, ValueError) as error:
+            violations = [f"{type(error).__name__}: {error}"]
+        if violations:
+            results.append(
+                _result(
+                    "conformance-ratchet",
+                    "source-fidelity summary regressed or violated monotonic conformance ratchet",
+                    violations,
+                )
+            )
+
+    if args.output is not None and payload is not None:
         try:
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            payload = _receipt(ctx, results)
             args.output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         except Exception as error:  # noqa: BLE001 - retain the complete validation report
             results.append(

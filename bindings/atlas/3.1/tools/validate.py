@@ -62,6 +62,16 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, NoReturn, TextIO
 
+from conformance_attestation import (
+    DEFAULT_ORACLE_ENGINE,
+    DEFAULT_SUBJECT_ENGINE,
+    SOURCE_FIDELITY_RECEIPT_TYPE,
+    attest_execution,
+    attest_source_fidelity_receipt,
+    check_ratchet_document,
+    load_strict_json,
+    summarize_source_fidelity_receipt,
+)
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
 from jsonschema import _utils as jsonschema_utils
 from jsonschema import validators as jsonschema_validators
@@ -159,6 +169,7 @@ CONTRACT_PATHS = (
 BINDING_TOOL_PATHS = (
     Path("requirements.txt"),
     Path("tools/build_fixtures.py"),
+    Path("tools/conformance_attestation.py"),
     Path("tools/parse_substrate.py"),
     Path("tools/rdf_canonical.py"),
     Path("tools/validate.py"),
@@ -11591,6 +11602,61 @@ def validate_binding() -> dict[str, Any]:
     }
 
 
+def verify_execution_attestation(
+    report_path: Path,
+    *,
+    subject_engine: str = DEFAULT_SUBJECT_ENGINE,
+    oracle_engine: str = DEFAULT_ORACLE_ENGINE,
+    expected_outputs: Collection[str] = (),
+    allow_str_values: bool = False,
+) -> dict[str, Any]:
+    """Verify non-waivable execution attestation for a comparison or source-fidelity report."""
+    try:
+        payload = load_strict_json(report_path)
+    except (OSError, ValueError) as exc:
+        _fail("attestation.input", f"unable to read attestation input {report_path}: {exc}")
+    if isinstance(payload, Mapping) and payload.get("type") == SOURCE_FIDELITY_RECEIPT_TYPE:
+        result = attest_source_fidelity_receipt(payload, required_comparisons=expected_outputs)
+    else:
+        result = attest_execution(
+            payload,
+            oracle=oracle_engine,
+            subject_engine=subject_engine,
+            expected_outputs=expected_outputs,
+            allow_str_values=allow_str_values,
+        )
+    if not result.eligible:
+        _fail("attestation.failed", "; ".join(result.problems))
+    return result.to_dict()
+
+
+def verify_conformance_ratchet(
+    ratchet_path: Path,
+    summary_path: Path,
+    *,
+    scope: str = "atlas-source-fidelity",
+) -> dict[str, Any]:
+    """Verify live summary (or AtlasSourceFidelityReceipt) against a pinned monotonic ratchet."""
+    try:
+        ratchet_doc = load_strict_json(ratchet_path)
+        summary_payload = load_strict_json(summary_path)
+    except (OSError, ValueError) as exc:
+        _fail("ratchet.input", f"unable to read ratchet input: {exc}")
+    if isinstance(summary_payload, Mapping) and summary_payload.get("type") == SOURCE_FIDELITY_RECEIPT_TYPE:
+        live: Any = summarize_source_fidelity_receipt(summary_payload, scope=scope)
+    else:
+        live = summary_payload
+    violations = check_ratchet_document(ratchet_doc, live)
+    if violations:
+        _fail("ratchet.regressed", "; ".join(violations))
+    return {
+        "passed": True,
+        "ratchetPath": str(ratchet_path),
+        "summaryPath": str(summary_path),
+        "violations": [],
+    }
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -11616,6 +11682,21 @@ def _parser() -> argparse.ArgumentParser:
             "verify one distribution's portable atlas-acceptance.json receipt against "
             "the running validator's exact toolsDigest, runtime, and binding pins"
         ),
+    )
+    parser.add_argument(
+        "--verify-attestation",
+        type=Path,
+        help=(
+            "verify non-waivable execution attestation on a comparison report or "
+            "AtlasSourceFidelityReceipt JSON"
+        ),
+    )
+    parser.add_argument(
+        "--check-ratchet",
+        nargs=2,
+        type=Path,
+        metavar=("RATCHET_JSON", "SUMMARY_OR_RECEIPT_JSON"),
+        help="check a live summary or source-fidelity receipt against a pinned monotonic ratchet",
     )
     parser.add_argument(
         "--require-current-validator",
@@ -11648,6 +11729,8 @@ def main(argv: Iterable[str] | None = None) -> int:
             args.distribution is not None
             or args.smoke is not None
             or args.verify_acceptance is not None
+            or args.verify_attestation is not None
+            or args.check_ratchet is not None
         ),
     )
     if args.distribution is not None:
@@ -11656,21 +11739,29 @@ def main(argv: Iterable[str] | None = None) -> int:
         _STATUS.phase("smoke-check")
     elif args.verify_acceptance is not None:
         _STATUS.phase("verify-acceptance")
+    elif args.verify_attestation is not None:
+        _STATUS.phase("verify-attestation")
+    elif args.check_ratchet is not None:
+        _STATUS.phase("check-ratchet")
     try:
-        modes = sum(
+        distribution_modes = sum(
             mode is not None for mode in (args.distribution, args.smoke, args.verify_acceptance)
+        )
+        modes = distribution_modes + sum(
+            mode is not None for mode in (args.verify_attestation, args.check_ratchet)
         )
         if modes > 1:
             _fail(
                 "smoke.mode",
-                "--smoke, --distribution, and --verify-acceptance answer different questions; pass one",
+                "--smoke, --distribution, --verify-acceptance, --verify-attestation, and "
+                "--check-ratchet answer different questions; pass one",
             )
         # A smoke result is a sample, never a verdict, so it must never be
         # able to reach the receipt cache -- neither to read one nor to leave
         # one that a later acceptance run could be answered from.
         if args.cache_dir is not None and args.distribution is None:
             _fail("cache.path", "--cache-dir requires --distribution")
-        if args.require_current_validator and modes == 0:
+        if args.require_current_validator and distribution_modes == 0:
             _fail(
                 "binding.validator",
                 "--require-current-validator requires --distribution, --smoke, or --verify-acceptance",
@@ -11692,6 +11783,10 @@ def main(argv: Iterable[str] | None = None) -> int:
                 require_current_validator=True,
             )
             if args.verify_acceptance
+            else verify_execution_attestation(args.verify_attestation)
+            if args.verify_attestation
+            else verify_conformance_ratchet(args.check_ratchet[0], args.check_ratchet[1])
+            if args.check_ratchet
             else validate_binding()
         )
     except AtlasValidationError as exc:
