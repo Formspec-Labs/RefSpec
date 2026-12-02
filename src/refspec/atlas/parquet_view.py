@@ -31,6 +31,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -1381,12 +1382,37 @@ def _read_agency_registry_manifest(directory: Path, expected_manifest_digest: st
     return _strict_json(directory / MANIFEST_FILE, expected_digest=digest)
 
 
+_DARWIN_SYSTEM_SYMLINKS = frozenset({"/var", "/tmp", "/etc"})
+
+
+def _reject_copy_to_target(copy_to: Path, source_directory: Path) -> None:
+    """Refuse existing, symlinked, symlink-traversed, or overlapping copy_to targets."""
+    if copy_to.is_symlink() or copy_to.exists():
+        raise AtlasParquetViewError(f"refusing to replace existing output: {copy_to}")
+    for parent in copy_to.parents:
+        if not parent.is_symlink():
+            continue
+        if sys.platform == "darwin" and str(parent) in _DARWIN_SYSTEM_SYMLINKS:
+            continue
+        raise AtlasParquetViewError(f"agency registry copy target traverses a symlinked parent: {parent}")
+    resolved_source = source_directory.resolve()
+    resolved_target = copy_to.parent.resolve() / copy_to.name
+    if (
+        resolved_target == resolved_source
+        or resolved_target.is_relative_to(resolved_source)
+        or resolved_source.is_relative_to(resolved_target)
+    ):
+        raise AtlasParquetViewError(f"agency registry copy target overlaps source view: {copy_to}")
+
+
 def _read_pinned_agency_registry_view(
     directory: Path,
     expected_manifest_digest: str,
     *,
     copy_to: Path | None = None,
 ) -> tuple[dict[str, Any], Mapping[str, pa.Schema], dict[str, pq.ParquetFile]]:
+    if copy_to is not None:
+        _reject_copy_to_target(copy_to, directory)
     manifest = _read_agency_registry_manifest(directory, expected_manifest_digest)
     if (directory / "tables").is_symlink():
         raise AtlasParquetViewError("agency registry tables directory must not be a symlink")
@@ -1439,12 +1465,19 @@ def _read_pinned_agency_registry_view(
     if artifact_file_paths(directory) != {MANIFEST_FILE, *(member["path"] for member in members)}:
         raise AtlasParquetViewError("agency registry view file membership is not closed")
     if copy_to is not None:
-        copy_to.mkdir(parents=True, exist_ok=True)
-        (copy_to / MANIFEST_FILE).write_bytes(canonical_json_bytes(manifest))
-        for relative, data in verified_bytes:
-            target = copy_to / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(data)
+        _reject_copy_to_target(copy_to, directory)
+        copy_to.parent.mkdir(parents=True, exist_ok=True)
+        staged = Path(tempfile.mkdtemp(prefix=f".{copy_to.name}.", dir=copy_to.parent))
+        try:
+            (staged / MANIFEST_FILE).write_bytes(canonical_json_bytes(manifest))
+            for relative, data in verified_bytes:
+                target = _safe_path(staged, relative)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+            os.rename(staged, copy_to)
+        except BaseException:
+            shutil.rmtree(staged, ignore_errors=True)
+            raise
     return manifest, schemas, tables
 
 

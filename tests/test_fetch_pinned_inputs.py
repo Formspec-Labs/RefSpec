@@ -278,3 +278,17 @@ def test_streaming_download_fileobj_hashes_in_flight_without_rereading_disk(
         fetcher._download(tmp_path / "store-bad", entry, bad_client, manifest)
     assert not (tmp_path / "store-bad" / "sha256" / entry["sha256"]).exists()
     assert not (tmp_path / "store-bad" / "sha256" / (entry["sha256"] + ".part")).exists()
+
+    # Non-byte typed memoryview (e.g., uint16 buffer) is byte-cast before slicing/hashing.
+    import array
+
+    words = array.array("H", [0x1234, 0x5678, 0x9ABC, 0xDEF0])
+    word_bytes = words.tobytes()
+    word_entry = _entry("output/words.bin", word_bytes)
+
+    class _TypedViewClient:
+        def download_fileobj(self, bucket: str, key: str, fileobj) -> None:
+            fileobj.write(memoryview(words))
+
+    word_blob = fetcher._download(tmp_path / "store-words", word_entry, _TypedViewClient(), manifest)
+    assert word_blob.read_bytes() == word_bytes

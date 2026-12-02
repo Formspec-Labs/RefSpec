@@ -4655,14 +4655,17 @@ def test_build_vocabulary_pack_guards_vacuum_on_freelist_count(
     real_connect = vpb.sqlite3.connect
 
     class _TracingConnection:
-        def __init__(self, inner: sqlite3.Connection, *, force_freelist: int | None) -> None:
+        def __init__(self, inner: sqlite3.Connection, *, force_freelist: int | str | None) -> None:
             self._inner = inner
             self._force_freelist = force_freelist
 
         def execute(self, sql: str, *args, **kwargs):
             seen_sql.append(sql.strip())
-            if sql.strip().upper() == "PRAGMA FREELIST_COUNT" and self._force_freelist is not None:
-                return self._inner.execute(f"SELECT {self._force_freelist}")
+            if sql.strip().upper() == "PRAGMA FREELIST_COUNT":
+                if self._force_freelist == "empty":
+                    return self._inner.execute("SELECT 1 WHERE 0")
+                if self._force_freelist is not None:
+                    return self._inner.execute(f"SELECT {self._force_freelist}")
             return self._inner.execute(sql, *args, **kwargs)
 
         def __getattr__(self, name: str):
@@ -4678,6 +4681,19 @@ def test_build_vocabulary_pack_guards_vacuum_on_freelist_count(
     assert "PRAGMA freelist_count" in seen_sql
     assert "VACUUM" not in seen_sql
     with AtlasVocabularyPack.open(out_skip, trusted_pack_digest=manifest_skip.pack_sha256) as pack:
+        assert pack.lookup_sync("Medicare", limit=3)
+
+    seen_sql.clear()
+    monkeypatch.setattr(
+        vpb.sqlite3,
+        "connect",
+        lambda *a, **kw: _TracingConnection(real_connect(*a, **kw), force_freelist="empty"),
+    )
+    out_none = tmp_path / "pack_none.sqlite"
+    manifest_none = build_vocabulary_pack(view_root, out_none, trusted_manifest_digest=digest)
+    assert "PRAGMA freelist_count" in seen_sql
+    assert "VACUUM" not in seen_sql
+    with AtlasVocabularyPack.open(out_none, trusted_pack_digest=manifest_none.pack_sha256) as pack:
         assert pack.lookup_sync("Medicare", limit=3)
 
     seen_sql.clear()

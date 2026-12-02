@@ -5,11 +5,8 @@
 # whole-graph validation pass. This file is that separate release workflow,
 # on a larger/self-hosted runner, that ci.yml names as the gap.
 #
-# Trigger is manual only. Tag triggers are deliberately NOT wired: per the
-# plan's Seal design section, releases are not automated until the
-# key-custody decision (docs/seal-design.md §2) lands. Until then this
-# workflow builds, gates, and independently validates a distribution --
-# the seal-minting step stays a documented stub (see below).
+# Trigger is manual only. Tag triggers are deliberately NOT wired: releases are
+# built, gated, and independently validated via explicit workflow_dispatch runs.
 
 name: Release
 
@@ -51,13 +48,13 @@ permissions:
 
 jobs:
   # ---------------------------------------------------------------------
-  # Build -> complete qualification -> seal (stub) ->
-  # upload receipts, as one job with ordered steps rather than four+
+  # Build -> complete qualification -> optional shapes benchmark ->
+  # upload receipts, as one job with ordered steps rather than separate
   # `jobs:` wired with `needs:`. Reason, since ci.yml is itself one job and
   # this is the one deliberate structural deviation from that shape worth
   # naming: the build writes a ~7.3 GB decompressed distribution (measured,
-  # 32M N-Quads) into `output/`, and step 5 below explicitly does not
-  # upload the packs (artifact-store decision pending). Splitting the
+  # 32M N-Quads) into `output/`, and the receipt-upload step below explicitly
+  # does not upload the packs (artifact-store decision pending). Splitting the
   # phases into separate `jobs:` would need that same multi-GB tree handed
   # between jobs -- either an artifact-store answer this plan hasn't made
   # yet, or reliance on `actions/checkout`'s default `git clean -ffdx`

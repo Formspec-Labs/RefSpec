@@ -109,7 +109,7 @@ class _HashingFileWriter:
         self.byte_length = 0
 
     def write(self, chunk: bytes | bytearray | memoryview) -> int:
-        view = memoryview(chunk)
+        view = memoryview(chunk).cast("B")
         written = self._stream.write(view)
         self._digest.update(view[:written])
         self.byte_length += written
