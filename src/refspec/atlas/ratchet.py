@@ -23,12 +23,16 @@ Adapted from the MIT-licensed ``axiom-oracles`` conformance ratchet design.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from refspec.atlas.attestation import strict_nonneg_int
+from refspec.atlas.attestation import (
+    EVIDENCE_DIGEST_RE,
+    TRUSTED_SUMMARY_PRODUCERS,
+    strict_nonneg_int,
+)
 from refspec.release_model import reject_duplicate_keys, reject_nonfinite_constant
 
 RATCHET_SCHEMA = "refspec.atlas.conformance_ratchet.v1"
@@ -47,6 +51,49 @@ def _require_count(value: object, label: str) -> int:
     return admitted
 
 
+def _parse_expected_comparisons(value: object, label: str) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, (list, tuple)) or not all(isinstance(item, str) and item.strip() for item in value):
+        raise ValueError(f"{label} must be a list of non-empty strings")
+    return tuple(sorted(dict.fromkeys(item.strip() for item in value)))
+
+
+def _summary_trust_problems(
+    summary: Mapping[str, Any],
+    scope: str,
+    *,
+    require_complete_scope: bool = True,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+) -> list[str]:
+    """Validate that a raw summary originates from a trusted attester bound to an evidence digest."""
+    problems: list[str] = []
+    if summary.get("attested") is not True:
+        problems.append(
+            f"[{scope}] RATCHET unattested: live summary must carry explicit `attested: true` "
+            f"from non-waivable execution attestation (got {summary.get('attested')!r})."
+        )
+    producer = summary.get("producer")
+    if not isinstance(producer, str) or producer not in trusted_producers:
+        problems.append(
+            f"[{scope}] RATCHET untrusted producer: raw summary `producer` must be one of "
+            f"{sorted(trusted_producers)} (got {producer!r}); pass the audited receipt directly or "
+            "emit the summary through a trusted RefSpec attester."
+        )
+    evidence_sha256 = summary.get("evidence_sha256")
+    if not isinstance(evidence_sha256, str) or EVIDENCE_DIGEST_RE.fullmatch(evidence_sha256) is None:
+        problems.append(
+            f"[{scope}] RATCHET unbound summary: live summary requires `evidence_sha256` matching "
+            f"'sha256:<64-hex>' binding it to an audited receipt/report (got {evidence_sha256!r})."
+        )
+    if require_complete_scope and summary.get("scope_complete") is not True:
+        problems.append(
+            f"[{scope}] RATCHET incomplete scope: full-scope ratchet requires `scope_complete: true` "
+            f"(got {summary.get('scope_complete')!r}); scoped/partial audits cannot satisfy a full-scope baseline."
+        )
+    return problems
+
+
 @dataclass(frozen=True, slots=True)
 class RatchetInvariant:
     """Pinned monotonic floor and ceilings for one audited Atlas scope."""
@@ -63,9 +110,13 @@ class RatchetInvariant:
     local_encoding_open_max: int = 0
     #: Recorded denominator for context (may grow as new sources enter scope).
     items_in_scope: int = 0
+    #: Optional pinned comparison names that MUST be attested in this scope.
+    expected_comparisons: tuple[str, ...] = ()
+    #: Whether this scope requires an unscoped complete audit population.
+    require_complete_scope: bool = True
 
     def to_row(self) -> dict[str, Any]:
-        return {
+        row: dict[str, Any] = {
             "scope": self.scope,
             "covered_min": self.covered_min,
             "unexplained_max": self.unexplained_max,
@@ -73,6 +124,11 @@ class RatchetInvariant:
             "bridge_artifacts_max": self.bridge_artifacts_max,
             "items_in_scope": self.items_in_scope,
         }
+        if self.expected_comparisons:
+            row["expected_comparisons"] = list(self.expected_comparisons)
+        if not self.require_complete_scope:
+            row["require_complete_scope"] = False
+        return row
 
     @classmethod
     def from_row(cls, row: Mapping[str, Any]) -> RatchetInvariant:
@@ -92,6 +148,13 @@ class RatchetInvariant:
         items_in_scope = _require_count(raw_items, f"[{scope}] items_in_scope")
         raw_bridge = row.get("bridge_artifacts_max")
         bridge_max = None if raw_bridge is None else _require_count(raw_bridge, f"[{scope}] bridge_artifacts_max")
+        expected_comparisons = _parse_expected_comparisons(
+            row.get("expected_comparisons"),
+            f"[{scope}] expected_comparisons",
+        )
+        raw_complete = row.get("require_complete_scope", True)
+        if not isinstance(raw_complete, bool):
+            raise ValueError(f"[{scope}] require_complete_scope must be a boolean, got {raw_complete!r}")
         return cls(
             scope=scope,
             covered_min=covered_min,
@@ -99,20 +162,31 @@ class RatchetInvariant:
             bridge_artifacts_max=bridge_max,
             local_encoding_open_max=local_open_max,
             items_in_scope=items_in_scope,
+            expected_comparisons=expected_comparisons,
+            require_complete_scope=raw_complete,
         )
 
     @classmethod
-    def from_summary(cls, summary: Mapping[str, Any]) -> RatchetInvariant:
+    def from_summary(
+        cls,
+        summary: Mapping[str, Any],
+        *,
+        require_complete_scope: bool = True,
+        trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+    ) -> RatchetInvariant:
         """Pin a ratchet row at one scope's current verified scoreboard summary."""
         if not isinstance(summary, Mapping):
             raise ValueError(f"summary must be an object, got {type(summary).__name__}")
         raw_scope = summary["scope"] if "scope" in summary else summary.get("jurisdiction")
         scope = _require_nonempty_str(raw_scope, "summary.scope")
-        if summary.get("attested") is not True:
-            raise ValueError(
-                f"[{scope}] summary must carry explicit `attested: true` from verified execution attestation "
-                f"(got {summary.get('attested')!r})"
-            )
+        trust_problems = _summary_trust_problems(
+            summary,
+            scope,
+            require_complete_scope=require_complete_scope,
+            trusted_producers=trusted_producers,
+        )
+        if trust_problems:
+            raise ValueError("; ".join(trust_problems))
         covered = _require_count(summary.get("covered"), f"[{scope}] summary.covered")
         unexplained = _require_count(summary.get("unexplained_total"), f"[{scope}] summary.unexplained_total")
         if "bridge_artifacts" not in summary:
@@ -126,6 +200,10 @@ class RatchetInvariant:
         local_open = _require_count(raw_local, f"[{scope}] summary.local_encoding_open")
         raw_items = summary["items_in_scope"] if "items_in_scope" in summary else summary.get("policies_in_scope", 0)
         items_in_scope = _require_count(raw_items, f"[{scope}] summary.items_in_scope")
+        expected_comparisons = _parse_expected_comparisons(
+            summary.get("attested_comparisons"),
+            f"[{scope}] summary.attested_comparisons",
+        )
         return cls(
             scope=scope,
             covered_min=covered,
@@ -133,20 +211,45 @@ class RatchetInvariant:
             bridge_artifacts_max=bridge,
             local_encoding_open_max=local_open,
             items_in_scope=items_in_scope,
+            expected_comparisons=expected_comparisons,
+            require_complete_scope=require_complete_scope,
         )
 
 
-def check_regressions(ratchet: RatchetInvariant, summary: Mapping[str, Any]) -> list[str]:
+def check_regressions(
+    ratchet: RatchetInvariant,
+    summary: Mapping[str, Any],
+    *,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+) -> list[str]:
     """Return actionable violations for every monotonic invariant that regressed or is unpinned."""
     violations: list[str] = []
     if not isinstance(summary, Mapping):
         return [f"[{ratchet.scope}] RATCHET invalid: live summary must be an object"]
 
-    if summary.get("attested") is not True:
-        violations.append(
-            f"[{ratchet.scope}] RATCHET unattested: live summary must carry explicit `attested: true` "
-            f"from non-waivable execution attestation (got {summary.get('attested')!r})."
+    violations.extend(
+        _summary_trust_problems(
+            summary,
+            ratchet.scope,
+            require_complete_scope=ratchet.require_complete_scope,
+            trusted_producers=trusted_producers,
         )
+    )
+
+    if ratchet.expected_comparisons:
+        raw_attested = summary.get("attested_comparisons")
+        if not isinstance(raw_attested, list) or not all(isinstance(item, str) for item in raw_attested):
+            violations.append(
+                f"[{ratchet.scope}] RATCHET invalid: live summary must list `attested_comparisons` "
+                f"to satisfy pinned scope population {list(ratchet.expected_comparisons)}."
+            )
+        else:
+            missing = sorted(set(ratchet.expected_comparisons) - set(raw_attested))
+            if missing:
+                violations.append(
+                    f"[{ratchet.scope}] RATCHET incomplete population: pinned comparison(s) missing from "
+                    f"attested_comparisons: {missing}."
+                )
 
     covered = strict_nonneg_int(summary.get("covered"))
     if covered is None:
@@ -216,12 +319,11 @@ def check_regressions(ratchet: RatchetInvariant, summary: Mapping[str, Any]) -> 
     return violations
 
 
-def tighten_ratchet(existing: RatchetInvariant, summary: Mapping[str, Any]) -> RatchetInvariant:
-    """Return a ratchet monotonically tightened toward ``summary`` (never loosened)."""
-    candidate = RatchetInvariant.from_summary(summary)
+def _merge_ratchet(existing: RatchetInvariant, candidate: RatchetInvariant) -> RatchetInvariant:
     if candidate.scope != existing.scope:
         raise ValueError(f"cannot tighten ratchet for {existing.scope!r} with summary for {candidate.scope!r}")
     assert candidate.bridge_artifacts_max is not None
+    expected_comparisons = tuple(sorted(set(existing.expected_comparisons) | set(candidate.expected_comparisons)))
     return RatchetInvariant(
         scope=existing.scope,
         covered_min=max(existing.covered_min, candidate.covered_min),
@@ -233,7 +335,24 @@ def tighten_ratchet(existing: RatchetInvariant, summary: Mapping[str, Any]) -> R
             else min(existing.bridge_artifacts_max, candidate.bridge_artifacts_max)
         ),
         items_in_scope=candidate.items_in_scope,
+        expected_comparisons=expected_comparisons,
+        require_complete_scope=existing.require_complete_scope,
     )
+
+
+def tighten_ratchet(
+    existing: RatchetInvariant,
+    summary: Mapping[str, Any],
+    *,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+) -> RatchetInvariant:
+    """Return a ratchet monotonically tightened toward ``summary`` (never loosened)."""
+    candidate = RatchetInvariant.from_summary(
+        summary,
+        require_complete_scope=existing.require_complete_scope,
+        trusted_producers=trusted_producers,
+    )
+    return _merge_ratchet(existing, candidate)
 
 
 def _normalize_summaries(
@@ -289,6 +408,8 @@ def parse_ratchet_document(document: Mapping[str, Any]) -> dict[str, RatchetInva
 def check_ratchet_document(
     document: Mapping[str, Any],
     summaries: Mapping[str, Mapping[str, Any]] | Sequence[Mapping[str, Any]],
+    *,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
 ) -> list[str]:
     """Check all live scope summaries against a pinned ratchet document (fail closed)."""
     try:
@@ -315,7 +436,7 @@ def check_ratchet_document(
                 f"[{scope}] RATCHET missing: live scope is not pinned in the ratchet document."
             )
             continue
-        violations.extend(check_regressions(ratchet, live[scope]))
+        violations.extend(check_regressions(ratchet, live[scope], trusted_producers=trusted_producers))
     return violations
 
 
@@ -333,8 +454,9 @@ def tighten_ratchet_document(
     summaries: Mapping[str, Mapping[str, Any]] | Sequence[Mapping[str, Any]],
     *,
     init_only: bool = False,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
 ) -> dict[str, Any]:
-    """Seed or monotonically tighten a ratchet document from live summaries."""
+    """Seed or monotonically tighten a ratchet document from live summaries (parsing each summary once)."""
     live = _normalize_summaries(summaries)
     ratchets = parse_ratchet_document(existing_document) if existing_document is not None else {}
     vanished = sorted(set(ratchets) - set(live))
@@ -342,11 +464,17 @@ def tighten_ratchet_document(
         raise ValueError(f"pinned scope(s) vanished from live summaries: {vanished}")
     updated: dict[str, RatchetInvariant] = dict(ratchets)
     for scope, summary in sorted(live.items()):
-        candidate = RatchetInvariant.from_summary(summary)
-        if scope not in updated:
+        existing_row = updated.get(scope)
+        require_complete = existing_row.require_complete_scope if existing_row is not None else True
+        candidate = RatchetInvariant.from_summary(
+            summary,
+            require_complete_scope=require_complete,
+            trusted_producers=trusted_producers,
+        )
+        if existing_row is None:
             updated[scope] = candidate
         elif not init_only:
-            updated[scope] = tighten_ratchet(updated[scope], summary)
+            updated[scope] = _merge_ratchet(existing_row, candidate)
     return build_ratchet_document(updated)
 
 

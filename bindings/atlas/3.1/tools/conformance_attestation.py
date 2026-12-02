@@ -12,8 +12,10 @@ reports and a mutation battery.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import re
 import sys
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -24,10 +26,23 @@ from typing import Any
 
 EXECUTION_ATTESTATION_SCHEMA = "refspec.atlas.execution_attestation.v1"
 RATCHET_SCHEMA = "refspec.atlas.conformance_ratchet.v1"
+RATCHET_SUMMARY_SCHEMA = "refspec.atlas.ratchet_summary.v1"
+SOURCE_FIDELITY_SUMMARY_PRODUCER = "refspec.atlas.summarize_source_fidelity_receipt"
+EXECUTION_SUMMARY_PRODUCER = "refspec.atlas.attest_execution"
+TRUSTED_SUMMARY_PRODUCERS = frozenset({SOURCE_FIDELITY_SUMMARY_PRODUCER, EXECUTION_SUMMARY_PRODUCER})
+EVIDENCE_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 DEFAULT_SUBJECT_ENGINE = "atlas"
 DEFAULT_ORACLE_ENGINE = "publisher"
 SOURCE_FIDELITY_RECEIPT_TYPE = "AtlasSourceFidelityReceipt"
 KNOWN_COMPARISON_KINDS = frozenset({"amount", "exact", "bool", "boolean"})
+
+_FLAT_FAILURE_KEYS = ("failuresTotalCount", "failuresTruncated", "failuresDigest")
+_FLAT_FINDING_KEYS = (
+    "sourceFindingsTotalCount",
+    "sourceFindingsTruncated",
+    "sourceFindingsDigest",
+    "sourceFindingsCountsByKind",
+)
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -398,24 +413,62 @@ def _scalar_row_valid(row: Mapping[str, Any], matched: bool, concept_decl: Mappi
     return difference is None
 
 
-def _scored_member_valid(row: Mapping[str, Any], matched: bool) -> bool:
-    tolerance = row.get("tolerance", 0)
-    relative_tolerance = row.get("relative_tolerance", 0)
+def _canonical_json_sha256(payload: object) -> str:
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True, default=str)
+    return "sha256:" + hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _member_authority(concept_decl: Mapping[str, Any] | None, variable: str) -> Mapping[str, Any] | None:
+    """Resolve the authoritative rule for a named output (concept declaration or explicit member rule)."""
+    if concept_decl is None:
+        return None
+    member_rules = concept_decl.get("member_tolerances")
+    if isinstance(member_rules, Mapping) and variable in member_rules:
+        candidate = member_rules[variable]
+        return candidate if isinstance(candidate, Mapping) else None
+    return concept_decl
+
+
+def _row_tolerance_allowed(row: Mapping[str, Any], eff_decl: Mapping[str, Any] | None) -> bool:
+    """Forbid a retained comparison row from widening or fabricating a tolerance beyond declared authority."""
+    if "tolerance" not in row and "relative_tolerance" not in row:
+        return True
+    row_tol = _amount(row["tolerance"]) if "tolerance" in row else 0.0
+    row_rel = _amount(row["relative_tolerance"]) if "relative_tolerance" in row else 0.0
+    if row_tol is None or row_tol < 0 or row_rel is None or row_rel < 0:
+        return False
+    if eff_decl is None:
+        return row_tol == 0.0 and row_rel == 0.0
+    auth = _authority(eff_decl)
+    if auth is None or auth[0] != "amount":
+        return False
+    return row_tol <= auth[1] and row_rel <= auth[2]
+
+
+def _scored_member_valid(
+    row: Mapping[str, Any],
+    matched: bool,
+    concept_decl: Mapping[str, Any] | None = None,
+) -> bool:
     if (
         _contradiction(row)
         or ("matches" in row and row["matches"] is not matched)
         or not is_valid_observed_value(row.get("difference"), allow_bool=False)
         or not is_valid_observed_value(row.get("left"), allow_bool=False)
         or not is_valid_observed_value(row.get("right"), allow_bool=False)
+        or not _row_tolerance_allowed(row, concept_decl)
     ):
         return False
-    tol_num = _amount(tolerance)
-    rel_num = _amount(relative_tolerance)
+    if concept_decl is not None:
+        auth = _authority(concept_decl)
+        if auth is None or auth[0] != "amount":
+            return False
+        tol_num, rel_num = auth[1], auth[2]
+    else:
+        tol_num, rel_num = 0.0, 0.0
     left_num = _amount(row.get("left"))
     right_num = _amount(row.get("right"))
     diff_num = _amount(row.get("difference"))
-    if tol_num is None or tol_num < 0 or rel_num is None or rel_num < 0:
-        return False
     if left_num is None or right_num is None or diff_num is None:
         return False
     expected_diff = left_num - right_num
@@ -534,10 +587,10 @@ class OutputEvidence:
         self.comparisons_by_case_concept: dict[tuple[object, str], list[tuple[Mapping[str, Any], Mapping[str, Any]]]] = (
             defaultdict(list)
         )
-        self.comparisons_by_engine_concept: dict[
-            tuple[str, str], list[tuple[object, Mapping[str, Any], str]]
+        self.named_comparisons_by_engine_concept_output: dict[
+            tuple[str, str, str], list[tuple[object, Mapping[str, Any], str]]
         ] = defaultdict(list)
-        self.top_mismatches_by_engine_concept: dict[
+        self.unnamed_comparisons_by_engine_concept: dict[
             tuple[str, str], list[tuple[object, Mapping[str, Any], str]]
         ] = defaultdict(list)
         self.mismatches_by_case_concept: dict[tuple[object, str], list[Mapping[str, Any]]] = defaultdict(list)
@@ -551,6 +604,15 @@ class OutputEvidence:
         self._returned_rows: dict[tuple[str, str, str, frozenset[str]], list[dict[str, Any]]] = {}
         self._returned_by_case: dict[tuple[str, str, str, frozenset[str]], dict[object, list[dict[str, Any]]]] = {}
         self._observed_cache: dict[tuple[Any, ...], bool] = {}
+        self._targets_cache: dict[tuple[int, str, str], frozenset[str]] = {}
+        self._authorities: dict[str, Mapping[str, Any]] = {}
+
+        raw_root_concept = report.get("concept")
+        if raw_root_concept is not None and (not isinstance(raw_root_concept, str) or not raw_root_concept.strip()):
+            self.container_problems.append("report.concept must be a non-empty string when present")
+            self.root_concept: str | None = None
+        else:
+            self.root_concept = raw_root_concept
 
         engines = report.get("engines")
         if engines is not None and not isinstance(engines, Mapping):
@@ -586,8 +648,8 @@ class OutputEvidence:
             and row["concept"].strip()
             and (strict_nonneg_int(row.get("comparison_count")) or 0) > 0
         }
-        if not compared_concepts and isinstance(report.get("concept"), str) and report["concept"].strip():
-            compared_concepts.add(report["concept"])
+        if not compared_concepts and self.root_concept is not None:
+            compared_concepts.add(self.root_concept)
         sole_concept = next(iter(compared_concepts)) if len(compared_concepts) == 1 else None
         self.compared_concepts = compared_concepts
 
@@ -696,7 +758,14 @@ class OutputEvidence:
                     if isinstance(engine, str) and engine.strip() and variable is not None:
                         self.explicit_comparisons_by_case_output[(engine, variable, record_id)].append((row, side))
                     if isinstance(engine, str) and engine.strip() and isinstance(row_concept, str) and side in row:
-                        self.comparisons_by_engine_concept[(engine, row_concept)].append((record_id, row, side))
+                        if variable is not None:
+                            self.named_comparisons_by_engine_concept_output[(engine, row_concept, variable)].append(
+                                (record_id, row, side)
+                            )
+                        else:
+                            self.unnamed_comparisons_by_engine_concept[(engine, row_concept)].append(
+                                (record_id, row, side)
+                            )
 
         if len(grid_engines) == 2 and subject_engine in grid_engines:
             for engine in grid_engines:
@@ -720,7 +789,9 @@ class OutputEvidence:
                         self.explicit_comparisons_by_case_output[(engine, variable, record_id)].append((row, side))
                         row_concept = row.get("concept")
                         if isinstance(row_concept, str) and side in row:
-                            self.comparisons_by_engine_concept[(engine, row_concept)].append((record_id, row, side))
+                            self.named_comparisons_by_engine_concept_output[(engine, row_concept, variable)].append(
+                                (record_id, row, side)
+                            )
 
         raw_mismatches = report.get("mismatches")
         if raw_mismatches is not None and not isinstance(raw_mismatches, list):
@@ -749,7 +820,14 @@ class OutputEvidence:
                 if variable is not None:
                     self.explicit_comparisons_by_case_output[(engine, variable, record_id)].append((row, value_key))
                 if isinstance(row_concept, str) and value_key and value_key in row:
-                    self.top_mismatches_by_engine_concept[(engine, row_concept)].append((record_id, row, value_key))
+                    if variable is not None:
+                        self.named_comparisons_by_engine_concept_output[(engine, row_concept, variable)].append(
+                            (record_id, row, value_key)
+                        )
+                    else:
+                        self.unnamed_comparisons_by_engine_concept[(engine, row_concept)].append(
+                            (record_id, row, value_key)
+                        )
 
         for idx, row in enumerate(aggregates_list):
             if not isinstance(row, Mapping):
@@ -771,7 +849,11 @@ class OutputEvidence:
         )
         self._scored_member_valid_cases: dict[tuple[str, str], set[object]] = defaultdict(set)
         for (row_concept, variable, record_id), rows in self.scored_members.items():
-            if all(_scored_member_valid(row, matched) for row, matched in rows):
+            eff_decl = _member_authority(self._authorities.get(row_concept), variable)
+            if (
+                row_concept not in self.invalid_concept_declarations
+                and all(_scored_member_valid(row, matched, eff_decl) for row, matched in rows)
+            ):
                 self._scored_member_valid_cases[(row_concept, variable)].add(record_id)
 
         identities = {
@@ -844,9 +926,24 @@ class OutputEvidence:
         authorities: dict[str, Mapping[str, Any]] = {}
         for concept, rows in declared.items():
             if len(rows) == 1 and _authority(rows[0]) is not None:
-                authorities[concept] = rows[0]
+                member_rules = rows[0].get("member_tolerances")
+                member_rules_valid = member_rules is None or (
+                    isinstance(member_rules, Mapping)
+                    and all(
+                        isinstance(m_key, str)
+                        and m_key.strip()
+                        and isinstance(m_rule, Mapping)
+                        and _authority(m_rule) is not None
+                        for m_key, m_rule in member_rules.items()
+                    )
+                )
+                if member_rules_valid:
+                    authorities[concept] = rows[0]
+                else:
+                    self.invalid_concept_declarations.add(concept)
             else:
                 self.invalid_concept_declarations.add(concept)
+        self._authorities = authorities
 
         left_engines = [eng for eng, sides in self.sides_by_engine.items() if sides == {"left"}]
         right_engines = [eng for eng, sides in self.sides_by_engine.items() if sides == {"right"}]
@@ -887,8 +984,11 @@ class OutputEvidence:
             if variable is None:
                 identity = (record_id, row_concept)
                 unnamed_verdicts[identity].add(matched)
-                if row_concept in self.invalid_concept_declarations or not _scalar_row_valid(
-                    eval_row, matched, authorities.get(row_concept)
+                eff_decl = authorities.get(row_concept)
+                if (
+                    row_concept in self.invalid_concept_declarations
+                    or not _row_tolerance_allowed(row, eff_decl)
+                    or not _scalar_row_valid(eval_row, matched, eff_decl)
                 ):
                     self.contradicted_scalar_comparisons.add(identity)
             else:
@@ -897,18 +997,8 @@ class OutputEvidence:
                 if row_concept in self.invalid_concept_declarations:
                     self.contradicted_named_comparisons.add(named_identity)
                     continue
-                eff_decl: Mapping[str, Any] | None = authorities.get(row_concept)
-                if "tolerance" in row or "relative_tolerance" in row:
-                    merged_decl: dict[str, Any] = dict(eff_decl) if eff_decl is not None else {"comparison": "amount"}
-                    if "tolerance" in row:
-                        merged_decl["tolerance"] = row["tolerance"]
-                    if "relative_tolerance" in row:
-                        merged_decl["relative_tolerance"] = row["relative_tolerance"]
-                    if _authority(merged_decl) is None:
-                        self.contradicted_named_comparisons.add(named_identity)
-                        continue
-                    eff_decl = merged_decl
-                if not _scalar_row_valid(eval_row, matched, eff_decl):
+                eff_decl = _member_authority(authorities.get(row_concept), variable)
+                if not _row_tolerance_allowed(row, eff_decl) or not _scalar_row_valid(eval_row, matched, eff_decl):
                     self.contradicted_named_comparisons.add(named_identity)
 
         for identity, retained_verdicts in unnamed_verdicts.items():
@@ -979,21 +1069,19 @@ class OutputEvidence:
                         value=case[engine],
                     )
                 )
-        comparisons = self.comparisons_by_engine_concept.get((engine, concept), ())
-        top_mismatches = self.top_mismatches_by_engine_concept.get((engine, concept), ())
-        for record_id, row, side in (*comparisons, *top_mismatches):
-            named = _variable_of(row)
-            if (named == output or scalar) and (named is None or named == output):
-                collected.append(
-                    _value_row(
-                        row,
-                        record_id=record_id,
-                        engine=engine,
-                        concept=concept,
-                        output=output,
-                        value=row[side],
-                    )
+        named_rows = self.named_comparisons_by_engine_concept_output.get((engine, concept, output), ())
+        unnamed_rows = self.unnamed_comparisons_by_engine_concept.get((engine, concept), ()) if scalar else ()
+        for record_id, row, side in (*named_rows, *unnamed_rows):
+            collected.append(
+                _value_row(
+                    row,
+                    record_id=record_id,
+                    engine=engine,
+                    concept=concept,
+                    output=output,
+                    value=row[side],
                 )
+            )
         by_case: dict[object, list[dict[str, Any]]] = defaultdict(list)
         for row in collected:
             rid = _record_id_of(row)
@@ -1242,6 +1330,10 @@ def _targets(
     resolver: TargetResolver,
     value_evidence: OutputEvidence,
 ) -> frozenset[str]:
+    cache_key = (id(resolver), engine, concept)
+    cached = value_evidence._targets_cache.get(cache_key)
+    if cached is not None:
+        return cached
     declarations: list[frozenset[str]] = []
     output_bindings = report.get("output_bindings")
     concept_bindings = output_bindings.get(concept) if isinstance(output_bindings, Mapping) else None
@@ -1250,7 +1342,8 @@ def _targets(
     engine_bindings = report.get("engine_bindings")
     recorded_engine = engine_bindings.get(engine) if isinstance(engine_bindings, Mapping) else None
     global_binding = (
-        report.get("concept") in {None, concept} or report.get("concept") not in value_evidence.compared_concepts
+        value_evidence.root_concept in {None, concept}
+        or value_evidence.root_concept not in value_evidence.compared_concepts
     )
     if (
         global_binding
@@ -1270,17 +1363,23 @@ def _targets(
                 value_evidence.ledger_targets.get(key, set()) & resolver.resolve(concept, engine)
             )
             if not recorded <= targets:
+                value_evidence._targets_cache[cache_key] = frozenset()
                 return frozenset()
-        return targets if all(targets <= names for names in declarations[1:]) else frozenset()
+        result = targets if all(targets <= names for names in declarations[1:]) else frozenset()
+        value_evidence._targets_cache[cache_key] = result
+        return result
     resolved = resolver.resolve(concept, engine)
     if resolved:
+        value_evidence._targets_cache[cache_key] = resolved
         return resolved
     recorded_vars = value_evidence.ledger_targets.get((engine, concept))
     if recorded_vars:
-        return frozenset(recorded_vars)
-    if concept in value_evidence.compared_concepts:
-        return frozenset({concept})
-    return frozenset()
+        result = frozenset(recorded_vars)
+        value_evidence._targets_cache[cache_key] = result
+        return result
+    result = frozenset({concept}) if concept in value_evidence.compared_concepts else frozenset()
+    value_evidence._targets_cache[cache_key] = result
+    return result
 
 
 def _observed_cases(
@@ -1560,8 +1659,8 @@ def _attested_outputs(
     raw_summary = report.get("summary")
     summary_comp = strict_nonneg_int(raw_summary.get("comparison_count")) if isinstance(raw_summary, Mapping) else None
     top_comp = strict_nonneg_int(report.get("comparison_count"))
-    if (summary_comp or top_comp or 0) > 0 and isinstance(report.get("concept"), str) and report["concept"].strip():
-        concepts.add(report["concept"])
+    if (summary_comp or top_comp or 0) > 0 and value_evidence.root_concept is not None:
+        concepts.add(value_evidence.root_concept)
     if not concepts:
         for _, row in value_evidence.actual_comparisons:
             if isinstance(row.get("concept"), str) and row["concept"].strip():
@@ -1793,6 +1892,9 @@ def attest_execution(
 def _capped_failure_info(result_row: Mapping[str, Any], label: str) -> tuple[int, list[str]]:
     problems: list[str] = []
     failures = result_row.get("failures")
+    present_flat_keys = [key for key in _FLAT_FAILURE_KEYS if key in result_row]
+    flat_total = strict_nonneg_int(result_row.get("failuresTotalCount")) if "failuresTotalCount" in result_row else None
+
     if isinstance(failures, Mapping):
         items = failures.get("items")
         if not isinstance(items, list):
@@ -1803,8 +1905,8 @@ def _capped_failure_info(result_row: Mapping[str, Any], label: str) -> tuple[int
         total = strict_nonneg_int(failures.get("totalCount"))
         if total is None:
             problems.append(f"{label}: failures.totalCount must be a non-negative integer")
-            return max(1, item_len), problems
-        if total < item_len:
+            total = max(1, item_len)
+        elif total < item_len:
             problems.append(f"{label}: failures.totalCount ({total}) < retained items ({item_len})")
             total = item_len
         if "truncated" in failures:
@@ -1815,15 +1917,20 @@ def _capped_failure_info(result_row: Mapping[str, Any], label: str) -> tuple[int
                 problems.append(
                     f"{label}: failures.truncated={trunc!r} contradicts totalCount={total}, retained={item_len}"
                 )
+        if present_flat_keys:
+            problems.append(
+                f"{label}: cannot mix nested failures object with flat failure metadata {present_flat_keys}"
+            )
+            return max(total, flat_total or 0, 1), problems
         return total, problems
 
     if isinstance(failures, list):
         item_len = len(failures)
         if "failuresTotalCount" in result_row:
-            total = strict_nonneg_int(result_row.get("failuresTotalCount"))
-            if total is None:
+            if flat_total is None:
                 problems.append(f"{label}: failuresTotalCount must be a non-negative integer")
                 return max(1, item_len), problems
+            total = flat_total
             if total < item_len:
                 problems.append(f"{label}: failuresTotalCount ({total}) < retained failures ({item_len})")
                 total = item_len
@@ -1839,21 +1946,41 @@ def _capped_failure_info(result_row: Mapping[str, Any], label: str) -> tuple[int
                 )
         return total, problems
 
-    if failures is None and "failures" not in result_row and "failuresTotalCount" not in result_row:
+    if failures is None and "failures" not in result_row:
+        if present_flat_keys:
+            problems.append(f"{label}: orphaned flat failure metadata {present_flat_keys} without a failures list")
+            return max(flat_total or 0, 1), problems
         return 0, problems
-    if failures is None and "failuresTotalCount" in result_row:
-        total = strict_nonneg_int(result_row.get("failuresTotalCount"))
-        if total is None:
-            problems.append(f"{label}: failuresTotalCount must be a non-negative integer")
-            return 1, problems
-        return total, problems
+
     problems.append(f"{label}: failures must be a list or capped-list object")
-    return 1, problems
+    return max(flat_total or 0, 1), problems
 
 
 def _capped_failure_total(result_row: Mapping[str, Any]) -> int:
     total, _ = _capped_failure_info(result_row, str(result_row.get("check") or "<result>"))
     return total
+
+
+def _conservative_flat_finding_bounds(result_row: Mapping[str, Any]) -> tuple[int, int]:
+    flat_total = (
+        strict_nonneg_int(result_row.get("sourceFindingsTotalCount"))
+        if "sourceFindingsTotalCount" in result_row
+        else None
+    )
+    kind_total = 0
+    kind_model = 0
+    counts = result_row.get("sourceFindingsCountsByKind")
+    if isinstance(counts, Mapping):
+        for val in counts.values():
+            admitted = strict_nonneg_int(val)
+            if admitted is not None:
+                kind_total += admitted
+        model_val = strict_nonneg_int(counts.get("model"))
+        if model_val is not None:
+            kind_model = model_val
+    total_bound = max(flat_total or 0, kind_total)
+    model_bound = max(kind_model, flat_total or 0, kind_total)
+    return total_bound, model_bound
 
 
 def _capped_source_findings_info(
@@ -1862,8 +1989,15 @@ def _capped_source_findings_info(
 ) -> tuple[int, list[Mapping[str, Any]], int, list[str]]:
     problems: list[str] = []
     raw = result_row.get("sourceFindings")
+    present_flat_keys = [key for key in _FLAT_FINDING_KEYS if key in result_row]
     counts_by_kind: object = None
+    hybrid_conflict = False
     if isinstance(raw, Mapping):
+        if present_flat_keys:
+            hybrid_conflict = True
+            problems.append(
+                f"{label}: cannot mix nested sourceFindings object with flat finding metadata {present_flat_keys}"
+            )
         raw_items = raw.get("items")
         if not isinstance(raw_items, list):
             problems.append(f"{label}: sourceFindings.items must be a list")
@@ -1887,7 +2021,7 @@ def _capped_source_findings_info(
                 problems.append(
                     f"{label}: sourceFindings.truncated={trunc!r} contradicts totalCount={total}, retained={raw_len}"
                 )
-        counts_by_kind = raw.get("countsByKind", result_row.get("sourceFindingsCountsByKind"))
+        counts_by_kind = raw.get("countsByKind")
     elif isinstance(raw, list):
         items = [row for row in raw if isinstance(row, Mapping)]
         raw_len = len(raw)
@@ -1912,10 +2046,17 @@ def _capped_source_findings_info(
                 )
         counts_by_kind = result_row.get("sourceFindingsCountsByKind")
     elif raw is None and "sourceFindings" not in result_row:
+        if present_flat_keys:
+            problems.append(
+                f"{label}: orphaned flat sourceFindings metadata {present_flat_keys} without a sourceFindings list"
+            )
+            flat_total, flat_model = _conservative_flat_finding_bounds(result_row)
+            return flat_total, [], flat_model, problems
         return 0, [], 0, problems
     else:
         problems.append(f"{label}: sourceFindings must be a list or capped-list object")
-        return 0, [], 0, problems
+        flat_total, flat_model = _conservative_flat_finding_bounds(result_row)
+        return flat_total, [], flat_model, problems
 
     retained_by_kind: dict[str, int] = defaultdict(int)
     for item in items:
@@ -1953,6 +2094,11 @@ def _capped_source_findings_info(
         # omitted tail could contain model findings that would violate ceilings.
         model_count = retained_model + omitted
 
+    if hybrid_conflict:
+        flat_total, flat_model = _conservative_flat_finding_bounds(result_row)
+        total = max(total, flat_total)
+        model_count = max(model_count, flat_model)
+
     return total, items, model_count, problems
 
 
@@ -1973,7 +2119,9 @@ def _attest_agency_comparison(
     1. ``sum(comparedRows.values())`` — every row compared between the dedicated
        agency registry view and independent evidence tables.
     2. ``rawRosterEndpointsChecked`` — independently verified raw roster endpoint
-       records backing the agency candidates.
+       records backing the agency candidates, reconciled against the retained
+       ``rawRosterInputs`` entries (length match, valid ``resourceIri``, and
+       ``match: true`` on every entry).
 
     ``rdfQuadCount`` must also be strictly positive so an empty agency RDF pack
     can never attest, and ``failures`` must be an empty list.
@@ -2028,6 +2176,34 @@ def _attest_agency_comparison(
             f"got {agency.get('rawRosterEndpointsChecked')!r}"
         )
         errors += 1
+
+    raw_roster_inputs = agency.get("rawRosterInputs")
+    if not isinstance(raw_roster_inputs, list) or not raw_roster_inputs:
+        problems.append(
+            f"{suite}: comparison {name!r} independentAgencyComparison.rawRosterInputs must be a non-empty list"
+        )
+        errors += 1
+    else:
+        if endpoints_checked is not None and len(raw_roster_inputs) != endpoints_checked:
+            problems.append(
+                f"{suite}: comparison {name!r} independentAgencyComparison.rawRosterInputs length "
+                f"({len(raw_roster_inputs)}) contradicts rawRosterEndpointsChecked ({endpoints_checked})"
+            )
+            errors += 1
+        bad_endpoints = [
+            idx
+            for idx, rec in enumerate(raw_roster_inputs)
+            if not isinstance(rec, Mapping)
+            or not isinstance(rec.get("resourceIri"), str)
+            or not rec["resourceIri"].strip()
+            or rec.get("match") is not True
+        ]
+        if bad_endpoints:
+            problems.append(
+                f"{suite}: comparison {name!r} independentAgencyComparison.rawRosterInputs has "
+                f"{len(bad_endpoints)} unmatched or malformed endpoint record(s)"
+            )
+            errors += len(bad_endpoints)
 
     quad_count = strict_nonneg_int(agency.get("rdfQuadCount"))
     if quad_count is None or quad_count <= 0:
@@ -2087,18 +2263,59 @@ def _parse_construction_units_ledger(
     return ledger, problems
 
 
+def _check_receipt_scope_completeness(
+    receipt: Mapping[str, Any],
+    ledger: Mapping[str, str] | None,
+    suite: str,
+) -> tuple[bool, list[str]]:
+    """Verify the receipt represents an unscoped complete audit population."""
+    problems: list[str] = []
+    scope_obj = receipt.get("scope")
+    if not isinstance(scope_obj, Mapping):
+        problems.append(f"{suite}: receipt is missing `scope` object required for full-scope verification")
+        return False, problems
+    if scope_obj.get("complete") is not True:
+        problems.append(
+            f"{suite}: receipt scope.complete={scope_obj.get('complete')!r} — partial/scoped audit cannot "
+            "satisfy a full-scope attestation or ratchet"
+        )
+    scoped_out_comps = scope_obj.get("scopedOutComparisons")
+    if not isinstance(scoped_out_comps, list):
+        problems.append(f"{suite}: receipt scope.scopedOutComparisons must be a list")
+    elif scoped_out_comps:
+        problems.append(
+            f"{suite}: receipt omits {len(scoped_out_comps)} scoped-out comparison(s): {scoped_out_comps}"
+        )
+    scoped_out_units = scope_obj.get("scopedOutUnits")
+    if not isinstance(scoped_out_units, list):
+        problems.append(f"{suite}: receipt scope.scopedOutUnits must be a list")
+    elif scoped_out_units:
+        problems.append(
+            f"{suite}: receipt omits {len(scoped_out_units)} scoped-out unit(s): {scoped_out_units}"
+        )
+    if ledger is not None:
+        ledger_scoped_out = sorted(key for key, st in ledger.items() if st == "not-evaluated-scoped-out")
+        if ledger_scoped_out:
+            problems.append(
+                f"{suite}: coverage.constructionUnits carries not-evaluated-scoped-out unit(s): {ledger_scoped_out}"
+            )
+    return not problems, problems
+
+
 def attest_source_fidelity_receipt(
     receipt: Mapping[str, Any],
     *,
     required_comparisons: Collection[str] = (),
+    require_complete_scope: bool = True,
 ) -> ExecutionAttestation:
     """Attest an ``AtlasSourceFidelityReceipt`` emitted by ``tools/verify_atlas_source_fidelity.py``.
 
     Refuses empty/scoped-out/errored receipts and requires strictly positive
     paired publisher/Atlas claim observations on real loaded comparisons,
     explicit bridge inventories (``readingExceptions``), consistent capped
-    failure/finding totals, passing persisted gates (when present), and
-    reconciled exact construction-unit ownership.
+    failure/finding totals, passing persisted gates (when present), a complete
+    ``scope`` (unless ``require_complete_scope=False``), and a reconciled exact
+    ``coverage.constructionUnits`` ledger.
     """
     if not isinstance(receipt, Mapping):
         return ExecutionAttestation(
@@ -2280,6 +2497,7 @@ def attest_source_fidelity_receipt(
                 )
 
     coverage = receipt.get("coverage")
+    ledger: dict[str, str] | None = None
     if not isinstance(coverage, Mapping):
         problems.append(f"{suite}: receipt is missing coverage object")
     else:
@@ -2288,7 +2506,11 @@ def attest_source_fidelity_receipt(
             problems.append(f"{suite}: coverage.coveredUnitCount must be > 0, got {coverage.get('coveredUnitCount')!r}")
         ledger, ledger_problems = _parse_construction_units_ledger(coverage, suite)
         problems.extend(ledger_problems)
-        if ledger is not None:
+        if ledger is None or not ledger:
+            problems.append(
+                f"{suite}: coverage.constructionUnits must be a non-empty ledger of exact construction units"
+            )
+        else:
             exact_ledger_keys = {key for key, unit_status in ledger.items() if unit_status == "exact"}
             non_exact_claimed = sorted(key for key in attested_release_keys if key in ledger and ledger[key] != "exact")
             if non_exact_claimed:
@@ -2313,8 +2535,12 @@ def attest_source_fidelity_receipt(
                     f"{suite}: coverage.constructionUnitCount ({total_unit_count}) contradicts "
                     f"constructionUnits length ({len(ledger)})"
                 )
-            if exact_ledger_keys and not (attested_release_keys & exact_ledger_keys):
+            if not (attested_release_keys & exact_ledger_keys):
                 problems.append(f"{suite}: no attested releaseKey matches any exact construction unit")
+
+    if require_complete_scope:
+        _, scope_problems = _check_receipt_scope_completeness(receipt, ledger, suite)
+        problems.extend(scope_problems)
 
     if loaded_case_count <= 0:
         problems.append(f"{suite}: strictly positive attested comparison case_count is required (got 0)")
@@ -2348,21 +2574,56 @@ def attest_source_fidelity_receipt(
     )
 
 
+def build_attested_summary(
+    *,
+    scope: str,
+    covered: int,
+    unexplained_total: int,
+    bridge_artifacts: int | None,
+    evidence_sha256: str,
+    local_encoding_open: int = 0,
+    items_in_scope: int = 0,
+    attested: bool = True,
+    scope_complete: bool = True,
+    producer: str = EXECUTION_SUMMARY_PRODUCER,
+    attested_comparisons: Collection[str] = (),
+) -> dict[str, Any]:
+    """Construct a trusted producer-tagged conformance summary bound to an evidence digest."""
+    return {
+        "schema": RATCHET_SUMMARY_SCHEMA,
+        "producer": producer,
+        "evidence_sha256": evidence_sha256,
+        "scope": scope,
+        "scope_complete": scope_complete,
+        "covered": covered,
+        "unexplained_total": unexplained_total,
+        "local_encoding_open": local_encoding_open,
+        "bridge_artifacts": bridge_artifacts,
+        "items_in_scope": items_in_scope,
+        "attested": attested,
+        "attested_comparisons": sorted(attested_comparisons),
+    }
+
+
 def summarize_source_fidelity_receipt(
     receipt: Mapping[str, Any],
     *,
     scope: str = "atlas-source-fidelity",
     required_comparisons: Collection[str] = (),
+    require_complete_scope: bool = True,
 ) -> dict[str, Any]:
     """Derive a monotonic-ratchet summary from an ``AtlasSourceFidelityReceipt``.
 
-    Coverage is granted ONLY to exact construction units backed by an eligible
-    execution attestation: an errored, empty, or unattested receipt scores
-    ``covered: 0``. Missing or malformed ``readingExceptions`` never silently
-    invent ``bridge_artifacts: 0`` (the field is emitted as ``None`` so ratchet
-    checks fail closed).
+    Coverage is granted ONLY to exact ``coverage.constructionUnits`` entries
+    backed by an eligible execution attestation (never falling back to an
+    unverified ``exactUnitCount``). Missing or malformed ``readingExceptions``
+    emit ``bridge_artifacts: None`` so ratchet checks fail closed.
     """
-    attestation = attest_source_fidelity_receipt(receipt, required_comparisons=required_comparisons)
+    attestation = attest_source_fidelity_receipt(
+        receipt,
+        required_comparisons=required_comparisons,
+        require_complete_scope=require_complete_scope,
+    )
     coverage = receipt.get("coverage") if isinstance(receipt.get("coverage"), Mapping) else {}
     items_in_scope = strict_nonneg_int(coverage.get("constructionUnitCount")) or 0
     uncovered_units = coverage.get("uncoveredUnits") if isinstance(coverage.get("uncoveredUnits"), list) else []
@@ -2387,21 +2648,13 @@ def summarize_source_fidelity_receipt(
                     attested_units.add(key)
 
     ledger, _ = _parse_construction_units_ledger(coverage, scope)
-    if not attestation.eligible:
+    if not attestation.eligible or ledger is None or not ledger:
         covered = 0
-    elif ledger is not None:
+    else:
         exact_ledger_keys = {key for key, unit_status in ledger.items() if unit_status == "exact"}
         covered = len(attested_units & exact_ledger_keys)
-    else:
-        raw_covered_units = coverage.get("coveredUnits")
-        if isinstance(raw_covered_units, list):
-            known_covered = {u for u in raw_covered_units if isinstance(u, str) and u.strip()}
-            covered = len(attested_units & known_covered)
-        else:
-            covered = len(attested_units)
-        exact_count = strict_nonneg_int(coverage.get("exactUnitCount"))
-        if exact_count is not None:
-            covered = min(covered, exact_count) if covered > 0 else exact_count
+
+    scope_complete, _ = _check_receipt_scope_completeness(receipt, ledger, scope)
 
     pipeline_failures = 0
     model_findings = 0
@@ -2416,15 +2669,19 @@ def summarize_source_fidelity_receipt(
         model_findings += row_model_findings
 
     unexplained_total = pipeline_failures + len(uncovered_units) + (0 if attestation.eligible else len(attestation.problems))
-    return {
-        "scope": scope,
-        "covered": covered,
-        "unexplained_total": unexplained_total,
-        "local_encoding_open": pipeline_failures + model_findings,
-        "bridge_artifacts": bridge_artifacts if bridge_inventory_complete else None,
-        "items_in_scope": items_in_scope,
-        "attested": attestation.eligible,
-    }
+    return build_attested_summary(
+        scope=scope,
+        covered=covered,
+        unexplained_total=unexplained_total,
+        local_encoding_open=pipeline_failures + model_findings,
+        bridge_artifacts=bridge_artifacts if bridge_inventory_complete else None,
+        items_in_scope=items_in_scope,
+        attested=attestation.eligible,
+        scope_complete=scope_complete,
+        producer=SOURCE_FIDELITY_SUMMARY_PRODUCER,
+        evidence_sha256=_canonical_json_sha256(receipt),
+        attested_comparisons=attestation.attested_outputs,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -2445,6 +2702,49 @@ def _require_count(value: object, label: str) -> int:
     return admitted
 
 
+def _parse_expected_comparisons(value: object, label: str) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, (list, tuple)) or not all(isinstance(item, str) and item.strip() for item in value):
+        raise ValueError(f"{label} must be a list of non-empty strings")
+    return tuple(sorted(dict.fromkeys(item.strip() for item in value)))
+
+
+def _summary_trust_problems(
+    summary: Mapping[str, Any],
+    scope: str,
+    *,
+    require_complete_scope: bool = True,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+) -> list[str]:
+    """Validate that a raw summary originates from a trusted attester bound to an evidence digest."""
+    problems: list[str] = []
+    if summary.get("attested") is not True:
+        problems.append(
+            f"[{scope}] RATCHET unattested: live summary must carry explicit `attested: true` "
+            f"from non-waivable execution attestation (got {summary.get('attested')!r})."
+        )
+    producer = summary.get("producer")
+    if not isinstance(producer, str) or producer not in trusted_producers:
+        problems.append(
+            f"[{scope}] RATCHET untrusted producer: raw summary `producer` must be one of "
+            f"{sorted(trusted_producers)} (got {producer!r}); pass the audited receipt directly or "
+            "emit the summary through a trusted RefSpec attester."
+        )
+    evidence_sha256 = summary.get("evidence_sha256")
+    if not isinstance(evidence_sha256, str) or EVIDENCE_DIGEST_RE.fullmatch(evidence_sha256) is None:
+        problems.append(
+            f"[{scope}] RATCHET unbound summary: live summary requires `evidence_sha256` matching "
+            f"'sha256:<64-hex>' binding it to an audited receipt/report (got {evidence_sha256!r})."
+        )
+    if require_complete_scope and summary.get("scope_complete") is not True:
+        problems.append(
+            f"[{scope}] RATCHET incomplete scope: full-scope ratchet requires `scope_complete: true` "
+            f"(got {summary.get('scope_complete')!r}); scoped/partial audits cannot satisfy a full-scope baseline."
+        )
+    return problems
+
+
 @dataclass(frozen=True, slots=True)
 class RatchetInvariant:
     """Pinned monotonic floor and ceilings for one audited Atlas scope."""
@@ -2461,9 +2761,13 @@ class RatchetInvariant:
     local_encoding_open_max: int = 0
     #: Recorded denominator for context (may grow as new sources enter scope).
     items_in_scope: int = 0
+    #: Optional pinned comparison names that MUST be attested in this scope.
+    expected_comparisons: tuple[str, ...] = ()
+    #: Whether this scope requires an unscoped complete audit population.
+    require_complete_scope: bool = True
 
     def to_row(self) -> dict[str, Any]:
-        return {
+        row: dict[str, Any] = {
             "scope": self.scope,
             "covered_min": self.covered_min,
             "unexplained_max": self.unexplained_max,
@@ -2471,6 +2775,11 @@ class RatchetInvariant:
             "bridge_artifacts_max": self.bridge_artifacts_max,
             "items_in_scope": self.items_in_scope,
         }
+        if self.expected_comparisons:
+            row["expected_comparisons"] = list(self.expected_comparisons)
+        if not self.require_complete_scope:
+            row["require_complete_scope"] = False
+        return row
 
     @classmethod
     def from_row(cls, row: Mapping[str, Any]) -> RatchetInvariant:
@@ -2490,6 +2799,13 @@ class RatchetInvariant:
         items_in_scope = _require_count(raw_items, f"[{scope}] items_in_scope")
         raw_bridge = row.get("bridge_artifacts_max")
         bridge_max = None if raw_bridge is None else _require_count(raw_bridge, f"[{scope}] bridge_artifacts_max")
+        expected_comparisons = _parse_expected_comparisons(
+            row.get("expected_comparisons"),
+            f"[{scope}] expected_comparisons",
+        )
+        raw_complete = row.get("require_complete_scope", True)
+        if not isinstance(raw_complete, bool):
+            raise ValueError(f"[{scope}] require_complete_scope must be a boolean, got {raw_complete!r}")
         return cls(
             scope=scope,
             covered_min=covered_min,
@@ -2497,20 +2813,31 @@ class RatchetInvariant:
             bridge_artifacts_max=bridge_max,
             local_encoding_open_max=local_open_max,
             items_in_scope=items_in_scope,
+            expected_comparisons=expected_comparisons,
+            require_complete_scope=raw_complete,
         )
 
     @classmethod
-    def from_summary(cls, summary: Mapping[str, Any]) -> RatchetInvariant:
+    def from_summary(
+        cls,
+        summary: Mapping[str, Any],
+        *,
+        require_complete_scope: bool = True,
+        trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+    ) -> RatchetInvariant:
         """Pin a ratchet row at one scope's current verified scoreboard summary."""
         if not isinstance(summary, Mapping):
             raise ValueError(f"summary must be an object, got {type(summary).__name__}")
         raw_scope = summary["scope"] if "scope" in summary else summary.get("jurisdiction")
         scope = _require_nonempty_str(raw_scope, "summary.scope")
-        if summary.get("attested") is not True:
-            raise ValueError(
-                f"[{scope}] summary must carry explicit `attested: true` from verified execution attestation "
-                f"(got {summary.get('attested')!r})"
-            )
+        trust_problems = _summary_trust_problems(
+            summary,
+            scope,
+            require_complete_scope=require_complete_scope,
+            trusted_producers=trusted_producers,
+        )
+        if trust_problems:
+            raise ValueError("; ".join(trust_problems))
         covered = _require_count(summary.get("covered"), f"[{scope}] summary.covered")
         unexplained = _require_count(summary.get("unexplained_total"), f"[{scope}] summary.unexplained_total")
         if "bridge_artifacts" not in summary:
@@ -2524,6 +2851,10 @@ class RatchetInvariant:
         local_open = _require_count(raw_local, f"[{scope}] summary.local_encoding_open")
         raw_items = summary["items_in_scope"] if "items_in_scope" in summary else summary.get("policies_in_scope", 0)
         items_in_scope = _require_count(raw_items, f"[{scope}] summary.items_in_scope")
+        expected_comparisons = _parse_expected_comparisons(
+            summary.get("attested_comparisons"),
+            f"[{scope}] summary.attested_comparisons",
+        )
         return cls(
             scope=scope,
             covered_min=covered,
@@ -2531,20 +2862,45 @@ class RatchetInvariant:
             bridge_artifacts_max=bridge,
             local_encoding_open_max=local_open,
             items_in_scope=items_in_scope,
+            expected_comparisons=expected_comparisons,
+            require_complete_scope=require_complete_scope,
         )
 
 
-def check_regressions(ratchet: RatchetInvariant, summary: Mapping[str, Any]) -> list[str]:
+def check_regressions(
+    ratchet: RatchetInvariant,
+    summary: Mapping[str, Any],
+    *,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+) -> list[str]:
     """Return actionable violations for every monotonic invariant that regressed or is unpinned."""
     violations: list[str] = []
     if not isinstance(summary, Mapping):
         return [f"[{ratchet.scope}] RATCHET invalid: live summary must be an object"]
 
-    if summary.get("attested") is not True:
-        violations.append(
-            f"[{ratchet.scope}] RATCHET unattested: live summary must carry explicit `attested: true` "
-            f"from non-waivable execution attestation (got {summary.get('attested')!r})."
+    violations.extend(
+        _summary_trust_problems(
+            summary,
+            ratchet.scope,
+            require_complete_scope=ratchet.require_complete_scope,
+            trusted_producers=trusted_producers,
         )
+    )
+
+    if ratchet.expected_comparisons:
+        raw_attested = summary.get("attested_comparisons")
+        if not isinstance(raw_attested, list) or not all(isinstance(item, str) for item in raw_attested):
+            violations.append(
+                f"[{ratchet.scope}] RATCHET invalid: live summary must list `attested_comparisons` "
+                f"to satisfy pinned scope population {list(ratchet.expected_comparisons)}."
+            )
+        else:
+            missing = sorted(set(ratchet.expected_comparisons) - set(raw_attested))
+            if missing:
+                violations.append(
+                    f"[{ratchet.scope}] RATCHET incomplete population: pinned comparison(s) missing from "
+                    f"attested_comparisons: {missing}."
+                )
 
     covered = strict_nonneg_int(summary.get("covered"))
     if covered is None:
@@ -2614,12 +2970,11 @@ def check_regressions(ratchet: RatchetInvariant, summary: Mapping[str, Any]) -> 
     return violations
 
 
-def tighten_ratchet(existing: RatchetInvariant, summary: Mapping[str, Any]) -> RatchetInvariant:
-    """Return a ratchet monotonically tightened toward ``summary`` (never loosened)."""
-    candidate = RatchetInvariant.from_summary(summary)
+def _merge_ratchet(existing: RatchetInvariant, candidate: RatchetInvariant) -> RatchetInvariant:
     if candidate.scope != existing.scope:
         raise ValueError(f"cannot tighten ratchet for {existing.scope!r} with summary for {candidate.scope!r}")
     assert candidate.bridge_artifacts_max is not None
+    expected_comparisons = tuple(sorted(set(existing.expected_comparisons) | set(candidate.expected_comparisons)))
     return RatchetInvariant(
         scope=existing.scope,
         covered_min=max(existing.covered_min, candidate.covered_min),
@@ -2631,7 +2986,24 @@ def tighten_ratchet(existing: RatchetInvariant, summary: Mapping[str, Any]) -> R
             else min(existing.bridge_artifacts_max, candidate.bridge_artifacts_max)
         ),
         items_in_scope=candidate.items_in_scope,
+        expected_comparisons=expected_comparisons,
+        require_complete_scope=existing.require_complete_scope,
     )
+
+
+def tighten_ratchet(
+    existing: RatchetInvariant,
+    summary: Mapping[str, Any],
+    *,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+) -> RatchetInvariant:
+    """Return a ratchet monotonically tightened toward ``summary`` (never loosened)."""
+    candidate = RatchetInvariant.from_summary(
+        summary,
+        require_complete_scope=existing.require_complete_scope,
+        trusted_producers=trusted_producers,
+    )
+    return _merge_ratchet(existing, candidate)
 
 
 def _normalize_summaries(
@@ -2687,6 +3059,8 @@ def parse_ratchet_document(document: Mapping[str, Any]) -> dict[str, RatchetInva
 def check_ratchet_document(
     document: Mapping[str, Any],
     summaries: Mapping[str, Mapping[str, Any]] | Sequence[Mapping[str, Any]],
+    *,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
 ) -> list[str]:
     """Check all live scope summaries against a pinned ratchet document (fail closed)."""
     try:
@@ -2713,7 +3087,7 @@ def check_ratchet_document(
                 f"[{scope}] RATCHET missing: live scope is not pinned in the ratchet document."
             )
             continue
-        violations.extend(check_regressions(ratchet, live[scope]))
+        violations.extend(check_regressions(ratchet, live[scope], trusted_producers=trusted_producers))
     return violations
 
 
@@ -2731,8 +3105,9 @@ def tighten_ratchet_document(
     summaries: Mapping[str, Mapping[str, Any]] | Sequence[Mapping[str, Any]],
     *,
     init_only: bool = False,
+    trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
 ) -> dict[str, Any]:
-    """Seed or monotonically tighten a ratchet document from live summaries."""
+    """Seed or monotonically tighten a ratchet document from live summaries (parsing each summary once)."""
     live = _normalize_summaries(summaries)
     ratchets = parse_ratchet_document(existing_document) if existing_document is not None else {}
     vanished = sorted(set(ratchets) - set(live))
@@ -2740,11 +3115,17 @@ def tighten_ratchet_document(
         raise ValueError(f"pinned scope(s) vanished from live summaries: {vanished}")
     updated: dict[str, RatchetInvariant] = dict(ratchets)
     for scope, summary in sorted(live.items()):
-        candidate = RatchetInvariant.from_summary(summary)
-        if scope not in updated:
+        existing_row = updated.get(scope)
+        require_complete = existing_row.require_complete_scope if existing_row is not None else True
+        candidate = RatchetInvariant.from_summary(
+            summary,
+            require_complete_scope=require_complete,
+            trusted_producers=trusted_producers,
+        )
+        if existing_row is None:
             updated[scope] = candidate
         elif not init_only:
-            updated[scope] = tighten_ratchet(updated[scope], summary)
+            updated[scope] = _merge_ratchet(existing_row, candidate)
     return build_ratchet_document(updated)
 
 
@@ -2773,6 +3154,7 @@ def _build_parser() -> argparse.ArgumentParser:
     ratchet_p = subparsers.add_parser("ratchet", help="Check or monotonically tighten a conformance ratchet JSON.")
     ratchet_p.add_argument("--ratchet", type=Path, required=True)
     ratchet_p.add_argument("--summary", type=Path, required=True)
+    ratchet_p.add_argument("--scope", default="atlas-source-fidelity")
     mode = ratchet_p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="Fail closed on any regression or missing ceiling.")
     mode.add_argument("--init", action="store_true", help="Seed missing scopes without loosening existing rows.")
@@ -2802,7 +3184,11 @@ def main(argv: Iterable[str] | None = None) -> int:
             )
             print(json.dumps(result.to_dict(), sort_keys=True))
             return 0 if result.eligible else 1
-        summary = load_strict_json(args.summary)
+        summary_payload = load_strict_json(args.summary)
+        if isinstance(summary_payload, Mapping) and summary_payload.get("type") == SOURCE_FIDELITY_RECEIPT_TYPE:
+            summary: Any = summarize_source_fidelity_receipt(summary_payload, scope=args.scope)
+        else:
+            summary = summary_payload
         if args.check:
             doc = load_strict_json(args.ratchet)
             violations = check_ratchet_document(doc, summary)

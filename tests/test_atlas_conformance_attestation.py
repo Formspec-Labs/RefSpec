@@ -23,6 +23,7 @@ from refspec.atlas import (
     TargetResolver,
     attest_execution,
     attest_source_fidelity_receipt,
+    build_attested_summary,
     build_ratchet_document,
     check_ratchet_document,
     check_regressions,
@@ -37,6 +38,7 @@ from refspec.atlas import (
 
 ROOT = Path(__file__).resolve().parents[1]
 BINDING_TOOLS = ROOT / "bindings" / "atlas" / "3.1" / "tools"
+TEST_EVIDENCE_DIGEST = "sha256:" + "a" * 64
 
 
 def _load_binding_tool(name: str):
@@ -127,6 +129,12 @@ def _valid_fidelity_receipt(**overrides: Any) -> dict[str, Any]:
         "verifier": "atlas-source-fidelity/16",
         "passed": True,
         "languageScope": {"atlasScanFailures": []},
+        "scope": {
+            "evaluatedComparisons": ["eurovoc"],
+            "scopedOutComparisons": [],
+            "scopedOutUnits": [],
+            "complete": True,
+        },
         "coverage": {
             "constructionUnitCount": 2,
             "coveredUnitCount": 2,
@@ -184,26 +192,42 @@ def _valid_fidelity_receipt(**overrides: Any) -> dict[str, Any]:
 
 def _valid_agency_fidelity_receipt(**overrides: Any) -> dict[str, Any]:
     """Producer-shaped receipt matching tools/atlas_independent_agency.py:1466 and verify_atlas_source_fidelity.py."""
+    endpoints = [
+        {
+            "resourceIri": f"urn:ref:federal-register-agency:{idx}",
+            "sourcePath": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-08-15.json",
+            "sourceSha256": TEST_EVIDENCE_DIGEST,
+            "match": True,
+        }
+        for idx in range(1, 5)
+    ]
     receipt: dict[str, Any] = {
         "type": "AtlasSourceFidelityReceipt",
         "verifier": "atlas-source-fidelity/16",
         "passed": True,
         "languageScope": {"atlasScanFailures": []},
+        "scope": {
+            "evaluatedComparisons": ["agency-registry-2026-09-26"],
+            "scopedOutComparisons": [],
+            "scopedOutUnits": [],
+            "complete": True,
+        },
         "coverage": {
             "constructionUnitCount": 1,
             "coveredUnitCount": 1,
             "exactUnitCount": 1,
-            "coveredUnits": ["us-federal-agencies-bridge"],
+            "coveredUnits": ["agency-registry-2026-09-26"],
             "uncoveredUnits": [],
             "constructionUnits": [
-                {"key": "us-federal-agencies-bridge", "kind": "agency", "status": "exact"},
+                {"key": "agency-registry-2026-09-26", "kind": "agency", "status": "exact"},
             ],
         },
         "comparisons": [
             {
-                "name": "us-federal-agencies",
+                "name": "agency-registry-2026-09-26",
                 "kind": "agency",
-                "releaseKeys": ["us-federal-agencies-bridge"],
+                "publisherReader": "independent-agency",
+                "releaseKeys": ["agency-registry-2026-09-26"],
                 "publisherLoaded": True,
                 "atlasLoaded": True,
                 "fidelityStatus": "exact",
@@ -215,7 +239,8 @@ def _valid_agency_fidelity_receipt(**overrides: Any) -> dict[str, Any]:
                         "status": "passed",
                         "failures": [],
                         "rdfQuadCount": 4200,
-                        "rawRosterEndpointsChecked": 62,
+                        "rawRosterInputs": endpoints,
+                        "rawRosterEndpointsChecked": len(endpoints),
                         "aliasRecordsRead": [{"id": "a1", "match": True}],
                         "comparedRows": {
                             "bridges": 13,
@@ -373,11 +398,39 @@ def test_same_engine_cannot_attest_itself_even_with_two_declared_engines() -> No
     assert any("distinct engines" in p for p in pkg.problems), pkg.problems
     assert pkg.to_dict() == bnd.to_dict()
 
+    # Two distinct engine names that resolve to the SAME comparison side ("left") must also fail.
+    same_side = {
+        "suite": "same-side-engines",
+        "case_count": 1,
+        "engines": {"left": "atlas", "right": "publisher"},
+        "aggregates": [{"concept": "urn:ref:c1", "comparison_count": 1}],
+        "summary": {"comparison_count": 1, "match_count": 1, "mismatch_count": 0, "error_count": 0},
+        "cases": [
+            {
+                "case_id": "rec-1",
+                "left_engine": "other_left",
+                "matches": [{"concept": "urn:ref:c1", "left": 5, "right": 5, "difference": 0}],
+                "mismatches": [],
+            }
+        ],
+        "observed_outputs": [
+            {"case_id": "rec-1", "engine": "atlas", "concept": "urn:ref:c1", "variable": "count", "value": 5},
+            {"case_id": "rec-1", "engine": "other_left", "concept": "urn:ref:c1", "variable": "count", "value": 5},
+        ],
+    }
+    pkg_side = attest_execution(same_side, subject_engine="atlas", oracle="other_left", expected_outputs=("count",))
+    bnd_side = binding_mod.attest_execution(
+        same_side, subject_engine="atlas", oracle="other_left", expected_outputs=("count",)
+    )
+    assert pkg_side.eligible is False
+    assert pkg_side.attested_record_pairs == 0
+    assert pkg_side.to_dict() == bnd_side.to_dict()
+
 
 def test_named_singleton_verdict_and_unknown_comparison_kind_fail_closed() -> None:
     binding_mod = _load_binding_tool("conformance_attestation")
 
-    # Named singleton forged match (left=10, right=3, difference=0) with explicit variable name.
+    # 1. Named singleton forged match (left=10, right=3, difference=0) with explicit variable name.
     forged_named = _valid_report()
     forged_named.pop("attestation")
     forged_named["cases"][0]["matches"][0].update(
@@ -395,7 +448,26 @@ def test_named_singleton_verdict_and_unknown_comparison_kind_fail_closed() -> No
     assert pkg_forged.attested_record_pairs == 0
     assert pkg_forged.to_dict() == bnd_forged.to_dict()
 
-    # Unknown comparison kind ("fuzzy") must never fall back to truthiness or exact comparison.
+    # 2. Named singleton with correct residual (difference=7) trying to self-widen tolerance=7
+    # against declared concept tolerance=0 MUST fail closed in both package and binding.
+    widened_named = copy.deepcopy(forged_named)
+    widened_named["cases"][0]["matches"][0].update({"difference": 7, "tolerance": 7})
+    pkg_widened = attest_execution(widened_named, expected_outputs=("pref_label_count",))
+    bnd_widened = binding_mod.attest_execution(widened_named, expected_outputs=("pref_label_count",))
+    assert pkg_widened.eligible is False
+    assert pkg_widened.attested_record_pairs == 0
+    assert pkg_widened.to_dict() == bnd_widened.to_dict()
+
+    # Even when `concepts` is omitted, a retained row cannot self-declare tolerance > 0.
+    undeclared_widened = copy.deepcopy(widened_named)
+    undeclared_widened.pop("concepts")
+    pkg_undec = attest_execution(undeclared_widened, expected_outputs=("pref_label_count",))
+    bnd_undec = binding_mod.attest_execution(undeclared_widened, expected_outputs=("pref_label_count",))
+    assert pkg_undec.eligible is False
+    assert pkg_undec.attested_record_pairs == 0
+    assert pkg_undec.to_dict() == bnd_undec.to_dict()
+
+    # 3. Unknown comparison kind ("fuzzy") must never fall back to truthiness or exact comparison.
     unknown_kind = _valid_report()
     unknown_kind.pop("attestation")
     unknown_kind["concepts"][0]["comparison"] = "fuzzy"
@@ -423,7 +495,8 @@ def test_skipped_case_without_comparisons_and_malformed_containers_fail_structur
     assert any("skipped" in p for p in pkg_skip.problems), pkg_skip.problems
     assert pkg_skip.to_dict() == bnd_skip.to_dict()
 
-    # Malformed integer left_errors / non-list containers must fail structurally, never raise TypeError.
+    # Malformed integer left_errors / non-list containers / unhashable root `concept: []`
+    # must fail structurally, never raise TypeError.
     malformed = _valid_report()
     malformed.pop("attestation")
     malformed["cases"][0]["left_errors"] = 1
@@ -434,12 +507,41 @@ def test_skipped_case_without_comparisons_and_malformed_containers_fail_structur
     assert any("left_errors" in p for p in pkg_bad_err.problems), pkg_bad_err.problems
     assert pkg_bad_err.to_dict() == bnd_bad_err.to_dict()
 
+    unhashable_root_concept = _valid_report(concept=[])
+    pkg_root = attest_execution(unhashable_root_concept, expected_outputs=("pref_label_count",))
+    bnd_root = binding_mod.attest_execution(unhashable_root_concept, expected_outputs=("pref_label_count",))
+    assert pkg_root.eligible is False
+    assert any("report.concept" in p for p in pkg_root.problems), pkg_root.problems
+    assert pkg_root.to_dict() == bnd_root.to_dict()
+
     bad_containers = _valid_report(cases="not-a-list", observed_outputs=42, concepts="invalid")
     bad_containers.pop("attestation")
     pkg_bad_cont = attest_execution(bad_containers, expected_outputs=("pref_label_count",))
     bnd_bad_cont = binding_mod.attest_execution(bad_containers, expected_outputs=("pref_label_count",))
     assert pkg_bad_cont.eligible is False
     assert pkg_bad_cont.to_dict() == bnd_bad_cont.to_dict()
+
+
+def test_many_named_outputs_attestation_scales_linearly() -> None:
+    count = 300
+    outputs = [f"metric_{i}" for i in range(count)]
+    matches = [
+        {"concept": "urn:ref:wide", "variable": name, "left": i, "right": i, "difference": 0}
+        for i, name in enumerate(outputs)
+    ]
+    report = {
+        "suite": "wide-outputs",
+        "case_count": 1,
+        "engines": {"left": "atlas", "right": "publisher"},
+        "aggregates": [{"concept": "urn:ref:wide", "comparison_count": count}],
+        "summary": {"comparison_count": count, "match_count": count, "mismatch_count": 0, "error_count": 0},
+        "output_bindings": {"urn:ref:wide": {"atlas": outputs, "publisher": outputs}},
+        "cases": [{"case_id": "rec-1", "matches": matches, "mismatches": []}],
+    }
+    att = attest_execution(report, expected_outputs=("metric_0", f"metric_{count - 1}"))
+    assert att.eligible is True, att.problems
+    assert len(att.attested_outputs) == count
+    assert att.attested_record_pairs == count
 
 
 def test_zero_and_false_are_valid_same_record_observations() -> None:
@@ -622,22 +724,62 @@ def test_source_fidelity_receipt_attestation_and_vacuous_refusals() -> None:
     assert attest_source_fidelity_receipt(bad_ledger).eligible is False
     assert summarize_source_fidelity_receipt(bad_ledger)["covered"] == 0
 
+    # Missing constructionUnits ledger MUST fail attestation and score covered=0 (no exactUnitCount fallback).
+    no_ledger = _valid_fidelity_receipt()
+    del no_ledger["coverage"]["constructionUnits"]
+    assert attest_source_fidelity_receipt(no_ledger).eligible is False
+    assert summarize_source_fidelity_receipt(no_ledger)["covered"] == 0
+
+    # Partial/scoped audit (scopedOutComparisons / not-evaluated-scoped-out) MUST fail full-scope attestation & ratchet.
+    scoped_receipt = _valid_fidelity_receipt()
+    scoped_receipt["scope"] = {
+        "evaluatedComparisons": ["eurovoc"],
+        "scopedOutComparisons": ["gemet"],
+        "scopedOutUnits": ["gemet-2026"],
+        "complete": False,
+    }
+    scoped_receipt["coverage"]["constructionUnitCount"] = 3
+    scoped_receipt["coverage"]["constructionUnits"].append(
+        {"key": "gemet-2026", "kind": "vocabulary", "status": "not-evaluated-scoped-out"}
+    )
+    att_scoped = attest_source_fidelity_receipt(scoped_receipt)
+    assert att_scoped.eligible is False
+    assert any("scope.complete" in p for p in att_scoped.problems), att_scoped.problems
+    sum_scoped = summarize_source_fidelity_receipt(scoped_receipt)
+    assert sum_scoped["attested"] is False
+    assert sum_scoped["scope_complete"] is False
+    assert sum_scoped["covered"] == 0
+    full_ratchet = build_ratchet_document(
+        {
+            "atlas-source-fidelity": RatchetInvariant(
+                scope="atlas-source-fidelity",
+                covered_min=2,
+                unexplained_max=0,
+                bridge_artifacts_max=0,
+            )
+        }
+    )
+    scoped_violations = check_ratchet_document(full_ratchet, sum_scoped)
+    assert any("incomplete scope" in v for v in scoped_violations), scoped_violations
+
 
 def test_agency_source_fidelity_receipt_producer_shape_and_refusals() -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
     binding_mod = _load_binding_tool("conformance_attestation")
     agency_receipt = _valid_agency_fidelity_receipt()
 
-    pkg_att = attest_source_fidelity_receipt(agency_receipt, required_comparisons=("us-federal-agencies",))
+    pkg_att = attest_source_fidelity_receipt(agency_receipt, required_comparisons=("agency-registry-2026-09-26",))
     bnd_att = binding_mod.attest_source_fidelity_receipt(
-        agency_receipt, required_comparisons=("us-federal-agencies",)
+        agency_receipt, required_comparisons=("agency-registry-2026-09-26",)
     )
     expected_pairs = sum(
         agency_receipt["comparisons"][0]["claimScope"]["independentAgencyComparison"]["comparedRows"].values()
-    ) + 62
+    ) + 4
     assert pkg_att.eligible is True, pkg_att.problems
     assert pkg_att.case_count == 1
     assert pkg_att.comparison_count == expected_pairs
-    assert pkg_att.attested_outputs == frozenset({"us-federal-agencies"})
+    assert pkg_att.attested_outputs == frozenset({"agency-registry-2026-09-26"})
     assert pkg_att.to_dict() == bnd_att.to_dict()
 
     pkg_sum = summarize_source_fidelity_receipt(agency_receipt)
@@ -646,6 +788,90 @@ def test_agency_source_fidelity_receipt_producer_shape_and_refusals() -> None:
     assert pkg_sum["attested"] is True
     assert pkg_sum["covered"] == 1
     assert pkg_sum["bridge_artifacts"] == 0
+
+    # End-to-end producer adapter check: build a REAL receipt via verify_atlas_source_fidelity._receipt
+    # from the actual agency SourceSpec (`agency-registry-2026-09-26`) and feed it to both attesters.
+    agency_spec = next(spec for spec in verifier.SOURCES if spec.kind == "agency")
+    fr_fixture = json.loads(
+        (ROOT / "tests/fixtures/federal_register_native_controls/fr-agencies-2026-08-15.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    sample_fr = fr_fixture[0]
+    real_endpoint_receipts = [
+        {
+            "resourceIri": f"urn:ref:federal-register-agency:{sample_fr['id']}",
+            "sourcePath": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-08-15.json",
+            "sourceSha256": TEST_EVIDENCE_DIGEST,
+            "sourceContext": {"name": sample_fr["name"]},
+            "match": True,
+        }
+    ]
+    real_agency_result = {
+        "status": "passed",
+        "failures": [],
+        "trustedInputs": [],
+        "rawRosterInputs": real_endpoint_receipts,
+        "rdfQuadCount": 4200,
+        "rawRosterEndpointsChecked": len(real_endpoint_receipts),
+        "aliasRecordsRead": [{"id": "a1", "match": True}],
+        "comparedRows": {"bridges": 13, "events": 15, "organizations": 472},
+        "rdf": {},
+        "scope": "agency",
+    }
+    from types import SimpleNamespace
+
+    fake_atlas_view = SimpleNamespace(
+        structural_failures=(),
+        checked_packs=("packs/mappings/agency-registry-2026-09-26.nq.zst",),
+        checked_pack_transports={},
+    )
+    unit = verifier.DistributionUnit(
+        key="agency-registry-2026-09-26",
+        kind="agency",
+        inputs=(),
+        packs=("packs/mappings/agency-registry-2026-09-26.nq.zst",),
+        record_counts={"resources": 472},
+    )
+    ctx = verifier.Context(
+        distribution=ROOT,
+        source_root=ROOT,
+        specs=(agency_spec,),
+        pairs=(),
+        native_control_pairs=(),
+        atlas_views=((agency_spec, fake_atlas_view),),  # type: ignore[arg-type]
+        expectations=verifier.Expectations(),
+        units=(unit,),
+        construction_summary_digest=TEST_EVIDENCE_DIGEST,
+        construction_language_scope=verifier.ENGLISH_LANGUAGE_SCOPE,
+        manifest_digest=TEST_EVIDENCE_DIGEST,
+        pack_pins={},
+        verified_pins=frozenset(agency_spec.inputs),
+        pin_failures=(),
+        load_failures=(),
+        atlas_language_scope_evidence=verifier.AtlasLanguageScopeEvidence(),
+        scoped_out_specs=(),
+        agency_result=real_agency_result,
+    )
+    producer_receipt = verifier._receipt(ctx, [verifier.CheckResult("agency-fidelity", True, "exact")])
+    prod_pkg = attest_source_fidelity_receipt(producer_receipt, required_comparisons=("agency-registry-2026-09-26",))
+    prod_bnd = binding_mod.attest_source_fidelity_receipt(
+        producer_receipt, required_comparisons=("agency-registry-2026-09-26",)
+    )
+    assert prod_pkg.eligible is True, prod_pkg.problems
+    assert prod_pkg.comparison_count == 13 + 15 + 472 + 1
+    assert prod_pkg.to_dict() == prod_bnd.to_dict()
+
+    # Mutate one retained rawRosterInputs endpoint verdict to match=False -> both attesters MUST refuse.
+    mutated_endpoint = copy.deepcopy(producer_receipt)
+    mutated_endpoint["comparisons"][0]["claimScope"]["independentAgencyComparison"]["rawRosterInputs"][0]["match"] = (
+        False
+    )
+    mut_pkg = attest_source_fidelity_receipt(mutated_endpoint)
+    mut_bnd = binding_mod.attest_source_fidelity_receipt(mutated_endpoint)
+    assert mut_pkg.eligible is False
+    assert any("rawRosterInputs" in p for p in mut_pkg.problems), mut_pkg.problems
+    assert mut_pkg.to_dict() == mut_bnd.to_dict()
 
     # Negative agency mutations must fail closed in both package and standalone binding.
     for mutator, fragment in (
@@ -660,6 +886,16 @@ def test_agency_source_fidelity_receipt_producer_shape_and_refusals() -> None:
                 {"rawRosterEndpointsChecked": 0}
             ),
             "rawRosterEndpointsChecked",
+        ),
+        (
+            lambda r: r["comparisons"][0]["claimScope"]["independentAgencyComparison"].update({"rawRosterInputs": []}),
+            "rawRosterInputs",
+        ),
+        (
+            lambda r: r["comparisons"][0]["claimScope"]["independentAgencyComparison"].update(
+                {"rawRosterEndpointsChecked": 99}
+            ),
+            "rawRosterInputs length",
         ),
         (
             lambda r: r["comparisons"][0]["claimScope"]["independentAgencyComparison"].update({"rdfQuadCount": 0}),
@@ -712,7 +948,42 @@ def test_source_fidelity_flat_capped_counts_and_truncated_model_findings() -> No
     assert att_contra.error_count == 237
     assert att_contra.to_dict() == binding_mod.attest_source_fidelity_receipt(contradictory).to_dict()
 
-    # 3. Real _capped_result emits sourceFindingsCountsByKind over truncated tail (100 source + 50 model).
+    # 3. Hybrid flat + nested failure/finding formats MUST fail closed (never hiding flat counts).
+    hybrid_fail = _valid_fidelity_receipt()
+    hybrid_fail["results"][0] = {
+        "check": "label-fidelity",
+        "passed": True,
+        "summary": "exact",
+        "failures": {"items": [], "totalCount": 0, "truncated": False},
+        "failuresTotalCount": 237,
+        "sourceFindings": {"items": [], "totalCount": 0, "truncated": False},
+    }
+    att_hybrid = attest_source_fidelity_receipt(hybrid_fail)
+    assert att_hybrid.eligible is False
+    assert att_hybrid.error_count >= 237
+    assert any("cannot mix nested failures" in p for p in att_hybrid.problems), att_hybrid.problems
+    assert att_hybrid.to_dict() == binding_mod.attest_source_fidelity_receipt(hybrid_fail).to_dict()
+
+    # Orphaned flat sourceFindings metadata without sourceFindings list MUST fail closed.
+    orphaned_find = _valid_fidelity_receipt()
+    orphaned_find["results"][0] = {
+        "check": "label-fidelity",
+        "passed": True,
+        "summary": "exact",
+        "failures": [],
+        "sourceFindingsTotalCount": 5,
+        "sourceFindingsCountsByKind": {"model": 5},
+    }
+    att_orphan = attest_source_fidelity_receipt(orphaned_find)
+    assert att_orphan.eligible is False
+    assert any("orphaned flat sourceFindings" in p for p in att_orphan.problems), att_orphan.problems
+    assert att_orphan.to_dict() == binding_mod.attest_source_fidelity_receipt(orphaned_find).to_dict()
+    assert summarize_source_fidelity_receipt(orphaned_find)["local_encoding_open"] >= 5
+    assert summarize_source_fidelity_receipt(orphaned_find) == binding_mod.summarize_source_fidelity_receipt(
+        orphaned_find
+    )
+
+    # 4. Real _capped_result emits sourceFindingsCountsByKind over truncated tail (100 source + 50 model).
     findings = [verifier.Finding("source", "src", f"s-{i}") for i in range(100)] + [
         verifier.Finding("model", "src", f"m-{i}") for i in range(50)
     ]
@@ -727,7 +998,7 @@ def test_source_fidelity_flat_capped_counts_and_truncated_model_findings() -> No
     assert sum_with_counts["local_encoding_open"] == 50
     assert sum_with_counts == binding_mod.summarize_source_fidelity_receipt(with_trunc_model)
 
-    # 4. Truncated sourceFindings WITHOUT sourceFindingsCountsByKind fails closed using omitted tail.
+    # 5. Truncated sourceFindings WITHOUT sourceFindingsCountsByKind fails closed using omitted tail.
     without_kind_counts = copy.deepcopy(with_trunc_model)
     del without_kind_counts["results"][0]["sourceFindingsCountsByKind"]
     sum_no_counts = summarize_source_fidelity_receipt(without_kind_counts)
@@ -748,16 +1019,18 @@ def test_ratchet_enforces_monotonic_floor_ceilings_and_refuses_missing_bridge_ce
         bridge_artifacts_max=3,
         local_encoding_open_max=1,
         items_in_scope=12,
+        expected_comparisons=("eurovoc",),
     )
-    ok_summary = {
-        "scope": "atlas-us",
-        "covered": 10,
-        "unexplained_total": 2,
-        "local_encoding_open": 1,
-        "bridge_artifacts": 3,
-        "items_in_scope": 12,
-        "attested": True,
-    }
+    ok_summary = build_attested_summary(
+        scope="atlas-us",
+        covered=10,
+        unexplained_total=2,
+        local_encoding_open=1,
+        bridge_artifacts=3,
+        items_in_scope=12,
+        evidence_sha256=TEST_EVIDENCE_DIGEST,
+        attested_comparisons=("eurovoc",),
+    )
     assert check_regressions(pinned, ok_summary) == []
 
     # Growing denominator without losing coverage is allowed.
@@ -768,6 +1041,9 @@ def test_ratchet_enforces_monotonic_floor_ceilings_and_refuses_missing_bridge_ce
     assert any("`unexplained_total` rose" in v for v in check_regressions(pinned, {**ok_summary, "unexplained_total": 3}))
     assert any("`local_encoding_open` rose" in v for v in check_regressions(pinned, {**ok_summary, "local_encoding_open": 2}))
     assert any("`bridge_artifacts` rose" in v for v in check_regressions(pinned, {**ok_summary, "bridge_artifacts": 4}))
+    assert any(
+        "incomplete population" in v for v in check_regressions(pinned, {**ok_summary, "attested_comparisons": []})
+    )
 
     # Missing bridge_artifacts_max ceiling MUST be refused rather than skipped.
     missing_ceiling = RatchetInvariant(
@@ -787,13 +1063,29 @@ def test_ratchet_enforces_monotonic_floor_ceilings_and_refuses_missing_bridge_ce
     no_bridge = {k: v for k, v in ok_summary.items() if k != "bridge_artifacts"}
     assert any("bridge_artifacts" in v for v in check_regressions(pinned, no_bridge))
 
-    # Missing, False, or non-bool `attested` on raw summary is refused on check AND init/tighten.
+    # Missing, False, or non-bool `attested`, untrusted producer, missing evidence_sha256, or scope_complete=False
+    # on raw summary MUST be refused on check AND init/tighten.
     no_attested = {k: v for k, v in ok_summary.items() if k != "attested"}
-    for bad_summary in (no_attested, {**ok_summary, "attested": False}, {**ok_summary, "attested": 1}):
-        assert any("RATCHET unattested" in v for v in check_regressions(pinned, bad_summary))
-        with pytest.raises(ValueError, match="attested: true"):
+    bare_caller_attested = {
+        "scope": "atlas-us",
+        "covered": 10,
+        "unexplained_total": 2,
+        "bridge_artifacts": 3,
+        "attested": True,
+    }
+    for bad_summary, fragment in (
+        (no_attested, "RATCHET unattested"),
+        ({**ok_summary, "attested": False}, "RATCHET unattested"),
+        ({**ok_summary, "attested": 1}, "RATCHET unattested"),
+        (bare_caller_attested, "untrusted producer"),
+        ({**ok_summary, "producer": "untrusted-script"}, "untrusted producer"),
+        ({**ok_summary, "evidence_sha256": "not-a-digest"}, "unbound summary"),
+        ({**ok_summary, "scope_complete": False}, "incomplete scope"),
+    ):
+        assert any(fragment in v for v in check_regressions(pinned, bad_summary))
+        with pytest.raises(ValueError, match=fragment):
             RatchetInvariant.from_summary(bad_summary)
-        with pytest.raises(ValueError, match="attested: true"):
+        with pytest.raises(ValueError, match=fragment):
             tighten_ratchet(pinned, bad_summary)
 
     # Booleans are rejected as counts.
@@ -810,15 +1102,15 @@ def test_ratchet_tightening_is_strictly_monotonic_and_never_raises_ceilings() ->
         items_in_scope=12,
     )
     # Worse live summary must NEVER loosen any invariant.
-    worse = {
-        "scope": "atlas-us",
-        "covered": 8,
-        "unexplained_total": 5,
-        "local_encoding_open": 4,
-        "bridge_artifacts": 9,
-        "items_in_scope": 12,
-        "attested": True,
-    }
+    worse = build_attested_summary(
+        scope="atlas-us",
+        covered=8,
+        unexplained_total=5,
+        local_encoding_open=4,
+        bridge_artifacts=9,
+        items_in_scope=12,
+        evidence_sha256=TEST_EVIDENCE_DIGEST,
+    )
     tightened_worse = tighten_ratchet(existing, worse)
     assert tightened_worse.covered_min == 10
     assert tightened_worse.unexplained_max == 2
@@ -826,15 +1118,15 @@ def test_ratchet_tightening_is_strictly_monotonic_and_never_raises_ceilings() ->
     assert tightened_worse.bridge_artifacts_max == 3
 
     # Better live summary tightens every improved invariant.
-    better = {
-        "scope": "atlas-us",
-        "covered": 12,
-        "unexplained_total": 0,
-        "local_encoding_open": 0,
-        "bridge_artifacts": 1,
-        "items_in_scope": 13,
-        "attested": True,
-    }
+    better = build_attested_summary(
+        scope="atlas-us",
+        covered=12,
+        unexplained_total=0,
+        local_encoding_open=0,
+        bridge_artifacts=1,
+        items_in_scope=13,
+        evidence_sha256=TEST_EVIDENCE_DIGEST,
+    )
     tightened_better = tighten_ratchet(existing, better)
     assert tightened_better == RatchetInvariant(
         scope="atlas-us",
@@ -857,8 +1149,20 @@ def test_ratchet_document_detects_vanished_unpinned_and_duplicate_keys(tmp_path:
 
     # Missing atlas-b (vanished) and unexpected atlas-c (unpinned) both fail.
     live = [
-        {"scope": "atlas-a", "covered": 5, "unexplained_total": 0, "bridge_artifacts": 1, "attested": True},
-        {"scope": "atlas-c", "covered": 1, "unexplained_total": 0, "bridge_artifacts": 0, "attested": True},
+        build_attested_summary(
+            scope="atlas-a",
+            covered=5,
+            unexplained_total=0,
+            bridge_artifacts=1,
+            evidence_sha256=TEST_EVIDENCE_DIGEST,
+        ),
+        build_attested_summary(
+            scope="atlas-c",
+            covered=1,
+            unexplained_total=0,
+            bridge_artifacts=0,
+            evidence_sha256=TEST_EVIDENCE_DIGEST,
+        ),
     ]
     violations = check_ratchet_document(doc, live)
     assert any("atlas-b" in v and "vanished" in v for v in violations)
@@ -879,10 +1183,38 @@ def test_ratchet_document_detects_vanished_unpinned_and_duplicate_keys(tmp_path:
         tighten_ratchet_document(doc, live)
     unattested_live = [
         {"scope": "atlas-a", "covered": 5, "unexplained_total": 0, "bridge_artifacts": 1},
-        {"scope": "atlas-b", "covered": 3, "unexplained_total": 0, "bridge_artifacts": 0, "attested": True},
+        build_attested_summary(
+            scope="atlas-b",
+            covered=3,
+            unexplained_total=0,
+            bridge_artifacts=0,
+            evidence_sha256=TEST_EVIDENCE_DIGEST,
+        ),
     ]
     with pytest.raises(ValueError, match="attested: true"):
         tighten_ratchet_document(doc, unattested_live, init_only=True)
+
+    # tighten_ratchet_document tightens existing scopes cleanly without double-parsing.
+    tighter_live = [
+        build_attested_summary(
+            scope="atlas-a",
+            covered=7,
+            unexplained_total=0,
+            bridge_artifacts=0,
+            evidence_sha256=TEST_EVIDENCE_DIGEST,
+        ),
+        build_attested_summary(
+            scope="atlas-b",
+            covered=4,
+            unexplained_total=0,
+            bridge_artifacts=0,
+            evidence_sha256=TEST_EVIDENCE_DIGEST,
+        ),
+    ]
+    updated_doc = tighten_ratchet_document(doc, tighter_live)
+    assert updated_doc["ratchets"][0]["covered_min"] == 7
+    assert updated_doc["ratchets"][0]["bridge_artifacts_max"] == 0
+    assert updated_doc["ratchets"][1]["covered_min"] == 4
 
 
 # ---------------------------------------------------------------------------
@@ -924,7 +1256,7 @@ def test_binding_conformance_attestation_does_not_import_refspec_and_matches_pac
         assert attest_source_fidelity_receipt(rcpt).to_dict() == binding_mod.attest_source_fidelity_receipt(rcpt).to_dict()
         assert summarize_source_fidelity_receipt(rcpt) == binding_mod.summarize_source_fidelity_receipt(rcpt)
 
-    # Parity over ratchets (including missing bridge_artifacts_max and missing attested)
+    # Parity over ratchets (including missing bridge_artifacts_max and missing attested/trust metadata)
     doc = {
         "schema": RATCHET_SCHEMA,
         "ratchets": [
@@ -933,7 +1265,13 @@ def test_binding_conformance_attestation_does_not_import_refspec_and_matches_pac
         ],
     }
     summaries = [
-        {"scope": "s1", "covered": 5, "unexplained_total": 0, "bridge_artifacts": 0, "attested": True},
+        build_attested_summary(
+            scope="s1",
+            covered=5,
+            unexplained_total=0,
+            bridge_artifacts=0,
+            evidence_sha256=TEST_EVIDENCE_DIGEST,
+        ),
         {"scope": "s2", "covered": 4, "unexplained_total": 1, "bridge_artifacts": 2},
     ]
     assert check_ratchet_document(doc, summaries) == binding_mod.check_ratchet_document(doc, summaries)
@@ -942,24 +1280,19 @@ def test_binding_conformance_attestation_does_not_import_refspec_and_matches_pac
 def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> None:
     report_path = tmp_path / "report.json"
     bad_report_path = tmp_path / "bad_report.json"
+    bad_root_concept_path = tmp_path / "bad_root_concept.json"
     receipt_path = tmp_path / "receipt.json"
     ratchet_path = tmp_path / "ratchet.json"
     summary_path = tmp_path / "summary.json"
     unattested_summary_path = tmp_path / "unattested_summary.json"
 
+    receipt_payload = _valid_fidelity_receipt()
     report_path.write_text(json.dumps(_valid_report()), encoding="utf-8")
     bad_report_path.write_text(json.dumps(_valid_report(case_count=0)), encoding="utf-8")
-    receipt_path.write_text(json.dumps(_valid_fidelity_receipt()), encoding="utf-8")
+    bad_root_concept_path.write_text(json.dumps(_valid_report(concept=[])), encoding="utf-8")
+    receipt_path.write_text(json.dumps(receipt_payload), encoding="utf-8")
     summary_path.write_text(
-        json.dumps(
-            {
-                "scope": "atlas-source-fidelity",
-                "covered": 2,
-                "unexplained_total": 0,
-                "bridge_artifacts": 0,
-                "attested": True,
-            }
-        ),
+        json.dumps(summarize_source_fidelity_receipt(receipt_payload)),
         encoding="utf-8",
     )
     unattested_summary_path.write_text(
@@ -970,7 +1303,7 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     tool = str(BINDING_TOOLS / "conformance_attestation.py")
     validator = str(BINDING_TOOLS / "validate.py")
 
-    # Standalone attestation CLI passes valid, rejects 0-case report and self-attestation.
+    # Standalone attestation CLI passes valid, rejects 0-case report, self-attestation, and unhashable root concept.
     ok = subprocess.run([sys.executable, tool, "attest", "--report", str(report_path)], capture_output=True, text=True)
     assert ok.returncode == 0, ok.stderr
     assert json.loads(ok.stdout)["eligible"] is True
@@ -978,6 +1311,22 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     bad = subprocess.run([sys.executable, tool, "attest", "--report", str(bad_report_path)], capture_output=True, text=True)
     assert bad.returncode == 1
     assert json.loads(bad.stdout)["eligible"] is False
+
+    bad_concept_cli = subprocess.run(
+        [sys.executable, tool, "attest", "--report", str(bad_root_concept_path)], capture_output=True, text=True
+    )
+    assert bad_concept_cli.returncode == 1
+    assert "Traceback" not in bad_concept_cli.stderr
+    assert any("report.concept" in p for p in json.loads(bad_concept_cli.stdout)["problems"])
+
+    bad_concept_val = subprocess.run(
+        [sys.executable, validator, "--verify-attestation", str(bad_root_concept_path), "--quiet"],
+        capture_output=True,
+        text=True,
+    )
+    assert bad_concept_val.returncode == 1
+    assert "Traceback" not in bad_concept_val.stderr
+    assert "report.concept" in bad_concept_val.stderr
 
     self_att = subprocess.run(
         [sys.executable, tool, "attest", "--report", str(report_path), "--subject-engine", "atlas", "--oracle", "atlas"],
@@ -987,7 +1336,7 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     assert self_att.returncode == 1
     assert any("distinct engines" in p for p in json.loads(self_att.stdout)["problems"])
 
-    # Standalone ratchet init rejects unattested summary, succeeds on attested summary.
+    # Standalone ratchet init rejects bare/unattested summary, succeeds on trusted summary.
     bad_init = subprocess.run(
         [
             sys.executable,
@@ -1019,7 +1368,7 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     )
     assert chk.returncode == 0, chk.stderr
 
-    # validate.py --verify-attestation and --check-ratchet (both direct receipt AND raw summary)
+    # validate.py --verify-attestation and --check-ratchet (both direct receipt AND trusted raw summary)
     v_att = subprocess.run(
         [sys.executable, validator, "--verify-attestation", str(receipt_path), "--quiet"],
         capture_output=True,
@@ -1167,4 +1516,3 @@ def test_verify_atlas_source_fidelity_cli_enforces_attestation_and_ratchet(
     assert offline_pkg.eligible is False
     assert any("conformance-ratchet" in p for p in offline_pkg.problems), offline_pkg.problems
     assert offline_pkg.to_dict() == offline_bnd.to_dict()
-
