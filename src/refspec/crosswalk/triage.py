@@ -48,6 +48,7 @@ from refspec.release_model import reject_duplicate_keys, reject_nonfinite_consta
 TRIAGE_ARTIFACT_SCHEMA = "refspec.crosswalk.triage.v1"
 DEFAULT_TRIAGE_MODEL = "deterministic-triage"
 DEFAULT_TRIAGE_TOLERANCE = 0.005
+MAX_CONFLICTS_PER_DATE = 16
 
 SEVERITY_ORDER: tuple[str, ...] = (
     "disagree",
@@ -57,6 +58,15 @@ SEVERITY_ORDER: tuple[str, ...] = (
     "uncovered-counterpart",
     "match",
     "no-overlap",
+)
+DISCREPANCY_VERDICTS: frozenset[str] = frozenset(
+    {
+        "disagree",
+        "stale-local",
+        "stale-counterpart",
+        "uncovered-local",
+        "uncovered-counterpart",
+    }
 )
 
 SYSTEM_PROMPT = (
@@ -146,6 +156,77 @@ def _advisory_hint(local_val: float | None, counterpart_val: float | None, *, mo
     return None
 
 
+def _same_start_conflicts(
+    start: str,
+    group: Sequence[DatedVersion],
+    *,
+    money: bool,
+    tolerance: float,
+) -> list[str]:
+    """Detect same-start-date local value conflicts in O(K) with bounded reporting per date."""
+    if len(group) <= 1:
+        return []
+    min_ver: DatedVersion | None = None
+    min_idx = -1
+    max_ver: DatedVersion | None = None
+    max_idx = -1
+    has_nonfinite = False
+    for idx, ver in enumerate(group):
+        if not is_finite_number(ver.value):
+            has_nonfinite = True
+            continue
+        val = float(ver.value)
+        if min_ver is None or val < float(min_ver.value):
+            min_ver, min_idx = ver, idx
+        if max_ver is None or val > float(max_ver.value):
+            max_ver, max_idx = ver, idx
+
+    if (
+        not has_nonfinite
+        and min_ver is not None
+        and max_ver is not None
+        and _same_value(min_ver.value, max_ver.value, money=money, tolerance=tolerance)
+    ):
+        return []
+
+    anchor = group[0]
+    anchor_finite = is_finite_number(anchor.value)
+    seen_labels: set[str] = set()
+    reported: list[str] = []
+    omitted = 0
+
+    def _record(first: DatedVersion, second: DatedVersion) -> None:
+        nonlocal omitted
+        label = f"{start}: {first.source} vs {second.source}"
+        if label in seen_labels:
+            return
+        if len(reported) < MAX_CONFLICTS_PER_DATE:
+            seen_labels.add(label)
+            reported.append(label)
+        else:
+            omitted += 1
+
+    for ver in group[1:]:
+        ver_finite = is_finite_number(ver.value)
+        if not (
+            anchor_finite
+            and ver_finite
+            and _same_value(anchor.value, ver.value, money=money, tolerance=tolerance)
+        ):
+            _record(anchor, ver)
+
+    if not reported and min_ver is not None and max_ver is not None:
+        if min_idx <= max_idx:
+            _record(min_ver, max_ver)
+        else:
+            _record(max_ver, min_ver)
+
+    reported.sort()
+    if omitted:
+        reported.append(f"{start}: ... ({omitted} additional conflicting source(s) omitted)")
+    return reported
+
+
 def compare_dated_series(
     target_id: str,
     local_versions: Sequence[DatedVersion],
@@ -162,16 +243,9 @@ def compare_dated_series(
     by_start: dict[str, list[DatedVersion]] = defaultdict(list)
     for ver in local_versions:
         by_start[ver.start].append(ver)
-    conflicts = sorted(
-        {
-            f"{start}: {a.source} vs {b.source}"
-            for start, group in by_start.items()
-            if len(group) > 1
-            for i, a in enumerate(group)
-            for b in group[i + 1 :]
-            if not _same_value(a.value, b.value, money=money, tolerance=tolerance)
-        }
-    )
+    conflicts: list[str] = []
+    for start in sorted(by_start):
+        conflicts.extend(_same_start_conflicts(start, by_start[start], money=money, tolerance=tolerance))
 
     points = sorted({d for d, *_ in local_tl} | {d for d, *_ in counterpart_tl})
     segments: list[dict[str, Any]] = []
@@ -261,8 +335,10 @@ def compare_dated_series(
 
 
 def first_difference(comparison: Mapping[str, Any]) -> dict[str, Any] | None:
-    """Return the first verdict-eligible segment matching the comparison's worst verdict."""
+    """Return the first verdict-eligible discrepancy segment matching the comparison's worst verdict."""
     verdict = comparison.get("verdict")
+    if not isinstance(verdict, str) or verdict not in DISCREPANCY_VERDICTS:
+        return None
     for seg in comparison.get("segments") or []:
         if not isinstance(seg, Mapping):
             continue
@@ -508,6 +584,16 @@ def verify_triage_answer(
     if not math.isclose(evaluated, equals_num, abs_tol=tolerance, rel_tol=1e-9):
         problems.append(f"arithmetic mismatch: {expression} = {evaluated}, not {equals}")
 
+    bundle_verdict = bundle.get("verdict")
+    if bundle_verdict is not None and (
+        not isinstance(bundle_verdict, str) or bundle_verdict not in DISCREPANCY_VERDICTS
+    ):
+        problems.append(
+            f"a classified answer requires a discrepancy verdict ({sorted(DISCREPANCY_VERDICTS)}), "
+            f"not {bundle_verdict!r}"
+        )
+        return problems
+
     first = bundle.get("first_difference")
     if not isinstance(first, Mapping):
         problems.append(
@@ -516,6 +602,26 @@ def verify_triage_answer(
         return problems
     if first.get("projected") is True or first.get("eligible") is False:
         problems.append("a classified answer cannot rely on a projected or verdict-excluded `first_difference`")
+        return problems
+    seg_verdict = first.get("verdict")
+    if seg_verdict is not None and (not isinstance(seg_verdict, str) or seg_verdict not in DISCREPANCY_VERDICTS):
+        problems.append(
+            f"a classified answer cannot rely on a non-discrepancy `first_difference` verdict ({seg_verdict!r})"
+        )
+        return problems
+    local_raw = first["local"] if "local" in first else first.get("axiom")
+    cp_raw = first["counterpart"] if "counterpart" in first else first.get("pe")
+    if (
+        seg_verdict is None
+        and bundle_verdict is None
+        and is_finite_number(local_raw)
+        and is_finite_number(cp_raw)
+        and math.isclose(float(local_raw), float(cp_raw), abs_tol=tolerance, rel_tol=1e-9)  # type: ignore[arg-type]
+    ):
+        problems.append(
+            "a classified answer requires an actual discrepancy at `first_difference` "
+            "(local and counterpart values are equal)"
+        )
         return problems
     observed = _observed_numbers(first)
     if not observed:
@@ -610,6 +716,16 @@ def _load_replay_response(
     return TriageCallResult(payload, model, raw_text, str(stop_reason) if stop_reason else None, usage, error=None)
 
 
+def _paths_overlap(out_root: Path, replay_root: Path, slug_name: str) -> bool:
+    out_dir = out_root / slug_name
+    replay_dir = replay_root / slug_name
+    return (
+        out_root.resolve() == replay_root.resolve()
+        or out_dir.resolve() == replay_dir.resolve()
+        or (out_dir / "response.json").resolve() == (replay_dir / "response.json").resolve()
+    )
+
+
 def run_triage(
     key: str,
     finding: Mapping[str, Any],
@@ -626,7 +742,15 @@ def run_triage(
     """Gather deterministic evidence, optionally replay/call responder, check arithmetic, and write artifacts."""
     tax = taxonomy if taxonomy is not None else default_taxonomy()
     slug_name = triage_slug(key)
-    artifact_dir = Path(out_dir) / slug_name
+    out_root = Path(out_dir)
+    replay_root = Path(replay_dir) if replay_dir is not None else None
+    if replay_root is not None and _paths_overlap(out_root, replay_root, slug_name):
+        raise ValueError(
+            "out_dir must not overlap replay_dir: refusing to overwrite recorded replay artifacts in place "
+            f"(replay={replay_dir}, out={out_dir})"
+        )
+
+    artifact_dir = out_root / slug_name
     artifact_dir.mkdir(parents=True, exist_ok=True)
 
     bundle = build_triage_evidence(finding, comparison=comparison, extra_evidence=extra_evidence)
@@ -637,11 +761,11 @@ def run_triage(
     response_path = artifact_dir / "response.json"
     check_path = artifact_dir / "check.json"
 
-    # Load replay input BEFORE cleaning/overwriting artifact_dir so in-place replay works safely.
+    # Load replay input from the distinct replay directory before refreshing output artifacts.
     call_result: TriageCallResult | None = None
-    if replay_dir is not None:
+    if replay_root is not None:
         call_result = _load_replay_response(
-            Path(replay_dir),
+            replay_root,
             slug_name,
             model,
             expected_key=key,
@@ -772,6 +896,11 @@ def main(argv: Iterable[str] | None = None) -> int:
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     try:
+        if args.replay is not None and args.out.resolve() == args.replay.resolve():
+            raise ValueError(
+                "out_dir must not overlap replay_dir: refusing to overwrite recorded replay artifacts in place "
+                f"(replay={args.replay}, out={args.out})"
+            )
         taxonomy = load_taxonomy(args.taxonomy) if args.taxonomy is not None else default_taxonomy()
         findings = _load_findings_file(args.findings)
         by_key: dict[str, dict[str, Any]] = {}

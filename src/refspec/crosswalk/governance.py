@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -622,6 +623,80 @@ def validate_renames(
     return findings
 
 
+class RenameResolver:
+    """Reusable validated rename index for O(1) bulk identifier resolution without silent auto-aliasing."""
+
+    __slots__ = ("_findings", "_mapped_by_table", "_valid_by_table")
+
+    def __init__(
+        self,
+        mapped_ids_by_table: Mapping[str, Collection[str]],
+        renames: Sequence[RenameEntry] = (),
+    ) -> None:
+        self._mapped_by_table: dict[str, set[str] | frozenset[str]] = {
+            table: ids if isinstance(ids, set | frozenset) else set(ids)
+            for table, ids in mapped_ids_by_table.items()
+        }
+        findings = validate_renames(renames, self._mapped_by_table)
+        self._findings: tuple[GovernanceFinding, ...] = tuple(findings)
+        error_wheres = {f.where for f in findings if f.level == "error"}
+        source_counts: Counter[tuple[str, str]] = Counter((entry.table, entry.from_id) for entry in renames)
+
+        valid_by_table: dict[str, dict[str, RenameEntry]] = {}
+        for entry in renames:
+            mapped = self._mapped_by_table.get(entry.table)
+            if mapped is None or source_counts[(entry.table, entry.from_id)] != 1:
+                continue
+            if f"{entry.table}:{entry.from_id}" in error_wheres or f"{entry.table}:{entry.to_id}" in error_wheres:
+                continue
+            if entry.to_id in mapped and entry.from_id not in mapped:
+                valid_by_table.setdefault(entry.table, {})[entry.from_id] = entry
+        self._valid_by_table = valid_by_table
+
+    @classmethod
+    def from_tables(
+        cls,
+        mapped_ids_by_table: Mapping[str, Collection[str]],
+        renames: Sequence[RenameEntry] = (),
+    ) -> RenameResolver:
+        """Build a reusable resolver over multiple mapped tables in O(M + R log R)."""
+        return cls(mapped_ids_by_table, renames)
+
+    @classmethod
+    def for_table(
+        cls,
+        table: str,
+        mapped_ids: Collection[str],
+        renames: Sequence[RenameEntry] = (),
+    ) -> RenameResolver:
+        """Build a reusable resolver scoped to one table."""
+        return cls({table: mapped_ids}, [entry for entry in renames if entry.table == table])
+
+    @property
+    def findings(self) -> tuple[GovernanceFinding, ...]:
+        """Validation findings captured once when constructing this resolver."""
+        return self._findings
+
+    def resolve(
+        self,
+        identifier: object,
+        *,
+        table: str,
+        candidates: Sequence[str] = (),
+    ) -> IdentifierResolution:
+        """Resolve one identifier in O(1) via direct match or pre-validated rename."""
+        advisory = tuple(dict.fromkeys(c for c in candidates if isinstance(c, str) and c.strip()))
+        if not isinstance(identifier, str) or not identifier.strip():
+            return IdentifierResolution(status="unresolved", resolved_id=None, rename=None, advisory_candidates=advisory)
+        mapped = self._mapped_by_table.get(table)
+        if mapped is not None and identifier in mapped:
+            return IdentifierResolution(status="direct", resolved_id=identifier)
+        entry = self._valid_by_table.get(table, {}).get(identifier)
+        if entry is not None:
+            return IdentifierResolution(status="renamed", resolved_id=entry.to_id, rename=entry)
+        return IdentifierResolution(status="unresolved", resolved_id=None, rename=None, advisory_candidates=advisory)
+
+
 def resolve_identifier(
     identifier: object,
     *,
@@ -636,24 +711,39 @@ def resolve_identifier(
     (unpinned prose, duplicate source, unmapped target, still-mapped source, or
     chain/cycle). ``candidates`` are returned strictly as advisory review
     suggestions when the identifier is unresolved and are NEVER applied
-    automatically.
+    automatically. For bulk resolution across many identifiers, construct a
+    reusable :class:`RenameResolver` once for O(1) lookups.
     """
     advisory = tuple(dict.fromkeys(c for c in candidates if isinstance(c, str) and c.strip()))
     if not isinstance(identifier, str) or not identifier.strip():
         return IdentifierResolution(status="unresolved", resolved_id=None, rename=None, advisory_candidates=advisory)
-    mapped = mapped_ids if isinstance(mapped_ids, (set, frozenset)) else set(mapped_ids)
+    mapped = mapped_ids if isinstance(mapped_ids, set | frozenset) else set(mapped_ids)
     if identifier in mapped:
         return IdentifierResolution(status="direct", resolved_id=identifier)
 
-    table_renames = [entry for entry in renames if entry.table == table]
-    matching = [entry for entry in table_renames if entry.from_id == identifier]
-    if len(matching) == 1:
-        entry = matching[0]
-        findings = validate_renames(table_renames, {table: mapped})
-        affected = {f"{table}:{entry.from_id}", f"{table}:{entry.to_id}"}
-        has_entry_error = any(f.level == "error" and f.where in affected for f in findings)
-        if not has_entry_error and entry.to_id in mapped and entry.from_id not in mapped:
-            return IdentifierResolution(status="renamed", resolved_id=entry.to_id, rename=entry)
+    matched: RenameEntry | None = None
+    for entry in renames:
+        if entry.table == table and entry.from_id == identifier:
+            if matched is not None:
+                return IdentifierResolution(
+                    status="unresolved", resolved_id=None, rename=None, advisory_candidates=advisory
+                )
+            matched = entry
+
+    if matched is not None and matched.to_id in mapped and matched.from_id not in mapped:
+        _, ev_errors = _validate_rename_fields(
+            from_id=matched.from_id,
+            to_id=matched.to_id,
+            table=matched.table,
+            date_val=matched.date,
+            evidence=matched.evidence,
+            source_commit=matched.source_commit,
+            source_digest=matched.source_digest,
+            evidence_url=matched.evidence_url,
+            label=f"{table}:{matched.from_id}",
+        )
+        if not ev_errors and not any(other.table == table and other.from_id == matched.to_id for other in renames):
+            return IdentifierResolution(status="renamed", resolved_id=matched.to_id, rename=matched)
 
     return IdentifierResolution(status="unresolved", resolved_id=None, rename=None, advisory_candidates=advisory)
 

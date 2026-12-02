@@ -21,6 +21,7 @@ Adapted from the MIT-licensed ``axiom-oracles`` disposition verification design.
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import math
@@ -45,6 +46,8 @@ DISPOSITIONS_SCHEMA = "refspec.crosswalk.dispositions.v1"
 
 DEFAULT_ARITHMETIC_TOLERANCE = 0.005
 DEFAULT_PIN_TOLERANCE = 0.005
+MAX_CONSERVATION_CONFLICTS = 16
+_PINNED_INDEX_THRESHOLD = 8
 
 COMMIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 SHA256_DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -154,38 +157,42 @@ def _normalize_pin_constraints(pin: object) -> dict[str, str] | None:
     return None
 
 
-def _reconcile_source_pins(
-    doc_pins: Mapping[str, Any] | None,
+def _normalize_source_pins_map(pins: Mapping[str, Any] | None) -> dict[str, dict[str, str]]:
+    """Pre-normalize a source_pins mapping once so per-entry reconciliation avoids O(E * P) copies."""
+    if not isinstance(pins, Mapping):
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    for source_name, pin in pins.items():
+        if isinstance(source_name, str) and source_name.strip():
+            norm = _normalize_pin_constraints(pin)
+            if norm is not None:
+                out[source_name] = norm
+    return out
+
+
+def _find_source_pin_conflicts(
+    doc_pins_norm: Mapping[str, Mapping[str, str]],
     entry_pins: Mapping[str, Any] | None,
     label: str,
-) -> tuple[dict[str, Any], list[str]]:
-    """Combine document-level and entry-level source_pins while refusing conflicting pins."""
-    merged: dict[str, Any] = dict(doc_pins) if isinstance(doc_pins, Mapping) else {}
+) -> list[str]:
+    """Detect conflicts between document-level and entry-level source_pins in O(len(entry_pins))."""
+    if not doc_pins_norm or not isinstance(entry_pins, Mapping):
+        return []
     errors: list[str] = []
-    if not isinstance(entry_pins, Mapping):
-        return merged, errors
     for source_name, entry_pin in entry_pins.items():
-        if source_name not in merged:
-            merged[source_name] = entry_pin
+        doc_norm = doc_pins_norm.get(source_name)
+        if doc_norm is None:
             continue
-        doc_norm = _normalize_pin_constraints(merged[source_name])
         entry_norm = _normalize_pin_constraints(entry_pin)
-        if doc_norm is None or entry_norm is None:
+        if entry_norm is None:
             continue
-        combined = dict(doc_norm)
-        conflict = False
         for field_key, val in entry_norm.items():
-            if field_key in combined and combined[field_key] != val:
+            if field_key in doc_norm and doc_norm[field_key] != val:
                 errors.append(
                     f"{label}.source_pins.{source_name} conflicts with document source_pins.{source_name} "
-                    f"on {field_key} ({val!r} != {combined[field_key]!r})"
+                    f"on {field_key} ({val!r} != {doc_norm[field_key]!r})"
                 )
-                conflict = True
-            else:
-                combined[field_key] = val
-        if not conflict:
-            merged[source_name] = next(iter(combined.values())) if len(combined) == 1 else combined
-    return merged, errors
+    return errors
 
 
 def validate_source_pins(pins: object, label: str) -> list[str]:
@@ -285,10 +292,11 @@ def _validate_arithmetic(items: object, label: str) -> list[str]:
     return errors
 
 
-def _validate_row_arithmetic(items: object, label: str) -> list[str]:
+def _validate_row_arithmetic(items: object, label: str) -> tuple[list[str], frozenset[str]]:
     if not isinstance(items, list) or not items:
-        return [f"{label}: evidence.row_arithmetic must be a non-empty list"]
+        return [f"{label}: evidence.row_arithmetic must be a non-empty list"], frozenset()
     errors: list[str] = []
+    referenced_vars: set[str] = set()
     for index, item in enumerate(items):
         item_label = f"{label}: evidence.row_arithmetic[{index}]"
         if not isinstance(item, Mapping):
@@ -311,6 +319,8 @@ def _validate_row_arithmetic(items: object, label: str) -> list[str]:
                         f"{item_label} references no row variable (left, right, difference, facts.<name>); "
                         "constant claims belong in evidence.arithmetic"
                     )
+                else:
+                    referenced_vars.update(names)
         equals = item.get("equals")
         valid_equals = is_finite_number(equals) or (
             isinstance(equals, list) and bool(equals) and all(is_finite_number(v) for v in equals)
@@ -320,7 +330,7 @@ def _validate_row_arithmetic(items: object, label: str) -> list[str]:
         tolerance = item.get("tolerance", DEFAULT_ARITHMETIC_TOLERANCE)
         if not is_finite_number(tolerance) or float(tolerance) < 0:  # type: ignore[arg-type]
             errors.append(f"{item_label} tolerance must be finite and >= 0")
-    return errors
+    return errors, frozenset() if errors else frozenset(referenced_vars)
 
 
 def _validate_sources(sources: object, label: str, repo_root: Path | None) -> list[str]:
@@ -354,10 +364,11 @@ def _validate_evidence(
     linked_issue: object,
     label: str,
     repo_root: Path | None,
-) -> list[str]:
+) -> tuple[list[str], frozenset[str]]:
     if not isinstance(evidence, Mapping):
-        return [f"{label} needs an `evidence` object with mechanism and verifiable proof"]
+        return [f"{label} needs an `evidence` object with mechanism and verifiable proof"], frozenset()
     errors: list[str] = []
+    row_arith_vars: frozenset[str] = frozenset()
     unknown = set(evidence) - _EVIDENCE_KEYS
     if unknown:
         errors.append(f"{label}: evidence has unknown keys: {sorted(unknown)}")
@@ -371,7 +382,8 @@ def _validate_evidence(
         errors.extend(_validate_arithmetic(evidence["arithmetic"], label))
     if "row_arithmetic" in evidence:
         has_proof = True
-        errors.extend(_validate_row_arithmetic(evidence["row_arithmetic"], label))
+        row_arith_errors, row_arith_vars = _validate_row_arithmetic(evidence["row_arithmetic"], label)
+        errors.extend(row_arith_errors)
     if "sources" in evidence:
         has_proof = True
         errors.extend(_validate_sources(evidence["sources"], label, repo_root))
@@ -398,7 +410,7 @@ def _validate_evidence(
             f"{label}: evidence must include at least one of arithmetic, row_arithmetic, "
             "sources, upstream_url, or linked_issue"
         )
-    return errors
+    return errors, row_arith_vars
 
 
 def validate_dispositions(
@@ -421,6 +433,7 @@ def validate_dispositions(
     doc_pins = document.get("source_pins") if isinstance(document.get("source_pins"), Mapping) else None
     if "source_pins" in document and document["source_pins"] is not None:
         errors.extend(validate_source_pins(document["source_pins"], "source_pins"))
+    doc_pins_norm = _normalize_source_pins_map(doc_pins)
 
     entries = document.get("entries")
     if not isinstance(entries, list):
@@ -478,11 +491,12 @@ def validate_dispositions(
         entry_pins = entry.get("source_pins") if isinstance(entry.get("source_pins"), Mapping) else None
         if "source_pins" in entry and entry["source_pins"] is not None:
             errors.extend(validate_source_pins(entry["source_pins"], f"{label}.source_pins"))
-        merged_pins, pin_conflicts = _reconcile_source_pins(doc_pins, entry_pins, label)
-        errors.extend(pin_conflicts)
+        errors.extend(_find_source_pin_conflicts(doc_pins_norm, entry_pins, label))
 
         pinned = entry.get("pinned")
+        pinned_sides: set[str] = set()
         if pinned is not None:
+            pinned_err_start = len(errors)
             if not has_record_id:
                 errors.append(f"{label} `pinned` values require a single `record_id` selector")
             if not isinstance(pinned, Mapping) or not pinned:
@@ -496,11 +510,15 @@ def validate_dispositions(
                         value is None or isinstance(value, bool) or is_finite_number(value) or isinstance(value, str)
                     ):
                         errors.append(f"{label} pinned.{key} must be finite numeric, boolean, string, or null")
+                if len(errors) == pinned_err_start:
+                    pinned_sides = {key for key in ("left", "right") if key in pinned}
 
         binding = entry.get("selector_binding")
+        selector_binding_valid = False
         if has_subject_all and binding is None:
             errors.append(f"{label} `subject_all: true` requires a `selector_binding` (no unbounded selectors)")
         if binding is not None:
+            binding_err_start = len(errors)
             if has_record_id:
                 errors.append(f"{label} `selector_binding` requires `record_ids` or `subject_all`")
             if not isinstance(binding, Mapping) or set(binding) != _SELECTOR_BINDING_KEYS:
@@ -512,26 +530,22 @@ def validate_dispositions(
                 digest = binding["rows_sha256"]
                 if not isinstance(digest, str) or HEX64_RE.fullmatch(digest) is None:
                     errors.append(f"{label} selector_binding.rows_sha256 must be a 64-char lowercase hex sha256")
+            if len(errors) == binding_err_start:
+                selector_binding_valid = True
 
         evidence = entry.get("evidence")
-        errors.extend(_validate_evidence(evidence, entry.get("linked_issue"), label, repo_root))
+        ev_errors, row_arith_vars = _validate_evidence(evidence, entry.get("linked_issue"), label, repo_root)
+        errors.extend(ev_errors)
 
         if expires is True and isinstance(cause, str) and cause in tax.cause_ids and not tax.is_blocking(cause):
-            has_live_binding = (
-                bool(merged_pins)
-                or (isinstance(pinned, Mapping) and bool(pinned))
-                or (isinstance(binding, Mapping) and bool(binding))
-                or (
-                    isinstance(evidence, Mapping)
-                    and isinstance(evidence.get("row_arithmetic"), list)
-                    and bool(evidence["row_arithmetic"])
-                )
-            )
-            if not has_live_binding:
+            row_arith_sides = {key for key in ("left", "right") if key in row_arith_vars}
+            bound_sides = pinned_sides | row_arith_sides
+            has_complete_live_binding = selector_binding_valid or bound_sides == {"left", "right"}
+            if not has_complete_live_binding:
                 errors.append(
                     f"{label}: expiring non-blocking disposition (cause={cause!r}, expires_on_source_change=true) "
-                    "requires at least one live evidence binding (source_pins, pinned, selector_binding, or "
-                    "evidence.row_arithmetic)"
+                    "requires a complete two-sided live evidence binding (`pinned` covering both `left` and `right`, "
+                    "`selector_binding`, or `evidence.row_arithmetic` referencing both `left` and `right`)"
                 )
 
     return errors
@@ -631,6 +645,63 @@ class DispositionApplication:
         return self.blocking_count == 0 and not self.expired_entries and not self.orphaned_entries
 
 
+class _PinnedBucketIndex:
+    """Sorted range + exact lookup index over large same-record_id pinned buckets."""
+
+    __slots__ = ("no_left", "numeric_entries", "numeric_keys", "other_by_left")
+
+    def __init__(self, entries: Sequence[Mapping[str, Any]]) -> None:
+        numeric_pairs: list[tuple[float, int, Mapping[str, Any]]] = []
+        other_by_left: dict[tuple[type, Any], list[Mapping[str, Any]]] = defaultdict(list)
+        no_left: list[Mapping[str, Any]] = []
+        for idx, entry in enumerate(entries):
+            pinned = entry["pinned"]
+            if "left" not in pinned:
+                no_left.append(entry)
+                continue
+            left_val = pinned["left"]
+            if is_finite_number(left_val):
+                numeric_pairs.append((float(left_val), idx, entry))
+            else:
+                other_by_left[(type(left_val), left_val)].append(entry)
+        numeric_pairs.sort(key=lambda item: (item[0], item[1]))
+        self.numeric_keys = [item[0] for item in numeric_pairs]
+        self.numeric_entries = [item[2] for item in numeric_pairs]
+        self.other_by_left = dict(other_by_left)
+        self.no_left = no_left
+
+    def match_up_to_two(
+        self,
+        row: Mapping[str, Any],
+        tolerance: float,
+        matched_ids: list[str],
+    ) -> None:
+        row_left = row.get("left")
+        if is_finite_number(row_left):
+            left_num = float(row_left)  # type: ignore[arg-type]
+            # Superset window for math.isclose(expected, left_num, abs_tol=tolerance, rel_tol=1e-9).
+            margin = max(tolerance, 1.000001e-9 * abs(left_num)) + 1e-12
+            lo = bisect.bisect_left(self.numeric_keys, left_num - margin)
+            hi = bisect.bisect_right(self.numeric_keys, left_num + margin)
+            for idx in range(lo, hi):
+                entry = self.numeric_entries[idx]
+                if _pinned_values_hold(entry["pinned"], row, tolerance):
+                    matched_ids.append(entry["id"])
+                    if len(matched_ids) >= 2:
+                        return
+        elif row_left is None or isinstance(row_left, bool | str):
+            for entry in self.other_by_left.get((type(row_left), row_left), ()):
+                if _pinned_values_hold(entry["pinned"], row, tolerance):
+                    matched_ids.append(entry["id"])
+                    if len(matched_ids) >= 2:
+                        return
+        for entry in self.no_left:
+            if _pinned_values_hold(entry["pinned"], row, tolerance):
+                matched_ids.append(entry["id"])
+                if len(matched_ids) >= 2:
+                    return
+
+
 def apply_dispositions(
     discrepancies: Sequence[Mapping[str, Any]],
     dispositions_doc: Mapping[str, Any],
@@ -642,6 +713,8 @@ def apply_dispositions(
 ) -> DispositionApplication:
     """Validate and apply dispositions to live discrepancies; expired rows revert to ``unclassified``."""
     tax = taxonomy if taxonomy is not None else default_taxonomy()
+    if not is_finite_number(pin_tolerance) or float(pin_tolerance) < 0:
+        raise ValueError(f"pin_tolerance must be a finite number >= 0, got {pin_tolerance!r}")
     errors = validate_dispositions(dispositions_doc, taxonomy=tax, repo_root=repo_root)
     if errors:
         raise DispositionValidationError(errors)
@@ -650,26 +723,33 @@ def apply_dispositions(
     entries = list(dispositions_doc["entries"])
     entry_by_id = {entry["id"]: entry for entry in entries}
 
-    # Pre-index selectors by (subject, counterpart, type(rid), rid) and (subject, counterpart)
-    # so matching scales in O(rows + total_selector_items) instead of O(rows * entries * selector_size).
-    by_exact_rid: dict[tuple[str, str, type, Any], list[Mapping[str, Any]]] = defaultdict(list)
+    # Pre-index selectors split by unpinned vs pinned so overlapping unpinned buckets resolve in O(1)
+    # and large pinned buckets use O(log K) range lookup instead of O(R * E) scans.
+    by_exact_rid_unpinned: dict[tuple[str, str, type, Any], list[Mapping[str, Any]]] = defaultdict(list)
+    by_exact_rid_pinned: dict[tuple[str, str, type, Any], list[Mapping[str, Any]]] = defaultdict(list)
     by_subject_all: dict[tuple[str, str], list[Mapping[str, Any]]] = defaultdict(list)
     for entry in entries:
         subject = entry["subject"]
         counterpart = entry["counterpart"]
         if entry.get("record_id") is not None:
             rid = entry["record_id"]
-            by_exact_rid[(subject, counterpart, type(rid), rid)].append(entry)
+            exact_key = (subject, counterpart, type(rid), rid)
+            if entry.get("pinned") is not None:
+                by_exact_rid_pinned[exact_key].append(entry)
+            else:
+                by_exact_rid_unpinned[exact_key].append(entry)
         elif entry.get("record_ids") is not None:
             for rid in entry["record_ids"]:
-                by_exact_rid[(subject, counterpart, type(rid), rid)].append(entry)
+                by_exact_rid_unpinned[(subject, counterpart, type(rid), rid)].append(entry)
         elif entry.get("subject_all") is True:
             by_subject_all[(subject, counterpart)].append(entry)
+
+    pinned_indexes: dict[tuple[str, str, type, Any], _PinnedBucketIndex] = {}
 
     # Pass 1: tentative match + strict conservation check (one row -> at most one entry)
     row_winner: list[str | None] = [None] * len(discrepancies)
     entry_rows: dict[str, list[Mapping[str, Any]]] = {entry["id"]: [] for entry in entries}
-    pin_failed: dict[str, bool] = {entry["id"]: False for entry in entries}
+    seen_exact_keys: set[tuple[str, str, type, Any]] = set()
     conflicts: list[str] = []
 
     for idx, row in enumerate(discrepancies):
@@ -678,29 +758,43 @@ def apply_dispositions(
         subject = row.get("subject")
         counterpart = row.get("counterpart")
         row_rid = row.get("record_id")
-        if (
-            isinstance(subject, str)
-            and isinstance(counterpart, str)
-            and _valid_record_scalar(row_rid)
-        ):
-            candidates: tuple[Mapping[str, Any], ...] = (
-                *by_exact_rid.get((subject, counterpart, type(row_rid), row_rid), ()),
-                *by_subject_all.get((subject, counterpart), ()),
-            )
-        else:
-            candidates = ()
+        if not (isinstance(subject, str) and isinstance(counterpart, str) and _valid_record_scalar(row_rid)):
+            continue
+        exact_key = (subject, counterpart, type(row_rid), row_rid)
+        seen_exact_keys.add(exact_key)
+
         matched_ids: list[str] = []
-        for entry in candidates:
-            pinned = entry.get("pinned")
-            if pinned is not None and not _pinned_values_hold(pinned, row, pin_tolerance):
-                pin_failed[entry["id"]] = True
-                continue
+        for entry in by_exact_rid_unpinned.get(exact_key, ()):
             matched_ids.append(entry["id"])
+            if len(matched_ids) >= 2:
+                break
+        if len(matched_ids) < 2:
+            for entry in by_subject_all.get((subject, counterpart), ()):
+                matched_ids.append(entry["id"])
+                if len(matched_ids) >= 2:
+                    break
+        if len(matched_ids) < 2:
+            pinned_bucket = by_exact_rid_pinned.get(exact_key)
+            if pinned_bucket:
+                if len(pinned_bucket) <= _PINNED_INDEX_THRESHOLD:
+                    for entry in pinned_bucket:
+                        if _pinned_values_hold(entry["pinned"], row, pin_tolerance):
+                            matched_ids.append(entry["id"])
+                            if len(matched_ids) >= 2:
+                                break
+                else:
+                    bucket_index = pinned_indexes.get(exact_key)
+                    if bucket_index is None:
+                        bucket_index = _PinnedBucketIndex(pinned_bucket)
+                        pinned_indexes[exact_key] = bucket_index
+                    bucket_index.match_up_to_two(row, pin_tolerance, matched_ids)
+
         if len(matched_ids) > 1:
             conflicts.append(
-                f"discrepancies[{idx}] ({row.get('subject')}:{row.get('record_id')}) claimed by multiple entries: "
-                f"{matched_ids}"
+                f"discrepancies[{idx}] ({subject}:{row_rid}) claimed by multiple entries: {matched_ids[:2]}"
             )
+            if len(conflicts) >= MAX_CONSERVATION_CONFLICTS:
+                raise DispositionConservationError(conflicts)
         elif len(matched_ids) == 1:
             winner = matched_ids[0]
             row_winner[idx] = winner
@@ -709,20 +803,18 @@ def apply_dispositions(
     if conflicts:
         raise DispositionConservationError(conflicts)
 
-    # Pass 2: verify source pins, selector bindings, and row arithmetic; expire on any drift
+    # Pass 2: verify document source pins ONCE (O(P)), then per-entry pins, selector bindings, and row arithmetic.
+    doc_pin_reason = _source_pins_hold(doc_pins, current_source_pins)
     invalid: dict[str, str] = {}
     for entry in entries:
         entry_id = entry["id"]
         rows = entry_rows[entry_id]
         entry_pins = entry.get("source_pins") if isinstance(entry.get("source_pins"), Mapping) else None
-        merged_pins, pin_conflicts = _reconcile_source_pins(doc_pins, entry_pins, entry_id)
-        if pin_conflicts:
-            invalid[entry_id] = "source_pin_conflict"
-            continue
-        pin_reason = _source_pins_hold(merged_pins or None, current_source_pins)
-        if pin_reason is not None and (entry["expires_on_source_change"] or entry.get("source_pins")):
-            invalid[entry_id] = pin_reason
-            continue
+        if entry["expires_on_source_change"] or entry_pins:
+            pin_reason = doc_pin_reason or _source_pins_hold(entry_pins, current_source_pins)
+            if pin_reason is not None:
+                invalid[entry_id] = pin_reason
+                continue
         if not rows:
             continue
         binding = entry.get("selector_binding")
@@ -768,7 +860,12 @@ def apply_dispositions(
             continue
         if entry["expires_on_source_change"]:
             expired.append(entry_id)
-            expired_reasons[entry_id] = "pinned_values_changed" if pin_failed[entry_id] else "no_live_rows"
+            if entry.get("pinned") is not None:
+                rid = entry["record_id"]
+                exact_key = (entry["subject"], entry["counterpart"], type(rid), rid)
+                expired_reasons[entry_id] = "pinned_values_changed" if exact_key in seen_exact_keys else "no_live_rows"
+            else:
+                expired_reasons[entry_id] = "no_live_rows"
         else:
             orphaned.append(entry_id)
 

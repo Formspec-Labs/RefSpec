@@ -12,7 +12,10 @@ from typing import Any
 import pytest
 
 from refspec.crosswalk import (
+    DISCREPANCY_VERDICTS,
     DISPOSITIONS_SCHEMA,
+    MAX_CONFLICTS_PER_DATE,
+    MAX_CONSERVATION_CONFLICTS,
     RENAMES_SCHEMA,
     TAXONOMY_SCHEMA,
     UNRESOLVED_RATCHET_SCHEMA,
@@ -21,6 +24,7 @@ from refspec.crosswalk import (
     DispositionConservationError,
     DispositionValidationError,
     RenameEntry,
+    RenameResolver,
     TriageCallResult,
     UnresolvedEntry,
     apply_dispositions,
@@ -195,7 +199,7 @@ def _valid_disposition_doc(
         entry["source_pins"] = source_pins
     if pinned is not None:
         entry["pinned"] = pinned
-    elif include_default_pin and source_pins is None and expires:
+    elif include_default_pin and expires:
         entry["pinned"] = {"left": 780.0, "right": 65.0}
     return {"schema": DISPOSITIONS_SCHEMA, "entries": [entry]}
 
@@ -428,6 +432,83 @@ def test_dispositions_expire_on_source_change_pin_drift_selector_drift_and_conse
     weird_res = apply_dispositions(weird_rows, int_doc)
     assert weird_res.unclassified_count == 2
     assert weird_res.expired_reasons["fr-annual-vs-monthly"] == "no_live_rows"
+
+
+def test_expiring_disposition_requires_two_sided_live_value_binding() -> None:
+    rows_changed_right = [
+        {
+            "subject": "urn:ref:concept:benefit-cap",
+            "counterpart": "policyengine",
+            "record_id": "case-1",
+            "left": 780.0,
+            "right": 70.0,
+            "difference": 710.0,
+        }
+    ]
+
+    # One-sided pinned (`left` only, `right` only, `difference` only, or `left` + `difference`) MUST be rejected,
+    # even when `source_pins` is also supplied, so a changed counterpart value cannot stay non-blocking.
+    for partial_pinned in (
+        {"left": 780.0},
+        {"right": 65.0},
+        {"difference": 715.0},
+        {"left": 780.0, "difference": 715.0},
+    ):
+        doc_partial = _valid_disposition_doc(pinned=partial_pinned)
+        errs = validate_dispositions(doc_partial)
+        assert any("two-sided live evidence binding" in e for e in errs), (partial_pinned, errs)
+        with pytest.raises(DispositionValidationError, match="two-sided live evidence binding"):
+            apply_dispositions(rows_changed_right, doc_partial)
+
+        doc_partial_with_src = _valid_disposition_doc(
+            source_pins={"rulespec": PIN_COMMIT_A},
+            pinned=partial_pinned,
+        )
+        errs_src = validate_dispositions(doc_partial_with_src)
+        assert any("two-sided live evidence binding" in e for e in errs_src), (partial_pinned, errs_src)
+        with pytest.raises(DispositionValidationError, match="two-sided live evidence binding"):
+            apply_dispositions(
+                rows_changed_right,
+                doc_partial_with_src,
+                current_source_pins={"rulespec": PIN_COMMIT_A},
+            )
+
+    # source_pins alone without live row-value binding cannot keep an expiring non-blocking entry alive.
+    doc_src_only = _valid_disposition_doc(source_pins={"rulespec": PIN_COMMIT_A}, include_default_pin=False)
+    assert any("two-sided live evidence binding" in e for e in validate_dispositions(doc_src_only))
+    with pytest.raises(DispositionValidationError, match="two-sided live evidence binding"):
+        apply_dispositions(rows_changed_right, doc_src_only, current_source_pins={"rulespec": PIN_COMMIT_A})
+
+    # One-sided row_arithmetic (left-only or difference-only) is also rejected as a sole live binding.
+    for one_sided_expr in ("left - 780", "right - 65", "difference - 715"):
+        doc_one_sided_arith = _valid_disposition_doc(include_default_pin=False)
+        doc_one_sided_arith["entries"][0]["evidence"]["row_arithmetic"] = [
+            {"expression": one_sided_expr, "equals": 0.0}
+        ]
+        errs = validate_dispositions(doc_one_sided_arith)
+        assert any("two-sided live evidence binding" in e for e in errs), (one_sided_expr, errs)
+
+    # Complementary left pin + right row_arithmetic covers both sides and expires on either side drifting.
+    doc_split = _valid_disposition_doc(pinned={"left": 780.0})
+    doc_split["entries"][0]["evidence"]["row_arithmetic"] = [{"expression": "right - 65", "equals": 0.0}]
+    assert validate_dispositions(doc_split) == []
+    good_row = {
+        "subject": "urn:ref:concept:benefit-cap",
+        "counterpart": "policyengine",
+        "record_id": "case-1",
+        "left": 780.0,
+        "right": 65.0,
+        "difference": 715.0,
+    }
+    assert apply_dispositions([good_row], doc_split).passed is True
+    right_drift = apply_dispositions(rows_changed_right, doc_split)
+    assert right_drift.passed is False
+    assert right_drift.expired_reasons["fr-annual-vs-monthly"] == "row_arithmetic_failed"
+    assert right_drift.unclassified_count == 1
+    left_drift = apply_dispositions([{**good_row, "left": 800.0}], doc_split)
+    assert left_drift.passed is False
+    assert left_drift.expired_reasons["fr-annual-vs-monthly"] == "pinned_values_changed"
+    assert left_drift.unclassified_count == 1
 
 
 # ---------------------------------------------------------------------------
@@ -1034,3 +1115,384 @@ def test_triage_dry_run_replay_and_cli_round_trip(tmp_path: Path) -> None:
     assert cli_pair.returncode == 0, cli_pair.stderr
     pair_recs = json.loads(cli_pair.stdout)
     assert len({r["request"] for r in pair_recs}) == 2
+
+
+def test_triage_in_place_replay_refused_and_preserves_recorded_artifacts(tmp_path: Path) -> None:
+    key = "snap:benefit_cap"
+    finding = {
+        "key": key,
+        "cause": "unclassified",
+        "first_difference": {"local": 780.0, "counterpart": 65.0, "verdict": "disagree"},
+    }
+    req_digest = build_triage_request(build_triage_evidence(finding), finding_key=key)["request_sha256"]
+
+    # 1. Stale in-place replay (out_dir == replay_dir) refuses before modifying/deleting response.json.
+    stale_dir = tmp_path / "replay_stale_inplace"
+    stale_slug_dir = stale_dir / triage_slug(key)
+    stale_slug_dir.mkdir(parents=True)
+    stale_response_path = stale_slug_dir / "response.json"
+    original_stale_bytes = json.dumps(
+        {
+            "finding_key": key,
+            "request_sha256": "sha256:" + "0" * 64,
+            "payload": _triage_answer(cause="convention"),
+            "model": "test-model",
+        },
+        sort_keys=True,
+    )
+    stale_response_path.write_text(original_stale_bytes, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="must not overlap replay_dir"):
+        run_triage(key, finding, out_dir=stale_dir, replay_dir=stale_dir)
+    assert stale_response_path.read_text(encoding="utf-8") == original_stale_bytes
+    assert not (stale_slug_dir / "request.json").exists()
+    assert not (stale_slug_dir / "check.json").exists()
+
+    # 2. Matching-digest in-place replay AND symlinked alias also refuse without touching recorded input.
+    good_dir = tmp_path / "replay_good_inplace"
+    good_slug_dir = good_dir / triage_slug(key)
+    good_slug_dir.mkdir(parents=True)
+    good_response_path = good_slug_dir / "response.json"
+    original_good_bytes = json.dumps(
+        {
+            "finding_key": key,
+            "request_sha256": req_digest,
+            "payload": _triage_answer(),
+            "model": "test-model",
+        },
+        sort_keys=True,
+    )
+    good_response_path.write_text(original_good_bytes, encoding="utf-8")
+    with pytest.raises(ValueError, match="must not overlap replay_dir"):
+        run_triage(key, finding, out_dir=good_dir, replay_dir=good_dir)
+    assert good_response_path.read_text(encoding="utf-8") == original_good_bytes
+
+    symlink_out = tmp_path / "replay_symlink"
+    symlink_out.symlink_to(stale_dir)
+    with pytest.raises(ValueError, match="must not overlap replay_dir"):
+        run_triage(key, finding, out_dir=symlink_out, replay_dir=stale_dir)
+    assert stale_response_path.read_text(encoding="utf-8") == original_stale_bytes
+
+    # 3. CLI `--out <replay> --replay <replay>` exits non-zero and preserves recorded response.json verbatim.
+    findings_file = tmp_path / "inplace_findings.json"
+    findings_file.write_text(json.dumps({"findings": [finding]}), encoding="utf-8")
+    cli_inplace = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "refspec.crosswalk.triage",
+            "--findings",
+            str(findings_file),
+            "--unclassified",
+            "--out",
+            str(stale_dir),
+            "--replay",
+            str(stale_dir),
+            "--json",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert cli_inplace.returncode == 1
+    assert "must not overlap replay_dir" in cli_inplace.stderr
+    assert stale_response_path.read_text(encoding="utf-8") == original_stale_bytes
+    assert not (stale_slug_dir / "check.json").exists()
+
+
+def test_triage_rejects_matched_only_series_as_discrepancy_evidence(tmp_path: Path) -> None:
+    tax = default_taxonomy()
+    matched_comp = compare_dated_series(
+        "gov.matched.cap",
+        local_versions=[DatedVersion("2025-01-01", None, 100.0, "local:v2025")],
+        counterpart_series=[("2025-01-01", 100.0)],
+        as_of="2026-06-01",
+        money=True,
+    )
+    assert matched_comp["verdict"] == "match"
+    assert "match" not in DISCREPANCY_VERDICTS
+    assert first_difference(matched_comp) is None
+
+    finding = {"key": "gov:matched_cap", "cause": "unclassified"}
+    matched_bundle = build_triage_evidence(finding, comparison=matched_comp)
+    assert matched_bundle["verdict"] == "match"
+    assert matched_bundle["first_difference"] is None
+
+    convention_ans = _triage_answer(
+        cause="convention",
+        arithmetic={"expression": "100 / 1", "equals": 100.0},
+    )
+    probs = verify_triage_answer(convention_ans, matched_bundle, tax)
+    assert any("discrepancy verdict" in p for p in probs), probs
+
+    # Replay through run_triage MUST reject the classified answer and preserve blocks=True.
+    req = build_triage_request(matched_bundle, tax, finding_key="gov:matched_cap")
+    replay_dir = tmp_path / "replay_matched"
+    slug_dir = replay_dir / triage_slug("gov:matched_cap")
+    slug_dir.mkdir(parents=True)
+    (slug_dir / "response.json").write_text(
+        json.dumps(
+            {
+                "finding_key": "gov:matched_cap",
+                "request_sha256": req["request_sha256"],
+                "payload": convention_ans,
+                "model": "test-model",
+            }
+        ),
+        encoding="utf-8",
+    )
+    rec = run_triage(
+        "gov:matched_cap",
+        finding,
+        comparison=matched_comp,
+        out_dir=tmp_path / "out_matched",
+        replay_dir=replay_dir,
+        taxonomy=tax,
+    )
+    assert rec["status"] == "rejected"
+    assert rec["blocks"] is True
+    assert "proposal" not in rec
+
+    # Unclassified answer on matched bundle remains structurally valid (and still blocks).
+    assert (
+        verify_triage_answer(
+            _triage_answer(cause="unclassified", arithmetic={"expression": "", "equals": 0}),
+            matched_bundle,
+            tax,
+        )
+        == []
+    )
+
+    # Hand-crafted match segment, equal-valued verdictless first_difference, or unhashable verdict MUST be rejected.
+    assert first_difference({"verdict": [], "segments": []}) is None
+    for forged_bundle in (
+        {
+            "finding": finding,
+            "verdict": None,
+            "first_difference": {"local": 100.0, "counterpart": 100.0, "verdict": "match", "eligible": True},
+        },
+        {
+            "finding": finding,
+            "verdict": None,
+            "first_difference": {"local": 100.0, "counterpart": 100.0},
+        },
+        {
+            "finding": finding,
+            "verdict": [],
+            "first_difference": {"local": 780.0, "counterpart": 65.0, "verdict": "disagree"},
+        },
+        {
+            "finding": finding,
+            "verdict": None,
+            "first_difference": {"local": 780.0, "counterpart": 65.0, "verdict": []},
+        },
+    ):
+        forged_probs = verify_triage_answer(convention_ans, forged_bundle, tax)
+        assert forged_probs, forged_bundle
+
+    # Projected-only comparison yields no-overlap and no first_difference.
+    no_overlap_comp = compare_dated_series(
+        "gov.future.only",
+        local_versions=[DatedVersion("2027-01-01", None, 100.0, "local:future")],
+        counterpart_series=[("2027-01-01", 200.0)],
+        as_of="2026-06-01",
+    )
+    assert no_overlap_comp["verdict"] == "no-overlap"
+    assert first_difference(no_overlap_comp) is None
+    assert verify_triage_answer(convention_ans, build_triage_evidence(finding, comparison=no_overlap_comp), tax)
+
+
+def test_crosswalk_linear_and_bounded_scaling() -> None:
+    # 1. Dated triage: 2,000 equal same-start versions (O(K), 0 conflicts) and 2,000 conflicting versions (bounded).
+    equal_versions = [DatedVersion("2025-01-01", None, 100.0, f"src:{i}") for i in range(2000)]
+    equal_comp = compare_dated_series(
+        "gov.many.equal",
+        local_versions=equal_versions,
+        counterpart_series=[("2025-01-01", 100.0)],
+        as_of="2026-01-01",
+    )
+    assert equal_comp["verdict"] == "match"
+    assert equal_comp["conflicts"] == []
+
+    conflicting_versions = [DatedVersion("2025-01-01", None, float(i), f"src:{i}") for i in range(2000)]
+    conflict_comp = compare_dated_series(
+        "gov.many.conflicts",
+        local_versions=conflicting_versions,
+        counterpart_series=[("2025-01-01", 0.0)],
+        as_of="2026-01-01",
+    )
+    assert len(conflict_comp["conflicts"]) == MAX_CONFLICTS_PER_DATE + 1
+    assert "omitted" in conflict_comp["conflicts"][-1]
+
+    # Midpoint anchor within tolerance of both extremes still reports min vs max conflict.
+    midpoint_comp = compare_dated_series(
+        "gov.midpoint",
+        local_versions=[
+            DatedVersion("2025-01-01", None, 10.004, "src:mid"),
+            DatedVersion("2025-01-01", None, 10.000, "src:low"),
+            DatedVersion("2025-01-01", None, 10.008, "src:high"),
+        ],
+        counterpart_series=[("2025-01-01", 10.004)],
+        as_of="2026-01-01",
+        money=True,
+        tolerance=0.005,
+    )
+    assert midpoint_comp["conflicts"] == ["2025-01-01: src:low vs src:high"]
+
+    # 2. Dispositions: 200 document pins x 500 entries (O(E + P)), plus bounded overlapping conservation check.
+    doc_pins = {f"src_{i}": PIN_COMMIT_A for i in range(200)}
+    live_pins = dict(doc_pins)
+    scale_entries = [
+        {
+            "id": f"entry-{i}",
+            "subject": "urn:ref:concept:benefit-cap",
+            "counterpart": "policyengine",
+            "cause": "convention",
+            "record_id": f"case-{i}",
+            "expires_on_source_change": True,
+            "pinned": {"left": float(12 * (i + 1)), "right": float(i + 1)},
+            "evidence": {
+                "mechanism": "Annual vs monthly.",
+                "arithmetic": [{"expression": "12 / 12", "equals": 1.0}],
+            },
+        }
+        for i in range(500)
+    ]
+    scale_rows = [
+        {
+            "subject": "urn:ref:concept:benefit-cap",
+            "counterpart": "policyengine",
+            "record_id": f"case-{i}",
+            "left": float(12 * (i + 1)),
+            "right": float(i + 1),
+            "difference": float(11 * (i + 1)),
+        }
+        for i in range(500)
+    ]
+    scale_doc = {"schema": DISPOSITIONS_SCHEMA, "source_pins": doc_pins, "entries": scale_entries}
+    applied_scale = apply_dispositions(scale_rows, scale_doc, current_source_pins=live_pins)
+    assert applied_scale.passed is True
+    assert applied_scale.counts_by_cause["convention"] == 500
+
+    drifted_pins = {**live_pins, "src_199": PIN_COMMIT_B}
+    drifted_scale = apply_dispositions(scale_rows, scale_doc, current_source_pins=drifted_pins)
+    assert drifted_scale.passed is False
+    assert drifted_scale.unclassified_count == 500
+    assert len(drifted_scale.expired_entries) == 500
+
+    # Overlapping unpinned selector bucket (500 entries x 500 rows) aborts with bounded conflicts.
+    overlap_entries = [
+        {
+            "id": f"overlap-{i}",
+            "subject": "urn:ref:concept:benefit-cap",
+            "counterpart": "policyengine",
+            "cause": "convention",
+            "record_ids": ["shared-case"],
+            "expires_on_source_change": True,
+            "evidence": {
+                "mechanism": "Annual vs monthly.",
+                "row_arithmetic": [{"expression": "left / 12 - right", "equals": 0.0}],
+            },
+        }
+        for i in range(500)
+    ]
+    overlap_rows = [
+        {
+            "subject": "urn:ref:concept:benefit-cap",
+            "counterpart": "policyengine",
+            "record_id": "shared-case",
+            "left": 780.0,
+            "right": 65.0,
+        }
+        for _ in range(500)
+    ]
+    with pytest.raises(DispositionConservationError) as overlap_exc:
+        apply_dispositions(overlap_rows, {"schema": DISPOSITIONS_SCHEMA, "entries": overlap_entries})
+    assert len(overlap_exc.value.errors) == MAX_CONSERVATION_CONFLICTS
+    assert "['overlap-0', 'overlap-1']" in overlap_exc.value.errors[0]
+
+    # Large pinned bucket on one record_id (>8 entries) exercises sorted-bisect lookup safely, including unhashable row left.
+    pinned_bucket_entries = [
+        {
+            "id": f"pin-{i}",
+            "subject": "urn:ref:concept:benefit-cap",
+            "counterpart": "policyengine",
+            "cause": "convention",
+            "record_id": "shared-pin",
+            "expires_on_source_change": True,
+            "pinned": {"left": float(i * 10), "right": float(i)},
+            "evidence": {
+                "mechanism": "Scaled convention.",
+                "arithmetic": [{"expression": "10 / 10", "equals": 1.0}],
+            },
+        }
+        for i in range(100)
+    ]
+    pinned_bucket_rows = [
+        {
+            "subject": "urn:ref:concept:benefit-cap",
+            "counterpart": "policyengine",
+            "record_id": "shared-pin",
+            "left": 420.0,
+            "right": 42.0,
+        },
+        {
+            "subject": "urn:ref:concept:benefit-cap",
+            "counterpart": "policyengine",
+            "record_id": "shared-pin",
+            "left": ["unhashable"],
+            "right": 0.0,
+        },
+    ]
+    pinned_bucket_res = apply_dispositions(
+        pinned_bucket_rows,
+        {"schema": DISPOSITIONS_SCHEMA, "entries": pinned_bucket_entries},
+    )
+    assert pinned_bucket_res.annotated_rows[0]["disposition"] == {"id": "pin-42", "cause": "convention"}
+    assert pinned_bucket_res.annotated_rows[1]["cause"] == "unclassified"
+    assert pinned_bucket_res.expired_reasons["pin-0"] == "pinned_values_changed"
+
+    # 3. RenameResolver: validate once for O(1) bulk lookups with exact parity against resolve_identifier.
+    mapped_bulk = {f"new-{i}" for i in range(1000)}
+    bulk_renames = [
+        RenameEntry(
+            from_id=f"old-{i}",
+            to_id=f"new-{i}",
+            table="t",
+            date="2026-08-15",
+            evidence="Pinned release rename verified from upstream source.",
+            source_commit=PIN_COMMIT_A,
+        )
+        for i in range(500)
+    ]
+    # Add edge-case invalid renames: chain, duplicate source, unpinned prose, unmapped target.
+    bulk_renames.extend(
+        [
+            RenameEntry("chain-a", "chain-b", "t", "2026-08-15", "Chain hop one with pinned commit.", PIN_COMMIT_A),
+            RenameEntry("chain-b", "new-0", "t", "2026-08-15", "Chain hop two with pinned commit.", PIN_COMMIT_A),
+            RenameEntry("dup-src", "new-1", "t", "2026-08-15", "Duplicate source first entry pinned.", PIN_COMMIT_A),
+            RenameEntry("dup-src", "new-2", "t", "2026-08-15", "Duplicate source second entry pinned.", PIN_COMMIT_A),
+            RenameEntry("unpinned", "new-3", "t", "2026-08-15", "Unpinned prose without commit or digest."),
+            RenameEntry("dead-target", "missing-id", "t", "2026-08-15", "Points to unmapped target with pin.", PIN_COMMIT_A),
+        ]
+    )
+    mapped_bulk.add("chain-b")
+
+    resolver = RenameResolver.from_tables({"t": mapped_bulk}, bulk_renames)
+    assert resolver.findings  # captures chain/dup/unpinned/unmapped findings once
+
+    # Bulk resolve 2,000 identifiers through the reusable O(1) resolver.
+    direct_hits = sum(resolver.resolve(f"new-{i}", table="t").status == "direct" for i in range(1000))
+    rename_hits = sum(resolver.resolve(f"old-{i}", table="t").resolved_id == f"new-{i}" for i in range(500))
+    miss_hits = sum(resolver.resolve(f"unknown-{i}", table="t").status == "unresolved" for i in range(500))
+    assert (direct_hits, rename_hits, miss_hits) == (1000, 500, 500)
+
+    # Exact parity between RenameResolver.resolve and standalone resolve_identifier across all edge cases.
+    for probe in ("new-0", "old-0", "old-499", "chain-a", "chain-b", "dup-src", "unpinned", "dead-target", "missing"):
+        via_resolver = resolver.resolve(probe, table="t", candidates=("new-0",))
+        via_fn = resolve_identifier(probe, table="t", mapped_ids=mapped_bulk, renames=bulk_renames, candidates=("new-0",))
+        assert via_resolver == via_fn, (probe, via_resolver, via_fn)
+    assert resolver.resolve("chain-a", table="t").status == "unresolved"
+    assert resolver.resolve("dup-src", table="t").status == "unresolved"
+    assert resolver.resolve("unpinned", table="t").status == "unresolved"
+    assert resolver.resolve("dead-target", table="t").status == "unresolved"
+    assert RenameResolver.for_table("t", mapped_bulk, bulk_renames).resolve("old-7", table="t").resolved_id == "new-7"
