@@ -1,4 +1,4 @@
-.PHONY: qualify-atlas-release fetch-pinned-inputs pinned-inputs-present build-derived build-atlas-umthes build-atlas-agency build-agency-registry-view test-full-atlas seal-distribution verify-distribution-seal generate check-generated lint lint-rdf-strict test test-package test-slow test-json-binding test-atlas-v3 \
+.PHONY: qualify-atlas-release fetch-pinned-inputs pinned-inputs-present build-derived build-atlas-umthes build-atlas-agency build-agency-registry-view test-full-atlas generate check-generated lint lint-rdf-strict test test-package test-slow test-json-binding test-atlas-v3 \
 	atlas-v3-fixtures contract-dev \
 	audit-atlas-v3-source-fidelity audit-registry-inventory audit-registry-real-data \
 	release-atlas-federal-register-thesaurus verify-atlas-federal-register-thesaurus \
@@ -481,37 +481,6 @@ verify-atlas-federal-register-thesaurus:
 		--expected-view-manifest-sha256 "$(ATLAS_FR_RELEASE_VIEW_SHA256)" \
 		--source-root "$(ATLAS_FR_RELEASE_SOURCE_ROOT)" \
 		--output "$(ATLAS_FR_RELEASE_RECEIPT)"
-
-# The fourth verb. `seal-distribution` is the ceremony step and is the ONLY
-# part of build -> prove -> sign -> serve that this repository cannot perform
-# on its own: the signer key is deliberately offline, so SEAL_KEY must be
-# supplied by whoever holds it. The tool refuses to sign a distribution that
-# carries no acceptance receipt, because the seal binds the acceptance digest
-# precisely so a consumer can tell "signed" from "signed AND proven".
-#
-#   make seal-distribution SEAL_ROOT=output/atlas-3.1-full-<date> SEAL_KEY=~/path/to/key
-#   make verify-distribution-seal SEAL_ROOT=output/atlas-3.1-full-<date>
-#
-# `verify-distribution-seal` needs no key and checks the signature, all three
-# bound digests, closed membership and every pinned byte against
-# docs/seal-allowed-signers.
-SEAL_ROOT ?=
-SEAL_SIGNER ?= atlas-release@refspec
-SEAL_ALLOWED_SIGNERS ?= docs/seal-allowed-signers
-
-seal-distribution:
-	@test -n "$(SEAL_ROOT)" || { echo "SEAL_ROOT must name a release root whose distribution is a builder generation selector" >&2; exit 2; }
-	@test -n "$(SEAL_KEY)" || { echo "SEAL_KEY is required (the offline signing key); nothing was signed"; exit 2; }
-	uv run --no-sync python tools/seal_distribution.py mint \
-		--selection "$(SEAL_ROOT)/distribution" \
-		--private-key "$(SEAL_KEY)" \
-		--signer-identity "$(SEAL_SIGNER)"
-
-verify-distribution-seal:
-	@test -n "$(SEAL_ROOT)" || { echo "SEAL_ROOT must name a release root whose distribution is a builder generation selector" >&2; exit 2; }
-	uv run --no-sync python tools/seal_distribution.py verify \
-		--selection "$(SEAL_ROOT)/distribution" \
-		--allowed-signers "$(SEAL_ALLOWED_SIGNERS)"
 
 # Full artifact qualification consumes explicit trusted manifests. It does not
 # rebuild the distribution or replace the bounded producer prebuild test tier.

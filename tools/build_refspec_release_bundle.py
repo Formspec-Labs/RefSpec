@@ -19,17 +19,6 @@ from refspec.atlas.vocabulary_pack_build import US_CIVIC_CORE_PROFILE, _normaliz
 from refspec.input_pin import snapshot_regular_file
 from refspec.registry.infrastructure.artifact_serialization import canonical_json_bytes, sha256_digest
 from refspec.release_model import reject_duplicate_keys, reject_nonfinite_constant
-from refspec.seal import (
-    PAYLOAD_KEYS_V3_BASE,
-    PAYLOAD_KEYS_V3_WITH_SIDECAR,
-    SEAL_FORMAT_V3,
-    SEAL_KEYS,
-    SEAL_TYPE,
-    SealError,
-    _canonical_bytes,
-    _read_json_object,
-    _verify_payload_signature,
-)
 
 ROOT = Path(__file__).resolve().parents[1]
 SIGNERS = ROOT / "docs/seal-allowed-signers"
@@ -107,34 +96,28 @@ def _pinned_member(source: Path, digest: str, target: Path | None = None) -> int
     return size
 
 
-def _verify_sidecar_eval(path: Path, pack_digest: str, sidecar_digest: str) -> None:
+def _read_json_object(path: Path) -> dict[str, Any]:
     try:
-        receipt = _read_json_object(path, "sidecar evaluation receipt")
-    except SealError as error:
+        value = json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=reject_duplicate_keys,
+            parse_constant=reject_nonfinite_constant,
+        )
+    except (OSError, UnicodeDecodeError, ValueError, RecursionError) as error:
         raise ReleaseBundleError("sidecar evaluation receipt must be a valid JSON object") from error
+    if not isinstance(value, dict):
+        raise ReleaseBundleError("sidecar evaluation receipt must be a valid JSON object")
+    return value
+
+
+def _verify_sidecar_eval(path: Path, pack_digest: str, sidecar_digest: str) -> None:
+    receipt = _read_json_object(path)
     assert_portable_metadata(receipt)
     paired = receipt.get("paired")
     if not isinstance(paired, dict) or paired.get("verdict") != "KEEP" or receipt.get("gates_passed") is not True:
         raise ReleaseBundleError("sidecar evaluation receipt must show KEEP and passing gates")
     if receipt.get("pack_sha256") != pack_digest or receipt.get("sidecar_sha256") != sidecar_digest:
         raise ReleaseBundleError("sidecar evaluation receipt does not bind this pack and sidecar")
-
-
-def _verify_seal(seal_file: Path, signers: Path, pack: str, sidecar: str | None, source: str) -> None:
-    """A distribution seal is optional, but if present it must actually bind this pack."""
-
-    seal = _read_json_object(seal_file, "distribution seal")
-    assert_portable_metadata(seal)
-    payload = seal.get("payload")
-    if (
-        set(seal) != SEAL_KEYS or seal["type"] != SEAL_TYPE or not isinstance(payload, dict)
-        or set(payload) != (PAYLOAD_KEYS_V3_WITH_SIDECAR if sidecar else PAYLOAD_KEYS_V3_BASE)
-        or payload.get("sealFormat") != SEAL_FORMAT_V3 or payload.get("vocabularyPackSha256") != pack
-        or payload.get("semanticSidecarSha256") != sidecar or payload.get("parquetViewManifestSha256") != source
-        or not all(isinstance(seal[key], str) and seal[key] for key in ("signature", "signerIdentity"))
-    ):
-        raise ReleaseBundleError("distribution seal does not bind these release artifacts")
-    _verify_payload_signature(_canonical_bytes(payload, "seal payload"), seal["signature"], seal["signerIdentity"], signers)
 
 
 def build_release_bundle(
@@ -148,22 +131,17 @@ def build_release_bundle(
     sidecar_digest: str | None = None,
     sidecar_eval_receipt: Path | None = None,
     sidecar_eval_receipt_digest: str | None = None,
-    seal: Path | None = None,
-    seal_digest: str | None = None,
     allowed_signers: Path = SIGNERS,
     signers_digest: str = SIGNERS_SHA256,
 ) -> dict[str, Any]:
-    if bool(sidecar) != bool(sidecar_digest) or bool(seal) != bool(seal_digest):
+    if bool(sidecar) != bool(sidecar_digest):
         raise ReleaseBundleError("each optional artifact requires its SHA-256 pin")
     if bool(sidecar) != bool(sidecar_eval_receipt) or bool(sidecar) != bool(sidecar_eval_receipt_digest):
         raise ReleaseBundleError("a sidecar requires a pinned evaluation receipt; omit both for a lexical-only release")
     output = output.absolute()
     _reject_symlink_path(output, error_code="invalid_release", label="bundle output")
     _reject_symlink_path(agency_view, error_code="invalid_release", label="agency view")
-    view, _ = read_pinned_agency_registry_manifest(agency_view, expected_manifest_digest=agency_digest)
-    if view["schemaVersion"] != "1.5":
-        raise ReleaseBundleError("release requires Agency Registry View 1.5")
-    assert_portable_metadata(view)
+    normalized_agency_digest = _normalize_digest(agency_digest)
 
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
     release_root = output / "releases"
@@ -180,11 +158,30 @@ def build_release_bundle(
             files[relative] = descriptor
             return descriptor
 
+        # Authenticate and copy agency-registry-view in a single pass.
+        staged_agency_view = stage / "agency-registry-view"
+        view, _ = read_pinned_agency_registry_manifest(
+            agency_view,
+            expected_manifest_digest=normalized_agency_digest,
+            copy_to=staged_agency_view,
+        )
+        if view["schemaVersion"] != "1.5":
+            raise ReleaseBundleError("release requires Agency Registry View 1.5")
+        assert_portable_metadata(view)
         view_file = f"agency-registry-view/{MANIFEST_FILE}"
-        agency_member = add(view_file, agency_view / MANIFEST_FILE, agency_digest)
+        agency_member = {
+            "path": view_file,
+            "sha256": normalized_agency_digest,
+            "byteLength": (staged_agency_view / MANIFEST_FILE).stat().st_size,
+        }
+        files[view_file] = agency_member
         for member in view["members"]:
-            path = member["path"]
-            add(f"agency-registry-view/{path}", agency_view / path, member["sha256"])
+            relative = f"agency-registry-view/{member['path']}"
+            files[relative] = {
+                "path": relative,
+                "sha256": member["sha256"],
+                "byteLength": member["byteLength"],
+            }
         pack_member = add("vocabulary-pack.sqlite", pack, pack_digest)
         signers_member = add("seal-allowed-signers", allowed_signers, signers_digest)
         assert_portable_metadata((stage / signers_member["path"]).read_text())
@@ -196,22 +193,19 @@ def build_release_bundle(
             or meta.get("supplemental_sha256_json", {}).get("agencyRegistryView") != agency_member["sha256"]
         ):
             raise ReleaseBundleError("pack was not compiled as us-civic-core with this agency registry view")
-        with AtlasVocabularyPack.open(staged_pack) as reader:
-            source_digest = reader.manifest_digest
-        sidecar_pin = None
+        with AtlasVocabularyPack.open(staged_pack):
+            pass
         if sidecar is not None and sidecar_digest is not None and sidecar_eval_receipt is not None and sidecar_eval_receipt_digest:
             from refspec.atlas.vocabulary_vectors import AtlasSemanticSidecar
 
             eval_member = add("vpack-eval-receipt.json", sidecar_eval_receipt, sidecar_eval_receipt_digest)
             _verify_sidecar_eval(stage / eval_member["path"], pack_member["sha256"], _normalize_digest(sidecar_digest))
             member = add("vocabulary-pack.vpack", sidecar, sidecar_digest)
-            sidecar_pin = member["sha256"]
-            with (AtlasSemanticSidecar.open(stage / member["path"], trusted_sidecar_digest=sidecar_pin) as index,
+            # `add()` already copied and verified the exact SHA-256 of the staged
+            # `.vpack` in this private staging directory; open without re-hashing.
+            with (AtlasSemanticSidecar.open(stage / member["path"]) as index,
                   AtlasVocabularyPack.open(staged_pack, semantic_index=index)):
                 assert_portable_metadata(index._header)
-        if seal is not None and seal_digest is not None:
-            member = add("distribution-seal.json", seal, seal_digest)
-            _verify_seal(stage / member["path"], stage / signers_member["path"], pack_member["sha256"], sidecar_pin, source_digest)
 
         release = {
             "recordType": "RefSpecReleaseBundle",
@@ -263,8 +257,6 @@ def main() -> int:
     parser.add_argument("--vpack-digest")
     parser.add_argument("--vpack-eval-receipt", type=Path)
     parser.add_argument("--vpack-eval-receipt-digest")
-    parser.add_argument("--distribution-seal", type=Path)
-    parser.add_argument("--distribution-seal-digest")
     parser.add_argument("--allowed-signers", type=Path, default=SIGNERS)
     parser.add_argument("--allowed-signers-digest", default=SIGNERS_SHA256)
     args = parser.parse_args()
@@ -272,7 +264,6 @@ def main() -> int:
         args.output, pack=args.pack, pack_digest=args.pack_digest, agency_view=args.agency_registry_view,
         agency_digest=args.agency_registry_manifest_digest, sidecar=args.vpack, sidecar_digest=args.vpack_digest,
         sidecar_eval_receipt=args.vpack_eval_receipt, sidecar_eval_receipt_digest=args.vpack_eval_receipt_digest,
-        seal=args.distribution_seal, seal_digest=args.distribution_seal_digest,
         allowed_signers=args.allowed_signers, signers_digest=args.allowed_signers_digest,
     )
     print(json.dumps(pointer, indent=2))

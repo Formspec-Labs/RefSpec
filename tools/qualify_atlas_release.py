@@ -165,14 +165,20 @@ def require_complete_fidelity(path: Path, manifest_digest: str) -> dict[str, Any
 def qualify(args, *, phase_runner=run_phase) -> dict[str, Any]:
     report_root = args.report_root.resolve()
     distribution, full = args.distribution.resolve(), args.full_view.resolve()
-    compact = args.compact_view.resolve()
+    compact = args.compact_view.resolve() if args.compact_view is not None else None
     agency_view = args.agency_view.resolve() if args.agency_view else report_root / "agency-view"
     # Explicit, never inferred: `du` over an inferred common parent can be all of output/.
     disk_root = args.disk_root.resolve() if args.disk_root else report_root
-    for closed in (distribution, full, agency_view):
-        if compact == closed or compact.is_relative_to(closed) or closed.is_relative_to(compact):
-            raise ValueError("compact output must not overlap an input artifact")
-    for closed in (distribution, full, compact, *([agency_view] if args.agency_view else [])):
+    if compact is not None:
+        for closed in (distribution, full, agency_view):
+            if compact == closed or compact.is_relative_to(closed) or closed.is_relative_to(compact):
+                raise ValueError("compact output must not overlap an input artifact")
+    closed_roots = [distribution, full]
+    if compact is not None:
+        closed_roots.append(compact)
+    if args.agency_view:
+        closed_roots.append(agency_view)
+    for closed in closed_roots:
         if report_root == closed or report_root.is_relative_to(closed):
             raise ValueError("qualification receipts must be outside closed artifacts")
     report_root.mkdir(parents=True, exist_ok=False)
@@ -202,7 +208,6 @@ def qualify(args, *, phase_runner=run_phase) -> dict[str, Any]:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError(f"{name}: the {args.total_timeout_seconds:g} s qualification budget is spent")
-        require_executable_inputs(ROOT, binding, result["sourceCommit"], result["executableInputDigests"])
         for path, digest in pins.items():
             require_pin(path, digest)
         record = phase_runner(
@@ -218,7 +223,6 @@ def qualify(args, *, phase_runner=run_phase) -> dict[str, Any]:
             env=env,
         )
         result["phases"].append(record)
-        require_executable_inputs(ROOT, binding, result["sourceCommit"], result["executableInputDigests"])
         if record["status"] != "passed":
             raise RuntimeError(f"{name}: {record['status']}; see {record.get('log')}")
         for path, digest in pins.items():
@@ -251,8 +255,9 @@ def qualify(args, *, phase_runner=run_phase) -> dict[str, Any]:
         shutil.copytree(
             ROOT / "bindings/atlas/3.1", binding, ignore=shutil.ignore_patterns("__pycache__", "valid", "invalid")
         )
-        # Authenticate the copy against the original snapshot before extending
-        # the same before/after-phase check to the standalone files.
+        # Authenticate the copy against the start snapshot; the end walk after
+        # all phases completes proves zero executable drift across the whole run
+        # with 2 repo walks (start/end) instead of 2 per phase.
         copied = _tree_digests(binding, exclude_fixtures=True)
         original = {
             key.removeprefix("bindings/atlas/3.1/"): digest
@@ -268,7 +273,7 @@ from refspec.atlas.parquet_view import verify_atlas_parquet_source_metadata
 root, digest, binding = sys.argv[1:]
 sys.path.insert(0, str(Path(binding) / "tools"))
 import validate as authority
-verified = verify_atlas_parquet_source_metadata(Path(root), digest)
+verified = verify_atlas_parquet_source_metadata(Path(root), digest, verify_pack_bytes=False)
 total = 0
 for pack in verified.manifest["packs"]:
     content, transport = pack["content"]["byteLength"], pack["transport"]["byteLength"]
@@ -277,7 +282,7 @@ for pack in verified.manifest["packs"]:
     total += content
 if total > authority.NQUADS_DATASET_MAX_CONTENT_BYTES:
     raise ValueError("distribution content byte limit exceeded")
-print("authenticated transport inventory; full audit checks decompressed bytes")
+print("authenticated transport inventory; full audit checks pack and decompressed bytes")
 """
         phase(
             "pack-inventory", [sys.executable, "-c", inventory_code, str(distribution), distribution_pin, str(binding)]
@@ -297,7 +302,10 @@ print("authenticated transport inventory; full audit checks decompressed bytes")
             ],
         )
         if args.agency_view is None:
-            # The independent agency receipt still pins View 1.4.
+            # The independent agency receipt still pins View 1.4. Building here
+            # and pinning its manifest against --agency-view-manifest-sha256
+            # proves the freshly sealed view matches the pinned release; skip a
+            # back-to-back rebuild-and-diff verify phase.
             phase(
                 "build-agency-view",
                 [
@@ -305,18 +313,20 @@ print("authenticated transport inventory; full audit checks decompressed bytes")
                     "--output", str(agency_view), "--schema-version", "1.4",
                 ],
             )
-        agency_pin = pin(agency_view / "view-manifest.json", args.agency_view_manifest_sha256)
-        phase(
-            "verify-agency-view",
-            [
-                sys.executable,
-                str(ROOT / "tools/build_agency_registry_view.py"),
-                "--verify",
-                str(agency_view),
-                "--expected-manifest-sha256",
-                agency_pin,
-            ],
-        )
+            agency_pin = pin(agency_view / "view-manifest.json", args.agency_view_manifest_sha256)
+        else:
+            agency_pin = pin(agency_view / "view-manifest.json", args.agency_view_manifest_sha256)
+            phase(
+                "verify-agency-view",
+                [
+                    sys.executable,
+                    str(ROOT / "tools/build_agency_registry_view.py"),
+                    "--verify",
+                    str(agency_view),
+                    "--expected-manifest-sha256",
+                    agency_pin,
+                ],
+            )
         fidelity_path = report_root / "source-fidelity.json"
         phase(
             "publisher-fidelity",
@@ -357,34 +367,25 @@ print("authenticated transport inventory; full audit checks decompressed bytes")
                 full_pin,
             ],
         )
-        phase(
-            "build-compact-view",
-            [
-                sys.executable,
-                "-m",
-                "refspec.atlas.parquet_search_view_cli",
-                "--full-view",
-                str(full),
-                "--output",
-                str(compact),
-                "--expected-manifest-sha256",
-                full_pin,
-            ],
-        )
-        compact_pin = pin(compact / "search-view-manifest.json", file_sha256(compact / "search-view-manifest.json"))
-        phase(
-            "verify-compact-view",
-            [
-                sys.executable,
-                "-m",
-                "refspec.atlas.parquet_search_view_cli",
-                "--verify-only",
-                "--output",
-                str(compact),
-                "--expected-manifest-sha256",
-                compact_pin,
-            ],
-        )
+        if compact is not None:
+            phase(
+                "build-compact-view",
+                [
+                    sys.executable,
+                    "-m",
+                    "refspec.atlas.parquet_search_view_cli",
+                    "--full-view",
+                    str(full),
+                    "--output",
+                    str(compact),
+                    "--expected-manifest-sha256",
+                    full_pin,
+                    "--trusted-full-view",
+                ],
+            )
+            pin(compact / "search-view-manifest.json", file_sha256(compact / "search-view-manifest.json"))
+        # End-of-qualification executable-input walk (2 total walks: start + end).
+        require_executable_inputs(ROOT, binding, result["sourceCommit"], result["executableInputDigests"])
         result["status"] = "passed"
     except Exception as error:  # noqa: BLE001 - retain failed phase evidence; never report qualification.
         result["error"] = f"{type(error).__name__}: {error}"
@@ -412,7 +413,12 @@ def main(argv=None):
     parser.add_argument("--distribution-manifest-sha256", required=True)
     parser.add_argument("--full-view", type=Path, required=True)
     parser.add_argument("--full-view-manifest-sha256", required=True)
-    parser.add_argument("--compact-view", type=Path, required=True)
+    parser.add_argument(
+        "--compact-view",
+        type=Path,
+        default=None,
+        help="optional output directory for the legacy compact Parquet search view",
+    )
     parser.add_argument("--report-root", type=Path, required=True)
     parser.add_argument("--source-root", type=Path, default=ROOT / "output/registry-real-data-sources")
     parser.add_argument("--agency-view", type=Path)

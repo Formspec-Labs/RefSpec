@@ -19,6 +19,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--expected-manifest-sha256", required=True)
     parser.add_argument("--full-view", type=Path)
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument(
+        "--trusted-full-view",
+        action="store_true",
+        help="skip re-hashing full-view Parquet members when the caller already verified the pinned full view",
+    )
     return parser
 
 
@@ -27,6 +32,8 @@ def main(argv: Iterable[str] | None = None) -> int:
     if args.verify_only:
         if args.full_view is not None:
             raise SystemExit("--verify-only does not accept --full-view")
+        if args.trusted_full_view:
+            raise SystemExit("--verify-only does not accept --trusted-full-view")
         manifest = verify_atlas_parquet_search_view(
             args.output,
             expected_manifest_digest=args.expected_manifest_sha256,
@@ -38,6 +45,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             args.full_view,
             args.output,
             expected_manifest_digest=args.expected_manifest_sha256,
+            verify_full_view=not args.trusted_full_view,
         )
     print(
         json.dumps(

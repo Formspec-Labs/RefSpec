@@ -749,3 +749,114 @@ def test_batch_2_bridges_and_non_emissions(view, rosters):
     withheld = set().union(*by_reason.values())
     assert withheld.isdisjoint(row["subject"] for row in view.bridges)
     assert withheld.isdisjoint(original for row in view.events for original in row["originals"])
+
+
+def test_seal_agency_registry_view_skips_immediate_rebuild_unless_deep_verify(
+    tmp_path: Path,
+    release: RegistryMappingRelease,
+    rosters: tuple[RegistryRelease, ...],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """seal_agency_registry_view skips immediate rebuild+diff by default and honors deep_verify=True."""
+    calls: list[Path] = []
+    original_verify = parquet_view.verify_agency_registry_view
+
+    def spy_verify(directory: Path, **kwargs):
+        calls.append(directory)
+        return original_verify(directory, **kwargs)
+
+    monkeypatch.setattr(parquet_view, "verify_agency_registry_view", spy_verify)
+    fast_root = tmp_path / "fast"
+    manifest_fast = seal_agency_registry_view(fast_root, release, rosters)
+    assert calls == []
+    # Explicit external verification still succeeds byte-for-byte.
+    assert original_verify(
+        fast_root,
+        expected_manifest_digest=file_sha256(fast_root / MANIFEST_FILE),
+        release=release,
+        rosters=rosters,
+    ) == manifest_fast
+
+    deep_root = tmp_path / "deep"
+    manifest_deep = seal_agency_registry_view(deep_root, release, rosters, deep_verify=True)
+    assert len(calls) == 1
+    assert manifest_deep == manifest_fast
+
+
+def test_read_pinned_agency_registry_manifest_copy_to_safety_and_atomicity(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """copy_to refuses existing/symlinked/overlapping targets and cleans up staging on error."""
+    source = LEGACY_1_1_VIEW
+    pin = LEGACY_1_1_VIEW_MANIFEST_SHA256
+
+    # 1. Pre-existing directory is refused and left untouched.
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    sentinel = existing / "keep.txt"
+    sentinel.write_text("keep")
+    with pytest.raises(AtlasParquetViewError, match="refusing to replace existing output"):
+        parquet_view.read_pinned_agency_registry_manifest(source, expected_manifest_digest=pin, copy_to=existing)
+    assert sentinel.read_text() == "keep"
+    assert not list(tmp_path.glob(".existing.*"))
+
+    # 2. Symlinked target (both live and dangling) and symlinked parent are refused.
+    live_link = tmp_path / "live-link"
+    live_link.symlink_to(existing)
+    with pytest.raises(AtlasParquetViewError, match="refusing to replace existing output"):
+        parquet_view.read_pinned_agency_registry_manifest(source, expected_manifest_digest=pin, copy_to=live_link)
+
+    dangling_link = tmp_path / "dangling-link"
+    dangling_link.symlink_to(tmp_path / "does-not-exist")
+    with pytest.raises(AtlasParquetViewError, match="refusing to replace existing output"):
+        parquet_view.read_pinned_agency_registry_manifest(source, expected_manifest_digest=pin, copy_to=dangling_link)
+
+    parent_real = tmp_path / "parent-real"
+    parent_real.mkdir()
+    parent_link = tmp_path / "parent-link"
+    parent_link.symlink_to(parent_real)
+    with pytest.raises(AtlasParquetViewError, match="symlinked parent"):
+        parquet_view.read_pinned_agency_registry_manifest(
+            source, expected_manifest_digest=pin, copy_to=parent_link / "child"
+        )
+    assert list(parent_real.iterdir()) == []
+
+    # 3. Overlapping target inside source is refused.
+    with pytest.raises(AtlasParquetViewError, match="overlaps source view"):
+        parquet_view.read_pinned_agency_registry_manifest(
+            source, expected_manifest_digest=pin, copy_to=source / "nested-copy"
+        )
+
+    # 4. Mid-copy failure cleans up sibling staging directory cleanly (zero partial files left).
+    fail_dir = tmp_path / "fail-case"
+    fail_dir.mkdir()
+    fail_target = fail_dir / "copied"
+    orig_write_bytes = Path.write_bytes
+    write_count = 0
+
+    def failing_write(self: Path, data: bytes) -> int:
+        nonlocal write_count
+        write_count += 1
+        if write_count == 2:
+            raise OSError("injected mid-copy failure")
+        return orig_write_bytes(self, data)
+
+    monkeypatch.setattr(Path, "write_bytes", failing_write)
+    with pytest.raises(OSError, match="injected mid-copy failure"):
+        parquet_view.read_pinned_agency_registry_manifest(source, expected_manifest_digest=pin, copy_to=fail_target)
+    monkeypatch.undo()
+    assert not fail_target.exists()
+    assert list(fail_dir.iterdir()) == []
+
+    # 5. Happy path promotes atomically with no leftover staging directory.
+    ok_dir = tmp_path / "ok-case"
+    ok_dir.mkdir()
+    ok_target = ok_dir / "copied"
+    manifest, _ = parquet_view.read_pinned_agency_registry_manifest(
+        source, expected_manifest_digest=pin, copy_to=ok_target
+    )
+    assert [p.name for p in ok_dir.iterdir()] == ["copied"]
+    assert file_sha256(ok_target / MANIFEST_FILE) == pin
+    for member in manifest["members"]:
+        assert file_sha256(ok_target / member["path"]) == member["sha256"]

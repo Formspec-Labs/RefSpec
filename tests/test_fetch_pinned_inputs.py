@@ -245,3 +245,50 @@ def test_main_reports_missing_r2_credentials_cleanly_on_cold_store(
     stderr = capsys.readouterr().err
     assert "REFSPEC_R2_ACCESS_KEY_ID" in stderr
     assert "REFSPEC_R2_SECRET_ACCESS_KEY" in stderr
+
+
+def test_streaming_download_fileobj_hashes_in_flight_without_rereading_disk(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When an S3 client provides download_fileobj, bytes are hashed in-flight with no post-download disk re-read."""
+    payload = b"streamed-pinned-input-bytes" * 64
+    entry = _entry("output/streamed.bin", payload)
+    manifest = {"bucket": "b", "endpoint": "https://r2.test", "key": "sha256/{sha256}", "inputs": [entry]}
+    store = tmp_path / "store"
+
+    class _StreamingClient:
+        def __init__(self, data: bytes) -> None:
+            self.data = data
+            self.calls = 0
+
+        def download_fileobj(self, bucket: str, key: str, fileobj) -> None:
+            self.calls += 1
+            for offset in range(0, len(self.data), 37):
+                fileobj.write(self.data[offset : offset + 37])
+
+    monkeypatch.setattr(fetcher, "file_sha256", lambda path: pytest.fail(f"unexpected disk re-hash: {path}"))
+    client = _StreamingClient(payload)
+    blob = fetcher._download(store, entry, client, manifest)
+    assert client.calls == 1
+    assert blob.read_bytes() == payload
+
+    bad_client = _StreamingClient(payload[:-1] + b"X")
+    with pytest.raises(ValueError, match="does not hash"):
+        fetcher._download(tmp_path / "store-bad", entry, bad_client, manifest)
+    assert not (tmp_path / "store-bad" / "sha256" / entry["sha256"]).exists()
+    assert not (tmp_path / "store-bad" / "sha256" / (entry["sha256"] + ".part")).exists()
+
+    # Non-byte typed memoryview (e.g., uint16 buffer) is byte-cast before slicing/hashing.
+    import array
+
+    words = array.array("H", [0x1234, 0x5678, 0x9ABC, 0xDEF0])
+    word_bytes = words.tobytes()
+    word_entry = _entry("output/words.bin", word_bytes)
+
+    class _TypedViewClient:
+        def download_fileobj(self, bucket: str, key: str, fileobj) -> None:
+            fileobj.write(memoryview(words))
+
+    word_blob = fetcher._download(tmp_path / "store-words", word_entry, _TypedViewClient(), manifest)
+    assert word_blob.read_bytes() == word_bytes

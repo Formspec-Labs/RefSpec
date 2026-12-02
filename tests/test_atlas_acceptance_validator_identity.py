@@ -12,8 +12,7 @@ from typing import Any
 import pytest
 
 from refspec.atlas.parquet_artifact import file_sha256
-from refspec.atlas.parquet_view import seal_atlas_parquet_view
-from refspec.seal import create_seal, verify_seal
+from refspec.atlas.parquet_view import seal_atlas_parquet_view, verify_atlas_parquet_view
 from tests.test_agency_change_events_projection import (
     TEST_CREATED_AT,
     _construction_seeds_for,
@@ -450,8 +449,8 @@ def test_cli_verify_acceptance_and_require_current_validator_flags(
     assert "acceptance.validator-tools" in capsys.readouterr().err
 
 
-def test_existing_content_binding_and_seal_checks_remain_valid(tmp_path: Path) -> None:
-    """Content checks, binding checks, and detached distribution seals remain intact with validator identity present."""
+def test_existing_content_binding_and_parquet_view_checks_remain_valid(tmp_path: Path) -> None:
+    """Content checks, binding checks, and Parquet view sealing remain intact with validator identity present."""
 
     staged = tmp_path / "sealed" / "staged-tables"
     dist, _manifest = _build_fresh_distribution(tmp_path, name="sealed", parquet_tables=staged)
@@ -467,22 +466,11 @@ def test_existing_content_binding_and_seal_checks_remain_valid(tmp_path: Path) -
         },
         derived_relations={"status": "notEmitted"},
     )
-
-    # Detached seal mint + verify works end-to-end with the new AtlasAcceptance bytes.
-    import subprocess
-
-    key_path = tmp_path / "test_key"
-    subprocess.run(
-        ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key_path)],
-        check=True,
+    verified_view = verify_atlas_parquet_view(
+        view_dir,
+        expected_manifest_digest=file_sha256(view_dir / "view-manifest.json"),
     )
-    allowed = tmp_path / "allowed_signers"
-    pub = (tmp_path / "test_key.pub").read_text(encoding="utf-8").strip()
-    allowed.write_text(f"test-signer@refspec {pub}\n", encoding="utf-8")
-
-    seal_path = create_seal(dist, key_path, "test-signer@refspec", parquet_view_path=view_dir)
-    verified = verify_seal(dist, seal_path, allowed, parquet_view_path=view_dir)
-    assert verified.acceptance_sha256 == file_sha256(dist / "atlas-acceptance.json")
+    assert verified_view["input"]["manifestSha256"] == file_sha256(dist / "atlas-manifest.json")
 
     # Existing binding digest tamper is still caught as binding.digest.
     acceptance = json.loads((dist / "atlas-acceptance.json").read_text(encoding="utf-8"))

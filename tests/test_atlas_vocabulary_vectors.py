@@ -2003,5 +2003,37 @@ def test_atlas_calibration_reexports_and_cli_subcommands(tmp_path: Path, capsys:
         assert sc.recommended_min_cosine == pytest.approx(payload["recommendedMinCosine"])
 
 
+def test_write_sidecar_hashes_in_flight_without_rereading_output(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """_write_sidecar_sections hashes .vpack bytes in-flight and does not re-read out_path from disk."""
+    from refspec.atlas import vocabulary_vectors as vv
+    from refspec.atlas.parquet_artifact import file_sha256
+
+    pack_path = _make_minimal_pack(tmp_path / "inflight.sqlite")
+    out_path = tmp_path / "inflight.vpack"
+    orig_hash = vv._sha256_file
+    hashed_paths: list[Path] = []
+
+    def spy_hash(path: Path) -> str:
+        hashed_paths.append(path)
+        return orig_hash(path)
+
+    monkeypatch.setattr(vv, "_sha256_file", spy_hash)
+    vecs = np.array([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]], dtype=np.float16)
+    manifest = build_semantic_sidecar_from_arrays(
+        pack_path,
+        out_path,
+        vectors_f16=vecs,
+        rids_per_vector=[[1], [2]],
+        model_id="test/inflight",
+        mode="flat_f16",
+    )
+    assert out_path not in hashed_paths
+    assert manifest.sidecar_sha256 == file_sha256(out_path)
+    assert manifest.size_bytes == out_path.stat().st_size
+
+
 
 

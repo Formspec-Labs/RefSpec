@@ -17,15 +17,14 @@ import tempfile
 from pathlib import Path
 
 from refspec.atlas import v3_registry_alignments_entity as entity
-from refspec.atlas.parquet_artifact import file_sha256
 from refspec.atlas.parquet_view import (
     AGENCY_REGISTRY_VIEW_SCHEMA_VERSION,
-    MANIFEST_FILE,
     _read_agency_registry_manifest,
     seal_agency_registry_view,
     verify_agency_registry_view,
 )
 from refspec.atlas.v3_source_data import RegistryMappingRelease, RegistryRelease
+from refspec.registry.infrastructure.artifact_serialization import canonical_json_bytes, sha256_digest
 
 try:
     from tools import analyze_agency_roster_identifiers as census
@@ -49,13 +48,20 @@ def build_release(rosters: tuple[RegistryRelease, ...] | None = None, *, include
     )
 
 
-def build_view(output: Path, *, schema_version: str = AGENCY_REGISTRY_VIEW_SCHEMA_VERSION) -> str:
+def build_view(
+    output: Path,
+    *,
+    schema_version: str = AGENCY_REGISTRY_VIEW_SCHEMA_VERSION,
+    deep_verify: bool = False,
+) -> str:
     """Seal the view at ``output`` and return its manifest's sha256."""
 
     rosters = census.load_five_agency_rosters(ROOT)
     release = build_release(rosters, include_fr_batch_2=schema_version == AGENCY_REGISTRY_VIEW_SCHEMA_VERSION)
-    seal_agency_registry_view(output, release, rosters, schema_version=schema_version)
-    return file_sha256(output / MANIFEST_FILE)
+    manifest = seal_agency_registry_view(
+        output, release, rosters, schema_version=schema_version, deep_verify=deep_verify
+    )
+    return sha256_digest(canonical_json_bytes(manifest))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -66,6 +72,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="rebuild in a scratch directory and compare the pin")
     parser.add_argument("--verify", type=Path, help="verify the view in this directory against the release")
     parser.add_argument("--expected-manifest-sha256", help="the pin --verify checks the view's manifest against")
+    parser.add_argument(
+        "--deep-verify",
+        "--audit",
+        dest="deep_verify",
+        action="store_true",
+        help="re-read, rebuild, and diff every written Parquet row before promoting the sealed view",
+    )
     args = parser.parse_args(argv)
     if args.verify is not None:
         if not args.expected_manifest_sha256:
@@ -84,13 +97,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.check:
         with tempfile.TemporaryDirectory() as scratch:
-            digest = build_view(Path(scratch) / "view", schema_version=args.schema_version)
+            digest = build_view(
+                Path(scratch) / "view",
+                schema_version=args.schema_version,
+                deep_verify=args.deep_verify,
+            )
         expected = LEGACY_1_4_MANIFEST_SHA256 if args.schema_version == "1.4" else VIEW_MANIFEST_SHA256
         if digest != expected:
             raise SystemExit(f"agency registry view manifest {digest} is not the pinned {expected}")
         print(f"agency registry view is current: {digest}")
         return 0
-    print(build_view(args.output, schema_version=args.schema_version))
+    print(build_view(args.output, schema_version=args.schema_version, deep_verify=args.deep_verify))
     return 0
 
 

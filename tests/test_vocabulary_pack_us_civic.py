@@ -485,3 +485,51 @@ def test_bundle_requires_pinned_passing_eval_for_exact_sidecar(published_civic, 
     pin = file_sha256(receipt)
     release = build_release_bundle(target, **kwargs, sidecar_eval_receipt=receipt, sidecar_eval_receipt_digest=pin)
     assert file_sha256(target / release["releasePath"] / "vpack-eval-receipt.json") == pin
+
+
+def test_bundle_avoids_rehashing_agency_view_and_staged_sidecar(published_civic, tmp_path, monkeypatch):
+    import numpy as np
+
+    from refspec.atlas import vocabulary_vectors as vv
+    from refspec.atlas.vocabulary_vectors import build_semantic_sidecar_from_arrays
+    from tools import build_refspec_release_bundle as bundle_tool
+
+    pack, manifest, agency, agency_digest = published_civic
+    sidecar = tmp_path / "pack.vpack"
+    built = build_semantic_sidecar_from_arrays(
+        pack, sidecar, vectors_f16=np.array([[1, 0]], dtype=np.float16), rids_per_vector=[[1]], model_id="fixture",
+    )
+    receipt = tmp_path / "eval.json"
+    receipt.write_text(json.dumps({
+        "paired": {"verdict": "KEEP"}, "gates_passed": True,
+        "pack_sha256": manifest.pack_sha256, "sidecar_sha256": built.sidecar_sha256,
+    }))
+    receipt_pin = file_sha256(receipt)
+
+    pinned_sources: list[Path] = []
+    orig_pinned = bundle_tool._pinned_member
+
+    def spy_pinned(source: Path, digest: str, target: Path | None = None) -> int:
+        pinned_sources.append(source)
+        return orig_pinned(source, digest, target)
+
+    monkeypatch.setattr(bundle_tool, "_pinned_member", spy_pinned)
+    monkeypatch.setattr(vv, "_sha256_mmap", lambda _mm: pytest.fail("staged .vpack must not be re-hashed on open"))
+
+    target = tmp_path / "bundle-single-pass"
+    pointer = build_release_bundle(
+        target,
+        pack=pack,
+        pack_digest=manifest.pack_sha256,
+        agency_view=agency,
+        agency_digest=agency_digest,
+        sidecar=sidecar,
+        sidecar_digest=built.sidecar_sha256,
+        sidecar_eval_receipt=receipt,
+        sidecar_eval_receipt_digest=receipt_pin,
+    )
+    assert not any(path.is_relative_to(agency) for path in pinned_sources)
+    release_dir = target / pointer["releasePath"]
+    for member in pointer["members"]:
+        file = release_dir / member["path"]
+        assert (file_sha256(file), file.stat().st_size) == (member["sha256"], member["byteLength"])
