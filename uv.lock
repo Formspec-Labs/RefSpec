@@ -712,7 +712,7 @@ dependencies = [
     { name = "spicy-docs-citations" },
 ]
 wheels = [
-    { filename = "spicy_docs-0.85.0+readers.20261202.11-py3-none-any.whl", hash = "sha256:4fcce70c01f80760c3c2250e92a20e85085966ca0d234c6ac92c16a0164d36ff" },
+    { filename = "spicy_docs-0.85.0+readers.20261202.11-py3-none-any.whl", hash = "sha256:8e67083bdbc568b1f0c2cf78905f21e8fb710487b21f7adc31e56c54d7408d96" },
 ]
 
 [package.optional-dependencies]

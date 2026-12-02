@@ -1749,8 +1749,18 @@ _PRODUCER_MODULES: tuple[str, ...] = (
     # identifier shapes moved to the wheel; their executing code still belongs
     # in each new build receipt, including the shared XML dependencies.
     "spicy_docs.interpretation.citation_grammar",
+    "spicy_docs_citations._common",
     "spicy_docs_citations.executive_orders",
+    "spicy_docs_citations.grammars.act_relative",
+    "spicy_docs_citations.grammars.cases",
+    "spicy_docs_citations.grammars.catalog_shapes",
+    "spicy_docs_citations.grammars.cfr",
+    "spicy_docs_citations.grammars.congressional",
+    "spicy_docs_citations.grammars.federal_register",
+    "spicy_docs_citations.grammars.proposed_usc",
     "spicy_docs_citations.keys",
+    "spicy_docs_citations.repair.rin",
+    "spicy_docs_citations.repair.timetable",
     "spicy_docs.interpretation.identifier_shapes",
     "spicy_docs.sources.unified_agenda.projection",
     "spicy_docs.sources.unified_agenda.records",

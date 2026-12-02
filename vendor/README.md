@@ -7,10 +7,10 @@ field parsing, and bounded U.S. Code acquisition with validated archive member
 delivery.
 
 - `spicy_docs-0.85.0+readers.20261202.11-py3-none-any.whl`
-  SHA-256: `4fcce70c01f80760c3c2250e92a20e85085966ca0d234c6ac92c16a0164d36ff`.
+  SHA-256: `8e67083bdbc568b1f0c2cf78905f21e8fb710487b21f7adc31e56c54d7408d96`.
 - `spicy_docs_citations-1.1.0-py3-none-any.whl`
-  SHA-256: `86cb30c31e962c1f877e9bc1b4dda10f40192b7b561bbc996ae7b0941b891cf6`.
-- Provider source: SpicyDocs commit `4f3167a609fdac36e8c1419a80a497b636ab1479`,
+  SHA-256: `48fb7aca50f44e46a54c8c9916ed5f29e63d68c25cdb0f3d16f2aeb2fcd6191e`.
+- Provider source: SpicyDocs commit `76bc9548a7ea006499fe6e53ef8bae6ab5552246`,
   with Rulespec Artifacts 1.1.3. The Agenda producer reads executive orders
   through the shared field API, and the eCFR authority-note reader preserves
   the distinction between a U.S. Code title and its historical Appendix.

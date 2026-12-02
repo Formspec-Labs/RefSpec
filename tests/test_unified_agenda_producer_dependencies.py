@@ -12,8 +12,18 @@ from refspec.registry import unified_agenda_parquet as builder
 
 DEPENDENCIES = {
     "spicy_docs.interpretation.citation_grammar",
+    "spicy_docs_citations._common",
     "spicy_docs_citations.executive_orders",
+    "spicy_docs_citations.grammars.act_relative",
+    "spicy_docs_citations.grammars.cases",
+    "spicy_docs_citations.grammars.catalog_shapes",
+    "spicy_docs_citations.grammars.cfr",
+    "spicy_docs_citations.grammars.congressional",
+    "spicy_docs_citations.grammars.federal_register",
+    "spicy_docs_citations.grammars.proposed_usc",
     "spicy_docs_citations.keys",
+    "spicy_docs_citations.repair.rin",
+    "spicy_docs_citations.repair.timetable",
     "spicy_docs.interpretation.identifier_shapes",
     "spicy_docs.sources.unified_agenda.projection",
     "spicy_docs.sources.unified_agenda.records",
@@ -34,15 +44,18 @@ def test_receipt_hashes_actual_installed_parser_and_xml_dependencies():
 
 
 def test_dependency_drift_changes_receipt_without_changing_receiver(monkeypatch, tmp_path):
-    """Pin that changing one reader file moves only that module's receipt digest."""
+    """Pin that changing one reader or extracted grammar file moves only that module's receipt digest."""
 
-    before = builder._producer_block()["modules"]
-    name = "spicy_docs.sources.unified_agenda.records"
-    replacement = tmp_path / "changed_reader.py"
-    replacement.write_text("# changed provider implementation\n")
-    monkeypatch.setattr(import_module(name), "__file__", str(replacement))
-    after = builder._producer_block()["modules"]
-    assert {key for key in before if before[key] != after[key]} == {name}
+    for name, marker in (
+        ("spicy_docs.sources.unified_agenda.records", "changed_reader.py"),
+        ("spicy_docs_citations.grammars.act_relative", "changed_act_relative.py"),
+    ):
+        before = builder._producer_block()["modules"]
+        replacement = tmp_path / marker
+        replacement.write_text("# changed provider implementation\n")
+        monkeypatch.setattr(import_module(name), "__file__", str(replacement))
+        after = builder._producer_block()["modules"]
+        assert {key for key in before if before[key] != after[key]} == {name}
 
 
 def test_missing_dependency_refuses_before_build_creates_output(monkeypatch, tmp_path):
