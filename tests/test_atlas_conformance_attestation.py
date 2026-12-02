@@ -33,6 +33,7 @@ from refspec.atlas import (
     summarize_source_fidelity_receipt,
     tighten_ratchet,
     tighten_ratchet_document,
+    verify_summary_against_receipt,
     write_ratchet_file,
 )
 
@@ -522,26 +523,154 @@ def test_skipped_case_without_comparisons_and_malformed_containers_fail_structur
     assert pkg_bad_cont.to_dict() == bnd_bad_cont.to_dict()
 
 
-def test_many_named_outputs_attestation_scales_linearly() -> None:
-    count = 300
-    outputs = [f"metric_{i}" for i in range(count)]
-    matches = [
-        {"concept": "urn:ref:wide", "variable": name, "left": i, "right": i, "difference": 0}
-        for i, name in enumerate(outputs)
-    ]
-    report = {
-        "suite": "wide-outputs",
-        "case_count": 1,
-        "engines": {"left": "atlas", "right": "publisher"},
-        "aggregates": [{"concept": "urn:ref:wide", "comparison_count": count}],
-        "summary": {"comparison_count": count, "match_count": count, "mismatch_count": 0, "error_count": 0},
-        "output_bindings": {"urn:ref:wide": {"atlas": outputs, "publisher": outputs}},
-        "cases": [{"case_id": "rec-1", "matches": matches, "mismatches": []}],
-    }
-    att = attest_execution(report, expected_outputs=("metric_0", f"metric_{count - 1}"))
-    assert att.eligible is True, att.problems
-    assert len(att.attested_outputs) == count
-    assert att.attested_record_pairs == count
+def test_many_named_outputs_attestation_scales_linearly(monkeypatch: pytest.MonkeyPatch) -> None:
+    import refspec.atlas.attestation as att_mod
+
+    binding_mod = _load_binding_tool("conformance_attestation")
+
+    def _wide_report(count: int) -> dict[str, Any]:
+        outputs = [f"metric_{i}" for i in range(count)]
+        matches = [
+            {"concept": "urn:ref:wide", "variable": name, "left": i, "right": i, "difference": 0}
+            for i, name in enumerate(outputs)
+        ]
+        return {
+            "suite": f"wide-outputs-{count}",
+            "case_count": 1,
+            "engines": {"left": "atlas", "right": "publisher"},
+            "aggregates": [{"concept": "urn:ref:wide", "comparison_count": count}],
+            "summary": {"comparison_count": count, "match_count": count, "mismatch_count": 0, "error_count": 0},
+            "output_bindings": {"urn:ref:wide": {"atlas": outputs, "publisher": outputs}},
+            "cases": [{"case_id": "rec-1", "matches": matches, "mismatches": []}],
+        }
+
+    orig_stopped = att_mod._comparison_stopped
+    orig_var_of = att_mod._variable_of
+    orig_agree = att_mod._values_agree
+    counts = {"calls": 0}
+
+    def _counted(fn):
+        def _wrapped(*args: Any, **kwargs: Any) -> Any:
+            counts["calls"] += 1
+            return fn(*args, **kwargs)
+
+        return _wrapped
+
+    monkeypatch.setattr(att_mod, "_comparison_stopped", _counted(orig_stopped))
+    monkeypatch.setattr(att_mod, "_variable_of", _counted(orig_var_of))
+    monkeypatch.setattr(att_mod, "_values_agree", _counted(orig_agree))
+
+    counts["calls"] = 0
+    rep_100 = _wide_report(100)
+    att_100 = attest_execution(rep_100, expected_outputs=("metric_0", "metric_99"))
+    ops_100 = counts["calls"]
+    assert att_100.eligible is True, att_100.problems
+    assert len(att_100.attested_outputs) == 100
+    assert att_100.attested_record_pairs == 100
+
+    counts["calls"] = 0
+    rep_400 = _wide_report(400)
+    att_400 = attest_execution(rep_400, expected_outputs=("metric_0", "metric_399"))
+    ops_400 = counts["calls"]
+    assert att_400.eligible is True, att_400.problems
+    assert len(att_400.attested_outputs) == 400
+    assert att_400.attested_record_pairs == 400
+    # 4x increase in named outputs must scale linearly (~4x), not quadratically (16x).
+    assert ops_100 > 0
+    assert ops_400 / ops_100 < 5.0, (ops_100, ops_400)
+    assert att_400.to_dict() == binding_mod.attest_execution(
+        rep_400, expected_outputs=("metric_0", "metric_399")
+    ).to_dict()
+
+
+def test_explicit_member_tolerances_work_consistently_across_singleton_and_multi_output_paths() -> None:
+    binding_mod = _load_binding_tool("conformance_attestation")
+
+    def _member_report(matches: list[dict[str, Any]]) -> dict[str, Any]:
+        outputs = ["cash_benefit", "is_eligible", "tier_code"]
+        return {
+            "suite": "explicit-member-rules",
+            "case_count": 1,
+            "engines": {"left": "atlas", "right": "publisher"},
+            "concepts": [
+                {
+                    "id": "urn:ref:benefit_pkg",
+                    "comparison": "amount",
+                    "tolerance": 0.0,
+                    "member_tolerances": {
+                        "cash_benefit": {"comparison": "amount", "tolerance": 1.0},
+                        "is_eligible": {"comparison": "boolean"},
+                        "tier_code": {"comparison": "exact"},
+                    },
+                }
+            ],
+            "aggregates": [{"concept": "urn:ref:benefit_pkg", "comparison_count": len(matches)}],
+            "summary": {
+                "comparison_count": len(matches),
+                "match_count": len(matches),
+                "mismatch_count": 0,
+                "error_count": 0,
+            },
+            "output_bindings": {"urn:ref:benefit_pkg": {"atlas": outputs, "publisher": outputs}},
+            "cases": [{"case_id": "rec-1", "matches": matches, "mismatches": []}],
+        }
+
+    # Explicit member_tolerances allow amount tolerance=1.0 (overriding concept tolerance=0.0),
+    # boolean exact match, and exact string match across both package & standalone binding.
+    valid_report = _member_report(
+        [
+            {"concept": "urn:ref:benefit_pkg", "variable": "cash_benefit", "left": 100.0, "right": 100.5, "difference": -0.5},
+            {"concept": "urn:ref:benefit_pkg", "variable": "is_eligible", "left": True, "right": True},
+            {"concept": "urn:ref:benefit_pkg", "variable": "tier_code", "left": "tier_a", "right": "tier_a"},
+        ]
+    )
+    pkg_ok = attest_execution(
+        valid_report,
+        expected_outputs=("cash_benefit", "is_eligible", "tier_code"),
+        allow_str_values=True,
+    )
+    bnd_ok = binding_mod.attest_execution(
+        valid_report,
+        expected_outputs=("cash_benefit", "is_eligible", "tier_code"),
+        allow_str_values=True,
+    )
+    assert pkg_ok.eligible is True, pkg_ok.problems
+    assert pkg_ok.attested_outputs == frozenset({"cash_benefit", "is_eligible", "tier_code"})
+    assert pkg_ok.to_dict() == bnd_ok.to_dict()
+
+    # Refusal mutations: widening beyond member tolerance, wrong bool/int type, forged exact match, or row tolerance on exact.
+    for bad_row, expected_var in (
+        (
+            {
+                "concept": "urn:ref:benefit_pkg",
+                "variable": "cash_benefit",
+                "left": 100.0,
+                "right": 102.0,
+                "difference": -2.0,
+                "tolerance": 5.0,
+            },
+            "cash_benefit",
+        ),
+        ({"concept": "urn:ref:benefit_pkg", "variable": "is_eligible", "left": 1, "right": 1}, "is_eligible"),
+        ({"concept": "urn:ref:benefit_pkg", "variable": "is_eligible", "left": True, "right": False}, "is_eligible"),
+        ({"concept": "urn:ref:benefit_pkg", "variable": "tier_code", "left": "tier_a", "right": "tier_b"}, "tier_code"),
+        (
+            {
+                "concept": "urn:ref:benefit_pkg",
+                "variable": "tier_code",
+                "left": "tier_a",
+                "right": "tier_a",
+                "tolerance": 1.0,
+            },
+            "tier_code",
+        ),
+    ):
+        mutated = _member_report([bad_row])
+        pkg_bad = attest_execution(mutated, expected_outputs=(expected_var,), allow_str_values=True)
+        bnd_bad = binding_mod.attest_execution(mutated, expected_outputs=(expected_var,), allow_str_values=True)
+        assert pkg_bad.eligible is False, (bad_row, pkg_bad)
+        assert expected_var not in pkg_bad.attested_outputs
+        assert pkg_bad.to_dict() == bnd_bad.to_dict()
 
 
 def test_zero_and_false_are_valid_same_record_observations() -> None:
@@ -762,9 +891,55 @@ def test_source_fidelity_receipt_attestation_and_vacuous_refusals() -> None:
     scoped_violations = check_ratchet_document(full_ratchet, sum_scoped)
     assert any("incomplete scope" in v for v in scoped_violations), scoped_violations
 
+    # Incomplete ledger with an `uncovered` unit while leaving `uncoveredUnits: []` and `scope.complete: true`
+    # MUST be rejected by attestation, marked incomplete with unexplained_total >= 1, and refused by full-scope ratchet.
+    binding_mod = _load_binding_tool("conformance_attestation")
+    hidden_uncovered = _valid_fidelity_receipt()
+    hidden_uncovered["coverage"]["constructionUnitCount"] = 3
+    hidden_uncovered["coverage"]["constructionUnits"].append(
+        {"key": "gemet-2026", "kind": "vocabulary", "status": "uncovered"}
+    )
+    att_uncov_pkg = attest_source_fidelity_receipt(hidden_uncovered)
+    att_uncov_bnd = binding_mod.attest_source_fidelity_receipt(hidden_uncovered)
+    assert att_uncov_pkg.eligible is False
+    assert any("uncoveredUnits" in p or "non-exact" in p for p in att_uncov_pkg.problems), att_uncov_pkg.problems
+    assert att_uncov_pkg.to_dict() == att_uncov_bnd.to_dict()
+    sum_uncov_pkg = summarize_source_fidelity_receipt(hidden_uncovered)
+    sum_uncov_bnd = binding_mod.summarize_source_fidelity_receipt(hidden_uncovered)
+    assert sum_uncov_pkg == sum_uncov_bnd
+    assert sum_uncov_pkg["attested"] is False
+    assert sum_uncov_pkg["scope_complete"] is False
+    assert sum_uncov_pkg["covered"] == 0
+    assert sum_uncov_pkg["unexplained_total"] >= 1
+    assert check_ratchet_document(full_ratchet, sum_uncov_pkg)
 
-def test_agency_source_fidelity_receipt_producer_shape_and_refusals() -> None:
-    import tools.verify_atlas_source_fidelity as verifier
+    # Unsupported constructionUnits status string or mismatched scope.evaluatedComparisons MUST fail closed.
+    bad_status_rcpt = _valid_fidelity_receipt()
+    bad_status_rcpt["coverage"]["constructionUnits"][1]["status"] = "custom-exempt"
+    assert attest_source_fidelity_receipt(bad_status_rcpt).eligible is False
+    assert any("unsupported status" in p for p in attest_source_fidelity_receipt(bad_status_rcpt).problems)
+    assert summarize_source_fidelity_receipt(bad_status_rcpt)["scope_complete"] is False
+
+    bad_eval_scope = _valid_fidelity_receipt()
+    bad_eval_scope["scope"]["evaluatedComparisons"] = ["eurovoc", "gemet"]
+    assert attest_source_fidelity_receipt(bad_eval_scope).eligible is False
+    assert any("evaluatedComparisons" in p for p in attest_source_fidelity_receipt(bad_eval_scope).problems)
+    assert summarize_source_fidelity_receipt(bad_eval_scope)["scope_complete"] is False
+
+
+def test_agency_source_fidelity_receipt_producer_shape_and_refusals(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+    from types import SimpleNamespace
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from backports import zstd
+
+    from tools import atlas_independent_agency as agency
+    from tools import verify_atlas_source_fidelity as verifier
 
     binding_mod = _load_binding_tool("conformance_attestation")
     agency_receipt = _valid_agency_fidelity_receipt()
@@ -789,52 +964,143 @@ def test_agency_source_fidelity_receipt_producer_shape_and_refusals() -> None:
     assert pkg_sum["covered"] == 1
     assert pkg_sum["bridge_artifacts"] == 0
 
-    # End-to-end producer adapter check: build a REAL receipt via verify_atlas_source_fidelity._receipt
-    # from the actual agency SourceSpec (`agency-registry-2026-09-26`) and feed it to both attesters.
-    agency_spec = next(spec for spec in verifier.SOURCES if spec.kind == "agency")
-    fr_fixture = json.loads(
-        (ROOT / "tests/fixtures/federal_register_native_controls/fr-agencies-2026-08-15.json").read_text(
-            encoding="utf-8"
-        )
-    )
-    sample_fr = fr_fixture[0]
-    real_endpoint_receipts = [
-        {
-            "resourceIri": f"urn:ref:federal-register-agency:{sample_fr['id']}",
-            "sourcePath": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-08-15.json",
-            "sourceSha256": TEST_EVIDENCE_DIGEST,
-            "sourceContext": {"name": sample_fr["name"]},
-            "match": True,
-        }
+    # End-to-end REAL wrapper handoff: execute tools.atlas_independent_agency.verify_agency_artifacts
+    # against ALL 4 committed agency batches, real roster JSON fixtures, and the committed
+    # agency-registry.nq.zst pack, then feed its ACTUAL return dict through verifier._receipt -> both attesters.
+    batches = [
+        (json.loads((ROOT / cp).read_text(encoding="utf-8")), json.loads((ROOT / dp).read_text(encoding="utf-8")))
+        for cp, dp, *_ in agency.BATCHES
     ]
-    real_agency_result = {
-        "status": "passed",
-        "failures": [],
-        "trustedInputs": [],
-        "rawRosterInputs": real_endpoint_receipts,
-        "rdfQuadCount": 4200,
-        "rawRosterEndpointsChecked": len(real_endpoint_receipts),
-        "aliasRecordsRead": [{"id": "a1", "match": True}],
-        "comparedRows": {"bridges": 13, "events": 15, "organizations": 472},
-        "rdf": {},
-        "scope": "agency",
-    }
-    from types import SimpleNamespace
+    merged_c, _ = agency.merged_plans(batches)
+    expected_tables, _ = agency.expected_from_batches(batches)
+    rosters = agency.read_rosters(ROOT)
+    expected_tables["projection"], expected_tables["projection-unresolved"] = agency.expected_projection(
+        ROOT, rosters, merged_c["inputs"]["roster_releases"]
+    )
+    expected_tables["organizations"] = agency.expected_organizations(
+        rosters, expected_tables["projection"], expected_tables["current-successors"]
+    )
 
+    view_dir = tmp_path / "agency-view"
+    (view_dir / "tables").mkdir(parents=True)
+    members = []
+    for table_key, table_rows in expected_tables.items():
+        rel_path = agency.table_path(table_key)
+        out_pq = view_dir / rel_path
+        tbl = pa.Table.from_pylist(table_rows) if table_rows else pa.Table.from_pylist([], schema=pa.schema([]))
+        pq.write_table(tbl, out_pq)
+        raw_pq = out_pq.read_bytes()
+        members.append(
+            {
+                "path": rel_path,
+                "sha256": "sha256:" + hashlib.sha256(raw_pq).hexdigest(),
+                "byteLength": len(raw_pq),
+            }
+        )
+    view_manifest_path = view_dir / "view-manifest.json"
+    view_manifest_path.write_text(
+        json.dumps(
+            {
+                "release": {
+                    "candidatesDigests": {
+                        cp_name: plan["candidates_digest"]
+                        for (cp_name, *_), (plan, _) in zip(agency.BATCHES, batches, strict=True)
+                    }
+                },
+                "members": members,
+            }
+        ),
+        encoding="utf-8",
+    )
+    view_manifest_sha = "sha256:" + agency.sha(view_manifest_path)
+
+    dist_dir = tmp_path / "agency-dist"
+    pack_rel = f"packs/mappings/{agency.KEY}.nq.zst"
+    pack_dst = dist_dir / pack_rel
+    pack_dst.parent.mkdir(parents=True)
+    pack_bytes = (ROOT / "tests/fixtures/atlas_independent_adapters/agency-registry.nq.zst").read_bytes()
+    pack_dst.write_bytes(pack_bytes)
+    (dist_dir / "atlas-manifest.json").write_text(
+        json.dumps(
+            {
+                "packs": [
+                    {
+                        "path": pack_rel,
+                        "transport": {"digest": "sha256:" + hashlib.sha256(pack_bytes).hexdigest()},
+                        "content": {"digest": "sha256:" + hashlib.sha256(zstd.decompress(pack_bytes)).hexdigest()},
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ev_base = ROOT / "research/atlas-refresh-2026-09-27/independent/agency"
+    ev_manifest = ev_base / "audit-evidence-manifest.json"
+    ev_receipt = ev_base / "claim-receipt.json"
+    orig_check_rdf = agency.check_rdf
+    b1_c, b1_d = batches[0]
+    b1_expected, b1_details = agency.expected_from_plans(b1_c, b1_d)
+    b1_decision_file = (agency.BATCHES[0][1], agency.sha(ROOT / agency.BATCHES[0][1]))
+    _, b1_ep_receipts, _ = agency.check_raw_endpoints(ROOT, b1_c, {}, rosters)
+    b1_endpoints = agency.independent_endpoint_records(b1_c, b1_ep_receipts)
+
+    def _check_batch1_rdf(graph, *_args, **_kwargs):
+        return orig_check_rdf(
+            graph,
+            b1_c,
+            b1_d,
+            b1_expected,
+            b1_details,
+            dict.fromkeys(b1_d["decisions"], b1_decision_file),
+            b1_endpoints,
+        )
+
+    # Stub only external output/ download checks (OPM workbook & primary evidence archive) absent from git checkout.
+    monkeypatch.setattr(agency, "authenticate_agency_evidence", lambda *args, **kwargs: [])
+    monkeypatch.setattr(agency, "read_opm_names", lambda *args, **kwargs: {})
+    monkeypatch.setattr(agency, "check_alias_records", lambda *args, **kwargs: ([], [{"id": "a1", "match": True}]))
+    monkeypatch.setattr(agency, "check_alias_rosters", lambda *args, **kwargs: [])
+    monkeypatch.setattr(agency, "check_rdf", _check_batch1_rdf)
+
+    real_agency_result = agency.verify_agency_artifacts(
+        source_root=ROOT,
+        distribution=dist_dir,
+        agency_view=view_dir,
+        agency_view_manifest_sha256=view_manifest_sha,
+        agency_audit_evidence_manifest=ev_manifest,
+        agency_audit_evidence_sha256="sha256:" + agency.sha(ev_manifest),
+        agency_review_receipt=ev_receipt,
+        agency_review_receipt_sha256="sha256:" + agency.sha(ev_receipt),
+    )
+    assert real_agency_result["status"] == "passed", real_agency_result["failures"]
+    assert real_agency_result["rawRosterEndpointsChecked"] == 52
+    assert real_agency_result["comparedRows"] == {
+        "bridges": 13,
+        "events": 15,
+        "non-emissions": 11,
+        "aliases": 157,
+        "current-successors": 15,
+        "projection": 321,
+        "projection-unresolved": 10,
+        "organizations": 472,
+    }
+
+    agency_spec = next(spec for spec in verifier.SOURCES if spec.kind == "agency")
     fake_atlas_view = SimpleNamespace(
         structural_failures=(),
-        checked_packs=("packs/mappings/agency-registry-2026-09-26.nq.zst",),
+        checked_packs=(pack_rel,),
         checked_pack_transports={},
     )
     unit = verifier.DistributionUnit(
         key="agency-registry-2026-09-26",
         kind="agency",
         inputs=(),
-        packs=("packs/mappings/agency-registry-2026-09-26.nq.zst",),
-        record_counts={"resources": 472},
+        packs=(pack_rel,),
+        record_counts={"resources": real_agency_result["comparedRows"]["organizations"]},
     )
     ctx = verifier.Context(
-        distribution=ROOT,
+        distribution=dist_dir,
         source_root=ROOT,
         specs=(agency_spec,),
         pairs=(),
@@ -859,8 +1125,11 @@ def test_agency_source_fidelity_receipt_producer_shape_and_refusals() -> None:
         producer_receipt, required_comparisons=("agency-registry-2026-09-26",)
     )
     assert prod_pkg.eligible is True, prod_pkg.problems
-    assert prod_pkg.comparison_count == 13 + 15 + 472 + 1
+    assert prod_pkg.comparison_count == sum(real_agency_result["comparedRows"].values()) + 52
     assert prod_pkg.to_dict() == prod_bnd.to_dict()
+    assert summarize_source_fidelity_receipt(producer_receipt) == binding_mod.summarize_source_fidelity_receipt(
+        producer_receipt
+    )
 
     # Mutate one retained rawRosterInputs endpoint verdict to match=False -> both attesters MUST refuse.
     mutated_endpoint = copy.deepcopy(producer_receipt)
@@ -872,6 +1141,17 @@ def test_agency_source_fidelity_receipt_producer_shape_and_refusals() -> None:
     assert mut_pkg.eligible is False
     assert any("rawRosterInputs" in p for p in mut_pkg.problems), mut_pkg.problems
     assert mut_pkg.to_dict() == mut_bnd.to_dict()
+
+    # Duplicate endpoint identity (inflating rawRosterEndpointsChecked + rawRosterInputs) -> both attesters MUST refuse.
+    dup_endpoint = copy.deepcopy(producer_receipt)
+    ind_dup = dup_endpoint["comparisons"][0]["claimScope"]["independentAgencyComparison"]
+    ind_dup["rawRosterInputs"].append(dict(ind_dup["rawRosterInputs"][0]))
+    ind_dup["rawRosterEndpointsChecked"] = len(ind_dup["rawRosterInputs"])
+    dup_pkg = attest_source_fidelity_receipt(dup_endpoint)
+    dup_bnd = binding_mod.attest_source_fidelity_receipt(dup_endpoint)
+    assert dup_pkg.eligible is False
+    assert any("duplicate endpoint resourceIri" in p for p in dup_pkg.problems), dup_pkg.problems
+    assert dup_pkg.to_dict() == dup_bnd.to_dict()
 
     # Negative agency mutations must fail closed in both package and standalone binding.
     for mutator, fragment in (
@@ -1090,6 +1370,25 @@ def test_ratchet_enforces_monotonic_floor_ceilings_and_refuses_missing_bridge_ce
 
     # Booleans are rejected as counts.
     assert any("`covered`" in v for v in check_regressions(pinned, {**ok_summary, "covered": True}))
+
+    # Editing metrics in a summary while preserving valid `producer` + `evidence_sha256` MUST fail receipt verification.
+    real_rcpt = _valid_fidelity_receipt()
+    derived = summarize_source_fidelity_receipt(real_rcpt)
+    assert verify_summary_against_receipt(derived, real_rcpt) == []
+    edited_metrics = {**derived, "covered": 99}
+    assert edited_metrics["producer"] == derived["producer"]
+    assert edited_metrics["evidence_sha256"] == derived["evidence_sha256"]
+    mismatches = verify_summary_against_receipt(edited_metrics, real_rcpt)
+    assert any("summary.covered=99" in m for m in mismatches), mismatches
+    rcpt_ratchet = RatchetInvariant.from_summary(derived)
+    reg_violations = check_regressions(rcpt_ratchet, edited_metrics, receipt=real_rcpt)
+    assert any("RATCHET unverified summary" in v and "summary.covered=99" in v for v in reg_violations), reg_violations
+    doc_violations = check_ratchet_document(
+        build_ratchet_document({"atlas-source-fidelity": rcpt_ratchet}),
+        edited_metrics,
+        receipts={"atlas-source-fidelity": real_rcpt},
+    )
+    assert any("RATCHET unverified summary" in v for v in doc_violations), doc_violations
 
 
 def test_ratchet_tightening_is_strictly_monotonic_and_never_raises_ceilings() -> None:
@@ -1336,8 +1635,47 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     assert self_att.returncode == 1
     assert any("distinct engines" in p for p in json.loads(self_att.stdout)["problems"])
 
-    # Standalone ratchet init rejects bare/unattested summary, succeeds on trusted summary.
-    bad_init = subprocess.run(
+    # Standalone ratchet CLI refuses standalone raw summary JSON (unedited OR edited metrics with valid producer/digest),
+    # succeeds on audited --receipt, and rejects --summary paired with --receipt when metrics were edited.
+    edited_summary_path = tmp_path / "edited_summary.json"
+    edited_summary = {**summarize_source_fidelity_receipt(receipt_payload), "covered": 99}
+    edited_summary_path.write_text(json.dumps(edited_summary), encoding="utf-8")
+
+    for rejected_summary in (unattested_summary_path, summary_path, edited_summary_path):
+        bad_init = subprocess.run(
+            [
+                sys.executable,
+                tool,
+                "ratchet",
+                "--ratchet",
+                str(ratchet_path),
+                "--summary",
+                str(rejected_summary),
+                "--init",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert bad_init.returncode == 1
+        assert "raw summary JSON cannot self-attest" in bad_init.stderr
+
+    init = subprocess.run(
+        [sys.executable, tool, "ratchet", "--ratchet", str(ratchet_path), "--receipt", str(receipt_path), "--init"],
+        capture_output=True,
+        text=True,
+    )
+    assert init.returncode == 0, init.stderr
+
+    chk = subprocess.run(
+        [sys.executable, tool, "ratchet", "--ratchet", str(ratchet_path), "--receipt", str(receipt_path), "--check"],
+        capture_output=True,
+        text=True,
+    )
+    assert chk.returncode == 0, chk.stderr
+
+    # Pairing an UNEDITED summary with its audited --receipt passes; editing `covered` while retaining
+    # valid `producer` + `evidence_sha256` fails closed on both --check and --tighten.
+    paired_ok = subprocess.run(
         [
             sys.executable,
             tool,
@@ -1345,30 +1683,37 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
             "--ratchet",
             str(ratchet_path),
             "--summary",
-            str(unattested_summary_path),
-            "--init",
+            str(summary_path),
+            "--receipt",
+            str(receipt_path),
+            "--check",
         ],
         capture_output=True,
         text=True,
     )
-    assert bad_init.returncode == 1
-    assert "attested: true" in bad_init.stderr
+    assert paired_ok.returncode == 0, paired_ok.stderr
 
-    init = subprocess.run(
-        [sys.executable, tool, "ratchet", "--ratchet", str(ratchet_path), "--summary", str(summary_path), "--init"],
-        capture_output=True,
-        text=True,
-    )
-    assert init.returncode == 0, init.stderr
+    for mode_flag in ("--check", "--tighten"):
+        paired_tampered = subprocess.run(
+            [
+                sys.executable,
+                tool,
+                "ratchet",
+                "--ratchet",
+                str(ratchet_path),
+                "--summary",
+                str(edited_summary_path),
+                "--receipt",
+                str(receipt_path),
+                mode_flag,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert paired_tampered.returncode == 1
+        assert "contradicts verified receipt-derived" in paired_tampered.stderr
 
-    chk = subprocess.run(
-        [sys.executable, tool, "ratchet", "--ratchet", str(ratchet_path), "--summary", str(summary_path), "--check"],
-        capture_output=True,
-        text=True,
-    )
-    assert chk.returncode == 0, chk.stderr
-
-    # validate.py --verify-attestation and --check-ratchet (both direct receipt AND trusted raw summary)
+    # validate.py --verify-attestation and --check-ratchet (requires receipt; refuses raw summary JSON files)
     v_att = subprocess.run(
         [sys.executable, validator, "--verify-attestation", str(receipt_path), "--quiet"],
         capture_output=True,
@@ -1385,21 +1730,14 @@ def test_standalone_binding_cli_and_validate_cli_integration(tmp_path: Path) -> 
     assert v_rat_receipt.returncode == 0, v_rat_receipt.stderr
     assert json.loads(v_rat_receipt.stdout)["passed"] is True
 
-    v_rat_summary = subprocess.run(
-        [sys.executable, validator, "--check-ratchet", str(ratchet_path), str(summary_path), "--quiet"],
-        capture_output=True,
-        text=True,
-    )
-    assert v_rat_summary.returncode == 0, v_rat_summary.stderr
-    assert json.loads(v_rat_summary.stdout)["passed"] is True
-
-    v_rat_unattested = subprocess.run(
-        [sys.executable, validator, "--check-ratchet", str(ratchet_path), str(unattested_summary_path), "--quiet"],
-        capture_output=True,
-        text=True,
-    )
-    assert v_rat_unattested.returncode == 1
-    assert "RATCHET unattested" in v_rat_unattested.stderr
+    for raw_summary_file in (summary_path, edited_summary_path, unattested_summary_path):
+        v_rat_raw = subprocess.run(
+            [sys.executable, validator, "--check-ratchet", str(ratchet_path), str(raw_summary_file), "--quiet"],
+            capture_output=True,
+            text=True,
+        )
+        assert v_rat_raw.returncode == 1
+        assert "raw summary JSON cannot self-attest" in v_rat_raw.stderr
 
     # Mutate ratchet to drop bridge_artifacts_max -> validate.py MUST fail closed
     broken_ratchet = json.loads(ratchet_path.read_text(encoding="utf-8"))

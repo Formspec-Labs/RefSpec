@@ -20,6 +20,7 @@ _ATTESTATION_EXPORTS = frozenset(
         "EVIDENCE_DIGEST_RE",
         "EXECUTION_ATTESTATION_SCHEMA",
         "EXECUTION_SUMMARY_PRODUCER",
+        "KNOWN_CONSTRUCTION_UNIT_STATUSES",
         "RATCHET_SUMMARY_SCHEMA",
         "SOURCE_FIDELITY_RECEIPT_TYPE",
         "SOURCE_FIDELITY_SUMMARY_PRODUCER",
@@ -37,6 +38,7 @@ _ATTESTATION_EXPORTS = frozenset(
         "strict_nonneg_int",
         "summarize_source_fidelity_receipt",
         "valid_record_id",
+        "verify_summary_against_receipt",
     }
 )
 _CONCEPT_RELEASE_EXPORTS = frozenset(

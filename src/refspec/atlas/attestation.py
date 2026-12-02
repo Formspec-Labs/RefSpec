@@ -54,6 +54,19 @@ SOURCE_FIDELITY_RECEIPT_TYPE = "AtlasSourceFidelityReceipt"
 #: Exhaustive set of supported scalar comparison kinds in ``report["concepts"]``.
 KNOWN_COMPARISON_KINDS = frozenset({"amount", "exact", "bool", "boolean"})
 
+#: Exhaustive set of valid ``coverage.constructionUnits[].status`` values emitted by the fidelity auditor.
+KNOWN_CONSTRUCTION_UNIT_STATUSES = frozenset(
+    {
+        "exact",
+        "differences-found",
+        "prerequisite-failed",
+        "not-evaluated",
+        "loadFailed",
+        "not-evaluated-scoped-out",
+        "uncovered",
+    }
+)
+
 _FLAT_FAILURE_KEYS = ("failuresTotalCount", "failuresTruncated", "failuresDigest")
 _FLAT_FINDING_KEYS = (
     "sourceFindingsTotalCount",
@@ -300,12 +313,15 @@ def _variable_of(row: Mapping[str, Any]) -> str | None:
     return value if isinstance(value, str) and value.strip() else None
 
 
-def _names_missing(missing: object, output: str) -> bool:
-    if isinstance(missing, Mapping):
-        return bool(missing.get(output))
-    if isinstance(missing, str):
-        return missing == output
-    return isinstance(missing, (list, tuple, set, frozenset)) and output in missing
+def _is_singleton_target(targets: Collection[str], output: str) -> bool:
+    """Return True iff ``targets`` contains exactly ``{output}`` in O(1) for sets/frozensets."""
+    if isinstance(targets, set | frozenset):
+        return len(targets) == 1 and output in targets
+    it = iter(targets)
+    first = next(it, None)
+    if first is None or first != output:
+        return False
+    return all(item == output for item in it)
 
 
 def _same_value(left: object, right: object) -> bool:
@@ -449,21 +465,34 @@ def _scored_member_valid(
     if (
         _contradiction(row)
         or ("matches" in row and row["matches"] is not matched)
-        or not is_valid_observed_value(row.get("difference"), allow_bool=False)
-        or not is_valid_observed_value(row.get("left"), allow_bool=False)
-        or not is_valid_observed_value(row.get("right"), allow_bool=False)
         or not _row_tolerance_allowed(row, concept_decl)
     ):
         return False
+    left, right = row.get("left"), row.get("right")
     if concept_decl is not None:
         auth = _authority(concept_decl)
-        if auth is None or auth[0] != "amount":
+        if auth is None:
             return False
-        tol_num, rel_num = auth[1], auth[2]
+        kind, tol_num, rel_num = auth
+        if kind in {"exact", "bool", "boolean"}:
+            if left is None or right is None or row.get("difference") is not None:
+                return False
+            if not (
+                is_valid_observed_value(left, allow_str=True)
+                and is_valid_observed_value(right, allow_str=True)
+            ):
+                return False
+            return scalar_verdict(concept_decl, left, right) is matched
     else:
         tol_num, rel_num = 0.0, 0.0
-    left_num = _amount(row.get("left"))
-    right_num = _amount(row.get("right"))
+    if (
+        not is_valid_observed_value(row.get("difference"), allow_bool=False)
+        or not is_valid_observed_value(left, allow_bool=False)
+        or not is_valid_observed_value(right, allow_bool=False)
+    ):
+        return False
+    left_num = _amount(left)
+    right_num = _amount(right)
     diff_num = _amount(row.get("difference"))
     if left_num is None or right_num is None or diff_num is None:
         return False
@@ -583,6 +612,12 @@ class OutputEvidence:
         self.comparisons_by_case_concept: dict[tuple[object, str], list[tuple[Mapping[str, Any], Mapping[str, Any]]]] = (
             defaultdict(list)
         )
+        self.unnamed_comparisons_by_case_concept: dict[
+            tuple[object, str], list[tuple[Mapping[str, Any], Mapping[str, Any]]]
+        ] = defaultdict(list)
+        self.named_comparisons_by_case_concept_output: dict[
+            tuple[object, str, str], list[tuple[Mapping[str, Any], Mapping[str, Any]]]
+        ] = defaultdict(list)
         self.named_comparisons_by_engine_concept_output: dict[
             tuple[str, str, str], list[tuple[object, Mapping[str, Any], str]]
         ] = defaultdict(list)
@@ -590,6 +625,14 @@ class OutputEvidence:
             tuple[str, str], list[tuple[object, Mapping[str, Any], str]]
         ] = defaultdict(list)
         self.mismatches_by_case_concept: dict[tuple[object, str], list[Mapping[str, Any]]] = defaultdict(list)
+        self.unnamed_mismatches_by_case_concept: dict[tuple[object, str], list[Mapping[str, Any]]] = defaultdict(list)
+        self.named_mismatches_by_case_concept_output: dict[tuple[object, str, str], list[Mapping[str, Any]]] = (
+            defaultdict(list)
+        )
+        self.stopped_case_concepts: set[tuple[object, str]] = set()
+        self.contradicted_named_rows: set[tuple[object, str, str]] = set()
+        self.named_vars_by_case_concept: dict[tuple[object, str], set[str]] = defaultdict(set)
+        self.missing_outputs_by_case_engine: dict[tuple[int, str], frozenset[str]] = {}
         self.explicit_comparisons_by_case_output: dict[
             tuple[str, str, object], list[tuple[Mapping[str, Any], str | None]]
         ] = defaultdict(list)
@@ -597,8 +640,8 @@ class OutputEvidence:
         self.aggregates_by_concept: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
         self.grid_cases_by_engine_concept: dict[tuple[str, str], list[Mapping[str, Any]]] = defaultdict(list)
         self.sides_by_engine: dict[str, set[str]] = defaultdict(set)
-        self._returned_rows: dict[tuple[str, str, str, frozenset[str]], list[dict[str, Any]]] = {}
-        self._returned_by_case: dict[tuple[str, str, str, frozenset[str]], dict[object, list[dict[str, Any]]]] = {}
+        self._returned_rows: dict[tuple[str, str, str, bool, bool], list[dict[str, Any]]] = {}
+        self._returned_by_case: dict[tuple[str, str, str, bool, bool], dict[object, list[dict[str, Any]]]] = {}
         self._observed_cache: dict[tuple[Any, ...], bool] = {}
         self._targets_cache: dict[tuple[int, str, str], frozenset[str]] = {}
         self._authorities: dict[str, Mapping[str, Any]] = {}
@@ -730,6 +773,22 @@ class OutputEvidence:
             if not valid_record_id(record_id):
                 continue
             self.cases_by_id[record_id].append(case)
+            missing_map = case.get("missing_outputs")
+            if isinstance(missing_map, Mapping):
+                case_ident = id(case)
+                for miss_engine, miss_val in missing_map.items():
+                    if not isinstance(miss_engine, str):
+                        continue
+                    if isinstance(miss_val, Mapping):
+                        names = frozenset(k for k, v in miss_val.items() if isinstance(k, str) and v)
+                    elif isinstance(miss_val, str):
+                        names = frozenset({miss_val})
+                    elif isinstance(miss_val, (list, tuple, set, frozenset)):
+                        names = frozenset(item for item in miss_val if isinstance(item, str))
+                    else:
+                        names = frozenset()
+                    if names:
+                        self.missing_outputs_by_case_engine[(case_ident, miss_engine)] = names
             concept = case.get("concept", sole_concept)
             if isinstance(concept, str) and concept.strip():
                 for engine in grid_engines:
@@ -747,8 +806,18 @@ class OutputEvidence:
                 variable = _variable_of(row)
                 if isinstance(row_concept, str) and row_concept.strip():
                     self.comparisons_by_case_concept[(record_id, row_concept)].append((case, row))
+                    if _comparison_stopped(row):
+                        self.stopped_case_concepts.add((record_id, row_concept))
                     if variable is not None:
+                        self.named_vars_by_case_concept[(record_id, row_concept)].add(variable)
+                        self.named_comparisons_by_case_concept_output[(record_id, row_concept, variable)].append(
+                            (case, row)
+                        )
+                        if _contradiction(row):
+                            self.contradicted_named_rows.add((record_id, row_concept, variable))
                         self.scored_members[(row_concept, variable, record_id)].append((row, matched))
+                    else:
+                        self.unnamed_comparisons_by_case_concept[(record_id, row_concept)].append((case, row))
                 for side in ("left", "right"):
                     engine = case.get(f"{side}_engine", self.engines.get(side))
                     if isinstance(engine, str) and engine.strip() and variable is not None:
@@ -808,8 +877,16 @@ class OutputEvidence:
             variable = _variable_of(row)
             if isinstance(row_concept, str) and row_concept.strip():
                 self.mismatches_by_case_concept[(record_id, row_concept)].append(row)
+                if _comparison_stopped(row):
+                    self.stopped_case_concepts.add((record_id, row_concept))
                 if variable is not None:
+                    self.named_vars_by_case_concept[(record_id, row_concept)].add(variable)
+                    self.named_mismatches_by_case_concept_output[(record_id, row_concept, variable)].append(row)
+                    if _contradiction(row):
+                        self.contradicted_named_rows.add((record_id, row_concept, variable))
                     self.scored_members[(row_concept, variable, record_id)].append((row, False))
+                else:
+                    self.unnamed_mismatches_by_case_concept[(record_id, row_concept)].append(row)
             for engine in grid_engines:
                 side = self.side_for_engine(engine)
                 value_key = engine if engine in row else side
@@ -1031,15 +1108,16 @@ class OutputEvidence:
         output: str,
         targets: Collection[str] = (),
     ) -> list[dict[str, Any]]:
-        key = (engine, concept, output, frozenset(targets))
+        scalar = _is_singleton_target(targets, output)
+        output_in_targets = scalar or output in targets
+        key = (engine, concept, output, scalar, output_in_targets)
         if key in self._returned_rows:
             return self._returned_rows[key]
         collected = list(self.observed_by_output.get((engine, concept, output), ()))
-        scalar = set(targets) == {output}
         for case in self.grid_cases_by_engine_concept.get((engine, concept), ()):
             record_id = _record_id_of(case)
             components = case.get(f"{engine}_components")
-            if isinstance(components, Mapping) and output in targets and output in components:
+            if isinstance(components, Mapping) and output_in_targets and output in components:
                 collected.append(
                     _value_row(
                         case,
@@ -1095,8 +1173,10 @@ class OutputEvidence:
         output: str,
         targets: Collection[str] = (),
     ) -> Mapping[object, list[dict[str, Any]]]:
+        scalar = _is_singleton_target(targets, output)
+        output_in_targets = scalar or output in targets
         self.rows(engine=engine, concept=concept, output=output, targets=targets)
-        return self._returned_by_case[(engine, concept, output, frozenset(targets))]
+        return self._returned_by_case[(engine, concept, output, scalar, output_in_targets)]
 
     def rows_for_case(
         self,
@@ -1107,8 +1187,10 @@ class OutputEvidence:
         output: str,
         targets: Collection[str] = (),
     ) -> Sequence[dict[str, Any]]:
+        scalar = _is_singleton_target(targets, output)
+        output_in_targets = scalar or output in targets
         self.rows(engine=engine, concept=concept, output=output, targets=targets)
-        return self._returned_by_case[(engine, concept, output, frozenset(targets))].get(record_id, ())
+        return self._returned_by_case[(engine, concept, output, scalar, output_in_targets)].get(record_id, ())
 
     def scored_member_cases(self, concept: str, output: str) -> set[object]:
         """Member comparison identities whose own verdict and residual are retained (O(1) lookup)."""
@@ -1183,8 +1265,8 @@ def _observed_output_value_uncached(
             return False
         if _contradiction(case) or case.get("left_errors") or case.get("right_errors"):
             return False
-        missing = case.get("missing_outputs")
-        if isinstance(missing, Mapping) and _names_missing(missing.get(engine), output):
+        missing_for_engine = evidence.missing_outputs_by_case_engine.get((id(case), engine))
+        if missing_for_engine and output in missing_for_engine:
             return False
         components = case.get(f"{engine}_components")
         if isinstance(components, Mapping) and output in components and (
@@ -1203,52 +1285,50 @@ def _observed_output_value_uncached(
         ):
             return False
 
-    scalar = set(targets) == {output}
-    for case, row in evidence.comparisons_by_case_concept.get((record_id, concept), ()):
-        if _comparison_stopped(row):
-            return False
-        named = _variable_of(row)
-        if named is not None and named != output:
-            if scalar and engine != evidence.subject_engine:
-                return False
-            continue
-        if named == output and _contradiction(row):
-            return False
-        if not scalar:
-            continue
-        row_side = next(
-            (s for s in ("left", "right") if case.get(f"{s}_engine", evidence.engines.get(s)) == engine),
-            side,
-        )
-        if _missing_side(row, row_side):
-            return False
-        if row_side and row_side in row and (
-            not is_valid_observed_value(row[row_side], declared_type=declared_type, allow_str=allow_str)
-            or not _values_agree(row[row_side], value)
-            or _contradiction(row)
-        ):
-            return False
+    if (record_id, concept) in evidence.stopped_case_concepts:
+        return False
+    if (record_id, concept, output) in evidence.contradicted_named_rows:
+        return False
 
-    for row in evidence.mismatches_by_case_concept.get((record_id, concept), ()):
-        if _comparison_stopped(row):
-            return False
-        named = _variable_of(row)
-        if named is not None and named != output:
-            if scalar and engine != evidence.subject_engine:
-                return False
-            continue
-        if named == output and _contradiction(row):
-            return False
-        if scalar and _missing_side(row, side):
-            return False
-        if scalar and side and side in row and (
-            not is_valid_observed_value(row[side], declared_type=declared_type, allow_str=allow_str)
-            or not _values_agree(row[side], value)
-            or _contradiction(row)
-        ):
-            return False
-
+    scalar = _is_singleton_target(targets, output)
     if scalar:
+        named_vars = evidence.named_vars_by_case_concept.get((record_id, concept))
+        if (
+            named_vars
+            and engine != evidence.subject_engine
+            and (len(named_vars) > 1 or output not in named_vars)
+        ):
+            return False
+        for case, row in (
+            *evidence.unnamed_comparisons_by_case_concept.get((record_id, concept), ()),
+            *evidence.named_comparisons_by_case_concept_output.get((record_id, concept, output), ()),
+        ):
+            row_side = next(
+                (s for s in ("left", "right") if case.get(f"{s}_engine", evidence.engines.get(s)) == engine),
+                side,
+            )
+            if _missing_side(row, row_side):
+                return False
+            if row_side and row_side in row and (
+                not is_valid_observed_value(row[row_side], declared_type=declared_type, allow_str=allow_str)
+                or not _values_agree(row[row_side], value)
+                or _contradiction(row)
+            ):
+                return False
+
+        for row in (
+            *evidence.unnamed_mismatches_by_case_concept.get((record_id, concept), ()),
+            *evidence.named_mismatches_by_case_concept_output.get((record_id, concept, output), ()),
+        ):
+            if _missing_side(row, side):
+                return False
+            if side and side in row and (
+                not is_valid_observed_value(row[side], declared_type=declared_type, allow_str=allow_str)
+                or not _values_agree(row[side], value)
+                or _contradiction(row)
+            ):
+                return False
+
         for row in evidence.aggregates_by_concept.get(concept, ()):
             compared = strict_nonneg_int(row.get("comparison_count"))
             if compared is None or compared <= 0:
@@ -1279,6 +1359,8 @@ def observed_output_value(
         raise ValueError("OutputEvidence belongs to another report")
     if not is_valid_observed_value(value, declared_type=declared_type, allow_str=allow_str):
         return False
+    scalar = _is_singleton_target(targets, output)
+    output_in_targets = scalar or output in targets
     cache_key: tuple[Any, ...] | None
     try:
         cache_key = (
@@ -1286,7 +1368,8 @@ def observed_output_value(
             engine,
             concept,
             output,
-            frozenset(targets),
+            scalar,
+            output_in_targets,
             declared_type,
             allow_str,
             type(value),
@@ -2186,20 +2269,36 @@ def _attest_agency_comparison(
                 f"({len(raw_roster_inputs)}) contradicts rawRosterEndpointsChecked ({endpoints_checked})"
             )
             errors += 1
-        bad_endpoints = [
-            idx
-            for idx, rec in enumerate(raw_roster_inputs)
-            if not isinstance(rec, Mapping)
-            or not isinstance(rec.get("resourceIri"), str)
-            or not rec["resourceIri"].strip()
-            or rec.get("match") is not True
-        ]
+        seen_iris: set[str] = set()
+        duplicate_iris: list[str] = []
+        bad_endpoints: list[int] = []
+        for idx, rec in enumerate(raw_roster_inputs):
+            iri = rec.get("resourceIri") if isinstance(rec, Mapping) else None
+            if (
+                not isinstance(rec, Mapping)
+                or not isinstance(iri, str)
+                or not iri.strip()
+                or rec.get("match") is not True
+            ):
+                bad_endpoints.append(idx)
+                continue
+            normalized_iri = iri.strip()
+            if normalized_iri in seen_iris:
+                duplicate_iris.append(normalized_iri)
+            else:
+                seen_iris.add(normalized_iri)
         if bad_endpoints:
             problems.append(
                 f"{suite}: comparison {name!r} independentAgencyComparison.rawRosterInputs has "
                 f"{len(bad_endpoints)} unmatched or malformed endpoint record(s)"
             )
             errors += len(bad_endpoints)
+        if duplicate_iris:
+            problems.append(
+                f"{suite}: comparison {name!r} independentAgencyComparison.rawRosterInputs has "
+                f"{len(duplicate_iris)} duplicate endpoint resourceIri(s): {sorted(set(duplicate_iris))[:5]}"
+            )
+            errors += len(duplicate_iris)
 
     quad_count = strict_nonneg_int(agency.get("rdfQuadCount"))
     if quad_count is None or quad_count <= 0:
@@ -2232,7 +2331,7 @@ def _parse_construction_units_ledger(
     coverage: Mapping[str, Any],
     suite: str,
 ) -> tuple[dict[str, str] | None, list[str]]:
-    """Parse ``coverage.constructionUnits`` into ``{key: status}`` when present."""
+    """Parse ``coverage.constructionUnits`` into ``{key: status}`` with strict status vocabulary."""
     if "constructionUnits" not in coverage:
         return None, []
     raw_units = coverage.get("constructionUnits")
@@ -2252,20 +2351,41 @@ def _parse_construction_units_ledger(
         if key in ledger:
             problems.append(f"{suite}: coverage.constructionUnits duplicates key {key!r}")
             continue
-        if not isinstance(status, str) or not status.strip():
-            problems.append(f"{suite}: coverage.constructionUnits[{key!r}] is missing a valid status")
+        if not isinstance(status, str) or status not in KNOWN_CONSTRUCTION_UNIT_STATUSES:
+            problems.append(
+                f"{suite}: coverage.constructionUnits[{key!r}] has unsupported status {status!r}; "
+                f"expected one of {sorted(KNOWN_CONSTRUCTION_UNIT_STATUSES)}"
+            )
             continue
         ledger[key] = status
     return ledger, problems
+
+
+def _parse_unique_string_list(value: object, label: str) -> tuple[set[str] | None, list[str]]:
+    if not isinstance(value, list):
+        return None, [f"{label} must be a list of strings"]
+    seen: set[str] = set()
+    problems: list[str] = []
+    for idx, item in enumerate(value):
+        if not isinstance(item, str) or not item.strip():
+            problems.append(f"{label}[{idx}] must be a non-empty string")
+        elif item in seen:
+            problems.append(f"{label} duplicates {item!r}")
+        else:
+            seen.add(item)
+    return seen, problems
 
 
 def _check_receipt_scope_completeness(
     receipt: Mapping[str, Any],
     ledger: Mapping[str, str] | None,
     suite: str,
+    *,
+    comparison_names: Collection[str] | None = None,
+    ledger_problems: Sequence[str] = (),
 ) -> tuple[bool, list[str]]:
-    """Verify the receipt represents an unscoped complete audit population."""
-    problems: list[str] = []
+    """Verify the receipt represents an unscoped, internally complete audit population."""
+    problems: list[str] = list(ledger_problems)
     scope_obj = receipt.get("scope")
     if not isinstance(scope_obj, Mapping):
         problems.append(f"{suite}: receipt is missing `scope` object required for full-scope verification")
@@ -2289,12 +2409,41 @@ def _check_receipt_scope_completeness(
         problems.append(
             f"{suite}: receipt omits {len(scoped_out_units)} scoped-out unit(s): {scoped_out_units}"
         )
-    if ledger is not None:
+    eval_set, eval_probs = _parse_unique_string_list(
+        scope_obj.get("evaluatedComparisons"), f"{suite}: scope.evaluatedComparisons"
+    )
+    problems.extend(eval_probs)
+    if eval_set is not None and comparison_names is not None and eval_set != set(comparison_names):
+        problems.append(
+            f"{suite}: scope.evaluatedComparisons ({sorted(eval_set)}) contradicts "
+            f"receipt comparisons ({sorted(comparison_names)})"
+        )
+    if ledger is None or not ledger:
+        problems.append(
+            f"{suite}: complete scope requires a non-empty coverage.constructionUnits ledger"
+        )
+    else:
         ledger_scoped_out = sorted(key for key, st in ledger.items() if st == "not-evaluated-scoped-out")
         if ledger_scoped_out:
             problems.append(
                 f"{suite}: coverage.constructionUnits carries not-evaluated-scoped-out unit(s): {ledger_scoped_out}"
             )
+        non_exact_units = sorted(
+            f"{key}={st}" for key, st in ledger.items() if st not in {"exact", "not-evaluated-scoped-out"}
+        )
+        if non_exact_units:
+            problems.append(
+                f"{suite}: complete scope requires every constructionUnits entry to be 'exact'; "
+                f"found non-exact unit(s): {non_exact_units}"
+            )
+    coverage = receipt.get("coverage")
+    if isinstance(coverage, Mapping) and "uncoveredUnits" in coverage:
+        uncov_set, uncov_probs = _parse_unique_string_list(
+            coverage.get("uncoveredUnits"), f"{suite}: coverage.uncoveredUnits"
+        )
+        problems.extend(uncov_probs)
+        if uncov_set:
+            problems.append(f"{suite}: complete scope forbids coverage.uncoveredUnits: {sorted(uncov_set)}")
     return not problems, problems
 
 
@@ -2492,13 +2641,20 @@ def attest_source_fidelity_receipt(
                     f"{suite}: comparison {name!r} produced 0 paired publisher/Atlas claim observations"
                 )
 
+    all_names = {
+        comp["name"]
+        for comp in (comparisons if isinstance(comparisons, list) else ())
+        if isinstance(comp, Mapping) and isinstance(comp.get("name"), str) and comp["name"].strip()
+    }
+
     coverage = receipt.get("coverage")
     ledger: dict[str, str] | None = None
+    ledger_problems: list[str] = []
     if not isinstance(coverage, Mapping):
         problems.append(f"{suite}: receipt is missing coverage object")
     else:
-        covered_units = strict_nonneg_int(coverage.get("coveredUnitCount"))
-        if covered_units is None or covered_units <= 0:
+        covered_units_count = strict_nonneg_int(coverage.get("coveredUnitCount"))
+        if covered_units_count is None or covered_units_count <= 0:
             problems.append(f"{suite}: coverage.coveredUnitCount must be > 0, got {coverage.get('coveredUnitCount')!r}")
         ledger, ledger_problems = _parse_construction_units_ledger(coverage, suite)
         problems.extend(ledger_problems)
@@ -2508,6 +2664,15 @@ def attest_source_fidelity_receipt(
             )
         else:
             exact_ledger_keys = {key for key, unit_status in ledger.items() if unit_status == "exact"}
+            expected_covered_keys = {
+                key
+                for key, unit_status in ledger.items()
+                if unit_status not in {"loadFailed", "not-evaluated-scoped-out", "uncovered"}
+            }
+            ledger_uncovered_keys = {key for key, unit_status in ledger.items() if unit_status == "uncovered"}
+            ledger_scoped_out_keys = {
+                key for key, unit_status in ledger.items() if unit_status == "not-evaluated-scoped-out"
+            }
             non_exact_claimed = sorted(key for key in attested_release_keys if key in ledger and ledger[key] != "exact")
             if non_exact_claimed:
                 problems.append(
@@ -2518,6 +2683,37 @@ def attest_source_fidelity_receipt(
                 problems.append(
                     f"{suite}: coverage.constructionUnits marks exact unit(s) without an attested comparison: "
                     f"{unowned_exact}"
+                )
+            if covered_units_count is not None and covered_units_count != len(expected_covered_keys):
+                problems.append(
+                    f"{suite}: coverage.coveredUnitCount ({covered_units_count}) contradicts "
+                    f"constructionUnits covered count ({len(expected_covered_keys)})"
+                )
+            if "coveredUnits" in coverage:
+                cov_set, cov_probs = _parse_unique_string_list(
+                    coverage.get("coveredUnits"), f"{suite}: coverage.coveredUnits"
+                )
+                problems.extend(cov_probs)
+                if cov_set is not None and cov_set != expected_covered_keys:
+                    problems.append(
+                        f"{suite}: coverage.coveredUnits ({sorted(cov_set)}) contradicts "
+                        f"constructionUnits covered units ({sorted(expected_covered_keys)})"
+                    )
+            if "uncoveredUnits" in coverage:
+                uncov_set, uncov_probs = _parse_unique_string_list(
+                    coverage.get("uncoveredUnits"), f"{suite}: coverage.uncoveredUnits"
+                )
+                problems.extend(uncov_probs)
+                if uncov_set is not None and uncov_set != ledger_uncovered_keys:
+                    problems.append(
+                        f"{suite}: coverage.uncoveredUnits ({sorted(uncov_set)}) contradicts "
+                        f"constructionUnits uncovered units ({sorted(ledger_uncovered_keys)})"
+                    )
+            scoped_out_unit_count = strict_nonneg_int(coverage.get("notEvaluatedScopedOutUnitCount"))
+            if "notEvaluatedScopedOutUnitCount" in coverage and scoped_out_unit_count != len(ledger_scoped_out_keys):
+                problems.append(
+                    f"{suite}: coverage.notEvaluatedScopedOutUnitCount ({coverage.get('notEvaluatedScopedOutUnitCount')!r}) "
+                    f"contradicts constructionUnits not-evaluated-scoped-out count ({len(ledger_scoped_out_keys)})"
                 )
             exact_unit_count = strict_nonneg_int(coverage.get("exactUnitCount"))
             if exact_unit_count is not None and exact_unit_count != len(exact_ledger_keys):
@@ -2535,8 +2731,14 @@ def attest_source_fidelity_receipt(
                 problems.append(f"{suite}: no attested releaseKey matches any exact construction unit")
 
     if require_complete_scope:
-        _, scope_problems = _check_receipt_scope_completeness(receipt, ledger, suite)
-        problems.extend(scope_problems)
+        _, scope_problems = _check_receipt_scope_completeness(
+            receipt,
+            ledger,
+            suite,
+            comparison_names=all_names,
+            ledger_problems=ledger_problems,
+        )
+        problems.extend(p for p in scope_problems if p not in problems)
 
     if loaded_case_count <= 0:
         problems.append(f"{suite}: strictly positive attested comparison case_count is required (got 0)")
@@ -2548,11 +2750,6 @@ def attest_source_fidelity_receipt(
         problems.append(f"{suite}: required comparison(s) not attested: {missing_required}")
 
     executed = loaded_case_count > 0 and paired_claim_total > 0 and passed is True
-    all_names = {
-        comp["name"]
-        for comp in (comparisons if isinstance(comparisons, list) else ())
-        if isinstance(comp, Mapping) and isinstance(comp.get("name"), str)
-    }
     return ExecutionAttestation(
         suite=suite,
         subject_engine=DEFAULT_SUBJECT_ENGINE,
@@ -2584,7 +2781,13 @@ def build_attested_summary(
     producer: str = EXECUTION_SUMMARY_PRODUCER,
     attested_comparisons: Collection[str] = (),
 ) -> dict[str, Any]:
-    """Construct a trusted producer-tagged conformance summary bound to an evidence digest."""
+    """Construct an in-process producer-tagged conformance summary bound to an evidence digest.
+
+    Note: file-based CLI ratchet gates (``conformance_attestation.py ratchet`` and
+    ``validate.py --check-ratchet``) never trust self-declared summary files alone;
+    they recompute metrics directly from an audited ``AtlasSourceFidelityReceipt`` or
+    verify a supplied summary against its receipt via :func:`verify_summary_against_receipt`.
+    """
     return {
         "schema": RATCHET_SUMMARY_SCHEMA,
         "producer": producer,
@@ -2612,8 +2815,10 @@ def summarize_source_fidelity_receipt(
 
     Coverage is granted ONLY to exact ``coverage.constructionUnits`` entries
     backed by an eligible execution attestation (never falling back to an
-    unverified ``exactUnitCount``). Missing or malformed ``readingExceptions``
-    emit ``bridge_artifacts: None`` so ratchet checks fail closed.
+    unverified ``exactUnitCount``). Scope completeness and uncovered counts are
+    derived directly from the validated ledger and comparison ownership. Missing
+    or malformed ``readingExceptions`` emit ``bridge_artifacts: None`` so ratchet
+    checks fail closed.
     """
     attestation = attest_source_fidelity_receipt(
         receipt,
@@ -2621,10 +2826,11 @@ def summarize_source_fidelity_receipt(
         require_complete_scope=require_complete_scope,
     )
     coverage = receipt.get("coverage") if isinstance(receipt.get("coverage"), Mapping) else {}
-    items_in_scope = strict_nonneg_int(coverage.get("constructionUnitCount")) or 0
-    uncovered_units = coverage.get("uncoveredUnits") if isinstance(coverage.get("uncoveredUnits"), list) else []
+    raw_uncovered = coverage.get("uncoveredUnits") if isinstance(coverage.get("uncoveredUnits"), list) else []
+    uncovered_strings = {item for item in raw_uncovered if isinstance(item, str) and item.strip()}
 
     attested_units: set[str] = set()
+    comparison_names: set[str] = set()
     bridge_artifacts = 0
     bridge_inventory_complete = True
     comparisons = receipt.get("comparisons") if isinstance(receipt.get("comparisons"), list) else []
@@ -2634,6 +2840,8 @@ def summarize_source_fidelity_receipt(
         if not isinstance(comp, Mapping):
             bridge_inventory_complete = False
             continue
+        if isinstance(comp.get("name"), str) and comp["name"].strip():
+            comparison_names.add(comp["name"])
         if "readingExceptions" not in comp or not isinstance(comp.get("readingExceptions"), list):
             bridge_inventory_complete = False
         else:
@@ -2643,14 +2851,24 @@ def summarize_source_fidelity_receipt(
                 if isinstance(key, str) and key.strip():
                     attested_units.add(key)
 
-    ledger, _ = _parse_construction_units_ledger(coverage, scope)
-    if not attestation.eligible or ledger is None or not ledger:
+    ledger, ledger_problems = _parse_construction_units_ledger(coverage, scope)
+    items_in_scope = len(ledger) if ledger else (strict_nonneg_int(coverage.get("constructionUnitCount")) or 0)
+    non_exact_ledger_keys = (
+        {key for key, unit_status in ledger.items() if unit_status != "exact"} if ledger is not None else set()
+    )
+    if not attestation.eligible or ledger is None or not ledger or ledger_problems:
         covered = 0
     else:
         exact_ledger_keys = {key for key, unit_status in ledger.items() if unit_status == "exact"}
         covered = len(attested_units & exact_ledger_keys)
 
-    scope_complete, _ = _check_receipt_scope_completeness(receipt, ledger, scope)
+    scope_complete, _ = _check_receipt_scope_completeness(
+        receipt,
+        ledger,
+        scope,
+        comparison_names=comparison_names,
+        ledger_problems=ledger_problems,
+    )
 
     pipeline_failures = 0
     model_findings = 0
@@ -2664,7 +2882,10 @@ def summarize_source_fidelity_receipt(
         _, _, row_model_findings, _ = _capped_source_findings_info(row, str(row.get("check") or "<result>"))
         model_findings += row_model_findings
 
-    unexplained_total = pipeline_failures + len(uncovered_units) + (0 if attestation.eligible else len(attestation.problems))
+    effective_uncovered_count = len(non_exact_ledger_keys | uncovered_strings)
+    unexplained_total = (
+        pipeline_failures + effective_uncovered_count + (0 if attestation.eligible else len(attestation.problems))
+    )
     return build_attested_summary(
         scope=scope,
         covered=covered,
@@ -2678,3 +2899,51 @@ def summarize_source_fidelity_receipt(
         evidence_sha256=_canonical_json_sha256(receipt),
         attested_comparisons=attestation.attested_outputs,
     )
+
+
+def verify_summary_against_receipt(
+    summary: Mapping[str, Any],
+    receipt: Mapping[str, Any],
+    *,
+    scope: str | None = None,
+    required_comparisons: Collection[str] = (),
+    require_complete_scope: bool = True,
+) -> list[str]:
+    """Recompute receipt-derived metrics and reject any summary whose fields diverge from the receipt."""
+    if not isinstance(summary, Mapping):
+        return ["summary must be a JSON object"]
+    if not isinstance(receipt, Mapping) or receipt.get("type") != SOURCE_FIDELITY_RECEIPT_TYPE:
+        return [f"receipt must be an {SOURCE_FIDELITY_RECEIPT_TYPE!r} JSON object"]
+    raw_scope = (
+        scope
+        or (summary.get("scope") if isinstance(summary.get("scope"), str) and summary["scope"].strip() else None)
+        or "atlas-source-fidelity"
+    )
+    expected = summarize_source_fidelity_receipt(
+        receipt,
+        scope=raw_scope,
+        required_comparisons=required_comparisons,
+        require_complete_scope=require_complete_scope,
+    )
+    problems: list[str] = []
+    for field_name in (
+        "schema",
+        "producer",
+        "evidence_sha256",
+        "scope",
+        "scope_complete",
+        "covered",
+        "unexplained_total",
+        "local_encoding_open",
+        "bridge_artifacts",
+        "items_in_scope",
+        "attested",
+        "attested_comparisons",
+    ):
+        actual = summary.get(field_name)
+        want = expected.get(field_name)
+        if type(actual) is not type(want) or actual != want:
+            problems.append(
+                f"[{raw_scope}] summary.{field_name}={actual!r} contradicts verified receipt-derived value {want!r}"
+            )
+    return problems

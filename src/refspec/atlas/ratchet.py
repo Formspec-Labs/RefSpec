@@ -32,6 +32,7 @@ from refspec.atlas.attestation import (
     EVIDENCE_DIGEST_RE,
     TRUSTED_SUMMARY_PRODUCERS,
     strict_nonneg_int,
+    verify_summary_against_receipt,
 )
 from refspec.release_model import reject_duplicate_keys, reject_nonfinite_constant
 
@@ -221,11 +222,21 @@ def check_regressions(
     summary: Mapping[str, Any],
     *,
     trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+    receipt: Mapping[str, Any] | None = None,
 ) -> list[str]:
     """Return actionable violations for every monotonic invariant that regressed or is unpinned."""
     violations: list[str] = []
     if not isinstance(summary, Mapping):
         return [f"[{ratchet.scope}] RATCHET invalid: live summary must be an object"]
+
+    if receipt is not None:
+        receipt_mismatches = verify_summary_against_receipt(
+            summary,
+            receipt,
+            scope=ratchet.scope,
+            require_complete_scope=ratchet.require_complete_scope,
+        )
+        violations.extend(f"[{ratchet.scope}] RATCHET unverified summary: {msg}" for msg in receipt_mismatches)
 
     violations.extend(
         _summary_trust_problems(
@@ -410,6 +421,7 @@ def check_ratchet_document(
     summaries: Mapping[str, Mapping[str, Any]] | Sequence[Mapping[str, Any]],
     *,
     trusted_producers: Collection[str] = TRUSTED_SUMMARY_PRODUCERS,
+    receipts: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> list[str]:
     """Check all live scope summaries against a pinned ratchet document (fail closed)."""
     try:
@@ -436,7 +448,19 @@ def check_ratchet_document(
                 f"[{scope}] RATCHET missing: live scope is not pinned in the ratchet document."
             )
             continue
-        violations.extend(check_regressions(ratchet, live[scope], trusted_producers=trusted_producers))
+        scope_receipt = receipts.get(scope) if receipts is not None else None
+        if receipts is not None and scope_receipt is None:
+            violations.append(
+                f"[{scope}] RATCHET unverified summary: missing audited receipt for scope {scope!r}."
+            )
+        violations.extend(
+            check_regressions(
+                ratchet,
+                live[scope],
+                trusted_producers=trusted_producers,
+                receipt=scope_receipt,
+            )
+        )
     return violations
 
 

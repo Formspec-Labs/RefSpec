@@ -11632,27 +11632,34 @@ def verify_execution_attestation(
 
 def verify_conformance_ratchet(
     ratchet_path: Path,
-    summary_path: Path,
+    receipt_path: Path,
     *,
     scope: str = "atlas-source-fidelity",
 ) -> dict[str, Any]:
-    """Verify live summary (or AtlasSourceFidelityReceipt) against a pinned monotonic ratchet."""
+    """Verify an audited AtlasSourceFidelityReceipt against a pinned monotonic ratchet.
+
+    Raw pre-summarized JSON files cannot self-attest at this file-based gate:
+    metrics are always recomputed directly from the verified receipt bytes.
+    """
     try:
         ratchet_doc = load_strict_json(ratchet_path)
-        summary_payload = load_strict_json(summary_path)
+        receipt_payload = load_strict_json(receipt_path)
     except (OSError, ValueError) as exc:
         _fail("ratchet.input", f"unable to read ratchet input: {exc}")
-    if isinstance(summary_payload, Mapping) and summary_payload.get("type") == SOURCE_FIDELITY_RECEIPT_TYPE:
-        live: Any = summarize_source_fidelity_receipt(summary_payload, scope=scope)
-    else:
-        live = summary_payload
+    if not isinstance(receipt_payload, Mapping) or receipt_payload.get("type") != SOURCE_FIDELITY_RECEIPT_TYPE:
+        _fail(
+            "ratchet.unverified_summary",
+            "raw summary JSON cannot self-attest at --check-ratchet: supply an "
+            f"{SOURCE_FIDELITY_RECEIPT_TYPE} JSON directly so metrics are recomputed from verified receipt evidence",
+        )
+    live = summarize_source_fidelity_receipt(receipt_payload, scope=scope)
     violations = check_ratchet_document(ratchet_doc, live)
     if violations:
         _fail("ratchet.regressed", "; ".join(violations))
     return {
         "passed": True,
         "ratchetPath": str(ratchet_path),
-        "summaryPath": str(summary_path),
+        "receiptPath": str(receipt_path),
         "violations": [],
     }
 
@@ -11695,8 +11702,8 @@ def _parser() -> argparse.ArgumentParser:
         "--check-ratchet",
         nargs=2,
         type=Path,
-        metavar=("RATCHET_JSON", "SUMMARY_OR_RECEIPT_JSON"),
-        help="check a live summary or source-fidelity receipt against a pinned monotonic ratchet",
+        metavar=("RATCHET_JSON", "RECEIPT_JSON"),
+        help="check an audited AtlasSourceFidelityReceipt JSON against a pinned monotonic ratchet",
     )
     parser.add_argument(
         "--require-current-validator",
