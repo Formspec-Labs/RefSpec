@@ -624,7 +624,12 @@ def validate_renames(
 
 
 class RenameResolver:
-    """Reusable validated rename index for O(1) bulk identifier resolution without silent auto-aliasing."""
+    """Reusable validated rename index for O(1) bulk identifier resolution without silent auto-aliasing.
+
+    Snapshots ``mapped_ids_by_table`` as immutable ``frozenset`` objects at
+    construction so subsequent mutations to caller-owned sets cannot desync
+    cached rename decisions.
+    """
 
     __slots__ = ("_findings", "_mapped_by_table", "_valid_by_table")
 
@@ -633,8 +638,8 @@ class RenameResolver:
         mapped_ids_by_table: Mapping[str, Collection[str]],
         renames: Sequence[RenameEntry] = (),
     ) -> None:
-        self._mapped_by_table: dict[str, set[str] | frozenset[str]] = {
-            table: ids if isinstance(ids, set | frozenset) else set(ids)
+        self._mapped_by_table: dict[str, frozenset[str]] = {
+            table: ids if isinstance(ids, frozenset) else frozenset(ids)
             for table, ids in mapped_ids_by_table.items()
         }
         findings = validate_renames(renames, self._mapped_by_table)

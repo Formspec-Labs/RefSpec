@@ -439,6 +439,9 @@ def validate_dispositions(
     if not isinstance(entries, list):
         return [*errors, "dispositions `entries` must be a list"]
 
+    cause_ids = tax.cause_ids
+    sorted_cause_ids = sorted(cause_ids)
+    blocking_cause_ids = tax.blocking_cause_ids
     seen_ids: set[str] = set()
     for index, entry in enumerate(entries):
         label = f"entries[{index}]"
@@ -464,8 +467,8 @@ def validate_dispositions(
                 errors.append(f"{label} needs a non-empty string `{req_str}`")
 
         cause = entry.get("cause")
-        if not isinstance(cause, str) or cause not in tax.cause_ids:
-            errors.append(f"{label} cause must be one of {sorted(tax.cause_ids)}; got {cause!r}")
+        if not isinstance(cause, str) or cause not in cause_ids:
+            errors.append(f"{label} cause must be one of {sorted_cause_ids}; got {cause!r}")
 
         expires = entry.get("expires_on_source_change")
         if not isinstance(expires, bool):
@@ -534,18 +537,17 @@ def validate_dispositions(
                 selector_binding_valid = True
 
         evidence = entry.get("evidence")
-        ev_errors, row_arith_vars = _validate_evidence(evidence, entry.get("linked_issue"), label, repo_root)
+        ev_errors, _ = _validate_evidence(evidence, entry.get("linked_issue"), label, repo_root)
         errors.extend(ev_errors)
 
-        if expires is True and isinstance(cause, str) and cause in tax.cause_ids and not tax.is_blocking(cause):
-            row_arith_sides = {key for key in ("left", "right") if key in row_arith_vars}
-            bound_sides = pinned_sides | row_arith_sides
-            has_complete_live_binding = selector_binding_valid or bound_sides == {"left", "right"}
+        if expires is True and isinstance(cause, str) and cause in cause_ids and cause not in blocking_cause_ids:
+            has_complete_live_binding = selector_binding_valid or pinned_sides == {"left", "right"}
             if not has_complete_live_binding:
                 errors.append(
                     f"{label}: expiring non-blocking disposition (cause={cause!r}, expires_on_source_change=true) "
                     "requires a complete two-sided live evidence binding (`pinned` covering both `left` and `right`, "
-                    "`selector_binding`, or `evidence.row_arithmetic` referencing both `left` and `right`)"
+                    "or `selector_binding` hashing selected rows); `evidence.row_arithmetic` is corroborating "
+                    "evidence and cannot substitute for pinning an unpinned side"
                 )
 
     return errors
@@ -645,30 +647,195 @@ class DispositionApplication:
         return self.blocking_count == 0 and not self.expired_entries and not self.orphaned_entries
 
 
-class _PinnedBucketIndex:
-    """Sorted range + exact lookup index over large same-record_id pinned buckets."""
+def _tolerance_margin(value: float, tolerance: float) -> float:
+    """Provably safe superset window for ``math.isclose(expected, value, abs_tol=tolerance, rel_tol=1e-9)``."""
+    return max(tolerance, 1.000001e-9 * abs(value)) + 1e-12
 
-    __slots__ = ("no_left", "numeric_entries", "numeric_keys", "other_by_left")
+
+class _Numeric1DIndex:
+    """Sorted 1D bisect index over finite numeric values."""
+
+    __slots__ = ("_entries", "_keys")
+
+    def __init__(self, pairs: Sequence[tuple[float, int, Mapping[str, Any]]]) -> None:
+        ordered = sorted(pairs, key=lambda item: (item[0], item[1]))
+        self._keys = [item[0] for item in ordered]
+        self._entries = [item[2] for item in ordered]
+
+    def match_up_to_two(
+        self,
+        row: Mapping[str, Any],
+        target_val: float,
+        tolerance: float,
+        matched_ids: list[str],
+    ) -> None:
+        margin = _tolerance_margin(target_val, tolerance)
+        lo = bisect.bisect_left(self._keys, target_val - margin)
+        hi = bisect.bisect_right(self._keys, target_val + margin)
+        for idx in range(lo, hi):
+            entry = self._entries[idx]
+            if _pinned_values_hold(entry["pinned"], row, tolerance):
+                matched_ids.append(entry["id"])
+                if len(matched_ids) >= 2:
+                    return
+
+
+class _Numeric2DRangeTree:
+    """Iterative 2D range tree over finite numeric ``(left, right)`` pins (O(E log E) build, O(log^2 E) query)."""
+
+    __slots__ = ("_left_keys", "_nodes", "_size")
+
+    def __init__(self, items: Sequence[tuple[float, float, int, Mapping[str, Any]]]) -> None:
+        ordered = sorted(items, key=lambda item: (item[0], item[1], item[2]))
+        n = len(ordered)
+        self._left_keys = [item[0] for item in ordered]
+        size = 1 << (n - 1).bit_length() if n else 1
+        self._size = size
+        nodes: list[tuple[list[float], list[Mapping[str, Any]]]] = [([], []) for _ in range(2 * size)]
+        for idx, (_, right_val, _, entry) in enumerate(ordered):
+            nodes[size + idx] = ([right_val], [entry])
+        for parent in range(size - 1, 0, -1):
+            lk, le = nodes[2 * parent]
+            rk, re_list = nodes[2 * parent + 1]
+            if not rk:
+                nodes[parent] = (lk, le)
+                continue
+            if not lk:
+                nodes[parent] = (rk, re_list)
+                continue
+            mk: list[float] = []
+            me: list[Mapping[str, Any]] = []
+            i = j = 0
+            ln, rn = len(lk), len(rk)
+            while i < ln and j < rn:
+                if lk[i] <= rk[j]:
+                    mk.append(lk[i])
+                    me.append(le[i])
+                    i += 1
+                else:
+                    mk.append(rk[j])
+                    me.append(re_list[j])
+                    j += 1
+            if i < ln:
+                mk.extend(lk[i:])
+                me.extend(le[i:])
+            elif j < rn:
+                mk.extend(rk[j:])
+                me.extend(re_list[j:])
+            nodes[parent] = (mk, me)
+        self._nodes = nodes
+
+    def match_up_to_two(
+        self,
+        row: Mapping[str, Any],
+        left_num: float,
+        right_num: float,
+        tolerance: float,
+        matched_ids: list[str],
+    ) -> None:
+        if not self._left_keys:
+            return
+        left_margin = _tolerance_margin(left_num, tolerance)
+        right_margin = _tolerance_margin(right_num, tolerance)
+        lo = bisect.bisect_left(self._left_keys, left_num - left_margin) + self._size
+        hi = bisect.bisect_right(self._left_keys, left_num + left_margin) + self._size
+        r_lo_val = right_num - right_margin
+        r_hi_val = right_num + right_margin
+        nodes = self._nodes
+        while lo < hi:
+            if lo & 1:
+                rkeys, entries = nodes[lo]
+                if rkeys:
+                    a = bisect.bisect_left(rkeys, r_lo_val)
+                    b = bisect.bisect_right(rkeys, r_hi_val)
+                    for idx in range(a, b):
+                        entry = entries[idx]
+                        if _pinned_values_hold(entry["pinned"], row, tolerance):
+                            matched_ids.append(entry["id"])
+                            if len(matched_ids) >= 2:
+                                return
+                lo += 1
+            if hi & 1:
+                hi -= 1
+                rkeys, entries = nodes[hi]
+                if rkeys:
+                    a = bisect.bisect_left(rkeys, r_lo_val)
+                    b = bisect.bisect_right(rkeys, r_hi_val)
+                    for idx in range(a, b):
+                        entry = entries[idx]
+                        if _pinned_values_hold(entry["pinned"], row, tolerance):
+                            matched_ids.append(entry["id"])
+                            if len(matched_ids) >= 2:
+                                return
+            lo >>= 1
+            hi >>= 1
+
+
+class _PinnedBucketIndex:
+    """Two-sided range + exact lookup index over large same-record_id pinned buckets."""
+
+    __slots__ = (
+        "_both_numeric",
+        "_both_other",
+        "_left_num_right_other",
+        "_left_other_right_num",
+        "_partial_left_num",
+        "_partial_left_other",
+        "_partial_neither",
+        "_partial_right_num",
+        "_partial_right_other",
+    )
 
     def __init__(self, entries: Sequence[Mapping[str, Any]]) -> None:
-        numeric_pairs: list[tuple[float, int, Mapping[str, Any]]] = []
-        other_by_left: dict[tuple[type, Any], list[Mapping[str, Any]]] = defaultdict(list)
-        no_left: list[Mapping[str, Any]] = []
+        both_numeric: list[tuple[float, float, int, Mapping[str, Any]]] = []
+        left_num_right_other_raw: dict[tuple[type, Any], list[tuple[float, int, Mapping[str, Any]]]] = defaultdict(list)
+        left_other_right_num_raw: dict[tuple[type, Any], list[tuple[float, int, Mapping[str, Any]]]] = defaultdict(list)
+        both_other: dict[tuple[tuple[type, Any], tuple[type, Any]], list[Mapping[str, Any]]] = defaultdict(list)
+        partial_left_num_raw: list[tuple[float, int, Mapping[str, Any]]] = []
+        partial_left_other: dict[tuple[type, Any], list[Mapping[str, Any]]] = defaultdict(list)
+        partial_right_num_raw: list[tuple[float, int, Mapping[str, Any]]] = []
+        partial_right_other: dict[tuple[type, Any], list[Mapping[str, Any]]] = defaultdict(list)
+        partial_neither: list[Mapping[str, Any]] = []
+
         for idx, entry in enumerate(entries):
             pinned = entry["pinned"]
-            if "left" not in pinned:
-                no_left.append(entry)
-                continue
-            left_val = pinned["left"]
-            if is_finite_number(left_val):
-                numeric_pairs.append((float(left_val), idx, entry))
+            has_l = "left" in pinned
+            has_r = "right" in pinned
+            if has_l and has_r:
+                lv, rv = pinned["left"], pinned["right"]
+                l_num, r_num = is_finite_number(lv), is_finite_number(rv)
+                if l_num and r_num:
+                    both_numeric.append((float(lv), float(rv), idx, entry))
+                elif l_num:
+                    left_num_right_other_raw[(type(rv), rv)].append((float(lv), idx, entry))
+                elif r_num:
+                    left_other_right_num_raw[(type(lv), lv)].append((float(rv), idx, entry))
+                else:
+                    both_other[((type(lv), lv), (type(rv), rv))].append(entry)
+            elif has_l:
+                lv = pinned["left"]
+                if is_finite_number(lv):
+                    partial_left_num_raw.append((float(lv), idx, entry))
+                else:
+                    partial_left_other[(type(lv), lv)].append(entry)
+            elif has_r:
+                rv = pinned["right"]
+                if is_finite_number(rv):
+                    partial_right_num_raw.append((float(rv), idx, entry))
+                else:
+                    partial_right_other[(type(rv), rv)].append(entry)
             else:
-                other_by_left[(type(left_val), left_val)].append(entry)
-        numeric_pairs.sort(key=lambda item: (item[0], item[1]))
-        self.numeric_keys = [item[0] for item in numeric_pairs]
-        self.numeric_entries = [item[2] for item in numeric_pairs]
-        self.other_by_left = dict(other_by_left)
-        self.no_left = no_left
+                partial_neither.append(entry)
+
+        self._both_numeric = _Numeric2DRangeTree(both_numeric) if both_numeric else None
+        self._left_num_right_other = {k: _Numeric1DIndex(v) for k, v in left_num_right_other_raw.items()}
+        self._left_other_right_num = {k: _Numeric1DIndex(v) for k, v in left_other_right_num_raw.items()}
+        self._both_other = dict(both_other)
+        self._partial_left_num = _Numeric1DIndex(partial_left_num_raw) if partial_left_num_raw else None
+        self._partial_left_other = dict(partial_left_other)
+        self._partial_right_num = _Numeric1DIndex(partial_right_num_raw) if partial_right_num_raw else None
+        self._partial_right_other = dict(partial_right_other)
+        self._partial_neither = partial_neither
 
     def match_up_to_two(
         self,
@@ -677,25 +844,64 @@ class _PinnedBucketIndex:
         matched_ids: list[str],
     ) -> None:
         row_left = row.get("left")
-        if is_finite_number(row_left):
-            left_num = float(row_left)  # type: ignore[arg-type]
-            # Superset window for math.isclose(expected, left_num, abs_tol=tolerance, rel_tol=1e-9).
-            margin = max(tolerance, 1.000001e-9 * abs(left_num)) + 1e-12
-            lo = bisect.bisect_left(self.numeric_keys, left_num - margin)
-            hi = bisect.bisect_right(self.numeric_keys, left_num + margin)
-            for idx in range(lo, hi):
-                entry = self.numeric_entries[idx]
+        row_right = row.get("right")
+        l_num = is_finite_number(row_left)
+        r_num = is_finite_number(row_right)
+        l_scalar = row_left is None or isinstance(row_left, bool | str)
+        r_scalar = row_right is None or isinstance(row_right, bool | str)
+
+        if l_num and r_num and self._both_numeric is not None:
+            self._both_numeric.match_up_to_two(
+                row,
+                float(row_left),  # type: ignore[arg-type]
+                float(row_right),  # type: ignore[arg-type]
+                tolerance,
+                matched_ids,
+            )
+            if len(matched_ids) >= 2:
+                return
+        elif l_num and r_scalar:
+            idx_1d = self._left_num_right_other.get((type(row_right), row_right))
+            if idx_1d is not None:
+                idx_1d.match_up_to_two(row, float(row_left), tolerance, matched_ids)  # type: ignore[arg-type]
+                if len(matched_ids) >= 2:
+                    return
+        elif l_scalar and r_num:
+            idx_1d = self._left_other_right_num.get((type(row_left), row_left))
+            if idx_1d is not None:
+                idx_1d.match_up_to_two(row, float(row_right), tolerance, matched_ids)  # type: ignore[arg-type]
+                if len(matched_ids) >= 2:
+                    return
+        elif l_scalar and r_scalar:
+            for entry in self._both_other.get(((type(row_left), row_left), (type(row_right), row_right)), ()):
                 if _pinned_values_hold(entry["pinned"], row, tolerance):
                     matched_ids.append(entry["id"])
                     if len(matched_ids) >= 2:
                         return
-        elif row_left is None or isinstance(row_left, bool | str):
-            for entry in self.other_by_left.get((type(row_left), row_left), ()):
+
+        if l_num and self._partial_left_num is not None:
+            self._partial_left_num.match_up_to_two(row, float(row_left), tolerance, matched_ids)  # type: ignore[arg-type]
+            if len(matched_ids) >= 2:
+                return
+        elif l_scalar and self._partial_left_other:
+            for entry in self._partial_left_other.get((type(row_left), row_left), ()):
                 if _pinned_values_hold(entry["pinned"], row, tolerance):
                     matched_ids.append(entry["id"])
                     if len(matched_ids) >= 2:
                         return
-        for entry in self.no_left:
+
+        if r_num and self._partial_right_num is not None:
+            self._partial_right_num.match_up_to_two(row, float(row_right), tolerance, matched_ids)  # type: ignore[arg-type]
+            if len(matched_ids) >= 2:
+                return
+        elif r_scalar and self._partial_right_other:
+            for entry in self._partial_right_other.get((type(row_right), row_right), ()):
+                if _pinned_values_hold(entry["pinned"], row, tolerance):
+                    matched_ids.append(entry["id"])
+                    if len(matched_ids) >= 2:
+                        return
+
+        for entry in self._partial_neither:
             if _pinned_values_hold(entry["pinned"], row, tolerance):
                 matched_ids.append(entry["id"])
                 if len(matched_ids) >= 2:
@@ -828,7 +1034,9 @@ def apply_dispositions(
             invalid[entry_id] = "row_arithmetic_failed"
 
     # Pass 3: annotate; expired or unmatched rows stay/revert to unclassified (blocking)
-    counts_by_cause: dict[str, int] = dict.fromkeys(sorted(tax.cause_ids), 0)
+    cause_ids = tax.cause_ids
+    blocking_cause_ids = tax.blocking_cause_ids
+    counts_by_cause: dict[str, int] = dict.fromkeys(sorted(cause_ids), 0)
     annotated: list[dict[str, Any]] = []
     blocking_count = 0
     for row, winner in zip(discrepancies, row_winner, strict=True):
@@ -843,7 +1051,7 @@ def apply_dispositions(
             cause = "unclassified"
             out_row["cause"] = cause
         counts_by_cause[cause] = counts_by_cause.get(cause, 0) + 1
-        if tax.is_blocking(cause):
+        if cause not in cause_ids or cause in blocking_cause_ids:
             blocking_count += 1
         annotated.append(out_row)
 

@@ -27,8 +27,10 @@ import hashlib
 import heapq
 import json
 import math
+import os
 import re
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -82,6 +84,7 @@ SYSTEM_PROMPT = (
 
 _ANSWER_REQUIRED_KEYS = frozenset({"cause", "confidence", "mechanism", "arithmetic", "citations", "next_action"})
 _ARITHMETIC_KEYS = frozenset({"expression", "equals"})
+_WRITABLE_ARTIFACT_NAMES: tuple[str, ...] = ("request.json", "response.json", "check.json", "proposal.json")
 
 
 # ---------------------------------------------------------------------------
@@ -327,6 +330,8 @@ def compare_dated_series(
         "target": target_id,
         "as_of": as_of,
         "verdict": worst,
+        "money": money,
+        "tolerance": tolerance,
         "conflicts": conflicts,
         "current": dict(Counter(s["verdict"] for s in current)),
         "projected": dict(Counter(s["verdict"] for s in segments if s["projected"])),
@@ -396,6 +401,17 @@ def build_triage_evidence(
             seg for seg in comparison.get("segments") or [] if isinstance(seg, Mapping) and not seg.get("projected")
         ][-8:]
         bundle["as_of"] = comparison.get("as_of")
+        if "money" in comparison:
+            bundle["money"] = comparison["money"]
+        if "tolerance" in comparison:
+            bundle["tolerance"] = comparison["tolerance"]
+    else:
+        if "as_of" in finding:
+            bundle["as_of"] = finding["as_of"]
+        if "money" in finding:
+            bundle["money"] = finding["money"]
+        if "tolerance" in finding:
+            bundle["tolerance"] = finding["tolerance"]
     if extra_evidence:
         bundle["extra"] = dict(extra_evidence)
     return bundle
@@ -609,20 +625,83 @@ def verify_triage_answer(
             f"a classified answer cannot rely on a non-discrepancy `first_difference` verdict ({seg_verdict!r})"
         )
         return problems
-    local_raw = first["local"] if "local" in first else first.get("axiom")
-    cp_raw = first["counterpart"] if "counterpart" in first else first.get("pe")
-    if (
-        seg_verdict is None
-        and bundle_verdict is None
-        and is_finite_number(local_raw)
-        and is_finite_number(cp_raw)
-        and math.isclose(float(local_raw), float(cp_raw), abs_tol=tolerance, rel_tol=1e-9)  # type: ignore[arg-type]
-    ):
+    if bundle_verdict is not None and seg_verdict is not None and bundle_verdict != seg_verdict:
         problems.append(
-            "a classified answer requires an actual discrepancy at `first_difference` "
-            "(local and counterpart values are equal)"
+            f"bundle verdict ({bundle_verdict!r}) contradicts `first_difference` verdict ({seg_verdict!r})"
         )
         return problems
+
+    effective_verdict = seg_verdict if seg_verdict is not None else bundle_verdict
+    local_raw = first["local"] if "local" in first else first.get("axiom")
+    cp_raw = first["counterpart"] if "counterpart" in first else first.get("pe")
+    has_loc = is_finite_number(local_raw)
+    has_cp = is_finite_number(cp_raw)
+
+    raw_comp_tol = bundle.get("tolerance")
+    comp_tol = float(raw_comp_tol) if is_finite_number(raw_comp_tol) and float(raw_comp_tol) >= 0 else tolerance  # type: ignore[arg-type]
+    abs_tol = comp_tol if bundle.get("money") is not False else 1e-9
+
+    if has_loc and has_cp:
+        if effective_verdict in {"uncovered-local", "uncovered-counterpart"}:
+            problems.append(
+                f"both local and counterpart values are present, contradicting verdict {effective_verdict!r}"
+            )
+            return problems
+        if math.isclose(float(local_raw), float(cp_raw), abs_tol=abs_tol, rel_tol=1e-9):  # type: ignore[arg-type]
+            problems.append(
+                "a classified answer requires an actual discrepancy at `first_difference` "
+                "(local and counterpart values are equal within tolerance)"
+            )
+            return problems
+    elif effective_verdict == "uncovered-local":
+        if local_raw is not None or not has_cp:
+            problems.append(
+                "verdict 'uncovered-local' requires missing local value and finite counterpart value at `first_difference`"
+            )
+            return problems
+    elif effective_verdict == "uncovered-counterpart":
+        if cp_raw is not None or not has_loc:
+            problems.append(
+                "verdict 'uncovered-counterpart' requires finite local value and missing counterpart value at `first_difference`"
+            )
+            return problems
+    elif effective_verdict in {"disagree", "stale-local", "stale-counterpart"}:
+        problems.append(
+            f"verdict {effective_verdict!r} requires finite numeric values on both sides at `first_difference`"
+        )
+        return problems
+
+    as_of = bundle.get("as_of")
+    loc_since = first.get("local_since")
+    cp_since = first.get("counterpart_since")
+    if isinstance(as_of, str) and as_of.strip():
+        for date_field, date_val in (
+            ("from", first.get("from")),
+            ("local_since", loc_since),
+            ("counterpart_since", cp_since),
+        ):
+            if isinstance(date_val, str) and date_val.strip() and date_val > as_of:
+                problems.append(
+                    f"`first_difference.{date_field}` ({date_val!r}) exceeds as_of cutoff ({as_of!r})"
+                )
+                return problems
+    if isinstance(loc_since, str) and loc_since.strip() and isinstance(cp_since, str) and cp_since.strip():
+        if effective_verdict == "stale-local" and not (cp_since > loc_since):
+            problems.append(
+                f"verdict 'stale-local' contradicts dates (local_since={loc_since!r}, counterpart_since={cp_since!r})"
+            )
+            return problems
+        if effective_verdict == "stale-counterpart" and not (loc_since > cp_since):
+            problems.append(
+                f"verdict 'stale-counterpart' contradicts dates (local_since={loc_since!r}, counterpart_since={cp_since!r})"
+            )
+            return problems
+        if effective_verdict == "disagree" and loc_since != cp_since:
+            problems.append(
+                f"verdict 'disagree' contradicts unequal dates (local_since={loc_since!r}, counterpart_since={cp_since!r})"
+            )
+            return problems
+
     observed = _observed_numbers(first)
     if not observed:
         problems.append(
@@ -716,14 +795,39 @@ def _load_replay_response(
     return TriageCallResult(payload, model, raw_text, str(stop_reason) if stop_reason else None, usage, error=None)
 
 
+def _atomic_write_text(path: Path, text: str) -> None:
+    """Write ``text`` via temp-file + ``os.replace`` so destination symlinks are never followed."""
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        os.replace(tmp_path, path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+
 def _paths_overlap(out_root: Path, replay_root: Path, slug_name: str) -> bool:
+    out_root_res = out_root.resolve()
+    replay_root_res = replay_root.resolve()
     out_dir = out_root / slug_name
     replay_dir = replay_root / slug_name
-    return (
-        out_root.resolve() == replay_root.resolve()
-        or out_dir.resolve() == replay_dir.resolve()
-        or (out_dir / "response.json").resolve() == (replay_dir / "response.json").resolve()
-    )
+    out_dir_res = out_dir.resolve()
+    replay_dir_res = replay_dir.resolve()
+    replay_response_res = (replay_dir / "response.json").resolve()
+    if (
+        out_root_res == replay_root_res
+        or out_dir_res == replay_dir_res
+        or replay_response_res.is_relative_to(out_dir_res)
+    ):
+        return True
+    protected = {replay_root_res, replay_dir_res, replay_response_res}
+    for artifact_name in _WRITABLE_ARTIFACT_NAMES:
+        dest_res = (out_dir / artifact_name).resolve()
+        if dest_res in protected:
+            return True
+    return False
 
 
 def run_triage(
@@ -775,10 +879,10 @@ def run_triage(
     # Clear stale prior-run outputs before emitting current artifacts so reruns and dry-runs
     # never leave old response.json / check.json beside a fresh request.json.
     for stale_path in (response_path, check_path):
-        if stale_path.exists():
+        if stale_path.exists() or stale_path.is_symlink():
             stale_path.unlink()
 
-    request_path.write_text(json.dumps(req, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
+    _atomic_write_text(request_path, json.dumps(req, indent=2, sort_keys=True, default=str) + "\n")
 
     if replay_dir is not None:
         assert call_result is not None
@@ -802,7 +906,7 @@ def run_triage(
         "error": call_result.error,
         "date": datetime.now(UTC).date().isoformat(),
     }
-    response_path.write_text(json.dumps(response_doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    _atomic_write_text(response_path, json.dumps(response_doc, indent=2, sort_keys=True) + "\n")
 
     if call_result.error or call_result.payload is None:
         err_msg = call_result.error or "empty triage payload"
@@ -814,7 +918,7 @@ def run_triage(
             "problems": [err_msg],
             "blocks": True,
         }
-        check_path.write_text(json.dumps(check_doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        _atomic_write_text(check_path, json.dumps(check_doc, indent=2, sort_keys=True) + "\n")
         return {"key": key, "status": "error", "error": err_msg, "blocks": True, "check": str(check_path)}
 
     problems = verify_triage_answer(call_result.payload, bundle, tax, tolerance=tolerance)
@@ -828,7 +932,7 @@ def run_triage(
         "problems": problems,
         "blocks": blocks,
     }
-    check_path.write_text(json.dumps(check_doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    _atomic_write_text(check_path, json.dumps(check_doc, indent=2, sort_keys=True) + "\n")
 
     record: dict[str, Any] = {
         "key": key,
