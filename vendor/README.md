@@ -1,17 +1,17 @@
 # Vendored dependencies
 
-`spicy_docs-0.85.0+readers.20261203.2-py3-none-any.whl` and
-`spicy_docs_citations-1.2.2-py3-none-any.whl` supply shared source readers,
+`spicy_docs-0.85.0+readers.20261203.4-py3-none-any.whl` and
+`spicy_docs_citations-1.2.3-py3-none-any.whl` supply shared source readers,
 shared citation grammar / identifier shapes / URN minting, executive-order
 field parsing, and bounded U.S. Code acquisition with validated archive member
 delivery.
 
-- `spicy_docs-0.85.0+readers.20261203.2-py3-none-any.whl`
-  SHA-256: `eb6b9740e04b43b26ae3edeae2ec919c95accba2bb9a38d66516971ce4ad43c8`.
-- `spicy_docs_citations-1.2.2-py3-none-any.whl`
-  SHA-256: `177a8bbe503d544019fe6634de72c01b4987bfd8c25fe2f6ee67913be1241914`.
-- Provider source: SpicyDocs commit `c42b3123846121836f3a38bab7e8593fd5885369`
-  (`feat/citations-lazy-1.2.2` on `3be781c5`, lazy `PROTECTED_PROSE_CROSSREF_PATTERN` via PEP 562),
+- `spicy_docs-0.85.0+readers.20261203.4-py3-none-any.whl`
+  SHA-256: `7f1792cef787e0f38686bc73dd64f4bebb6b3d8077f25845a744230266705484`.
+- `spicy_docs_citations-1.2.3-py3-none-any.whl`
+  SHA-256: `c43bff00d97ca80940691be91ecbb8d8bdb1db16f07c65f4a45d9e0b14e36ed9`.
+- Provider source: SpicyDocs commit `28d74f90ed281c80d5e01d7a565ad4cb37dd8275`
+  (`#99` `ss-h2fh` 1.2.3 citation false-positive tightening + `#100` `ss-paxv` volatile raw archive + `#101` `ss-balb` CourtListener/SCDB readers + `#102` `ss-3u95` FARA bulk readers),
   with Rulespec Artifacts 1.1.3. The Agenda producer reads executive orders
   through the shared field API, and the eCFR authority-note reader preserves
   the distinction between a U.S. Code title and its historical Appendix.
@@ -26,16 +26,20 @@ Superseded SpicyDocs `0.85.0+readers.20261127.1` (SHA-256
 `c84638ec78ee274f2caa1c13c1602d8ca80409cea1a0df5ba2d54018d0536915`, with SpicyDocs
 Citations `1.2.1` SHA-256
 `24bd788afbfe32a1cd79d673e4b3a163a498e71667f97833026e27f2c66ad88c`, SpicyDocs
-`a12bd0ec9f0c48f37141c685523d6ede2ce16259`) wheels were removed when
-`0.85.0+readers.20261203.2` was pinned.
+`a12bd0ec9f0c48f37141c685523d6ede2ce16259`) / `20261203.2` (SHA-256
+`eb6b9740e04b43b26ae3edeae2ec919c95accba2bb9a38d66516971ce4ad43c8`, with SpicyDocs
+Citations `1.2.2` SHA-256
+`177a8bbe503d544019fe6634de72c01b4987bfd8c25fe2f6ee67913be1241914`, SpicyDocs
+`c42b3123846121836f3a38bab7e8593fd5885369`) wheels were removed when
+`0.85.0+readers.20261203.4` was pinned.
 RefSpec 0.1.0.dev10 retains snapshot acceptance, normalization and interpretation.
 Its title cache records original HTTP facts; its corpus and annual tools process
 validated members without reopening ZIPs. See [U.S. Code inputs](../docs/uscode-acquisition.md).
 
 Python 3.12, PyArrow 25.0.1 and DuckDB 1.5.5 or later remain unchanged. Existing
 sealed artifacts are unchanged; comparing a new writer to older Parquet bytes
-requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261203.2,
-SpicyDocs Citations 1.2.2, and Rulespec Artifacts 1.1.3. Sibling pins move on their own schedule, so read
+requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261203.4,
+SpicyDocs Citations 1.2.3, and Rulespec Artifacts 1.1.3. Sibling pins move on their own schedule, so read
 each repository's `pyproject.toml` rather than a list here; SpicySearch vendors
 RefSpec in optional groups only, and its runtime does not depend on RefSpec.
 
@@ -195,7 +199,7 @@ satisfies it. That dependency arrived with the shared platform-artifact
 protocol. RefSpec now uses its bounded local blob writer for BILLSTATUS
 captures. The package is also required by rulespec-conformance, and `rulespec-artifacts` is on no index either, so it
 is vendored on the same interim terms and should be deleted at the same
-time. Version 1.1.3 is the exact dependency of SpicyDocs 0.85.0+readers.20261203.2;
+time. Version 1.1.3 is the exact dependency of SpicyDocs 0.85.0+readers.20261203.4;
 its SHA-256 digest is
 `c551f489c54ef912fdc33fb056d37e5f079bbeb1a8cb4e6f6e52844aecb333ca`.
 It supersedes Rulespec Artifacts 1.1.2 (built from Rulespec commit
