@@ -20,6 +20,15 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+# Tests start local servers on 127.0.0.1 and read them back with urllib, and some spawn
+# scripts that do the same. Both honor HTTP(S)_PROXY, so a shell with a proxy configured
+# sent loopback requests to the proxy, which answered 400. Exempt only the loopback
+# hosts, keeping any exemptions the caller already set; subprocesses inherit this.
+_LOOPBACK = ("127.0.0.1", "localhost", "::1")
+for _name in ("NO_PROXY", "no_proxy"):
+    _hosts = [host for host in os.environ.get(_name, "").split(",") if host.strip()]
+    os.environ[_name] = ",".join(_hosts + [host for host in _LOOPBACK if host not in _hosts])
+
 # A shared assertion helper under tests/ is not a test module, so pytest would
 # not rewrite its asserts; a failure there would print a bare AssertionError.
 pytest.register_assert_rewrite("writer_path_equivalence")
