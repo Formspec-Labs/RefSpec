@@ -1,0 +1,35 @@
+{
+  "description": "Legacy THOMAS/Library of Congress five-digit member identifier, zero-padded.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{5}$"
+  },
+  "examples": [
+    "01010",
+    "00905",
+    "00172"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:thomas-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.congress.gov/"
+    }
+  ]
+}

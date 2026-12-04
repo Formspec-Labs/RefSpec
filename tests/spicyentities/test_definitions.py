@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 28
+    assert len(definitions) == 50
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -289,13 +289,18 @@ def test_identifier_scheme_registry_fields() -> None:
             assert resolver.startswith("https://") and "$1" in resolver, name
 
     # The merge-guard anchors the design review named, pinned explicitly.
-    for safe in ("bioguide-id", "sec-cik", "uei", "npi", "fjc-nid"):
+    for safe in ("bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid"):
         assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
+    # Phase 2 evidence: LDA House IDs collide upstream (ss-cx8b); Bioguide re-issues
+    # retired IDs (ss-azfz); ICPSR changes on party switch; page titles rename.
     for unsafe in ("fec-candidate-id", "ein", "house-committee-code", "lda-client-id",
-                   "federal-register-document-number"):
+                   "federal-register-document-number", "lda-registrant-id", "bioguide-previous-id",
+                   "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id"):
         assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
     # The schemes whose values are reused or shared say so.
-    for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id"):
+    for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id", "lda-registrant-id",
+                  "bioguide-id", "bioguide-previous-id", "icpsr-id", "ipeds-unitid", "wikipedia-title",
+                  "ballotpedia-title"):
         assert _refspec_props(definitions[noted], "usageNote"), noted
 
 
