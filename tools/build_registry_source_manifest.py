@@ -1404,6 +1404,9 @@ STRING_GRAMMAR_MODULES: frozenset[str] = frozenset(
         # own. Its census tests read the same pinned columns
         # identifier_shapes' tests read, under that module's coverage.
         "iri_minting.py",
+        # A facade over spicy-docs' GovInfo package-ID grammars; it parses
+        # caller-supplied package IDs and reads no publisher bytes.
+        "govinfo_shapes.py",
     }
 )
 

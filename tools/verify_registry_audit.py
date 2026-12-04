@@ -349,6 +349,8 @@ def direct_test_paths(repository_root: Path, rows: Sequence[Mapping[str, Any]]) 
             # tests/test_<module>.py of its own, so the auditor names the
             # suites that exercise each module directly.
             "ecfr.py": ("tests/test_ecfr_text.py", "tests/test_ecfr_addresses.py"),
+            # Its only consumer's suite exercises it directly.
+            "govinfo_shapes.py": ("tests/spicyentities/test_shared_keys.py",),
             "usc_disposition_tables.py": ("tests/test_usc_disposition_tables.py", "tools/test_usc_disposition_replay.py"),
             "uscode_cache.py": ("tests/test_uscode_acquisition_shared.py",),
             "uslm.py": ("tests/test_uslm_text.py", "tests/test_uslm_source_paths.py"),
