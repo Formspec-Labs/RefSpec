@@ -307,6 +307,48 @@ def test_bridge_identity_includes_relationship_type() -> None:
         RegulatoryLegislativeBridgeKey.parse("EPA-HQ-OAR-2021-0317:117-hr-5376", relationship_type="  ")
     assert exc.value.code == "KEY-BRIDGE-RELATIONSHIP-INVALID"
 
+    # An embedded relationship and a conflicting stated one are two different
+    # assertions: refused, never silently resolved (review finding, 2026-12-04).
+    with pytest.raises(KeyErrorDiagnostic) as exc:
+        RegulatoryLegislativeBridgeKey.parse(
+            "EPA-HQ-OAR-2021-0317:117-hr-5376:subject_reference",
+            relationship_type="enabling_statute",
+        )
+    assert exc.value.code == "KEY-BRIDGE-RELATIONSHIP-CONFLICT"
+    # Agreement (case-insensitive) is not a conflict.
+    agreed = RegulatoryLegislativeBridgeKey.parse(
+        "EPA-HQ-OAR-2021-0317:117-hr-5376:subject_reference",
+        relationship_type="Subject_Reference",
+    )
+    assert agreed.relationship_type == "subject_reference"
+
+
+def test_govinfo_python_key_wider_than_json_pattern() -> None:
+    """The Python key accepts canonical IDs the pinned JSON pattern rejects.
+
+    The shared JSON definition keeps its pinned pattern as the narrower
+    SQL/JSON-Schema gate; the Python key follows GovInfo's collection
+    grammars. This pins the exact divergence so a widening or narrowing on
+    either side is a visible test change.
+    """
+    import re
+
+    from refspec.spicyentities import GOVINFO_PACKAGE_PATTERN
+
+    json_pattern = re.compile(GOVINFO_PACKAGE_PATTERN)
+    python_accepts = [
+        "CHRG-119hhrg58102", "BUDGET-2027-APP", "CPRT-118HPRT57104",
+        "GPO-CDOC-119sdoc3", "CREC-2019-01-03-v164", "CDIR-2026-02-20",
+        "PLAW-118publ50", "FR-1994-01-04", "FR-1939-11-17",
+    ]
+    json_rejects = {
+        "BUDGET-2027-APP", "CPRT-118HPRT57104", "GPO-CDOC-119sdoc3",
+        "FR-1994-01-04", "FR-1939-11-17",
+    }
+    for value in python_accepts:
+        assert GovInfoPackageKey.parse(value).canonical_id == value
+        assert bool(json_pattern.fullmatch(value)) == (value not in json_rejects), value
+
 
 def test_bridge_definition_requires_provenance_columns() -> None:
     assert REGULATORY_LEGISLATIVE_BRIDGE_DEFINITION["logicalType"] == "object"

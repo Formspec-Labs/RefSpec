@@ -307,8 +307,10 @@ def test_bioguide_pattern_is_a_superset_of_wikidata_p1157_constraint() -> None:
     downloads/wikidata-P1157-entitydata-2026-12-04.json), is the data-derived
     `[A-Z]00[01]\\d{3}`. Ours is `[A-Z][0-9]{6}`: looser on digits 2-4 on
     purpose, so a hypothetical 2,000th member under one letter still parses.
+    The superset claim is over ASCII values (all real P1157 values are ASCII);
+    re.ASCII keeps Python's \\d from admitting Unicode digits our [0-9] rejects.
     """
-    p1157_constraint = re.compile(r"[A-Z]00[01]\d{3}")
+    p1157_constraint = re.compile(r"[A-Z]00[01]\d{3}", re.ASCII)
     ours = re.compile(BIOGUIDE_DEFINITION["logicalTypeOptions"]["pattern"])
     samples = [
         f"{letter}00{fourth}{tail:03d}"

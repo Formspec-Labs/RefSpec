@@ -233,9 +233,15 @@ COURTLISTENER_COURT_ID_PATTERN = _pattern("courtlistener-court-id")
 PUBLISHER_DATE_TEXT_PATTERN = _pattern("publisher-date-text")
 
 # Patterns with no packaged JSON definition. The legacy inverted bill form is
-# Python-only; the FR issue form extends GOVINFO_PACKAGE_PATTERN in the Python
-# key while the shared JSON definition retains its pinned pattern; the strict
-# SAM form restates `refspec.registry.uei_cage_identifiers.validate_uei_syntax`
+# Python-only. The GovInfo Python key is deliberately WIDER than the pinned
+# JSON pattern: besides FR issue packages, the collection grammars accept
+# canonical IDs the schema pattern rejects (compound prefixes such as
+# GPO-CDOC-119sdoc3, uppercase suffixes such as BUDGET-2027-APP and
+# CPRT-118HPRT57104, and 2-letter FR issue prefixes) —
+# `test_govinfo_python_key_wider_than_json_pattern` pins the exact sets, and
+# SQL/JSON-Schema consumers must treat the JSON pattern as the narrower gate.
+# The strict SAM form restates
+# `refspec.registry.uei_cage_identifiers.validate_uei_syntax`
 # (12 uppercase alphanumerics excluding I and O) for SQL/JSON-Schema consumers.
 INVERTED_BILL_PATTERN = r"^(hr|s|hjres|sjres|hconres|sconres|hres|sres)[0-9]+-[0-9]+$"
 GOVINFO_ISSUE_PACKAGE_PATTERN = r"^FR-[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -1141,13 +1147,29 @@ class RegulatoryLegislativeBridgeKey:
         return f"{URI_PREFIX_REGULATORY_LEGISLATIVE_BRIDGE}{self.canonical_id}"
 
     @classmethod
-    def parse(cls, raw: str, relationship_type: str = "statutory_authority") -> RegulatoryLegislativeBridgeKey:
+    def parse(cls, raw: str, relationship_type: str | None = None) -> RegulatoryLegislativeBridgeKey:
+        """Parse a 2- or 3-segment bridge key.
+
+        The relationship type is identity (REF-082), so a key that embeds one
+        and a caller that states a different one are two different assertions:
+        that conflict is refused, never silently resolved in either direction.
+        """
         _, cleaned = _split_prefix(raw, (URI_PREFIX_REGULATORY_LEGISLATIVE_BRIDGE,))
         parts = cleaned.split(":")
         if len(parts) == 3:
-            docket_part, bill_part, relationship_type = parts
+            docket_part, bill_part, embedded = parts
+            stated = relationship_type.strip().lower() if relationship_type is not None else None
+            if stated is not None and stated != embedded.strip().lower():
+                raise KeyErrorDiagnostic(
+                    "KEY-BRIDGE-RELATIONSHIP-CONFLICT",
+                    f"Key embeds relationship type {embedded!r} but the caller stated {relationship_type!r}",
+                    raw,
+                )
+            relationship_type = embedded
         elif len(parts) == 2:
             docket_part, bill_part = parts
+            if relationship_type is None:
+                relationship_type = "statutory_authority"
         else:
             raise KeyErrorDiagnostic(
                 "KEY-BRIDGE-FORMAT",
