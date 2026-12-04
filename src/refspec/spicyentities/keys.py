@@ -1013,7 +1013,7 @@ class FjcJudgeKey:
     def __post_init__(self) -> None:
         _, stripped = _split_prefix(self.fjc_nid, (URI_PREFIX_FJC_JUDGE,))
         if not re.fullmatch(FJC_NID_PATTERN, stripped):
-            raise KeyErrorDiagnostic("KEY-FJC-FORMAT", "FJC judge NID must be 5 to 10 digits", self.fjc_nid)
+            raise KeyErrorDiagnostic("KEY-FJC-FORMAT", "FJC judge NID must be 4 to 10 digits", self.fjc_nid)
         object.__setattr__(self, "fjc_nid", stripped)
 
     @property
