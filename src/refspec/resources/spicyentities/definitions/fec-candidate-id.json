@@ -19,6 +19,21 @@
       "vendor": "ddk",
       "property": "conceptKind",
       "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "A person holds one ID per office sought; group a person's candidate IDs through a crosswalk, never by name."
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://www.fec.gov/data/candidate/$1/"
     }
   ],
   "authoritativeDefinitions": [

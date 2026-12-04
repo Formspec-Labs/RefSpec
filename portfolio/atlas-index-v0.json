@@ -18,6 +18,7 @@
     "refspec.registry.entity_registry_release",
     "refspec.registry.eo_roster",
     "refspec.registry.gcmd_science_keywords_hierarchy",
+    "refspec.registry.govinfo_shapes",
     "refspec.registry.hand_validated_interpretations",
     "refspec.registry.identifier_shapes",
     "refspec.registry.infrastructure.artifact_serialization",
@@ -50,8 +51,8 @@
     "refspec.registry.uslm",
     "refspec.registry.xml_text"
   ],
-  "indexDigest": "sha256:cca29fcbbcd3402765fa5071492399cb68d48fc3339ad152222db505fcbabaaf",
-  "indexId": "urn:ref:atlas-index:cca29fcbbcd3402765fa5071492399cb68d48fc3339ad152222db505fcbabaaf",
+  "indexDigest": "sha256:2809bba9ea404ad666eb391e48b38006c6d616c5f32970c9c82bcae8580c9c6f",
+  "indexId": "urn:ref:atlas-index:2809bba9ea404ad666eb391e48b38006c6d616c5f32970c9c82bcae8580c9c6f",
   "nonAuthorizing": true,
   "recordedAt": "2026-09-26T00:00:00Z",
   "resourceCatalogDigest": "sha256:7764cdd375eb30519179d6c029433c77d7b65fc08b111d458c8bd9212c592987",
@@ -3662,7 +3663,7 @@
   ],
   "summary": {
     "exactReleaseCount": 6,
-    "implementationModuleCount": 46,
+    "implementationModuleCount": 47,
     "participationCounts": {
       "bridge": 34,
       "core": 1,

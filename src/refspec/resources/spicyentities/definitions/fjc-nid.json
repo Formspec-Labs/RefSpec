@@ -19,6 +19,16 @@
       "vendor": "ddk",
       "property": "conceptKind",
       "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "The current FJC key; the legacy jid stopped being issued in July 2016 and survives in third-party fjc_id fields."
     }
   ],
   "authoritativeDefinitions": [

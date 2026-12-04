@@ -20,6 +20,16 @@
       "vendor": "ddk",
       "property": "conceptKind",
       "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Codes are reused across eras; a code identifies a committee only together with a date range."
     }
   ],
   "authoritativeDefinitions": [

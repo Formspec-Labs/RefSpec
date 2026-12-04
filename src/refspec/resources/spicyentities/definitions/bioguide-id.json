@@ -26,6 +26,16 @@
       "value": [
         "https://www.wikidata.org/entity/P1157"
       ]
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://bioguide.congress.gov/search/bio/$1"
     }
   ],
   "authoritativeDefinitions": [

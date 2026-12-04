@@ -18,6 +18,21 @@
       "vendor": "ddk",
       "property": "conceptKind",
       "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Numbers before 1996 can collide across documents; a publication date disambiguates."
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://www.federalregister.gov/d/$1"
     }
   ],
   "authoritativeDefinitions": [

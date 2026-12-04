@@ -20,6 +20,11 @@
       "vendor": "ddk",
       "property": "conceptKind",
       "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
     }
   ],
   "authoritativeDefinitions": [

@@ -212,15 +212,23 @@ root = Path.cwd() / "site-packages"
 assert Path(entities.__file__).resolve().is_relative_to(root)
 assert entities.SPICYENTITIES_ROOT.is_relative_to(root)
 assert tuple(entities.load_all_definitions()) == entities.EXPECTED_DEFINITION_NAMES
+# The catalog's build machinery and name-slug minting never ship in the wheel.
 excluded = (
-    "build_seed_release", "PersonKey", "OrganizationKey", "RegulatoryCommentKey",
-    "RegulatoryDocumentKey", "RegulatoryLegislativeBridgeKey", "GovInfoPackageKey",
-    "CongressBillKey", "RollCallKey", "BioguideKey", "FecCandidateKey", "FecCommitteeKey",
-    "UeiKey", "EinKey", "SecCikKey", "NpiKey", "FjcJudgeKey", "VOCAB_DIR",
-    "CIVIC_VOCAB_PATH", "CATALOG_PROJECT_PATH", "WIKIDATA_BILL_ID",
+    "build_seed_release", "write_catalog_declarations", "SeedCatalogBackend",
+    "resolve_docspec_binary", "_definition_outputs", "_slugify_entity_token",
+    "VOCAB_DIR", "CIVIC_VOCAB_PATH", "CATALOG_PROJECT_PATH", "WIKIDATA_BILL_ID",
 )
 for module in (entities, entities.keys, entities.definitions):
     assert not [name for name in excluded if hasattr(module, name)]
+for key_cls in (entities.PersonKey, entities.OrganizationKey):
+    assert not hasattr(key_cls, "from_slug")
+
+# The ported shared keys ride in the wheel.
+assert entities.PersonKey("person:abc").uri == "urn:spicyentities:person:abc"
+assert entities.UeiKey.parse("YLQMY5SGNE55").uri == "urn:ref:sam-entity:uei:YLQMY5SGNE55"
+assert entities.NpiKey.parse("1245319599").uri == "urn:ref:nppes-provider:1245319599"
+bridge = entities.RegulatoryLegislativeBridgeKey.parse("ACF-2026-0595:119-hr-1:subject_reference")
+assert bridge.uri.endswith("ACF-2026-0595:119-hr-1:subject_reference")
 
 copies = entities.sync_definitions_to("synced")
 assert tuple(path.stem for path in copies) == entities.EXPECTED_DEFINITION_NAMES
@@ -248,3 +256,68 @@ for day in ("2010-01-06", "2010-12-10"):
         env={**env, "PYTHONPATH": str(site_packages)},
         check=True,
     )
+
+
+def _refspec_props(definition: dict, prop: str) -> list[str]:
+    return [
+        p["value"]
+        for p in definition.get("customProperties", ())
+        if p.get("vendor") == "refspec" and p.get("property") == prop
+    ]
+
+
+def test_identifier_scheme_registry_fields() -> None:
+    """Every identifier definition states its multiplicity; attributes state none.
+
+    `once_per_entity` marks the merge-safe keys (an entity holds at most one
+    current value and a value names at most one entity); `multiple` marks the
+    schemes the merge guards must never treat as sufficient on their own.
+    """
+    definitions = load_all_definitions()
+    for name, definition in definitions.items():
+        kinds = [
+            p["value"]
+            for p in definition.get("customProperties", ())
+            if p.get("vendor") == "ddk" and p.get("property") == "conceptKind"
+        ]
+        multiplicity = _refspec_props(definition, "multiplicity")
+        if kinds == ["identifier"]:
+            assert len(multiplicity) == 1 and multiplicity[0] in {"once_per_entity", "multiple"}, name
+        else:
+            assert kinds == ["attribute"] and not multiplicity, name
+        for resolver in _refspec_props(definition, "resolver"):
+            assert resolver.startswith("https://") and "$1" in resolver, name
+
+    # The merge-guard anchors the design review named, pinned explicitly.
+    for safe in ("bioguide-id", "sec-cik", "uei", "npi", "fjc-nid"):
+        assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
+    for unsafe in ("fec-candidate-id", "ein", "house-committee-code", "lda-client-id",
+                   "federal-register-document-number"):
+        assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
+    # The schemes whose values are reused or shared say so.
+    for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id"):
+        assert _refspec_props(definitions[noted], "usageNote"), noted
+
+
+def test_bioguide_pattern_is_a_superset_of_wikidata_p1157_constraint() -> None:
+    """Our structural grammar accepts every P1157-conformant value.
+
+    P1157's format constraint, captured 2026-12-04 from
+    Special:EntityData/P1157.json (retained in the research artifacts as
+    downloads/wikidata-P1157-entitydata-2026-12-04.json), is the data-derived
+    `[A-Z]00[01]\\d{3}`. Ours is `[A-Z][0-9]{6}`: looser on digits 2-4 on
+    purpose, so a hypothetical 2,000th member under one letter still parses.
+    """
+    p1157_constraint = re.compile(r"[A-Z]00[01]\d{3}")
+    ours = re.compile(BIOGUIDE_DEFINITION["logicalTypeOptions"]["pattern"])
+    samples = [
+        f"{letter}00{fourth}{tail:03d}"
+        for letter in ("A", "M", "Z")
+        for fourth in (0, 1)
+        for tail in (0, 1, 197, 999)
+    ]
+    for value in samples:
+        assert p1157_constraint.fullmatch(value)
+        assert ours.fullmatch(value), value
+    # And the deliberate divergence: structurally valid, beyond today's data.
+    assert ours.fullmatch("B002000") and not p1157_constraint.fullmatch("B002000")

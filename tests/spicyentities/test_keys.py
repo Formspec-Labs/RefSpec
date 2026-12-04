@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-import refspec.spicyentities as entities
 from refspec.registry.identifier_shapes import (
     fr_document_form,
     is_federal_register_document_number,
@@ -87,9 +86,18 @@ def test_retained_comment_keeps_publisher_null_docket() -> None:
     assert attributes["originalDocumentId"] == "ODNI_FRDOC_0001-0004"
     for value in (record["id"], attributes["originalDocumentId"]):
         assert DocketKey.parse(value).canonical_id == normalize_docket_reference(value) == value
-    for module in (entities, entities.keys):
-        for name in ("RegulatoryCommentKey", "RegulatoryDocumentKey"):
-            assert not hasattr(module, name)
+
+    # Document/comment keys validate the modern shape only and never invent a
+    # docket: this record's ID is docket-prefixed while its docketId is null.
+    from refspec.spicyentities.keys import RegulatoryCommentKey, RegulatoryDocumentKey
+
+    assert RegulatoryCommentKey.parse(record["id"]).canonical_id == "ODNI-2009-0004-0002"
+    for key_cls in (RegulatoryCommentKey, RegulatoryDocumentKey):
+        assert not hasattr(key_cls, "docket_id")
+        with pytest.raises(KeyErrorDiagnostic):
+            key_cls.parse(attributes["commentOn"])  # opaque object ID
+        with pytest.raises(KeyErrorDiagnostic):
+            key_cls.parse(attributes["originalDocumentId"])  # legacy FRDOC spelling
 
 
 @pytest.fixture(scope="module")

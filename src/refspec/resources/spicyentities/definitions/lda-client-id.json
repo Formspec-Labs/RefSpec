@@ -18,6 +18,16 @@
       "vendor": "ddk",
       "property": "conceptKind",
       "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Scoped to the filing registrant; the same client holds different IDs under different registrants."
     }
   ],
   "authoritativeDefinitions": [

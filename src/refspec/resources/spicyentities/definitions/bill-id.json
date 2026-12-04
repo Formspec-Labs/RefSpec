@@ -26,6 +26,11 @@
       "value": [
         "https://schema.org/legislationIdentifier"
       ]
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
     }
   ],
   "authoritativeDefinitions": [

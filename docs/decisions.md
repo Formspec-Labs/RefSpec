@@ -6708,3 +6708,45 @@ and refuses a planted wrong value in each table.
   pin is `sha256:af8fefebc786f04c33ac4b19229e64be74cbb35f8331297790013e4be700b823`.
   The Atlas 3.1 release does not take the new batch; historical views remain
   verifiable against the batches that built them.
+
+## REF-082 — SpicyEntities boundary: shared keys in RefSpec, catalog in a peer repository
+
+- **Decision:** The spicyentities surface splits along the REF-030 ring rule.
+  RefSpec keeps the slow-churn shared contract: the 28 ODCS identifier
+  definitions, the typed key parsers in `refspec.spicyentities.keys`, the
+  civic vocabulary, and the GovInfo grammar facade
+  (`refspec.registry.govinfo_shapes`, the one import site for spicy-docs'
+  private grammars). The entity catalog — the 5-layer DDK project, seed data,
+  `build.py`, and all ID issuance — moves to the standalone `spicyentities`
+  peer repository, which consumes refspec as an installed package and binds
+  consumers through a compiled, digest-pinned catalog directory. The wheel
+  ships `resources/spicyentities/definitions/` only.
+- **Identity model:** Entity IDs are opaque and issued once by the catalog's
+  ledger, never derived from display names: `PersonKey.from_slug` and
+  `OrganizationKey.from_slug` are gone, and the keys only validate issued
+  identifiers. Each definition now states its scheme semantics as
+  `refspec`-vendor custom properties: `multiplicity` (`once_per_entity` for
+  the merge-safe schemes — bioguide, CIK, UEI, NPI, FJC nid — and `multiple`
+  for schemes whose values are shared or reused — FEC candidate IDs, EIN,
+  House committee codes, LDA client IDs, pre-1996 Federal Register numbers),
+  `usageNote` for reuse caveats, and `resolver` (`$1` URL templates). Patterns
+  and concept URNs are read from the definition JSONs, which stay the single
+  source shared with SQL and JSON Schema consumers.
+- **URN reconciliation:** One canonical namespace per identifier. `UeiKey`
+  and `NpiKey` adopt the sealed entity-registry release namespaces
+  (`urn:ref:sam-entity:uei:`, `urn:ref:nppes-provider:`); the earlier
+  `urn:sam:uei:` and `urn:cms:npi:` spellings parse as aliases and are never
+  emitted. `RegulatoryLegislativeBridgeKey` identity now includes
+  `relationship_type` (the same docket-bill pair under two relationships is
+  two URNs), and the bridge definition requires `asserted_by` and
+  `evidence_locator` columns; document and comment keys derive no docket,
+  because a publisher can null `docketId` on a docket-prefixed comment ID
+  (the retained ODNI-2009-0004-0002 record).
+- **Evidence:** Slice-1 (`a9e0d9e3`) is the corrected foundation — P1157
+  Wikidata authority, single-prefix stripping, JSON-sourced patterns — with
+  the full branch's key classes ported onto it. Wikidata P1157's format
+  constraint (`[A-Z]00[01]\d{3}`, captured 2026-12-04) is a strict subset of
+  the packaged bioguide grammar, checked by
+  `test_bioguide_pattern_is_a_superset_of_wikidata_p1157_constraint`. The
+  research and source inventory behind the identity model are retained at
+  `~/Work/artifacts/spicyentities-research-2026-12-04/`.

@@ -18,6 +18,16 @@
       "vendor": "ddk",
       "property": "conceptKind",
       "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Issued by SAM.gov since April 2022, replacing the DUNS number."
     }
   ],
   "authoritativeDefinitions": [
