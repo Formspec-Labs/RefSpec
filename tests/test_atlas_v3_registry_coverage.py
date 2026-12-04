@@ -112,10 +112,11 @@ def test_checked_registry_coverage_is_exact_and_compact() -> None:
         # for SpicyDocs' `spicy_docs.sources.zyte` (B14); it published nothing.
         # The pinned Congress.gov glossary is an offline reference, without an Atlas resource placement.
         # 45 -> 46 and 105 -> 106: `omb_inventory` is an offline dated OIRA OMB control-number lookup module.
-        "implementationModuleCount": 46,
+        # 46 -> 47 and 106 -> 107: `govinfo_shapes` (REF-082) is a GovInfo package-ID grammar facade; no resource.
+        "implementationModuleCount": 47,
         "indexedResourceCount": 99,
         "indexedWithoutExactReleaseCount": 94,
-        "registryModuleCount": 106,
+        "registryModuleCount": 107,
         "releaseReadyIndexedResourceCount": 5,
         # REF-033 ring corrections move three catalog kinds: the LDA general
         # issue codes and the NASA technology taxonomy are code lists (the
