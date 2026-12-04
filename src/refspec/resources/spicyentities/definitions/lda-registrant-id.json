@@ -1,0 +1,29 @@
+{
+  "description": "Lobbying Disclosure Act registrant identifier reported to the Senate Office of Public Records.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+  },
+  "examples": [
+    "1980",
+    "401105821"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:lobbying:concept:lda-registrant-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://lda.senate.gov/"
+    }
+  ]
+}

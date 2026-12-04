@@ -1,0 +1,31 @@
+{
+  "description": "Agency code used by Regulations.gov, e.g. ACF, EPA, FDA.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z][A-Z0-9_-]{1,15}$"
+  },
+  "examples": [
+    "ACF",
+    "EPA",
+    "FDA",
+    "FAA"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:regulatory:concept:agency-code"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://open.gsa.gov/api/regulationsgov/"
+    }
+  ]
+}

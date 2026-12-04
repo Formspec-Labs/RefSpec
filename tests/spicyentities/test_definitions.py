@@ -1,0 +1,250 @@
+"""Check installed definitions, their authorities, and safe downstream sync."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+
+from refspec.spicyentities import (
+    BILL_DEFINITION,
+    BIOGUIDE_DEFINITION,
+    CANONICAL_BILL_DEFINITION,
+    DEFINITIONS_DIR,
+    EXPECTED_DEFINITION_NAMES,
+    WIKIDATA_BIOGUIDE_ID,
+    definition_concept_urn,
+    definition_path,
+    list_definitions,
+    load_all_definitions,
+    load_definition,
+    normalize_definition_name,
+    sync_definitions_to,
+)
+
+FIXTURES = Path(__file__).with_name("fixtures")
+REPO = Path(__file__).resolve().parents[2]
+
+
+def test_packaged_definition_shapes_and_examples() -> None:
+    definitions = load_all_definitions()
+    assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
+    assert len(definitions) == 28
+    concepts = set()
+    for name, definition in definitions.items():
+        assert definition["logicalType"] == "string"
+        assert definition["description"].strip()
+        pattern = re.compile(definition["logicalTypeOptions"]["pattern"])
+        assert definition["examples"]
+        assert all(pattern.fullmatch(value) for value in definition["examples"]), name
+        for authority in definition.get("authoritativeDefinitions", ()):
+            assert authority["type"] == "canonicalUrl"
+            assert authority["url"].startswith("https://")
+        concept = definition_concept_urn(definition)
+        assert concept is not None and concept.startswith("urn:ddk:") and concept not in concepts
+        concepts.add(concept)
+
+
+def test_wikidata_congress_member_authority() -> None:
+    capture = json.loads((FIXTURES / "wikidata-bioguide-P1157.json").read_bytes())
+    assert capture["meta"] == [{"id": "P1157", "name": "US Congress Bio ID"}]
+    member_id, = capture["rows"]["Q809210"]["P1157"]
+    assert member_id["str"] == "S001045"
+    assert re.fullmatch(BIOGUIDE_DEFINITION["logicalTypeOptions"]["pattern"], member_id["str"])
+    assert WIKIDATA_BIOGUIDE_ID == "https://www.wikidata.org/entity/P1157"
+    assert BIOGUIDE_DEFINITION == load_definition("bioguide-id")
+    assert {"type": "canonicalUrl", "url": WIKIDATA_BIOGUIDE_ID} in BIOGUIDE_DEFINITION["authoritativeDefinitions"]
+    assert {"vendor": "ddk", "property": "exactMatch", "value": [WIKIDATA_BIOGUIDE_ID]} in (
+        BIOGUIDE_DEFINITION["customProperties"]
+    )
+
+    assert BILL_DEFINITION is CANONICAL_BILL_DEFINITION
+    assert BILL_DEFINITION == load_definition("bill-id")
+    assert WIKIDATA_BIOGUIDE_ID not in json.dumps(BILL_DEFINITION)
+    assert BILL_DEFINITION["authoritativeDefinitions"] == [
+        {"type": "canonicalUrl", "url": "https://github.com/unitedstates/congress/wiki/bills"},
+    ]
+    assert {"vendor": "ddk", "property": "closeMatch", "value": ["https://schema.org/legislationIdentifier"]} in (
+        BILL_DEFINITION["customProperties"]
+    )
+
+
+def test_definition_lookup(tmp_path: Path) -> None:
+    assert normalize_definition_name(" rin.json ") == "rin"
+    assert definition_path("rin.json") == DEFINITIONS_DIR / "rin.json"
+    with pytest.raises(FileNotFoundError):
+        definition_path("missing")
+    (tmp_path / "rin.json").symlink_to(DEFINITIONS_DIR / "rin.json")
+    with pytest.raises(FileNotFoundError):
+        definition_path("rin", definitions_dir=tmp_path)
+
+
+@pytest.mark.parametrize("name", ["", "..", "../rin", "nested/rin", "RIN", "rin.json.json"])
+def test_invalid_definition_name(name: str) -> None:
+    with pytest.raises(ValueError):
+        normalize_definition_name(name)
+
+
+def test_sync_copies_prunes_and_keeps_unchanged_files(tmp_path: Path) -> None:
+    target = tmp_path / "nested" / "definitions"
+    copies = sync_definitions_to(target)
+    assert copies == tuple(target / f"{name}.json" for name in EXPECTED_DEFINITION_NAMES)
+    assert all(path.read_bytes() == (DEFINITIONS_DIR / path.name).read_bytes() for path in copies)
+    stats = {path: path.stat() for path in copies}
+    (target / "obsolete.json").write_bytes(b"obsolete")
+    (target / "README.txt").write_bytes(b"keep")
+    assert sync_definitions_to(target, prune_extra=True) == copies
+    assert set(target.iterdir()) == {*copies, target / "README.txt"}
+    assert all(
+        (path.stat().st_ino, path.stat().st_mtime_ns) == (stats[path].st_ino, stats[path].st_mtime_ns)
+        for path in copies
+    )
+    assert sync_definitions_to(target, names=["rin", "rin.json"], prune_extra=True) == (target / "rin.json",)
+    assert {path.name for path in target.iterdir()} == {"rin.json", "README.txt"}
+
+
+@pytest.mark.parametrize("conflict", ["entry", "pruned", "directory", "ancestor", "file", "parent", "traversal"])
+def test_sync_preflight_keeps_existing_files(tmp_path: Path, conflict: str) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    outside_file = outside / "rin.json"
+    outside_file.write_bytes(b"outside")
+    target = tmp_path / "target"
+    target.mkdir()
+    early = target / "bill-id.json"
+    early.write_bytes(b"original")
+    obsolete = target / "obsolete.json"
+    obsolete.write_bytes(b"keep until sync succeeds")
+
+    destination = target
+    match = "symlink|non-regular|non-directory"
+    if conflict == "entry":
+        (target / "rin.json").symlink_to(outside_file)
+    elif conflict == "pruned":
+        (target / "stale.json").symlink_to(outside / "missing")
+    elif conflict == "directory":
+        (target / "rin.json").mkdir()
+    elif conflict == "ancestor":
+        link = tmp_path / "link"
+        link.symlink_to(outside, target_is_directory=True)
+        destination = link / "missing" / "definitions"
+    elif conflict == "file":
+        destination = early
+    elif conflict == "parent":
+        destination = early / "definitions"
+    else:
+        destination = target / "missing" / ".." / "definitions"
+        match = "parent traversal"
+
+    before = set(target.iterdir())
+    with pytest.raises(ValueError, match=match):
+        sync_definitions_to(destination, names=["bill-id", "bioguide-id", "rin"], prune_extra=True)
+    assert set(target.iterdir()) == before
+    assert early.read_bytes() == b"original"
+    assert obsolete.read_bytes() == b"keep until sync succeeds"
+    assert outside_file.read_bytes() == b"outside"
+    assert set(outside.iterdir()) == {outside_file}
+
+
+def test_sync_refuses_link_as_destination(tmp_path: Path) -> None:
+    link = tmp_path / "link"
+    target = tmp_path / "real"
+    target.mkdir()
+    link.symlink_to(target, target_is_directory=True)
+    with pytest.raises(ValueError, match="symlink"):
+        sync_definitions_to(link)
+    assert not list(target.iterdir())
+
+
+def test_sync_removes_temporary_file_when_replace_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    existing = tmp_path / "rin.json"
+    existing.write_bytes(b"original")
+
+    def fail_replace(*args, **kwargs):
+        raise OSError("injected replacement failure")
+
+    monkeypatch.setattr(os, "replace", fail_replace)
+    with pytest.raises(OSError, match="injected replacement failure"):
+        sync_definitions_to(tmp_path, names=["rin"], prune_extra=True)
+    assert list(tmp_path.iterdir()) == [existing]
+    assert existing.read_bytes() == b"original"
+
+
+def test_slice1_wheel_install_and_excluded_surfaces(tmp_path: Path) -> None:
+    uv = shutil.which("uv")
+    assert uv is not None, "uv is required to verify the RefSpec wheel"
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    subprocess.run(
+        [uv, "build", "--offline", "--wheel", "--out-dir", str(tmp_path)],
+        cwd=REPO,
+        env=env,
+        check=True,
+    )
+    site_packages = tmp_path / "site-packages"
+    wheel, = tmp_path.glob("refspec-*.whl")
+    resource_prefix = "refspec/resources/spicyentities/"
+    module_prefix = "refspec/spicyentities/"
+    with ZipFile(wheel) as archive:
+        members = {name for name in archive.namelist() if not name.endswith("/")}
+        expected_resources = {f"{resource_prefix}definitions/{name}.json" for name in EXPECTED_DEFINITION_NAMES}
+        assert {name for name in members if name.startswith(resource_prefix)} == expected_resources
+        assert {name for name in members if name.startswith(module_prefix)} == {
+            module_prefix + file for file in ("__init__.py", "definitions.py", "keys.py")
+        }
+        for name in EXPECTED_DEFINITION_NAMES:
+            assert archive.read(f"{resource_prefix}definitions/{name}.json") == definition_path(name).read_bytes()
+        archive.extractall(site_packages)
+
+    subprocess.run(
+        [
+            sys.executable, "-B", "-c",
+            """
+from pathlib import Path
+
+import refspec.spicyentities as entities
+
+root = Path.cwd() / "site-packages"
+assert Path(entities.__file__).resolve().is_relative_to(root)
+assert entities.SPICYENTITIES_ROOT.is_relative_to(root)
+assert tuple(entities.load_all_definitions()) == entities.EXPECTED_DEFINITION_NAMES
+excluded = (
+    "build_seed_release", "PersonKey", "OrganizationKey", "RegulatoryCommentKey",
+    "RegulatoryDocumentKey", "RegulatoryLegislativeBridgeKey", "GovInfoPackageKey",
+    "CongressBillKey", "RollCallKey", "BioguideKey", "FecCandidateKey", "FecCommitteeKey",
+    "UeiKey", "EinKey", "SecCikKey", "NpiKey", "FjcJudgeKey", "VOCAB_DIR",
+    "CIVIC_VOCAB_PATH", "CATALOG_PROJECT_PATH", "WIKIDATA_BILL_ID",
+)
+for module in (entities, entities.keys, entities.definitions):
+    assert not [name for name in excluded if hasattr(module, name)]
+
+copies = entities.sync_definitions_to("synced")
+assert tuple(path.stem for path in copies) == entities.EXPECTED_DEFINITION_NAMES
+for path in copies:
+    assert path.read_bytes() == entities.definition_path(path.stem).read_bytes()
+
+key = entities.FederalRegisterDocKey.parse("96-32865", publication_date="1996-12-27")
+assert (key.canonical_id, key.publication_date) == ("96-32865", "1996-12-27")
+assert key.uri == "urn:rkaf:us:frdoc-legacy:96-32865:1996-12-27"
+assert key.product_uri == "urn:federalregister:document:96-32865:1996-12-27"
+for day in ("2010-01-06", "2010-12-10"):
+    key = entities.FederalRegisterDocKey.parse("2010-31094", publication_date=day)
+    assert (key.canonical_id, key.publication_date) == ("2010-31094", day)
+    assert key.is_refused_collision and key.minted_uri is None
+    for attribute in ("uri", "product_uri"):
+        try:
+            getattr(key, attribute)
+        except entities.KeyErrorDiagnostic as error:
+            assert error.code == "KEY-FRDOC-COLLISION"
+        else:
+            raise AssertionError(attribute)
+""",
+        ],
+        cwd=tmp_path,
+        env={**env, "PYTHONPATH": str(site_packages)},
+        check=True,
+    )

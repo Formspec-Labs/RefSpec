@@ -1,0 +1,29 @@
+{
+  "description": "Identifier of a document on Regulations.gov, e.g. ACF-2026-0595-0001.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{4}-[0-9]{4,}-[0-9]{4,}$"
+  },
+  "examples": [
+    "ACF-2026-0595-0001",
+    "EPA-HQ-OAR-2021-0317-0001"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:regulatory:concept:document-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://open.gsa.gov/api/regulationsgov/"
+    }
+  ]
+}

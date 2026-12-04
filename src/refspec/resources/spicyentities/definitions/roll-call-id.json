@@ -1,0 +1,34 @@
+{
+  "description": "Roll call vote identifier scoped by session: congress-chamber-session-roll, e.g. 119-house-1-12.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]+-(house|senate)-[1-2]-[0-9]+$"
+  },
+  "examples": [
+    "119-house-1-12",
+    "119-house-2-99",
+    "118-senate-1-450"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:roll-call-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://clerk.house.gov/"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.senate.gov/legislative/votes_new.htm"
+    }
+  ]
+}

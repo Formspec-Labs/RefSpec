@@ -1,0 +1,30 @@
+{
+  "description": "Congressional committee meeting event identifier (e.g. 118012).",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$"
+  },
+  "examples": [
+    "118012",
+    "118001",
+    "326181"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:event-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://docs.house.gov/"
+    }
+  ]
+}

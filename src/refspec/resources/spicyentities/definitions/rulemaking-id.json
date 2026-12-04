@@ -1,0 +1,33 @@
+{
+  "description": "Canonical rulemaking proceeding identifier (RIN or agency-scoped docket proceeding ID).",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{2,127}$"
+  },
+  "examples": [
+    "0970-AD30",
+    "EPA-HQ-OAR-2023-0072"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:regulatory:concept:rulemaking-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.reginfo.gov/"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.regulations.gov/"
+    }
+  ]
+}
