@@ -261,11 +261,11 @@ audit-atlas-v3-source-fidelity:
 ATLAS_FR_RELEASE_KEY ?= federal-register-thesaurus-2025
 ATLAS_FR_RELEASE_ROOT ?= output/atlas-3.1-federal-register-thesaurus-2025-04-01
 ATLAS_FR_RELEASE_SOURCE_ROOT ?= output/registry-real-data-sources
-ATLAS_FR_RELEASE_MANIFEST_SHA256 ?= 9e6a798c0691c02503ea24322d44508f91c568e52c5c7e21fc1823a37f5eff85
+ATLAS_FR_RELEASE_MANIFEST_SHA256 ?= 982b4ff5f04e8d1f2e11e84b19c16045ea1d6b55ce70fea9824548c98ec98948
 # The served Parquet view is a separate sealed artifact with its own external
 # pin; the seal payload binds both digests, and the view manifest names this
 # distribution manifest back.
-ATLAS_FR_RELEASE_VIEW_SHA256 ?= 8714cff009089d1e40b455bfee09c9c0d690f82571febedea77cec94f129b3b4
+ATLAS_FR_RELEASE_VIEW_SHA256 ?= f7f775c8a8cecce82516bbb8b064dc3b4d3b79455ee6f6a53698fec2adbb9b29
 # Beside the distribution, never inside it, for the reason stated above the
 # source-fidelity receipt.
 ATLAS_FR_RELEASE_RECEIPT ?= $(ATLAS_FR_RELEASE_ROOT)-verification-receipt.json

@@ -51,12 +51,12 @@
     "refspec.registry.uslm",
     "refspec.registry.xml_text"
   ],
-  "indexDigest": "sha256:2809bba9ea404ad666eb391e48b38006c6d616c5f32970c9c82bcae8580c9c6f",
-  "indexId": "urn:ref:atlas-index:2809bba9ea404ad666eb391e48b38006c6d616c5f32970c9c82bcae8580c9c6f",
+  "indexDigest": "sha256:917935a38d73c5091505abe8c0402b3635b74c949a9b7e9f17481e18da18564e",
+  "indexId": "urn:ref:atlas-index:917935a38d73c5091505abe8c0402b3635b74c949a9b7e9f17481e18da18564e",
   "nonAuthorizing": true,
   "recordedAt": "2026-09-26T00:00:00Z",
-  "resourceCatalogDigest": "sha256:7764cdd375eb30519179d6c029433c77d7b65fc08b111d458c8bd9212c592987",
-  "resourceCatalogId": "urn:ref:resource-catalog:7764cdd375eb30519179d6c029433c77d7b65fc08b111d458c8bd9212c592987",
+  "resourceCatalogDigest": "sha256:b92bda98d9ed5c54a263d5929b72f823c7aeddc4bbfd9f6dca33976cd37bdc61",
+  "resourceCatalogId": "urn:ref:resource-catalog:b92bda98d9ed5c54a263d5929b72f823c7aeddc4bbfd9f6dca33976cd37bdc61",
   "rows": [
     {
       "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",

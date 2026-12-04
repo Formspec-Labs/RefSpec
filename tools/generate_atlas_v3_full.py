@@ -718,7 +718,7 @@ SOURCE_LANGUAGE_PROFILES = MappingProxyType(
 
 REGISTRY_DESCRIPTORS = BINDING_ROOT / "tests" / "registry-descriptors.nq"
 REGISTRY_DESCRIPTORS_LOGICAL_PATH = "refspec/bindings/atlas/3.1/tests/registry-descriptors.nq"
-REGISTRY_DESCRIPTORS_EXPECTED_DIGEST = "sha256:9ce73ea445b8a0c3dca64129aef15bed8bd5872d2ba32eb5ae5fdfc6bc098222"
+REGISTRY_DESCRIPTORS_EXPECTED_DIGEST = "sha256:d5cf432162f42ec9fa497adb91704d2ace34ba20bb0a604134d3ddba49cadfbc"
 REGISTRY_DESCRIPTORS_PROOF = BINDING_ROOT / "tests" / "registry-descriptors.json"
 REGISTRY_DESCRIPTORS_PROOF_LOGICAL_PATH = "refspec/bindings/atlas/3.1/tests/registry-descriptors.json"
 # 2026-09-28 (REF-073): the index's digest stops covering the bytes of the
@@ -800,7 +800,7 @@ REGISTRY_DESCRIPTORS_PROOF_LOGICAL_PATH = "refspec/bindings/atlas/3.1/tests/regi
 # edited that day, is NOT index evidence and moved nothing here). The
 # descriptors .nq graph is byte-identical both times; only the proof's
 # inputs.atlasIndexDigest moved, and this pin moves with it.
-REGISTRY_DESCRIPTORS_PROOF_EXPECTED_DIGEST = "sha256:4a97ec411f7ba8f42142ea97200ff9995b4ce03852886e922cd7a6ef6022b7e3"
+REGISTRY_DESCRIPTORS_PROOF_EXPECTED_DIGEST = "sha256:9230cc7a3023aaa395885e549a9982e1ad88c0faf6d14c73444b607fd9b847ce"
 
 
 def _load_validator() -> Any:

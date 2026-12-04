@@ -50,7 +50,7 @@
     "refspec.registry.xml_text"
   ],
   "recordedAt": "2026-09-26T00:00:00Z",
-  "resourceCatalogDigest": "sha256:7764cdd375eb30519179d6c029433c77d7b65fc08b111d458c8bd9212c592987",
+  "resourceCatalogDigest": "sha256:b92bda98d9ed5c54a263d5929b72f823c7aeddc4bbfd9f6dca33976cd37bdc61",
   "rows": [
     {
       "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
