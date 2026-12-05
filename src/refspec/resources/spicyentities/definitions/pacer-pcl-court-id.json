@@ -1,0 +1,37 @@
+{
+  "description": "PACER Case Locator court id (PCL API guide, Appendix A), e.g. nysdc, cacbk, 09ca, 01bap.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9a-z]{4,6}$"
+  },
+  "examples": [
+    "nysdc",
+    "nysbk",
+    "09ca",
+    "01bap",
+    "dcca"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:judicial:concept:pacer-pcl-court-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://pacer.uscourts.gov/"
+    }
+  ]
+}

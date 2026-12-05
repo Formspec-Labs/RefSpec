@@ -1,0 +1,36 @@
+{
+  "description": "THOMAS committee id as congress-legislators publishes it: four letters for a committee, plus two digits for a subcommittee, e.g. HSAG, HSAG15.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[HSJ][A-Z]{3}(?:[0-9]{2})?$"
+  },
+  "examples": [
+    "HSAG",
+    "HSAG15",
+    "SSAF",
+    "JSEC"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:thomas-committee-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://github.com/unitedstates/congress-legislators"
+    }
+  ]
+}

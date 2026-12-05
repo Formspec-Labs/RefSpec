@@ -1,14 +1,17 @@
 {
-  "description": "Normalized congressional committee system code (e.g. hsju00, hlig00, htzt00, ssev00).",
+  "description": "congress.gov committee systemCode as published (e.g. hsju00, hlig00, htzt00, sp2k00); congress.gov publishes 95 defunct full committees under their LCNAF id instead (e.g. n81038422).",
   "logicalType": "string",
   "logicalTypeOptions": {
-    "pattern": "^[a-z]{4}[0-9]{2}$"
+    "pattern": "^(?:[hjs][a-z][a-z0-9]{2}[0-9]{2}|n[bors]?(?:[0-9]{2}|[0-9]{4})[0-9]{6})$"
   },
   "examples": [
     "hsju00",
     "hlig00",
     "htzt00",
-    "ssev00"
+    "ssev00",
+    "sp2k00",
+    "n81038422",
+    "n88030116"
   ],
   "customProperties": [
     {
@@ -29,7 +32,7 @@
     {
       "vendor": "refspec",
       "property": "usageNote",
-      "value": "Codes are reused across eras; a code identifies a committee only together with a date range."
+      "value": "Codes are reused across eras; a code identifies a committee only together with a date range. An LCNAF-shaped code (n...) is anchored as published and is also that committee's lcnaf-id; congress.gov can publish one committee under two codes (n88030116 and ssga00)."
     }
   ],
   "authoritativeDefinitions": [

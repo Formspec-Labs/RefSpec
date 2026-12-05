@@ -1,0 +1,39 @@
+{
+  "description": "OMB Budget Database agency code (A-11 Appendix C), three digits, e.g. 005, 020.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{3}$"
+  },
+  "examples": [
+    "005",
+    "020",
+    "007"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:fiscal:concept:omb-agency-code"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "attribute"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Department level; it pairs with one or more CGACs (DoD 007 with 017, 021, 057, 097) and its digits differ from them (EPA is OMB 020 and CGAC 068): an attribute, never a merge key. Store it namespaced (urn:ref:omb-agency:<value>); never store a bare code, because the same digits name other things in other code lists (EPA's OMB agency 020 is Treasury's CGAC 020)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.govinfo.gov/content/pkg/BUDGET-2027-DB/pdf/BUDGET-2027-DB-4.pdf"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.whitehouse.gov/wp-content/uploads/2025/08/a11.pdf"
+    }
+  ]
+}

@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 50
+    assert len(definitions) == 61
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -289,19 +289,51 @@ def test_identifier_scheme_registry_fields() -> None:
             assert resolver.startswith("https://") and "$1" in resolver, name
 
     # The merge-guard anchors the design review named, pinned explicitly.
-    for safe in ("bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid"):
+    for safe in ("bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid",
+                 "thomas-committee-id", "pacer-pcl-court-id"):
         assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
     # Phase 2 evidence: LDA House IDs collide upstream (ss-cx8b); Bioguide re-issues
     # retired IDs (ss-azfz); ICPSR changes on party switch; page titles rename.
     for unsafe in ("fec-candidate-id", "ein", "house-committee-code", "lda-client-id",
                    "federal-register-document-number", "lda-registrant-id", "bioguide-previous-id",
-                   "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id"):
+                   "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id",
+                   "fpds-agency-code", "omb-agency-bureau-code", "federal-hierarchy-org-id", "lcnaf-id"):
         assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
     # The schemes whose values are reused or shared say so.
     for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id", "lda-registrant-id",
                   "bioguide-id", "bioguide-previous-id", "icpsr-id", "ipeds-unitid", "wikipedia-title",
-                  "ballotpedia-title"):
+                  "ballotpedia-title", "lcnaf-id", "federal-hierarchy-org-id", "fjc-court-id"):
         assert _refspec_props(definitions[noted], "usageNote"), noted
+
+
+def test_fiscal_codes_are_namespaced_and_shared_codes_are_attributes() -> None:
+    """GB1 (REF-083): CGAC, FREC, OMB agency and Treasury codes are shared department-level codes,
+    so they are attributes, never merge keys; every fiscal code says to store it namespaced,
+    because a bare 3-digit value collides across lists (EPA is OMB 020 and CGAC 068; CGAC 020 is Treasury)."""
+
+    definitions = load_all_definitions()
+    attributes = ("cgac", "frec", "omb-agency-code", "treasury-agency-code", "fjc-court-id")
+    for name in attributes:
+        assert [p["value"] for p in definitions[name]["customProperties"] if p["property"] == "conceptKind"] == ["attribute"]
+    for name in ("cgac", "frec", "omb-agency-code", "treasury-agency-code", "fpds-agency-code", "omb-agency-bureau-code"):
+        note, = _refspec_props(definitions[name], "usageNote")
+        assert "never store a bare code" in note and "urn:ref:" in note, name
+    same_digits = re.compile(definitions["cgac"]["logicalTypeOptions"]["pattern"])
+    assert same_digits.fullmatch("020") and re.fullmatch(definitions["omb-agency-code"]["logicalTypeOptions"]["pattern"], "020")
+
+
+def test_house_committee_code_admits_published_lcnaf_system_codes() -> None:
+    """congress.gov publishes 95 defunct committees with their LCNAF id as systemCode (GOV-B, G1 4a): the
+    grammar admits them as published, and every such code is also a valid lcnaf-id; thomas ids stay out."""
+
+    code = re.compile(load_definition("house-committee-code")["logicalTypeOptions"]["pattern"])
+    lcnaf = re.compile(load_definition("lcnaf-id")["logicalTypeOptions"]["pattern"])
+    for value in ("hsju00", "hlvc00", "htzt00", "sp2k00", "n81038422", "n88030116", "nb2015015976"):
+        assert code.fullmatch(value), value
+    for value in ("n81038422", "n88030116"):
+        assert lcnaf.fullmatch(value)
+    for value in ("HSAG15", "hsag", "hsju0", "x81038422", "n8103842"):
+        assert not code.fullmatch(value), value
 
 
 def test_bioguide_pattern_is_a_superset_of_wikidata_p1157_constraint() -> None:

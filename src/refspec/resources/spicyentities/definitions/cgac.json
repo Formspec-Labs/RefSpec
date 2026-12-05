@@ -1,0 +1,39 @@
+{
+  "description": "Common Government-wide Accounting Classification agency identifier (CGAC, Treasury AID), three digits, e.g. 012, 068, 097.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{3}$"
+  },
+  "examples": [
+    "012",
+    "068",
+    "097"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:fiscal:concept:cgac"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "attribute"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Department or reporting-entity level, shared by up to 67 Federal Hierarchy records: an attribute, never a merge key. Store it namespaced (urn:ref:cgac:<value>); never store a bare code, because the same digits name other things in other code lists (EPA's OMB agency 020 is Treasury's CGAC 020)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://files.usaspending.gov/reference_data/agency_codes.csv"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://fiscal.treasury.gov/accounting/central-accounting-reporting-system-cars/"
+    }
+  ]
+}

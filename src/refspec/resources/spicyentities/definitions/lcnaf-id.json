@@ -1,0 +1,46 @@
+{
+  "description": "Library of Congress Name Authority File identifier (LCCN): prefix n, nb, no, nr or ns, then a two- or four-digit year and a six-digit serial, e.g. n79054932, no2007151722.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^n[bors]?(?:[0-9]{2}|[0-9]{4})[0-9]{6}$"
+  },
+  "examples": [
+    "n79054932",
+    "no2007151722",
+    "nb2015015976",
+    "nr2001016611"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:entity:concept:lcnaf-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "A heading names a name authority, not an organization: one organization carries a heading per era, and one heading can cover a recurring body (n84216364, the inaugural committees) or a subject both chambers share (no2007151722)."
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://id.loc.gov/authorities/names/$1.html"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://id.loc.gov/authorities/names.html"
+    }
+  ]
+}

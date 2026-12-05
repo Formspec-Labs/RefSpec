@@ -1,0 +1,45 @@
+{
+  "description": "FPDS/USAspending sub-tier agency code (SUBTIER CODE; Federal Hierarchy agencycode), four characters, e.g. 1700, 12C2, 97AS.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9A-Z]{4}$"
+  },
+  "examples": [
+    "1700",
+    "12C2",
+    "97AS",
+    "AFRH"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:fiscal:concept:fpds-agency-code"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "One organization can hold a current and a legacy code (Forest Service 12C2 and 1226), and a department shares its code with its same-name sub-tier record; attach by the publisher's TOPTIER_FLAG level, never by code alone. Store it namespaced (urn:ref:fpds-agency-code:<value>); never store a bare code, because the same digits name other things in other code lists (EPA's OMB agency 020 is Treasury's CGAC 020)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://files.usaspending.gov/reference_data/agency_codes.csv"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://sam.gov/"
+    }
+  ]
+}
