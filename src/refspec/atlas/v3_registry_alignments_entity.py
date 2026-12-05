@@ -699,6 +699,9 @@ def _releases_by_key(releases: Sequence[RegistryRelease]) -> dict[str, RegistryR
     ):
         if len(by_key[key].resources) != expected:
             raise ValueError(f"agency identity roster count drifted for {key}")
+    for key, expected in agency_projection.REFRESH_ROSTER_COUNTS.items():
+        if key in by_key and len(by_key[key].resources) != expected:
+            raise ValueError(f"agency identity roster count drifted for {key}")
     return by_key
 
 
@@ -712,9 +715,9 @@ def _resources_by_iri(release: RegistryRelease) -> dict[str, RegistryResource]:
 def publisher_name(release_key: str, resource: RegistryResource) -> tuple[str, str]:
     """The sealed publisher-name field and its value for one agency roster resource."""
 
-    if release_key == agency_projection.REGULATIONS_GOV_RELEASE_KEY:
+    if release_key in (agency_projection.REGULATIONS_GOV_RELEASE_KEY, agency_projection.REGULATIONS_GOV_REFRESH_RELEASE_KEY):
         return "name", str(resource.native_payload["name"])
-    if release_key == FR:
+    if release_key in agency_projection.FR_RELEASE_KEYS:
         return "name", str(resource.native_payload["name"])
     if release_key == FH:
         return "fhorgname", str(resource.native_payload["fhorgname"])
@@ -728,7 +731,9 @@ def publisher_name(release_key: str, resource: RegistryResource) -> tuple[str, s
 def _publisher_label(release_key: str) -> str:
     return {
         agency_projection.REGULATIONS_GOV_RELEASE_KEY: "regulations.gov",
+        agency_projection.REGULATIONS_GOV_REFRESH_RELEASE_KEY: "regulations.gov",
         FR: "Federal Register",
+        agency_projection.FR_REFRESH_RELEASE_KEY: "Federal Register",
         FH: "Federal Hierarchy",
         ECFR: "eCFR",
         agency_projection.OPM_RELEASE_KEY: "OPM EHRI",
@@ -1289,6 +1294,28 @@ AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH = "plans/agency-registry-batch-2-candida
 AGENCY_REGISTRY_BATCH_2_DECISIONS_PATH = "plans/agency-registry-batch-2-decisions.json"
 AGENCY_REGISTRY_BATCH_2_CANDIDATES_DIGEST = "sha256:8be768e3ee4a11f288e168cc037bc04f01dc8311429727be329e0ef270fd778a"
 
+# REF-083 (View 1.6): the gov-bodies batch -- the MMA and OA bridges to the refreshed regulations.gov
+# roster, the MMA merger and the GovMan succession events -- decided in the G1 owner round 2026-12-04.
+AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH = "plans/agency-registry-batch-3-candidates.json"
+AGENCY_REGISTRY_BATCH_3_DECISIONS_PATH = "plans/agency-registry-batch-3-decisions.json"
+AGENCY_REGISTRY_BATCH_3_DECISION_RECORD = "docs/decisions.md#ref-083"
+# The succession batch re-issued with the four events the owner approved 2026-11-30 (plans/agency-succession-four/).
+AGENCY_REGISTRY_SUCCESSION_FOUR_CANDIDATES_PATH = "plans/agency-succession-four/candidates.json"
+AGENCY_REGISTRY_SUCCESSION_FOUR_DECISIONS_PATH = "plans/agency-succession-four/decisions.json"
+AGENCY_REGISTRY_SUCCESSION_FOUR_CANDIDATES_DIGEST = "sha256:d20e366581fb9739b5a364cc57b847987535b8f9cf369620169c6fd18d5fa281"
+
+_AGENCY_REGISTRY_SUCCESSION_FOUR_CANDIDATES_SHA256 = "sha256:8cc64fa8043cb1316d32cc4dc0b60035387ec372bd19128dbe1364c892d9ed23"
+_AGENCY_REGISTRY_SUCCESSION_FOUR_CANDIDATES_BYTE_LENGTH = 25_400
+_AGENCY_REGISTRY_SUCCESSION_FOUR_DECISIONS_SHA256 = "sha256:3a8f56e53f7dd6e7a1110230ea520606eb3adc465812bc4f67363a1a2c3a4e4f"
+_AGENCY_REGISTRY_SUCCESSION_FOUR_DECISIONS_BYTE_LENGTH = 1_918
+AGENCY_REGISTRY_BATCH_3_CANDIDATES_DIGEST = "sha256:fe62ca9922dd9c3fb7cc9c6a83fa32f10597bb9b026b0db25134cf7c375351bb"
+_AGENCY_REGISTRY_BATCH_3_CANDIDATES_SHA256 = "sha256:a23f6cb46909a5b5a1a7aedf1d669170b860533083ac670162d747b957e02723"
+_AGENCY_REGISTRY_BATCH_3_CANDIDATES_BYTE_LENGTH = 50_717
+_AGENCY_REGISTRY_BATCH_3_DECISIONS_SHA256 = "sha256:319ca9796db486563f166f51cf7d56acfdb2a849f145768953352eb9bd71864f"
+_AGENCY_REGISTRY_BATCH_3_DECISIONS_BYTE_LENGTH = 4_893
+#: Two bridges, the MMA merger and nine GovMan successions, no non-emission.
+AGENCY_REGISTRY_BATCH_3_PARITY = (2, 10, 0)
+
 # Where an alias's cited public records are retained, with the manifest that pins their bytes.
 AGENCY_ALIAS_RECORDS_DIR = "research/evidence/agency-alias-records-2026-11-08"
 # The adjudicable content; replay-derived counts sit outside it on purpose.
@@ -1544,8 +1571,14 @@ class AgencyRegistryBatch(NamedTuple):
     partial: bool = False
 
 
-def agency_registry_batches(*, include_fr_batch_2: bool = False) -> tuple[AgencyRegistryBatch, ...]:
-    """Select the sealed Atlas batches or append the standalone View 1.5 adjudication."""
+def agency_registry_batches(
+    *, include_fr_batch_2: bool = False, include_view_1_6: bool = False
+) -> tuple[AgencyRegistryBatch, ...]:
+    """Select the sealed Atlas batches, or append the standalone View 1.5 and 1.6 adjudications.
+
+    View 1.6 (REF-083) reads batch 2 too, re-issues the succession batch with the four events approved
+    2026-11-30 (plans/agency-succession-four/), and appends batch 3.
+    """
 
     batches = (
         AgencyRegistryBatch(
@@ -1577,6 +1610,41 @@ def agency_registry_batches(*, include_fr_batch_2: bool = False) -> tuple[Agency
         ),
     )
 
+    if include_view_1_6:
+        succession_four = AgencyRegistryBatch(
+            _plan_pin(
+                AGENCY_REGISTRY_SUCCESSION_FOUR_CANDIDATES_PATH,
+                _AGENCY_REGISTRY_SUCCESSION_FOUR_CANDIDATES_SHA256,
+                _AGENCY_REGISTRY_SUCCESSION_FOUR_CANDIDATES_BYTE_LENGTH,
+                "successionOwnerCandidates",
+            ),
+            _plan_pin(
+                AGENCY_REGISTRY_SUCCESSION_FOUR_DECISIONS_PATH,
+                _AGENCY_REGISTRY_SUCCESSION_FOUR_DECISIONS_SHA256,
+                _AGENCY_REGISTRY_SUCCESSION_FOUR_DECISIONS_BYTE_LENGTH,
+                "successionOwnerDecisions",
+            ),
+            AGENCY_REGISTRY_SUCCESSION_FOUR_CANDIDATES_DIGEST,
+            (0, 5, 0),
+        )
+        batch_3 = AgencyRegistryBatch(
+            _plan_pin(
+                AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH,
+                _AGENCY_REGISTRY_BATCH_3_CANDIDATES_SHA256,
+                _AGENCY_REGISTRY_BATCH_3_CANDIDATES_BYTE_LENGTH,
+                "frBatch3OwnerCandidates",
+            ),
+            _plan_pin(
+                AGENCY_REGISTRY_BATCH_3_DECISIONS_PATH,
+                _AGENCY_REGISTRY_BATCH_3_DECISIONS_SHA256,
+                _AGENCY_REGISTRY_BATCH_3_DECISIONS_BYTE_LENGTH,
+                "frBatch3OwnerDecisions",
+            ),
+            AGENCY_REGISTRY_BATCH_3_CANDIDATES_DIGEST,
+            AGENCY_REGISTRY_BATCH_3_PARITY,
+        )
+        batches = (batches[0], succession_four, *batches[2:])
+        return (*batches, *agency_registry_batches(include_fr_batch_2=True)[len(batches):], batch_3)
     if not include_fr_batch_2:
         return batches
     return (*batches, AgencyRegistryBatch(
@@ -1705,11 +1773,23 @@ def _bridge_endpoints(
     parents: Mapping[str, Mapping[str, str]],
     *,
     allow_opm: bool = False,
+    allow_regulations_gov: bool = False,
 ) -> tuple[tuple[RegistryRelease, RegistryResource, str, str], tuple[RegistryRelease, RegistryResource, str, str]]:
-    """Both re-derived endpoints of an accepted Federal Register bridge."""
+    """Both re-derived endpoints of an accepted Federal Register bridge.
+
+    Batch 2 may also name an OPM object; batch 3 bridges the refreshed FR roster to the refreshed
+    regulations.gov roster, settling codes REF-038's August census could not (MMA) or did not hold (OA).
+    """
 
     source = _roster_record(by_key, resources, parents, item["source"])
     target = _roster_record(by_key, resources, parents, item["target"])
+    if allow_regulations_gov:
+        _require(
+            (source[0].key, target[0].key)
+            == (agency_projection.FR_REFRESH_RELEASE_KEY, agency_projection.REGULATIONS_GOV_REFRESH_RELEASE_KEY),
+            f"{item['candidate_id']} is not a refreshed Federal Register-to-regulations.gov bridge",
+        )
+        return source, target
     _require(
         source[0].key == FR and (
             target[0].key in {ECFR, FH} or (allow_opm and target[0].key == agency_projection.OPM_RELEASE_KEY)
@@ -1744,14 +1824,20 @@ def _change_event(
     refused, never silently pinned to the Register's release.
     """
 
-    for record in (*event["originals"], *(row[side] for row in rows for side in ("source", "target"))):
+    named = (*event["originals"], *(row[side] for row in rows for side in ("source", "target")))
+    for record in named:
         _require(
-            record["release_key"] == FR,
+            record["release_key"] in agency_projection.FR_RELEASE_KEYS and record["release_key"] in by_key,
             f"{event['event_id']} names {record['resource_iri']}, which is not a Federal Register roster record",
         )
         _roster_record(by_key, resources, parents, record)
+    # One event reads one Federal Register roster release: the August pin, or the refresh beside it (REF-083).
+    fr_keys = {record["release_key"] for record in named}
+    _require(len(fr_keys) == 1, f"{event['event_id']} names records from two Federal Register roster releases")
+    (fr_key,) = fr_keys
     originals = [str(record["resource_iri"]) for record in event["originals"]]
-    results = [str(row["target"]["resource_iri"]) for row in rows]
+    # A merger's rows share one result (one row per original, each naming the functions it took).
+    results = list(dict.fromkeys(str(row["target"]["resource_iri"]) for row in rows))
     records = list(event["public_records"])
     _require(
         any(record["kind"] in DATED_PUBLIC_RECORD_KINDS for record in records),
@@ -1800,7 +1886,7 @@ def _change_event(
         )
         for record in records
     )
-    fr_release = by_key[FR]
+    fr_release = by_key[fr_key]
     change = RegistryChangeEvent(
         originals=tuple(originals),
         results=tuple(results),
@@ -1954,15 +2040,20 @@ def load_agency_registry_mapping_release(
 
     batches = agency_registry_batches() if batches is None else tuple(batches)
     has_fr_batch_2 = any(batch.candidates.logical_path == AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH for batch in batches)
+    has_batch_3 = any(batch.candidates.logical_path == AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH for batch in batches)
     by_key = _releases_by_key(releases)
-    resources = {key: _resources_by_iri(by_key[key]) for key in agency_projection.AGENCY_ROSTER_RELEASE_KEYS}
-    parents = {key: agency_projection.parent_by_subject(by_key[key]) for key in agency_projection.AGENCY_ROSTER_RELEASE_KEYS}
+    refresh_keys = tuple(key for key in agency_projection.REFRESH_ROSTER_COUNTS if key in by_key)
+    _require(not has_batch_3 or len(refresh_keys) == 2, "batch 3 reads the refreshed FR and regulations.gov rosters")
+    roster_keys = (*agency_projection.AGENCY_ROSTER_RELEASE_KEYS, *refresh_keys)
+    resources = {key: _resources_by_iri(by_key[key]) for key in roster_keys}
+    parents = {key: agency_projection.parent_by_subject(by_key[key]) for key in roster_keys}
     mappings: list[RegistryMapping] = []
     events: list[RegistryChangeEvent] = []
     item_decisions: list[Mapping[str, Any]] = []
     decided_on: list[str] = []
     for batch in batches:
         fr_batch_2 = batch.candidates.logical_path == AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH
+        fr_batch_3 = batch.candidates.logical_path == AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH
         candidates = _read_plan(batch.candidates)
         outcomes = agency_registry_outcomes(
             candidates,
@@ -1992,7 +2083,9 @@ def load_agency_registry_mapping_release(
                 (
                     (source_release, source_resource, source_field, source_name),
                     (target_release, target_resource, target_field, target_name),
-                ) = _bridge_endpoints(item, by_key, resources, parents, allow_opm=fr_batch_2)
+                ) = _bridge_endpoints(
+                    item, by_key, resources, parents, allow_opm=fr_batch_2, allow_regulations_gov=fr_batch_3
+                )
                 # A top-level organization has no parent key, never a null one.
                 both_parents = {
                     side: parent
@@ -2016,6 +2109,7 @@ def load_agency_registry_mapping_release(
                     decided_at=_decided_at(outcome.decision),
                     decision_record=(
                         "docs/decisions.md#ref-081" if fr_batch_2
+                        else AGENCY_REGISTRY_BATCH_3_DECISION_RECORD if fr_batch_3
                         else AGENCY_REGISTRY_DECISION_RECORD
                     ),
                     shared_extra={"ownerDecision": owner_decision, "parents": both_parents},
@@ -2079,8 +2173,15 @@ def load_agency_registry_mapping_release(
     )
     claims = {(mapping.subject, mapping.predicate, mapping.object) for mapping in mappings}
     # The five roster pins REF-038 reads, then each batch's two owner artifacts in place of its census adjudication.
+    # A release reading the refreshed rosters (View 1.6) pins them after REF-038's five, beside, never instead.
+    refresh_inputs = tuple(
+        replace(pin, role=f"agencyRosterRefresh{index:02d}Input{pin_index:02d}")
+        for index, key in enumerate(refresh_keys, start=1)
+        for pin_index, pin in enumerate(by_key[key].inputs, start=1)
+    ) if has_batch_3 else ()
     inputs = (
         *_mapping_inputs(by_key)[:-1],
+        *refresh_inputs,
         *(pin for batch in batches for pin in (batch.candidates, batch.decisions)),
     )
     source_release_digest = canonical_digest(
@@ -2113,7 +2214,9 @@ def load_agency_registry_mapping_release(
                 "item's content digest; refuse the release while any decision is missing or stale"
             ),
             "direction": (
-                "Federal Register subject to held eCFR, Federal Hierarchy or OPM objects; no inverse"
+                "Federal Register subject to held eCFR, Federal Hierarchy, OPM or refreshed regulations.gov objects; no inverse"
+                if has_batch_3
+                else "Federal Register subject to held eCFR, Federal Hierarchy or OPM objects; no inverse"
                 if has_fr_batch_2 else "Federal Register subject to one eCFR or Federal Hierarchy object; no inverse"
             ),
             "events": (

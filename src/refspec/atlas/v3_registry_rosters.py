@@ -283,74 +283,29 @@ def _ecfr_title_resource_iri(
     )
 
 
-def _federal_register_releases(root: Path) -> tuple[RegistryRelease, ...]:
-    documentation_pin = _pin(
-        root,
-        f"{_FR_FIXTURES}/fr-api-documentation-2026-08-15.json",
-        sha256=fr.FR_API_DOCUMENTATION_2026_08_15.expected_sha256,
-        byte_length=fr.FR_API_DOCUMENTATION_2026_08_15.expected_byte_length,
-        source_iri=fr.FR_API_DOCUMENTATION_URL,
-        role="publisherApiDescription",
-    )
-    facets_pin = _pin(
-        root,
-        f"{_FR_FIXTURES}/fr-documents-facets-type-2026-08-15.json",
-        sha256=fr.FR_DOCUMENT_TYPE_FACETS_2026_08_15.expected_sha256,
-        byte_length=fr.FR_DOCUMENT_TYPE_FACETS_2026_08_15.expected_byte_length,
-        source_iri=fr.FR_DOCUMENT_TYPE_FACETS_URL,
-        role="publisherDisplayNames",
-    )
+def _federal_register_agency_release(
+    root: Path,
+    spec: fr.FRSnapshotPin,
+    fixture: str,
+    documentation_pin: RegistryInputPin,
+    documentation_payload: bytes,
+    undocumented_slugs: frozenset[str] = frozenset(),
+) -> RegistryRelease:
+    """One Federal Register agencies roster release, keyed by its capture day (REF-038's, or a later one beside it)."""
+
+    issued = spec.retrieved_at[:10]
     agencies_pin = _pin(
         root,
-        f"{_FR_FIXTURES}/fr-agencies-2026-08-15.json",
-        sha256=fr.FR_AGENCIES_2026_08_15.expected_sha256,
-        byte_length=fr.FR_AGENCIES_2026_08_15.expected_byte_length,
+        f"{_FR_FIXTURES}/{fixture}",
+        sha256=spec.expected_sha256,
+        byte_length=spec.expected_byte_length,
         source_iri=fr.FR_AGENCIES_URL,
         role="publisherRoster",
     )
-    documentation_payload = documentation_pin.path.read_bytes()
-    documented = fr.parse_documented_document_types(documentation_payload, facets_pin.path.read_bytes())
-    subtypes = fr.parse_documented_presidential_document_types(documentation_payload)
-    roster = fr.parse_agencies_roster(agencies_pin.path.read_bytes())
-    documented_agency_slug_count = fr.crosscheck_documented_agency_slugs(documentation_payload, roster)
-
-    enum_path = "components.schemas.DocumentType.items.enum"
-    type_resources = tuple(
-        RegistryResource(
-            iri=f"urn:ref:federal-register-document-type:{quote(item.code, safe='')}",
-            labels=(_label(item.display_name, f"{facets_pin.logical_path}#{item.code}"),),
-            native_payload=_frozen(
-                {
-                    "code": item.code,
-                    "displayName": item.display_name,
-                    "enumPath": enum_path,
-                }
-            ),
-            source_locator=documentation_pin.source_iri,
-            source_digest=documentation_pin.sha256,
-            notations=(item.code,),
-        )
-        for item in documented.types
+    roster = fr.parse_agencies_roster(agencies_pin.path.read_bytes(), agencies_pin=spec)
+    documented_agency_slug_count = fr.crosscheck_documented_agency_slugs(
+        documentation_payload, roster, undocumented_slugs=undocumented_slugs
     )
-    subtype_enum_path = "components.schemas.PresidentialDocumentType.items.enum"
-    subtype_resources = tuple(
-        RegistryResource(
-            iri=f"urn:ref:federal-register-presidential-document-type:{quote(code, safe='')}",
-            labels=(_label(code, f"{documentation_pin.logical_path}#{subtype_enum_path}[{ordinal}]"),),
-            native_payload=_frozen(
-                {
-                    "code": code,
-                    "enumPath": subtype_enum_path,
-                    "parentDocumentType": "PRESDOCU",
-                }
-            ),
-            source_locator=documentation_pin.source_iri,
-            source_digest=documentation_pin.sha256,
-            notations=(code,),
-        )
-        for ordinal, code in enumerate(subtypes)
-    )
-
     # Authority-scoped identifier rows are minted only under schemes the
     # registry descriptors declare as identifier authorities (an
     # ``identifierAuthority`` catalog resource, e.g.
@@ -388,6 +343,85 @@ def _federal_register_releases(root: Path) -> tuple[RegistryRelease, ...]:
         )
         for record in roster.records
         if record.parent_id is not None
+    )
+
+    return _release(
+        key=f"federal-register-agencies-roster-{issued}",
+        resource_id="federal-register-native-controls",
+        source_module="refspec.registry.federal_register_native_controls",
+        profile="codeScheme",
+        ring="entity",
+        scope="completeCapture",
+        issued=issued,
+        inputs=(agencies_pin, documentation_pin),
+        resources=tuple(agency_resources),
+        relations=agency_relations,
+        scheme_suffix="agencies",
+        metadata={
+            "agencyCount": len(agency_resources),
+            "parentRelationCount": len(agency_relations),
+            "documentedAgencyEnumCount": documented_agency_slug_count,
+            "publisherAnomalies": roster.anomalies,
+        },
+    )
+
+
+def _federal_register_releases(root: Path) -> tuple[RegistryRelease, ...]:
+    documentation_pin = _pin(
+        root,
+        f"{_FR_FIXTURES}/fr-api-documentation-2026-08-15.json",
+        sha256=fr.FR_API_DOCUMENTATION_2026_08_15.expected_sha256,
+        byte_length=fr.FR_API_DOCUMENTATION_2026_08_15.expected_byte_length,
+        source_iri=fr.FR_API_DOCUMENTATION_URL,
+        role="publisherApiDescription",
+    )
+    facets_pin = _pin(
+        root,
+        f"{_FR_FIXTURES}/fr-documents-facets-type-2026-08-15.json",
+        sha256=fr.FR_DOCUMENT_TYPE_FACETS_2026_08_15.expected_sha256,
+        byte_length=fr.FR_DOCUMENT_TYPE_FACETS_2026_08_15.expected_byte_length,
+        source_iri=fr.FR_DOCUMENT_TYPE_FACETS_URL,
+        role="publisherDisplayNames",
+    )
+    documentation_payload = documentation_pin.path.read_bytes()
+    documented = fr.parse_documented_document_types(documentation_payload, facets_pin.path.read_bytes())
+    subtypes = fr.parse_documented_presidential_document_types(documentation_payload)
+
+    enum_path = "components.schemas.DocumentType.items.enum"
+    type_resources = tuple(
+        RegistryResource(
+            iri=f"urn:ref:federal-register-document-type:{quote(item.code, safe='')}",
+            labels=(_label(item.display_name, f"{facets_pin.logical_path}#{item.code}"),),
+            native_payload=_frozen(
+                {
+                    "code": item.code,
+                    "displayName": item.display_name,
+                    "enumPath": enum_path,
+                }
+            ),
+            source_locator=documentation_pin.source_iri,
+            source_digest=documentation_pin.sha256,
+            notations=(item.code,),
+        )
+        for item in documented.types
+    )
+    subtype_enum_path = "components.schemas.PresidentialDocumentType.items.enum"
+    subtype_resources = tuple(
+        RegistryResource(
+            iri=f"urn:ref:federal-register-presidential-document-type:{quote(code, safe='')}",
+            labels=(_label(code, f"{documentation_pin.logical_path}#{subtype_enum_path}[{ordinal}]"),),
+            native_payload=_frozen(
+                {
+                    "code": code,
+                    "enumPath": subtype_enum_path,
+                    "parentDocumentType": "PRESDOCU",
+                }
+            ),
+            source_locator=documentation_pin.source_iri,
+            source_digest=documentation_pin.sha256,
+            notations=(code,),
+        )
+        for ordinal, code in enumerate(subtypes)
     )
 
     return (
@@ -432,24 +466,8 @@ def _federal_register_releases(root: Path) -> tuple[RegistryRelease, ...]:
                 "openapiVersion": documented.openapi_version,
             },
         ),
-        _release(
-            key="federal-register-agencies-roster-2026-08-15",
-            resource_id="federal-register-native-controls",
-            source_module="refspec.registry.federal_register_native_controls",
-            profile="codeScheme",
-            ring="entity",
-            scope="completeCapture",
-            issued="2026-08-15",
-            inputs=(agencies_pin, documentation_pin),
-            resources=tuple(agency_resources),
-            relations=agency_relations,
-            scheme_suffix="agencies",
-            metadata={
-                "agencyCount": len(agency_resources),
-                "parentRelationCount": len(agency_relations),
-                "documentedAgencyEnumCount": documented_agency_slug_count,
-                "publisherAnomalies": roster.anomalies,
-            },
+        _federal_register_agency_release(
+            root, fr.FR_AGENCIES_2026_08_15, "fr-agencies-2026-08-15.json", documentation_pin, documentation_payload
         ),
     )
 
@@ -1198,13 +1216,18 @@ def _cfr_subject_index_releases(root: Path) -> tuple[RegistryRelease, ...]:
 
 
 def _regulations_gov_agency_releases(root: Path) -> tuple[RegistryRelease, ...]:
-    pin_spec = regulations_gov.REGULATIONS_GOV_AGENCIES_2026_08_16
+    return (_regulations_gov_agency_release(root, regulations_gov.REGULATIONS_GOV_AGENCIES_2026_08_16),)
+
+
+def _regulations_gov_agency_release(
+    root: Path, pin_spec: regulations_gov.RegulationsGovAgenciesSnapshotPin
+) -> RegistryRelease:
+    """One regulations.gov agencies roster release, keyed by its capture day (REF-038's, or a later one beside it)."""
+
+    issued = pin_spec.retrieved_at[:10]
     roster_pin = _pin(
         root,
-        (
-            f"{_REGULATIONS_GOV_AGENCIES_FIXTURES}/"
-            "regulations-gov-agencies-2026-08-16.json"
-        ),
+        f"{_REGULATIONS_GOV_AGENCIES_FIXTURES}/regulations-gov-agencies-{issued}.json",
         sha256=pin_spec.expected_sha256,
         byte_length=pin_spec.expected_byte_length,
         source_iri=pin_spec.source_url,
@@ -1261,21 +1284,20 @@ def _regulations_gov_agency_releases(root: Path) -> tuple[RegistryRelease, ...]:
         for record in roster.records
         if record.parent is not None
     )
-    if len(parent_relations) != regulations_gov.REGULATIONS_GOV_EXPECTED_PARENT_RELATION_COUNT:
+    if len(parent_relations) != pin_spec.expected_parent_relation_count:
         raise ValueError(
             "regulations.gov parent-relation count drifted during adaptation: "
-            f"expected {regulations_gov.REGULATIONS_GOV_EXPECTED_PARENT_RELATION_COUNT}, "
+            f"expected {pin_spec.expected_parent_relation_count}, "
             f"got {len(parent_relations)}"
         )
-    return (
-        _release(
-            key="regulations-gov-agencies-roster-2026-08-16",
+    return _release(
+            key=f"regulations-gov-agencies-roster-{issued}",
             resource_id="regulations-gov-native-controls",
             source_module="refspec.registry.regulations_gov_agencies",
             profile="codeScheme",
             ring="entity",
             scope="completeCapture",
-            issued=pin_spec.retrieved_at[:10],
+            issued=issued,
             inputs=(roster_pin,),
             resources=resources,
             relations=parent_relations,
@@ -1316,8 +1338,7 @@ def _regulations_gov_agency_releases(root: Path) -> tuple[RegistryRelease, ...]:
                     )
                 ],
             },
-        ),
-    )
+        )
 
 
 def _gao_releases(root: Path) -> tuple[RegistryRelease, ...]:
@@ -1490,6 +1511,35 @@ def _gao_releases(root: Path) -> tuple[RegistryRelease, ...]:
     )
 
 
+def load_agency_roster_refresh(repo_root: Path) -> tuple[RegistryRelease, RegistryRelease]:
+    """The Federal Register and regulations.gov agency rosters recaptured 2026-12-05 (REF-083).
+
+    New releases beside the August pins, never revisions of them: REF-038's
+    release, census and projection keep reading the August bytes. They are not
+    in ``REGISTRY_ROSTER_RELEASE_GROUPS``, so no Atlas release takes them; only
+    the Agency Registry View 1.6 reads them.
+    """
+
+    root = Path(repo_root)
+    documentation_pin = _pin(
+        root,
+        f"{_FR_FIXTURES}/fr-api-documentation-2026-08-15.json",
+        sha256=fr.FR_API_DOCUMENTATION_2026_08_15.expected_sha256,
+        byte_length=fr.FR_API_DOCUMENTATION_2026_08_15.expected_byte_length,
+        source_iri=fr.FR_API_DOCUMENTATION_URL,
+        role="publisherApiDescription",
+    )
+    return (
+        _federal_register_agency_release(
+            root, fr.FR_AGENCIES_2026_12_05, "fr-agencies-2026-12-05.json",
+            documentation_pin, documentation_pin.path.read_bytes(),
+            # The August API description predates FR 627; the GA1 diff found it the one roster addition.
+            undocumented_slugs=frozenset({"marine-minerals-administration"}),
+        ),
+        _regulations_gov_agency_release(root, regulations_gov.REGULATIONS_GOV_AGENCIES_2026_12_05),
+    )
+
+
 REGISTRY_ROSTER_RELEASE_GROUPS = (
     (
         "federal-register",
@@ -1576,5 +1626,6 @@ __all__ = [
     "FH_TREASURY_EXPECTED_SHARED_CGAC_CODES",
     "REGISTRY_ROSTER_RELEASE_GROUPS",
     "REGISTRY_ROSTER_RELEASE_KEYS",
+    "load_agency_roster_refresh",
     "load_registry_roster_releases",
 ]

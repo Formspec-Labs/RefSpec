@@ -90,18 +90,27 @@ CANDIDATES_DIGEST_COVERS = entity_alignments.CANDIDATES_DIGEST_COVERS
 FR = agency_projection.FR_RELEASE_KEY
 FH = agency_projection.FH_RELEASE_KEY
 ECFR = agency_projection.ECFR_RELEASE_KEY
+# The refreshed Federal Register and regulations.gov rosters (REF-083) sit beside the August pins;
+# a record keeps its IRI and token across the two FR releases, only the release key differs.
+FR_REFRESH = agency_projection.FR_REFRESH_RELEASE_KEY
+REGS_REFRESH = agency_projection.REGULATIONS_GOV_REFRESH_RELEASE_KEY
+FR_KEYS = frozenset({FR, FR_REFRESH})
 ROSTER_NAMES = {
     FR: "federal-register-agencies",
+    FR_REFRESH: "federal-register-agencies",
     FH: "federal-hierarchy-organizations",
     ECFR: "ecfr-agencies",
+    REGS_REFRESH: "regulations-gov-agencies",
 }
-ROSTER_LABELS = {FR: "FR", FH: "Federal Hierarchy", ECFR: "eCFR"}
+ROSTER_LABELS = {FR: "FR", FR_REFRESH: "FR", FH: "Federal Hierarchy", ECFR: "eCFR", REGS_REFRESH: "regulations.gov"}
 IRI_PREFIXES = {
     FR: "urn:ref:federal-register-agency:",
+    FR_REFRESH: "urn:ref:federal-register-agency:",
     FH: "urn:ref:federal-hierarchy-org:",
     ECFR: "urn:ref:ecfr-agency:",
+    REGS_REFRESH: "urn:ref:regulations-gov-agency:",
 }
-ID_TOKENS = {FR: "fr", FH: "fh:", ECFR: "ecfr:"}
+ID_TOKENS = {FR: "fr", FR_REFRESH: "fr", FH: "fh:", ECFR: "ecfr:", REGS_REFRESH: "regs:"}
 
 SLUG_FINDING_NOTE = (
     "Found by exact slug equality between the two rosters, which is only the "
@@ -564,7 +573,7 @@ NO_FR_BRIDGE = (
 class PublicRecord:
     """One citable public record for a succession."""
 
-    kind: Literal["statute", "reorganizationPlan", "frNotice", "frDocument", "publisherRoster"]
+    kind: Literal["statute", "reorganizationPlan", "frNotice", "frDocument", "publisherRoster", "secretarialOrder"]
     citation: str
     url: str
     note: str
@@ -1408,10 +1417,12 @@ class _Roster(NamedTuple):
             "name_field": field,
             "publisher_name": name,
         }
-        if self.release.key == FR:
+        if self.release.key in FR_KEYS:
             record.update(id=int(payload["id"]), slug=payload["slug"], short_name=payload.get("short_name"))
         elif self.release.key == ECFR:
             record.update(slug=payload["slug"], short_name=payload.get("short_name"))
+        elif self.release.key == REGS_REFRESH:
+            record.update(id=str(payload["id"]))
         else:
             record.update(id=str(payload["fhorgid"]))
         parent = self.parents.get(iri)

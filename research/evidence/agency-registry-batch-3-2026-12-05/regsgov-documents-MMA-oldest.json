@@ -1,0 +1,1062 @@
+{
+  "data" : [ {
+    "type" : "documents",
+    "id" : "MMA-2026-0133-0001",
+    "attributes" : {
+      "agencyId" : "MMA",
+      "objectId" : "09000064b972053f",
+      "frDocNum" : "2026-23227",
+      "documentType" : "Notice",
+      "withdrawn" : false,
+      "highlightedContent" : "",
+      "commentEndDate" : null,
+      "commentStartDate" : "2026-11-16T05:00:00Z",
+      "lastModifiedDate" : "2026-11-17T18:32:07Z",
+      "openForComment" : false,
+      "withinCommentPeriod" : false,
+      "postedDate" : "2026-11-16T05:00:00Z",
+      "title" : "Oil and Gas Lease Sales: Outer Continental Shelf",
+      "docketId" : "MMA-2026-0133",
+      "subtype" : null,
+      "allowLateComments" : false
+    }
+  }, {
+    "type" : "documents",
+    "id" : "MMA-2026-0166-0001",
+    "attributes" : {
+      "agencyId" : "MMA",
+      "objectId" : "09000064b9744c24",
+      "frDocNum" : "2026-23859",
+      "documentType" : "Proposed Rule",
+      "withdrawn" : false,
+      "highlightedContent" : "",
+      "commentEndDate" : "2026-12-25T04:59:59Z",
+      "commentStartDate" : "2026-11-24T05:00:00Z",
+      "lastModifiedDate" : "2026-11-25T10:01:05Z",
+      "openForComment" : true,
+      "withinCommentPeriod" : true,
+      "postedDate" : "2026-11-24T05:00:00Z",
+      "title" : "Oil and Gas and Sulfur Operations in the Outer Continental Shelf: Documents Incorporated by Reference",
+      "docketId" : "MMA-2026-0166",
+      "subtype" : null,
+      "allowLateComments" : false
+    }
+  } ],
+  "meta" : {
+    "aggregations" : {
+      "documentType" : [ {
+        "docCount" : 1,
+        "label" : "Notice"
+      }, {
+        "docCount" : 1,
+        "label" : "Proposed Rule"
+      } ],
+      "subtype" : [ ],
+      "withinCommentPeriod" : [ {
+        "docCount" : 1,
+        "label" : "true"
+      }, {
+        "docCount" : 1,
+        "label" : "false"
+      } ],
+      "agencyId" : [ {
+        "docCount" : 531984,
+        "value" : "EPA"
+      }, {
+        "docCount" : 244424,
+        "value" : "FDA"
+      }, {
+        "docCount" : 208485,
+        "value" : "FAA"
+      }, {
+        "docCount" : 206411,
+        "value" : "DOT"
+      }, {
+        "docCount" : 88049,
+        "value" : "BIS"
+      }, {
+        "docCount" : 76957,
+        "value" : "OSHA"
+      }, {
+        "docCount" : 50275,
+        "value" : "FMCSA"
+      }, {
+        "docCount" : 43889,
+        "value" : "SEC"
+      }, {
+        "docCount" : 39770,
+        "value" : "PHMSA"
+      }, {
+        "docCount" : 38675,
+        "value" : "FERC"
+      }, {
+        "docCount" : 33904,
+        "value" : "USCG"
+      }, {
+        "docCount" : 29467,
+        "value" : "NHTSA"
+      }, {
+        "docCount" : 28835,
+        "value" : "FRA"
+      }, {
+        "docCount" : 16689,
+        "value" : "NRC"
+      }, {
+        "docCount" : 16525,
+        "value" : "USTR"
+      }, {
+        "docCount" : 16315,
+        "value" : "FWS"
+      }, {
+        "docCount" : 15700,
+        "value" : "NOAA"
+      }, {
+        "docCount" : 14212,
+        "value" : "ITA"
+      }, {
+        "docCount" : 13162,
+        "value" : "NIH"
+      }, {
+        "docCount" : 12183,
+        "value" : "MARAD"
+      }, {
+        "docCount" : 10794,
+        "value" : "EERE"
+      }, {
+        "docCount" : 10449,
+        "value" : "FCC"
+      }, {
+        "docCount" : 9931,
+        "value" : "ED"
+      }, {
+        "docCount" : 9545,
+        "value" : "FEMA"
+      }, {
+        "docCount" : 9082,
+        "value" : "USCIS"
+      }, {
+        "docCount" : 8848,
+        "value" : "ITC"
+      }, {
+        "docCount" : 8465,
+        "value" : "FRS"
+      }, {
+        "docCount" : 7929,
+        "value" : "VA"
+      }, {
+        "docCount" : 7465,
+        "value" : "DOS"
+      }, {
+        "docCount" : 7421,
+        "value" : "CMS"
+      }, {
+        "docCount" : 7349,
+        "value" : "HUD"
+      }, {
+        "docCount" : 6643,
+        "value" : "FHWA"
+      }, {
+        "docCount" : 6306,
+        "value" : "APHIS"
+      }, {
+        "docCount" : 5511,
+        "value" : "DOE"
+      }, {
+        "docCount" : 5419,
+        "value" : "USPS"
+      }, {
+        "docCount" : 5011,
+        "value" : "CPSC"
+      }, {
+        "docCount" : 4951,
+        "value" : "DOD"
+      }, {
+        "docCount" : 4065,
+        "value" : "MSHA"
+      }, {
+        "docCount" : 4044,
+        "value" : "STB"
+      }, {
+        "docCount" : 3912,
+        "value" : "USDA"
+      }, {
+        "docCount" : 3860,
+        "value" : "IRS"
+      }, {
+        "docCount" : 3838,
+        "value" : "USCBP"
+      }, {
+        "docCount" : 3821,
+        "value" : "NSF"
+      }, {
+        "docCount" : 3680,
+        "value" : "AMS"
+      }, {
+        "docCount" : 3663,
+        "value" : "NCUA"
+      }, {
+        "docCount" : 3460,
+        "value" : "CDC"
+      }, {
+        "docCount" : 3432,
+        "value" : "FS"
+      }, {
+        "docCount" : 3382,
+        "value" : "CRC"
+      }, {
+        "docCount" : 2962,
+        "value" : "FDIC"
+      }, {
+        "docCount" : 2779,
+        "value" : "DOL"
+      }, {
+        "docCount" : 2662,
+        "value" : "FMC"
+      }, {
+        "docCount" : 2622,
+        "value" : "FTA"
+      }, {
+        "docCount" : 2513,
+        "value" : "NARA"
+      }, {
+        "docCount" : 2503,
+        "value" : "DHS"
+      }, {
+        "docCount" : 2414,
+        "value" : "HHS"
+      }, {
+        "docCount" : 2404,
+        "value" : "FTC"
+      }, {
+        "docCount" : 2395,
+        "value" : "OFAC"
+      }, {
+        "docCount" : 2373,
+        "value" : "OPM"
+      }, {
+        "docCount" : 2340,
+        "value" : "CFTC"
+      }, {
+        "docCount" : 2191,
+        "value" : "FAR"
+      }, {
+        "docCount" : 2148,
+        "value" : "CFPB"
+      }, {
+        "docCount" : 2058,
+        "value" : "BOEM"
+      }, {
+        "docCount" : 1951,
+        "value" : "CPPBSD"
+      }, {
+        "docCount" : 1884,
+        "value" : "OSM"
+      }, {
+        "docCount" : 1745,
+        "value" : "COE"
+      }, {
+        "docCount" : 1727,
+        "value" : "SSA"
+      }, {
+        "docCount" : 1716,
+        "value" : "DARS"
+      }, {
+        "docCount" : 1715,
+        "value" : "GSA"
+      }, {
+        "docCount" : 1658,
+        "value" : "DEA"
+      }, {
+        "docCount" : 1608,
+        "value" : "PTO"
+      }, {
+        "docCount" : 1564,
+        "value" : "PRC"
+      }, {
+        "docCount" : 1529,
+        "value" : "ARTS"
+      }, {
+        "docCount" : 1498,
+        "value" : "TSA"
+      }, {
+        "docCount" : 1360,
+        "value" : "FNS"
+      }, {
+        "docCount" : 1338,
+        "value" : "FEC"
+      }, {
+        "docCount" : 1319,
+        "value" : "OCC"
+      }, {
+        "docCount" : 1249,
+        "value" : "ETA"
+      }, {
+        "docCount" : 1095,
+        "value" : "CNCS"
+      }, {
+        "docCount" : 1076,
+        "value" : "SBA"
+      }, {
+        "docCount" : 1067,
+        "value" : "AHRQ"
+      }, {
+        "docCount" : 1057,
+        "value" : "FSIS"
+      }, {
+        "docCount" : 1055,
+        "value" : "EBSA"
+      }, {
+        "docCount" : 1053,
+        "value" : "TTB"
+      }, {
+        "docCount" : 1029,
+        "value" : "USN"
+      }, {
+        "docCount" : 959,
+        "value" : "USA"
+      }, {
+        "docCount" : 900,
+        "value" : "EIB"
+      }, {
+        "docCount" : 900,
+        "value" : "NLRB"
+      }, {
+        "docCount" : 811,
+        "value" : "PBGC"
+      }, {
+        "docCount" : 729,
+        "value" : "NASA"
+      }, {
+        "docCount" : 715,
+        "value" : "RUS"
+      }, {
+        "docCount" : 701,
+        "value" : "RRB"
+      }, {
+        "docCount" : 699,
+        "value" : "TREAS"
+      }, {
+        "docCount" : 649,
+        "value" : "RBS"
+      }, {
+        "docCount" : 643,
+        "value" : "RHS"
+      }, {
+        "docCount" : 637,
+        "value" : "FCA"
+      }, {
+        "docCount" : 622,
+        "value" : "LSC"
+      }, {
+        "docCount" : 607,
+        "value" : "SRBC"
+      }, {
+        "docCount" : 602,
+        "value" : "DOJ"
+      }, {
+        "docCount" : 596,
+        "value" : "IHS"
+      }, {
+        "docCount" : 566,
+        "value" : "USAF"
+      }, {
+        "docCount" : 561,
+        "value" : "NRCS"
+      }, {
+        "docCount" : 559,
+        "value" : "OMB"
+      }, {
+        "docCount" : 544,
+        "value" : "FHFA"
+      }, {
+        "docCount" : 532,
+        "value" : "ACF"
+      }, {
+        "docCount" : 524,
+        "value" : "EAC"
+      }, {
+        "docCount" : 518,
+        "value" : "AID"
+      }, {
+        "docCount" : 508,
+        "value" : "WCPO"
+      }, {
+        "docCount" : 495,
+        "value" : "CCC"
+      }, {
+        "docCount" : 488,
+        "value" : "ICEB"
+      }, {
+        "docCount" : 473,
+        "value" : "ATBCB"
+      }, {
+        "docCount" : 470,
+        "value" : "FSA"
+      }, {
+        "docCount" : 463,
+        "value" : "EEOC"
+      }, {
+        "docCount" : 456,
+        "value" : "FINCEN"
+      }, {
+        "docCount" : 454,
+        "value" : "COLC"
+      }, {
+        "docCount" : 451,
+        "value" : "FRTIB"
+      }, {
+        "docCount" : 427,
+        "value" : "DOC"
+      }, {
+        "docCount" : 417,
+        "value" : "TVA"
+      }, {
+        "docCount" : 412,
+        "value" : "MSHFRC"
+      }, {
+        "docCount" : 408,
+        "value" : "WAPA"
+      }, {
+        "docCount" : 397,
+        "value" : "USBC"
+      }, {
+        "docCount" : 396,
+        "value" : "NTSB"
+      }, {
+        "docCount" : 390,
+        "value" : "BLM"
+      }, {
+        "docCount" : 388,
+        "value" : "CRB"
+      }, {
+        "docCount" : 382,
+        "value" : "BSEE"
+      }, {
+        "docCount" : 380,
+        "value" : "RITA"
+      }, {
+        "docCount" : 371,
+        "value" : "GIPSA"
+      }, {
+        "docCount" : 368,
+        "value" : "USC"
+      }, {
+        "docCount" : 353,
+        "value" : "HRSA"
+      }, {
+        "docCount" : 342,
+        "value" : "WHD"
+      }, {
+        "docCount" : 340,
+        "value" : "DOI"
+      }, {
+        "docCount" : 330,
+        "value" : "FISCAL"
+      }, {
+        "docCount" : 327,
+        "value" : "FAS"
+      }, {
+        "docCount" : 321,
+        "value" : "OPIC"
+      }, {
+        "docCount" : 318,
+        "value" : "NASS"
+      }, {
+        "docCount" : 315,
+        "value" : "BSC"
+      }, {
+        "docCount" : 307,
+        "value" : "EIA"
+      }, {
+        "docCount" : 307,
+        "value" : "PC"
+      }, {
+        "docCount" : 296,
+        "value" : "CITA"
+      }, {
+        "docCount" : 285,
+        "value" : "NIGC"
+      }, {
+        "docCount" : 277,
+        "value" : "CISA"
+      }, {
+        "docCount" : 272,
+        "value" : "MCC"
+      }, {
+        "docCount" : 269,
+        "value" : "FCIC"
+      }, {
+        "docCount" : 261,
+        "value" : "ARS"
+      }, {
+        "docCount" : 257,
+        "value" : "MMS"
+      }, {
+        "docCount" : 255,
+        "value" : "NPS"
+      }, {
+        "docCount" : 252,
+        "value" : "FIRSTNET"
+      }, {
+        "docCount" : 251,
+        "value" : "OSTP"
+      }, {
+        "docCount" : 250,
+        "value" : "BIA"
+      }, {
+        "docCount" : 248,
+        "value" : "NTIA"
+      }, {
+        "docCount" : 240,
+        "value" : "ONRR"
+      }, {
+        "docCount" : 235,
+        "value" : "ASC"
+      }, {
+        "docCount" : 231,
+        "value" : "FASAB"
+      }, {
+        "docCount" : 228,
+        "value" : "FTZB"
+      }, {
+        "docCount" : 206,
+        "value" : "USCC"
+      }, {
+        "docCount" : 202,
+        "value" : "GEO"
+      }, {
+        "docCount" : 200,
+        "value" : "ATSDR"
+      }, {
+        "docCount" : 194,
+        "value" : "DNFSB"
+      }, {
+        "docCount" : 193,
+        "value" : "NEIGHBOR"
+      }, {
+        "docCount" : 190,
+        "value" : "CORP"
+      }, {
+        "docCount" : 185,
+        "value" : "OFCCP"
+      }, {
+        "docCount" : 184,
+        "value" : "NIFA"
+      }, {
+        "docCount" : 184,
+        "value" : "SAMHSA"
+      }, {
+        "docCount" : 182,
+        "value" : "USJC"
+      }, {
+        "docCount" : 172,
+        "value" : "BOP"
+      }, {
+        "docCount" : 170,
+        "value" : "CEQ"
+      }, {
+        "docCount" : 169,
+        "value" : "NIST"
+      }, {
+        "docCount" : 163,
+        "value" : "BBG"
+      }, {
+        "docCount" : 156,
+        "value" : "OTS"
+      }, {
+        "docCount" : 154,
+        "value" : "DRBC"
+      }, {
+        "docCount" : 154,
+        "value" : "USSC"
+      }, {
+        "docCount" : 153,
+        "value" : "FMCS"
+      }, {
+        "docCount" : 150,
+        "value" : "COFA"
+      }, {
+        "docCount" : 146,
+        "value" : "SLSDC"
+      }, {
+        "docCount" : 145,
+        "value" : "MSPB"
+      }, {
+        "docCount" : 144,
+        "value" : "HHSIG"
+      }, {
+        "docCount" : 142,
+        "value" : "GAO"
+      }, {
+        "docCount" : 137,
+        "value" : "NNSA"
+      }, {
+        "docCount" : 136,
+        "value" : "FCSIC"
+      }, {
+        "docCount" : 131,
+        "value" : "FHFB"
+      }, {
+        "docCount" : 129,
+        "value" : "CSB"
+      }, {
+        "docCount" : 126,
+        "value" : "FNA"
+      }, {
+        "docCount" : 126,
+        "value" : "NCD"
+      }, {
+        "docCount" : 125,
+        "value" : "JBEA"
+      }, {
+        "docCount" : 122,
+        "value" : "USEIB"
+      }, {
+        "docCount" : 121,
+        "value" : "ACUS"
+      }, {
+        "docCount" : 114,
+        "value" : "BPA"
+      }, {
+        "docCount" : 113,
+        "value" : "EOIR"
+      }, {
+        "docCount" : 110,
+        "value" : "HPAC"
+      }, {
+        "docCount" : 105,
+        "value" : "ATF"
+      }, {
+        "docCount" : 101,
+        "value" : "ONDCP"
+      }, {
+        "docCount" : 95,
+        "value" : "IAF"
+      }, {
+        "docCount" : 92,
+        "value" : "EAB"
+      }, {
+        "docCount" : 90,
+        "value" : "FLRA"
+      }, {
+        "docCount" : 90,
+        "value" : "USIP"
+      }, {
+        "docCount" : 88,
+        "value" : "SSS"
+      }, {
+        "docCount" : 87,
+        "value" : "OFPP"
+      }, {
+        "docCount" : 86,
+        "value" : "FFIEC"
+      }, {
+        "docCount" : 83,
+        "value" : "LMSO"
+      }, {
+        "docCount" : 83,
+        "value" : "SJI"
+      }, {
+        "docCount" : 82,
+        "value" : "OSHRC"
+      }, {
+        "docCount" : 81,
+        "value" : "PT"
+      }, {
+        "docCount" : 78,
+        "value" : "DFC"
+      }, {
+        "docCount" : 76,
+        "value" : "EDA"
+      }, {
+        "docCount" : 76,
+        "value" : "MKU"
+      }, {
+        "docCount" : 72,
+        "value" : "ADF"
+      }, {
+        "docCount" : 71,
+        "value" : "SWPA"
+      }, {
+        "docCount" : 70,
+        "value" : "USGS"
+      }, {
+        "docCount" : 66,
+        "value" : "NWTRB"
+      }, {
+        "docCount" : 65,
+        "value" : "GCERC"
+      }, {
+        "docCount" : 63,
+        "value" : "CSOSA"
+      }, {
+        "docCount" : 60,
+        "value" : "OSC"
+      }, {
+        "docCount" : 58,
+        "value" : "ESA"
+      }, {
+        "docCount" : 55,
+        "value" : "FSOC"
+      }, {
+        "docCount" : 53,
+        "value" : "CDFI"
+      }, {
+        "docCount" : 53,
+        "value" : "ODNI"
+      }, {
+        "docCount" : 53,
+        "value" : "OFHEO"
+      }, {
+        "docCount" : 51,
+        "value" : "FPPO"
+      }, {
+        "docCount" : 51,
+        "value" : "NMB"
+      }, {
+        "docCount" : 46,
+        "value" : "CSREES"
+      }, {
+        "docCount" : 44,
+        "value" : "ERS"
+      }, {
+        "docCount" : 42,
+        "value" : "AOA"
+      }, {
+        "docCount" : 41,
+        "value" : "ARCTIC"
+      }, {
+        "docCount" : 40,
+        "value" : "VETS"
+      }, {
+        "docCount" : 39,
+        "value" : "RATB"
+      }, {
+        "docCount" : 38,
+        "value" : "BPD"
+      }, {
+        "docCount" : 38,
+        "value" : "CIGIE"
+      }, {
+        "docCount" : 37,
+        "value" : "MMC"
+      }, {
+        "docCount" : 35,
+        "value" : "DC"
+      }, {
+        "docCount" : 35,
+        "value" : "ISOO"
+      }, {
+        "docCount" : 35,
+        "value" : "OPPM"
+      }, {
+        "docCount" : 32,
+        "value" : "NCS"
+      }, {
+        "docCount" : 32,
+        "value" : "PCLOB"
+      }, {
+        "docCount" : 31,
+        "value" : "USMINT"
+      }, {
+        "docCount" : 30,
+        "value" : "MISS"
+      }, {
+        "docCount" : 30,
+        "value" : "USPC"
+      }, {
+        "docCount" : 29,
+        "value" : "GPO"
+      }, {
+        "docCount" : 26,
+        "value" : "BLS"
+      }, {
+        "docCount" : 26,
+        "value" : "MBDA"
+      }, {
+        "docCount" : 25,
+        "value" : "DLA"
+      }, {
+        "docCount" : 24,
+        "value" : "CCJJDP"
+      }, {
+        "docCount" : 24,
+        "value" : "CIA"
+      }, {
+        "docCount" : 24,
+        "value" : "FR"
+      }, {
+        "docCount" : 24,
+        "value" : "NIL"
+      }, {
+        "docCount" : 23,
+        "value" : "CDFIF"
+      }, {
+        "docCount" : 22,
+        "value" : "AMC"
+      }, {
+        "docCount" : 20,
+        "value" : "ABMC"
+      }, {
+        "docCount" : 20,
+        "value" : "RMA"
+      }, {
+        "docCount" : 19,
+        "value" : "PHS"
+      }, {
+        "docCount" : 18,
+        "value" : "RISC"
+      }, {
+        "docCount" : 18,
+        "value" : "SS"
+      }, {
+        "docCount" : 18,
+        "value" : "USAGM"
+      }, {
+        "docCount" : 17,
+        "value" : "OJP"
+      }, {
+        "docCount" : 16,
+        "value" : "BOR"
+      }, {
+        "docCount" : 16,
+        "value" : "MCRMC"
+      }, {
+        "docCount" : 16,
+        "value" : "SIGAR"
+      }, {
+        "docCount" : 15,
+        "value" : "FBI"
+      }, {
+        "docCount" : 15,
+        "value" : "OEPNU"
+      }, {
+        "docCount" : 14,
+        "value" : "DEPO"
+      }, {
+        "docCount" : 14,
+        "value" : "EOP"
+      }, {
+        "docCount" : 13,
+        "value" : "URMCC"
+      }, {
+        "docCount" : 12,
+        "value" : "LOC"
+      }, {
+        "docCount" : 12,
+        "value" : "NCPC"
+      }, {
+        "docCount" : 12,
+        "value" : "NWBC"
+      }, {
+        "docCount" : 12,
+        "value" : "PACIFIC"
+      }, {
+        "docCount" : 12,
+        "value" : "RUF"
+      }, {
+        "docCount" : 11,
+        "value" : "ACL"
+      }, {
+        "docCount" : 10,
+        "value" : "ATR"
+      }, {
+        "docCount" : 10,
+        "value" : "FLETC"
+      }, {
+        "docCount" : 10,
+        "value" : "OFR"
+      }, {
+        "docCount" : 10,
+        "value" : "PBRB"
+      }, {
+        "docCount" : 9,
+        "value" : "ECSA"
+      }, {
+        "docCount" : 9,
+        "value" : "NSCAI"
+      }, {
+        "docCount" : 8,
+        "value" : "ACFR"
+      }, {
+        "docCount" : 8,
+        "value" : "DIA"
+      }, {
+        "docCount" : 8,
+        "value" : "IAIA"
+      }, {
+        "docCount" : 8,
+        "value" : "TA"
+      }, {
+        "docCount" : 7,
+        "value" : "NCPPCC"
+      }, {
+        "docCount" : 7,
+        "value" : "PCSCOTUS"
+      }, {
+        "docCount" : 7,
+        "value" : "SIGIR"
+      }, {
+        "docCount" : 7,
+        "value" : "USDAIG"
+      }, {
+        "docCount" : 6,
+        "value" : "GAPFAC"
+      }, {
+        "docCount" : 6,
+        "value" : "HST"
+      }, {
+        "docCount" : 6,
+        "value" : "NCMNPS"
+      }, {
+        "docCount" : 5,
+        "value" : "CSEO"
+      }, {
+        "docCount" : 5,
+        "value" : "FINCIC"
+      }, {
+        "docCount" : 5,
+        "value" : "ONCD"
+      }, {
+        "docCount" : 5,
+        "value" : "RTB"
+      }, {
+        "docCount" : 4,
+        "value" : "HOPE"
+      }, {
+        "docCount" : 4,
+        "value" : "NCLIS"
+      }, {
+        "docCount" : 4,
+        "value" : "NPREC"
+      }, {
+        "docCount" : 4,
+        "value" : "NSA"
+      }, {
+        "docCount" : 3,
+        "value" : "FPAC"
+      }, {
+        "docCount" : 3,
+        "value" : "IIO"
+      }, {
+        "docCount" : 3,
+        "value" : "IPEC"
+      }, {
+        "docCount" : 3,
+        "value" : "NRPC"
+      }, {
+        "docCount" : 3,
+        "value" : "NSPC"
+      }, {
+        "docCount" : 3,
+        "value" : "OA"
+      }, {
+        "docCount" : 3,
+        "value" : "OJJDP"
+      }, {
+        "docCount" : 2,
+        "value" : "AFRH"
+      }, {
+        "docCount" : 2,
+        "value" : "ARCTICGAS"
+      }, {
+        "docCount" : 2,
+        "value" : "DISA"
+      }, {
+        "docCount" : 2,
+        "value" : "ECAB"
+      }, {
+        "docCount" : 2,
+        "value" : "MMA"
+      }, {
+        "docCount" : 2,
+        "value" : "NAL"
+      }, {
+        "docCount" : 2,
+        "value" : "NEC"
+      }, {
+        "docCount" : 2,
+        "value" : "ONHIR"
+      }, {
+        "docCount" : 2,
+        "value" : "VCNP"
+      }, {
+        "docCount" : 1,
+        "value" : "ACHP"
+      }, {
+        "docCount" : 1,
+        "value" : "APPAL"
+      }, {
+        "docCount" : 1,
+        "value" : "BGSEEF"
+      }, {
+        "docCount" : 1,
+        "value" : "EOA"
+      }, {
+        "docCount" : 1,
+        "value" : "FCSC"
+      }, {
+        "docCount" : 1,
+        "value" : "PRES"
+      }, {
+        "docCount" : 1,
+        "value" : "TRADE"
+      }, {
+        "docCount" : 1,
+        "value" : "USOPC"
+      }, {
+        "docCount" : 1,
+        "value" : "USUHS"
+      } ],
+      "commentEndDate" : [ {
+        "label" : "Next 30 Days",
+        "fromDate" : "2026-12-04 00:00:00",
+        "toDate" : "2027-01-02 23:59:58",
+        "docCount" : 1
+      }, {
+        "label" : "Next 90 Days",
+        "fromDate" : "2026-12-04 00:00:00",
+        "toDate" : "2027-03-03 23:59:58",
+        "docCount" : 1
+      } ],
+      "openForComment" : [ {
+        "docCount" : 0,
+        "label" : "true"
+      }, {
+        "docCount" : 2,
+        "label" : "false"
+      } ],
+      "postedDate" : [ {
+        "label" : "Last 15 Days",
+        "fromDate" : "2026-11-20 00:00:00",
+        "toDate" : "2026-12-04 23:59:59",
+        "docCount" : 1
+      }, {
+        "label" : "Last 30 Days",
+        "fromDate" : "2026-11-05 00:00:00",
+        "toDate" : "2026-12-04 23:59:59",
+        "docCount" : 2
+      }, {
+        "label" : "Last 90 Days",
+        "fromDate" : "2026-09-06 00:00:00",
+        "toDate" : "2026-12-04 23:59:59",
+        "docCount" : 2
+      } ]
+    },
+    "filters" : {
+      "agencyId" : [ {
+        "label" : "MMA",
+        "value" : "MMA"
+      } ]
+    },
+    "hasNextPage" : false,
+    "hasPreviousPage" : false,
+    "numberOfElements" : 2,
+    "pageNumber" : 1,
+    "pageSize" : 50,
+    "totalElements" : 2,
+    "totalPages" : 1,
+    "firstPage" : true,
+    "lastPage" : true
+  }
+}

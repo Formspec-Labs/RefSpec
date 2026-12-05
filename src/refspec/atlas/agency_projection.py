@@ -98,6 +98,11 @@ FH_RELEASE_KEY = "federal-hierarchy-orgs-complete-2026-08-15"
 OPM_RELEASE_KEY = "opm-ehri-agency-subelement-2026-08-04"
 ECFR_RELEASE_KEY = "ecfr-agencies-roster-2026-08-15"
 REGULATIONS_GOV_RELEASE_KEY = "regulations-gov-agencies-roster-2026-08-16"
+# The rosters recaptured beside those pins (REF-083): read only by the Agency Registry View 1.6.
+FR_REFRESH_RELEASE_KEY = "federal-register-agencies-roster-2026-12-05"
+REGULATIONS_GOV_REFRESH_RELEASE_KEY = "regulations-gov-agencies-roster-2026-12-05"
+REFRESH_ROSTER_COUNTS = {FR_REFRESH_RELEASE_KEY: 473, REGULATIONS_GOV_REFRESH_RELEASE_KEY: 332}
+FR_RELEASE_KEYS = frozenset({FR_RELEASE_KEY, FR_REFRESH_RELEASE_KEY})
 
 AGENCY_ROSTER_ORDER = (
     "federal-register-agencies",
@@ -1180,20 +1185,34 @@ def agency_organization_rows(
     fr_roster: RegistryRelease,
     projection: AgencyProjection,
     events: Sequence[Mapping[str, Any]],
+    bridges: Sequence[Mapping[str, Any]] = (),
 ) -> tuple[dict[str, Any], ...]:
     """Every pinned Federal Register agency as one row: names, parent, REF-038 codes and current successors.
 
     Derived for consumers and asserting nothing: the names and parent are the
     publisher's (the pinned roster release), the codes are the REF-038 rows
     selecting the record, and the successors are ``current_successor_rows()``.
+    View 1.6 (REF-083) reads the refreshed FR roster and adds the codes its
+    owner-decided bridges to the refreshed regulations.gov roster name (MMA, OA);
+    REF-038's projection, and its MMA abstention, are unchanged.
     """
 
-    if fr_roster.key != FR_RELEASE_KEY:
+    if fr_roster.key == FR_RELEASE_KEY:
+        expected_count = EXPECTED_AGENCY_ROSTER_COUNTS["federal-register-agencies"]
+    elif fr_roster.key == FR_REFRESH_RELEASE_KEY:
+        expected_count = REFRESH_ROSTER_COUNTS[FR_REFRESH_RELEASE_KEY]
+    else:
         raise ValueError("agency organization rows read the pinned Federal Register roster")
     parents = parent_by_subject(fr_roster)
     codes: dict[str, list[str]] = defaultdict(list)
     for row in projection.rows:
         codes[row.org].append(row.source_value)
+    regs_prefix = "urn:ref:regulations-gov-agency:"
+    for bridge in bridges:
+        if bridge["object_release_key"] == REGULATIONS_GOV_REFRESH_RELEASE_KEY:
+            code = str(bridge["object"]).removeprefix(regs_prefix)
+            if code not in codes[str(bridge["subject"])]:
+                codes[str(bridge["subject"])].append(code)
     successors: dict[str, list[str]] = defaultdict(list)
     for row in current_successor_rows(events):
         successors[row["original"]].append(row["successor"])
@@ -1214,7 +1233,7 @@ def agency_organization_rows(
             }
         )
     rows.sort(key=lambda row: row["fr_id"])
-    if len(rows) != EXPECTED_AGENCY_ROSTER_COUNTS["federal-register-agencies"]:
+    if len(rows) != expected_count:
         raise ValueError(f"agency organization rows count {len(rows)} drifted from the pinned roster")
     return tuple(rows)
 
@@ -1303,12 +1322,16 @@ __all__ = [
     "ECFR_RELEASE_KEY",
     "EXPECTED_AGENCY_ROSTER_COUNTS",
     "FH_RELEASE_KEY",
+    "FR_REFRESH_RELEASE_KEY",
     "FR_RELEASE_KEY",
+    "FR_RELEASE_KEYS",
     "IDENTIFIER_KIND_ORDER",
     "IDENTIFIER_KIND_TO_ROSTER",
     "NAME_KEY_VERSION",
     "OPM_RELEASE_KEY",
     "ORGANIZATION_WORDS",
+    "REFRESH_ROSTER_COUNTS",
+    "REGULATIONS_GOV_REFRESH_RELEASE_KEY",
     "REGULATIONS_GOV_RELEASE_KEY",
     "AgencyProjection",
     "AgencyProjectionCoverage",

@@ -483,6 +483,48 @@ AGENCY_REGISTRY_TABLE_SCHEMAS: Mapping[str, pa.Schema] = {
     ),
     **AGENCY_PROJECTION_TABLE_SCHEMAS,
 }
+AGENCY_REGISTRY_LCNAF_ROLE = "agencyRegistryLcnafLinks"
+AGENCY_REGISTRY_FISCAL_CODE_ROLE = "agencyRegistryFiscalCodes"
+AGENCY_REGISTRY_FISCAL_RESIDUE_ROLE = "agencyRegistryFiscalCodeResidue"
+#: 1.6 (REF-083) adds three tables beside 1.5's: the owner-approved agency LCNAF links (asserted, one
+#: category decision), and the USAspending fiscal codes attached to FH records with their residue
+#: (derived by exact code, asserting nothing). Every fiscal value is a namespaced URN from a closed list.
+AGENCY_REGISTRY_1_6_TABLE_SCHEMAS: Mapping[str, pa.Schema] = {
+    **AGENCY_REGISTRY_TABLE_SCHEMAS,
+    AGENCY_REGISTRY_LCNAF_ROLE: pa.schema(
+        [
+            pa.field("link_id", pa.string(), nullable=False),
+            pa.field("fr_resource", pa.string(), nullable=False),
+            pa.field("fr_publisher_name", pa.string(), nullable=False),
+            pa.field("lcnaf_id", pa.string(), nullable=False),
+            pa.field("wikidata_item", pa.string(), nullable=False),
+            pa.field("basis", pa.string(), nullable=False),
+            pa.field("parent_agreement", pa.string(), nullable=False),
+            pa.field("evidence_tier", pa.string(), nullable=False),
+            pa.field("decision", _AGENCY_REGISTRY_DECISION, nullable=False),
+        ]
+    ),
+    AGENCY_REGISTRY_FISCAL_CODE_ROLE: pa.schema(
+        [
+            pa.field("holder", pa.string(), nullable=False),
+            pa.field("holder_publisher_name", pa.string(), nullable=False),
+            pa.field("namespace", pa.string(), nullable=False),
+            pa.field("kind", pa.string(), nullable=False),
+            pa.field("value", pa.string(), nullable=False),
+            pa.field("source_release", pa.string(), nullable=False),
+            pa.field("row_locator", pa.string(), nullable=False),
+            pa.field("attach_rule", pa.string(), nullable=False),
+        ]
+    ),
+    AGENCY_REGISTRY_FISCAL_RESIDUE_ROLE: pa.schema(
+        [
+            pa.field("source_release", pa.string(), nullable=False),
+            pa.field("row_locator", pa.string(), nullable=False),
+            pa.field("value", pa.string()),
+            pa.field("reason", pa.string(), nullable=False),
+        ]
+    ),
+}
 # The 1.0 view (sealed by dev21) predates original_parents; it stays verifiable,
 # so its tables keep their schema here.
 LEGACY_1_0_AGENCY_REGISTRY_TABLE_SCHEMAS: Mapping[str, pa.Schema] = {
@@ -499,6 +541,9 @@ AGENCY_REGISTRY_TABLE_NAMES: Mapping[str, str] = {
     AGENCY_REGISTRY_ALIAS_ROLE: "agency-registry-aliases.parquet",
     AGENCY_REGISTRY_ORGANIZATION_ROLE: "agency-registry-organizations.parquet",
     **AGENCY_PROJECTION_TABLE_NAMES,
+    AGENCY_REGISTRY_LCNAF_ROLE: "agency-registry-lcnaf-links.parquet",
+    AGENCY_REGISTRY_FISCAL_CODE_ROLE: "agency-registry-fiscal-codes.parquet",
+    AGENCY_REGISTRY_FISCAL_RESIDUE_ROLE: "agency-registry-fiscal-code-residue.parquet",
 }
 
 
@@ -753,8 +798,12 @@ def write_agency_registry_tables(
     view: AgencyRegistryView,
     organizations: Sequence[Mapping[str, Any]],
     projection: AgencyProjection,
+    extra: Mapping[str, Sequence[Mapping[str, Any]]] | None = None,
 ) -> None:
-    """Write and round-trip-check the 1.3 agency registry tables: asserted, derived, and REF-038's two."""
+    """Write and round-trip-check the 1.3 agency registry tables: asserted, derived, and REF-038's two.
+
+    ``extra`` carries 1.6's three code tables (REF-083), keyed by role; absent for 1.3 to 1.5.
+    """
 
     if view.aliases is None:
         raise AtlasParquetTableError("a 1.3 agency registry view is sealed from a release that reads the alias batch")
@@ -767,14 +816,17 @@ def write_agency_registry_tables(
         AGENCY_REGISTRY_ORGANIZATION_ROLE: [dict(row) for row in organizations],
         AGENCY_PROJECTION_ROLE: [row.to_dict() for row in projection.rows],
         AGENCY_PROJECTION_UNRESOLVED_ROLE: [row.to_dict() for row in projection.unresolved],
+        **{role: [dict(row) for row in rows] for role, rows in (extra or {}).items()},
     }
+    if extra is not None and set(rows_by_role) != set(AGENCY_REGISTRY_1_6_TABLE_SCHEMAS):
+        raise AtlasParquetTableError("a 1.6 agency registry view writes exactly its code tables beside 1.5's")
     directory = output / TABLE_DIRECTORY
     directory.mkdir(parents=True, exist_ok=True)
     for role, rows in rows_by_role.items():
         _write_checked_table(
             directory / AGENCY_REGISTRY_TABLE_NAMES[role],
             rows,
-            AGENCY_REGISTRY_TABLE_SCHEMAS[role],
+            AGENCY_REGISTRY_1_6_TABLE_SCHEMAS[role],
             f"agency registry {role}",
         )
 
