@@ -1,0 +1,46 @@
+{
+  "description": "GovTrack.us numeric person identifier for a member of Congress.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[1-9][0-9]*$"
+  },
+  "examples": [
+    "400357",
+    "300018",
+    "412242"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:govtrack-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "ddk",
+      "property": "exactMatch",
+      "value": [
+        "https://www.wikidata.org/entity/P12644"
+      ]
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.wikidata.org/entity/P12644"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.govtrack.us/"
+    }
+  ]
+}

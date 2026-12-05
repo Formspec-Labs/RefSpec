@@ -1,0 +1,35 @@
+{
+  "description": "Vote Smart candidate identifier.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[1-9][0-9]*$"
+  },
+  "examples": [
+    "27110",
+    "26732",
+    "65092"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:campaign-finance:concept:votesmart-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://justfacts.votesmart.org/"
+    }
+  ]
+}

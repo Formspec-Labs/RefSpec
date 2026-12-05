@@ -1,0 +1,35 @@
+{
+  "description": "U.S. Senate Legislative Information System member identifier: S followed by 3 digits.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^S[0-9]{3}$"
+  },
+  "examples": [
+    "S313",
+    "S275",
+    "S174"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:lis-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.senate.gov/"
+    }
+  ]
+}

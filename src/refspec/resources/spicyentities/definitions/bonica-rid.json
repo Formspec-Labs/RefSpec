@@ -1,0 +1,35 @@
+{
+  "description": "DIME (Database on Ideology, Money in Politics, and Elections) recipient identifier, e.g. cand1235.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(cand|comm|lobb)[0-9]+$"
+  },
+  "examples": [
+    "cand1235",
+    "cand584",
+    "cand1581"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:campaign-finance:concept:bonica-rid"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://data.stanford.edu/dime"
+    }
+  ]
+}

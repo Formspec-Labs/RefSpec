@@ -1,0 +1,35 @@
+{
+  "description": "Code of Federal Regulations title and part/section reference, e.g. 40 CFR Part 60.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{1,2}\\s*CFR\\s+\\S.*$"
+  },
+  "examples": [
+    "40 CFR Part 60",
+    "21 CFR 314.50",
+    "45 CFR 162.406"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:regulatory:concept:cfr-reference"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.ecfr.gov/"
+    }
+  ]
+}

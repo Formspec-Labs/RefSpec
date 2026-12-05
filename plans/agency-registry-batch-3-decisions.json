@@ -1,0 +1,90 @@
+{
+  "schema_version": "refspec-agency-registry-batch-1-decisions/2",
+  "reviewer_iri": "urn:ref:reviewer:refspec-owner",
+  "decisions": {
+    "event:fr108": {
+      "answer": "accept",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:219b093a861239640e21f1f88634ee999987e11b0b505eb30cefbef305e9ce42",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2."
+    },
+    "event:fr175": {
+      "answer": "accept",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:43c578167281cbbbe0434c899fbc3845dea0db5d156d33c7e77c35f5a49e13a5",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2."
+    },
+    "event:fr289": {
+      "answer": "accept",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:b7aa164150316ffefb6ac21da9653a977b82f0c43efc804cb1271a06800be1fb",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2."
+    },
+    "event:fr306": {
+      "answer": "accept",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:7e23e9ab87adad091a5d27f9fc9b0426ea80f3ced582107c5b57f0dd86e5cd5d",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2. Citation corrected to 61 FR 57890 (the passage's page; GOV-C) before sealing."
+    },
+    "event:fr407+fr440": {
+      "answer": "accept-every-row",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:8da582b88fee81b1c775b0668ad951a4f42c25365990cd819676a7279b7ed3f9",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2."
+    },
+    "event:fr451": {
+      "answer": "accept-every-row",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:983883a28cec28e74d955e080291345f975d4f1d3b3384f4b6977031a6f41bc0",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2."
+    },
+    "event:fr457": {
+      "answer": "accept",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:d7a4808be013ff1b954568b272686bc2bd0f275717f571977b9f7eff886ab5d9",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2."
+    },
+    "event:fr557": {
+      "answer": "accept",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:1267f1b949ddd3f01b1241416f1963b5eb2a4571c592695bef272ff5c94d12f0",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2."
+    },
+    "event:fr575+fr576": {
+      "answer": "accept-every-row",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:62a104a6aa639cee436e649d8256245ce25624d36cc86c7e152d2ffb72182f30",
+      "channel": "questionTool",
+      "note": "G1 decision D3, owner round 2026-12-04: the MMA merger dated 2026-07-10 (SO 3451 signed = stated effective); FR 575 and 576 remain open through the transition."
+    },
+    "event:fr85": {
+      "answer": "accept",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:aba8925909ca8288974aa9b075e2b208b49d96291f23f3f964199716fcd5ba86",
+      "channel": "questionTool",
+      "note": "G1 owner round 2026-12-04: the twelve ready GovMan succession candidates approved as a category (GOV-A GA5); the date-basis questions stay open for G2."
+    },
+    "same:fr2:regs:OA": {
+      "answer": "yes",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:b1efc66b9c8d7f4f23962d2417de2056639afce02c06de5ece58dffcd1407350",
+      "channel": "questionTool",
+      "note": "G1 decision D2, owner round 2026-12-04: accept the OA bridge (publisher-name variant under the same parent, shared document 2026-21236)."
+    },
+    "same:fr627:regs:MMA": {
+      "answer": "yes",
+      "decided_on": "2026-12-04",
+      "content_digest": "sha256:8ddb1f5326161211882b8d7d15f4f0c3737b049084da4606211fa16707048c24",
+      "channel": "questionTool",
+      "note": "G1 decision D2, owner round 2026-12-04: accept the MMA bridge (exact publisher name, same parent, shared document 2026-23227)."
+    }
+  }
+}

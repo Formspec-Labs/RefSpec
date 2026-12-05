@@ -1,0 +1,35 @@
+{
+  "description": "Google Knowledge Graph entity identifier as recorded by congress-legislators, e.g. kg:/m/01_gbv.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^kg:/[mg]/[0-9a-z_]+$"
+  },
+  "examples": [
+    "kg:/m/01_gbv",
+    "kg:/m/012v1t",
+    "kg:/m/01x68t"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:entity:concept:google-entity-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://developers.google.com/knowledge-graph"
+    }
+  ]
+}

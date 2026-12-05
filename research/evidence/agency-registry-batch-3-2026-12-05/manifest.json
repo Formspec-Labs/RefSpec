@@ -1,0 +1,199 @@
+{
+  "captured_by": "gov-bodies lane GOV-A (spicyentities-acquire/1.0), 2026-12-05 UTC",
+  "retained": [
+    {
+      "file": "2010-24721.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2010-10-04/pdf/2010-24721.pdf",
+      "http_status": 200,
+      "bytes": 286632,
+      "sha256": "sha256:e3216dde19ff5f7d64da4bc6d7373f6c28c2e3b7e50ef1e381b32224da182da5",
+      "fetched_at": "2026-12-05T01:54:14Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/2010-24721.pdf"
+    },
+    {
+      "file": "2012-9238.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2012-04-18/pdf/2012-9238.pdf",
+      "http_status": 200,
+      "bytes": 235237,
+      "sha256": "sha256:15896a73d282460cfbe9a2d87a3a32c677dfe6b6c601f2b619a2681794685f77",
+      "fetched_at": "2026-12-05T01:54:15Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/2012-9238.pdf"
+    },
+    {
+      "file": "96-1650.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/FR-1996-01-30/pdf/96-1650.pdf",
+      "http_status": 200,
+      "bytes": 128898,
+      "sha256": "sha256:4047b0df87891d658f718284ebf010d48238643c9be20f7296d68acca690e846",
+      "fetched_at": "2026-12-05T01:54:17Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/96-1650.pdf"
+    },
+    {
+      "file": "96-28756.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/FR-1996-11-08/pdf/96-28756.pdf",
+      "http_status": 200,
+      "bytes": 116892,
+      "sha256": "sha256:6a810c00eda9fd94682a7081db1b79a66b3460a858711253e3b0cedfd9dd8be7",
+      "fetched_at": "2026-12-05T01:54:49Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/96-28756.pdf"
+    },
+    {
+      "file": "E9-25854.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/FR-2009-10-28/pdf/E9-25854.pdf",
+      "http_status": 200,
+      "bytes": 143018,
+      "sha256": "sha256:3ce7c8961d4c5846962183d0d4aa5ccf1267b78f5c71ca5b8268bfbc0d586b9f",
+      "fetched_at": "2026-12-05T01:54:16Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/E9-25854.pdf"
+    },
+    {
+      "file": "FR-1994-04-06-94-8427.htm",
+      "url": "https://www.govinfo.gov/content/pkg/FR-1994-04-06/html/94-8427.htm",
+      "http_status": 200,
+      "bytes": 5282,
+      "sha256": "sha256:2e9ca762f07ac5bdd4c51af0138be829937ec0e8348874469eac890a1649ff1c",
+      "fetched_at": "2026-12-05T01:55:54Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/FR-1994-04-06-94-8427.htm"
+    },
+    {
+      "file": "STATUTE-112-Pg897.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/STATUTE-112/pdf/STATUTE-112-Pg897.pdf",
+      "http_status": 200,
+      "bytes": 2292546,
+      "sha256": "sha256:0f803068aaea457f6ba0867ebb5ed58ec9088281b787a233b2d1ff5afecf7d57",
+      "fetched_at": "2026-12-05T01:54:49Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-112-Pg897.pdf"
+    },
+    {
+      "file": "STATUTE-117-Pg1392.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/STATUTE-117/pdf/STATUTE-117-Pg1392.pdf",
+      "http_status": 200,
+      "bytes": 1239073,
+      "sha256": "sha256:212f90fbe9fcf54fb31084286b56adec206ab4d5a0c09f80f24daf5008eaa937",
+      "fetched_at": "2026-12-05T01:54:48Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-117-Pg1392.pdf"
+    },
+    {
+      "file": "STATUTE-118-Pg2423.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/STATUTE-118/pdf/STATUTE-118-Pg2423.pdf",
+      "http_status": 200,
+      "bytes": 142393,
+      "sha256": "sha256:6429e1fec020df48ddb185b33c29e07db6d4b9fe45b06edc953cbcfc516bf552",
+      "fetched_at": "2026-12-05T01:54:15Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-118-Pg2423.pdf"
+    },
+    {
+      "file": "STATUTE-122-Pg2654.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/STATUTE-122/pdf/STATUTE-122-Pg2654.pdf",
+      "http_status": 200,
+      "bytes": 802642,
+      "sha256": "sha256:46338dcc6ac270251e2cba14f2d76256dd7b6d5e939fbe9355f6fda3d7b35db5",
+      "fetched_at": "2026-12-05T01:54:15Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-122-Pg2654.pdf"
+    },
+    {
+      "file": "fr-2026-20767.json",
+      "url": "https://www.federalregister.gov/api/v1/documents/2026-20767.json",
+      "http_status": 200,
+      "bytes": 4894,
+      "sha256": "sha256:3be0088ad4af757e3231e3e5dfc870126856f09b43a0300724993d0c9cbf26ba",
+      "fetched_at": "2026-12-05T01:43:53Z",
+      "acquisition_path": "GOV-A:raw/ga1-mma/fr-documents/2026-20767.json"
+    },
+    {
+      "file": "fr-2026-20767.txt",
+      "url": "https://www.federalregister.gov/documents/full_text/text/2026/10/09/2026-20767.txt",
+      "http_status": 200,
+      "bytes": 4177,
+      "sha256": "sha256:836fb21cc7d3821a41029b8e7f57219bedcf29bba8a433e6646fdd19b6337778",
+      "fetched_at": "2026-12-05T01:43:53Z",
+      "acquisition_path": "GOV-A:raw/ga1-mma/fr-documents/2026-20767.txt"
+    },
+    {
+      "file": "fr-2026-23227.json",
+      "url": "https://www.federalregister.gov/api/v1/documents/2026-23227.json",
+      "http_status": 200,
+      "bytes": 3922,
+      "sha256": "sha256:4b0d08ac8c01353be6ab2d7f0fedccd87f6de0e48804364993a31a75d70dc0f9",
+      "fetched_at": "2026-12-05T01:43:51Z",
+      "acquisition_path": "GOV-A:raw/ga1-mma/fr-documents/2026-23227.json"
+    },
+    {
+      "file": "fr-2026-23227.txt",
+      "url": "https://www.federalregister.gov/documents/full_text/text/2026/11/16/2026-23227.txt",
+      "http_status": 200,
+      "bytes": 3355,
+      "sha256": "sha256:0d21f615fcdc867869b7c953be8e8826bb912604788372c2b64d5ceba1b373f5",
+      "fetched_at": "2026-12-05T01:43:52Z",
+      "acquisition_path": "GOV-A:raw/ga1-mma/fr-documents/2026-23227.txt"
+    },
+    {
+      "file": "fr-docs-agency-2-newest.json",
+      "url": "https://www.federalregister.gov/api/v1/documents.json?conditions%5Bagency_ids%5D%5B%5D=2&order=newest&per_page=20&fields%5B%5D=document_number&fields%5B%5D=title&fields%5B%5D=type&fields%5B%5D=publication_date&fields%5B%5D=agencies&fields%5B%5D=citation&fields%5B%5D=docket_ids&fields%5B%5D=regulations_dot_gov_info",
+      "http_status": 200,
+      "bytes": 2279,
+      "sha256": "sha256:74824d1400aa3ac156bda98051bde26284ed729860d33e14d5c8b78a0db6a5e5",
+      "fetched_at": "2026-12-05T01:44:07Z",
+      "acquisition_path": "GOV-A:raw/ga1-oa/fr-docs-agency-2-newest.json"
+    },
+    {
+      "file": "regsgov-documents-MMA-oldest.json",
+      "url": "https://api.regulations.gov/v4/documents?filter%5BagencyId%5D=MMA&page%5Bsize%5D=50&sort=postedDate",
+      "http_status": 200,
+      "bytes": 22660,
+      "sha256": "sha256:36bc3a38a4078b86878c473112a9790b83b4e9c5ed6203b90353ce8dccf0f157",
+      "fetched_at": "2026-12-05T01:44:15Z",
+      "acquisition_path": "GOV-A:raw/ga1-mma/regsgov-documents-MMA-oldest.json"
+    },
+    {
+      "file": "regsgov-documents-OA.json",
+      "url": "https://api.regulations.gov/v4/documents?filter%5BagencyId%5D=OA&page%5Bsize%5D=25&sort=-postedDate",
+      "http_status": 200,
+      "bytes": 22771,
+      "sha256": "sha256:8d0423671fd6cfd5e276a83972ea8f5efe06b27afae235be879396c7899bacf2",
+      "fetched_at": "2026-12-05T01:44:08Z",
+      "acquisition_path": "GOV-A:raw/ga1-oa/regsgov-documents-OA.json"
+    },
+    {
+      "file": "so-3451.pdf",
+      "url": "https://www.doi.gov/sites/default/files/document_secretarys_orders/so-marine-minerals-administration_final_508.pdf",
+      "http_status": 200,
+      "bytes": 294813,
+      "sha256": "sha256:c9f2c8144d4c4a5f75a16d0d067e679fd382dfe3c4c36e23b04b8e5a4e20c26a",
+      "fetched_at": "2026-12-05T01:43:32Z",
+      "acquisition_path": "GOV-A:raw/ga1-mma/so3451/so-marine-minerals-administration_final_508.pdf"
+    }
+  ],
+  "pinned_not_retained": [
+    {
+      "file": "STATUTE-107-Pg785.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/STATUTE-107/pdf/STATUTE-107-Pg785.pdf",
+      "http_status": 200,
+      "bytes": 23289808,
+      "sha256": "sha256:1a9033bcad263afd971e4b84b93210c2dc32ae85d8135e9039d3ae3a93002f5f",
+      "fetched_at": "2026-12-05T01:54:21Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-107-Pg785.pdf",
+      "not_in_git": "a whole public law (23-85 MB); retained in the GOV-A acquisition raw, pinned here by digest"
+    },
+    {
+      "file": "STATUTE-110-Pg2422.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/STATUTE-110/pdf/STATUTE-110-Pg2422.pdf",
+      "http_status": 200,
+      "bytes": 71852269,
+      "sha256": "sha256:9613ba3b0819c1bfc1f6946d07000e98763c9393de2b6780b9cabc52b0b18ee7",
+      "fetched_at": "2026-12-05T01:54:45Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-110-Pg2422.pdf",
+      "not_in_git": "a whole public law (23-85 MB); retained in the GOV-A acquisition raw, pinned here by digest"
+    },
+    {
+      "file": "STATUTE-111-Pg251.pdf",
+      "url": "https://www.govinfo.gov/content/pkg/STATUTE-111/pdf/STATUTE-111-Pg251.pdf",
+      "http_status": 200,
+      "bytes": 84610586,
+      "sha256": "sha256:3cd8381fb671fd4cbfed40469de6c342a35cd143b1c2b8049e0c7adc5e41a760",
+      "fetched_at": "2026-12-05T01:54:17Z",
+      "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-111-Pg251.pdf",
+      "not_in_git": "a whole public law (23-85 MB); retained in the GOV-A acquisition raw, pinned here by digest"
+    }
+  ]
+}

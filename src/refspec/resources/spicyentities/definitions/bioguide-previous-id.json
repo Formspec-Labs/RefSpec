@@ -1,0 +1,40 @@
+{
+  "description": "A Bioguide ID a member held before Bioguide re-issued it, e.g. W000790 before it passed to Raphael Warnock.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z][0-9]{6}$"
+  },
+  "examples": [
+    "W000790",
+    "F000246",
+    "L000266"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:bioguide-previous-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Re-issued Bioguide values that now name a different member; NEVER a merge key."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://bioguide.congress.gov/"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "description": "Identifier of a docket on Regulations.gov, e.g. ACF-2026-0595, EPA-HQ-OAR-2023-0072.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*-[0-9]{4}-[A-Z0-9_.-]+$"
+  },
+  "examples": [
+    "ACF-2026-0595",
+    "EPA-HQ-OAR-2023-0072"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:regulatory:concept:docket-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://www.regulations.gov/docket/$1"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://open.gsa.gov/api/regulationsgov/"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "description": "English Wikipedia article title in its spaced display form, e.g. Bernie Sanders.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[^\\s_](?:[^_\\t\\n\\r]*[^\\s_])?$"
+  },
+  "examples": [
+    "Bernie Sanders",
+    "Nancy Pelosi",
+    "Maria Cantwell"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:entity:concept:wikipedia-title"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Page titles rename; an attribute that locates an article, not a merge key."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://en.wikipedia.org/"
+    }
+  ]
+}

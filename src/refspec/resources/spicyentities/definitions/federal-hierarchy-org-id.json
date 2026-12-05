@@ -1,0 +1,40 @@
+{
+  "description": "SAM.gov Federal Hierarchy organization id (fhorgid), e.g. 100000000.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{9}$"
+  },
+  "examples": [
+    "100000000",
+    "300000002",
+    "500154874"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:fiscal:concept:federal-hierarchy-org-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "One per Federal Hierarchy record; an organization another roster names once can hold several FH records (a department and its same-name sub-tier)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://sam.gov/"
+    }
+  ]
+}

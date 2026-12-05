@@ -1,0 +1,35 @@
+{
+  "description": "Financial Reporting Entity Code (FREC), four characters, e.g. 1100, 9600, DE00.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9A-Z]{4}$"
+  },
+  "examples": [
+    "1100",
+    "9600",
+    "DE00"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:fiscal:concept:frec"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "attribute"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "A reporting entity shared by every organization reported under it: an attribute, never a merge key. Store it namespaced (urn:ref:frec:<value>); never store a bare code, because the same digits name other things in other code lists (EPA's OMB agency 020 is Treasury's CGAC 020)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://files.usaspending.gov/reference_data/agency_codes.csv"
+    }
+  ]
+}

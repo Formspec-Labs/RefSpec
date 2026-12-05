@@ -1,0 +1,44 @@
+{
+  "description": "Document number assigned by the Office of the Federal Register, e.g. 2026-16134.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z0-9]*-?\\d{4}-\\d{4,6}$"
+  },
+  "examples": [
+    "2026-16134",
+    "C1-2026-13078"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:regulatory:concept:federal-register-document-number"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Numbers before 1996 can collide across documents; a publication date disambiguates."
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://www.federalregister.gov/d/$1"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.federalregister.gov/developers/documentation/api/v1"
+    }
+  ]
+}

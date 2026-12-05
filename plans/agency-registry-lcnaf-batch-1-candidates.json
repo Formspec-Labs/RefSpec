@@ -1,0 +1,1618 @@
+{
+ "schema_version": "refspec-agency-registry-lcnaf-batch-1-candidates/1",
+ "producer": "spicyentities-phase2-20261204/scratch/GB/scripts/gb_lcnaf_candidates.py over GOV-B bundle/agency-lcnaf/agency_lcnaf_batch1_top100.parquet",
+ "rule": "FR agency paired to one Wikidata US government-agency item (P17 Q30, P31/P279* Q327333) with P244, by exact English label (B1) or label with 'United States ' stripped (B2), unique on both sides; mechanical = parent agreement or no parent on either side (GOV-B GA4). Batch 1 = the top 100 FR agencies by FR document count.",
+ "inputs": {
+  "wikidata_results": {
+   "url": "https://qlever.dev/api/wikidata",
+   "acquisition_path": "GOV-B:raw/wikidata/results/us_agencies_P244.qlever.json",
+   "sha256": "sha256:1d839a0602b04999cd343948143dae1f1f2bdeba3c2acaeba51b5149db544d6a",
+   "bytes": 3277909,
+   "fetched_at": "2026-12-05T01:54:25Z",
+   "query": "GOV-B:raw/wikidata/queries/us_agencies_P244.qlever.rq"
+  }
+ },
+ "links": [
+  {
+   "link_id": "lcnaf:fr167:n78045614",
+   "fr_agency_id": 167,
+   "fr_publisher_name": "Federal Energy Regulatory Commission",
+   "fr_parent_publisher_name": "Energy Department",
+   "lcnaf_id": "n78045614",
+   "wikidata_item": "Q3067862",
+   "wikidata_labels": [
+    "Federal Energy Regulatory Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 65002,
+   "content_digest": "sha256:b43fc76e3a70c6b818efa43fdbb78bccd157610b998e88bfe4fce85a05ba3de8"
+  },
+  {
+   "link_id": "lcnaf:fr466:n78088948",
+   "fr_agency_id": 466,
+   "fr_publisher_name": "Securities and Exchange Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n78088948",
+   "wikidata_item": "Q953944",
+   "wikidata_labels": [
+    "United States Securities and Exchange Commission"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 61221,
+   "content_digest": "sha256:ef56f67f2deda5c57c7596562aa4200637905dd22fe24dd37eb9cb0d401471e2"
+  },
+  {
+   "link_id": "lcnaf:fr145:n79079597",
+   "fr_agency_id": 145,
+   "fr_publisher_name": "Environmental Protection Agency",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79079597",
+   "wikidata_item": "Q460173",
+   "wikidata_labels": [
+    "United States Environmental Protection Agency"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 60082,
+   "content_digest": "sha256:19af85292c2b5e527d930be7727509090141a82c79008536db3fe102e99f8eb9"
+  },
+  {
+   "link_id": "lcnaf:fr159:n79034443",
+   "fr_agency_id": 159,
+   "fr_publisher_name": "Federal Aviation Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "n79034443",
+   "wikidata_item": "Q335357",
+   "wikidata_labels": [
+    "Federal Aviation Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 51498,
+   "content_digest": "sha256:66d75b18b578254b7c46e86a7d0f428fc3d5c48ce84d77226e9bbc9c025f5de6"
+  },
+  {
+   "link_id": "lcnaf:fr353:n78085445",
+   "fr_agency_id": 353,
+   "fr_publisher_name": "National Institutes of Health",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "n78085445",
+   "wikidata_item": "Q390551",
+   "wikidata_labels": [
+    "United States National Institutes of Health"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 38450,
+   "content_digest": "sha256:10ea1bbffee9458d308156413984260f882c7a0bed853954e20670019d36cabe"
+  },
+  {
+   "link_id": "lcnaf:fr361:n79004184",
+   "fr_agency_id": 361,
+   "fr_publisher_name": "National Oceanic and Atmospheric Administration",
+   "fr_parent_publisher_name": "Commerce Department",
+   "lcnaf_id": "n79004184",
+   "wikidata_item": "Q214700",
+   "wikidata_labels": [
+    "National Oceanic and Atmospheric Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 35691,
+   "content_digest": "sha256:351460b4260de2d34c2af84fe0393df33f396d0f88cd3312bdfff6a9bbce3272"
+  },
+  {
+   "link_id": "lcnaf:fr261:n80047598",
+   "fr_agency_id": 261,
+   "fr_publisher_name": "International Trade Administration",
+   "fr_parent_publisher_name": "Commerce Department",
+   "lcnaf_id": "n80047598",
+   "wikidata_item": "Q6054002",
+   "wikidata_labels": [
+    "International Trade Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 26252,
+   "content_digest": "sha256:a68c22dd3671c73567bec112db67566425643afb9f1f3bdfb1b821b730771d11"
+  },
+  {
+   "link_id": "lcnaf:fr199:n80126147",
+   "fr_agency_id": 199,
+   "fr_publisher_name": "Food and Drug Administration",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "n80126147",
+   "wikidata_item": "Q204711",
+   "wikidata_labels": [
+    "United States Food and Drug Administration"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 24227,
+   "content_digest": "sha256:55be7ef107b55015ad052cd232a5db7cdfa66a061f048056cc580545aa5df462"
+  },
+  {
+   "link_id": "lcnaf:fr383:n78034875",
+   "fr_agency_id": 383,
+   "fr_publisher_name": "Nuclear Regulatory Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n78034875",
+   "wikidata_item": "Q1320326",
+   "wikidata_labels": [
+    "Nuclear Regulatory Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 22647,
+   "content_digest": "sha256:233ea52f62493271508379274ac31c655cf1b1cbed4a362f4e013c45cded26d5"
+  },
+  {
+   "link_id": "lcnaf:fr161:n80051251",
+   "fr_agency_id": 161,
+   "fr_publisher_name": "Federal Communications Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n80051251",
+   "wikidata_item": "Q128831",
+   "wikidata_labels": [
+    "Federal Communications Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 21103,
+   "content_digest": "sha256:0517c0f34e676122571f500dc1d4a2f3910ee0e36ec54f522aa28f8bebdfaff8"
+  },
+  {
+   "link_id": "lcnaf:fr53:n80125851",
+   "fr_agency_id": 53,
+   "fr_publisher_name": "Coast Guard",
+   "fr_parent_publisher_name": "Homeland Security Department",
+   "lcnaf_id": "n80125851",
+   "wikidata_item": "Q11224",
+   "wikidata_labels": [
+    "United States Coast Guard"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 18115,
+   "content_digest": "sha256:e9c164ab390b35fb0280c2933d9044e730df6467485f5492902d83c15b3e51cb"
+  },
+  {
+   "link_id": "lcnaf:fr254:n79063888",
+   "fr_agency_id": 254,
+   "fr_publisher_name": "Internal Revenue Service",
+   "fr_parent_publisher_name": "Treasury Department",
+   "lcnaf_id": "n79063888",
+   "wikidata_item": "Q973587",
+   "wikidata_labels": [
+    "Internal Revenue Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 15198,
+   "content_digest": "sha256:5aaa9745b4788723caede01a4da12dd4e03ca06a5b655d820122260358ad13bc"
+  },
+  {
+   "link_id": "lcnaf:fr166:n78090715",
+   "fr_agency_id": 166,
+   "fr_publisher_name": "Federal Emergency Management Agency",
+   "fr_parent_publisher_name": "Homeland Security Department",
+   "lcnaf_id": "n78090715",
+   "wikidata_item": "Q503010",
+   "wikidata_labels": [
+    "Federal Emergency Management Agency"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 14564,
+   "content_digest": "sha256:242d7729ad8652c3fa1a82dfed065fd3ef4da898db1bc64e1f6f6fd4c76a15b8"
+  },
+  {
+   "link_id": "lcnaf:fr362:n79022809",
+   "fr_agency_id": 362,
+   "fr_publisher_name": "National Park Service",
+   "fr_parent_publisher_name": "Interior Department",
+   "lcnaf_id": "n79022809",
+   "wikidata_item": "Q308439",
+   "wikidata_labels": [
+    "National Park Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 13701,
+   "content_digest": "sha256:8e5ea53233948368ec16b86335f31256ed37f60c2389d4a57be3ffe11eeb64ef"
+  },
+  {
+   "link_id": "lcnaf:fr197:n79006435",
+   "fr_agency_id": 197,
+   "fr_publisher_name": "Fish and Wildlife Service",
+   "fr_parent_publisher_name": "Interior Department",
+   "lcnaf_id": "n79006435",
+   "wikidata_item": "Q674113",
+   "wikidata_labels": [
+    "United States Fish and Wildlife Service"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 13695,
+   "content_digest": "sha256:529549ca0a4bb25a8e53c19a26c8f24a77722e7367d198fd1949bb1ccd202384"
+  },
+  {
+   "link_id": "lcnaf:fr133:n80126206",
+   "fr_agency_id": 133,
+   "fr_publisher_name": "Employment and Training Administration",
+   "fr_parent_publisher_name": "Labor Department",
+   "lcnaf_id": "n80126206",
+   "wikidata_item": "Q28129963",
+   "wikidata_labels": [
+    "Employment and Training Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 12987,
+   "content_digest": "sha256:f5e5999cb50ecf035863ce6995a983c780c08df4c14e69855f0781c9534da9c9"
+  },
+  {
+   "link_id": "lcnaf:fr262:n79036924",
+   "fr_agency_id": 262,
+   "fr_publisher_name": "International Trade Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79036924",
+   "wikidata_item": "Q839560",
+   "wikidata_labels": [
+    "United States International Trade Commission"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 11948,
+   "content_digest": "sha256:c1cf3ba7a14f157d5a4fbefcebc84b2f14b675ac8bf821e3342dff0849de3d2d"
+  },
+  {
+   "link_id": "lcnaf:fr44:no93011529",
+   "fr_agency_id": 44,
+   "fr_publisher_name": "Centers for Disease Control and Prevention",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "no93011529",
+   "wikidata_item": "Q583725",
+   "wikidata_labels": [
+    "United States Centers for Disease Control and Prevention"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 11792,
+   "content_digest": "sha256:b2326118d99389852dd7375365ad5b21fbea6187165321d3b205d30ed5fd721e"
+  },
+  {
+   "link_id": "lcnaf:fr468:n79099322",
+   "fr_agency_id": 468,
+   "fr_publisher_name": "Small Business Administration",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79099322",
+   "wikidata_item": "Q495354",
+   "wikidata_labels": [
+    "Small Business Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 11671,
+   "content_digest": "sha256:b100c9e79a0ab5f5b86a19444c5abf500681f314c92b36f42d782b3e5b871213"
+  },
+  {
+   "link_id": "lcnaf:fr209:n79054932",
+   "fr_agency_id": 209,
+   "fr_publisher_name": "Forest Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n79054932",
+   "wikidata_item": "Q1891156",
+   "wikidata_labels": [
+    "United States Forest Service"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 8568,
+   "content_digest": "sha256:6c73e35b3e49b4d46e5b6eff100627991046113881480e673246f96bd71ebf61"
+  },
+  {
+   "link_id": "lcnaf:fr301:n78087581",
+   "fr_agency_id": 301,
+   "fr_publisher_name": "National Aeronautics and Space Administration",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n78087581",
+   "wikidata_item": "Q23548",
+   "wikidata_labels": [
+    "National Aeronautics and Space Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 8263,
+   "content_digest": "sha256:e8dbe72be6ac25219bc6ad1228cf93209a7facc402de6d898c73238618fcf90e"
+  },
+  {
+   "link_id": "lcnaf:fr366:n79005681",
+   "fr_agency_id": 366,
+   "fr_publisher_name": "National Science Foundation",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79005681",
+   "wikidata_item": "Q304878",
+   "wikidata_labels": [
+    "National Science Foundation"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 7482,
+   "content_digest": "sha256:c2859e635580cb36de9aec5993e5faa8e227113a85facb2cce6d9234ecb715cd"
+  },
+  {
+   "link_id": "lcnaf:fr116:n79096854",
+   "fr_agency_id": 116,
+   "fr_publisher_name": "Drug Enforcement Administration",
+   "fr_parent_publisher_name": "Justice Department",
+   "lcnaf_id": "n79096854",
+   "wikidata_item": "Q622899",
+   "wikidata_labels": [
+    "Drug Enforcement Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 7190,
+   "content_digest": "sha256:2e90bf757baa294fab15ab4cfb471256f36affbaec4dfd60116bc2e0608f6a8a"
+  },
+  {
+   "link_id": "lcnaf:fr210:n79034818",
+   "fr_agency_id": 210,
+   "fr_publisher_name": "General Services Administration",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79034818",
+   "wikidata_item": "Q1501657",
+   "wikidata_labels": [
+    "General Services Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 6899,
+   "content_digest": "sha256:4bfe35a8b4b29e390ba0abe1a0953e7d00e70c96029895de0d2bd38a2c0a1084"
+  },
+  {
+   "link_id": "lcnaf:fr481:no96011022",
+   "fr_agency_id": 481,
+   "fr_publisher_name": "Surface Transportation Board",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "no96011022",
+   "wikidata_item": "Q2368496",
+   "wikidata_labels": [
+    "Surface Transportation Board"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 6503,
+   "content_digest": "sha256:d14dfceaed45e6a4c33a9c821041fe9bc09789e70acaf4ad43ff0aced3d7648f"
+  },
+  {
+   "link_id": "lcnaf:fr410:n80013137",
+   "fr_agency_id": 410,
+   "fr_publisher_name": "Postal Service",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n80013137",
+   "wikidata_item": "Q668687",
+   "wikidata_labels": [
+    "United States Postal Service"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 6304,
+   "content_digest": "sha256:30d4303678c311c40099f2fa0acd59fd79f0838733d2e57db6e3808bd5595615"
+  },
+  {
+   "link_id": "lcnaf:fr345:n79041815",
+   "fr_agency_id": 345,
+   "fr_publisher_name": "National Highway Traffic Safety Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "n79041815",
+   "wikidata_item": "Q1967350",
+   "wikidata_labels": [
+    "National Highway Traffic Safety Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 6236,
+   "content_digest": "sha256:def217c9ec13aae497e8fc8110c86fb2d1c87b1e29f9bde7aa90a4048c55687f"
+  },
+  {
+   "link_id": "lcnaf:fr45:no2001093385",
+   "fr_agency_id": 45,
+   "fr_publisher_name": "Centers for Medicare & Medicaid Services",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "no2001093385",
+   "wikidata_item": "Q5060058",
+   "wikidata_labels": [
+    "Centers for Medicare and Medicaid Services"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 6173,
+   "content_digest": "sha256:05ac8de9fcab464e24d7d18f2df373ef6701d0dbefe58f699a36b7c20afc7668"
+  },
+  {
+   "link_id": "lcnaf:fr9:n79108924",
+   "fr_agency_id": 9,
+   "fr_publisher_name": "Agricultural Marketing Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n79108924",
+   "wikidata_item": "Q4693909",
+   "wikidata_labels": [
+    "Agricultural Marketing Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 5347,
+   "content_digest": "sha256:5180fc2000fd977976f0ac425fdb4356757a77a5537ab4632fcd5d90667f0616"
+  },
+  {
+   "link_id": "lcnaf:fr181:no00017462",
+   "fr_agency_id": 181,
+   "fr_publisher_name": "Federal Motor Carrier Safety Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "no00017462",
+   "wikidata_item": "Q5440305",
+   "wikidata_labels": [
+    "Federal Motor Carrier Safety Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 5234,
+   "content_digest": "sha256:82312336cde2e155b9357156a288e330a0f50493bb79084413f14aa5a3744265"
+  },
+  {
+   "link_id": "lcnaf:fr22:n79110456",
+   "fr_agency_id": 22,
+   "fr_publisher_name": "Animal and Plant Health Inspection Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n79110456",
+   "wikidata_item": "Q4764929",
+   "wikidata_labels": [
+    "Animal and Plant Health Inspection Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 5078,
+   "content_digest": "sha256:a8f78d15d011a83636256caff9a8eae0db079a3cd8ba58271387aa176d136629"
+  },
+  {
+   "link_id": "lcnaf:fr178:n80004181",
+   "fr_agency_id": 178,
+   "fr_publisher_name": "Federal Maritime Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n80004181",
+   "wikidata_item": "Q5440283",
+   "wikidata_labels": [
+    "Federal Maritime Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 4989,
+   "content_digest": "sha256:2b5b0e4ec3d64f97fd4e18bdebc39c2a95d103b88bc746ffb233b98c63c4d84b"
+  },
+  {
+   "link_id": "lcnaf:fr282:n79068679",
+   "fr_agency_id": 282,
+   "fr_publisher_name": "Maritime Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "n79068679",
+   "wikidata_item": "Q679743",
+   "wikidata_labels": [
+    "United States Maritime Administration"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 4772,
+   "content_digest": "sha256:320562eefbcfdd27871f68676b242dfea22e4618c28c1b310efd2e3641dba675"
+  },
+  {
+   "link_id": "lcnaf:fr185:n79114219",
+   "fr_agency_id": 185,
+   "fr_publisher_name": "Federal Railroad Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "n79114219",
+   "wikidata_item": "Q5440355",
+   "wikidata_labels": [
+    "Federal Railroad Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 4467,
+   "content_digest": "sha256:f93a40fb7421f0eb9959fcc92369ff026a5500839226c35fbe8459d28d46daed"
+  },
+  {
+   "link_id": "lcnaf:fr170:n79032921",
+   "fr_agency_id": 170,
+   "fr_publisher_name": "Federal Highway Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "n79032921",
+   "wikidata_item": "Q800112",
+   "wikidata_labels": [
+    "Federal Highway Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 4451,
+   "content_digest": "sha256:5a03a1d05a9e348021d06ccfa1868bfbec0810cdc13747e4b8ce2baaff43351e"
+  },
+  {
+   "link_id": "lcnaf:fr222:n83163024",
+   "fr_agency_id": 222,
+   "fr_publisher_name": "Health Resources and Services Administration",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "n83163024",
+   "wikidata_item": "Q5690644",
+   "wikidata_labels": [
+    "Health Resources and Services Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "disagree",
+   "mechanical": false,
+   "fr_document_count": 4302,
+   "content_digest": "sha256:cd54cfbd417183d3b6ba69e656caa83fae1a7dfffde8f419a67df62de01a9ef2"
+  },
+  {
+   "link_id": "lcnaf:fr192:n79066322",
+   "fr_agency_id": 192,
+   "fr_publisher_name": "Federal Trade Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79066322",
+   "wikidata_item": "Q786713",
+   "wikidata_labels": [
+    "Federal Trade Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 4200,
+   "content_digest": "sha256:c8f3feb2c9c1b8c8a2e18c432741290db9f1110162eb3056a5df5ad2f5196821"
+  },
+  {
+   "link_id": "lcnaf:fr164:n81013186",
+   "fr_agency_id": 164,
+   "fr_publisher_name": "Federal Deposit Insurance Corporation",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n81013186",
+   "wikidata_item": "Q1345065",
+   "wikidata_labels": [
+    "Federal Deposit Insurance Corporation"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 4169,
+   "content_digest": "sha256:b3dd2209016d104d9fb1e82a940d5b41561fcfe0d883f2159d9531cf1a472937"
+  },
+  {
+   "link_id": "lcnaf:fr77:n79114133",
+   "fr_agency_id": 77,
+   "fr_publisher_name": "Commodity Futures Trading Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79114133",
+   "wikidata_item": "Q611748",
+   "wikidata_labels": [
+    "United States Commodity Futures Trading Commission"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 4084,
+   "content_digest": "sha256:42b5143c1924097ef52548e2a6709bae0faf0d552c84d924785d2d878d6ec7e9"
+  },
+  {
+   "link_id": "lcnaf:fr501:no2004040772",
+   "fr_agency_id": 501,
+   "fr_publisher_name": "U.S. Customs and Border Protection",
+   "fr_parent_publisher_name": "Homeland Security Department",
+   "lcnaf_id": "no2004040772",
+   "wikidata_item": "Q368804",
+   "wikidata_labels": [
+    "U.S. Customs and Border Protection"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 4079,
+   "content_digest": "sha256:f25cdcb6162bf2ba166250c59eb267f9e771688911921407cec8508884dceafc"
+  },
+  {
+   "link_id": "lcnaf:fr409:n2007044611",
+   "fr_agency_id": 409,
+   "fr_publisher_name": "Postal Regulatory Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n2007044611",
+   "wikidata_item": "Q7233991",
+   "wikidata_labels": [
+    "Postal Regulatory Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 3873,
+   "content_digest": "sha256:b458bc32554bb00d8d65a7fa53edbed6b45dd7ff26eb5dc56a4d01683cfa2e37"
+  },
+  {
+   "link_id": "lcnaf:fr386:n80020661",
+   "fr_agency_id": 386,
+   "fr_publisher_name": "Occupational Safety and Health Administration",
+   "fr_parent_publisher_name": "Labor Department",
+   "lcnaf_id": "n80020661",
+   "wikidata_item": "Q746186",
+   "wikidata_labels": [
+    "Occupational Safety and Health Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 3115,
+   "content_digest": "sha256:0a4e4b0c5374062fac89e10915b12e8abd999aece5f3fed23226988b9a5aabb3"
+  },
+  {
+   "link_id": "lcnaf:fr479:no92028637",
+   "fr_agency_id": 479,
+   "fr_publisher_name": "Substance Abuse and Mental Health Services Administration",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "no92028637",
+   "wikidata_item": "Q7632057",
+   "wikidata_labels": [
+    "Substance Abuse and Mental Health Services Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 2750,
+   "content_digest": "sha256:2338d8b226d973d61fba12c6b342be5cb69d60f772bcaa41aab5b02ca71b3557"
+  },
+  {
+   "link_id": "lcnaf:fr470:n80126011",
+   "fr_agency_id": 470,
+   "fr_publisher_name": "Social Security Administration",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n80126011",
+   "wikidata_item": "Q2824618",
+   "wikidata_labels": [
+    "Social Security Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 2748,
+   "content_digest": "sha256:ae81058f2294007bd40e051997d8e409c6055a030a5f45dcb36398c078b00ed4"
+  },
+  {
+   "link_id": "lcnaf:fr84:n80004130",
+   "fr_agency_id": 84,
+   "fr_publisher_name": "Consumer Product Safety Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n80004130",
+   "wikidata_item": "Q2995379",
+   "wikidata_labels": [
+    "United States Consumer Product Safety Commission"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 2459,
+   "content_digest": "sha256:b5b1ad80b6284571477dab0a827e7e81a19104673b4ff390c2208a685f44fabd"
+  },
+  {
+   "link_id": "lcnaf:fr408:no2006085323",
+   "fr_agency_id": 408,
+   "fr_publisher_name": "Pipeline and Hazardous Materials Safety Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "no2006085323",
+   "wikidata_item": "Q7197274",
+   "wikidata_labels": [
+    "Pipeline and Hazardous Materials Safety Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 2315,
+   "content_digest": "sha256:64c23691f96f20abb0a751a5dedcf19c25d4662e2dd96eff9ee307897d3268c3"
+  },
+  {
+   "link_id": "lcnaf:fr335:n80046468",
+   "fr_agency_id": 335,
+   "fr_publisher_name": "National Credit Union Administration",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n80046468",
+   "wikidata_item": "Q949761",
+   "wikidata_labels": [
+    "National Credit Union Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 2159,
+   "content_digest": "sha256:cfa01dba6b2a8a2cd903a096b140d56d5b1ffa844ce80848984765a8574ba4a3"
+  },
+  {
+   "link_id": "lcnaf:fr165:n79069957",
+   "fr_agency_id": 165,
+   "fr_publisher_name": "Federal Election Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79069957",
+   "wikidata_item": "Q2705072",
+   "wikidata_labels": [
+    "Federal Election Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 2014,
+   "content_digest": "sha256:69066130296c7bf286b86b829dd7f43c797de53937bae9f3eecb89419343eed3"
+  },
+  {
+   "link_id": "lcnaf:fr402:n79076648",
+   "fr_agency_id": 402,
+   "fr_publisher_name": "Patent and Trademark Office",
+   "fr_parent_publisher_name": "Commerce Department",
+   "lcnaf_id": "n79076648",
+   "wikidata_item": "Q1459541",
+   "wikidata_labels": [
+    "United States Patent and Trademark Office"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1961,
+   "content_digest": "sha256:f570cae6c89f4c0f293fb38efe1b9baf8a7072adf67682e79a7dce5f4fc5e84a"
+  },
+  {
+   "link_id": "lcnaf:fr193:no92012194",
+   "fr_agency_id": 193,
+   "fr_publisher_name": "Federal Transit Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "no92012194",
+   "wikidata_item": "Q5440472",
+   "wikidata_labels": [
+    "Federal Transit Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1896,
+   "content_digest": "sha256:f8e71cd7f35b5d355efd4b0a2d790b0161273b2f792c5d2c12510145d5d5bf8b"
+  },
+  {
+   "link_id": "lcnaf:fr304:n84176101",
+   "fr_agency_id": 304,
+   "fr_publisher_name": "National Archives and Records Administration",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n84176101",
+   "wikidata_item": "Q518155",
+   "wikidata_labels": [
+    "National Archives and Records Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 1895,
+   "content_digest": "sha256:be5a2f95b2b97107c1381020edb025a21ca5ac1bd3a05eac4ccc3797f1b576d0"
+  },
+  {
+   "link_id": "lcnaf:fr42:no2003100601",
+   "fr_agency_id": 42,
+   "fr_publisher_name": "Census Bureau",
+   "fr_parent_publisher_name": "Commerce Department",
+   "lcnaf_id": "no2003100601",
+   "wikidata_item": "Q637413",
+   "wikidata_labels": [
+    "United States Census Bureau"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1815,
+   "content_digest": "sha256:388799da1190c52ea5874d7d688f7ce4811bb43b749a554ff1c1435698366bf2"
+  },
+  {
+   "link_id": "lcnaf:fr5:no00015616",
+   "fr_agency_id": 5,
+   "fr_publisher_name": "Agency for Healthcare Research and Quality",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "no00015616",
+   "wikidata_item": "Q4692008",
+   "wikidata_labels": [
+    "United States Agency for Healthcare Research and Quality"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1549,
+   "content_digest": "sha256:9e6a26789315baa9144961a845db4ced0aaef72fd6e313aa39899a8bdf9f3bc6"
+  },
+  {
+   "link_id": "lcnaf:fr200:n79120296",
+   "fr_agency_id": 200,
+   "fr_publisher_name": "Food and Nutrition Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n79120296",
+   "wikidata_item": "Q5465436",
+   "wikidata_labels": [
+    "Food and Nutrition Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1511,
+   "content_digest": "sha256:9c4dec9dd2a8a77e27c374482d3dcc3abe62ff7e9c6232b793e8c87649ca4c5c"
+  },
+  {
+   "link_id": "lcnaf:fr201:n82116627",
+   "fr_agency_id": 201,
+   "fr_publisher_name": "Food Safety and Inspection Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n82116627",
+   "wikidata_item": "Q5465387",
+   "wikidata_labels": [
+    "Food Safety and Inspection Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1454,
+   "content_digest": "sha256:1353d833a6c9c8eb99cfb407a136e82337c82fc86bfdc3b3e8ecd4971fc6b0f6"
+  },
+  {
+   "link_id": "lcnaf:fr573:nb2015015976",
+   "fr_agency_id": 573,
+   "fr_publisher_name": "Consumer Financial Protection Bureau",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "nb2015015976",
+   "wikidata_item": "Q1091543",
+   "wikidata_labels": [
+    "Consumer Financial Protection Bureau"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 1355,
+   "content_digest": "sha256:55072855807eddf26e52250b69cd48f2a116405c6846abbecc0a42801e349f2e"
+  },
+  {
+   "link_id": "lcnaf:fr405:n50010809",
+   "fr_agency_id": 405,
+   "fr_publisher_name": "Pension Benefit Guaranty Corporation",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n50010809",
+   "wikidata_item": "Q7164754",
+   "wikidata_labels": [
+    "Pension Benefit Guaranty Corporation"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 1329,
+   "content_digest": "sha256:0eeddfab1a2fd21dca5254954d7630f5272366a3617454fdc92b99c850bc642a"
+  },
+  {
+   "link_id": "lcnaf:fr277:n78089035",
+   "fr_agency_id": 277,
+   "fr_publisher_name": "Library of Congress",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n78089035",
+   "wikidata_item": "Q131454",
+   "wikidata_labels": [
+    "Library of Congress"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 1268,
+   "content_digest": "sha256:23e9c3a92928d8edadfb58364cc501f03e3dc62578998864cbd4f36bdd382165"
+  },
+  {
+   "link_id": "lcnaf:fr451:n78070698",
+   "fr_agency_id": 451,
+   "fr_publisher_name": "Research and Special Programs Administration",
+   "fr_parent_publisher_name": "Transportation Department",
+   "lcnaf_id": "n78070698",
+   "wikidata_item": "Q105255471",
+   "wikidata_labels": [
+    "Research and Special Programs Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1255,
+   "content_digest": "sha256:84e0aca72ac83345af3d6cae5b1f568885f23756eb603245c5ccca838f6c9704"
+  },
+  {
+   "link_id": "lcnaf:fr232:n79053784",
+   "fr_agency_id": 232,
+   "fr_publisher_name": "Immigration and Naturalization Service",
+   "fr_parent_publisher_name": "Justice Department",
+   "lcnaf_id": "n79053784",
+   "wikidata_item": "Q194984",
+   "wikidata_labels": [
+    "United States Immigration and Naturalization Service"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1204,
+   "content_digest": "sha256:9c47fc5099124502edb4dafd6af8459cd0e815f66ef792392df89a1cff3a8bec"
+  },
+  {
+   "link_id": "lcnaf:fr212:n80092173",
+   "fr_agency_id": 212,
+   "fr_publisher_name": "Geological Survey",
+   "fr_parent_publisher_name": "Interior Department",
+   "lcnaf_id": "n80092173",
+   "wikidata_item": "Q193755",
+   "wikidata_labels": [
+    "United States Geological Survey"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1176,
+   "content_digest": "sha256:103243758b9eb85154a582b117a700f9066645afdae3e95e4eef65e425aeb631"
+  },
+  {
+   "link_id": "lcnaf:fr96:n79133794",
+   "fr_agency_id": 96,
+   "fr_publisher_name": "Customs Service",
+   "fr_parent_publisher_name": "Treasury Department",
+   "lcnaf_id": "n79133794",
+   "wikidata_item": "Q3331518",
+   "wikidata_labels": [
+    "United States Customs Service"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1174,
+   "content_digest": "sha256:921f7610edf81ba1b4f2f6d16ebf9cd47e936d195ee7525f91587f6c3f888cc6"
+  },
+  {
+   "link_id": "lcnaf:fr376:no95017392",
+   "fr_agency_id": 376,
+   "fr_publisher_name": "Natural Resources Conservation Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "no95017392",
+   "wikidata_item": "Q6980595",
+   "wikidata_labels": [
+    "Natural Resources Conservation Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1122,
+   "content_digest": "sha256:04fd6681b63f14b0645ce959cbab9bead25efabd0a6d6d5429d2706d72109555"
+  },
+  {
+   "link_id": "lcnaf:fr154:n82138254",
+   "fr_agency_id": 154,
+   "fr_publisher_name": "Farm Credit Administration",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n82138254",
+   "wikidata_item": "Q5435482",
+   "wikidata_labels": [
+    "Farm Credit Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 1092,
+   "content_digest": "sha256:556fc4974b7e12c94d936e8a00a027f1e7c9b975500702cdaaf16cfac5352be1"
+  },
+  {
+   "link_id": "lcnaf:fr157:no95039059",
+   "fr_agency_id": 157,
+   "fr_publisher_name": "Farm Service Agency",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "no95039059",
+   "wikidata_item": "Q16993089",
+   "wikidata_labels": [
+    "Farm Service Agency"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 1002,
+   "content_digest": "sha256:52494d24abdbacdab6fbe7f220334f56a6fb8b404118f77892b3aad6e005c0d8"
+  },
+  {
+   "link_id": "lcnaf:fr494:no2002003578",
+   "fr_agency_id": 494,
+   "fr_publisher_name": "Transportation Security Administration",
+   "fr_parent_publisher_name": "Homeland Security Department",
+   "lcnaf_id": "no2002003578",
+   "wikidata_item": "Q2304163",
+   "wikidata_labels": [
+    "Transportation Security Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 974,
+   "content_digest": "sha256:a0db48efcdf83f790a1eab22036a04b4e7f5aadce86714050eedebba4b4267a0"
+  },
+  {
+   "link_id": "lcnaf:fr6:n82167227",
+   "fr_agency_id": 6,
+   "fr_publisher_name": "Agency for International Development",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n82167227",
+   "wikidata_item": "Q217072",
+   "wikidata_labels": [
+    "United States Agency for International Development"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 948,
+   "content_digest": "sha256:aef82706470accb1459bcd0e7c1e5c69bfa88fb4b5e577e3ac4b915f28a64687"
+  },
+  {
+   "link_id": "lcnaf:fr543:n80126245",
+   "fr_agency_id": 543,
+   "fr_publisher_name": "Interstate Commerce Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n80126245",
+   "wikidata_item": "Q1647715",
+   "wikidata_labels": [
+    "Interstate Commerce Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 935,
+   "content_digest": "sha256:03ff1d3cf67341c9a7e104d39582334fd062494cdef3364b90811fe0641c64f2"
+  },
+  {
+   "link_id": "lcnaf:fr218:no96006283",
+   "fr_agency_id": 218,
+   "fr_publisher_name": "Grain Inspection, Packers and Stockyards Administration",
+   "fr_parent_publisher_name": "Agricultural Marketing Service",
+   "lcnaf_id": "no96006283",
+   "wikidata_item": "Q4146663",
+   "wikidata_labels": [
+    "Grain Inspection, Packers and Stockyards Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "disagree",
+   "mechanical": false,
+   "fr_document_count": 834,
+   "content_digest": "sha256:d95c8a0077840680e2e5f682df07d215e1569756516b295c1db2c8ef80e5839f"
+  },
+  {
+   "link_id": "lcnaf:fr120:n79029720",
+   "fr_agency_id": 120,
+   "fr_publisher_name": "Economic Development Administration",
+   "fr_parent_publisher_name": "Commerce Department",
+   "lcnaf_id": "n79029720",
+   "wikidata_item": "Q5333366",
+   "wikidata_labels": [
+    "U.S. Economic Development Administration"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 830,
+   "content_digest": "sha256:60f19cff0cffe7ebf01523075565c78c79f2a1494e322dc01c55a65d738c4e74"
+  },
+  {
+   "link_id": "lcnaf:fr373:n78052239",
+   "fr_agency_id": 373,
+   "fr_publisher_name": "National Telecommunications and Information Administration",
+   "fr_parent_publisher_name": "Commerce Department",
+   "lcnaf_id": "n78052239",
+   "wikidata_item": "Q6978888",
+   "wikidata_labels": [
+    "National Telecommunications and Information Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 785,
+   "content_digest": "sha256:1fcfca6e649a6d9e59a8dbab679961841f902d3ecf890ce3e309469a41f78e56"
+  },
+  {
+   "link_id": "lcnaf:fr237:n79130949",
+   "fr_agency_id": 237,
+   "fr_publisher_name": "Indian Health Service",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "n79130949",
+   "wikidata_item": "Q6020429",
+   "wikidata_labels": [
+    "Indian Health Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 768,
+   "content_digest": "sha256:84e498173cedb129b9e73cb2a7439f51ed943a643e200f91daf011c8eadb0c5f"
+  },
+  {
+   "link_id": "lcnaf:fr486:n80126249",
+   "fr_agency_id": 486,
+   "fr_publisher_name": "Tennessee Valley Authority",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n80126249",
+   "wikidata_item": "Q1367577",
+   "wikidata_labels": [
+    "Tennessee Valley Authority"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 734,
+   "content_digest": "sha256:9edd5996a4e4ec801a88aa79983d39e628cbe40c561b35be41912a2123759f89"
+  },
+  {
+   "link_id": "lcnaf:fr510:n82167228",
+   "fr_agency_id": 510,
+   "fr_publisher_name": "United States Information Agency",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n82167228",
+   "wikidata_item": "Q1754777",
+   "wikidata_labels": [
+    "United States Information Agency"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 694,
+   "content_digest": "sha256:cdc60991c4bc70d9ccebd24ed4d35c2b1a08603ac3651b0e20053541fca9604b"
+  },
+  {
+   "link_id": "lcnaf:fr134:n80020662",
+   "fr_agency_id": 134,
+   "fr_publisher_name": "Employment Standards Administration",
+   "fr_parent_publisher_name": "Labor Department",
+   "lcnaf_id": "n80020662",
+   "wikidata_item": "Q5374360",
+   "wikidata_labels": [
+    "Employment Standards Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 686,
+   "content_digest": "sha256:8f5b99073ad15af6dd7b61c510ea10cf7f95d7665e51dba13943729036c7b923"
+  },
+  {
+   "link_id": "lcnaf:fr189:n87926206",
+   "fr_agency_id": 189,
+   "fr_publisher_name": "Federal Retirement Thrift Investment Board",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n87926206",
+   "wikidata_item": "Q16836482",
+   "wikidata_labels": [
+    "Federal Retirement Thrift Investment Board"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 679,
+   "content_digest": "sha256:81cd2c6c6d0f8e97055ff7d62bc29259ba382549a45ae8abc54dd2f2c6516327"
+  },
+  {
+   "link_id": "lcnaf:fr18:no2005111756",
+   "fr_agency_id": 18,
+   "fr_publisher_name": "Alcohol and Tobacco Tax and Trade Bureau",
+   "fr_parent_publisher_name": "Treasury Department",
+   "lcnaf_id": "no2005111756",
+   "wikidata_item": "Q2478827",
+   "wikidata_labels": [
+    "Alcohol and Tobacco Tax and Trade Bureau"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 671,
+   "content_digest": "sha256:a5e0395c226197142d9257a9f8755f5def6eef95ae324cc51c340ef0d44d535d"
+  },
+  {
+   "link_id": "lcnaf:fr482:n81053380",
+   "fr_agency_id": 482,
+   "fr_publisher_name": "Susquehanna River Basin Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n81053380",
+   "wikidata_item": "Q7649316",
+   "wikidata_labels": [
+    "Susquehanna River Basin Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 618,
+   "content_digest": "sha256:f5814f637e220766ec768c85eb774689e2f397cd8a4569642b357232791ae7bb"
+  },
+  {
+   "link_id": "lcnaf:fr266:n79100541",
+   "fr_agency_id": 266,
+   "fr_publisher_name": "Judicial Conference of the United States",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79100541",
+   "wikidata_item": "Q6302865",
+   "wikidata_labels": [
+    "Judicial Conference of the United States"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 611,
+   "content_digest": "sha256:ec4c2d9783c2c3d7a1b721a600aab0968ba62eb1bc7b6b2d073402806d0285e7"
+  },
+  {
+   "link_id": "lcnaf:fr147:n79060781",
+   "fr_agency_id": 147,
+   "fr_publisher_name": "Equal Employment Opportunity Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79060781",
+   "wikidata_item": "Q3673184",
+   "wikidata_labels": [
+    "Equal Employment Opportunity Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 609,
+   "content_digest": "sha256:5230e8a1b0a929a81b4dc53613adcc1316126272c595e63400ac5140468a9255"
+  },
+  {
+   "link_id": "lcnaf:fr138:n78017291",
+   "fr_agency_id": 138,
+   "fr_publisher_name": "Energy Information Administration",
+   "fr_parent_publisher_name": "Energy Department",
+   "lcnaf_id": "n78017291",
+   "wikidata_item": "Q1133499",
+   "wikidata_labels": [
+    "Energy Information Administration"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 591,
+   "content_digest": "sha256:9f2402d28384f8390077e7e1f57c6d41b831ed93d1742beee3bba2b1d107d75e"
+  },
+  {
+   "link_id": "lcnaf:fr374:n79151425",
+   "fr_agency_id": 374,
+   "fr_publisher_name": "National Transportation Safety Board",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79151425",
+   "wikidata_item": "Q1053145",
+   "wikidata_labels": [
+    "National Transportation Safety Board"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 586,
+   "content_digest": "sha256:db06ca7bc4b5f02a5f1b71855c8035840dd3f6a59d26ed1f1609786096e65cac"
+  },
+  {
+   "link_id": "lcnaf:fr163:n50001037",
+   "fr_agency_id": 163,
+   "fr_publisher_name": "Federal Crop Insurance Corporation",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n50001037",
+   "wikidata_item": "Q5440177",
+   "wikidata_labels": [
+    "Federal Crop Insurance Corporation"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "disagree",
+   "mechanical": false,
+   "fr_document_count": 573,
+   "content_digest": "sha256:49e9410498053a9e4b0d6c98caa18698520a8f0b3b5df98755bd2d01b7d41ed7"
+  },
+  {
+   "link_id": "lcnaf:fr180:n79002454",
+   "fr_agency_id": 180,
+   "fr_publisher_name": "Federal Mine Safety and Health Review Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79002454",
+   "wikidata_item": "Q5440297",
+   "wikidata_labels": [
+    "Federal Mine Safety and Health Review Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 564,
+   "content_digest": "sha256:1b4e75270fcb9301a191f92effff30944318624b803940ffa8ea79fabb5e0970"
+  },
+  {
+   "link_id": "lcnaf:fr7:n86054629",
+   "fr_agency_id": 7,
+   "fr_publisher_name": "Agency for Toxic Substances and Disease Registry",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "n86054629",
+   "wikidata_item": "Q4692019",
+   "wikidata_labels": [
+    "Agency for Toxic Substances and Disease Registry"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "disagree",
+   "mechanical": false,
+   "fr_document_count": 561,
+   "content_digest": "sha256:b774d9891a7e00565b1bc4b324978bd8e237f845f5d52d9c56c29ec21c837f9a"
+  },
+  {
+   "link_id": "lcnaf:fr175:no91008750",
+   "fr_agency_id": 175,
+   "fr_publisher_name": "Federal Housing Finance Board",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "no91008750",
+   "wikidata_item": "Q5440253",
+   "wikidata_labels": [
+    "Federal Housing Finance Board"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 561,
+   "content_digest": "sha256:6ad205b5e37bb5333eefa2f7a6dd518611145c4ea6bd2d489e943f7832d33492"
+  },
+  {
+   "link_id": "lcnaf:fr174:no2011002511",
+   "fr_agency_id": 174,
+   "fr_publisher_name": "Federal Housing Finance Agency",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "no2011002511",
+   "wikidata_item": "Q5440255",
+   "wikidata_labels": [
+    "Federal Housing Finance Agency"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 547,
+   "content_digest": "sha256:a90b4365d42c9652ce72cc3ddcbba69e6989c8dea5077c12480e4f60eb890742"
+  },
+  {
+   "link_id": "lcnaf:fr127:no2002111132",
+   "fr_agency_id": 127,
+   "fr_publisher_name": "Election Assistance Commission",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "no2002111132",
+   "wikidata_item": "Q860051",
+   "wikidata_labels": [
+    "Election Assistance Commission"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 544,
+   "content_digest": "sha256:f366b1d9b6ab1b587c1c5107d93dfeb31ee2cce0161598750ae2c8213a092336"
+  },
+  {
+   "link_id": "lcnaf:fr202:n80126196",
+   "fr_agency_id": 202,
+   "fr_publisher_name": "Foreign Agricultural Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n80126196",
+   "wikidata_item": "Q5468218",
+   "wikidata_labels": [
+    "Foreign Agricultural Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 541,
+   "content_digest": "sha256:fc0cba33d00f516576abc9d56c8a63b13a4bf6db1d0982374a01011939eb65e6"
+  },
+  {
+   "link_id": "lcnaf:fr160:n78095617",
+   "fr_agency_id": 160,
+   "fr_publisher_name": "Federal Bureau of Investigation",
+   "fr_parent_publisher_name": "Justice Department",
+   "lcnaf_id": "n78095617",
+   "wikidata_item": "Q8333",
+   "wikidata_labels": [
+    "Federal Bureau of Investigation"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 530,
+   "content_digest": "sha256:7d3e175283c03596e7c94bbe9ea4b5c0efd1e7aa0bd7f65323759d53d3982254"
+  },
+  {
+   "link_id": "lcnaf:fr397:n82217836",
+   "fr_agency_id": 397,
+   "fr_publisher_name": "Overseas Private Investment Corporation",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n82217836",
+   "wikidata_item": "Q900525",
+   "wikidata_labels": [
+    "Overseas Private Investment Corporation"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "no-parent-either",
+   "mechanical": true,
+   "fr_document_count": 530,
+   "content_digest": "sha256:ed9424c2c637c2e08e424e32b79a7a7ee69034bb6dab473b164367fc5ea32cf5"
+  },
+  {
+   "link_id": "lcnaf:fr10:n79108942",
+   "fr_agency_id": 10,
+   "fr_publisher_name": "Agricultural Research Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n79108942",
+   "wikidata_item": "Q2827151",
+   "wikidata_labels": [
+    "Agricultural Research Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 524,
+   "content_digest": "sha256:815aac2e9ee7d80b20f7b41f5fec66dd5b3957770fb14b9135be5fc661ee85c5"
+  },
+  {
+   "link_id": "lcnaf:fr442:n79096730",
+   "fr_agency_id": 442,
+   "fr_publisher_name": "Public Health Service",
+   "fr_parent_publisher_name": "Health and Human Services Department",
+   "lcnaf_id": "n79096730",
+   "wikidata_item": "Q476322",
+   "wikidata_labels": [
+    "United States Public Health Service"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 514,
+   "content_digest": "sha256:83669f145e81330b808b65fa95b8260236096b726614a9f419c13b19e0459f26"
+  },
+  {
+   "link_id": "lcnaf:fr588:n79006752",
+   "fr_agency_id": 588,
+   "fr_publisher_name": "National Endowment for the Arts",
+   "fr_parent_publisher_name": "National Foundation on the Arts and the Humanities",
+   "lcnaf_id": "n79006752",
+   "wikidata_item": "Q1967116",
+   "wikidata_labels": [
+    "National Endowment for the Arts"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 481,
+   "content_digest": "sha256:24599420519d25e153f282794b78cded254ff4c5c569370ee6b130f9a4fc5cdc"
+  },
+  {
+   "link_id": "lcnaf:fr303:n85343209",
+   "fr_agency_id": 303,
+   "fr_publisher_name": "National Agricultural Statistics Service",
+   "fr_parent_publisher_name": "Agriculture Department",
+   "lcnaf_id": "n85343209",
+   "wikidata_item": "Q861855",
+   "wikidata_labels": [
+    "National Agricultural Statistics Service"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 461,
+   "content_digest": "sha256:f13960b4bc89ac366350ed21de952401d028864ec2ae83782c33017128b56b80"
+  },
+  {
+   "link_id": "lcnaf:fr513:n87838957",
+   "fr_agency_id": 513,
+   "fr_publisher_name": "United States Mint",
+   "fr_parent_publisher_name": "Treasury Department",
+   "lcnaf_id": "n87838957",
+   "wikidata_item": "Q1141049",
+   "wikidata_labels": [
+    "United States Mint"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 458,
+   "content_digest": "sha256:160e439feff6ca06296eb8922d3da381095eb760d193acff14a31d114c64089a"
+  },
+  {
+   "link_id": "lcnaf:fr524:n78091282",
+   "fr_agency_id": 524,
+   "fr_publisher_name": "Wage and Hour Division",
+   "fr_parent_publisher_name": "Labor Department",
+   "lcnaf_id": "n78091282",
+   "wikidata_item": "Q7959495",
+   "wikidata_labels": [
+    "Wage and Hour Division"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 434,
+   "content_digest": "sha256:4838c2241b2563c9a47da0eda555c6aaef9016d4d91b14e183ab2afd7dc77d21"
+  },
+  {
+   "link_id": "lcnaf:fr403:n79099503",
+   "fr_agency_id": 403,
+   "fr_publisher_name": "Peace Corps",
+   "fr_parent_publisher_name": null,
+   "lcnaf_id": "n79099503",
+   "wikidata_item": "Q458620",
+   "wikidata_labels": [
+    "Peace Corps"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "parent-on-one-side-only",
+   "mechanical": false,
+   "fr_document_count": 382,
+   "content_digest": "sha256:4f3f9a55ebf2b2bfa2f276309b13b9e5e1183232c199a9eca0bcfc1209062e52"
+  },
+  {
+   "link_id": "lcnaf:fr401:n77008931",
+   "fr_agency_id": 401,
+   "fr_publisher_name": "Parole Commission",
+   "fr_parent_publisher_name": "Justice Department",
+   "lcnaf_id": "n77008931",
+   "wikidata_item": "Q7890865",
+   "wikidata_labels": [
+    "United States Parole Commission"
+   ],
+   "basis": "B2-us-prefix-stripped",
+   "parent_agreement": "agree-fr-inverted-department",
+   "mechanical": true,
+   "fr_document_count": 375,
+   "content_digest": "sha256:d0d2d4fc355b799d05acb88f4d3cb14edf2f676c8b1d2d5d0bf7782da8a50031"
+  },
+  {
+   "link_id": "lcnaf:fr78:no2003093301",
+   "fr_agency_id": 78,
+   "fr_publisher_name": "Community Development Financial Institutions Fund",
+   "fr_parent_publisher_name": "Treasury Department",
+   "lcnaf_id": "no2003093301",
+   "wikidata_item": "Q5154722",
+   "wikidata_labels": [
+    "Community Development Financial Institutions Fund"
+   ],
+   "basis": "B1-exact-label",
+   "parent_agreement": "disagree",
+   "mechanical": false,
+   "fr_document_count": 351,
+   "content_digest": "sha256:8ef6fbfdc9d748f699d7c6fd7e380795faa4cc4d0c4e260f0d71b83fc4f6b6a9"
+  }
+ ],
+ "mechanical_digest": "sha256:5af227e5fe68147fff8cc0425d61190ed9063456e19b376b8df6bbfe073f38d0"
+}

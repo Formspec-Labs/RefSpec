@@ -236,7 +236,7 @@
       "accessOrReproducibilityGap": "General Issue Codes and filing controls must be captured from matching filing vintages.",
       "distributionStatus": "available",
       "identifierRepresentation": "Preserve LDA issue code, filing type, period, status, client, registrant, and filing UUID.",
-      "officialLocator": "https://lda.senate.gov/api/",
+      "officialLocator": "https://lda.gov/api/v1/",
       "resourceId": "lda-native-controls",
       "resourceKind": "codeList",
       "title": "Lobbying Disclosure Act native controls",

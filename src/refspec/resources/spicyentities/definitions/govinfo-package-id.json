@@ -1,0 +1,40 @@
+{
+  "description": "GovInfo package identifier, e.g. CHRG-119hhrg58102, BILLS-119hr1ih, PLAW-118publ50.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z]{3,8}-[0-9]{3,4}[a-z0-9_.-]+$"
+  },
+  "examples": [
+    "CHRG-119hhrg58102",
+    "BILLS-119hr1ih",
+    "PLAW-118publ50"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:gpo:concept:package-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://www.govinfo.gov/app/details/$1"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.govinfo.gov/developers/api"
+    }
+  ]
+}

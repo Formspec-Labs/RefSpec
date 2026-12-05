@@ -1,0 +1,42 @@
+{
+  "description": "Bill or resolution identifier in CongressKey form: congress-type-number, e.g. 119-hr-1.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]+-(hr|s|hjres|sjres|hconres|sconres|hres|sres)-[0-9]+$"
+  },
+  "examples": [
+    "119-hr-1",
+    "117-hr-5376",
+    "118-s-222"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:bill-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "ddk",
+      "property": "closeMatch",
+      "value": [
+        "https://schema.org/legislationIdentifier"
+      ]
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://github.com/unitedstates/congress/wiki/bills"
+    }
+  ]
+}

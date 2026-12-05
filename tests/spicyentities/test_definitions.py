@@ -1,0 +1,362 @@
+"""Check installed definitions, their authorities, and safe downstream sync."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+
+from refspec.spicyentities import (
+    BILL_DEFINITION,
+    BIOGUIDE_DEFINITION,
+    CANONICAL_BILL_DEFINITION,
+    DEFINITIONS_DIR,
+    EXPECTED_DEFINITION_NAMES,
+    WIKIDATA_BIOGUIDE_ID,
+    definition_concept_urn,
+    definition_path,
+    list_definitions,
+    load_all_definitions,
+    load_definition,
+    normalize_definition_name,
+    sync_definitions_to,
+)
+
+FIXTURES = Path(__file__).with_name("fixtures")
+REPO = Path(__file__).resolve().parents[2]
+
+
+def test_packaged_definition_shapes_and_examples() -> None:
+    definitions = load_all_definitions()
+    assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
+    assert len(definitions) == 61
+    concepts = set()
+    for name, definition in definitions.items():
+        assert definition["logicalType"] == "string"
+        assert definition["description"].strip()
+        pattern = re.compile(definition["logicalTypeOptions"]["pattern"])
+        assert definition["examples"]
+        assert all(pattern.fullmatch(value) for value in definition["examples"]), name
+        for authority in definition.get("authoritativeDefinitions", ()):
+            assert authority["type"] == "canonicalUrl"
+            assert authority["url"].startswith("https://")
+        concept = definition_concept_urn(definition)
+        assert concept is not None and concept.startswith("urn:ddk:") and concept not in concepts
+        concepts.add(concept)
+
+
+def test_wikidata_congress_member_authority() -> None:
+    capture = json.loads((FIXTURES / "wikidata-bioguide-P1157.json").read_bytes())
+    assert capture["meta"] == [{"id": "P1157", "name": "US Congress Bio ID"}]
+    member_id, = capture["rows"]["Q809210"]["P1157"]
+    assert member_id["str"] == "S001045"
+    assert re.fullmatch(BIOGUIDE_DEFINITION["logicalTypeOptions"]["pattern"], member_id["str"])
+    assert WIKIDATA_BIOGUIDE_ID == "https://www.wikidata.org/entity/P1157"
+    assert BIOGUIDE_DEFINITION == load_definition("bioguide-id")
+    assert {"type": "canonicalUrl", "url": WIKIDATA_BIOGUIDE_ID} in BIOGUIDE_DEFINITION["authoritativeDefinitions"]
+    assert {"vendor": "ddk", "property": "exactMatch", "value": [WIKIDATA_BIOGUIDE_ID]} in (
+        BIOGUIDE_DEFINITION["customProperties"]
+    )
+
+    assert BILL_DEFINITION is CANONICAL_BILL_DEFINITION
+    assert BILL_DEFINITION == load_definition("bill-id")
+    assert WIKIDATA_BIOGUIDE_ID not in json.dumps(BILL_DEFINITION)
+    assert BILL_DEFINITION["authoritativeDefinitions"] == [
+        {"type": "canonicalUrl", "url": "https://github.com/unitedstates/congress/wiki/bills"},
+    ]
+    assert {"vendor": "ddk", "property": "closeMatch", "value": ["https://schema.org/legislationIdentifier"]} in (
+        BILL_DEFINITION["customProperties"]
+    )
+
+
+def test_definition_lookup(tmp_path: Path) -> None:
+    assert normalize_definition_name(" rin.json ") == "rin"
+    assert definition_path("rin.json") == DEFINITIONS_DIR / "rin.json"
+    with pytest.raises(FileNotFoundError):
+        definition_path("missing")
+    (tmp_path / "rin.json").symlink_to(DEFINITIONS_DIR / "rin.json")
+    with pytest.raises(FileNotFoundError):
+        definition_path("rin", definitions_dir=tmp_path)
+
+
+@pytest.mark.parametrize("name", ["", "..", "../rin", "nested/rin", "RIN", "rin.json.json"])
+def test_invalid_definition_name(name: str) -> None:
+    with pytest.raises(ValueError):
+        normalize_definition_name(name)
+
+
+def test_sync_copies_prunes_and_keeps_unchanged_files(tmp_path: Path) -> None:
+    target = tmp_path / "nested" / "definitions"
+    copies = sync_definitions_to(target)
+    assert copies == tuple(target / f"{name}.json" for name in EXPECTED_DEFINITION_NAMES)
+    assert all(path.read_bytes() == (DEFINITIONS_DIR / path.name).read_bytes() for path in copies)
+    stats = {path: path.stat() for path in copies}
+    (target / "obsolete.json").write_bytes(b"obsolete")
+    (target / "README.txt").write_bytes(b"keep")
+    assert sync_definitions_to(target, prune_extra=True) == copies
+    assert set(target.iterdir()) == {*copies, target / "README.txt"}
+    assert all(
+        (path.stat().st_ino, path.stat().st_mtime_ns) == (stats[path].st_ino, stats[path].st_mtime_ns)
+        for path in copies
+    )
+    assert sync_definitions_to(target, names=["rin", "rin.json"], prune_extra=True) == (target / "rin.json",)
+    assert {path.name for path in target.iterdir()} == {"rin.json", "README.txt"}
+
+
+@pytest.mark.parametrize("conflict", ["entry", "pruned", "directory", "ancestor", "file", "parent", "traversal"])
+def test_sync_preflight_keeps_existing_files(tmp_path: Path, conflict: str) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    outside_file = outside / "rin.json"
+    outside_file.write_bytes(b"outside")
+    target = tmp_path / "target"
+    target.mkdir()
+    early = target / "bill-id.json"
+    early.write_bytes(b"original")
+    obsolete = target / "obsolete.json"
+    obsolete.write_bytes(b"keep until sync succeeds")
+
+    destination = target
+    match = "symlink|non-regular|non-directory"
+    if conflict == "entry":
+        (target / "rin.json").symlink_to(outside_file)
+    elif conflict == "pruned":
+        (target / "stale.json").symlink_to(outside / "missing")
+    elif conflict == "directory":
+        (target / "rin.json").mkdir()
+    elif conflict == "ancestor":
+        link = tmp_path / "link"
+        link.symlink_to(outside, target_is_directory=True)
+        destination = link / "missing" / "definitions"
+    elif conflict == "file":
+        destination = early
+    elif conflict == "parent":
+        destination = early / "definitions"
+    else:
+        destination = target / "missing" / ".." / "definitions"
+        match = "parent traversal"
+
+    before = set(target.iterdir())
+    with pytest.raises(ValueError, match=match):
+        sync_definitions_to(destination, names=["bill-id", "bioguide-id", "rin"], prune_extra=True)
+    assert set(target.iterdir()) == before
+    assert early.read_bytes() == b"original"
+    assert obsolete.read_bytes() == b"keep until sync succeeds"
+    assert outside_file.read_bytes() == b"outside"
+    assert set(outside.iterdir()) == {outside_file}
+
+
+def test_sync_refuses_link_as_destination(tmp_path: Path) -> None:
+    link = tmp_path / "link"
+    target = tmp_path / "real"
+    target.mkdir()
+    link.symlink_to(target, target_is_directory=True)
+    with pytest.raises(ValueError, match="symlink"):
+        sync_definitions_to(link)
+    assert not list(target.iterdir())
+
+
+def test_sync_removes_temporary_file_when_replace_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    existing = tmp_path / "rin.json"
+    existing.write_bytes(b"original")
+
+    def fail_replace(*args, **kwargs):
+        raise OSError("injected replacement failure")
+
+    monkeypatch.setattr(os, "replace", fail_replace)
+    with pytest.raises(OSError, match="injected replacement failure"):
+        sync_definitions_to(tmp_path, names=["rin"], prune_extra=True)
+    assert list(tmp_path.iterdir()) == [existing]
+    assert existing.read_bytes() == b"original"
+
+
+def test_slice1_wheel_install_and_excluded_surfaces(tmp_path: Path) -> None:
+    uv = shutil.which("uv")
+    assert uv is not None, "uv is required to verify the RefSpec wheel"
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+    subprocess.run(
+        [uv, "build", "--offline", "--wheel", "--out-dir", str(tmp_path)],
+        cwd=REPO,
+        env=env,
+        check=True,
+    )
+    site_packages = tmp_path / "site-packages"
+    wheel, = tmp_path.glob("refspec-*.whl")
+    resource_prefix = "refspec/resources/spicyentities/"
+    module_prefix = "refspec/spicyentities/"
+    with ZipFile(wheel) as archive:
+        members = {name for name in archive.namelist() if not name.endswith("/")}
+        expected_resources = {f"{resource_prefix}definitions/{name}.json" for name in EXPECTED_DEFINITION_NAMES}
+        assert {name for name in members if name.startswith(resource_prefix)} == expected_resources
+        assert {name for name in members if name.startswith(module_prefix)} == {
+            module_prefix + file for file in ("__init__.py", "definitions.py", "keys.py")
+        }
+        for name in EXPECTED_DEFINITION_NAMES:
+            assert archive.read(f"{resource_prefix}definitions/{name}.json") == definition_path(name).read_bytes()
+        archive.extractall(site_packages)
+
+    subprocess.run(
+        [
+            sys.executable, "-B", "-c",
+            """
+from pathlib import Path
+
+import refspec.spicyentities as entities
+
+root = Path.cwd() / "site-packages"
+assert Path(entities.__file__).resolve().is_relative_to(root)
+assert entities.SPICYENTITIES_ROOT.is_relative_to(root)
+assert tuple(entities.load_all_definitions()) == entities.EXPECTED_DEFINITION_NAMES
+# The catalog's build machinery and name-slug minting never ship in the wheel.
+excluded = (
+    "build_seed_release", "write_catalog_declarations", "SeedCatalogBackend",
+    "resolve_docspec_binary", "_definition_outputs", "_slugify_entity_token",
+    "VOCAB_DIR", "CIVIC_VOCAB_PATH", "CATALOG_PROJECT_PATH", "WIKIDATA_BILL_ID",
+)
+for module in (entities, entities.keys, entities.definitions):
+    assert not [name for name in excluded if hasattr(module, name)]
+for key_cls in (entities.PersonKey, entities.OrganizationKey):
+    assert not hasattr(key_cls, "from_slug")
+
+# The ported shared keys ride in the wheel.
+assert entities.PersonKey("person:abc").uri == "urn:spicyentities:person:abc"
+assert entities.UeiKey.parse("YLQMY5SGNE55").uri == "urn:ref:sam-entity:uei:YLQMY5SGNE55"
+assert entities.NpiKey.parse("1245319599").uri == "urn:ref:nppes-provider:1245319599"
+bridge = entities.RegulatoryLegislativeBridgeKey.parse("ACF-2026-0595:119-hr-1:subject_reference")
+assert bridge.uri.endswith("ACF-2026-0595:119-hr-1:subject_reference")
+
+copies = entities.sync_definitions_to("synced")
+assert tuple(path.stem for path in copies) == entities.EXPECTED_DEFINITION_NAMES
+for path in copies:
+    assert path.read_bytes() == entities.definition_path(path.stem).read_bytes()
+
+key = entities.FederalRegisterDocKey.parse("96-32865", publication_date="1996-12-27")
+assert (key.canonical_id, key.publication_date) == ("96-32865", "1996-12-27")
+assert key.uri == "urn:rkaf:us:frdoc-legacy:96-32865:1996-12-27"
+assert key.product_uri == "urn:federalregister:document:96-32865:1996-12-27"
+for day in ("2010-01-06", "2010-12-10"):
+    key = entities.FederalRegisterDocKey.parse("2010-31094", publication_date=day)
+    assert (key.canonical_id, key.publication_date) == ("2010-31094", day)
+    assert key.is_refused_collision and key.minted_uri is None
+    for attribute in ("uri", "product_uri"):
+        try:
+            getattr(key, attribute)
+        except entities.KeyErrorDiagnostic as error:
+            assert error.code == "KEY-FRDOC-COLLISION"
+        else:
+            raise AssertionError(attribute)
+""",
+        ],
+        cwd=tmp_path,
+        env={**env, "PYTHONPATH": str(site_packages)},
+        check=True,
+    )
+
+
+def _refspec_props(definition: dict, prop: str) -> list[str]:
+    return [
+        p["value"]
+        for p in definition.get("customProperties", ())
+        if p.get("vendor") == "refspec" and p.get("property") == prop
+    ]
+
+
+def test_identifier_scheme_registry_fields() -> None:
+    """Every identifier definition states its multiplicity; attributes state none.
+
+    `once_per_entity` marks the merge-safe keys (an entity holds at most one
+    current value and a value names at most one entity); `multiple` marks the
+    schemes the merge guards must never treat as sufficient on their own.
+    """
+    definitions = load_all_definitions()
+    for name, definition in definitions.items():
+        kinds = [
+            p["value"]
+            for p in definition.get("customProperties", ())
+            if p.get("vendor") == "ddk" and p.get("property") == "conceptKind"
+        ]
+        multiplicity = _refspec_props(definition, "multiplicity")
+        if kinds == ["identifier"]:
+            assert len(multiplicity) == 1 and multiplicity[0] in {"once_per_entity", "multiple"}, name
+        else:
+            assert kinds == ["attribute"] and not multiplicity, name
+        for resolver in _refspec_props(definition, "resolver"):
+            assert resolver.startswith("https://") and "$1" in resolver, name
+
+    # The merge-guard anchors the design review named, pinned explicitly.
+    for safe in ("bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid",
+                 "thomas-committee-id", "pacer-pcl-court-id"):
+        assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
+    # Phase 2 evidence: LDA House IDs collide upstream (ss-cx8b); Bioguide re-issues
+    # retired IDs (ss-azfz); ICPSR changes on party switch; page titles rename.
+    for unsafe in ("fec-candidate-id", "ein", "house-committee-code", "lda-client-id",
+                   "federal-register-document-number", "lda-registrant-id", "bioguide-previous-id",
+                   "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id",
+                   "fpds-agency-code", "omb-agency-bureau-code", "federal-hierarchy-org-id", "lcnaf-id"):
+        assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
+    # The schemes whose values are reused or shared say so.
+    for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id", "lda-registrant-id",
+                  "bioguide-id", "bioguide-previous-id", "icpsr-id", "ipeds-unitid", "wikipedia-title",
+                  "ballotpedia-title", "lcnaf-id", "federal-hierarchy-org-id", "fjc-court-id"):
+        assert _refspec_props(definitions[noted], "usageNote"), noted
+
+
+def test_fiscal_codes_are_namespaced_and_shared_codes_are_attributes() -> None:
+    """GB1 (REF-083): CGAC, FREC, OMB agency and Treasury codes are shared department-level codes,
+    so they are attributes, never merge keys; every fiscal code says to store it namespaced,
+    because a bare 3-digit value collides across lists (EPA is OMB 020 and CGAC 068; CGAC 020 is Treasury)."""
+
+    definitions = load_all_definitions()
+    attributes = ("cgac", "frec", "omb-agency-code", "treasury-agency-code", "fjc-court-id")
+    for name in attributes:
+        assert [p["value"] for p in definitions[name]["customProperties"] if p["property"] == "conceptKind"] == ["attribute"]
+    for name in ("cgac", "frec", "omb-agency-code", "treasury-agency-code", "fpds-agency-code", "omb-agency-bureau-code"):
+        note, = _refspec_props(definitions[name], "usageNote")
+        assert "never store a bare code" in note and "urn:ref:" in note, name
+    same_digits = re.compile(definitions["cgac"]["logicalTypeOptions"]["pattern"])
+    assert same_digits.fullmatch("020") and re.fullmatch(definitions["omb-agency-code"]["logicalTypeOptions"]["pattern"], "020")
+
+
+def test_house_committee_code_admits_published_lcnaf_system_codes() -> None:
+    """congress.gov publishes 95 defunct committees with their LCNAF id as systemCode (GOV-B, G1 4a): the
+    grammar admits them as published, and every such code is also a valid lcnaf-id; thomas ids stay out."""
+
+    code = re.compile(load_definition("house-committee-code")["logicalTypeOptions"]["pattern"])
+    lcnaf = re.compile(load_definition("lcnaf-id")["logicalTypeOptions"]["pattern"])
+    for value in ("hsju00", "hlvc00", "htzt00", "sp2k00", "n81038422", "n88030116", "nb2015015976"):
+        assert code.fullmatch(value), value
+    for value in ("n81038422", "n88030116"):
+        assert lcnaf.fullmatch(value)
+    for value in ("HSAG15", "hsag", "hsju0", "x81038422", "n8103842"):
+        assert not code.fullmatch(value), value
+
+
+def test_bioguide_pattern_is_a_superset_of_wikidata_p1157_constraint() -> None:
+    """Our structural grammar accepts every P1157-conformant value.
+
+    P1157's format constraint, captured 2026-12-04 from
+    Special:EntityData/P1157.json (retained in the research artifacts as
+    downloads/wikidata-P1157-entitydata-2026-12-04.json), is the data-derived
+    `[A-Z]00[01]\\d{3}`. Ours is `[A-Z][0-9]{6}`: looser on digits 2-4 on
+    purpose, so a hypothetical 2,000th member under one letter still parses.
+    The superset claim is over ASCII values (all real P1157 values are ASCII);
+    re.ASCII keeps Python's \\d from admitting Unicode digits our [0-9] rejects.
+    """
+    p1157_constraint = re.compile(r"[A-Z]00[01]\d{3}", re.ASCII)
+    ours = re.compile(BIOGUIDE_DEFINITION["logicalTypeOptions"]["pattern"])
+    samples = [
+        f"{letter}00{fourth}{tail:03d}"
+        for letter in ("A", "M", "Z")
+        for fourth in (0, 1)
+        for tail in (0, 1, 197, 999)
+    ]
+    for value in samples:
+        assert p1157_constraint.fullmatch(value)
+        assert ours.fullmatch(value), value
+    # And the deliberate divergence: structurally valid, beyond today's data.
+    assert ours.fullmatch("B002000") and not p1157_constraint.fullmatch("B002000")

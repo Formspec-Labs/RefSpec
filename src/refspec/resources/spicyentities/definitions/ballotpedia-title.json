@@ -1,0 +1,51 @@
+{
+  "description": "Ballotpedia page title in its spaced form, e.g. Bernie Sanders; the underscore form is an alias.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[^\\s_](?:[^_\\t\\n\\r]*[^\\s_])?$"
+  },
+  "examples": [
+    "Bernie Sanders",
+    "Mitch McConnell",
+    "Amy Klobuchar"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:campaign-finance:concept:ballotpedia-title"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "ddk",
+      "property": "exactMatch",
+      "value": [
+        "https://www.wikidata.org/entity/P2390"
+      ]
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Page titles rename; an attribute that locates a page, not a merge key. Underscored URL forms (e.g. Barack_Obama) normalize to spaces before validation."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.wikidata.org/entity/P2390"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://ballotpedia.org/"
+    }
+  ]
+}

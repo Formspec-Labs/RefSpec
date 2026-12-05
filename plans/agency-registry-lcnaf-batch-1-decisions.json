@@ -1,0 +1,12 @@
+{
+  "schema_version": "refspec-agency-registry-lcnaf-batch-1-decisions/1",
+  "reviewer_iri": "urn:ref:reviewer:refspec-owner",
+  "category_decision": {
+    "category": "mechanical",
+    "answer": "accept",
+    "decided_on": "2026-12-04",
+    "channel": "questionTool",
+    "mechanical_digest": "sha256:5af227e5fe68147fff8cc0425d61190ed9063456e19b376b8df6bbfe073f38d0",
+    "note": "G1 owner round 2026-12-04: approve the mechanical basis (B1 exact label or B2 'United States ' stripped, unique on both sides, parent agreement or no parent on either side) as a category for LCNAF agency batch 1 (79 of the top 100). The 21 judged rows wait for individual decisions (G2)."
+  }
+}
