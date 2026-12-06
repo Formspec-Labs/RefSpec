@@ -30,6 +30,7 @@ file; three whole public laws are pinned by digest, not committed).
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -194,18 +195,10 @@ MMA_MERGER = SuccessionEvent(
 # ---------------------------------------------------------------------------
 # Nine GovMan successions (GOV-A GA5 'ready', G1 category approval 2026-12-04, less GOV-C's three), August roster.
 # ---------------------------------------------------------------------------
-def _govinfo(citation: str, url: str, note: str, kind: str = "statute") -> PublicRecord:
-    return PublicRecord(kind, citation, url, note)  # type: ignore[arg-type]
-
-
-def _single(original: int, effective: str, basis: str, result: int, functions: str | None,
-            records: tuple[PublicRecord, ...], reasoning: str, rejected: Rejected,
-            alternatives: tuple[tuple[str, str], ...] = (), note: str | None = None) -> SuccessionEvent:
-    return SuccessionEvent(
-        (original,), effective, basis, (SuccessorRow(result, functions, records, reasoning, rejected),),
-        date_alternatives=alternatives,
-        owner_note=note or "Approved in the G1 round (2026-12-04) as one of GOV-A's twelve ready GovMan candidates.",
-    )
+_govinfo = batch1._govinfo
+_single = functools.partial(
+    batch1._single, note="Approved in the G1 round (2026-12-04) as one of GOV-A's twelve ready GovMan candidates."
+)
 
 
 _GOVMAN = "GovMan 2025-12-31, History of Agency Organizational Changes"

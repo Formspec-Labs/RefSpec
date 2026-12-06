@@ -1,0 +1,120 @@
+{
+ "captured_by": "gov-bodies lanes GOV-A (spicyentities-acquire/1.0) and GOV-C, 2026-12-05 UTC; copied unchanged from the GB7/G2 acquisition raw",
+ "retained": [
+  {
+   "file": "STATUTE-124-Pg1376.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/STATUTE-124/pdf/STATUTE-124-Pg1376.pdf",
+   "http_status": 200,
+   "bytes": 2243104,
+   "sha256": "sha256:9c930bf3ad8e6ebace07a8c2dfd548ac3387e6479830773dc7a1dc30dced6e55",
+   "fetched_at": "2026-12-05T01:54:14Z",
+   "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-124-Pg1376.pdf",
+   "supports": "event:fr489"
+  },
+  {
+   "file": "2011-18231.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2011-07-21/pdf/2011-18231.pdf",
+   "http_status": 200,
+   "bytes": 240847,
+   "sha256": "sha256:1285e82f5be11d98322dcf572bf80051f8fe931b62d58439ecce9cabaec85332",
+   "fetched_at": "2026-12-05T04:19:55Z",
+   "acquisition_path": "GOV-C:raw/ots-cfpb/2011-18231.pdf",
+   "supports": "event:fr489"
+  },
+  {
+   "file": "2017-21904.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2017-10-11/pdf/2017-21904.pdf",
+   "http_status": 200,
+   "bytes": 206934,
+   "sha256": "sha256:eaf49e7a58c48d0c381ee364c001a732fe143ae723d73261da36638d8cf4a0df",
+   "fetched_at": "2026-12-05T04:20:56Z",
+   "acquisition_path": "GOV-C:raw/ots-cfpb/2017-21904.pdf",
+   "supports": "event:fr489"
+  },
+  {
+   "file": "PLAW-111publ340.htm",
+   "url": "https://www.govinfo.gov/content/pkg/PLAW-111publ340/html/PLAW-111publ340.htm",
+   "http_status": 200,
+   "bytes": 36291,
+   "sha256": "sha256:6825d9512a4c7d5f8c2b0363677bc2995e4b0219c874d4ae4a2c0fb7b23cf06c",
+   "fetched_at": "2026-12-05T04:19:24Z",
+   "acquisition_path": "GOV-C:raw/nclis/PLAW-111publ340.htm",
+   "supports": "event:fr320"
+  },
+  {
+   "file": "98-28681.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/FR-1998-10-27/pdf/98-28681.pdf",
+   "http_status": 200,
+   "bytes": 115619,
+   "sha256": "sha256:3c791133c0028f8c25b0813f4cf6c41a6d3b2be9d1be83d6233075ee01165ce9",
+   "fetched_at": "2026-12-05T04:20:17Z",
+   "acquisition_path": "GOV-C:raw/datebasis/98-28681.pdf",
+   "supports": "event:fr488"
+  },
+  {
+   "file": "STATUTE-118-Pg1137.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/STATUTE-118/pdf/STATUTE-118-Pg1137.pdf",
+   "http_status": 200,
+   "bytes": 131478,
+   "sha256": "sha256:b2b09293ccb08fcb9b38f45c571d5f6dff5813334c6de504d06157cf973c69a2",
+   "fetched_at": "2026-12-05T01:54:50Z",
+   "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-118-Pg1137.pdf",
+   "supports": "agency_history termination FR 400"
+  },
+  {
+   "file": "STATUTE-110-Pg3402.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/STATUTE-110/pdf/STATUTE-110-Pg3402.pdf",
+   "http_status": 200,
+   "bytes": 1388188,
+   "sha256": "sha256:70faa138411a2bde2097b494507e4acca04c229ae194340fe4d00ceffd55fc59",
+   "fetched_at": "2026-12-05T01:54:51Z",
+   "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-110-Pg3402.pdf",
+   "supports": "agency_history termination FR 496"
+  },
+  {
+   "file": "STATUTE-121-Pg572.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/STATUTE-121/pdf/STATUTE-121-Pg572.pdf",
+   "http_status": 200,
+   "bytes": 500837,
+   "sha256": "sha256:69b0505309098646e0ec24a008002f9bc4f42256efb62a787b14617d10c077e7",
+   "fetched_at": "2026-12-05T01:54:16Z",
+   "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-121-Pg572.pdf",
+   "supports": "agency_history termination FR 484"
+  },
+  {
+   "file": "USCODE-2006-title15-chap63-sec3704.htm",
+   "url": "https://www.govinfo.gov/content/pkg/USCODE-2006-title15/html/USCODE-2006-title15-chap63-sec3704.htm",
+   "http_status": 200,
+   "bytes": 21675,
+   "sha256": "sha256:b859c34acaca634de6a19907e40bffa8ab9afe8508952c3ef3f6f538e3bc38f5",
+   "fetched_at": "2026-12-05T04:18:32Z",
+   "acquisition_path": "GOV-C:raw/ta-nist/USCODE-2006-title15-chap63-sec3704.htm",
+   "supports": "agency_history termination FR 484"
+  }
+ ],
+ "retained_by_batch_3": [
+  {
+   "file": "2012-9238.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2012-04-18/pdf/2012-9238.pdf",
+   "http_status": 200,
+   "bytes": 235237,
+   "sha256": "sha256:15896a73d282460cfbe9a2d87a3a32c677dfe6b6c601f2b619a2681794685f77",
+   "fetched_at": "2026-12-05T01:54:15Z",
+   "acquisition_path": "GOV-A:raw/ga5-primary/2012-9238.pdf",
+   "retained_by": "research/evidence/agency-registry-batch-3-2026-12-05/2012-9238.pdf",
+   "supports": "held FR 8 (AoA)"
+  },
+  {
+   "file": "STATUTE-112-Pg897.pdf",
+   "url": "https://www.govinfo.gov/content/pkg/STATUTE-112/pdf/STATUTE-112-Pg897.pdf",
+   "http_status": 200,
+   "bytes": 2292546,
+   "sha256": "sha256:0f803068aaea457f6ba0867ebb5ed58ec9088281b787a233b2d1ff5afecf7d57",
+   "fetched_at": "2026-12-05T01:54:49Z",
+   "acquisition_path": "GOV-A:raw/ga5-primary/STATUTE-112-Pg897.pdf",
+   "retained_by": "research/evidence/agency-registry-batch-3-2026-12-05/STATUTE-112-Pg897.pdf",
+   "supports": "event:fr488"
+  }
+ ],
+ "pinned_not_retained": []
+}

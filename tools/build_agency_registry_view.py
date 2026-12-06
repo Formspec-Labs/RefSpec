@@ -1,4 +1,4 @@
-"""Seal the agency registry view (REF-072; schema 1.5 by REF-081, 1.6 by REF-083): the one agency pin SpicyRegs and congressional-tech read.
+"""Seal the agency registry view (REF-072; schema 1.5 by REF-081, 1.6 by REF-083, 1.7 by REF-084): the one agency pin SpicyRegs and congressional-tech read.
 
 Builds ``agency-registry-2026-09-26`` -- FR batches 1 and 2, the succession batch, and alias batches 1 and 2 -- from the five pinned agency rosters and seals it with
 ``seal_agency_registry_view()``: the four asserted tables (bridges, events,
@@ -37,17 +37,25 @@ DEFAULT_OUTPUT = ROOT / "output" / "agency-registry-view"
 # The sealed view the design note names (plans/agency-registry-design.md section 8).
 LEGACY_1_4_MANIFEST_SHA256 = "sha256:c89935debe320e35aaf748ea0519457c1618b49e13d79ddb33cbc30051b5a118"
 
-# REF-081's standalone View 1.5, kept verifiable beside 1.6.
+# REF-081's standalone View 1.5 and REF-083's View 1.6, kept verifiable beside 1.7.
 LEGACY_1_5_MANIFEST_SHA256 = "sha256:af8fefebc786f04c33ac4b19229e64be74cbb35f8331297790013e4be700b823"
-VIEW_MANIFEST_SHA256 = "sha256:82fc41f5fec7527d7c8a2e60909f69fd7030d049643623035c184268f300e40e"
-PINS = {"1.4": LEGACY_1_4_MANIFEST_SHA256, "1.5": LEGACY_1_5_MANIFEST_SHA256, AGENCY_REGISTRY_VIEW_SCHEMA_VERSION: VIEW_MANIFEST_SHA256}
+LEGACY_1_6_MANIFEST_SHA256 = "sha256:82fc41f5fec7527d7c8a2e60909f69fd7030d049643623035c184268f300e40e"
+VIEW_MANIFEST_SHA256 = "sha256:e7e58a2263847dc11a09f7c787d10792058fa9a2a273f53b9c96563a4d427ade"
+PINS = {
+    "1.4": LEGACY_1_4_MANIFEST_SHA256,
+    "1.5": LEGACY_1_5_MANIFEST_SHA256,
+    "1.6": LEGACY_1_6_MANIFEST_SHA256,
+    AGENCY_REGISTRY_VIEW_SCHEMA_VERSION: VIEW_MANIFEST_SHA256,
+}
+#: The views that read the two rosters recaptured 2026-12-05 beside REF-038's five.
+REFRESHED_VERSIONS = frozenset({"1.6", "1.7"})
 
 
 def load_rosters(schema_version: str = AGENCY_REGISTRY_VIEW_SCHEMA_VERSION) -> tuple[RegistryRelease, ...]:
-    """REF-038's five pinned rosters, and for 1.6 the two refreshed rosters beside them."""
+    """REF-038's five pinned rosters, and for 1.6 and 1.7 the two refreshed rosters beside them."""
 
     rosters = census.load_five_agency_rosters(ROOT)
-    return (*rosters, *load_agency_roster_refresh(ROOT)) if schema_version == "1.6" else rosters
+    return (*rosters, *load_agency_roster_refresh(ROOT)) if schema_version in REFRESHED_VERSIONS else rosters
 
 
 def build_release(
@@ -58,7 +66,9 @@ def build_release(
     return entity.load_agency_registry_mapping_release(
         rosters or load_rosters(schema_version),
         entity.agency_registry_batches(
-            include_fr_batch_2=schema_version in {"1.5", "1.6"}, include_view_1_6=schema_version == "1.6",
+            include_fr_batch_2=schema_version in {"1.5", "1.6"},
+            include_view_1_6=schema_version == "1.6",
+            include_view_1_7=schema_version == "1.7",
         ),
     )
 

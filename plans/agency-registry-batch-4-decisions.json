@@ -1,0 +1,27 @@
+{
+  "schema_version": "refspec-agency-registry-batch-1-decisions/2",
+  "reviewer_iri": "urn:ref:reviewer:refspec-owner",
+  "decisions": {
+    "event:fr320": {
+      "answer": "accept",
+      "decided_on": "2026-12-05",
+      "content_digest": "sha256:5f3e0259ed1943c6704bf9d39b605e64f8f4ecec791393b8968b9d49796e6197",
+      "channel": "questionTool",
+      "note": "G2 owner round 2026-12-05, OWNER-BATCH C5"
+    },
+    "event:fr488": {
+      "answer": "accept",
+      "decided_on": "2026-12-05",
+      "content_digest": "sha256:3b4e446cd9e27cdf1c14d3d1b05ef7186584aa8904cb145146bfc30c5bb595eb",
+      "channel": "questionTool",
+      "note": "G2 owner round 2026-12-05, OWNER-BATCH C3"
+    },
+    "event:fr489": {
+      "answer": "accept-every-row",
+      "decided_on": "2026-12-05",
+      "content_digest": "sha256:89763cc7ee89d6b9f861c507a75c3fa915f7ceec7f0b55ff09e9255f331d7ff5",
+      "channel": "questionTool",
+      "note": "G2 owner round 2026-12-05, OWNER-BATCH C4"
+    }
+  }
+}

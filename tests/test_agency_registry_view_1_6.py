@@ -105,7 +105,7 @@ def test_the_1_6_release_and_its_successor_walk() -> None:
 
 
 def test_the_sealed_view_is_pinned_and_its_derived_tables_rebuild(sealed: Path) -> None:
-    assert file_sha256(sealed / MANIFEST_FILE) == view_tool.VIEW_MANIFEST_SHA256
+    assert file_sha256(sealed / MANIFEST_FILE) == view_tool.LEGACY_1_6_MANIFEST_SHA256
     manifest = json.loads((sealed / MANIFEST_FILE).read_text())
     assert manifest["schemaVersion"] == "1.6"
     assert manifest["counts"] == {
@@ -121,7 +121,7 @@ def test_the_sealed_view_is_pinned_and_its_derived_tables_rebuild(sealed: Path) 
     assert orgs[575]["regulations_gov_codes"] == ["BOEM"]  # BOEM stays open; the walk is derived, not a closure
     verify_agency_registry_view(sealed, expected_manifest_digest=file_sha256(sealed / MANIFEST_FILE),
                                 release=_release(), rosters=_rosters())
-    assert independent.check(sealed, view_tool.VIEW_MANIFEST_SHA256) == []
+    assert independent.check(sealed, view_tool.LEGACY_1_6_MANIFEST_SHA256) == []
 
 
 def test_fiscal_codes_keep_epa_and_treasury_apart(sealed: Path) -> None:

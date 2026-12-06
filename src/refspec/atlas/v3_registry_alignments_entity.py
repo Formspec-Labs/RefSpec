@@ -1316,6 +1316,19 @@ _AGENCY_REGISTRY_BATCH_3_DECISIONS_BYTE_LENGTH = 4_893
 #: Two bridges, the MMA merger and nine GovMan successions, no non-emission.
 AGENCY_REGISTRY_BATCH_3_PARITY = (2, 10, 0)
 
+# REF-084 (View 1.7): the G2 owner round (2026-12-05) -- OTS split four ways, NCLIS into IMLS and TDPOB's
+# Refcorp duties into the Treasury, each result naming the functions it took. Batch 3's files are not touched.
+AGENCY_REGISTRY_BATCH_4_CANDIDATES_PATH = "plans/agency-registry-batch-4-candidates.json"
+AGENCY_REGISTRY_BATCH_4_DECISIONS_PATH = "plans/agency-registry-batch-4-decisions.json"
+AGENCY_REGISTRY_BATCH_4_DECISION_RECORD = "docs/decisions.md#ref-084"
+AGENCY_REGISTRY_BATCH_4_CANDIDATES_DIGEST = "sha256:438181086a7220208264008b8a40c7b4aa42ddf8bd6281264fc9009493b9c01f"
+_AGENCY_REGISTRY_BATCH_4_CANDIDATES_SHA256 = "sha256:ee77c2ead3da0408162502749fea97749854aece0d54b93819fd1c461951ac9b"
+_AGENCY_REGISTRY_BATCH_4_CANDIDATES_BYTE_LENGTH = 24_001
+_AGENCY_REGISTRY_BATCH_4_DECISIONS_SHA256 = "sha256:75d9f053b5fef65d863aadda0eaa45c0e4ec1215fa0799c44d8a35c0f652c7fb"
+_AGENCY_REGISTRY_BATCH_4_DECISIONS_BYTE_LENGTH = 987
+#: No bridge, three events, no non-emission.
+AGENCY_REGISTRY_BATCH_4_PARITY = (0, 3, 0)
+
 # Where an alias's cited public records are retained, with the manifest that pins their bytes.
 AGENCY_ALIAS_RECORDS_DIR = "research/evidence/agency-alias-records-2026-11-08"
 # The adjudicable content; replay-derived counts sit outside it on purpose.
@@ -1572,13 +1585,32 @@ class AgencyRegistryBatch(NamedTuple):
 
 
 def agency_registry_batches(
-    *, include_fr_batch_2: bool = False, include_view_1_6: bool = False
+    *, include_fr_batch_2: bool = False, include_view_1_6: bool = False, include_view_1_7: bool = False
 ) -> tuple[AgencyRegistryBatch, ...]:
-    """Select the sealed Atlas batches, or append the standalone View 1.5 and 1.6 adjudications.
+    """Select the sealed Atlas batches, or append the standalone View 1.5, 1.6 and 1.7 adjudications.
 
     View 1.6 (REF-083) reads batch 2 too, re-issues the succession batch with the four events approved
-    2026-11-30 (plans/agency-succession-four/), and appends batch 3.
+    2026-11-30 (plans/agency-succession-four/), and appends batch 3. View 1.7 (REF-084) is View 1.6's
+    batches with batch 4 appended.
     """
+
+    if include_view_1_7:
+        return (*agency_registry_batches(include_view_1_6=True), AgencyRegistryBatch(
+            _plan_pin(
+                AGENCY_REGISTRY_BATCH_4_CANDIDATES_PATH,
+                _AGENCY_REGISTRY_BATCH_4_CANDIDATES_SHA256,
+                _AGENCY_REGISTRY_BATCH_4_CANDIDATES_BYTE_LENGTH,
+                "frBatch4OwnerCandidates",
+            ),
+            _plan_pin(
+                AGENCY_REGISTRY_BATCH_4_DECISIONS_PATH,
+                _AGENCY_REGISTRY_BATCH_4_DECISIONS_SHA256,
+                _AGENCY_REGISTRY_BATCH_4_DECISIONS_BYTE_LENGTH,
+                "frBatch4OwnerDecisions",
+            ),
+            AGENCY_REGISTRY_BATCH_4_CANDIDATES_DIGEST,
+            AGENCY_REGISTRY_BATCH_4_PARITY,
+        ))
 
     batches = (
         AgencyRegistryBatch(
