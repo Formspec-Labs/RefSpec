@@ -1,0 +1,35 @@
+{
+  "description": "C-SPAN Video Library person identifier.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[1-9][0-9]*$"
+  },
+  "examples": [
+    "994",
+    "6153",
+    "26137"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:cspan-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.c-span.org/"
+    }
+  ]
+}

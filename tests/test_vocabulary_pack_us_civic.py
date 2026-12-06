@@ -60,7 +60,7 @@ def published_civic(tmp_path_factory):
         extra_fr_definitions={"urn:ref:test:plasma": "Medicare active"},
     )
     agency = root / "view"
-    agency_digest = view_tool.build_view(agency)
+    agency_digest = view_tool.build_view(agency, schema_version="1.5")  # us-civic-core pins View 1.5 until it re-pins
     pack = root / "civic.sqlite"
 
     def add_fisher_alias(*args):

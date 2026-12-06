@@ -47,7 +47,8 @@ def _rosters() -> tuple[RegistryRelease, ...]:
 
 
 def _seal(output: Path, release: RegistryMappingRelease) -> dict:
-    return seal_agency_registry_view(output, release, _rosters())
+    # This module pins View 1.5 (REF-081); 1.6 (REF-083) is pinned in test_agency_registry_view_1_6.py.
+    return seal_agency_registry_view(output, release, _rosters(), schema_version="1.5")
 
 
 def _verify(directory: Path, *, expected_manifest_digest: str, release: RegistryMappingRelease) -> dict:
@@ -67,7 +68,7 @@ def rosters() -> tuple[RegistryRelease, ...]:
 
 @pytest.fixture(scope="module")
 def release(rosters: tuple[RegistryRelease, ...]) -> RegistryMappingRelease:
-    return view_tool.build_release(rosters)
+    return view_tool.build_release(rosters, schema_version="1.5")
 
 
 @pytest.fixture(scope="module")
@@ -213,7 +214,7 @@ def test_a_view_stating_another_version_is_refused(
     ("1.4", "1.5", "1.5 requires Federal Register Batch 2"),
 ])
 def test_schema_version_and_fr_batch_2_must_agree(tmp_path, rosters, actual, wrong, message):
-    release = view_tool.build_release(rosters, include_fr_batch_2=actual == "1.5")
+    release = view_tool.build_release(rosters, schema_version=actual)
     root = tmp_path / "view"
     with pytest.raises(AtlasParquetViewError, match=message):
         seal_agency_registry_view(root, release, rosters, schema_version=wrong)
@@ -262,7 +263,7 @@ def test_the_sealed_view_is_deterministic_and_pinned(tmp_path: Path, release, vi
     first = _seal(tmp_path / "a", release)
     second = _seal(tmp_path / "b", release)
     assert first == second
-    assert file_sha256(tmp_path / "a" / MANIFEST_FILE) == view_tool.VIEW_MANIFEST_SHA256
+    assert file_sha256(tmp_path / "a" / MANIFEST_FILE) == view_tool.LEGACY_1_5_MANIFEST_SHA256
     assert {member["path"]: member["rowCount"] for member in first["members"]} == {
         "tables/agency-registry-bridges.parquet": 42,
         "tables/agency-registry-events.parquet": 15,
@@ -767,7 +768,7 @@ def test_seal_agency_registry_view_skips_immediate_rebuild_unless_deep_verify(
 
     monkeypatch.setattr(parquet_view, "verify_agency_registry_view", spy_verify)
     fast_root = tmp_path / "fast"
-    manifest_fast = seal_agency_registry_view(fast_root, release, rosters)
+    manifest_fast = seal_agency_registry_view(fast_root, release, rosters, schema_version="1.5")
     assert calls == []
     # Explicit external verification still succeeds byte-for-byte.
     assert original_verify(
@@ -778,7 +779,7 @@ def test_seal_agency_registry_view_skips_immediate_rebuild_unless_deep_verify(
     ) == manifest_fast
 
     deep_root = tmp_path / "deep"
-    manifest_deep = seal_agency_registry_view(deep_root, release, rosters, deep_verify=True)
+    manifest_deep = seal_agency_registry_view(deep_root, release, rosters, schema_version="1.5", deep_verify=True)
     assert len(calls) == 1
     assert manifest_deep == manifest_fast
 

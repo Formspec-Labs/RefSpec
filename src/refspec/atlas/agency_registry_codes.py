@@ -1,0 +1,252 @@
+"""The Agency Registry View 1.6 code tables (REF-083): agency LCNAF links and namespaced fiscal codes.
+
+Two families of rows the 1.6 view carries beside the REF-072 tables, each
+rebuilt here from pinned bytes and checked row for row when a view is verified:
+
+* **LCNAF links** -- Federal Register agency to Library of Congress Name
+  Authority id, the 79 mechanical pairs of GOV-B's batch 1 the owner approved
+  as a category (G1, 2026-12-04). Each link is bound to its own content digest
+  and the decision to the digest of the whole mechanical set, so a changed row
+  stales the decision; the FR side of every row is re-read from the refreshed
+  Federal Register roster and refused on drift. The 21 judged rows are held.
+* **Fiscal codes** -- USAspending's ``agency_codes.csv`` (2026-09-17) attached
+  to Federal Hierarchy records of the pinned FH roster: the FPDS sub-tier code
+  as an identifier, its CGAC and FREC as attributes, never merge keys. A code
+  carried by one FH record attaches ``exactSingle``; one carried by a
+  department and its same-name sub-tier attaches to the record whose FH level
+  the publisher's ``TOPTIER_FLAG`` names (``levelDisambiguated``). Everything
+  else is residue with a reason, and the parity is exact: every source row is
+  one attached identifier or one residue row. Every value is a namespaced URN
+  from a closed list: a bare three-digit code would join EPA's OMB agency 020
+  to Treasury's CGAC 020.
+
+Nothing here is matched by name; the only joins are exact publisher codes.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from refspec.atlas.agency_projection import FH_RELEASE_KEY, FR_REFRESH_RELEASE_KEY, parent_by_subject
+from refspec.atlas.v3_source_data import RegistryRelease
+from refspec.input_pin import read_verified_file_pin
+
+_ROOT = Path(__file__).resolve().parents[3]
+
+LCNAF_CANDIDATES_PATH = "plans/agency-registry-lcnaf-batch-1-candidates.json"
+LCNAF_DECISIONS_PATH = "plans/agency-registry-lcnaf-batch-1-decisions.json"
+_LCNAF_CANDIDATES_SHA256 = "sha256:8500689f55bf67a574f61de92dd5efb287460a2bd5e9a7817905473177262fa1"
+_LCNAF_CANDIDATES_BYTES = 55_615
+_LCNAF_DECISIONS_SHA256 = "sha256:51fb1786bc45d8b00eee7009f1521bd8448576a61e553d87af65440b85d4aa68"
+_LCNAF_DECISIONS_BYTES = 677
+LCNAF_EVIDENCE_TIER = "E3"  # G1 D10: Wikidata P244 is E3 corroboration
+EXPECTED_LCNAF_LINKS = 79
+EXPECTED_LCNAF_HELD = 21
+
+USASPENDING_AGENCY_CODES_PATH = "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv"
+USASPENDING_AGENCY_CODES_RELEASE = "usaspending-agency-codes-2026-09-17"
+USASPENDING_AGENCY_CODES_URL = "https://files.usaspending.gov/reference_data/agency_codes.csv"
+_USASPENDING_SHA256 = "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+_USASPENDING_BYTES = 296_485
+_USASPENDING_HEADER = (
+    "CGAC AGENCY CODE", "AGENCY NAME", "AGENCY ABBREVIATION", "FREC", "FREC Entity Description", "FREC ABBREVIATION",
+    "SUBTIER CODE", "SUBTIER NAME", "SUBTIER ABBREVIATION", "Admin Org Name", "ADMIN_ORG", "TOPTIER_FLAG", "IS_FREC",
+    "FREC CGAC ASSOCIATION", "USER SELECTABLE ON USASPENDING.GOV", "MISSION", "ABOUT AGENCY DATA", "WEBSITE",
+    "CONGRESSIONAL JUSTIFICATION", "ICON FILENAME", "COMMENT",
+)
+EXPECTED_USASPENDING_ROWS = 1_535
+
+#: The closed namespace list: each fiscal scheme, its URN prefix and its kind (REF-083; GB1 definitions).
+FISCAL_NAMESPACES: Mapping[str, tuple[str, str]] = {
+    "fpds-agency-code": ("urn:ref:fpds-agency-code:", "identifier"),
+    "cgac": ("urn:ref:cgac:", "attribute"),
+    "frec": ("urn:ref:frec:", "attribute"),
+}
+FISCAL_RESIDUE_REASONS = frozenset({"noSubtierCode", "noFederalHierarchyRecord", "levelRuleNotOne"})
+_FH_LEVEL = {"Department/Ind. Agency": "TRUE", "Sub-Tier": "FALSE"}
+FH_ORG_PREFIX = "urn:ref:federal-hierarchy-org:"
+
+
+def _digest(value: Any) -> str:
+    payload = json.dumps(value, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
+    return "sha256:" + hashlib.sha256(payload).hexdigest()
+
+
+def _read(path: str, sha256: str, byte_length: int, root: Path) -> bytes:
+    return read_verified_file_pin(root / path, expected_sha256=sha256, expected_byte_length=byte_length, logical_path=path)
+
+
+def input_pins() -> dict[str, str]:
+    """The pinned inputs the code tables are rebuilt from, by logical path; the manifest's release names them."""
+
+    return {
+        LCNAF_CANDIDATES_PATH: _LCNAF_CANDIDATES_SHA256,
+        LCNAF_DECISIONS_PATH: _LCNAF_DECISIONS_SHA256,
+        USASPENDING_AGENCY_CODES_PATH: _USASPENDING_SHA256,
+    }
+
+
+def namespaced(scheme: str, value: str) -> str:
+    """The one spelling a fiscal code is stored under; refuses a scheme outside the closed list or an empty value."""
+
+    if scheme not in FISCAL_NAMESPACES or not value or value != value.strip():
+        raise ValueError(f"fiscal code {scheme!r}:{value!r} is outside the closed namespace list or empty")
+    return FISCAL_NAMESPACES[scheme][0] + value
+
+
+def lcnaf_link_rows(fr_roster: RegistryRelease, *, root: Path = _ROOT) -> tuple[dict[str, Any], ...]:
+    """The owner-approved LCNAF links, each re-read against the refreshed Federal Register roster."""
+
+    if fr_roster.key != FR_REFRESH_RELEASE_KEY:
+        raise ValueError("LCNAF links read the refreshed Federal Register roster")
+    candidates = json.loads(_read(LCNAF_CANDIDATES_PATH, _LCNAF_CANDIDATES_SHA256, _LCNAF_CANDIDATES_BYTES, root))
+    decisions = json.loads(_read(LCNAF_DECISIONS_PATH, _LCNAF_DECISIONS_SHA256, _LCNAF_DECISIONS_BYTES, root))
+    links = candidates["links"]
+    for link in links:
+        content = {key: value for key, value in link.items() if key not in {"content_digest", "fr_document_count"}}
+        if _digest(content) != link["content_digest"]:
+            raise ValueError(f"{link['link_id']} content differs from its digest")
+    mechanical = [link for link in links if link["mechanical"]]
+    decision = decisions["category_decision"]
+    if (
+        decisions["reviewer_iri"] != "urn:ref:reviewer:refspec-owner"
+        or decision["answer"] != "accept"
+        or decision["category"] != "mechanical"
+        or decision["mechanical_digest"] != candidates["mechanical_digest"]
+        or _digest([link["content_digest"] for link in mechanical]) != decision["mechanical_digest"]
+    ):
+        raise ValueError("the LCNAF category decision is not bound to these mechanical links")
+    if (len(mechanical), len(links) - len(mechanical)) != (EXPECTED_LCNAF_LINKS, EXPECTED_LCNAF_HELD):
+        raise ValueError("LCNAF batch 1 parity differs from the decided 79 links and 21 held")
+    resources = {resource.iri: resource for resource in fr_roster.resources}
+    parents = parent_by_subject(fr_roster)
+    decision_row = {
+        "answer": decision["answer"], "channel": decision["channel"], "content_digest": decision["mechanical_digest"],
+        "decided_on": decision["decided_on"], "note": decision["note"], "reviewer": decisions["reviewer_iri"],
+    }
+    rows = []
+    for link in mechanical:
+        iri = f"urn:ref:federal-register-agency:{link['fr_agency_id']}"
+        resource = resources.get(iri)
+        parent = parents.get(iri)
+        parent_name = None if parent is None else str(resources[parent].native_payload["name"])
+        if resource is None or (str(resource.native_payload["name"]), parent_name) != (
+            link["fr_publisher_name"], link["fr_parent_publisher_name"]
+        ):
+            raise ValueError(f"{link['link_id']} FR name or parent drifted from the refreshed roster")
+        rows.append({
+            "link_id": link["link_id"], "fr_resource": iri, "fr_publisher_name": link["fr_publisher_name"],
+            "lcnaf_id": link["lcnaf_id"], "wikidata_item": link["wikidata_item"], "basis": link["basis"],
+            "parent_agreement": link["parent_agreement"], "evidence_tier": LCNAF_EVIDENCE_TIER, "decision": decision_row,
+        })
+    rows.sort(key=lambda row: row["link_id"])
+    return tuple(rows)
+
+
+def _usaspending_rows(root: Path) -> list[dict[str, str]]:
+    payload = _read(USASPENDING_AGENCY_CODES_PATH, _USASPENDING_SHA256, _USASPENDING_BYTES, root)
+    reader = csv.reader(io.StringIO(payload.decode("utf-8-sig"), newline=""))
+    header = tuple(next(reader))
+    if header != _USASPENDING_HEADER:
+        raise ValueError("USAspending agency_codes.csv header drifted from the reviewed capture")
+    rows = [dict(zip(header, row, strict=True)) for row in reader]
+    if len(rows) != EXPECTED_USASPENDING_ROWS:
+        raise ValueError(f"USAspending agency_codes.csv row count {len(rows)} drifted")
+    return rows
+
+
+def fiscal_code_tables(
+    fh_roster: RegistryRelease, *, root: Path = _ROOT,
+) -> tuple[tuple[dict[str, Any], ...], tuple[dict[str, Any], ...]]:
+    """Attach USAspending's codes to pinned FH records by exact code; return (codes, residue) with exact parity."""
+
+    if fh_roster.key != FH_RELEASE_KEY:
+        raise ValueError("fiscal codes attach to the pinned Federal Hierarchy roster")
+    by_code: dict[str, list[Any]] = defaultdict(list)
+    for resource in fh_roster.resources:
+        code = resource.native_payload.get("agencycode")
+        if code:
+            by_code[str(code)].append(resource)
+    codes: list[dict[str, Any]] = []
+    residue: list[dict[str, Any]] = []
+    for index, row in enumerate(_usaspending_rows(root), start=1):
+        locator = f"{USASPENDING_AGENCY_CODES_PATH}#row={index}"
+        common = {"source_release": USASPENDING_AGENCY_CODES_RELEASE, "row_locator": locator}
+        code = row["SUBTIER CODE"]
+        if not code:
+            residue.append({**common, "value": None, "reason": "noSubtierCode"})
+            continue
+        hits = by_code.get(code, [])
+        rule = "exactSingle"
+        if len(hits) > 1:
+            hits = [hit for hit in hits if _FH_LEVEL.get(str(hit.native_payload.get("fhorgtype"))) == row["TOPTIER_FLAG"]]
+            rule = "levelDisambiguated"
+        if len(hits) != 1:
+            reason = "noFederalHierarchyRecord" if rule == "exactSingle" else "levelRuleNotOne"
+            residue.append({**common, "value": namespaced("fpds-agency-code", code), "reason": reason})
+            continue
+        (holder,) = hits
+        attached = {
+            "holder": holder.iri, "holder_publisher_name": str(holder.native_payload["fhorgname"]),
+            **common, "attach_rule": rule,
+        }
+        values = [("fpds-agency-code", code)]
+        if row["CGAC AGENCY CODE"]:
+            values.append(("cgac", row["CGAC AGENCY CODE"]))
+        if row["FREC"] and row["FREC CGAC ASSOCIATION"] == "TRUE":
+            values.append(("frec", row["FREC"]))
+        for scheme, value in values:
+            codes.append({**attached, "namespace": scheme, "kind": FISCAL_NAMESPACES[scheme][1], "value": namespaced(scheme, value)})
+    identifiers = [row for row in codes if row["kind"] == "identifier"]
+    owners: dict[str, set[str]] = defaultdict(set)
+    for row in identifiers:
+        owners[row["value"]].add(row["holder"])
+    if any(len(holders) > 1 for holders in owners.values()):
+        raise ValueError("an FPDS agency code would attach to two Federal Hierarchy records")
+    if len(identifiers) + len(residue) != EXPECTED_USASPENDING_ROWS:
+        raise ValueError("fiscal code parity differs: every source row is one identifier or one residue row")
+    check_fiscal_rows(codes, residue)
+    codes.sort(key=lambda row: (row["holder"], row["namespace"], row["value"], row["row_locator"]))
+    return tuple(codes), tuple(residue)
+
+
+def check_fiscal_rows(codes: Sequence[Mapping[str, Any]], residue: Sequence[Mapping[str, Any]]) -> None:
+    """Refuse any row whose value is bare, outside its namespace, or whose kind is not its scheme's."""
+
+    for row in codes:
+        prefix, kind = FISCAL_NAMESPACES.get(str(row["namespace"]), ("", ""))
+        value = str(row["value"])
+        if not prefix or not value.startswith(prefix) or len(value) == len(prefix) or row["kind"] != kind:
+            raise ValueError(f"fiscal code row {row['row_locator']} value {value!r} is not namespaced as {row['namespace']!r}")
+        if not str(row["holder"]).startswith(FH_ORG_PREFIX):
+            raise ValueError(f"fiscal code row {row['row_locator']} holder is not a Federal Hierarchy record")
+    for row in residue:
+        if row["reason"] not in FISCAL_RESIDUE_REASONS:
+            raise ValueError(f"fiscal residue reason {row['reason']!r} is outside the closed vocabulary")
+        if row["value"] is not None and not str(row["value"]).startswith(FISCAL_NAMESPACES["fpds-agency-code"][0]):
+            raise ValueError(f"fiscal residue row {row['row_locator']} value is not namespaced")
+
+
+__all__ = [
+    "EXPECTED_LCNAF_HELD",
+    "EXPECTED_LCNAF_LINKS",
+    "EXPECTED_USASPENDING_ROWS",
+    "FISCAL_NAMESPACES",
+    "FISCAL_RESIDUE_REASONS",
+    "LCNAF_CANDIDATES_PATH",
+    "LCNAF_DECISIONS_PATH",
+    "USASPENDING_AGENCY_CODES_PATH",
+    "USASPENDING_AGENCY_CODES_RELEASE",
+    "check_fiscal_rows",
+    "fiscal_code_tables",
+    "input_pins",
+    "lcnaf_link_rows",
+    "namespaced",
+]

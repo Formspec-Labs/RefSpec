@@ -72,6 +72,10 @@ class RegulationsGovAgenciesSnapshotPin:
     expected_sha256: str
     expected_byte_length: int
     expected_record_count: int
+    expected_parent_relation_count: int = REGULATIONS_GOV_EXPECTED_PARENT_RELATION_COUNT
+    expected_distinct_parent_count: int = REGULATIONS_GOV_EXPECTED_DISTINCT_PARENT_COUNT
+    #: The response-level ``links.self`` a later capture carries; the August capture has no top-level links.
+    top_level_self_link: str | None = None
 
     def __post_init__(self) -> None:
         parsed = urlsplit(self.source_url)
@@ -107,6 +111,17 @@ REGULATIONS_GOV_AGENCIES_2026_08_16 = RegulationsGovAgenciesSnapshotPin(
     expected_sha256="sha256:28ab9f5422dd27fc7906ddc696e8e7811b11056822f370bcee7ea18a28418fa2",
     expected_byte_length=91_408,
     expected_record_count=REGULATIONS_GOV_EXPECTED_AGENCY_COUNT,
+)
+# The gov-bodies refresh (REF-083), beside the August pin: adds OA (Office of
+# Administration). Captured with the public DEMO_KEY in the X-Api-Key header.
+REGULATIONS_GOV_AGENCIES_2026_12_05 = RegulationsGovAgenciesSnapshotPin(
+    source_url=REGULATIONS_GOV_AGENCIES_URL,
+    retrieved_at="2026-12-05T01:42:11Z",
+    expected_sha256="sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+    expected_byte_length=91_694,
+    expected_record_count=REGULATIONS_GOV_EXPECTED_AGENCY_COUNT + 1,
+    expected_parent_relation_count=REGULATIONS_GOV_EXPECTED_PARENT_RELATION_COUNT + 1,
+    top_level_self_link="https://regulations.gov/v4/agencies",
 )
 
 
@@ -205,11 +220,14 @@ def parse_regulations_gov_agencies(
         raise RegulationsGovAgenciesSourceDriftError(
             "regulations.gov agencies capture is not valid UTF-8 JSON"
         ) from error
-    if not isinstance(root, Mapping) or set(root) != _TOP_LEVEL_FIELDS:
+    top_level = _TOP_LEVEL_FIELDS | ({"links"} if pin.top_level_self_link is not None else set())
+    if not isinstance(root, Mapping) or set(root) != top_level:
         fields = sorted(root) if isinstance(root, Mapping) else type(root).__name__
         raise RegulationsGovAgenciesSourceDriftError(
             f"regulations.gov agencies top-level fields drifted: {fields}"
         )
+    if pin.top_level_self_link is not None and root["links"] != {"self": pin.top_level_self_link}:
+        raise RegulationsGovAgenciesSourceDriftError("regulations.gov agencies top-level links drifted")
     data = root["data"]
     if not isinstance(data, list) or len(data) != pin.expected_record_count:
         count = len(data) if isinstance(data, list) else type(data).__name__
@@ -299,17 +317,17 @@ def parse_regulations_gov_agencies(
                 f"agency {record.agency_id} names parent {record.parent} outside the roster"
             )
     parent_relation_count = sum(record.parent is not None for record in records)
-    if parent_relation_count != REGULATIONS_GOV_EXPECTED_PARENT_RELATION_COUNT:
+    if parent_relation_count != pin.expected_parent_relation_count:
         raise RegulationsGovAgenciesSourceDriftError(
             "regulations.gov agencies parent-relation count drift: "
-            f"expected {REGULATIONS_GOV_EXPECTED_PARENT_RELATION_COUNT}, "
+            f"expected {pin.expected_parent_relation_count}, "
             f"got {parent_relation_count}"
         )
     distinct_parent_count = len({record.parent for record in records if record.parent is not None})
-    if distinct_parent_count != REGULATIONS_GOV_EXPECTED_DISTINCT_PARENT_COUNT:
+    if distinct_parent_count != pin.expected_distinct_parent_count:
         raise RegulationsGovAgenciesSourceDriftError(
             "regulations.gov agencies distinct-parent count drift: "
-            f"expected {REGULATIONS_GOV_EXPECTED_DISTINCT_PARENT_COUNT}, "
+            f"expected {pin.expected_distinct_parent_count}, "
             f"got {distinct_parent_count}"
         )
     return RegulationsGovAgenciesRoster(
@@ -323,6 +341,7 @@ def parse_regulations_gov_agencies(
 
 __all__ = [
     "REGULATIONS_GOV_AGENCIES_2026_08_16",
+    "REGULATIONS_GOV_AGENCIES_2026_12_05",
     "REGULATIONS_GOV_AGENCIES_URL",
     "REGULATIONS_GOV_API_KEY_ENV_VAR",
     "REGULATIONS_GOV_API_KEY_HEADER",

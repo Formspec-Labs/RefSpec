@@ -1,0 +1,36 @@
+{
+  "description": "Federal Judicial Center / AO court code as the FJC and CourtListener publish it, e.g. 08, 3A, 7-.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9][0-9A-Z-]?$"
+  },
+  "examples": [
+    "08",
+    "3A",
+    "7-",
+    "0"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:judicial:concept:fjc-court-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "attribute"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "A district and its bankruptcy court share one code: an attribute, never a merge key."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.fjc.gov/history/judges/biographical-directory-article-iii-federal-judges-export"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
-  "catalogDigest": "sha256:7764cdd375eb30519179d6c029433c77d7b65fc08b111d458c8bd9212c592987",
-  "catalogId": "urn:ref:resource-catalog:7764cdd375eb30519179d6c029433c77d7b65fc08b111d458c8bd9212c592987",
+  "catalogDigest": "sha256:b92bda98d9ed5c54a263d5929b72f823c7aeddc4bbfd9f6dca33976cd37bdc61",
+  "catalogId": "urn:ref:resource-catalog:b92bda98d9ed5c54a263d5929b72f823c7aeddc4bbfd9f6dca33976cd37bdc61",
   "experimental": true,
   "format": "refspec-resource-catalog/experimental-v0",
   "recordedAt": "2026-09-26T00:00:00Z",
@@ -1440,7 +1440,7 @@
       ],
       "gap": "General Issue Codes and filing controls must be captured from matching filing vintages.",
       "identifierRepresentation": "Preserve LDA issue code, filing type, period, status, client, registrant, and filing UUID.",
-      "officialLocator": "https://lda.senate.gov/api/",
+      "officialLocator": "https://lda.gov/api/v1/",
       "resourceId": "lda-native-controls",
       "resourceKind": "codeList",
       "sourceAvailability": "available",

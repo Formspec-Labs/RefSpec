@@ -1,0 +1,40 @@
+{
+  "description": "SEC EDGAR investment-company series identifier: S followed by 9 digits.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^S[0-9]{9}$"
+  },
+  "examples": [
+    "S000002839",
+    "S000002564",
+    "S000006027"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:corporate:concept:sec-series-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Names a fund series, not the EDGAR filer; an attribute of the registrant trust, which holds many series."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.sec.gov/edgar/searchedgar/mutualsearch"
+    }
+  ]
+}

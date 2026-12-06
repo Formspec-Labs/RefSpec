@@ -6708,3 +6708,92 @@ and refuses a planted wrong value in each table.
   pin is `sha256:af8fefebc786f04c33ac4b19229e64be74cbb35f8331297790013e4be700b823`.
   The Atlas 3.1 release does not take the new batch; historical views remain
   verifiable against the batches that built them.
+
+## REF-082 — SpicyEntities boundary: shared keys in RefSpec, catalog in a peer repository
+
+- **Decision:** The spicyentities surface splits along the REF-030 ring rule.
+  RefSpec keeps the slow-churn shared contract: the 28 ODCS identifier
+  definitions, the typed key parsers in `refspec.spicyentities.keys`, the
+  civic vocabulary, and the GovInfo grammar facade
+  (`refspec.registry.govinfo_shapes`, the one import site for spicy-docs'
+  private grammars). The entity catalog — the 5-layer DDK project, seed data,
+  `build.py`, and all ID issuance — moves to the standalone `spicyentities`
+  peer repository, which consumes refspec as an installed package and binds
+  consumers through a compiled, digest-pinned catalog directory. The wheel
+  ships `resources/spicyentities/definitions/` only.
+- **Identity model:** Entity IDs are opaque and issued once by the catalog's
+  ledger, never derived from display names: `PersonKey.from_slug` and
+  `OrganizationKey.from_slug` are gone, and the keys only validate issued
+  identifiers. Each definition now states its scheme semantics as
+  `refspec`-vendor custom properties: `multiplicity` (`once_per_entity` for
+  the merge-safe schemes — bioguide, CIK, UEI, NPI, FJC nid — and `multiple`
+  for schemes whose values are shared or reused — FEC candidate IDs, EIN,
+  House committee codes, LDA client IDs, pre-1996 Federal Register numbers),
+  `usageNote` for reuse caveats, and `resolver` (`$1` URL templates). Patterns
+  and concept URNs are read from the definition JSONs, which stay the single
+  source shared with SQL and JSON Schema consumers.
+- **URN reconciliation:** One canonical namespace per identifier. `UeiKey`
+  and `NpiKey` adopt the sealed entity-registry release namespaces
+  (`urn:ref:sam-entity:uei:`, `urn:ref:nppes-provider:`); the earlier
+  `urn:sam:uei:` and `urn:cms:npi:` spellings parse as aliases and are never
+  emitted. `RegulatoryLegislativeBridgeKey` identity now includes
+  `relationship_type` (the same docket-bill pair under two relationships is
+  two URNs), and the bridge definition requires `asserted_by` and
+  `evidence_locator` columns; document and comment keys derive no docket,
+  because a publisher can null `docketId` on a docket-prefixed comment ID
+  (the retained ODNI-2009-0004-0002 record).
+- **Evidence:** Slice-1 (`a9e0d9e3`) is the corrected foundation — P1157
+  Wikidata authority, single-prefix stripping, JSON-sourced patterns — with
+  the full branch's key classes ported onto it. Wikidata P1157's format
+  constraint (`[A-Z]00[01]\d{3}`, captured 2026-12-04) is a strict subset of
+  the packaged bioguide grammar, checked by
+  `test_bioguide_pattern_is_a_superset_of_wikidata_p1157_constraint`. The
+  research and source inventory behind the identity model are retained at
+  `~/Work/artifacts/spicyentities-research-2026-12-04/`.
+
+<a id="ref-083"></a>
+## REF-083 — Agency Registry View 1.6: refreshed rosters beside the August pins, batch 3, LCNAF links and fiscal codes
+
+- **Decision:** Seal standalone Agency Registry View 1.6, embodying the
+  gov-bodies lane's G1 owner round (2026-12-04; spicy-stack `ss-fype`):
+  (1) the Federal Register (473) and regulations.gov (332) agency rosters
+  recaptured 2026-12-05 are new releases *beside* the August pins, never
+  revisions, so REF-038's release, census and projection
+  (`sha256:0dd32dd5…`, its `MMA` abstention included) are unchanged and no
+  Atlas release reads the refresh (REF-081 precedent); (2) Federal Register
+  batch 3: `sameEntityAs` bridges FR 627 → regulations.gov `MMA` and FR 2 →
+  `OA`, each also resting on a document both publishers file; (3) the MMA
+  merger {BOEM 575, BSEE 576} → MMA 627 dated 2026-07-10 (SO 3451, signed =
+  stated effective), with 575 and 576 left open through SO 3451's
+  transition, so the walk MMS 289 → BOEMRE 568 → {575, 576} → 627 is
+  derived, not a roster closure; (4) the succession batch re-issued with the
+  four events approved 2026-11-30 (`plans/agency-succession-four/`); (5) nine
+  of GA5's twelve ready GovMan successions, approved as a category. Three move
+  to G2 on GOV-C's primary-source pass and are recorded as held in the
+  candidates: AoA → ACL (AoA continues inside ACL: a re-parenting), TDPOB
+  (effective 1998-10-28 per 63 FR 57236, Refcorp duties only) and the Fiscal
+  Commission (a termination names no successor); (6) 79 agency LCNAF links,
+  the mechanical basis approved as a category (21 judged rows held); (7) the
+  USAspending fiscal codes (2026-09-17) attached to pinned Federal Hierarchy
+  records by exact code: 726 FPDS identifiers (572 `exactSingle`, 154
+  `levelDisambiguated` by `TOPTIER_FLAG`, 0 exceptions) and 1,435 CGAC/FREC
+  attributes, never merge keys, every value a namespaced URN from a closed
+  list; 809 residue rows (766 codes no FH record carries, 43 rows without a
+  code) are held with reasons. Parity: 1,535 source rows = 726 + 809.
+- **Evidence:** `research/evidence/agency-registry-batch-3-2026-12-05/`
+  (manifest pins each record; three whole public laws are pinned by digest
+  in the GOV-A acquisition raw, not committed); the bundles at
+  `~/Work/artifacts/spicyentities-phase2-20261204/acquisitions/{GOV-A,GOV-B,GOV-C}/`.
+  `tools/assemble_agency_registry_batch_3.py --check` re-derives the
+  candidates; `tools/independent_agency_codes.py` re-derives the three code
+  tables without RefSpec imports, and both readers refuse a planted bare
+  code, a re-namespaced code and a wrong value in each new table. GA2's
+  tables and the RefSpec derivation agree on all 2,161 (holder, value) pairs.
+- **Not landed:** the Budget Database code layer (D7's agency level and the
+  bureau batch wait for 1.7), USAspending `ADMIN_ORG` (Treasury CARS, raw
+  only), the six regulations.gov participation-flag drifts (attribute drift,
+  no owner decision), and legacy Forest Service 1226 (FH lacks it).
+- **Delivery:** View 1.6's manifest pin is
+  `sha256:82fc41f5fec7527d7c8a2e60909f69fd7030d049643623035c184268f300e40e`.
+  Views 1.5 (`af8fefeb…`) and 1.4 (`c89935de…`) still rebuild and verify
+  (`tools/build_agency_registry_view.py --schema-version`).

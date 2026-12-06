@@ -105,6 +105,14 @@ FR_AGENCIES_2026_08_15 = FRSnapshotPin(
     expected_sha256="sha256:70dd0e8fa373a22d5c9577ac1f70ea736542f0e564f816c3caf28014bd05a92b",
     expected_byte_length=694_024,
 )
+# The gov-bodies refresh (REF-083): a second roster release beside the August
+# pin, never a revision of it. Adds FR 627 (Marine Minerals Administration).
+FR_AGENCIES_2026_12_05 = FRSnapshotPin(
+    source_url=FR_AGENCIES_URL,
+    retrieved_at="2026-12-05T01:42:16Z",
+    expected_sha256="sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+    expected_byte_length=695_544,
+)
 
 
 def sha256_digest(payload: bytes) -> str:
@@ -384,14 +392,19 @@ def crosscheck_documented_agency_slugs(
     roster: FRAgenciesRoster,
     *,
     documentation_pin: FRSnapshotPin = FR_API_DOCUMENTATION_2026_08_15,
+    undocumented_slugs: frozenset[str] = frozenset(),
 ) -> int:
-    """Require the documented ``Agency`` slug enum to equal the roster's slugs."""
+    """Require the documented ``Agency`` slug enum to equal the roster's slugs.
+
+    ``undocumented_slugs`` names the roster slugs a later roster capture adds
+    beyond the pinned description, each reviewed; any other difference refuses.
+    """
 
     verify_payload(documentation_payload, documentation_pin, location="FR API description")
     document = _source_read(read_fr_documented_enums, documentation_payload)
     documented = _schema_enum(document, "Agency", _SLUG)
     roster_slugs = {record.slug for record in roster.records}
-    if set(documented) != roster_slugs:
+    if set(documented) | undocumented_slugs != roster_slugs or undocumented_slugs & set(documented):
         missing = sorted(set(documented) - roster_slugs)
         extra = sorted(roster_slugs - set(documented))
         raise FRSourceDriftError(
@@ -402,6 +415,7 @@ def crosscheck_documented_agency_slugs(
 
 __all__ = [
     "FR_AGENCIES_2026_08_15",
+    "FR_AGENCIES_2026_12_05",
     "FR_AGENCIES_URL",
     "FR_API_DOCUMENTATION_2026_08_15",
     "FR_API_DOCUMENTATION_URL",
