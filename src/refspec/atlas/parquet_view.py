@@ -1317,7 +1317,11 @@ AGENCY_REGISTRY_VIEW_RECORD_TYPE = "AgencyRegistryViewManifest"
 # come from the refreshed FR roster), Federal Register batch 3 and the re-issued succession batch,
 # and adds the LCNAF links and namespaced fiscal codes (agency_registry_codes). 1.5 and 1.4 stay
 # verifiable against the releases that built them.
-AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.6"
+# 1.7 (REF-084) is 1.6's tables and inputs plus Federal Register batch 4 (the G2 successions); 1.6 stays
+# verifiable beside it.
+AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.7"
+#: The views that read the refreshed rosters and carry the code tables (REF-083 onward).
+_REFRESHED_AGENCY_VIEW_VERSIONS = frozenset({"1.6", AGENCY_REGISTRY_VIEW_SCHEMA_VERSION})
 # Decoupled from AtlasParquetViewManifest's VIEW_IMPLEMENTATION_VERSION so Atlas
 # statements.parquet schema bumps (e.g. 3.3 effective periods) do not churn the
 # sealed AgencyRegistryViewManifest 1.4 pin when agency-registry tables did not change.
@@ -1325,6 +1329,7 @@ AGENCY_REGISTRY_VIEW_IMPLEMENTATION_VERSION = "3.2"
 LEGACY_AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.0"
 _AGENCY_REGISTRY_SCHEMAS_BY_VERSION: Mapping[str, Mapping[str, pa.Schema]] = {
     AGENCY_REGISTRY_VIEW_SCHEMA_VERSION: AGENCY_REGISTRY_1_6_TABLE_SCHEMAS,
+    "1.6": AGENCY_REGISTRY_1_6_TABLE_SCHEMAS,
     "1.5": AGENCY_REGISTRY_TABLE_SCHEMAS,
     "1.4": AGENCY_REGISTRY_TABLE_SCHEMAS,
     "1.3": AGENCY_REGISTRY_TABLE_SCHEMAS,
@@ -1383,13 +1388,13 @@ def _derived_inputs(
 ) -> tuple[RegistryRelease, AgencyProjection]:
     """The FR roster and the REF-038 projection the 1.3+ view's derived tables are rebuilt from.
 
-    REF-038's projection always reads the August rosters; a 1.6 view's organizations read the refreshed FR roster.
+    REF-038's projection always reads the August rosters; a 1.6 or later view's organizations read the refreshed FR roster.
     """
 
     from refspec.atlas import v3_registry_alignments_entity as entity  # the release module imports this one's siblings
 
     by_key = {release.key: release for release in rosters}
-    fr_key = FR_REFRESH_RELEASE_KEY if schema_version == "1.6" else FR_RELEASE_KEY
+    fr_key = FR_REFRESH_RELEASE_KEY if schema_version in _REFRESHED_AGENCY_VIEW_VERSIONS else FR_RELEASE_KEY
     if FR_RELEASE_KEY not in by_key or fr_key not in by_key:
         raise AtlasParquetViewError(f"a {schema_version} agency registry view needs the pinned agency rosters")
     august = [release for release in rosters if release.key not in REFRESH_ROSTER_COUNTS]
@@ -1428,7 +1433,7 @@ def _view_identity(release_identity: Mapping[str, Any], fr_roster: RegistryRelea
 def _check_agency_view_batch(
     schema_version: str, identity: Mapping[str, Any], release: RegistryMappingRelease | None = None,
 ) -> None:
-    if schema_version not in {"1.4", "1.5", "1.6"}:
+    if schema_version not in {"1.4", "1.5", *_REFRESHED_AGENCY_VIEW_VERSIONS}:
         return
     from refspec.atlas import v3_registry_alignments_entity as entity
 
@@ -1449,20 +1454,28 @@ def _check_agency_view_batch(
 
     batch_2 = present(entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH, entity.AGENCY_REGISTRY_BATCH_2_DECISIONS_PATH)
     batch_3 = present(entity.AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH, entity.AGENCY_REGISTRY_BATCH_3_DECISIONS_PATH)
+    batch_4 = present(entity.AGENCY_REGISTRY_BATCH_4_CANDIDATES_PATH, entity.AGENCY_REGISTRY_BATCH_4_DECISIONS_PATH)
+    if schema_version != "1.7" and any(batch_4):
+        raise AtlasParquetViewError(f"agency registry view schema {schema_version} forbids Federal Register Batch 4")
+    if schema_version == "1.7" and (
+        not all(batch_4)
+        or digests[entity.AGENCY_REGISTRY_BATCH_4_CANDIDATES_PATH] != entity.AGENCY_REGISTRY_BATCH_4_CANDIDATES_DIGEST
+    ):
+        raise AtlasParquetViewError("agency registry view schema 1.7 requires Federal Register Batch 4")
     if schema_version == "1.4" and any(batch_2 + batch_3):
         raise AtlasParquetViewError("agency registry view schema 1.4 forbids Federal Register Batch 2")
-    if schema_version in {"1.5", "1.6"} and (
+    if schema_version in {"1.5", *_REFRESHED_AGENCY_VIEW_VERSIONS} and (
         not all(batch_2)
         or digests[entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH] != entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_DIGEST
     ):
         raise AtlasParquetViewError(f"agency registry view schema {schema_version} requires Federal Register Batch 2")
     if schema_version == "1.5" and any(batch_3):
         raise AtlasParquetViewError("agency registry view schema 1.5 forbids Federal Register Batch 3")
-    if schema_version == "1.6" and (
+    if schema_version in _REFRESHED_AGENCY_VIEW_VERSIONS and (
         not all(batch_3)
         or digests[entity.AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH] != entity.AGENCY_REGISTRY_BATCH_3_CANDIDATES_DIGEST
     ):
-        raise AtlasParquetViewError("agency registry view schema 1.6 requires Federal Register Batch 3")
+        raise AtlasParquetViewError(f"agency registry view schema {schema_version} requires Federal Register Batch 3")
 
 
 def seal_agency_registry_view(
@@ -1484,15 +1497,15 @@ def seal_agency_registry_view(
     promotion. The manifest's own sha256 is the pin a consumer vendors the view by.
     """
 
-    if schema_version not in {"1.4", "1.5", AGENCY_REGISTRY_VIEW_SCHEMA_VERSION}:
-        raise AtlasParquetViewError("agency registry writer supports schemas 1.4, 1.5 and 1.6")
+    if schema_version not in {"1.4", "1.5", *_REFRESHED_AGENCY_VIEW_VERSIONS}:
+        raise AtlasParquetViewError("agency registry writer supports schemas 1.4, 1.5, 1.6 and 1.7")
     _check_agency_view_batch(schema_version, release.metadata, release)
     if output.is_symlink() or output.exists():
         raise AtlasParquetViewError(f"refusing to replace existing output: {output}")
     view = build_agency_registry_view(release)
     fr_roster, projection = _derived_inputs(rosters, schema_version)
     organizations = agency_organization_rows(fr_roster, projection, view.events, view.bridges)
-    extra = _code_tables(rosters, fr_roster) if schema_version == "1.6" else None
+    extra = _code_tables(rosters, fr_roster) if schema_version in _REFRESHED_AGENCY_VIEW_VERSIONS else None
     output.parent.mkdir(parents=True, exist_ok=True)
     staged = Path(tempfile.mkdtemp(prefix=f".{output.name}.", dir=output.parent))
     try:

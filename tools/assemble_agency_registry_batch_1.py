@@ -611,6 +611,23 @@ class SuccessionEvent:
     owner_question: OwnerQuestion | None = None
 
 
+def _govinfo(citation: str, url: str, note: str, kind: str = "statute") -> PublicRecord:
+    """A public record, a statute unless ``kind`` says otherwise (the later batches' shorthand)."""
+
+    return PublicRecord(kind, citation, url, note)  # type: ignore[arg-type]
+
+
+def _single(original: int, effective: str, basis: str, result: int, functions: str | None,
+            records: tuple[PublicRecord, ...], reasoning: str, rejected: Rejected,
+            alternatives: tuple[tuple[str, str], ...] = (), note: str | None = None) -> SuccessionEvent:
+    """A one-original, one-result event (batches 3 and 4)."""
+
+    return SuccessionEvent(
+        (original,), effective, basis, (SuccessorRow(result, functions, records, reasoning, rejected),),
+        date_alternatives=alternatives, owner_note=note,
+    )
+
+
 # Verified against the publishers (each URL fetched and read in context); the
 # dates are the operative dates the records state, each labelled with its kind.
 HSA = PublicRecord(

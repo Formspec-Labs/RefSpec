@@ -6797,3 +6797,73 @@ and refuses a planted wrong value in each table.
   `sha256:82fc41f5fec7527d7c8a2e60909f69fd7030d049643623035c184268f300e40e`.
   Views 1.5 (`af8fefeb…`) and 1.4 (`c89935de…`) still rebuild and verify
   (`tools/build_agency_registry_view.py --schema-version`).
+
+## REF-084 — Agency Registry View 1.7: batch 4, the G2 successions, and agency-history termination facts
+
+- **Decision:** Seal standalone Agency Registry View 1.7: View 1.6's inputs
+  and tables plus Federal Register batch 4, the gov-bodies lane's G2 owner
+  round (2026-12-05; OWNER-BATCH C1-C5, G2-Q3; spicy-stack `ss-wjng`). Three
+  events, read from the August Federal Register roster:
+  (1) OTS 489 → Board of Governors (FRS 188), OCC 80, FDIC 164 and CFPB 573,
+  dated 2011-10-19, the abolition date (Dodd-Frank sec. 313: 90 days after
+  sec. 311(a)'s transfer date 2011-07-21; 82 FR 47083 "abolished effective
+  October 19, 2011"), as ACDA is dated by abolition; the transfer date is the
+  recorded alternative; (2) NCLIS 320 → IMLS 591, 2010-12-22, enactment of
+  Pub. L. 111-340, whose sec. 401(c) moves personnel and assets "upon the date
+  of enactment"; (3) TDPOB 488 → Treasury 497, scoped to the Refcorp duties
+  of sec. 14(d) of Pub. L. 105-216 (liabilities and litigation stay, sec.
+  14(c)(3)(B)), 1998-10-28, Treasury's stated day (63 FR 57236), as RTC is
+  dated by the agency's stated day; 1998-10-29 and 1998-07-29 are recorded
+  alternatives. Batch 4 supersedes batch 3's hold on 488 by emitting the
+  event; batch 3's files are not touched.
+- **The `functions_taken` rule:** every whole-function transfer into a body
+  that already existed names the functions it took. A one-to-one event with
+  none reads downstream (spicyentities) as a rename, which would fold NCLIS's
+  issued identity into IMLS; `assemble_agency_registry_batch_4.py` refuses a
+  batch 4 row without functions. The sealed batch 3 events NBS 306 → USGS,
+  ACTION 557 → CNCS and FHFB 175 → FHFA carry none and stay exactly as sealed:
+  the owner's G2-Q1 answer (absorption) is applied downstream in
+  spicyentities as a pinned three-event list, so RefSpec's sealed decisions
+  are not reopened. The sealed FHFB (2009-07-30) and NBS (1996-10-01) dates
+  are confirmed by the same round (G2 sheet question 6).
+- **Held, emitting nothing** (the batch's `held` list): the release refuses a
+  not-a-succession answer, so decided non-events are held with the decision
+  in the reason, as batch 3 did. AoA 8 (re-parenting into ACL; its optional
+  reparent fact is not recorded, because the history file has no reparent
+  kind and G2-Q3 approved only `termination`); Panama Canal Commission 400,
+  USTTA 496 and TA 484 (terminations, recorded as facts below); NIFL 348,
+  MCRMC 582 and ACIR 252 (GovMan dates contradicted, no closing record);
+  NEGP 341, OPD 391, Columbus Quincentenary 50, USDA Transportation Office
+  549 and Constitution Bicentennial 70 (dropped: no acceptable primary
+  record); the Fiscal Commission 317, batch 3's row carried unchanged (three
+  dates on record; its owner allocation is still open).
+- **Termination facts:** the agency history gains kind `termination` (an
+  agency that ended with no successor, `recipient` null) in a new append-only
+  file, `resources/agency_history/2026-12-05.json`, read beside the
+  2026-11-30 file, each pinned by its own digest: Panama Canal Commission
+  2004-10-01 (Panama Canal Act sec. 1302(e)(1), added by Pub. L. 108-309 sec.
+  121, 118 Stat. 1140: a stated date), USTTA 1996-10-11 (Pub. L. 104-288 sec.
+  9, 110 Stat. 3407) and TA 2007-08-09 (Pub. L. 110-69 sec. 3002(a), 121 Stat.
+  586). For the last two the whole act was read for an effective-date
+  provision: Pub. L. 104-288 has none, and Pub. L. 110-69's only one, sec.
+  8008(c), does not reach sec. 3002, so enactment is effective. A fact's
+  `reviewedClaim` is `canonical_digest` (v3_source_data) of the claim record
+  reviewed, less its own `claim_digest`; the 2026-11-30 digests reproduce
+  that way from owner-review drafts never committed. The 2026-12-05 claims
+  are committed (`termination-claims.json` beside the evidence) and
+  `tools/record_agency_history_terminations.py --check` re-derives both files,
+  finding every quoted passage in its retained source.
+- **Evidence:** `research/evidence/agency-registry-batch-4-2026-12-05/`
+  (manifest pins each file from the GOV-A/GOV-C receipts; the Homeowners
+  Protection Act and 77 FR 23250 are batch 3's retained copies, pinned by
+  digest, not copied). Every operative passage was re-read in the raw bytes,
+  and the three termination pages as rendered pixels.
+- **Not landed:** the LCNAF and Budget Database parts of plan GB8 (a later
+  view); the Fiscal Commission ruling.
+- **Delivery:** View 1.7's manifest pin is
+  `sha256:e7e58a2263847dc11a09f7c787d10792058fa9a2a273f53b9c96563a4d427ade`.
+  Events 33 → 39 (event count 24 → 27), current successors 32 → 38 (exactly
+  OTS's four, IMLS and Treasury; none removed); organizations 473, bridges 44,
+  non-emissions 30, fiscal codes 2,161 and LCNAF links 79 unchanged. Views 1.6
+  (`82fc41f5…`), 1.5 (`af8fefeb…`) and 1.4 (`c89935de…`) still rebuild and
+  verify. No Atlas release reads batch 4 (REF-081 precedent).

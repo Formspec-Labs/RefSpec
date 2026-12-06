@@ -1,6 +1,10 @@
+import json
 from datetime import date
+from pathlib import Path
 
 from refspec.atlas.agency_history import agency_history
+from refspec.atlas.v3_source_data import canonical_digest
+from tools import record_agency_history_terminations as terminations
 
 
 def test_doe_rename_and_symbol_are_dated_separately():
@@ -23,3 +27,27 @@ def test_mines_lookup_preserves_both_land_management_transfers():
     assert len({row["function"] for row in transfers}) == 3
     assert agency_history(290)[-1]["recipient"] is None
     assert agency_history(999999) == []
+
+
+def test_g2_terminations_are_dated_facts_with_no_recipient():
+    """REF-084: Panama Canal Commission, USTTA and TA ended with no successor; each is one termination fact."""
+    assert agency_history(400, as_of=date(2004, 9, 30)) == []
+    assert [f["kind"] for f in agency_history(400)] == ["termination"]
+    assert [f["effective"] for f in (*agency_history(496), *agency_history(484))] == ["1996-10-11", "2007-08-09"]
+    assert all(f["recipient"] is None for agency in (400, 484, 496) for f in agency_history(agency))
+    assert agency_history(8) == []  # AoA's re-parenting stays held: no reparent kind
+
+
+def test_reviewed_claims_rederive_through_canonical_digest():
+    """Each 2026-12-05 fact's reviewedClaim is canonical_digest of its committed claim, less claim_digest."""
+    root = Path(__file__).resolve().parents[1]
+    claims = json.loads((root / terminations.CLAIMS).read_text())["claims"]
+    facts = json.loads((root / terminations.FACTS).read_text())["facts"]
+    for claim, fact in zip(claims, facts, strict=True):
+        body = {key: value for key, value in claim.items() if key != "claim_digest"}
+        assert fact["reviewedClaim"] == claim["claim_digest"] == canonical_digest(body)
+        assert (fact["agency"], fact["effective"]) == (claim["origin"]["fr_id"], claim["effective"])
+        assert fact["source"]["sha256"] == claim["source"]["source_digest"]
+    planted = dict(claims[0], effective="2004-09-30")
+    planted.pop("claim_digest")
+    assert canonical_digest(planted) != facts[0]["reviewedClaim"]
