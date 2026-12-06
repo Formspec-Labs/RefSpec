@@ -1,0 +1,21 @@
+{
+  "source": "congressional-tech published release 95f4e73e859d83fffcb2795fcaf07145f78cee6fd3ab7e238c27ba8267274345, read 2026-12-05",
+  "files": {
+    "witnesses.parquet": "1a39a69101403a3a44806572363c592facd8b89180f2e1eb6c587c644f133cef",
+    "witness_key_map.parquet": "2742dba429c63e5625435c62d26e060c1cc1761feca6812f5ff18cd2b0a06309",
+    "people.parquet": "31d0d07f7c38063385dfde28c692d0e825c41f727ac849b537a69ce174709e32"
+  },
+  "selection": "lowest value per occasion kind (witnesses.witness_key), per map status (witness_key_map.old_key) and per grouping_basis (people.person_key)",
+  "witness_keys": {
+    "meeting/senate_page": "00000cc84ca2cde0",
+    "package/mods": "0000b43c099edbc2",
+    "page/senate_page": "0025e53bba647fdf",
+    "map unambiguous/mods": "0000b1f913437f49",
+    "map unresolved/senate_page": "4764619701649eb0"
+  },
+  "person_keys": {
+    "name_organization": "00010a36c63db933",
+    "singleton": "0001456d3a82ee1e",
+    "bioguide": "A000014"
+  }
+}

@@ -8,6 +8,7 @@ Shared Python keys for SpicyEntities, SpicyCongress, and SpicyGov:
   `RegulatoryDocumentKey`, `RegulatoryCommentKey`, `FederalRegisterDocKey` (`2026-16134`)
 - Campaign finance, procurement, corporate, healthcare & judicial registries:
   `FecCandidateKey`, `FecCommitteeKey`, `UeiKey`, `EinKey`, `SecCikKey`, `NpiKey`, `FjcJudgeKey`
+- congressional-tech witness appearances: `WitnessAppearanceKey` (`df92b930964b5e43`)
 - Cross-stack bridges: `RegulatoryLegislativeBridgeKey` (`ACF-2026-0595:119-hr-1:statutory_authority`)
 
 Registry keys reuse maintained validators and regulatory IRI minters. Patterns and
@@ -88,6 +89,7 @@ __all__ = [
     "CONCEPT_RULEMAKING_ID",
     "CONCEPT_SEC_CIK",
     "CONCEPT_UEI",
+    "CONCEPT_WITNESS_KEY",
     "COURTLISTENER_CLUSTER_ID_PATTERN",
     "COURTLISTENER_COURT_ID_PATTERN",
     "EIN_PATTERN",
@@ -152,6 +154,7 @@ __all__ = [
     "VALID_BILL_TYPES",
     "VALID_CHAMBERS",
     "WIKIDATA_BIOGUIDE_ID",
+    "WITNESS_KEY_PATTERN",
     "BillKey",
     "BioguideKey",
     "CongressBillKey",
@@ -174,6 +177,7 @@ __all__ = [
     "RollCallKey",
     "SecCikKey",
     "UeiKey",
+    "WitnessAppearanceKey",
 ]
 
 _DEFINITIONS = load_all_definitions()
@@ -231,6 +235,7 @@ FJC_NID_PATTERN = _pattern("fjc-nid")
 COURTLISTENER_CLUSTER_ID_PATTERN = _pattern("courtlistener-cluster-id")
 COURTLISTENER_COURT_ID_PATTERN = _pattern("courtlistener-court-id")
 PUBLISHER_DATE_TEXT_PATTERN = _pattern("publisher-date-text")
+WITNESS_KEY_PATTERN = _pattern("ct-witness-appearance-key")
 
 # Patterns with no packaged JSON definition. The legacy inverted bill form is
 # Python-only. The GovInfo Python key is deliberately WIDER than the pinned
@@ -269,6 +274,7 @@ CONCEPT_NPI = _concept("npi")
 CONCEPT_FJC_NID = _concept("fjc-nid")
 CONCEPT_COURTLISTENER_CLUSTER_ID = _concept("courtlistener-cluster-id")
 CONCEPT_COURTLISTENER_COURT_ID = _concept("courtlistener-court-id")
+CONCEPT_WITNESS_KEY = _concept("ct-witness-appearance-key")
 CONCEPT_BILL_ID = _concept("bill-id")
 CONCEPT_ROLL_CALL_ID = _concept("roll-call-id")
 CONCEPT_BIOGUIDE_ID = _concept("bioguide-id")
@@ -1027,6 +1033,36 @@ class FjcJudgeKey:
     @classmethod
     def parse(cls, raw: str) -> FjcJudgeKey:
         return cls(fjc_nid=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class WitnessAppearanceKey:
+    """congressional-tech `witness_key`: one appearance, never a person (e.g. `df92b930964b5e43`).
+
+    CT's person keys share the 16-hex shape, so this key cannot tell them apart:
+    the column it is read from decides. Values are taken as CT publishes them --
+    lowercase, unprefixed -- and anything else is refused rather than folded.
+    CT publishes no instance URN for an appearance, so this key mints none.
+    Superseded keys resolve through CT's `witness_key_map`, in data, never here.
+    """
+
+    witness_key: str
+
+    def __post_init__(self) -> None:
+        value = self.witness_key.strip()
+        if not re.fullmatch(WITNESS_KEY_PATTERN, value):
+            raise KeyErrorDiagnostic(
+                "KEY-WITNESS-FORMAT", "CT witness_key must be 16 lowercase hex digits", self.witness_key
+            )
+        object.__setattr__(self, "witness_key", value)
+
+    @property
+    def canonical_id(self) -> str:
+        return self.witness_key
+
+    @classmethod
+    def parse(cls, raw: str) -> WitnessAppearanceKey:
+        return cls(witness_key=raw)
 
 
 @dataclass(frozen=True, slots=True)

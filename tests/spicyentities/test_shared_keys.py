@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
@@ -34,7 +36,9 @@ from refspec.spicyentities import (
     RollCallKey,
     SecCikKey,
     UeiKey,
+    WitnessAppearanceKey,
     definition_concept_urn,
+    load_definition,
 )
 
 # ---------------------------------------------------------------------------
@@ -366,3 +370,34 @@ def test_frdoc_key_rejects_datetime_publication_dates() -> None:
 
     with pytest.raises(KeyErrorDiagnostic, match="KEY-FRDOC-FORMAT"):
         FederalRegisterDocKey.parse("2026-16134", publication_date=datetime(2026, 1, 1, tzinfo=UTC))
+
+
+def test_witness_appearance_key_takes_ct_values_as_published() -> None:
+    """Every CT witness_key fits (measured over 332,306 distinct keys, REF-085); the sample pins one per
+    occasion kind and map status. Person keys share the shape, so the key cannot refuse them: the column
+    decides, and the definition's usageNote says so."""
+    sample = json.loads((Path(__file__).with_name("fixtures") / "ct-witness-keys-sample.json").read_bytes())
+    for value in sample["witness_keys"].values():
+        assert WitnessAppearanceKey.parse(f" {value}\n").canonical_id == value
+    hex_people = [v for v in sample["person_keys"].values() if len(v) == 16]
+    assert hex_people and all(WitnessAppearanceKey.parse(v) for v in hex_people)
+    note, = [p["value"] for p in load_definition("ct-witness-appearance-key")["customProperties"]
+             if p["property"] == "usageNote"]
+    assert "never a CT person_key" in note and "House only" in note
+    assert not hasattr(WitnessAppearanceKey, "uri")
+
+
+@pytest.mark.parametrize("raw", [
+    "00000CC84CA2CDE0",  # CT publishes lowercase; folding would invent a value
+    "00000cc84ca2cde",  # 15
+    "00000cc84ca2cde00",  # 17
+    "00000cc84ca2cdeg",
+    "meeting:329420",
+    "A000014",  # a Bioguide-grouped CT person_key
+    "00000cc8-4ca2cde0",
+    "",
+])
+def test_witness_appearance_key_refuses_other_shapes(raw: str) -> None:
+    with pytest.raises(KeyErrorDiagnostic) as exc:
+        WitnessAppearanceKey.parse(raw)
+    assert (exc.value.code, exc.value.key_value) == ("KEY-WITNESS-FORMAT", raw)

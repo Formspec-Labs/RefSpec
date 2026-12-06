@@ -48,6 +48,7 @@ from refspec.spicyentities.keys import (
     CONCEPT_RULEMAKING_ID,
     CONCEPT_SEC_CIK,
     CONCEPT_UEI,
+    CONCEPT_WITNESS_KEY,
     COURTLISTENER_CLUSTER_ID_PATTERN,
     COURTLISTENER_COURT_ID_PATTERN,
     EIN_PATTERN,
@@ -112,6 +113,7 @@ from refspec.spicyentities.keys import (
     VALID_BILL_TYPES,
     VALID_CHAMBERS,
     WIKIDATA_BIOGUIDE_ID,
+    WITNESS_KEY_PATTERN,
     BillKey,
     BioguideKey,
     CongressBillKey,
@@ -134,6 +136,7 @@ from refspec.spicyentities.keys import (
     RollCallKey,
     SecCikKey,
     UeiKey,
+    WitnessAppearanceKey,
 )
 
 __all__ = [
@@ -172,6 +175,7 @@ __all__ = [
     "CONCEPT_RULEMAKING_ID",
     "CONCEPT_SEC_CIK",
     "CONCEPT_UEI",
+    "CONCEPT_WITNESS_KEY",
     "COURTLISTENER_CLUSTER_ID_PATTERN",
     "COURTLISTENER_COURT_ID_PATTERN",
     "DEFINITIONS_DIR",
@@ -239,6 +243,7 @@ __all__ = [
     "VALID_BILL_TYPES",
     "VALID_CHAMBERS",
     "WIKIDATA_BIOGUIDE_ID",
+    "WITNESS_KEY_PATTERN",
     "BillKey",
     "BioguideKey",
     "CongressBillKey",
@@ -261,6 +266,7 @@ __all__ = [
     "RollCallKey",
     "SecCikKey",
     "UeiKey",
+    "WitnessAppearanceKey",
     "definition_concept_urn",
     "definition_path",
     "list_definitions",

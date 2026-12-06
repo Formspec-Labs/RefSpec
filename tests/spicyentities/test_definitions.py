@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 61
+    assert len(definitions) == 62
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -296,13 +296,15 @@ def test_identifier_scheme_registry_fields() -> None:
     # retired IDs (ss-azfz); ICPSR changes on party switch; page titles rename.
     for unsafe in ("fec-candidate-id", "ein", "house-committee-code", "lda-client-id",
                    "federal-register-document-number", "lda-registrant-id", "bioguide-previous-id",
+                   "ct-witness-appearance-key",
                    "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id",
                    "fpds-agency-code", "omb-agency-bureau-code", "federal-hierarchy-org-id", "lcnaf-id"):
         assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
     # The schemes whose values are reused or shared say so.
     for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id", "lda-registrant-id",
                   "bioguide-id", "bioguide-previous-id", "icpsr-id", "ipeds-unitid", "wikipedia-title",
-                  "ballotpedia-title", "lcnaf-id", "federal-hierarchy-org-id", "fjc-court-id"):
+                  "ballotpedia-title", "lcnaf-id", "federal-hierarchy-org-id", "fjc-court-id",
+                  "ct-witness-appearance-key"):
         assert _refspec_props(definitions[noted], "usageNote"), noted
 
 
