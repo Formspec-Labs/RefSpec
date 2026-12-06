@@ -36,6 +36,7 @@ EXPECTED_DEFINITION_NAMES: tuple[str, ...] = (
     "courtlistener-cluster-id",
     "courtlistener-court-id",
     "cspan-id",
+    "ct-witness-appearance-key",
     "ein",
     "fdic-cert",
     "fec-candidate-id",

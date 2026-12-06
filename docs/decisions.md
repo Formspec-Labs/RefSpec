@@ -6867,3 +6867,51 @@ and refuses a planted wrong value in each table.
   non-emissions 30, fiscal codes 2,161 and LCNAF links 79 unchanged. Views 1.6
   (`82fc41f5…`), 1.5 (`af8fefeb…`) and 1.4 (`c89935de…`) still rebuild and
   verify. No Atlas release reads batch 4 (REF-081 precedent).
+
+<a id="ref-085"></a>
+## REF-085 — CT witness appearance key: the shared definition for cross-source witness decisions
+
+- **Decision:** Add `ct-witness-appearance-key` (concept
+  `urn:ddk:legislative:concept:witness-key`, `exactMatch` CT's own
+  `urn:congressional-tech:concept:witness-key`) and `WitnessAppearanceKey`.
+  The grammar is CT's as published, `^[0-9a-f]{16}$`; the authority is
+  congressional-tech (`docs/release-relationships.md`, `witness_key` row).
+  Multiplicity is `multiple`: a person holds many appearances, so one key
+  never stands for a person and never suffices for a merge. The key mints no
+  URN, because CT publishes none for an appearance, and it refuses rather than
+  folds case: an uppercase value is not a CT key. This is the witness bridge's
+  B1 (`plans/witnesses.md`, spicy-stack `ss-39zl`); the same definition serves
+  the spicy-regs `identity_review` import into spicyentities.
+- **What the key cannot tell:** CT `person_key`s share the 16-hex shape
+  (99,450 of 100,732 in release `95f4e73e`; the rest are Bioguide IDs), with
+  zero value overlap measured. Shape cannot separate them, so the column
+  decides; the `usageNote` says "never a CT person_key", and a test pins the
+  fact with real person keys that parse.
+- **Chamber scope (witness bridge precondition, 2026-12-05):** the key is
+  opaque and carries no chamber, but its meeting is CT's
+  `(chamber, event_id)`. congress.gov `eventId` equals docs.house.gov
+  `EventID` for the House only (24 of 24 sampled meetings, congresses
+  112–119); Senate ids are a separate range (CT release `95f4e73e`: House
+  100031–119609, Senate 321961–338848, zero ids under both chambers). Joint
+  hearings take co-hosting committees from docs.house.gov; the API lists only
+  the primary. Superseded keys resolve one hop through CT `witness_key_map`;
+  consumers end-date them, never delete them. The `usageNote` carries all
+  three rules.
+- **Joint contract amendment (B3):** cross-source decisions about witnesses
+  name CT `witness_key`s and are stored in spicyentities (one logbook, owner
+  2026-12-04); spicy-regs stops writing its own and reads the pinned
+  spicyentities catalog; CT changes nothing and keeps its people. This
+  amends §1 of the 2026-11-11 CT/spicy-regs person identity contract, whose
+  "spicy-regs owns cross-source decisions" line it supersedes.
+- **Evidence:** every witness key CT publishes fits. Over releases
+  `95f4e73e` and `0e7084cd` — `witnesses.witness_key` (172,684 and 176,428),
+  `superseded_by`, `witness_key_map.old_key` (155,878) and its targets, and
+  `detail.witness_keys` (208,134 references) — 332,306 distinct values, 0
+  misfits in DuckDB RE2 and 0 in Python `re`; the 25 hand-backfilled Senate
+  keys in `model/registries/historical-witness-keys.json` fit too. Read
+  around the match: `df92b930964b5e43` is a `mods` row at `meeting:329420`
+  that `witness_key_map` reached from `0000b1f913437f49` (status
+  `unambiguous`, basis `occurrence`), so map targets are live appearance
+  keys, not a second scheme. The test fixture
+  `tests/spicyentities/fixtures/ct-witness-keys-sample.json` pins one key per
+  occasion kind and map status, with the source files' SHA-256.
