@@ -1,0 +1,36 @@
+{
+  "source": "data.spicygov.ai publication.v2.json family lobbying-filings generation 74a1717bc40c0f4f1b779891dffa06ca8da20f63b5bbec2402f872010fee78f6 (published 2026-12-07T19:09:50Z), read 2026-12-08",
+  "files": {
+    "lobbying_activity_lobbyists.parquet": "9c108cc39a4c2466dd99f60e3b9050ab7fca52a05c858dd1f4effdbabac3c992",
+    "lobbying_conviction_disclosures.parquet": "884096c1dc59ba3a71068375066b1a6d9f9af0dd3c426f0676d176832738d6f1"
+  },
+  "selection": "lowest and highest lobbyist_id across digit lengths 1-6, conviction disclosure bounds, and a multi-ID name slice",
+  "lobbyist_ids": {
+    "min_1_digit": "1",
+    "max_1_digit": "9",
+    "min_2_digit": "10",
+    "min_3_digit": "100",
+    "min_4_digit": "1000",
+    "min_5_digit": "10000",
+    "conviction_min": "15922",
+    "min_6_digit": "100019",
+    "conviction_max": "154896",
+    "max_6_digit": "156021"
+  },
+  "multi_id_name_examples": {
+    "james_johnson": [
+      "570",
+      "734",
+      "3491",
+      "5901",
+      "13217"
+    ],
+    "michael_williams": [
+      "2791",
+      "9604",
+      "12332",
+      "13020",
+      "23536"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "source": "data.spicygov.ai publication.v2.json family courtlistener-reference generation 783c90b9f02f9a6ed68fa78e967921f9b730ff1af8956456ca74001181e9083d (published 2026-12-03T23:41:49Z), read 2026-12-08",
+  "files": {
+    "court_people.parquet": "87f47d54753ffc5b94e7ccfe7f057ae6c69f655b1dc85c287e23f0d7f06b3071",
+    "court_people_positions.parquet": "93733156033cd82c0ddc842f8b1bdf659b358c87502cc3aa13f6d8b32bf21c30"
+  },
+  "selection": "canonical bounds, legacy fjc_id (jid) and post-2016 fjc_id (nid) rows, an alias row with target, and highest appointer_id",
+  "person_ids": {
+    "min_canonical": "1",
+    "with_legacy_fjc_jid": "1492",
+    "with_post2016_fjc_nid": "8543",
+    "max_court_people": "16242",
+    "max_positions_appointer": "52600"
+  },
+  "alias_row": {
+    "person_id": "3734",
+    "is_alias_of_id": "3733"
+  },
+  "fjc_id_caveat_rows": {
+    "1492": {
+      "name": "Ellen Hollander",
+      "fjc_id": "3343",
+      "scheme_kind": "legacy_fjc_jid"
+    },
+    "8543": {
+      "name": "Amy Barrett",
+      "fjc_id": "3979311",
+      "scheme_kind": "post_2016_fjc_nid"
+    }
+  }
+}

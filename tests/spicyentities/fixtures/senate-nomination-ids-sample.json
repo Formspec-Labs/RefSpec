@@ -1,0 +1,25 @@
+{
+  "source": "data.spicygov.ai publication.v2.json family nominations generation 51feec7ee053e12d669be9cc7a6dd9fa3a6b04e32e5fe031f0eaaae11961e62b (published 2026-12-07T06:48:38Z), read 2026-12-08",
+  "files": {
+    "nominations.parquet": "14df36d56580f8be7184853d1f2f03b0fdff03d0558829f6b4e52453f5a2f04d"
+  },
+  "selection": "unparted bounds, parted nominations (parts 1 and 68), bulk military list, duplicate-snapshot ID, and one nominee spanning four Congresses",
+  "nomination_ids": {
+    "earliest_unparted": "108-pn-1",
+    "earliest_parted": "108-pn-1019-1",
+    "military_bulk_list": "108-pn-161",
+    "latest_military_null_desc": "119-pn-1",
+    "duplicate_snapshot_row": "119-pn-1376",
+    "max_part_68": "119-pn-730-68"
+  },
+  "single_nominee_across_congresses": {
+    "nominee": "Ketanji Brown Jackson",
+    "nomination_ids": [
+      "111-pn-802",
+      "112-pn-1960",
+      "113-pn-18",
+      "117-pn-391",
+      "117-pn-1783"
+    ]
+  }
+}

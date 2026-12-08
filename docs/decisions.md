@@ -6915,3 +6915,101 @@ and refuses a planted wrong value in each table.
   keys, not a second scheme. The test fixture
   `tests/spicyentities/fixtures/ct-witness-keys-sample.json` pins one key per
   occasion kind and map status, with the source files' SHA-256.
+
+<a id="ref-086"></a>
+## REF-086 — Four civic person and nomination identifier schemes (LDA lobbyist, CourtListener person, SCDB justice, Senate nomination)
+
+- **Decision (2026-12-08):** Add four packaged REF-082 ODCS identifier
+  definitions and typed key parsers for Wave 1 of Stack-Wide Civic Person
+  Resolution (spicy-stack `ss-oiux`):
+  1. `lda-lobbyist-id` (concept `urn:ddk:lobbying:concept:lda-lobbyist-id`,
+     matching `spicy-regs` and `spicyentities` sidecar declarations; grammar
+     `^[1-9][0-9]*$`; `multiplicity: "multiple"`; `LdaLobbyistIdKey`).
+  2. `courtlistener-person-id` (concept
+     `urn:ddk:judicial:concept:courtlistener-person-id`; grammar
+     `^[1-9][0-9]*$`; `multiplicity: "once_per_entity"`;
+     `CourtListenerPersonIdKey`).
+  3. `scdb-justice-id` (concept `urn:ddk:judicial:concept:scdb-justice-id`;
+     grammar `^[1-9][0-9]*$`; `multiplicity: "once_per_entity"`;
+     `ScdbJusticeIdKey`).
+  4. `senate-nomination-id` (concept `urn:ddk:legislative:concept:nomination-id`,
+     matching `spicy-regs` ODCS contracts; grammar
+     `^[1-9][0-9]*-pn-[1-9][0-9]*(?:-[1-9][0-9]*)?$`;
+     `multiplicity: "multiple"`; `SenateNominationIdKey`).
+  Following REF-082 and REF-085, all four keys validate issued identifiers only
+  (no name-slug minting), read their patterns and concept URNs from the packaged
+  definition JSONs, refuse rather than silently fold invalid case, leading
+  zeros, or whitespace, and mint no synthetic instance URN because none of the
+  four upstream publishers defines one.
+- **Multiplicity, alias, sentinel, and event-key semantics:**
+  - `lda-lobbyist-id` (`multiple`): standalone public federal lobbyist
+    registration record, never 1:1 with an individual. LDA issues separate
+    `lobbyist_id`s per filing/registrant creation, so `15,815` distinct
+    lowercased non-empty `(first_name, last_name)` pairs span multiple IDs (up
+    to `27` IDs per name across `88,530` distinct IDs); consumers must never
+    merge people on `lobbyist_id` alone.
+  - `courtlistener-person-id` (`once_per_entity`): canonical Free Law Project
+    person key, with two required data-level caveats documented in `usageNote`.
+    First, alias rows (`is_alias_of_id IS NOT NULL`, `394` of `16,191` rows in
+    `court_people.parquet`, zero two-hop chains) share the positive-integer
+    shape and must be excluded or resolved one hop to their canonical target
+    before entity issuance. Second, `court_people.fjc_id` (`3,711` non-null
+    rows) carries legacy FJC `jid`s retired in July 2016 (`3,580` rows, `1–4`
+    digits, `1–9288`) mixed with `131` post-2016 `7–8` digit FJC `nid`s
+    (`3015971–10300021`), NOT pure `fjc-nid`; map it in data, never join
+    `fjc_id` directly to `fjc-nid`.
+  - `scdb-justice-id` (`once_per_entity`): closed roster of U.S. Supreme Court
+    justices (`1` John Jay through `118` Ketanji Brown Jackson; `117` positive
+    justices observed across `SCDB_Legacy_07` and `SCDB_2026_01`, with ID `2`
+    absent from recorded votes). The `SCDB_Legacy_07` sentinel `-99` (`25`
+    rows across `25` cases, terms `1896–1931`, missing justice) and `0` in
+    `first_agreement`/`second_agreement` (`2,693`/`2,822` rows, no agreement)
+    are publisher placeholders, never justices, and are refused by the grammar.
+  - `senate-nomination-id` (`multiple`, **event-key**): names a Senate
+    presidential nomination event (`{congress}-pn-{number}` or
+    `{congress}-pn-{number}-{part}` when `part_number` is non-zero; `0`/`00`
+    omitted per `spicy_docs.schemas.congress_index_tables.nomination_id`),
+    never a person identity anchor. One nominee can hold multiple nominations
+    across Congresses (e.g. Ketanji Brown Jackson spans `111-pn-802`,
+    `112-pn-1960`, `113-pn-18`, `117-pn-391`, and `117-pn-1783`), and bulk
+    military or civilian lists hold multiple unnamed nominees under one key
+    (`16,346` of `16,384` military rows and `586` of `11,955` civilian rows
+    carry `NULL` description). `nominations.parquet` retains duplicate snapshot
+    rows (`504` IDs, `616` extra rows across `28,340` rows / `27,724` distinct
+    IDs) requiring latest `update_date` deduplication before resolution.
+- **Evidence (live grammar fit, read 2026-12-08 from `data.spicygov.ai/publication.v2.json`):**
+  Every published Parquet table was verified by SHA-256 against
+  `publication.v2.json` and checked with both DuckDB RE2 (`regexp_full_match`)
+  and Python `re.fullmatch`:
+  - `lda-lobbyist-id`: `lobbying-filings` generation `74a1717b…`
+    (`lobbying_activity_lobbyists.parquet`, `10,538,885` rows, `88,530`
+    distinct IDs, `1–156021`, lengths `1–6`, `0` nulls; plus
+    `lobbying_conviction_disclosures.parquet`, `1,607` rows, `24` distinct IDs,
+    subset of the `88,530`): **`0` misfits** in DuckDB RE2 and **`0`** in
+    Python `re`.
+  - `courtlistener-person-id`: `courtlistener-reference` generation `783c90b9…`
+    (`court_people.parquet`, `16,191` rows, `16,191` distinct `person_id`s
+    `1–16242` plus `361` distinct `is_alias_of_id`s; plus all satellite
+    person-ID columns across `court_people_educations`,
+    `court_people_political_affiliations`, `court_people_positions`
+    [`person_id`, `appointer_id` up to `52600`, `predecessor_id`,
+    `supervisor_id`], and `court_people_races` = `16,294` combined distinct
+    non-null IDs, lengths `1–5`): **`0` misfits** in DuckDB RE2 and **`0`** in
+    Python `re`.
+  - `scdb-justice-id`: `scdb-supreme-court` generation `4929a2e2…`
+    (`scdb_justice_votes.parquet`, `256,469` rows, `118` distinct `justice`
+    values = `117` positive justices `1–118`, lengths `1–3`, plus `1` missing
+    sentinel `-99` on `25` legacy rows; `scdb_cases.parquet`, `29,270` rows,
+    `112` distinct `maj_opin_writer` and `64` distinct `maj_opin_assigner`,
+    `113` combined): **`0` misfits** across all `117` positive justices (and
+    all `113` case writer/assigner IDs) in both DuckDB RE2 and Python `re`,
+    with `-99` and `0` cleanly refused.
+  - `senate-nomination-id`: `nominations` generation `51feec7e…`
+    (`nominations.parquet`, `28,340` rows, `27,724` distinct `nomination_id`s
+    across Congresses `108–119`, `25,973` unparted + `1,751` parted across
+    parts `1–68`, lengths `8–14`, `0` nulls): **`0` misfits** in DuckDB RE2 and
+    **`0`** in Python `re`.
+  Deterministic real-sample fixtures pinning source file SHA-256s live under
+  `tests/spicyentities/fixtures/{lda-lobbyist,courtlistener-person,scdb-justice,senate-nomination}-ids-sample.json`.
+  The definitions sit outside the Atlas digest chain; `make check-generated` is
+  unchanged.

@@ -1,0 +1,19 @@
+{
+  "source": "data.spicygov.ai publication.v2.json family scdb-supreme-court generation 4929a2e245b58dc67f940472229f0d6360738af731d742c6c527887587b23c0c (published 2026-12-03T23:42:01Z), read 2026-12-08",
+  "files": {
+    "scdb_justice_votes.parquet": "d1c3a96e98248f97dfabec3e69e169383e382c91efca1faa2eb6f85017e8012a",
+    "scdb_cases.parquet": "538eb349e9c0efc1dd7d1d7fb8d98559864ba5fcd8077ed2a79d6dd09a93c4f6"
+  },
+  "selection": "boundary justices across SCDB_Legacy_07 and SCDB_2026_01 plus publisher sentinels refused by the grammar",
+  "justice_ids": {
+    "first_chief_jay": "1",
+    "post_gap_cushing": "3",
+    "two_digit_black": "78",
+    "modern_chief_roberts": "111",
+    "latest_jackson": "118"
+  },
+  "refused_sentinels": {
+    "legacy_missing_justice": "-99",
+    "no_agreement": "0"
+  }
+}

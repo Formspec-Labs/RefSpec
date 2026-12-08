@@ -10,23 +10,33 @@ import pytest
 
 from refspec.registry.govinfo_shapes import collection_of, known_collections
 from refspec.spicyentities import (
+    CONCEPT_COURTLISTENER_PERSON_ID,
+    CONCEPT_LDA_LOBBYIST_ID,
     CONCEPT_REGULATORY_LEGISLATIVE_BRIDGE,
+    CONCEPT_SCDB_JUSTICE_ID,
+    CONCEPT_SENATE_NOMINATION_ID,
+    COURTLISTENER_PERSON_ID_PATTERN,
     INVERTED_BILL_DEFINITION,
+    LDA_LOBBYIST_ID_PATTERN,
     ORG_ID_DEFINITION,
     PERSON_ID_DEFINITION,
     REGULATORY_LEGISLATIVE_BRIDGE_DEFINITION,
+    SCDB_JUSTICE_ID_PATTERN,
+    SENATE_NOMINATION_ID_PATTERN,
     URI_PREFIX_ORG,
     URI_PREFIX_PERSON,
     URI_PREFIX_SPICYGOV_DOCUMENT,
     BillKey,
     BioguideKey,
     CongressBillKey,
+    CourtListenerPersonIdKey,
     EinKey,
     FecCandidateKey,
     FecCommitteeKey,
     FjcJudgeKey,
     GovInfoPackageKey,
     KeyErrorDiagnostic,
+    LdaLobbyistIdKey,
     NpiKey,
     OrganizationKey,
     PersonKey,
@@ -34,7 +44,9 @@ from refspec.spicyentities import (
     RegulatoryDocumentKey,
     RegulatoryLegislativeBridgeKey,
     RollCallKey,
+    ScdbJusticeIdKey,
     SecCikKey,
+    SenateNominationIdKey,
     UeiKey,
     WitnessAppearanceKey,
     definition_concept_urn,
@@ -401,3 +413,195 @@ def test_witness_appearance_key_refuses_other_shapes(raw: str) -> None:
     with pytest.raises(KeyErrorDiagnostic) as exc:
         WitnessAppearanceKey.parse(raw)
     assert (exc.value.code, exc.value.key_value) == ("KEY-WITNESS-FORMAT", raw)
+
+
+# ---------------------------------------------------------------------------
+# REF-086 civic person and nomination schemes
+# ---------------------------------------------------------------------------
+
+
+def _usage_note(stem: str) -> str:
+    note, = [
+        prop["value"]
+        for prop in load_definition(stem)["customProperties"]
+        if prop.get("vendor") == "refspec" and prop.get("property") == "usageNote"
+    ]
+    return note
+
+
+def _multiplicity(stem: str) -> str:
+    mult, = [
+        prop["value"]
+        for prop in load_definition(stem)["customProperties"]
+        if prop.get("vendor") == "refspec" and prop.get("property") == "multiplicity"
+    ]
+    return mult
+
+
+def test_lda_lobbyist_id_key_from_live_sample_and_semantics() -> None:
+    """Every live LDA lobbyist_id fits (88,530 distinct IDs across 10.5M rows, 0 misfits, REF-086)."""
+    sample = json.loads((Path(__file__).with_name("fixtures") / "lda-lobbyist-ids-sample.json").read_bytes())
+    for value in sample["lobbyist_ids"].values():
+        key = LdaLobbyistIdKey.parse(value)
+        assert key.lobbyist_id == key.canonical_id == value
+        assert LdaLobbyistIdKey(value) == key
+    for ids in sample["multi_id_name_examples"].values():
+        assert len(ids) > 1
+        assert [LdaLobbyistIdKey.parse(v).canonical_id for v in ids] == ids
+    assert CONCEPT_LDA_LOBBYIST_ID == "urn:ddk:lobbying:concept:lda-lobbyist-id"
+    assert LDA_LOBBYIST_ID_PATTERN == load_definition("lda-lobbyist-id")["logicalTypeOptions"]["pattern"]
+    assert _multiplicity("lda-lobbyist-id") == "multiple"
+    note = _usage_note("lda-lobbyist-id")
+    assert "15,815" in note and "27" in note and "never 1:1" in note
+    assert not hasattr(LdaLobbyistIdKey, "uri")
+    assert not hasattr(LdaLobbyistIdKey, "from_slug")
+
+
+def test_courtlistener_person_id_key_from_live_sample_and_semantics() -> None:
+    """Every live CourtListener person_id fits (16,191 court_people + 16,294 across satellites, 0 misfits, REF-086)."""
+    sample = json.loads((Path(__file__).with_name("fixtures") / "courtlistener-person-ids-sample.json").read_bytes())
+    for value in sample["person_ids"].values():
+        key = CourtListenerPersonIdKey.parse(value)
+        assert key.person_id == key.canonical_id == value
+    # Alias rows share the positive-integer shape, so the table's is_alias_of_id filter decides.
+    alias = sample["alias_row"]
+    assert CourtListenerPersonIdKey.parse(alias["person_id"]).canonical_id == alias["person_id"]
+    assert CourtListenerPersonIdKey.parse(alias["is_alias_of_id"]).canonical_id == alias["is_alias_of_id"]
+    assert CONCEPT_COURTLISTENER_PERSON_ID == "urn:ddk:judicial:concept:courtlistener-person-id"
+    assert COURTLISTENER_PERSON_ID_PATTERN == load_definition("courtlistener-person-id")["logicalTypeOptions"]["pattern"]
+    assert _multiplicity("courtlistener-person-id") == "once_per_entity"
+    note = _usage_note("courtlistener-person-id")
+    assert "is_alias_of_id IS NOT NULL" in note and "fjc_id" in note and "legacy FJC jid" in note
+    assert not hasattr(CourtListenerPersonIdKey, "uri")
+    assert not hasattr(CourtListenerPersonIdKey, "from_slug")
+
+
+def test_scdb_justice_id_key_from_live_sample_and_sentinel_refusal() -> None:
+    """All 117 positive SCDB justices fit (0 misfits, REF-086); -99 and 0 sentinels are refused."""
+    sample = json.loads((Path(__file__).with_name("fixtures") / "scdb-justice-ids-sample.json").read_bytes())
+    for value in sample["justice_ids"].values():
+        key = ScdbJusticeIdKey.parse(value)
+        assert key.justice_id == key.canonical_id == value
+    for sentinel in sample["refused_sentinels"].values():
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            ScdbJusticeIdKey.parse(sentinel)
+        assert (exc.value.code, exc.value.key_value) == ("KEY-SCDB-JUSTICE-FORMAT", sentinel)
+    assert CONCEPT_SCDB_JUSTICE_ID == "urn:ddk:judicial:concept:scdb-justice-id"
+    assert SCDB_JUSTICE_ID_PATTERN == load_definition("scdb-justice-id")["logicalTypeOptions"]["pattern"]
+    assert _multiplicity("scdb-justice-id") == "once_per_entity"
+    note = _usage_note("scdb-justice-id")
+    assert "Closed roster" in note and "-99" in note
+    assert not hasattr(ScdbJusticeIdKey, "uri")
+    assert not hasattr(ScdbJusticeIdKey, "from_slug")
+
+
+def test_senate_nomination_id_key_from_live_sample_and_semantics() -> None:
+    """All 27,724 distinct live nomination_ids fit (0 misfits, REF-086); event-key, never identity anchor."""
+    sample = json.loads((Path(__file__).with_name("fixtures") / "senate-nomination-ids-sample.json").read_bytes())
+    for value in sample["nomination_ids"].values():
+        key = SenateNominationIdKey.parse(value)
+        assert key.nomination_id == key.canonical_id == value
+
+    unparted = SenateNominationIdKey.parse("117-pn-1783")
+    assert (unparted.congress, unparted.number, unparted.part_number) == (117, 1783, None)
+    parted = SenateNominationIdKey.parse("119-pn-730-68")
+    assert (parted.congress, parted.number, parted.part_number) == (119, 730, 68)
+
+    kbj_ids = sample["single_nominee_across_congresses"]["nomination_ids"]
+    assert len(kbj_ids) == 5
+    assert [SenateNominationIdKey.parse(v).canonical_id for v in kbj_ids] == kbj_ids
+
+    assert CONCEPT_SENATE_NOMINATION_ID == "urn:ddk:legislative:concept:nomination-id"
+    assert SENATE_NOMINATION_ID_PATTERN == load_definition("senate-nomination-id")["logicalTypeOptions"]["pattern"]
+    assert _multiplicity("senate-nomination-id") == "multiple"
+    note = _usage_note("senate-nomination-id")
+    assert "Event-key" in note and "never a person identity anchor" in note and "update_date" in note
+    assert not hasattr(SenateNominationIdKey, "uri")
+    assert not hasattr(SenateNominationIdKey, "from_slug")
+
+
+@pytest.mark.parametrize(
+    ("key_cls", "code"),
+    [
+        (LdaLobbyistIdKey, "KEY-LDA-LOBBYIST-FORMAT"),
+        (CourtListenerPersonIdKey, "KEY-COURTLISTENER-PERSON-FORMAT"),
+        (ScdbJusticeIdKey, "KEY-SCDB-JUSTICE-FORMAT"),
+    ],
+)
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "",
+        "0",
+        "01",
+        "00123",
+        "-1",
+        "-99",
+        "+12",
+        " 12",
+        "12 ",
+        "12\n",
+        "\t12",
+        "1 2",
+        "12.0",
+        "12a",
+        "A12",
+        "١٢٣",
+        "urn:lda:lobbyist:12",
+    ],
+)
+def test_positive_integer_person_keys_refuse_whitespace_zero_and_invalid_shapes(
+    key_cls: type[LdaLobbyistIdKey | CourtListenerPersonIdKey | ScdbJusticeIdKey],
+    code: str,
+    raw: str,
+) -> None:
+    with pytest.raises(KeyErrorDiagnostic) as exc:
+        key_cls.parse(raw)
+    assert (exc.value.code, exc.value.key_value) == (code, raw)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "",
+        "117-PN-1783",  # uppercase PN refused rather than folded
+        "117-Pn-1783",
+        " 117-pn-1783",  # leading whitespace refused rather than trimmed
+        "117-pn-1783 ",  # trailing whitespace refused
+        "117-pn-1783\n",
+        "\t117-pn-1783",
+        "117-pn- 1783",
+        "0-pn-1",
+        "0117-pn-1783",
+        "117-pn-0",
+        "117-pn-01",
+        "117-pn-1783-0",
+        "117-pn-1783-00",
+        "117-pn-1783-01",
+        "117-pn-1783-1-2",
+        "PN1783",
+        "117-PN1783",
+        "117-hr-1",
+        "urn:congress:nomination:117-pn-1783",
+        "١١٧-pn-١",
+    ],
+)
+def test_senate_nomination_id_key_refuses_invalid_case_whitespace_and_shapes(raw: str) -> None:
+    with pytest.raises(KeyErrorDiagnostic) as exc:
+        SenateNominationIdKey.parse(raw)
+    assert (exc.value.code, exc.value.key_value) == ("KEY-SENATE-NOMINATION-FORMAT", raw)
+
+
+@pytest.mark.parametrize(
+    ("key_cls", "code", "bad_value"),
+    [
+        (LdaLobbyistIdKey, "KEY-LDA-LOBBYIST-FORMAT", 15922),
+        (CourtListenerPersonIdKey, "KEY-COURTLISTENER-PERSON-FORMAT", 1492),
+        (ScdbJusticeIdKey, "KEY-SCDB-JUSTICE-FORMAT", 118),
+        (SenateNominationIdKey, "KEY-SENATE-NOMINATION-FORMAT", None),
+    ],
+)
+def test_ref086_keys_refuse_non_string_values(key_cls: type, code: str, bad_value: object) -> None:
+    with pytest.raises(KeyErrorDiagnostic) as exc:
+        key_cls.parse(bad_value)  # type: ignore[arg-type]
+    assert exc.value.code == code

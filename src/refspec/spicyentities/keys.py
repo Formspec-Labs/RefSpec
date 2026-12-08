@@ -3,11 +3,13 @@
 Shared Python keys for SpicyEntities, SpicyCongress, and SpicyGov:
 - Canonical entities: `PersonKey` (`person:<slug/uuid>`) and `OrganizationKey` (`org:<slug/uuid>`)
 - Legislative measures & votes: `CongressBillKey` (`119-hr-1`), `RollCallKey` (`119-house-2-99`),
-  `BioguideKey` (`P000197`), `GovInfoPackageKey` (`BILLS-119hr1ih`)
+  `BioguideKey` (`P000197`), `GovInfoPackageKey` (`BILLS-119hr1ih`),
+  `SenateNominationIdKey` (`117-pn-1783`)
 - Regulatory actions: `RinKey` (`0970-AD30`), `DocketKey` / `RegulatoryDocketKey` (`ACF-2026-0595`),
   `RegulatoryDocumentKey`, `RegulatoryCommentKey`, `FederalRegisterDocKey` (`2026-16134`)
-- Campaign finance, procurement, corporate, healthcare & judicial registries:
-  `FecCandidateKey`, `FecCommitteeKey`, `UeiKey`, `EinKey`, `SecCikKey`, `NpiKey`, `FjcJudgeKey`
+- Campaign finance, lobbying, procurement, corporate, healthcare & judicial registries:
+  `FecCandidateKey`, `FecCommitteeKey`, `LdaLobbyistIdKey`, `UeiKey`, `EinKey`, `SecCikKey`,
+  `NpiKey`, `FjcJudgeKey`, `CourtListenerPersonIdKey`, `ScdbJusticeIdKey`
 - congressional-tech witness appearances: `WitnessAppearanceKey` (`df92b930964b5e43`)
 - Cross-stack bridges: `RegulatoryLegislativeBridgeKey` (`ACF-2026-0595:119-hr-1:statutory_authority`)
 
@@ -66,6 +68,7 @@ __all__ = [
     "CONCEPT_COMMITTEE_CODE",
     "CONCEPT_COURTLISTENER_CLUSTER_ID",
     "CONCEPT_COURTLISTENER_COURT_ID",
+    "CONCEPT_COURTLISTENER_PERSON_ID",
     "CONCEPT_EIN",
     "CONCEPT_EVENT_ID",
     "CONCEPT_FEC_CANDIDATE_ID",
@@ -74,6 +77,7 @@ __all__ = [
     "CONCEPT_FJC_NID",
     "CONCEPT_GOVINFO_PACKAGE_ID",
     "CONCEPT_LDA_CLIENT_ID",
+    "CONCEPT_LDA_LOBBYIST_ID",
     "CONCEPT_LDA_REGISTRANT_ID",
     "CONCEPT_NPI",
     "CONCEPT_ORG_ID",
@@ -87,11 +91,14 @@ __all__ = [
     "CONCEPT_RIN",
     "CONCEPT_ROLL_CALL_ID",
     "CONCEPT_RULEMAKING_ID",
+    "CONCEPT_SCDB_JUSTICE_ID",
     "CONCEPT_SEC_CIK",
+    "CONCEPT_SENATE_NOMINATION_ID",
     "CONCEPT_UEI",
     "CONCEPT_WITNESS_KEY",
     "COURTLISTENER_CLUSTER_ID_PATTERN",
     "COURTLISTENER_COURT_ID_PATTERN",
+    "COURTLISTENER_PERSON_ID_PATTERN",
     "EIN_PATTERN",
     "FEC_CANDIDATE_DEFINITION",
     "FEC_CANDIDATE_PATTERN",
@@ -108,6 +115,7 @@ __all__ = [
     "INVERTED_BILL_DEFINITION",
     "INVERTED_BILL_PATTERN",
     "LDA_CLIENT_ID_PATTERN",
+    "LDA_LOBBYIST_ID_PATTERN",
     "LDA_REGISTRANT_ID_PATTERN",
     "NPI_PATTERN",
     "ORG_ID_DEFINITION",
@@ -129,7 +137,9 @@ __all__ = [
     "ROLL_CALL_PATTERN",
     "RULEMAKING_ID_PATTERN",
     "SAM_STRICT_UEI_PATTERN",
+    "SCDB_JUSTICE_ID_PATTERN",
     "SEC_CIK_PATTERN",
+    "SENATE_NOMINATION_ID_PATTERN",
     "UEI_DEFINITION",
     "UEI_PATTERN",
     "URI_PREFIX_BILL",
@@ -158,6 +168,7 @@ __all__ = [
     "BillKey",
     "BioguideKey",
     "CongressBillKey",
+    "CourtListenerPersonIdKey",
     "DocketKey",
     "EinKey",
     "FecCandidateKey",
@@ -166,6 +177,7 @@ __all__ = [
     "FjcJudgeKey",
     "GovInfoPackageKey",
     "KeyErrorDiagnostic",
+    "LdaLobbyistIdKey",
     "NpiKey",
     "OrganizationKey",
     "PersonKey",
@@ -175,7 +187,9 @@ __all__ = [
     "RegulatoryLegislativeBridgeKey",
     "RinKey",
     "RollCallKey",
+    "ScdbJusticeIdKey",
     "SecCikKey",
+    "SenateNominationIdKey",
     "UeiKey",
     "WitnessAppearanceKey",
 ]
@@ -226,6 +240,7 @@ REGULATORY_COMMENT_PATTERN = _pattern("regulations-gov-comment-id")
 FEC_CANDIDATE_PATTERN = _pattern("fec-candidate-id")
 FEC_COMMITTEE_PATTERN = _pattern("fec-committee-id")
 LDA_CLIENT_ID_PATTERN = _pattern("lda-client-id")
+LDA_LOBBYIST_ID_PATTERN = _pattern("lda-lobbyist-id")
 LDA_REGISTRANT_ID_PATTERN = _pattern("lda-registrant-id")
 UEI_PATTERN = _pattern("uei")
 EIN_PATTERN = _pattern("ein")
@@ -234,6 +249,9 @@ SEC_CIK_PATTERN = _pattern("sec-cik")
 FJC_NID_PATTERN = _pattern("fjc-nid")
 COURTLISTENER_CLUSTER_ID_PATTERN = _pattern("courtlistener-cluster-id")
 COURTLISTENER_COURT_ID_PATTERN = _pattern("courtlistener-court-id")
+COURTLISTENER_PERSON_ID_PATTERN = _pattern("courtlistener-person-id")
+SCDB_JUSTICE_ID_PATTERN = _pattern("scdb-justice-id")
+SENATE_NOMINATION_ID_PATTERN = _pattern("senate-nomination-id")
 PUBLISHER_DATE_TEXT_PATTERN = _pattern("publisher-date-text")
 WITNESS_KEY_PATTERN = _pattern("ct-witness-appearance-key")
 
@@ -274,6 +292,9 @@ CONCEPT_NPI = _concept("npi")
 CONCEPT_FJC_NID = _concept("fjc-nid")
 CONCEPT_COURTLISTENER_CLUSTER_ID = _concept("courtlistener-cluster-id")
 CONCEPT_COURTLISTENER_COURT_ID = _concept("courtlistener-court-id")
+CONCEPT_COURTLISTENER_PERSON_ID = _concept("courtlistener-person-id")
+CONCEPT_SCDB_JUSTICE_ID = _concept("scdb-justice-id")
+CONCEPT_SENATE_NOMINATION_ID = _concept("senate-nomination-id")
 CONCEPT_WITNESS_KEY = _concept("ct-witness-appearance-key")
 CONCEPT_BILL_ID = _concept("bill-id")
 CONCEPT_ROLL_CALL_ID = _concept("roll-call-id")
@@ -284,6 +305,7 @@ CONCEPT_GOVINFO_PACKAGE_ID = _concept("govinfo-package-id")
 CONCEPT_FEC_CANDIDATE_ID = _concept("fec-candidate-id")
 CONCEPT_FEC_COMMITTEE_ID = _concept("fec-committee-id")
 CONCEPT_LDA_CLIENT_ID = _concept("lda-client-id")
+CONCEPT_LDA_LOBBYIST_ID = _concept("lda-lobbyist-id")
 CONCEPT_LDA_REGISTRANT_ID = _concept("lda-registrant-id")
 CONCEPT_RIN = _concept("rin")
 CONCEPT_RULEMAKING_ID = _concept("rulemaking-id")
@@ -1063,6 +1085,151 @@ class WitnessAppearanceKey:
     @classmethod
     def parse(cls, raw: str) -> WitnessAppearanceKey:
         return cls(witness_key=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class LdaLobbyistIdKey:
+    """Senate Lobbying Disclosure Act numeric lobbyist identifier (e.g. `15922`).
+
+    Multiplicity is `multiple`: LDA issues separate `lobbyist_id`s per filing or
+    registrant entry (15,815 distinct lowercased non-empty names span up to 27
+    IDs), so one ID is never 1:1 with a person and never suffices for a merge.
+    Values are taken verbatim as published (positive ASCII integer, no leading
+    zeros, no whitespace); invalid input is refused rather than folded. LDA
+    publishes no instance URN for a lobbyist, so this key mints none.
+    """
+
+    lobbyist_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.lobbyist_id, str) or not re.fullmatch(LDA_LOBBYIST_ID_PATTERN, self.lobbyist_id):
+            raise KeyErrorDiagnostic(
+                "KEY-LDA-LOBBYIST-FORMAT",
+                "LDA lobbyist_id must be a positive ASCII integer with no leading zeros or whitespace",
+                self.lobbyist_id if isinstance(self.lobbyist_id, str) else repr(self.lobbyist_id),
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.lobbyist_id
+
+    @classmethod
+    def parse(cls, raw: str) -> LdaLobbyistIdKey:
+        return cls(lobbyist_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class CourtListenerPersonIdKey:
+    """CourtListener numeric person identifier (e.g. `1492`, `8543`).
+
+    Multiplicity is `once_per_entity` for canonical `court_people` rows; alias
+    rows (`is_alias_of_id IS NOT NULL`) share the positive-integer shape and
+    must be excluded or resolved one hop in data before entity issuance.
+    `court_people.fjc_id` carries legacy FJC `jid`s mixed with post-2016 FJC
+    `nid`s and must never be joined directly to `fjc-nid`. Values are taken
+    verbatim as published (positive ASCII integer, no leading zeros, no
+    whitespace); CourtListener publishes no instance URN, so this key mints none.
+    """
+
+    person_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.person_id, str) or not re.fullmatch(COURTLISTENER_PERSON_ID_PATTERN, self.person_id):
+            raise KeyErrorDiagnostic(
+                "KEY-COURTLISTENER-PERSON-FORMAT",
+                "CourtListener person_id must be a positive ASCII integer with no leading zeros or whitespace",
+                self.person_id if isinstance(self.person_id, str) else repr(self.person_id),
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.person_id
+
+    @classmethod
+    def parse(cls, raw: str) -> CourtListenerPersonIdKey:
+        return cls(person_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class ScdbJusticeIdKey:
+    """Supreme Court Database (SCDB) numeric justice identifier (e.g. `1`, `78`, `118`).
+
+    Closed roster of U.S. Supreme Court justices (`once_per_entity`). SCDB
+    publisher sentinels (`-99` for missing justice in `SCDB_Legacy_07` and `0`
+    for no agreement in `first_agreement`/`second_agreement`) are refused by
+    the positive-integer grammar. Values are taken verbatim as published (no
+    leading zeros, no whitespace); SCDB publishes no instance URN, so this key
+    mints none.
+    """
+
+    justice_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.justice_id, str) or not re.fullmatch(SCDB_JUSTICE_ID_PATTERN, self.justice_id):
+            raise KeyErrorDiagnostic(
+                "KEY-SCDB-JUSTICE-FORMAT",
+                "SCDB justice ID must be a positive ASCII integer with no leading zeros or whitespace",
+                self.justice_id if isinstance(self.justice_id, str) else repr(self.justice_id),
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.justice_id
+
+    @classmethod
+    def parse(cls, raw: str) -> ScdbJusticeIdKey:
+        return cls(justice_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class SenateNominationIdKey:
+    """U.S. Senate presidential nomination event key (e.g. `117-pn-1783`, `119-pn-730-68`).
+
+    Multiplicity is `multiple` — an event-key, never a person identity anchor.
+    One nominee can hold multiple nominations across Congresses, and military or
+    civilian bulk lists hold multiple unnamed nominees under one key. Zero or
+    absent `part_number` is omitted rather than suffixed; duplicate snapshot
+    rows in `nominations.parquet` require latest `update_date` deduplication in
+    data. Values are taken verbatim as published (lowercase `pn`, positive ASCII
+    integer segments, no whitespace or leading zeros); Congress publishes no
+    instance URN, so this key mints none.
+    """
+
+    nomination_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.nomination_id, str) or not re.fullmatch(
+            SENATE_NOMINATION_ID_PATTERN, self.nomination_id
+        ):
+            raise KeyErrorDiagnostic(
+                "KEY-SENATE-NOMINATION-FORMAT",
+                "Senate nomination ID must match '<congress>-pn-<number>[-<part>]' with lowercase 'pn' and positive ASCII integers",
+                self.nomination_id if isinstance(self.nomination_id, str) else repr(self.nomination_id),
+            )
+
+    @property
+    def congress(self) -> int:
+        """Congress number (e.g. `117` in `117-pn-1783`)."""
+        return int(self.nomination_id.split("-")[0])
+
+    @property
+    def number(self) -> int:
+        """Presidential nomination sequence number within the Congress."""
+        return int(self.nomination_id.split("-")[2])
+
+    @property
+    def part_number(self) -> int | None:
+        """Partition number when partitioned (`>= 1`), or `None` when unparted."""
+        parts = self.nomination_id.split("-")
+        return int(parts[3]) if len(parts) == 4 else None
+
+    @property
+    def canonical_id(self) -> str:
+        return self.nomination_id
+
+    @classmethod
+    def parse(cls, raw: str) -> SenateNominationIdKey:
+        return cls(nomination_id=raw)
 
 
 @dataclass(frozen=True, slots=True)
