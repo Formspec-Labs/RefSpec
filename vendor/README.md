@@ -10,6 +10,9 @@ delivery.
   SHA-256: `f8521e9bd57b89fcc086eac779483d818cabc141eba7ee709c9cf9098b5f6f43`.
 - `spicy_docs_citations-1.2.3-py3-none-any.whl`
   SHA-256: `c43bff00d97ca80940691be91ecbb8d8bdb1db16f07c65f4a45d9e0b14e36ed9`.
+- `spicy_docs_persons-0.1.0-py3-none-any.whl`
+  SHA-256: `c5c6735d504dc026cdcb160c8e6ac87749f542d60c603316f272ef83cec983b8`
+  (zero-dependency pure-stdlib person name normalization, canonical nickname table, and closed-roster mention/speaker linker with `NIL`/`AMBIGUOUS` abstention; SpicyDocs commit `38d87f6a7da284dfe7555f3962f97d477b34f2c1`, ticket `ss-oiux`).
 - Provider source: SpicyDocs commit `223f0999f043ba7ed6ccc0e6548cba545f4ca8df`
   (`#103` GPO BGsddV01 bold minus and body-text derivation `007` + `#99` `ss-h2fh` 1.2.3 citation false-positive tightening + `#100` `ss-paxv` volatile raw archive + `#101` `ss-balb` CourtListener/SCDB readers + `#102` `ss-3u95` FARA bulk readers),
   with Rulespec Artifacts 1.1.3. The Agenda producer reads executive orders
