@@ -1102,11 +1102,17 @@ class LdaLobbyistIdKey:
     lobbyist_id: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.lobbyist_id, str) or not re.fullmatch(LDA_LOBBYIST_ID_PATTERN, self.lobbyist_id):
+        if not isinstance(self.lobbyist_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-LDA-LOBBYIST-FORMAT",
+                f"LDA lobbyist_id must be a str, got {type(self.lobbyist_id).__name__}",
+                repr(self.lobbyist_id),
+            )
+        if not re.fullmatch(LDA_LOBBYIST_ID_PATTERN, self.lobbyist_id):
             raise KeyErrorDiagnostic(
                 "KEY-LDA-LOBBYIST-FORMAT",
                 "LDA lobbyist_id must be a positive ASCII integer with no leading zeros or whitespace",
-                self.lobbyist_id if isinstance(self.lobbyist_id, str) else repr(self.lobbyist_id),
+                self.lobbyist_id,
             )
 
     @property
@@ -1126,19 +1132,28 @@ class CourtListenerPersonIdKey:
     rows (`is_alias_of_id IS NOT NULL`) share the positive-integer shape and
     must be excluded or resolved one hop in data before entity issuance.
     `court_people.fjc_id` carries legacy FJC `jid`s mixed with post-2016 FJC
-    `nid`s and must never be joined directly to `fjc-nid`. Values are taken
-    verbatim as published (positive ASCII integer, no leading zeros, no
+    `nid`s and must never be joined directly to `fjc-nid`.
+    `court_people_positions.appointer_id` references
+    `court_people_positions.position_id` (not `court_people.person_id`) and
+    must never be parsed or joined as a `courtlistener-person-id`. Values are
+    taken verbatim as published (positive ASCII integer, no leading zeros, no
     whitespace); CourtListener publishes no instance URN, so this key mints none.
     """
 
     person_id: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.person_id, str) or not re.fullmatch(COURTLISTENER_PERSON_ID_PATTERN, self.person_id):
+        if not isinstance(self.person_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-COURTLISTENER-PERSON-FORMAT",
+                f"CourtListener person_id must be a str, got {type(self.person_id).__name__}",
+                repr(self.person_id),
+            )
+        if not re.fullmatch(COURTLISTENER_PERSON_ID_PATTERN, self.person_id):
             raise KeyErrorDiagnostic(
                 "KEY-COURTLISTENER-PERSON-FORMAT",
                 "CourtListener person_id must be a positive ASCII integer with no leading zeros or whitespace",
-                self.person_id if isinstance(self.person_id, str) else repr(self.person_id),
+                self.person_id,
             )
 
     @property
@@ -1154,10 +1169,18 @@ class CourtListenerPersonIdKey:
 class ScdbJusticeIdKey:
     """Supreme Court Database (SCDB) numeric justice identifier (e.g. `1`, `78`, `118`).
 
-    Closed roster of U.S. Supreme Court justices (`once_per_entity`). SCDB
-    publisher sentinels (`-99` for missing justice in `SCDB_Legacy_07` and `0`
-    for no agreement in `first_agreement`/`second_agreement`) are refused by
-    the positive-integer grammar. Values are taken verbatim as published (no
+    Closed roster of U.S. Supreme Court justices (`once_per_entity`): IDs
+    `1..118` cover 116 distinct individuals because SCDB assigns separate IDs
+    to non-consecutive tenures — Charles Evans Hughes (`63` `CEHughes1`
+    1910–1916 and `75` `CEHughes2` 1930–1941) and John Rutledge (`2`
+    `JRutledge1` 1789–1791, absent from votes, and `9` `JRutledge2` 1795).
+    Under `once_per_entity`, consumers must end-date the earlier non-consecutive
+    tenure (`63` with historical `valid_through`, e.g. `1916-06-10`; and `2` if
+    ever loaded) so at most one ID is current at `as_of` and
+    `guard:merge-gives-two-once-per-entity-values` passes. SCDB publisher
+    sentinels (`-99` for missing justice in `SCDB_Legacy_07` and `0` for no
+    agreement in `first_agreement`/`second_agreement`) are refused by the
+    positive-integer grammar. Values are taken verbatim as published (no
     leading zeros, no whitespace); SCDB publishes no instance URN, so this key
     mints none.
     """
@@ -1165,11 +1188,17 @@ class ScdbJusticeIdKey:
     justice_id: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.justice_id, str) or not re.fullmatch(SCDB_JUSTICE_ID_PATTERN, self.justice_id):
+        if not isinstance(self.justice_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-SCDB-JUSTICE-FORMAT",
+                f"SCDB justice ID must be a str, got {type(self.justice_id).__name__}",
+                repr(self.justice_id),
+            )
+        if not re.fullmatch(SCDB_JUSTICE_ID_PATTERN, self.justice_id):
             raise KeyErrorDiagnostic(
                 "KEY-SCDB-JUSTICE-FORMAT",
                 "SCDB justice ID must be a positive ASCII integer with no leading zeros or whitespace",
-                self.justice_id if isinstance(self.justice_id, str) else repr(self.justice_id),
+                self.justice_id,
             )
 
     @property
@@ -1198,13 +1227,17 @@ class SenateNominationIdKey:
     nomination_id: str
 
     def __post_init__(self) -> None:
-        if not isinstance(self.nomination_id, str) or not re.fullmatch(
-            SENATE_NOMINATION_ID_PATTERN, self.nomination_id
-        ):
+        if not isinstance(self.nomination_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-SENATE-NOMINATION-FORMAT",
+                f"Senate nomination ID must be a str, got {type(self.nomination_id).__name__}",
+                repr(self.nomination_id),
+            )
+        if not re.fullmatch(SENATE_NOMINATION_ID_PATTERN, self.nomination_id):
             raise KeyErrorDiagnostic(
                 "KEY-SENATE-NOMINATION-FORMAT",
                 "Senate nomination ID must match '<congress>-pn-<number>[-<part>]' with lowercase 'pn' and positive ASCII integers",
-                self.nomination_id if isinstance(self.nomination_id, str) else repr(self.nomination_id),
+                self.nomination_id,
             )
 
     @property

@@ -458,7 +458,8 @@ def test_lda_lobbyist_id_key_from_live_sample_and_semantics() -> None:
 
 
 def test_courtlistener_person_id_key_from_live_sample_and_semantics() -> None:
-    """Every live CourtListener person_id fits (16,191 court_people + 16,294 across satellites, 0 misfits, REF-086)."""
+    """Every live CourtListener person_id fits (16,191 distinct IDs across court_people and all
+    person-FK satellite tables, max 16242, 0 outside court_people, 0 misfits, REF-086)."""
     sample = json.loads((Path(__file__).with_name("fixtures") / "courtlistener-person-ids-sample.json").read_bytes())
     for value in sample["person_ids"].values():
         key = CourtListenerPersonIdKey.parse(value)
@@ -472,16 +473,21 @@ def test_courtlistener_person_id_key_from_live_sample_and_semantics() -> None:
     assert _multiplicity("courtlistener-person-id") == "once_per_entity"
     note = _usage_note("courtlistener-person-id")
     assert "is_alias_of_id IS NOT NULL" in note and "fjc_id" in note and "legacy FJC jid" in note
+    assert "appointer_id" in note and "position_id" in note
     assert not hasattr(CourtListenerPersonIdKey, "uri")
     assert not hasattr(CourtListenerPersonIdKey, "from_slug")
 
 
 def test_scdb_justice_id_key_from_live_sample_and_sentinel_refusal() -> None:
-    """All 117 positive SCDB justices fit (0 misfits, REF-086); -99 and 0 sentinels are refused."""
+    """All 117 positive SCDB tenure IDs (116 distinct individuals) fit (0 misfits, REF-086);
+    -99 and 0 sentinels are refused, and non-consecutive tenures require valid_through end-dating."""
     sample = json.loads((Path(__file__).with_name("fixtures") / "scdb-justice-ids-sample.json").read_bytes())
     for value in sample["justice_ids"].values():
         key = ScdbJusticeIdKey.parse(value)
         assert key.justice_id == key.canonical_id == value
+    hughes = sample["non_consecutive_tenure_pairs"]["charles_evans_hughes"]
+    assert ScdbJusticeIdKey.parse(hughes["earlier_tenure_id"]).canonical_id == "63"
+    assert ScdbJusticeIdKey.parse(hughes["later_tenure_id"]).canonical_id == "75"
     for sentinel in sample["refused_sentinels"].values():
         with pytest.raises(KeyErrorDiagnostic) as exc:
             ScdbJusticeIdKey.parse(sentinel)
@@ -490,7 +496,8 @@ def test_scdb_justice_id_key_from_live_sample_and_sentinel_refusal() -> None:
     assert SCDB_JUSTICE_ID_PATTERN == load_definition("scdb-justice-id")["logicalTypeOptions"]["pattern"]
     assert _multiplicity("scdb-justice-id") == "once_per_entity"
     note = _usage_note("scdb-justice-id")
-    assert "Closed roster" in note and "-99" in note
+    assert "116 distinct individuals" in note and "63" in note and "75" in note
+    assert "valid_through" in note and "guard:merge-gives-two-once-per-entity-values" in note and "-99" in note
     assert not hasattr(ScdbJusticeIdKey, "uri")
     assert not hasattr(ScdbJusticeIdKey, "from_slug")
 
@@ -593,15 +600,27 @@ def test_senate_nomination_id_key_refuses_invalid_case_whitespace_and_shapes(raw
 
 
 @pytest.mark.parametrize(
-    ("key_cls", "code", "bad_value"),
+    ("key_cls", "code"),
     [
-        (LdaLobbyistIdKey, "KEY-LDA-LOBBYIST-FORMAT", 15922),
-        (CourtListenerPersonIdKey, "KEY-COURTLISTENER-PERSON-FORMAT", 1492),
-        (ScdbJusticeIdKey, "KEY-SCDB-JUSTICE-FORMAT", 118),
-        (SenateNominationIdKey, "KEY-SENATE-NOMINATION-FORMAT", None),
+        (LdaLobbyistIdKey, "KEY-LDA-LOBBYIST-FORMAT"),
+        (CourtListenerPersonIdKey, "KEY-COURTLISTENER-PERSON-FORMAT"),
+        (ScdbJusticeIdKey, "KEY-SCDB-JUSTICE-FORMAT"),
+        (SenateNominationIdKey, "KEY-SENATE-NOMINATION-FORMAT"),
     ],
 )
-def test_ref086_keys_refuse_non_string_values(key_cls: type, code: str, bad_value: object) -> None:
+@pytest.mark.parametrize(
+    ("bad_value", "expected_type"),
+    [
+        (118, "int"),
+        (True, "bool"),
+        (False, "bool"),
+        (None, "NoneType"),
+    ],
+)
+def test_ref086_keys_refuse_non_string_values(
+    key_cls: type, code: str, bad_value: object, expected_type: str
+) -> None:
     with pytest.raises(KeyErrorDiagnostic) as exc:
         key_cls.parse(bad_value)  # type: ignore[arg-type]
     assert exc.value.code == code
+    assert f"must be a str, got {expected_type}" in str(exc.value)

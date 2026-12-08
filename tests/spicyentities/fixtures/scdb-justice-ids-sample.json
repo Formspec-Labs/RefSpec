@@ -4,13 +4,28 @@
     "scdb_justice_votes.parquet": "d1c3a96e98248f97dfabec3e69e169383e382c91efca1faa2eb6f85017e8012a",
     "scdb_cases.parquet": "538eb349e9c0efc1dd7d1d7fb8d98559864ba5fcd8077ed2a79d6dd09a93c4f6"
   },
-  "selection": "boundary justices across SCDB_Legacy_07 and SCDB_2026_01 plus publisher sentinels refused by the grammar",
+  "selection": "boundary justices across SCDB_Legacy_07 and SCDB_2026_01, non-consecutive tenure IDs (Hughes 63/75, Rutledge 9), and publisher sentinels refused by the grammar",
   "justice_ids": {
     "first_chief_jay": "1",
     "post_gap_cushing": "3",
+    "rutledge_second_tenure": "9",
+    "hughes_associate_tenure": "63",
+    "hughes_chief_tenure": "75",
     "two_digit_black": "78",
     "modern_chief_roberts": "111",
     "latest_jackson": "118"
+  },
+  "non_consecutive_tenure_pairs": {
+    "charles_evans_hughes": {
+      "earlier_tenure_id": "63",
+      "later_tenure_id": "75",
+      "earlier_valid_through": "1916-06-10"
+    },
+    "john_rutledge": {
+      "earlier_tenure_id": "2",
+      "later_tenure_id": "9",
+      "earlier_absent_from_votes": true
+    }
   },
   "refused_sentinels": {
     "legacy_missing_justice": "-99",
