@@ -29,6 +29,11 @@ back to the publishers' own bytes, and a
 **Status:** unpublished editor's draft; no license selected; no W3C
 endorsement claimed.
 
+[Browse RefSpec in Data Design Kit](https://ddk.spicygov.ai/?catalog=refspec&dataset=agency-projection&tab=Data)
+for federal agencies, civic vocabulary terms, identifier definitions and U.S. Code references.
+The [catalog guide](deploy/ddk/README.md) explains the selected releases and how to follow
+agency identifiers into other public catalogs.
+
 ## Quick start
 
 ```sh

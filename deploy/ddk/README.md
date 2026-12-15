@@ -1,0 +1,92 @@
+# RefSpec in Data Design Kit
+
+[Open the public catalog](https://ddk.spicygov.ai/?catalog=refspec&dataset=agency-projection&tab=Data)
+and select **Environmental Protection Agency**. The record shows the Regulations.gov
+code, the reviewed relationship and its evidence. **Related data** opens the
+connected datasets. A DDK client can also follow a key to matching records with
+`catalog_row_action` and `follow_relationship`.
+
+## What the release covers
+
+- [The US civic core release](https://data.spicygov.ai/refspec/releases/2b7f751c01d9d2312b93505d13a81cc17f6a200e2e8038e69b9359e9125aca2e/release.json)
+  supplies Agency Registry View 1.5 and the SQLite vocabulary pack. DDK reads
+  the original agency Parquet files in place. The vocabulary export restores
+  full resource, label, source and statement identifiers from the pack.
+  The **Vocabulary mappings** preset selects mapping assertions. Derived
+  relations retain their own type and rule. See [Atlas](../../docs/atlas-parquet-view.md)
+  for the complete logical record format and the limits on search expansion.
+- [The U.S. Code section index](../../research/evidence/usc-section-oracle-2026-08-24/)
+  covers release point 119-102 and the annual editions for 1994–2024.
+  [The Act classifications and popular names](../../portfolio/distributions/usc-act-index-2026-08-22/receipt.json)
+  use release point 119-73. A section number can recur. The reader preserves
+  all matching records and keeps the release points separate.
+- [The shared property definitions](../../src/refspec/resources/spicyentities/definitions/)
+  supply identifier rules. Each row includes the complete definition and its file digest.
+
+The public [DDK pointer](https://data.spicygov.ai/ddk-catalogs/refspec/current.json)
+selects a catalog independently of the upstream RefSpec release. The catalog
+lists immutable Parquet versions and their SHA-256 digests. Supporting files
+and derived tables have content-addressed paths under `ddk-catalogs/refspec/`.
+The viewer supports structured reads and filters. This release does not add a
+full-text search index.
+
+## How records connect
+
+| RefSpec field | Peer field | Example |
+| --- | --- | --- |
+| `agency-projection.source_value` | SpicyGov and SpicyRegs `agency-stats.agency_code` | `EPA` |
+| `agency-registry-organizations.slug` | SpicyEntities `organization-crosswalk.agency_id` | `environmental-protection-agency` |
+| `agency-anchors.anchor` | Congressional Tech `organizations.anchor` | `fr_agency:145` |
+
+RefSpec imports each catalog at its own public lock in [peers.json](peers.json).
+These links compare identifiers across releases. A match does not establish
+that the peer used this edition of RefSpec. The SpicyRegs statistics table
+uses live external data, so counts can change under the same catalog lock.
+Historical agencies keep their own IDs. Follow the explicit successor table
+for changes, including splits. A missing match is a possible outcome.
+
+## Build and check
+
+Use Python 3.12 in an isolated environment with [requirements.txt](requirements.txt)
+and pytest installed. Run from this directory. Keep the cache across builds
+and choose a new output directory for each run.
+
+```sh
+python publish.py --cache "$CACHE" --output "$WORK/rehearsal"
+REFSPEC_DDK_CACHE="$CACHE" python -m pytest --confcutdir=. -q test_catalog.py
+```
+
+The first build fetches missing release members and peer metadata. Reuse
+matching originals under `$CACHE/release/` and the exact DDK output sets under
+`$CACHE/peers/<alias>/`. A changed digest stops the build. For a new edition,
+review the input manifest, table shapes and [field links](catalog.py). Update
+the observation timestamp and the peer URLs and locks together. Recheck each
+target against the registered viewer and inspect unresolved or ambiguous matches.
+
+## Publish
+
+For a replacement, save the current pointer and its ETag together. Supply
+`--prior "$SAVED_POINTER" --prior-etag "$ETAG"` to **both** the rehearsal and
+publication commands. Omit these flags only when the pointer is absent.
+Review the rehearsal receipt and the public catalog report before publishing.
+
+```sh
+unset SPICYGOV_RAW_ROOT R2_ALLOW_SHRINK R2_MIN_SIZE_RATIO
+python publish.py --cache "$CACHE" --output "$WORK/selected" \
+  --prior "$SAVED_POINTER" --prior-etag "$ETAG" --publish "$REHEARSED_LOCK_SHA256"
+```
+
+Publication reads `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`
+from the environment. The adapter writes only inside the RefSpec catalog prefix
+in the `spicy-regs` bucket. DDK checks public readback before and after
+conditionally updating the pointer. On an interrupted run, check the live
+pointer and lock before retrying. Preserve old releases for rollback.
+
+For a new viewer, append [registration.json](registration.json) to the existing
+`DDK_CATALOG_REGISTRATIONS` array and preserve the other Worker bindings. An
+existing registration follows the pointer. Confirm the RefSpec imports in
+[the public ontology](https://ddk.spicygov.ai/api/ontology), read records and
+follow each example above. A peer that changes locks needs a fresh reviewed
+RefSpec catalog before row navigation resumes.
+
+*Authored by an AI agent acting on mikewolfd's behalf.*

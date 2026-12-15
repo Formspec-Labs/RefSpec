@@ -1,0 +1,10 @@
+{
+  "id": "refspec",
+  "catalogId": "urn:refspec:catalog:public",
+  "prefix": "",
+  "publicBaseUrl": "https://data.spicygov.ai",
+  "pointerKey": "ddk-catalogs/refspec/current.json",
+  "navigationLabel": "RefSpec",
+  "navigationDescription": "Explore federal agency identities, vocabulary terms and crosswalks, U.S. Code references and shared identifier definitions.",
+  "audience": "public"
+}
