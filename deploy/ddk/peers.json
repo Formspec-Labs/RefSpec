@@ -11,7 +11,7 @@
   },
   "spicygov": {
     "id": "urn:spicy-regs:catalog:public",
-    "lockSha256": "f08220fd8c8c84623a7f513a329ba728ee883d305d91f087b744d71f8c92fac5",
+    "lockSha256": "d204555bcd2f93a56d54df8d5c9858244ddb0389ab1bc7a232d2635d5f8ae138",
     "url": "https://data.spicygov.ai/ddk-catalogs/spicy-regs/releases/62dc4e8998309c191e52de84147478439fb7eee33b8e4d5e5b3716e02dabcb36/catalog"
   },
   "spicyregs": {
