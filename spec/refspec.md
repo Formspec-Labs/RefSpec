@@ -24,7 +24,8 @@
 >
 > **Feedback:** [Formspec-Labs/RefSpec issues](https://github.com/Formspec-Labs/RefSpec/issues)
 >
-> **Publication terms:** Pending; this public editor's draft grants no license
+> The original prose in this draft uses [CC BY 4.0](../LICENSE-SPEC).
+> See the [licensing guide](../README.md#license) for code and third-party material.
 
 > **Historical:** This broad pipeline draft predates the four-product split and no longer
 > controls RefSpec's scope. It is retained as design lineage and as the historical

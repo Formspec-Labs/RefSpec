@@ -26,8 +26,7 @@ sealed conformance corpus, a source-fidelity auditor that compares the Atlas
 back to the publishers' own bytes, and a
 [decision ledger](docs/decisions.md) recording why each piece exists.
 
-**Status:** unpublished editor's draft; no license selected; no W3C
-endorsement claimed.
+**Status:** Unpublished editor's draft. No W3C endorsement claimed.
 
 [Browse RefSpec in Data Design Kit](https://ddk.spicygov.ai/?catalog=refspec&dataset=agency-projection&tab=Data)
 for federal agencies, civic vocabulary terms, identifier definitions and U.S. Code references.
@@ -166,3 +165,14 @@ git history is the archive and the
 [decision ledger](docs/decisions.md) records each retirement
 (REF-015 through REF-028). Dated research lives under
 [`research/`](research/README.md), nonnormative.
+
+## License
+
+The original implementation, schemas, test fixtures and executable examples use
+[Apache 2.0](LICENSE). The original specification and profile prose in
+`spec/`, `profiles/` and `bindings/` use [CC BY 4.0](LICENSE-SPEC).
+Credit the RefSpec contributors, link to the source and license, and identify changes.
+
+See [NOTICE](NOTICE) for third-party credits. Upstream vocabularies, source
+records, research captures and bundled dependencies retain their own terms.
+Check the relevant publisher's terms before redistributing an Atlas dataset.
