@@ -6,8 +6,8 @@
   },
   "spicyentities": {
     "id": "urn:spicyentities:catalog:public",
-    "lockSha256": "c7bb664149759e1762c28381bf4d3ccdad52311c4994cd0c333deb8bb84c5acb",
-    "url": "https://data.spicygov.ai/ddk-catalogs/spicyentities/releases/04c8a5397efd54781776db2289867595946d80a64ac583fb7b7adb85c69f9b16/catalog"
+    "lockSha256": "629cc5c8c20a5e106adc7ea75ee891e533e9e0e750d87416be370c581df81e6f",
+    "url": "https://data.spicygov.ai/ddk-catalogs/spicyentities/releases/211029c95d927991d17d14a8f2d47c61f17f8a5fedd7abade248c6df157a3f87/catalog"
   },
   "spicygov": {
     "id": "urn:spicy-regs:catalog:public",
