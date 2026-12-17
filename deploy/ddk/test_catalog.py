@@ -84,3 +84,58 @@ def test_receipt_preserves_readback_artifacts_as_sorted_json():
         }
     )
     assert json.loads(json.dumps(summary))["catalog_artifacts"] == ["catalog.ddk.json", "catalog.lock.json"]
+
+
+def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms(tmp_path):
+    from catalog import PUBLISHER_DISCOVERY_EXT, discovery_extension
+    from ddk import publication as dp
+
+    usc_path = tmp_path / "usc.parquet"
+    atlas_path = tmp_path / "atlas.parquet"
+    pq.write_table(pa.table({"title": ["17"], "section": ["105"]}), usc_path)
+    pq.write_table(pa.table({"resource": ["urn:test:c1"], "scheme": ["urn:test:s1"]}), atlas_path)
+    specs = [
+        table_spec("usc-oracle-sections", usc_path, "refspec/usc.parquet"),
+        table_spec("atlas-concepts", atlas_path, "refspec/atlas.parquet"),
+    ]
+    disc = discovery_extension(specs)
+    assert disc["schemaVersion"] == 1
+    assert len(disc["records"]) == 2
+    by_obj = {r["target"]["definition"]["object"]: r for r in disc["records"]}
+    assert "17 U.S.C." in by_obj["usc-oracle-sections"]["terms"][0]["label"]
+    assert "DOE/OSTI" in by_obj["atlas-concepts"]["terms"][0]["label"]
+    assert by_obj["atlas-concepts"]["cautions"]
+    assert by_obj["atlas-concepts"]["unknowns"]
+
+    # Round-trip through build_external_generation_bundle to prove contract SHA-256 bindings match byte-for-byte.
+    dest = dp.RemoteDestination(
+        owned_prefix="s3://spicy-regs",
+        release_prefix="ddk-catalogs/refspec/releases",
+        pointer_key="ddk-catalogs/refspec/current.json",
+        properties={"public_base_url": "https://data.spicygov.ai", "bucket": "spicy-regs"},
+    )
+    bundle = dp.build_external_generation_bundle(
+        dataset="refspec",
+        catalog_id=CATALOG,
+        project_id="urn:refspec:project:public",
+        authority="urn:refspec",
+        tables=specs,
+        destination=dest,
+        output_dir=tmp_path / "catalog",
+        bundle_dir=tmp_path / "bundle",
+        observed_at="2026-12-17T00:00:00Z",
+        local_parquet_paths={"refspec/usc.parquet": usc_path, "refspec/atlas.parquet": atlas_path},
+        extensions={PUBLISHER_DISCOVERY_EXT: disc},
+        synthesize_iceberg=False,
+    )
+    loaded = load_catalog_artifacts(bundle.catalog_dir, expected_lock_sha256=bundle.lock_sha256, audience="public")
+    assert loaded.report["decision"] == "passed"
+    ds_by_alias = {row["alias"]: row for row in loaded.catalog["datasets"]}
+    proj_exts = loaded.catalog["extensions"]["urn:ddk:catalog:assembly"]["projectExtensions"]
+    emitted = [row["extensions"][PUBLISHER_DISCOVERY_EXT] for row in proj_exts if PUBLISHER_DISCOVERY_EXT in row["extensions"]]
+    assert len(emitted) == 1
+    for rec in emitted[0]["records"]:
+        obj = rec["target"]["definition"]["object"]
+        ds = ds_by_alias[obj]
+        assert rec["target"]["datasetId"] == ds["id"]
+        assert rec["target"]["definition"]["sourceSha256"] == ds["definition"]["source"]["sha256"]

@@ -2,6 +2,9 @@ version = 1
 revision = 1
 requires-python = "==3.12.*"
 
+[manifest]
+overrides = [{ name = "rulespec-artifacts", path = "vendor/rulespec_artifacts-1.1.4-py3-none-any.whl" }]
+
 [[package]]
 name = "anyio"
 version = "4.15.1"
@@ -523,7 +526,7 @@ wheels = [
 
 [[package]]
 name = "refspec"
-version = "0.1.0.dev31"
+version = "0.1.0.dev32"
 source = { editable = "." }
 dependencies = [
     { name = "backports-zstd" },
@@ -573,8 +576,8 @@ requires-dist = [
     { name = "pypdf", specifier = ">=6,<7" },
     { name = "rdflib", specifier = ">=7.1,<8" },
     { name = "referencing", specifier = ">=0.37,<1" },
-    { name = "rulespec-artifacts", path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" },
-    { name = "rulespec-conformance", path = "vendor/rulespec_conformance-0.2.0rc19-py3-none-any.whl" },
+    { name = "rulespec-artifacts", path = "vendor/rulespec_artifacts-1.1.4-py3-none-any.whl" },
+    { name = "rulespec-conformance", path = "vendor/rulespec_conformance-0.2.0rc20-py3-none-any.whl" },
     { name = "spicy-docs", extras = ["acquisition", "pdf-pypdf"], path = "vendor/spicy_docs-0.85.0+readers.20261203.5-py3-none-any.whl" },
     { name = "typing-extensions", specifier = ">=4.12,<5" },
 ]
@@ -643,16 +646,16 @@ wheels = [
 
 [[package]]
 name = "rulespec-artifacts"
-version = "1.1.3"
-source = { path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" }
+version = "1.1.4"
+source = { path = "vendor/rulespec_artifacts-1.1.4-py3-none-any.whl" }
 wheels = [
-    { filename = "rulespec_artifacts-1.1.3-py3-none-any.whl", hash = "sha256:c551f489c54ef912fdc33fb056d37e5f079bbeb1a8cb4e6f6e52844aecb333ca" },
+    { filename = "rulespec_artifacts-1.1.4-py3-none-any.whl", hash = "sha256:43c92c680cf6eec5e220fcf82db9046bdf380b934fb77167adea6757902c8e13" },
 ]
 
 [[package]]
 name = "rulespec-conformance"
-version = "0.2.0rc19"
-source = { path = "vendor/rulespec_conformance-0.2.0rc19-py3-none-any.whl" }
+version = "0.2.0rc20"
+source = { path = "vendor/rulespec_conformance-0.2.0rc20-py3-none-any.whl" }
 dependencies = [
     { name = "pyshacl" },
     { name = "rdfcanon" },
@@ -660,7 +663,7 @@ dependencies = [
     { name = "rulespec-artifacts" },
 ]
 wheels = [
-    { filename = "rulespec_conformance-0.2.0rc19-py3-none-any.whl", hash = "sha256:bb1e2fd674b8863be8022b2bafe4093279194c8dde7aa2c6ce0a6a28ec48e218" },
+    { filename = "rulespec_conformance-0.2.0rc20-py3-none-any.whl", hash = "sha256:302bfe6289435fa2848983fe6b63840a45583f2a282e9640e760437dcb058a9c" },
 ]
 
 [package.metadata]
