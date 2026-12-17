@@ -171,7 +171,7 @@ git history is the archive and the
 The original implementation, schemas, test fixtures and executable examples use
 [Apache 2.0](LICENSE). The original specification and profile prose in
 `spec/`, `profiles/` and `bindings/` use [CC BY 4.0](LICENSE-SPEC).
-Credit Michael F. Deeb and TealWolf Consulting LLC, link to the source and license, and identify changes.
+Credit Formspec Labs LLC, link to the source and license, and identify changes.
 
 See [NOTICE](NOTICE) for third-party credits. Upstream vocabularies, source
 records, research captures and bundled dependencies retain their own terms.
