@@ -153,7 +153,7 @@ text folding and interpretation.
 Prior U.S. Code structure corrections remain unadopted candidates. CFR authority
 observations retain actual scope; the existing authority cache is unchanged.
 
-`rulespec_conformance-0.2.0rc19-py3-none-any.whl` is vendored into this repo
+`rulespec_conformance-0.2.0rc20-py3-none-any.whl` is vendored into this repo
 because CI runners have no `~/Work/rulespec` checkout and `ci.yml` runs
 `uv sync --frozen`: a path source outside the repository cannot resolve
 there. Vendoring the wheel keeps `uv lock`/`uv sync` hermetic and lets
@@ -164,11 +164,14 @@ private index or an internal registry) exists for `rulespec-conformance`,
 at which point the vendored files and the `[tool.uv.sources]` entries in
 `pyproject.toml` should be deleted in favor of normal version constraints.
 
-**Source of truth**: rc19 is built from the rulespec repository's annotated
-tag `v0.2.0-pre.19` (tag object `e04a297c`, commit `52d80cc1`), pushed to
+**Source of truth**: rc20 is built from the rulespec repository's annotated
+tag `v0.2.0-pre.20` (tag object `dd8e1e4b`, commit `3b906b10`), pushed to
 `github.com/Formspec-Labs/rulespec`. Its SHA-256 digest is
-`bb1e2fd674b8863be8022b2bafe4093279194c8dde7aa2c6ce0a6a28ec48e218`, byte
-identical to the copy SpicySearch vendors. rc18 came from tag `v0.2.0-pre.18`
+`302bfe6289435fa2848983fe6b63840a45583f2a282e9640e760437dcb058a9c`. It replaces
+rc19 (`v0.2.0-pre.19`, commit `52d80cc1`, digest
+`bb1e2fd674b8863be8022b2bafe4093279194c8dde7aa2c6ce0a6a28ec48e218`) with clean
+Apache 2.0 / CC BY 4.0 license metadata and `NOTICE` files (removing the
+pre-release placeholder license text). rc18 came from tag `v0.2.0-pre.18`
 (commit `a519d06b`, digest `ed11ab4a…`). It carries the one shared
 platform artifact protocol, its common fixtures, and the source-item schema
 used by SpicyRegs, DocSpec, and SpicySearch.
@@ -197,17 +200,18 @@ bytes come from, not whether anyone else can get them, so that field stays
 `localUnpublished` until an index exists -- the same event that deletes this
 directory.
 
-**Why a second wheel.** `rulespec_artifacts-1.1.3-py3-none-any.whl` is
-vendored alongside it because rc19, like rc18, declares a `rulespec-artifacts>=1.0.11`
+**Why a second wheel.** `rulespec_artifacts-1.1.4-py3-none-any.whl` is
+vendored alongside it because rc20, like rc19, declares a `rulespec-artifacts>=1.0.11`
 floor where rc16 and rc17 declared a hard `==1.0.9`, so 1.0.9 no longer
 satisfies it. That dependency arrived with the shared platform-artifact
 protocol. RefSpec now uses its bounded local blob writer for BILLSTATUS
 captures. The package is also required by rulespec-conformance, and `rulespec-artifacts` is on no index either, so it
 is vendored on the same interim terms and should be deleted at the same
-time. Version 1.1.3 is the exact dependency of SpicyDocs 0.85.0+readers.20261203.5;
-its SHA-256 digest is
-`c551f489c54ef912fdc33fb056d37e5f079bbeb1a8cb4e6f6e52844aecb333ca`.
-It supersedes Rulespec Artifacts 1.1.2 (built from Rulespec commit
+time. Version 1.1.4 is built from `v0.2.0-pre.20` (`3b906b10`) with clean
+Apache 2.0 / CC BY 4.0 license metadata and `NOTICE`; its SHA-256 digest is
+`43c92c680cf6eec5e220fcf82db9046bdf380b934fb77167adea6757902c8e13`.
+It supersedes Rulespec Artifacts 1.1.3 (digest
+`c551f489c54ef912fdc33fb056d37e5f079bbeb1a8cb4e6f6e52844aecb333ca`) and 1.1.2 (built from Rulespec commit
 `23d5f2d98973b2a7f1bf7ce4c9c7a786a4f369ab`, SHA-256
 `7d547cd432b1d533b93dcfd3802e4a0e179de6e89301fd6faa8bb917b99830ef`, which
 added opt-in DocumentCapture v2 and v1 checker fixes after 1.0.14). The
