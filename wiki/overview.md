@@ -6,7 +6,9 @@ RefSpec converts public-sector vocabularies, code lists, classifications, identi
 
 Source readers process digest-pinned publisher files while preserving provenance, ambiguity, gaps, and refusals. The build produces canonical Resource Description Framework (RDF) data and authenticated Parquet views. Consumers such as SpicySearch can verify and read these artifacts without importing RefSpec or trusting a live service.
 
-The repository is an unpublished editor’s draft. No license or W3C endorsement is claimed.
+RefSpec is an unpublished editor’s draft. The original specification prose uses
+[CC BY 4.0](../LICENSE-SPEC) and the implementation uses [Apache 2.0](../LICENSE).
+The project claims no W3C endorsement.
 
 ## End-to-end architecture
 

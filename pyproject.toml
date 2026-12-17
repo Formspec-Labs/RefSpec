@@ -3,6 +3,8 @@ name = "refspec"
 version = "0.1.0.dev31"
 description = "Reference implementation and bindings for the Regulatory Evidence Framework"
 readme = "README.md"
+license = "Apache-2.0 AND MIT"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "spicy-docs[acquisition,pdf-pypdf]==0.85.0+readers.20261203.5",
@@ -90,7 +92,7 @@ dev = [
 ]
 
 [build-system]
-requires = ["uv_build<0.12"]
+requires = ["uv_build>=0.7.19,<0.12"]
 build-backend = "uv_build"
 
 [tool.pytest.ini_options]
