@@ -3,8 +3,8 @@
 RefSpec owns structure and taxonomy, Rulespec owns decision-making, so adopting
 an rkaf concept means an ``rkaf:`` IRI on the published ontology, shapes and
 schemas rather than an ``atlas:`` alias linked by an axiom. The collision gate
-is scoped by predicate -- a duplicated local name is permitted only for a
-SemanticRing or ResourceProfile individual RefSpec owns outright -- and
+checks Atlas-owned taxonomy individuals and the two disjoint uses of
+``validUntil`` under REF-023. All other name collisions fail.
 ``WIRE_ADOPTIONS`` pairs every adopted term with the invalid conformance case
 whose rejection depends on it.
 """
@@ -15,8 +15,11 @@ import json
 import re
 from pathlib import Path
 
-from rdflib import Graph, Namespace, URIRef
-from rdflib.namespace import RDF
+import pytest
+from rdflib import Graph, Literal, Namespace, URIRef
+from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
+from rulespec_conformance.conformance_lib import shacl_shape_paths
+from rulespec_conformance.contract import resources
 
 from tests.test_rkaf_term_currency import (
     _extract_rkaf_terms,
@@ -349,28 +352,135 @@ def _atlas_owned_taxonomy_names() -> set[str]:
     }
 
 
-def test_no_atlas_term_duplicates_an_rkaf_term_outside_atlas_taxonomy() -> None:
-    """The collision gate. Scoped by predicate, not by an exception list."""
-
-    defined_upstream = rulespec_defined_local_names()
-    assert defined_upstream, "rulespec_conformance.contract.terms.TERMS looks empty"
-
-    published_atlas = _published_atlas_local_names()
-    assert published_atlas, "the atlas: extraction regex is broken"
-
-    owned_taxonomy = _atlas_owned_taxonomy_names()
-    assert owned_taxonomy, "the ontology declares no ring or profile individuals"
-
-    collisions = sorted((published_atlas & defined_upstream) - owned_taxonomy)
-    assert not collisions, (
-        f"{len(collisions)} atlas: term(s) in the published binding duplicate a "
-        f"local name Rulespec already defines: {collisions}. Rulespec owns "
-        "decision-making; RefSpec owns structure and taxonomy. Adopt the rkaf: "
-        "term on the wire and delete the atlas: one. The only permitted "
-        "duplication is a semantic-ring or resource-profile individual, which "
-        "RefSpec owns outright -- and if that is what this is, the ontology must "
-        "say so by typing it."
+@pytest.fixture(scope="module")
+def validity_bindings():
+    upstream = Graph()
+    for path in shacl_shape_paths():
+        upstream.parse(path, format="turtle")
+    return (
+        Graph().parse(ONTOLOGY, format="turtle"),
+        Graph().parse(SHAPES, format="turtle"),
+        upstream,
+        resources.context()["@context"],
+        resources.json_schema("local-adoption")["$defs"]["LocalAdoption"],
     )
+
+
+def _check_date_fields(graph: Graph, owners: dict, fields: dict) -> None:
+    """Each field occurs exactly once on each expected owner and nowhere else."""
+    for owner, targets in owners.items():
+        assert (owner, RDF.type, SH.NodeShape) in graph
+        assert not list(graph.objects(owner, SH.deactivated))
+        assert set(graph.objects(owner, SH.targetClass)) == targets
+        for target in (SH.targetNode, SH.targetSubjectsOf, SH.targetObjectsOf, SH.target):
+            assert not list(graph.objects(owner, target))
+    for field, constraints in fields.items():
+        seen = []
+        for node in graph.subjects(SH.path, field):
+            parents = set(graph.subjects(SH.property, node))
+            assert len(parents) == 1
+            seen.extend(parents)
+            assert set(graph.predicate_objects(node)) == {
+                (SH.path, field), (SH.maxCount, Literal(1)), *constraints,
+            }
+        assert sorted(seen) == sorted(owners), field
+
+
+def _verified_property_homographs(
+    ontology: Graph, atlas: Graph, upstream: Graph, context: dict, adoption: dict,
+) -> set[str]:
+    """Prove the REF-023 distinction against both published definitions."""
+    for field in (ATLAS.validFrom, ATLAS.validUntil):
+        assert {(p, o) for p, o in ontology.predicate_objects(field) if p != RDFS.label} == {
+            (RDF.type, OWL.DatatypeProperty), (RDFS.range, XSD.dateTime),
+        }
+    assert set(atlas.predicate_objects(ATLAS.DateTimeValueShape)) == {
+        (RDF.type, SH.NodeShape), (SH.nodeKind, SH.Literal), (SH.datatype, XSD.dateTime),
+    }
+    owners = {
+        ATLAS.ResourceSchemeShape: {ATLAS.ResourceScheme},
+        ATLAS.AtlasResourceShape: {
+            ATLAS.AtlasResource, ATLAS.SubjectConcept, ATLAS.EntityResource,
+            ATLAS.ValueResource, ATLAS.LegalIdentityResource,
+        },
+    }
+    for owner in owners:
+        assert set(atlas.objects(owner, SH.closed)) == {Literal(True)}
+        ignored = atlas.value(owner, SH.ignoredProperties, any=False)
+        assert ignored is not None and list(atlas.items(ignored)) == [RDF.type]
+    date = (SH.node, ATLAS.DateTimeValueShape)
+    _check_date_fields(atlas, owners, {
+        ATLAS.validFrom: {date, (SH.lessThanOrEquals, ATLAS.validUntil)},
+        ATLAS.validUntil: {date},
+    })
+    assert not list(atlas.subjects(SH.path, RKAF.validUntil))
+    assert not list(upstream.subjects(SH.path, ATLAS.validUntil))
+    _check_date_fields(upstream, {RKAF.LocalAdoptionShape: {RKAF.LocalAdoption}}, {
+        RKAF.adoptedAt: {(SH.minCount, Literal(1))},
+        RKAF.validUntil: set(),
+    })
+
+    # Rulespec declares date types in its JSON-LD context, cardinality in SHACL.
+    assert context["rkaf"] == str(RKAF) and context["xsd"] == str(XSD)
+    assert context["rkaf:LocalAdoption"] == {"@type": "@id"}
+    assert adoption["type"] == "object"
+    assert adoption["properties"]["@type"] == {"const": "rkaf:LocalAdoption"}
+    assert {"@type", "rkaf:adoptedAt"} <= set(adoption["required"])
+    assert "rkaf:validUntil" not in adoption["required"]
+    for key in ("rkaf:adoptedAt", "rkaf:validUntil"):
+        assert context[key] == {"@type": "xsd:dateTime"}
+        assert adoption["properties"][key] == {"type": "string"}
+    return {"validUntil"}
+
+
+def test_no_atlas_term_duplicates_an_rkaf_concept(validity_bindings) -> None:
+    defined_upstream = rulespec_defined_local_names()
+    published_atlas = _published_atlas_local_names()
+    owned_taxonomy = _atlas_owned_taxonomy_names()
+    assert defined_upstream and published_atlas and owned_taxonomy
+    verified = _verified_property_homographs(*validity_bindings)
+
+    # Keep the pre-amendment gate as an oracle on the real binding and on
+    # mutations introducing new name collisions. Freeze the sole divergence.
+    for extra in (set(), {"decision"}, {"adoptedAt", "LocalAdoption"}):
+        names = published_atlas | extra
+        original = (names & defined_upstream) - owned_taxonomy
+        current = (names & defined_upstream) - (owned_taxonomy | verified)
+        assert original ^ current == {"validUntil"}
+        assert current == extra, (
+            f"Unexpected non-taxonomy homographs: {sorted(current)}. Adopt shared "
+            "concepts on the wire using the rkaf: term. See REF-023."
+        )
+
+
+def test_validity_homograph_refuses_definition_drift(validity_bindings) -> None:
+    ontology, atlas, upstream, context, adoption = validity_bindings
+    start = next(atlas.subjects(SH.path, ATLAS.validFrom))
+    end = next(atlas.subjects(SH.path, ATLAS.validUntil))
+    approval = next(upstream.subjects(SH.path, RKAF.validUntil))
+    for graph, triple in (
+        (ontology, (ATLAS.validUntil, RDF.type, OWL.ObjectProperty)),
+        (ontology, (ATLAS.validUntil, RDFS.range, XSD.string)),
+        (atlas, (ATLAS.ResourceSchemeShape, SH.targetClass, RKAF.LocalAdoption)),
+        (atlas, (ATLAS.AtlasResourceShape, SH.closed, Literal(False))),
+        (atlas, (end, SH.path, RKAF.validUntil)),
+        (atlas, (end, SH.minCount, Literal(1))),
+        (atlas, (ATLAS.DateTimeValueShape, SH.datatype, XSD.string)),
+        (atlas, (start, SH.lessThanOrEquals, RKAF.validUntil)),
+        (upstream, (RKAF.LocalAdoptionShape, SH.targetClass, ATLAS.ResourceScheme)),
+        (upstream, (RKAF.LocalAdoptionShape, SH.deactivated, Literal(True))),
+        (upstream, (ATLAS.ResourceSchemeShape, SH.property, approval)),
+        (upstream, (approval, SH.maxCount, Literal(2))),
+    ):
+        changed = graph + Graph()
+        changed.set(triple)
+        with pytest.raises(AssertionError):
+            _verified_property_homographs(*(changed if arg is graph else arg for arg in validity_bindings))
+    with pytest.raises(AssertionError):
+        bad_context = {**context, "rkaf:validUntil": {"@type": "xsd:date"}}
+        _verified_property_homographs(ontology, atlas, upstream, bad_context, adoption)
+    with pytest.raises(AssertionError):
+        _verified_property_homographs(ontology, atlas, upstream, context, {**adoption, "required": ["@type"]})
 
 
 def test_the_gate_stays_scoped_and_keeps_the_ring_homograph_legal() -> None:

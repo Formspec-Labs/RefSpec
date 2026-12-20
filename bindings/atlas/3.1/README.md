@@ -334,6 +334,13 @@ locator and digest, and may preserve dropped-language counts and digests without
 copying dropped text. The native payload is evidence, not an invitation to
 create an ungoverned property for every publisher column.
 
+An Atlas resource or resource scheme may carry one `atlas:validFrom` and
+one `atlas:validUntil`, both optional `xsd:dateTime` values. When both
+appear, the start must be earlier than or equal to the end. These dates
+describe the resource or scheme. Rulespec reserves `rkaf:validUntil` for
+the expiry of a local approval. The closed Atlas shapes reject that
+property on resources and schemes. See [REF-023](../../../docs/decisions.md#ref-023-supersede-the-compatibility-view--rkaf-ships-on-the-atlas-wire).
+
 Every release and normalized resource belongs to exactly one semantic ring:
 
 - `subject` describes topics and may use SKOS semantic and mapping relations;
