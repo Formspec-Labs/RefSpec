@@ -56,6 +56,7 @@ EXPECTED_DEFINITION_NAMES: tuple[str, ...] = (
     "fpds-agency-code",
     "frec",
     "google-entity-id",
+    "gov-unit-id",
     "govinfo-package-id",
     "govtrack-id",
     "house-committee-code",

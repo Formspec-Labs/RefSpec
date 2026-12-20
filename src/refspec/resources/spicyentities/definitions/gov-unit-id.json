@@ -1,0 +1,38 @@
+{
+  "description": "Permanent SpicyEntities identifier for a government unit, court or statistical area. The ledger issues the opaque key independently of names and dated source codes.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^gov_unit:([0-9a-f]{16})$"
+  },
+  "examples": [
+    "gov_unit:c48830b9e1cd64e1",
+    "gov_unit:d99e7a355bc87763"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:entity:concept:gov-unit-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://id.spicygov.ai/gov_unit/$1"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Use the hexadecimal suffix for $1. The link format does not establish availability. Check the ledger for issuance and use dated code and successor records for geographic changes. Never infer legal continuity from a shared name or code."
+    }
+  ]
+}

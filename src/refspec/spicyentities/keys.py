@@ -1,7 +1,7 @@
 """Canonical cross-product typed identifier parsers, formatters, and ODCS definitions.
 
 Shared Python keys for SpicyEntities, SpicyCongress, and SpicyGov:
-- Canonical entities: `PersonKey` (`person:<slug/uuid>`) and `OrganizationKey` (`org:<slug/uuid>`)
+- Canonical entities: `PersonKey` (`person:<slug/uuid>`), `OrganizationKey` (`org:<slug/uuid>`) and `GovernmentUnitKey`
 - Legislative measures & votes: `CongressBillKey` (`119-hr-1`), `RollCallKey` (`119-house-2-99`),
   `BioguideKey` (`P000197`), `GovInfoPackageKey` (`BILLS-119hr1ih`),
   `SenateNominationIdKey` (`117-pn-1783`)
@@ -98,6 +98,7 @@ __all__ = [
     "CONCEPT_FEDERAL_REGISTER_DOC",
     "CONCEPT_FJC_NID",
     "CONCEPT_GOVINFO_PACKAGE_ID",
+    "CONCEPT_GOV_UNIT_ID",
     "CONCEPT_LDA_CLIENT_ID",
     "CONCEPT_LDA_LOBBYIST_ID",
     "CONCEPT_LDA_REGISTRANT_ID",
@@ -143,6 +144,8 @@ __all__ = [
     "GOVINFO_ISSUE_PACKAGE_PATTERN",
     "GOVINFO_PACKAGE_DEFINITION",
     "GOVINFO_PACKAGE_PATTERN",
+    "GOV_UNIT_ID_DEFINITION",
+    "GOV_UNIT_ID_PATTERN",
     "HOUSE_COMMITTEE_CODE_PATTERN",
     "HOUSE_EVENT_ID_PATTERN",
     "INVERTED_BILL_DEFINITION",
@@ -223,6 +226,7 @@ __all__ = [
     "FederalRegisterDocKey",
     "FjcJudgeKey",
     "GovInfoPackageKey",
+    "GovernmentUnitKey",
     "KeyErrorDiagnostic",
     "LdaLobbyistIdKey",
     "NpiKey",
@@ -256,6 +260,7 @@ def _pattern(name: str) -> str:
 # Standard ODCS shared property definition objects for canonical keys
 PERSON_ID_DEFINITION = _DEFINITIONS["person-id"]
 ORG_ID_DEFINITION = _DEFINITIONS["org-id"]
+GOV_UNIT_ID_DEFINITION = _DEFINITIONS["gov-unit-id"]
 BILL_DEFINITION = _DEFINITIONS["bill-id"]
 CANONICAL_BILL_DEFINITION = BILL_DEFINITION
 ROLL_CALL_DEFINITION = _DEFINITIONS["roll-call-id"]
@@ -274,6 +279,7 @@ REGULATORY_COMMENT_DEFINITION = _DEFINITIONS["regulations-gov-comment-id"]
 # (DataFusion & JSON Schema safe); the JSONs stay the single source.
 PERSON_ID_PATTERN = _pattern("person-id")
 ORG_ID_PATTERN = _pattern("org-id")
+GOV_UNIT_ID_PATTERN = _pattern("gov-unit-id")
 CANONICAL_BILL_PATTERN = _pattern("bill-id")
 ROLL_CALL_PATTERN = _pattern("roll-call-id")
 BIOGUIDE_PATTERN = _pattern("bioguide-id")
@@ -358,6 +364,7 @@ def _concept(name: str) -> str:
 
 CONCEPT_PERSON_ID = _concept("person-id")
 CONCEPT_ORG_ID = _concept("org-id")
+CONCEPT_GOV_UNIT_ID = _concept("gov-unit-id")
 CONCEPT_UEI = _concept("uei")
 CONCEPT_EIN = _concept("ein")
 CONCEPT_SEC_CIK = _concept("sec-cik")
@@ -614,6 +621,40 @@ class OrganizationKey:
     @classmethod
     def parse(cls, raw: str) -> OrganizationKey:
         return cls(org_id=raw)
+
+
+_UNIT_LINK_PREFIX = next(
+    prop["value"].removesuffix("$1")
+    for prop in GOV_UNIT_ID_DEFINITION["customProperties"]
+    if prop["vendor"] == "refspec" and prop["property"] == "resolver"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class GovernmentUnitKey:
+    """Validate a ledger key without inferring government identity from a name or code."""
+
+    gov_unit_id: str
+
+    def __post_init__(self) -> None:
+        raw = self.gov_unit_id
+        value = ("gov_unit:" + raw.removeprefix(_UNIT_LINK_PREFIX)
+                 if isinstance(raw, str) and raw.startswith(_UNIT_LINK_PREFIX) else raw)
+        if not isinstance(value, str) or not re.fullmatch(GOV_UNIT_ID_PATTERN, value):
+            raise KeyErrorDiagnostic("KEY-GOV-UNIT-FORMAT", "Expected gov_unit: and 16 lowercase hex digits", raw)
+        object.__setattr__(self, "gov_unit_id", value)
+
+    @property
+    def canonical_id(self) -> str:
+        return self.gov_unit_id
+
+    @property
+    def uri(self) -> str:
+        return _UNIT_LINK_PREFIX + self.gov_unit_id.removeprefix("gov_unit:")
+
+    @classmethod
+    def parse(cls, raw: str) -> GovernmentUnitKey:
+        return cls(raw)
 
 
 @dataclass(frozen=True, slots=True)

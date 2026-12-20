@@ -1133,3 +1133,25 @@ def test_geography_parsers_and_frozen_regex_oracle_divergences(
         if oracle_accepts != key_accepts:
             observed.add(raw)
     assert observed == expected_divergences
+
+
+def test_government_unit_keys_validate_issued_ids_and_canonical_public_links():
+    from refspec.spicyentities import CONCEPT_GOV_UNIT_ID, GOV_UNIT_ID_DEFINITION, GovernmentUnitKey
+
+    identifier = "gov_unit:0ef34a567890abcd"
+    link = "https://id.spicygov.ai/gov_unit/0ef34a567890abcd"
+    key = GovernmentUnitKey.parse(identifier)
+    assert CONCEPT_GOV_UNIT_ID == "urn:ddk:entity:concept:gov-unit-id"
+    assert GOV_UNIT_ID_DEFINITION == load_definition("gov-unit-id")
+    assert key.canonical_id == identifier and key.uri == link
+    assert GovernmentUnitKey.parse(link) == key
+    assert not hasattr(GovernmentUnitKey, "from_slug")
+    for bad in (
+        "Vermont", "gov_unit:50", "org:0ef34a567890abcd", "person:0ef34a567890abcd",
+        identifier.upper(), identifier[:-1], identifier + "0", identifier + "\n",
+        link + "/", link + "?date=2025", link.replace("/gov_unit/", "/org/"),
+        link.replace("https:", "http:"), link.replace(".ai/", ".ai.example/"),
+    ):
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            GovernmentUnitKey.parse(bad)
+        assert exc.value.key_value == bad

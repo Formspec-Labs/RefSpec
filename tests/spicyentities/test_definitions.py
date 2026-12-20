@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 77
+    assert len(definitions) == 78
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -220,10 +220,11 @@ excluded = (
 )
 for module in (entities, entities.keys, entities.definitions):
     assert not [name for name in excluded if hasattr(module, name)]
-for key_cls in (entities.PersonKey, entities.OrganizationKey):
+for key_cls in (entities.PersonKey, entities.OrganizationKey, entities.GovernmentUnitKey):
     assert not hasattr(key_cls, "from_slug")
 
 # The ported shared keys ride in the wheel.
+assert entities.GovernmentUnitKey("gov_unit:000000000000001a").uri == "https://id.spicygov.ai/gov_unit/000000000000001a"
 assert entities.PersonKey("person:abc").uri == "urn:spicyentities:person:abc"
 assert entities.UeiKey.parse("YLQMY5SGNE55").uri == "urn:ref:sam-entity:uei:YLQMY5SGNE55"
 assert entities.NpiKey.parse("1245319599").uri == "urn:ref:nppes-provider:1245319599"
@@ -319,7 +320,7 @@ def test_identifier_scheme_registry_fields() -> None:
             assert resolver.startswith("https://") and "$1" in resolver, name
 
     # The merge-guard anchors the design review named, pinned explicitly.
-    for safe in ("bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid",
+    for safe in ("gov-unit-id", "bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid",
                  "thomas-committee-id", "pacer-pcl-court-id", "courtlistener-person-id", "courtlistener-docket-id",
                  "scdb-justice-id", "state-abbr", "state-fips", "county-fips-2020", "county-fips-2022",
                  "cd-118", "cd-119", "cd-120", "zcta5", "ocd-division-id"):
@@ -445,10 +446,14 @@ def test_ref086_person_scheme_patterns_match_identically_in_duckdb_re2_and_pytho
 
 
 def test_civic_geography_and_docket_patterns_match_identically_in_duckdb_re2_and_python() -> None:
-    """All 11 civic geography and CourtListener docket regexes agree between DuckDB RE2 and Python re."""
+    """Civic geography and CourtListener docket regexes agree between DuckDB RE2 and Python re."""
     import duckdb
 
     cases = {
+        "gov-unit-id": (
+            ["gov_unit:0123456789abcdef"],
+            ["gov_unit:0123456789ABCDEF", "gov_unit:0123456789abcde", "org:0123456789abcdef"],
+        ),
         "state-abbr": (
             ["AL", "CA", "CT", "DC", "PR", "FM", "AA"],
             ["", "al", "Ca", " CA", "CA ", "CA\n", "USA", "12", "C1", "ΑΒ"],
