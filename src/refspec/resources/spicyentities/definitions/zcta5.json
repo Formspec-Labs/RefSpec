@@ -1,0 +1,45 @@
+{
+  "description": "Five-digit zero-padded U.S. Census Bureau ZIP Code Tabulation Area (ZCTA5) identifier, e.g. 00601, 01001, 20746.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{5}$"
+  },
+  "examples": [
+    "00601",
+    "01001",
+    "20746",
+    "99501"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:zcta5"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:zcta5 (superseding urn:ddk:eavs:concept:zcta5). Generalized areal Census statistical representation, NOT an operational USPS mail-routing zip5 code: never silently equate Census zcta5 with USPS zip5, because point/unique single-organization ZIPs (e.g. 00501), PO-Box-only ZIPs, military APO/FPO codes, and linear delivery routes do not map 1:1 to ZCTA5 polygons. Preserve leading zeros (never store as integer); Zcta5Key refuses 00000 and 99999 sentinel placeholders."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/guidance/geo-areas/zctas.html"
+    }
+  ]
+}

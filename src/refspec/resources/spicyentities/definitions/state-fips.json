@@ -1,0 +1,45 @@
+{
+  "description": "Two-digit zero-padded Census/ANSI INCITS 38 state, District of Columbia, or territory FIPS code, e.g. 01, 09, 48, 72.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{2}$"
+  },
+  "examples": [
+    "01",
+    "09",
+    "48",
+    "72"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:state-fips"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:state-fips (superseding urn:ddk:eavs:concept:state-fips). Must remain a zero-padded 2-character ASCII string ('01'..'78'); never coerce to integer or strip leading zeros ('1' or '9'). StateFipsKey enforces the 60 active Census/ANSI state, DC, territory, and outlying-area codes, rejecting reserved gap codes (03, 07, 14, 43, 52) and sentinels (00, 99)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/library/reference/code-lists/ansi.html"
+    }
+  ]
+}

@@ -7027,3 +7027,62 @@ and refuses a planted wrong value in each table.
   `tests/spicyentities/fixtures/{lda-lobbyist,courtlistener-person,scdb-justice,senate-nomination}-ids-sample.json`.
   The definitions sit outside the Atlas digest chain; `make check-generated` is
   unchanged.
+
+<a id="ref-087"></a>
+## REF-087 — Shared U.S. civic geography and CourtListener docket identifier definitions
+
+- **Decision (2026-12-20):** Add eleven zero-bulk `REF-030` / `REF-082` /
+  `REF-086` packaged ODCS identifier definitions and strict typed key classes
+  (`spicy-stack` `ss-hn93`):
+  1. `state-abbr` (`urn:ddk:geography:concept:state-abbr`, `^[A-Z]{2}$`,
+     `once_per_entity`, `StateAbbrKey`): 63 USPS/ANSI postal abbreviations
+     (60 Census/ANSI jurisdictions including `UM` from ANSI/ISO rather than
+     USPS Pub 28, plus USPS `AA`/`AE`/`AP`; `is_eavs_unit` marks the 56 EAVS
+     reporting jurisdictions; refuses `"US"`).
+  2. `state-fips` (`urn:ddk:geography:concept:state-fips`, `^[0-9]{2}$`,
+     `once_per_entity`, `StateFipsKey`): 60 active zero-padded Census/ANSI
+     state/territory FIPS codes (refusing reserved gap codes and `00`/`99`).
+  3. `county-fips-2020` (`urn:ddk:geography:concept:county-fips-2020`,
+     `^[0-9]{5}$`, `once_per_entity`, `CountyFips2020Key`): pre-2022 county
+     vintage retaining CT's 8 legacy counties (`09001`–`09015`) and historical
+     codes (refuses `09110`–`09190`, `SS000`, `SS999`, `23099`).
+  4. `county-fips-2022` (`urn:ddk:geography:concept:county-fips-2022`,
+     `^[0-9]{5}$`, `once_per_entity`, `CountyFips2022Key`): 2022+ vintage using
+     CT's 9 Planning Regions (`09110`–`09190`) and refusing legacy CT codes and
+     pre-2020 retired codes (`02201`, `02232`, `02261`, `02270`, `02280`,
+     `12025`, `30113`, `46113`, `51515`, `51560`).
+  5. `ct-town-fips` (`urn:ddk:geography:concept:ct-town-fips`, `^09[0-9]{8}$`,
+     `multiple`, `CtTownFipsKey`): 10-digit CT COUSUB GEOID admitting both
+     pre-2022 (`09001`–`09015`) and 2022+ (`09110`–`09190`) prefixes over the
+     shared 5-digit town suffix while refusing `00000`/`99999`.
+  6. `cd-118`, `cd-119`, `cd-120` (`urn:ddk:geography:concept:cd-{118,119,120}`,
+     `^[0-9]{2}(?:[0-9]{2}|ZZ)$`, `once_per_entity`,
+     `Cd118Key`/`Cd119Key`/`Cd120Key`): strictly vintage-scoped 4-char Census
+     GEOIDs with closed 44-entry 2020-cycle multi-district seat caps, `"00"`
+     at-large (`AK`/`DE`/`ND`/`SD`/`VT`/`WY`), `"98"` non-voting DC/territory
+     delegates, and `"ZZ"` water-only slivers (refusing HUD `00` aliases and
+     EAC 2-char `cd_code`s).
+  7. `zcta5` (`urn:ddk:geography:concept:zcta5`, `^[0-9]{5}$`,
+     `once_per_entity`, `Zcta5Key`): statistical Census ZCTA5 areas distinct
+     from operational USPS `zip5` routing codes, refusing `00000`/`99999`.
+  8. `ocd-division-id` (`urn:ddk:geography:concept:ocd-division-id`,
+     `^ocd-division/country:[a-z]{2}(?:/[a-z][a-z_-]*:[a-z0-9._~-]+)*$`,
+     `once_per_entity`, `OcdDivisionIdKey`): ASCII-profiled OCDEP 2 political
+     division identifiers (distinct from `ocd-jurisdiction/...`).
+  9. `courtlistener-docket-id`
+     (`urn:ddk:judicial:concept:courtlistener-docket-id`, `^[1-9][0-9]*$`,
+     `once_per_entity`, `CourtListenerDocketIdKey`): primary key of one
+     CourtListener docket object (`cl_docket_id`); `(court_id, docket_number)`
+     alone is insufficient for case identity without caption/date corroboration
+     via `court_docket_groups`.
+- **Canonical namespace:** `urn:ddk:geography:concept:*` is the canonical
+  shared URN namespace across downstream catalogs (superseding local
+  `urn:ddk:eavs:concept:*` and `urn:ddk:civic:concept:ocd-division-id` spellings,
+  and kept distinct from unvintage `county-geoid`).
+- **Evidence:** All 11 patterns match identically between DuckDB RE2 and Python
+  `re`. Live corpus checks verified `0` misfits across `dim_county_2020` (`3,236`
+  rows), `dim_county_2022` (`3,235` rows, `0` retired pre-2020 codes),
+  `dim_cd_118` / `dim_cd_119` (`435` voting districts + `1198` + water slivers),
+  `census_rdo_2027_bef_cd120_sld26` (`437` distinct `cd120_geoid` values), and
+  `dim_state` (`56` `ocd_id` values). The definitions sit outside the Atlas
+  digest chain; `make check-generated` is unchanged.

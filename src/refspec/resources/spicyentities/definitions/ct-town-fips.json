@@ -1,0 +1,45 @@
+{
+  "description": "Ten-digit Census TIGER Connecticut Minor Civil Division (COUSUB) FIPS GEOID (09 + 3-digit legacy county or Planning Region + 5-digit town code), e.g. 0900104720, 0919004720.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^09[0-9]{8}$"
+  },
+  "examples": [
+    "0900104720",
+    "0919004720",
+    "0900337070",
+    "0911037070"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:ct-town-fips"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:ct-town-fips (superseding urn:ddk:eavs:concept:ct-town-fips). Connecticut's 169 towns carry two distinct 10-digit Census COUSUB GEOIDs across active datasets: pre-2022 legacy county-prefixed codes (09001-09015 + 5-digit town code, retained by EAC EAVS and Census rel2020) and 2022+ Planning Region-prefixed codes (09110-09190 + the same 5-digit FIPS 55 town code, published in 2022+ Census TIGER/ACS). Never equate raw 10-digit strings across vintages without bridging on the 5-digit town suffix and an explicit CT town crosswalk. CtTownFipsKey requires a valid CT legacy county or Planning Region prefix and refuses undefined water-remainder or placeholder suffixes (00000, 99999)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/complete-technical-documentation/tiger-geo-line.html"
+    }
+  ]
+}

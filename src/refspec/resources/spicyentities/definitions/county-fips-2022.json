@@ -1,0 +1,46 @@
+{
+  "description": "Five-digit zero-padded Census 2022+ vintage county, county-equivalent, or Connecticut Planning Region FIPS GEOID (STATE + COUNTY), e.g. 01001, 09110, 48201.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{5}$"
+  },
+  "examples": [
+    "01001",
+    "09110",
+    "46102",
+    "48201",
+    "51019"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:county-fips-2022"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:county-fips-2022 (superseding urn:ddk:eavs:concept:county-fips-2022; distinct from unvintage county-geoid). Census 2022+ county/equivalent vintage adopting Connecticut's 9 Planning Regions (09110-09190) in place of the 8 retired CT legacy counties (09001-09015), alongside post-split/post-rename codes (AK Chugach 02063 / Copper River 02066, AK Kusilvak 02158, SD Oglala Lakota 46102, VA Bedford County 51019). Never assert owl:sameAs or join directly with county-fips-2020 for Connecticut; bridge via ct-town-fips or an explicit bitemporal crosswalk. Never truncate raw EAVS 10-digit PLACE municipal boards via [:5] (e.g. 17140, 17185, 29380) or Wisconsin 5-digit MCD codes (55xxx) directly into county-fips-2022 without jurisdiction disambiguation. CountyFips2022Key rejects CT legacy counties (09001-09015), retired pre-2020 county codes (02201, 02232, 02261, 02270, 02280, 12025, 30113, 46113, 51515, 51560), statewide SS000/unknown SS999 sentinels, and synthetic EAC Maine prefix 23099."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/library/reference/code-lists/ansi.html"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "description": "Four-character Census TIGER/Line 118th U.S. Congressional District GEOID (STATE + CD, e.g. 0101, 0200, 0902, 1198, 17ZZ).",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{2}(?:[0-9]{2}|ZZ)$"
+  },
+  "examples": [
+    "0101",
+    "0200",
+    "0902",
+    "1198",
+    "17ZZ"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:cd-118"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:cd-118 (superseding urn:ddk:eavs:concept:cd-118). Vintage-scoped strictly to the 118th Congress (2023-2025): cannot share an unvintage URN with cd-119 or cd-120 due to mid-decade court-ordered and enacted redistricting (e.g. AL, GA, LA, NC, NY between 118 and 119). Census canonical 4-char GEOID uses '00' for single-district at-large states (AK/DE/ND/SD/VT/WY), '98' for non-voting DC/territory delegates (1198, 6098, 6698, 6998, 7298, 7898), and 'ZZ' for zero-population unassigned water-only areas (exclude SSZZ before district rollups). Distinct from HUD crosswalk aliases (hud_cd_geoid, e.g. 1100/7200), EAC un-prefixed 2-char cd_code ('01'), and integer-stripped '902'."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/complete-technical-documentation/tiger-geo-line.html"
+    }
+  ]
+}

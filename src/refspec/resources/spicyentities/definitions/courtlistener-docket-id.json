@@ -1,0 +1,45 @@
+{
+  "description": "CourtListener numeric docket identifier from the Free Law Project dockets database (search_docket.id / cl_docket_id), e.g. 1001069, 73613631.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[1-9][0-9]*$"
+  },
+  "examples": [
+    "1",
+    "1001069",
+    "73613631"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:judicial:concept:courtlistener-docket-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Primary key of a CourtListener docket object (cl_docket_id / search_docket.id), NOT necessarily a unique legal case: Free Law Project often maintains separate docket objects for one case (for example, an appellate court-website scraper docket referenced by court_opinion_clusters vs a RECAP PACER docket in court_dockets, or per-defendant/duplicate PACER records). Matching on (court_id, docket_number) alone is insufficient because courts reuse docket numbers across years; grouping distinct cl_docket_id objects for one case requires normalized caption and filing-date corroboration via court_docket_groups. Distinct from Regulations.gov docket_id (regulations-gov-docket-id) and court-assigned docket_number strings (e.g. 1:26-cv-02460). Positive ASCII integer string with no leading zeros or whitespace."
+    },
+    {
+      "vendor": "refspec",
+      "property": "resolver",
+      "value": "https://www.courtlistener.com/docket/$1/"
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.courtlistener.com/"
+    }
+  ]
+}
