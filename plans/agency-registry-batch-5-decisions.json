@@ -1,0 +1,209 @@
+{
+  "schema_version": "refspec-agency-registry-batch-1-decisions/2",
+  "reviewer_iri": "urn:ref:reviewer:refspec-owner",
+  "decisions": {
+    "same:fr20:fh:300000042": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:08d13c8ed11d20fec9ee65077130e615209fd0db92f6585d63009c1416ebc23a",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr566:fh:300000057": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:721955123b8a951028f287e496048148893ba33c718cd84dff7859ddd663f38b",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr573:fh:300000075": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:91293fc0902b18546935da6b6a686c972270b8d700535129a8b5036f23886867",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr77:fh:100002228": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:081ce4c4078c4bd64e5db45b02cf69881a92912455393ed4311afdbe2a34b51b",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr84:fh:300000039": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:84821def64d0f55460f7fb2cd1d647b59f370957c08f0f09cd5932670b045029",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr227:fh:100011942": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:e0c0a4d31068d9cfd8ae4c7b378862d2e5024ce67287d36fa1f240dc1801db5c",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr109:fh:300000058": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:05d92fcbc27f9313db7abc09cabe4c5bc968c79bda78f226b66f30cf42d52f12",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr54:fh:100035122": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:06447fca10001aa0c077981ded9c279590181629005e47cb93ce20e268fdc683",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr127:fh:100112407": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:78ba70086d5e8e0dc6a1d6a531b8e149ab94174de04519dee832fbb319c19473",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr126:fh:100001616": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:af3c54b19989511c843bedea35d4c9d67662283aa73be57cd0ff32da35316391",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr147:fh:100011800": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:5fb8dbf09e355030c8f5ddb40f74b344e9d85f801a973b98cf76720ea3d22085",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr145:fh:100081847": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:bf669ca15462b86a87659b77e7b4999abc11848824e707d71507738e7e258645",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr161:fh:100076366": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:466b889dc4083c15c0725a2e2d677b43800efaf25157fdffe1943d6ac85db0a6",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr164:fh:300000034": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:5fddb38d74482a0ea255c7d50c206d7c6fe485df65b39e264a3f346254eb6c86",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr165:fh:300000050": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:3c61f7e1536a3cda87cebf0521e9a9e544369e78c67766ea99868b49d41a3bb6",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr178:fh:100015073": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:5aeaa0ddd7c8d79ce04db8e8b19fc238b27783a2c303d872400a32b492bb581e",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr179:fh:100136900": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:858401ef53819ce1882b26ca4c4f7f887c021674e09df159b93ee79e8ec405b5",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr192:fh:100167226": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:a4b229a5d88d64538603276b23a9b64b002c3dfa00f89500a804442461163f8d",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr213:fh:300000006": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:9629844473f7122ebb1ea357bcfb71c0817cf2b89730c1bc571d86ed9c3b9be5",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr210:fh:100006688": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:93ca61b0c0cdc81fe0d024335f40607e2ed31072a01117c9992d68c253afdb7f",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr221:fh:100004222": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:5223a1361487a9892d80005063856f69a4fa9b54bb8cc5e814ad356f71eaea74",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr287:fh:100076293": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:caf48b02c1d163356fa5021dd623a48a73ff0d08cc789e6b0eebdc18efdfa12a",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr281:fh:300000055": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:5d771ea1b14d938adb6ca2fcd8afaff815fc4d7d4496325b31f5b28e7aefd1d0",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr285:fh:300000026": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:7c56f31a22fa9140c0dd69cdf739b29b46a83ec3a1ff8801546c16c8aaabccd1",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr301:fh:100000266": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:a5f696c9e0a6504bdee95f16417864a41eb40dcd507f8bf59852d14e61687fe4",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr331:fh:500033705": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:88ce748f5436aa72abf1d5c21d3d0e86a4073d94683daff1b8c9e4c101db8225",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr335:fh:300000021": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:69cc34c697f1eb7d6e71d8af7e3e43db8ca3b1594bb56c84913a9d6f50740bf7",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr383:fh:100137672": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:b914092726a7314aaa2349f13ecc1de9724ddd48669d9d7875122be39a4709e2",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    },
+    "same:fr605:fh:500176314": {
+      "answer": "yes",
+      "decided_on": "2026-12-20",
+      "content_digest": "sha256:16f4b3665d5044028e49abd2d99db833b969ad280db86c71f454c1d1900a24d0",
+      "channel": "decisionsFile",
+      "note": "ss-h072 owner approval of Group A only, 2026-12-20"
+    }
+  }
+}

@@ -1323,9 +1323,12 @@ AGENCY_REGISTRY_VIEW_RECORD_TYPE = "AgencyRegistryViewManifest"
 # 1.7 (REF-084) is 1.6's tables and inputs plus Federal Register batch 4 (the G2 successions); 1.6 stays
 # verifiable beside it.
 # 1.8 derives FH-only components from reviewed mappings without changing FR identities.
-AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.8"
+# 1.9 adds owner-reviewed top-level FH bridges to the same tables.
+AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.9"
 #: The views that read the refreshed rosters and carry the code tables (REF-083 onward).
-_BATCH_4_VERSIONS = frozenset({"1.7", "1.8"})
+_BATCH_5_VERSIONS = frozenset({"1.9"})
+_COMPONENT_VERSIONS = frozenset({"1.8", *_BATCH_5_VERSIONS})
+_BATCH_4_VERSIONS = frozenset({"1.7", *_COMPONENT_VERSIONS})
 _REFRESHED_AGENCY_VIEW_VERSIONS = frozenset({"1.6", *_BATCH_4_VERSIONS})
 # Decoupled from AtlasParquetViewManifest's VIEW_IMPLEMENTATION_VERSION so Atlas
 # statements.parquet schema bumps (e.g. 3.3 effective periods) do not churn the
@@ -1333,7 +1336,7 @@ _REFRESHED_AGENCY_VIEW_VERSIONS = frozenset({"1.6", *_BATCH_4_VERSIONS})
 AGENCY_REGISTRY_VIEW_IMPLEMENTATION_VERSION = "3.2"
 LEGACY_AGENCY_REGISTRY_VIEW_SCHEMA_VERSION = "1.0"
 _AGENCY_REGISTRY_SCHEMAS_BY_VERSION: Mapping[str, Mapping[str, pa.Schema]] = {
-    AGENCY_REGISTRY_VIEW_SCHEMA_VERSION: AGENCY_REGISTRY_1_8_TABLE_SCHEMAS,
+    **dict.fromkeys(_COMPONENT_VERSIONS, AGENCY_REGISTRY_1_8_TABLE_SCHEMAS),
     "1.7": AGENCY_REGISTRY_1_6_TABLE_SCHEMAS,
     "1.6": AGENCY_REGISTRY_1_6_TABLE_SCHEMAS,
     "1.5": AGENCY_REGISTRY_TABLE_SCHEMAS,
@@ -1423,7 +1426,7 @@ def _code_tables(
         AGENCY_REGISTRY_FISCAL_CODE_ROLE: [dict(row) for row in fiscal],
         AGENCY_REGISTRY_FISCAL_RESIDUE_ROLE: [dict(row) for row in residue],
     }
-    if schema_version == "1.8":
+    if schema_version in _COMPONENT_VERSIONS:
         tables[AGENCY_REGISTRY_COMPONENT_ROLE] = codes.component_rows(rosters, projection, view)
     return tables
 
@@ -1471,14 +1474,17 @@ def _check_agency_view_batch(
 
     batch_2 = present(entity.AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH, entity.AGENCY_REGISTRY_BATCH_2_DECISIONS_PATH)
     batch_3 = present(entity.AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH, entity.AGENCY_REGISTRY_BATCH_3_DECISIONS_PATH)
-    batch_4 = present(entity.AGENCY_REGISTRY_BATCH_4_CANDIDATES_PATH, entity.AGENCY_REGISTRY_BATCH_4_DECISIONS_PATH)
-    if schema_version not in _BATCH_4_VERSIONS and any(batch_4):
-        raise AtlasParquetViewError(f"agency registry view schema {schema_version} forbids Federal Register Batch 4")
-    if schema_version in _BATCH_4_VERSIONS and (
-        not all(batch_4)
-        or digests[entity.AGENCY_REGISTRY_BATCH_4_CANDIDATES_PATH] != entity.AGENCY_REGISTRY_BATCH_4_CANDIDATES_DIGEST
+    for number, versions, batch in (
+        (4, _BATCH_4_VERSIONS, entity.AGENCY_REGISTRY_BATCH_4),
+        (5, _BATCH_5_VERSIONS, entity.AGENCY_REGISTRY_BATCH_5),
     ):
-        raise AtlasParquetViewError(f"agency registry view schema {schema_version} requires Federal Register Batch 4")
+        candidates = batch.candidates.logical_path
+        parts = present(candidates, batch.decisions.logical_path)
+        label = f"agency registry view schema {schema_version}"
+        if schema_version not in versions and any(parts):
+            raise AtlasParquetViewError(f"{label} forbids Federal Register Batch {number}")
+        if schema_version in versions and (not all(parts) or digests[candidates] != batch.candidates_digest):
+            raise AtlasParquetViewError(f"{label} requires Federal Register Batch {number}")
     if schema_version == "1.4" and any(batch_2 + batch_3):
         raise AtlasParquetViewError("agency registry view schema 1.4 forbids Federal Register Batch 2")
     if schema_version in {"1.5", *_REFRESHED_AGENCY_VIEW_VERSIONS} and (
@@ -1515,7 +1521,7 @@ def seal_agency_registry_view(
     """
 
     if schema_version not in {"1.4", "1.5", *_REFRESHED_AGENCY_VIEW_VERSIONS}:
-        raise AtlasParquetViewError("agency registry writer supports schemas 1.4 through 1.8")
+        raise AtlasParquetViewError("agency registry writer supports schemas 1.4 through 1.9")
     _check_agency_view_batch(schema_version, release.metadata, release)
     if output.is_symlink() or output.exists():
         raise AtlasParquetViewError(f"refusing to replace existing output: {output}")

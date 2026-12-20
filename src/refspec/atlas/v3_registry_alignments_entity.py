@@ -1329,6 +1329,17 @@ _AGENCY_REGISTRY_BATCH_4_DECISIONS_BYTE_LENGTH = 987
 #: No bridge, three events, no non-emission.
 AGENCY_REGISTRY_BATCH_4_PARITY = (0, 3, 0)
 
+# REF-089 records the exact Group A questions reviewed by the owner.
+AGENCY_REGISTRY_BATCH_5_CANDIDATES_PATH = "plans/agency-registry-batch-5-candidates.json"
+AGENCY_REGISTRY_BATCH_5_DECISIONS_PATH = "plans/agency-registry-batch-5-decisions.json"
+AGENCY_REGISTRY_BATCH_5_DECISION_RECORD = "docs/decisions.md#ref-089"
+AGENCY_REGISTRY_BATCH_5_CANDIDATES_DIGEST = "sha256:d9016af5c177efe4463a4b6c8a919d108a8c590d2a83bd613d6147d70d694088"
+_AGENCY_REGISTRY_BATCH_5_CANDIDATES_SHA256 = "sha256:ace05902fda3c68bd9aafbf1242090da80a3d086e305ee84a68fe10f1f444426"
+_AGENCY_REGISTRY_BATCH_5_CANDIDATES_BYTE_LENGTH = 145_139
+_AGENCY_REGISTRY_BATCH_5_DECISIONS_SHA256 = "sha256:3768d1a1a0c2a1ed8a927e3ecbe6c85ab700409674309cf7ed0bc37ed003a453"
+_AGENCY_REGISTRY_BATCH_5_DECISIONS_BYTE_LENGTH = 8_752
+AGENCY_REGISTRY_BATCH_5_PARITY = (29, 0, 0)
+
 # Where an alias's cited public records are retained, with the manifest that pins their bytes.
 AGENCY_ALIAS_RECORDS_DIR = "research/evidence/agency-alias-records-2026-11-08"
 # The adjudicable content; replay-derived counts sit outside it on purpose.
@@ -1378,10 +1389,37 @@ _DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _NEEDS_NOTE = frozenset({"wrong-date", "wrong-functions"})
 
 
+def _bridge_rows(report: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    """Adapt the frozen, yes/no Group A questions without rewriting the evidence the owner decided."""
+
+    if report.get("candidates_digest") != AGENCY_REGISTRY_BATCH_5_CANDIDATES_DIGEST:
+        return [row for row in report["candidates"] if row["relation"] == "sameEntityAs"]
+
+    rows = []
+    for row in report["candidates"]:
+        source, target = row["source"], row["target"]
+        _require(
+            row["group"] == "A" and row["proposed_relation"] == "sameEntityAs"
+            and row["parents"] is None and source["parent_id"] is None
+            and target["fhorgtype"] == "Department/Ind. Agency" and target["fhorgid"] == target["fhdeptindagencyorgid"]
+            and source["resource_iri"] == f"urn:ref:federal-register-agency:{source['id']}"
+            and target["resource_iri"] == f"urn:ref:federal-hierarchy-org:{target['fhorgid']}"
+            and row["candidate_id"] == f"same:fr{source['id']}:fh:{target['fhorgid']}",
+            f"{row['candidate_id']} is not a Group A top-level agency pair",
+        )
+        rows.append({
+            **row, "owner_question": None, "reasoning": row["corroboration"],
+            "source": {**source, "name_field": "name", "publisher_name": source["name"],
+                       "release_key": agency_projection.FR_REFRESH_RELEASE_KEY},
+            "target": {**target, "name_field": "fhorgname", "publisher_name": target["fhorgname"], "release_key": FH},
+        })
+    return rows
+
+
 def decision_digests(report: Mapping[str, Any]) -> dict[str, str]:
     """Every decidable id and the content digest its decisions bind to."""
 
-    entries = [row for row in report["candidates"] if row["relation"] == "sameEntityAs"]
+    entries = _bridge_rows(report)
     entries += [*report["non_emissions"], *report["events"]]
     digests = {entry.get("candidate_id") or entry["event_id"]: entry["content_digest"] for entry in entries}
     digests.update({row["value_id"]: row["content_digest"] for row in report["no_fr_bridge"]})
@@ -1393,9 +1431,7 @@ def decision_answers(report: Mapping[str, Any]) -> dict[str, tuple[str, ...]]:
     """Every decidable id and the answers the sheet offers for it; event rows are never decided alone."""
 
     answers: dict[str, tuple[str, ...]] = {}
-    for row in report["candidates"]:
-        if row["relation"] != "sameEntityAs":
-            continue
+    for row in _bridge_rows(report):
         question = row.get("owner_question")
         answers[row["candidate_id"]] = (
             ("yes", "no") if question is None else tuple(str(n) for n in range(1, len(question["options"]) + 1))
@@ -1584,33 +1620,45 @@ class AgencyRegistryBatch(NamedTuple):
     partial: bool = False
 
 
+AGENCY_REGISTRY_BATCH_4 = AgencyRegistryBatch(
+    _plan_pin(
+        AGENCY_REGISTRY_BATCH_4_CANDIDATES_PATH, _AGENCY_REGISTRY_BATCH_4_CANDIDATES_SHA256,
+        _AGENCY_REGISTRY_BATCH_4_CANDIDATES_BYTE_LENGTH, "frBatch4OwnerCandidates",
+    ),
+    _plan_pin(
+        AGENCY_REGISTRY_BATCH_4_DECISIONS_PATH, _AGENCY_REGISTRY_BATCH_4_DECISIONS_SHA256,
+        _AGENCY_REGISTRY_BATCH_4_DECISIONS_BYTE_LENGTH, "frBatch4OwnerDecisions",
+    ),
+    AGENCY_REGISTRY_BATCH_4_CANDIDATES_DIGEST, AGENCY_REGISTRY_BATCH_4_PARITY,
+)
+AGENCY_REGISTRY_BATCH_5 = AgencyRegistryBatch(
+    _plan_pin(
+        AGENCY_REGISTRY_BATCH_5_CANDIDATES_PATH, _AGENCY_REGISTRY_BATCH_5_CANDIDATES_SHA256,
+        _AGENCY_REGISTRY_BATCH_5_CANDIDATES_BYTE_LENGTH, "frBatch5OwnerCandidates",
+    ),
+    _plan_pin(
+        AGENCY_REGISTRY_BATCH_5_DECISIONS_PATH, _AGENCY_REGISTRY_BATCH_5_DECISIONS_SHA256,
+        _AGENCY_REGISTRY_BATCH_5_DECISIONS_BYTE_LENGTH, "frBatch5OwnerDecisions",
+    ),
+    AGENCY_REGISTRY_BATCH_5_CANDIDATES_DIGEST, AGENCY_REGISTRY_BATCH_5_PARITY,
+)
+
+
 def agency_registry_batches(
-    *, include_fr_batch_2: bool = False, include_view_1_6: bool = False, include_view_1_7: bool = False
+    *, include_fr_batch_2: bool = False, include_view_1_6: bool = False, include_view_1_7: bool = False,
+    include_view_1_9: bool = False,
 ) -> tuple[AgencyRegistryBatch, ...]:
-    """Select the sealed Atlas batches, or append the standalone View 1.5, 1.6 and 1.7 adjudications.
+    """Select the sealed Atlas batches, or append the standalone view adjudications.
 
     View 1.6 (REF-083) reads batch 2 too, re-issues the succession batch with the four events approved
     2026-11-30 (plans/agency-succession-four/), and appends batch 3. View 1.7 (REF-084) is View 1.6's
-    batches with batch 4 appended.
+    batches with batch 4 appended. View 1.9 (REF-089) appends the Group A decisions.
     """
 
+    if include_view_1_9:
+        return (*agency_registry_batches(include_view_1_7=True), AGENCY_REGISTRY_BATCH_5)
     if include_view_1_7:
-        return (*agency_registry_batches(include_view_1_6=True), AgencyRegistryBatch(
-            _plan_pin(
-                AGENCY_REGISTRY_BATCH_4_CANDIDATES_PATH,
-                _AGENCY_REGISTRY_BATCH_4_CANDIDATES_SHA256,
-                _AGENCY_REGISTRY_BATCH_4_CANDIDATES_BYTE_LENGTH,
-                "frBatch4OwnerCandidates",
-            ),
-            _plan_pin(
-                AGENCY_REGISTRY_BATCH_4_DECISIONS_PATH,
-                _AGENCY_REGISTRY_BATCH_4_DECISIONS_SHA256,
-                _AGENCY_REGISTRY_BATCH_4_DECISIONS_BYTE_LENGTH,
-                "frBatch4OwnerDecisions",
-            ),
-            AGENCY_REGISTRY_BATCH_4_CANDIDATES_DIGEST,
-            AGENCY_REGISTRY_BATCH_4_PARITY,
-        ))
+        return (*agency_registry_batches(include_view_1_6=True), AGENCY_REGISTRY_BATCH_4)
 
     batches = (
         AgencyRegistryBatch(
@@ -1805,21 +1853,21 @@ def _bridge_endpoints(
     parents: Mapping[str, Mapping[str, str]],
     *,
     allow_opm: bool = False,
-    allow_regulations_gov: bool = False,
+    refreshed_target: str | None = None,
 ) -> tuple[tuple[RegistryRelease, RegistryResource, str, str], tuple[RegistryRelease, RegistryResource, str, str]]:
     """Both re-derived endpoints of an accepted Federal Register bridge.
 
     Batch 2 may also name an OPM object; batch 3 bridges the refreshed FR roster to the refreshed
     regulations.gov roster, settling codes REF-038's August census could not (MMA) or did not hold (OA).
+    Batch 5 bridges the refreshed FR roster to the original Federal Hierarchy roster.
     """
 
     source = _roster_record(by_key, resources, parents, item["source"])
     target = _roster_record(by_key, resources, parents, item["target"])
-    if allow_regulations_gov:
+    if refreshed_target is not None:
         _require(
-            (source[0].key, target[0].key)
-            == (agency_projection.FR_REFRESH_RELEASE_KEY, agency_projection.REGULATIONS_GOV_REFRESH_RELEASE_KEY),
-            f"{item['candidate_id']} is not a refreshed Federal Register-to-regulations.gov bridge",
+            (source[0].key, target[0].key) == (agency_projection.FR_REFRESH_RELEASE_KEY, refreshed_target),
+            f"{item['candidate_id']} is not a refreshed Federal Register-to-{_publisher_label(refreshed_target)} bridge",
         )
         return source, target
     _require(
@@ -2083,9 +2131,17 @@ def load_agency_registry_mapping_release(
     events: list[RegistryChangeEvent] = []
     item_decisions: list[Mapping[str, Any]] = []
     decided_on: list[str] = []
+    # A refreshed source is allowed only with its batch's reviewed target roster.
+    bridge_sources = {
+        AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH: (None, "docs/decisions.md#ref-081"),
+        AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH: (
+            agency_projection.REGULATIONS_GOV_REFRESH_RELEASE_KEY, AGENCY_REGISTRY_BATCH_3_DECISION_RECORD,
+        ),
+        AGENCY_REGISTRY_BATCH_5_CANDIDATES_PATH: (FH, AGENCY_REGISTRY_BATCH_5_DECISION_RECORD),
+    }
     for batch in batches:
-        fr_batch_2 = batch.candidates.logical_path == AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH
-        fr_batch_3 = batch.candidates.logical_path == AGENCY_REGISTRY_BATCH_3_CANDIDATES_PATH
+        path = batch.candidates.logical_path
+        refreshed_target, decision_record = bridge_sources.get(path, (None, AGENCY_REGISTRY_DECISION_RECORD))
         candidates = _read_plan(batch.candidates)
         outcomes = agency_registry_outcomes(
             candidates,
@@ -2097,7 +2153,7 @@ def load_agency_registry_mapping_release(
         )
         items: dict[str, Mapping[str, Any]] = {
             **{row["alias_id"]: row for row in candidates.get("aliases", ())},
-            **{row["candidate_id"]: row for row in candidates["candidates"] if row["relation"] == "sameEntityAs"},
+            **{row["candidate_id"]: row for row in _bridge_rows(candidates)},
             **{row["candidate_id"]: row for row in candidates["non_emissions"]},
             **{row["value_id"]: row for row in candidates["no_fr_bridge"]},
             **{row["event_id"]: row for row in candidates["events"]},
@@ -2116,7 +2172,8 @@ def load_agency_registry_mapping_release(
                     (source_release, source_resource, source_field, source_name),
                     (target_release, target_resource, target_field, target_name),
                 ) = _bridge_endpoints(
-                    item, by_key, resources, parents, allow_opm=fr_batch_2, allow_regulations_gov=fr_batch_3
+                    item, by_key, resources, parents,
+                    allow_opm=path == AGENCY_REGISTRY_BATCH_2_CANDIDATES_PATH, refreshed_target=refreshed_target,
                 )
                 # A top-level organization has no parent key, never a null one.
                 both_parents = {
@@ -2139,11 +2196,7 @@ def load_agency_registry_mapping_release(
                     source_parents=parents[source_release.key],
                     source_field=source_field,
                     decided_at=_decided_at(outcome.decision),
-                    decision_record=(
-                        "docs/decisions.md#ref-081" if fr_batch_2
-                        else AGENCY_REGISTRY_BATCH_3_DECISION_RECORD if fr_batch_3
-                        else AGENCY_REGISTRY_DECISION_RECORD
-                    ),
+                    decision_record=decision_record,
                     shared_extra={"ownerDecision": owner_decision, "parents": both_parents},
                     decision_extra={
                         "candidateId": outcome.item_id,

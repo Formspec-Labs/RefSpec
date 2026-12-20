@@ -16,8 +16,8 @@ from tools import independent_agency_codes
 def test_component_and_legacy_tables(tmp_path):
     old, new = tmp_path / "old", tmp_path / "new"
     assert tool.build_view(old, schema_version="1.7") == tool.LEGACY_1_7_MANIFEST_SHA256
-    assert tool.build_view(new, deep_verify=True) == tool.VIEW_MANIFEST_SHA256
-    assert independent_agency_codes.check(new, tool.VIEW_MANIFEST_SHA256) == []
+    assert tool.build_view(new, schema_version="1.8", deep_verify=True) == tool.LEGACY_1_8_MANIFEST_SHA256
+    assert independent_agency_codes.check(new, tool.LEGACY_1_8_MANIFEST_SHA256) == []
     before, after = (json.loads((path / "view-manifest.json").read_bytes()) for path in (old, new))
     assert before["members"] == after["members"][:-1]
     assert before["viewId"] != after["viewId"]
@@ -36,7 +36,7 @@ def test_component_and_legacy_tables(tmp_path):
 def test_refuse_changed_component_relationship_or_statute():
     rosters = tool.load_rosters()
     _, projection = _derived_inputs(rosters, "1.8")
-    view = build_agency_registry_view(tool.build_release(rosters))
+    view = build_agency_registry_view(tool.build_release(rosters, schema_version="1.8"))
     assert view.aliases
     alias, = (row for row in view.aliases if row["target"] == "urn:ref:federal-hierarchy-org:500044551")
     record, = alias["records"]

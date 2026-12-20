@@ -7046,3 +7046,25 @@ date. Consumers keep one identity and date the former name.
 `tools/build_agency_registry_view.py --check --schema-version 1.8 --deep-verify`
 rechecks the record, statute and manifest against the retained sources.
 `--schema-version 1.7` continues to reproduce the REF-084 pin.
+
+## REF-089 — Agency Registry View 1.9 adds the approved Group A agency links
+
+On 2026-12-20 the owner approved the 29 Group A pairs in the `ss-h072`
+review. The [questions](../plans/agency-registry-batch-5-candidates.json)
+retain the reviewed identifiers, source locations and content digests.
+The [decisions](../plans/agency-registry-batch-5-decisions.json) bind each
+answer to that exact question. Groups B and C remain pending.
+
+Each link identifies one top-level Federal Register agency in the December 5
+roster with a top-level Federal Hierarchy organization. USAspending and
+Regulations.gov corroborate the publisher names and levels. A matching
+fiscal code alone cannot establish identity. Each lower-level filing keeps
+its own identifier. The DHS link covers Federal Register 227 and Federal
+Hierarchy 100011942. It excludes the filing 300000269 and preserves the
+distinct CISA component 500044551 under REF-088. No code history establishes
+a legal start date.
+
+Only the bridges table changes. View 1.9 retains earlier approvals and
+their original dates and digests. Run
+`tools/build_agency_registry_view.py --check --schema-version 1.9 --deep-verify`
+to rebuild against the pinned inputs. Select `1.8` to reproduce REF-088.
