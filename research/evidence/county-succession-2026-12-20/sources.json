@@ -1,0 +1,42 @@
+{
+  "2022-12063.htm": {
+    "url": "https://www.govinfo.gov/content/pkg/FR-2022-06-06/html/2022-12063.htm",
+    "sha256": "sha256:e87e13c4c18c15d211cd8968c92e9440bc5aea6d4fe5e6d23e70b34cce773319",
+    "capturedAt": "2026-12-20T16:45:16+00:00",
+    "bytes": 30179,
+    "gzipSha256": "sha256:a8b92abe95e15838e635023e3de8a541f7ec3242daf53da5a3e0e3b1b1c43b04",
+    "gzipBytes": 9421
+  },
+  "county-changes.2000.html": {
+    "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.2000.html",
+    "sha256": "sha256:48fb351eb7af3a3aa9438a2c788914d53eae8f0dffc0723d449f7a4c9e1ef80f",
+    "capturedAt": "2026-12-20T16:45:06+00:00",
+    "bytes": 338420,
+    "gzipSha256": "sha256:8617ff28ffcf97f35e8c8965e30e9c288a1ece7773136f449303d051f64bd0e8",
+    "gzipBytes": 33669
+  },
+  "county-changes.2010.html": {
+    "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.2010.html",
+    "sha256": "sha256:c1298e95a81b2b9ab15cf51df17970a929654733c946dc40728751e7a090f1b4",
+    "capturedAt": "2026-12-20T16:45:15+00:00",
+    "bytes": 335820,
+    "gzipSha256": "sha256:d895817dd7216d7cd4a2154fe6a2d4aeb8a43563493181f84edd606ccf72c9ca",
+    "gzipBytes": 33131
+  },
+  "county-changes.html": {
+    "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html",
+    "sha256": "sha256:d194c5b26aa54f2d8f8b0a6ada61813c6b9e03a0d71dd753f15c265f751290f2",
+    "capturedAt": "2026-12-20T16:45:15+00:00",
+    "bytes": 334501,
+    "gzipSha256": "sha256:cacd5ac250e88f38895bf6d4e691e81e23bf60795e998d9913fa4a383265f0f3",
+    "gzipBytes": 32849
+  },
+  "ct_cou_to_cousub_crosswalk.txt": {
+    "url": "https://www2.census.gov/geo/docs/reference/ct_change/ct_cou_to_cousub_crosswalk.txt",
+    "sha256": "sha256:13ad002564e30e6dcd1df112fdaa985f2cd0cdb908f7f3017cd2723db294cff8",
+    "capturedAt": "2026-12-20T16:45:16+00:00",
+    "bytes": 22091,
+    "gzipSha256": "sha256:f99062eaf8a36b62616c302d30faf47d1d3b000d7151a151e932332a4bb4ac7c",
+    "gzipBytes": 3838
+  }
+}
