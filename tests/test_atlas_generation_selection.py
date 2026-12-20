@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import select
@@ -127,6 +128,58 @@ def test_success_keeps_old_artifacts_and_reader_pins_once(tmp_path, monkeypatch,
     assert old.seal.read_text() == "old seal"
     assert not (output.parent / "parquet-view").exists()
     assert not (output.parent / "generation-report.json").exists()
+
+
+def test_writer_inspects_the_selector_without_following_it(tmp_path, writer, monkeypatch):
+    output = tmp_path / "chosen"
+    writer(output)
+    stat = Path.stat
+
+    def during_replacement(path, *, follow_symlinks=True):
+        if path == output and follow_symlinks:
+            raise OSError(errno.EINVAL, "following a replaced link")
+        return stat(path, follow_symlinks=follow_symlinks)
+
+    monkeypatch.setattr(Path, "stat", during_replacement)
+    assert require_selection_output(output) == output
+
+
+def test_readlink_retry_still_validates_the_observed_target(tmp_path, writer, monkeypatch):
+    output = tmp_path / "chosen"
+    writer(output)
+    readlink = os.readlink
+    missed = set()
+
+    def during_replacement(path):
+        if path == output and path not in missed:
+            missed.add(path)
+            raise OSError(errno.EINVAL, "replaced link")
+        return readlink(path)
+
+    monkeypatch.setattr(os, "readlink", during_replacement)
+    assert markers(select_atlas_generation(output)) == ("old",) * 3
+    assert missed == {output}
+    missed.clear()
+    output.unlink()
+    output.symlink_to("/tmp/foreign")
+    with pytest.raises(ValueError, match="invalid generation target"):
+        require_selection_output(output)
+
+
+@pytest.mark.parametrize("error, attempts", [(errno.EINVAL, 2), (errno.EACCES, 1)])
+def test_persistent_selector_errors_are_refused(tmp_path, writer, monkeypatch, error, attempts):
+    output = tmp_path / "chosen"
+    writer(output)
+    calls = []
+
+    def failure(path):
+        calls.append(path)
+        raise OSError(error, "unreadable link")
+
+    monkeypatch.setattr(os, "readlink", failure)
+    with pytest.raises(ValueError, match="builder generation symlink"):
+        require_selection_output(output)
+    assert calls == [output] * attempts
 
 
 def test_measurement_error_reports_selected_generation_without_rollback(tmp_path, monkeypatch, capsys, writer):
