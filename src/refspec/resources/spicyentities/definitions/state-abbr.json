@@ -1,0 +1,46 @@
+{
+  "description": "Two-letter uppercase USPS/ANSI postal abbreviation for a U.S. state, District of Columbia, territory, or freely associated area, e.g. AL, CT, DC, PR.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z]{2}$"
+  },
+  "examples": [
+    "AL",
+    "CA",
+    "CT",
+    "DC",
+    "PR"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:state-abbr"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:state-abbr (superseding urn:ddk:eavs:concept:state-abbr). The ODCS SQL/JSON-Schema pattern admits ^[A-Z]{2}$, while StateAbbrKey restricts to the 63 recognized codes: 60 Census/ANSI INCITS 38 jurisdictions (50 states + DC + AS, GU, MP, PR, VI + Freely Associated States FM, MH, PW + ANSI/ISO Minor Outlying Islands UM, which is not a USPS Pub 28 mail code) plus 3 USPS armed-forces postal codes (AA, AE, AP), refusing the 'US' national aggregate sentinel. EAVS 56 units cover only the 50 states + DC + AS, GU, MP, PR, VI."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://pe.usps.com/text/pub28/28apb.htm"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/library/reference/code-lists/ansi.html"
+    }
+  ]
+}

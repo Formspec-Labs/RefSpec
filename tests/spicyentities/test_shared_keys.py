@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -10,26 +11,58 @@ import pytest
 
 from refspec.registry.govinfo_shapes import collection_of, known_collections
 from refspec.spicyentities import (
+    CD_118_PATTERN,
+    CD_119_PATTERN,
+    CD_120_PATTERN,
+    CONCEPT_CD_118,
+    CONCEPT_CD_119,
+    CONCEPT_CD_120,
+    CONCEPT_COUNTY_FIPS_2020,
+    CONCEPT_COUNTY_FIPS_2022,
+    CONCEPT_COURTLISTENER_DOCKET_ID,
     CONCEPT_COURTLISTENER_PERSON_ID,
+    CONCEPT_CT_TOWN_FIPS,
     CONCEPT_LDA_LOBBYIST_ID,
+    CONCEPT_OCD_DIVISION_ID,
     CONCEPT_REGULATORY_LEGISLATIVE_BRIDGE,
     CONCEPT_SCDB_JUSTICE_ID,
     CONCEPT_SENATE_NOMINATION_ID,
+    CONCEPT_STATE_ABBR,
+    CONCEPT_STATE_FIPS,
+    CONCEPT_ZCTA5,
+    COUNTY_FIPS_2020_PATTERN,
+    COUNTY_FIPS_2022_PATTERN,
+    COURTLISTENER_DOCKET_ID_PATTERN,
     COURTLISTENER_PERSON_ID_PATTERN,
+    CT_LEGACY_COUNTY_FIPS,
+    CT_PLANNING_REGION_FIPS,
+    CT_TOWN_FIPS_PATTERN,
+    EAVS_STATE_ABBRS,
     INVERTED_BILL_DEFINITION,
     LDA_LOBBYIST_ID_PATTERN,
+    OCD_DIVISION_ID_PATTERN,
     ORG_ID_DEFINITION,
     PERSON_ID_DEFINITION,
     REGULATORY_LEGISLATIVE_BRIDGE_DEFINITION,
     SCDB_JUSTICE_ID_PATTERN,
     SENATE_NOMINATION_ID_PATTERN,
+    STATE_ABBR_PATTERN,
+    STATE_FIPS_PATTERN,
     URI_PREFIX_ORG,
     URI_PREFIX_PERSON,
     URI_PREFIX_SPICYGOV_DOCUMENT,
+    ZCTA5_PATTERN,
     BillKey,
     BioguideKey,
+    Cd118Key,
+    Cd119Key,
+    Cd120Key,
     CongressBillKey,
+    CountyFips2020Key,
+    CountyFips2022Key,
+    CourtListenerDocketIdKey,
     CourtListenerPersonIdKey,
+    CtTownFipsKey,
     EinKey,
     FecCandidateKey,
     FecCommitteeKey,
@@ -38,6 +71,7 @@ from refspec.spicyentities import (
     KeyErrorDiagnostic,
     LdaLobbyistIdKey,
     NpiKey,
+    OcdDivisionIdKey,
     OrganizationKey,
     PersonKey,
     RegulatoryCommentKey,
@@ -47,8 +81,11 @@ from refspec.spicyentities import (
     ScdbJusticeIdKey,
     SecCikKey,
     SenateNominationIdKey,
+    StateAbbrKey,
+    StateFipsKey,
     UeiKey,
     WitnessAppearanceKey,
+    Zcta5Key,
     definition_concept_urn,
     load_definition,
 )
@@ -624,3 +661,475 @@ def test_ref086_keys_refuse_non_string_values(
         key_cls.parse(bad_value)  # type: ignore[arg-type]
     assert exc.value.code == code
     assert f"must be a str, got {expected_type}" in str(exc.value)
+
+
+# ---------------------------------------------------------------------------
+# U.S. civic geography and CourtListener docket keys (ss-hn93)
+# ---------------------------------------------------------------------------
+
+
+def test_state_abbr_and_state_fips_keys_and_eavs_scope() -> None:
+    assert len(EAVS_STATE_ABBRS) == 56
+    assert CONCEPT_STATE_ABBR == "urn:ddk:geography:concept:state-abbr"
+    assert CONCEPT_STATE_FIPS == "urn:ddk:geography:concept:state-fips"
+    assert STATE_ABBR_PATTERN == load_definition("state-abbr")["logicalTypeOptions"]["pattern"]
+    assert STATE_FIPS_PATTERN == load_definition("state-fips")["logicalTypeOptions"]["pattern"]
+
+    al = StateAbbrKey.parse("AL")
+    assert (al.canonical_id, al.state_fips, al.is_eavs_unit) == ("AL", "01", True)
+    assert StateFipsKey.parse("01").state_abbr == "AL"
+    assert StateFipsKey.parse("09").is_eavs_unit is True
+    assert StateFipsKey.parse("72").state_abbr == "PR"
+
+    # Freely Associated States / UM / USPS military codes are valid USPS/ANSI abbrs outside EAVS 56 units.
+    fm = StateAbbrKey.parse("FM")
+    assert (fm.state_fips, fm.is_eavs_unit) == ("64", False)
+    assert StateFipsKey.parse("64").is_eavs_unit is False
+    aa = StateAbbrKey.parse("AA")
+    assert (aa.state_fips, aa.is_eavs_unit) == (None, False)
+
+    state_note = _usage_note("state-abbr")
+    assert "EAVS 56 units" in state_note and "US" in state_note and "FM" in state_note
+    fips_note = _usage_note("state-fips")
+    assert "leading zeros" in fips_note
+
+
+def test_county_fips_vintages_isolate_connecticut_and_historical_codes() -> None:
+    assert CONCEPT_COUNTY_FIPS_2020 == "urn:ddk:geography:concept:county-fips-2020"
+    assert CONCEPT_COUNTY_FIPS_2022 == "urn:ddk:geography:concept:county-fips-2022"
+    assert COUNTY_FIPS_2020_PATTERN == load_definition("county-fips-2020")["logicalTypeOptions"]["pattern"]
+    assert COUNTY_FIPS_2022_PATTERN == load_definition("county-fips-2022")["logicalTypeOptions"]["pattern"]
+
+    # Unchanged counties parse under both vintages and preserve leading zeros.
+    for code in ("01001", "48201", "72127"):
+        k20 = CountyFips2020Key.parse(code)
+        k22 = CountyFips2022Key.parse(code)
+        assert (k20.canonical_id, k20.state_fips, k20.county_code, k20.vintage) == (code, code[:2], code[2:], "2020")
+        assert (k22.canonical_id, k22.state_fips, k22.county_code, k22.vintage) == (code, code[:2], code[2:], "2022")
+
+    assert len(CT_LEGACY_COUNTY_FIPS) == 8
+    assert len(CT_PLANNING_REGION_FIPS) == 9
+    for ct_legacy in sorted(CT_LEGACY_COUNTY_FIPS):
+        k20 = CountyFips2020Key.parse(ct_legacy)
+        assert k20.is_ct_legacy_county is True and k20.state_abbr == "CT"
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            CountyFips2022Key.parse(ct_legacy)
+        assert (exc.value.code, exc.value.key_value) == ("KEY-COUNTY-FIPS-2022-FORMAT", ct_legacy)
+
+    for ct_pr in sorted(CT_PLANNING_REGION_FIPS):
+        k22 = CountyFips2022Key.parse(ct_pr)
+        assert k22.is_ct_planning_region is True and k22.state_abbr == "CT"
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            CountyFips2020Key.parse(ct_pr)
+        assert (exc.value.code, exc.value.key_value) == ("KEY-COUNTY-FIPS-2020-FORMAT", ct_pr)
+
+    # Pre-2020 historical county codes vs modern successors / retired codes.
+    for old_code, new_code in (
+        ("02261", "02063"),
+        ("02270", "02158"),
+        ("46113", "46102"),
+        ("51515", "51019"),
+        ("51560", "51005"),
+    ):
+        assert CountyFips2020Key.parse(old_code).canonical_id == old_code
+        assert CountyFips2022Key.parse(new_code).canonical_id == new_code
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            CountyFips2022Key.parse(old_code)
+        assert exc.value.code == "KEY-COUNTY-FIPS-2022-FORMAT"
+
+    note_2020 = _usage_note("county-fips-2020")
+    note_2022 = _usage_note("county-fips-2022")
+    assert "owl:sameAs" in note_2020 and "17140" in note_2020 and "55xxx" in note_2020
+    assert "owl:sameAs" in note_2022 and "02261" in note_2022 and "51560" in note_2022 and "29380" in note_2022
+
+
+def test_ct_town_fips_accepts_legacy_and_planning_region_cousubs() -> None:
+    assert CONCEPT_CT_TOWN_FIPS == "urn:ddk:geography:concept:ct-town-fips"
+    assert CT_TOWN_FIPS_PATTERN == load_definition("ct-town-fips")["logicalTypeOptions"]["pattern"]
+    assert _multiplicity("ct-town-fips") == "multiple"
+
+    legacy_bethel = CtTownFipsKey.parse("0900104720")
+    modern_bethel = CtTownFipsKey.parse("0919004720")
+    assert (legacy_bethel.state_fips, legacy_bethel.state_abbr, legacy_bethel.county_fips, legacy_bethel.town_code, legacy_bethel.vintage_era) == (
+        "09", "CT", "09001", "04720", "legacy_2020"
+    )
+    assert (modern_bethel.state_fips, modern_bethel.state_abbr, modern_bethel.county_fips, modern_bethel.town_code, modern_bethel.vintage_era) == (
+        "09", "CT", "09190", "04720", "planning_region_2022"
+    )
+    assert legacy_bethel.town_code == modern_bethel.town_code == "04720"
+    assert legacy_bethel != modern_bethel
+
+
+def test_congressional_district_vintage_keys_and_census_rules() -> None:
+    from refspec.spicyentities.keys import (
+        _CD_2020_CYCLE_MAX_DISTRICT,
+        _CONGRESSIONAL_STATE_FIPS,
+        AT_LARGE_CONGRESSIONAL_STATE_FIPS_2020_CYCLE,
+        NONVOTING_CONGRESSIONAL_STATE_FIPS,
+    )
+
+    assert len({CONCEPT_CD_118, CONCEPT_CD_119, CONCEPT_CD_120}) == 3
+    assert CONCEPT_CD_118 == "urn:ddk:geography:concept:cd-118"
+    assert CONCEPT_CD_119 == "urn:ddk:geography:concept:cd-119"
+    assert CONCEPT_CD_120 == "urn:ddk:geography:concept:cd-120"
+    assert CD_118_PATTERN == load_definition("cd-118")["logicalTypeOptions"]["pattern"]
+    assert CD_119_PATTERN == load_definition("cd-119")["logicalTypeOptions"]["pattern"]
+    assert CD_120_PATTERN == load_definition("cd-120")["logicalTypeOptions"]["pattern"]
+
+    # Closed 2020-cycle apportionment partition: 44 multi-district + 6 at-large + 6 nonvoting = 56; 429 + 6 = 435 seats.
+    multi_fips = frozenset(_CD_2020_CYCLE_MAX_DISTRICT)
+    assert len(multi_fips) == 44
+    assert multi_fips.isdisjoint(AT_LARGE_CONGRESSIONAL_STATE_FIPS_2020_CYCLE)
+    assert multi_fips.isdisjoint(NONVOTING_CONGRESSIONAL_STATE_FIPS)
+    assert AT_LARGE_CONGRESSIONAL_STATE_FIPS_2020_CYCLE.isdisjoint(NONVOTING_CONGRESSIONAL_STATE_FIPS)
+    assert multi_fips | AT_LARGE_CONGRESSIONAL_STATE_FIPS_2020_CYCLE | NONVOTING_CONGRESSIONAL_STATE_FIPS == _CONGRESSIONAL_STATE_FIPS
+    assert sum(_CD_2020_CYCLE_MAX_DISTRICT.values()) + len(AT_LARGE_CONGRESSIONAL_STATE_FIPS_2020_CYCLE) == 435
+
+    for cls, congress in ((Cd118Key, 118), (Cd119Key, 119), (Cd120Key, 120)):
+        regular = cls.parse("0902")
+        assert (regular.congress, regular.state_fips, regular.state_abbr, regular.district_code) == (
+            congress, "09", "CT", "02"
+        )
+        assert not (regular.is_at_large or regular.is_nonvoting_delegate or regular.is_water_only)
+        for max_valid in ("0107", "0652", "1502", "3002", "4838"):
+            assert cls.parse(max_valid).canonical_id == max_valid
+        at_large = cls.parse("0200")
+        assert at_large.is_at_large is True and at_large.state_abbr == "AK"
+        delegate = cls.parse("1198")
+        assert delegate.is_nonvoting_delegate is True and delegate.state_abbr == "DC"
+        pr_rc = cls.parse("7298")
+        assert pr_rc.is_nonvoting_delegate is True and pr_rc.state_abbr == "PR"
+        for water_geoid, water_abbr in (("17ZZ", "IL"), ("09ZZ", "CT")):
+            water = cls.parse(water_geoid)
+            assert water.is_water_only is True and water.state_abbr == water_abbr
+
+    for stem in ("cd-118", "cd-119", "cd-120"):
+        note = _usage_note(stem)
+        assert "hud_cd_geoid" in note and "cd_code" in note and "AL, GA, LA, NC, NY" in note
+        assert "SC" not in note
+
+
+def test_zcta5_ocd_division_and_courtlistener_docket_keys() -> None:
+    assert CONCEPT_ZCTA5 == "urn:ddk:geography:concept:zcta5"
+    assert ZCTA5_PATTERN == load_definition("zcta5")["logicalTypeOptions"]["pattern"]
+    z_pr = Zcta5Key.parse("00601")
+    assert (z_pr.canonical_id, z_pr.zcta3) == ("00601", "006")
+    assert Zcta5Key.parse("20746").zcta3 == "207"
+    assert "zip5" in _usage_note("zcta5")
+
+    assert CONCEPT_OCD_DIVISION_ID == "urn:ddk:geography:concept:ocd-division-id"
+    assert OCD_DIVISION_ID_PATTERN == load_definition("ocd-division-id")["logicalTypeOptions"]["pattern"]
+    ocd = OcdDivisionIdKey.parse("ocd-division/country:us/state:al/cd:2")
+    assert ocd.country == "us"
+    assert ocd.segments == (("country", "us"), ("state", "al"), ("cd", "2"))
+    assert OcdDivisionIdKey.parse("ocd-division/country:us").segments == (("country", "us"),)
+    assert OcdDivisionIdKey.parse("ocd-division/country:us/state:ak/cd:at-large").segments[-1] == ("cd", "at-large")
+    assert OcdDivisionIdKey.parse("ocd-division/country:us/state:ny/place:new_york/council_district:36").segments[-1] == (
+        "council_district", "36"
+    )
+    assert "ocd-jurisdiction" in _usage_note("ocd-division-id")
+
+    assert CONCEPT_COURTLISTENER_DOCKET_ID == "urn:ddk:judicial:concept:courtlistener-docket-id"
+    assert COURTLISTENER_DOCKET_ID_PATTERN == load_definition("courtlistener-docket-id")["logicalTypeOptions"]["pattern"]
+    assert _multiplicity("courtlistener-docket-id") == "once_per_entity"
+    for val in ("1", "1001069", "73613631"):
+        key = CourtListenerDocketIdKey.parse(val)
+        assert key.docket_id == key.canonical_id == val
+    docket_note = _usage_note("courtlistener-docket-id")
+    assert "court_docket_groups" in docket_note and "regulations-gov-docket-id" in docket_note
+    assert "(court_id, docket_number) alone is insufficient" in docket_note
+
+    for cls in (
+        StateAbbrKey,
+        StateFipsKey,
+        CountyFips2020Key,
+        CountyFips2022Key,
+        CtTownFipsKey,
+        Cd118Key,
+        Cd119Key,
+        Cd120Key,
+        Zcta5Key,
+        OcdDivisionIdKey,
+        CourtListenerDocketIdKey,
+    ):
+        assert not hasattr(cls, "uri")
+        assert not hasattr(cls, "from_slug")
+
+
+@pytest.mark.parametrize(
+    ("key_cls", "code", "mutations"),
+    [
+        (
+            StateAbbrKey,
+            "KEY-STATE-ABBR-FORMAT",
+            ("", "ca", "Ca", " CA", "CA ", "CA\n", "USA", "12", "US", "XX", "ZZ"),
+        ),
+        (
+            StateFipsKey,
+            "KEY-STATE-FIPS-FORMAT",
+            ("", "1", "9", "001", " 01", "01 ", "01\n", "00", "03", "07", "14", "43", "52", "99", "CA", "١٢"),
+        ),
+        (
+            CountyFips2020Key,
+            "KEY-COUNTY-FIPS-2020-FORMAT",
+            (
+                "", "1001", "010010", " 01001", "01001 ", "01001\n",
+                "09110", "09120", "09190",  # CT 2022 Planning Regions refused under 2020
+                "09000", "09002", "09999",  # invalid CT prefixes
+                "01000", "01999", "23099",  # statewide / unknown / synthetic EAC Maine placeholder
+                "00001", "03001", "99001",  # invalid state FIPS prefixes
+            ),
+        ),
+        (
+            CountyFips2022Key,
+            "KEY-COUNTY-FIPS-2022-FORMAT",
+            (
+                "", "1001", "091100", " 09110", "09110 ", "09110\n",
+                "09001", "09003", "09015",  # CT 2020 legacy counties refused under 2022
+                "09000", "09100", "09999",  # invalid CT prefixes
+                "02201", "02232", "02261", "02270", "02280", "12025", "30113", "46113", "51515", "51560",  # retired pre-2020 counties
+                "01000", "01999", "23099",  # statewide / unknown / synthetic EAC Maine placeholder
+                "00001", "03001", "99001",
+            ),
+        ),
+        (
+            CtTownFipsKey,
+            "KEY-CT-TOWN-FIPS-FORMAT",
+            (
+                "", "900104720", "0100104720", "090010472", "09001047200",
+                " 0900104720", "0900104720 ", "0900104720\n",
+                "0900204720", "0910004720", "0999904720",  # invalid CT county/region prefix
+                "0900100000", "0911000000", "0900199999", "0911099999",  # undefined water / placeholder COUSUB
+            ),
+        ),
+        (
+            Cd118Key,
+            "KEY-CD-118-FORMAT",
+            (
+                "", "902", "01", "00", "ZZ", "17zz", "09Zz", " 0101", "0101 ", "0101\n",
+                "1100", "6000", "6600", "6900", "7200", "7800",  # HUD hud_cd_geoid aliases
+                "0108", "0653", "0697", "3003", "1597", "4839",  # out-of-range district numbers
+                "0600", "3000", "0201", "0198", "0699", "6498", "0001", "9901",
+            ),
+        ),
+        (
+            Cd119Key,
+            "KEY-CD-119-FORMAT",
+            (
+                "", "902", "01", "17zz", " 0102", "0102 ", "1100", "7200",
+                "0108", "0653", "0697", "3003", "1597", "4839",
+                "0600", "0201", "0198", "0699", "6498", "0001", "9901",
+            ),
+        ),
+        (
+            Cd120Key,
+            "KEY-CD-120-FORMAT",
+            (
+                "", "902", "01", "17zz", " 0102", "0102 ", "1100", "7200",
+                "0108", "0653", "0697", "3003", "1597", "4839",
+                "0600", "0201", "0198", "0699", "6498", "0001", "9901",
+            ),
+        ),
+        (
+            Zcta5Key,
+            "KEY-ZCTA5-FORMAT",
+            ("", "601", "1001", "20746-1234", " 20746", "20746 ", "20746\n", "00000", "99999", "2074X", "٢٠٧٤٦"),
+        ),
+        (
+            OcdDivisionIdKey,
+            "KEY-OCD-DIVISION-FORMAT",
+            (
+                "",
+                "ocd-jurisdiction/country:us/state:al/government",
+                "ocd-division",
+                "ocd-division/country:US/state:al",
+                "ocd-division/country:us/state:AL",
+                "ocd-division/country:us/",
+                "ocd-division/country:u",
+                "ocd-division/country:usa",
+                "ocd-division/state:al",
+                "ocd-division/country:us/state:",
+                "ocd-division/country:us/:al",
+                "ocd-division/country:us/cd2:1",
+                "ocd-division/country:us/place.1:cary",
+                "ocd-division/country:us/_bad:1",
+                "ocd-division/country:us/-bad:1",
+                "ocd-division/country:us/1:2",
+                "ocd-division/country:us/state:new york",
+                " ocd-division/country:us",
+                "ocd-division/country:us ",
+                "ocd-division/country:us\n",
+                "ocd-division/country:us/state:al?v=1",
+            ),
+        ),
+        (
+            CourtListenerDocketIdKey,
+            "KEY-COURTLISTENER-DOCKET-FORMAT",
+            (
+                "", "0", "01", "073613631", "-1", "+12", " 12", "12 ", "12\n",
+                "12.0", "12a", "١٢", "urn:courtlistener:docket:12", "ACF-2026-0595",
+            ),
+        ),
+    ],
+)
+def test_civic_geography_and_docket_negative_mutation_battery(
+    key_cls: type, code: str, mutations: tuple[str, ...]
+) -> None:
+    for raw in mutations:
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            key_cls.parse(raw)
+        assert (exc.value.code, exc.value.key_value) == (code, raw)
+
+
+@pytest.mark.parametrize(
+    ("key_cls", "code"),
+    [
+        (StateAbbrKey, "KEY-STATE-ABBR-FORMAT"),
+        (StateFipsKey, "KEY-STATE-FIPS-FORMAT"),
+        (CountyFips2020Key, "KEY-COUNTY-FIPS-2020-FORMAT"),
+        (CountyFips2022Key, "KEY-COUNTY-FIPS-2022-FORMAT"),
+        (CtTownFipsKey, "KEY-CT-TOWN-FIPS-FORMAT"),
+        (Cd118Key, "KEY-CD-118-FORMAT"),
+        (Cd119Key, "KEY-CD-119-FORMAT"),
+        (Cd120Key, "KEY-CD-120-FORMAT"),
+        (Zcta5Key, "KEY-ZCTA5-FORMAT"),
+        (OcdDivisionIdKey, "KEY-OCD-DIVISION-FORMAT"),
+        (CourtListenerDocketIdKey, "KEY-COURTLISTENER-DOCKET-FORMAT"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("bad_value", "expected_type"),
+    [
+        (902, "int"),
+        (True, "bool"),
+        (False, "bool"),
+        (None, "NoneType"),
+    ],
+)
+def test_civic_geography_and_docket_keys_refuse_non_string_values(
+    key_cls: type, code: str, bad_value: object, expected_type: str
+) -> None:
+    with pytest.raises(KeyErrorDiagnostic) as exc:
+        key_cls.parse(bad_value)  # type: ignore[arg-type]
+    assert exc.value.code == code
+    assert f"must be a str, got {expected_type}" in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    ("stem", "key_cls", "old_regex_oracle", "probes", "expected_divergences"),
+    [
+        (
+            "state-abbr",
+            StateAbbrKey,
+            r"^[A-Z]{2}$",
+            ("AL", "CT", "DC", "PR", "FM", "US", "XX", "ZZ", "ca", " CA"),
+            {"US", "XX", "ZZ"},
+        ),
+        (
+            "state-fips",
+            StateFipsKey,
+            r"^[0-9]{2}$",
+            ("01", "09", "48", "72", "00", "03", "99", "1", "CA"),
+            {"00", "03", "99"},
+        ),
+        (
+            "county-fips-2020",
+            CountyFips2020Key,
+            r"^[0-9]{5}$",
+            ("01001", "09001", "46113", "51515", "09110", "01000", "01999", "23099", "00001", "1001"),
+            {"09110", "01000", "01999", "23099", "00001"},
+        ),
+        (
+            "county-fips-2022",
+            CountyFips2022Key,
+            r"^[0-9]{5}$",
+            (
+                "01001", "09110", "46102", "51019", "09001",
+                "02201", "02232", "02261", "02270", "02280", "12025", "30113", "46113", "51515", "51560",
+                "01000", "23099", "1001",
+            ),
+            {
+                "09001", "02201", "02232", "02261", "02270", "02280", "12025", "30113",
+                "46113", "51515", "51560", "01000", "23099",
+            },
+        ),
+        (
+            "ct-town-fips",
+            CtTownFipsKey,
+            r"^09[0-9]{8}$",
+            ("0900104720", "0919004720", "0900204720", "0900100000", "0900199999", "900104720"),
+            {"0900204720", "0900100000", "0900199999"},
+        ),
+        (
+            "cd-118",
+            Cd118Key,
+            r"^[0-9]{2}(?:[0-9]{2}|ZZ)$",
+            ("0101", "0200", "1198", "17ZZ", "09ZZ", "1100", "7200", "0108", "0653", "0697", "3003", "1597", "0600", "0201", "0198", "902"),
+            {"1100", "7200", "0108", "0653", "0697", "3003", "1597", "0600", "0201", "0198"},
+        ),
+        (
+            "cd-119",
+            Cd119Key,
+            r"^[0-9]{2}(?:[0-9]{2}|ZZ)$",
+            ("0102", "0200", "1198", "17ZZ", "09ZZ", "1100", "7200", "0108", "0653", "0697", "3003", "1597", "0600", "0201", "0198", "902"),
+            {"1100", "7200", "0108", "0653", "0697", "3003", "1597", "0600", "0201", "0198"},
+        ),
+        (
+            "cd-120",
+            Cd120Key,
+            r"^[0-9]{2}(?:[0-9]{2}|ZZ)$",
+            ("0102", "0200", "1198", "17ZZ", "09ZZ", "1100", "7200", "0108", "0653", "0697", "3003", "1597", "0600", "0201", "0198", "902"),
+            {"1100", "7200", "0108", "0653", "0697", "3003", "1597", "0600", "0201", "0198"},
+        ),
+        (
+            "zcta5",
+            Zcta5Key,
+            r"^[0-9]{5}$",
+            ("00601", "20746", "00000", "99999", "1001"),
+            {"00000", "99999"},
+        ),
+        (
+            "ocd-division-id",
+            OcdDivisionIdKey,
+            r"^ocd-division/country:[a-z]{2}(?:/[a-z][a-z_-]*:[a-z0-9._~-]+)*$",
+            (
+                "ocd-division/country:us",
+                "ocd-division/country:us/state:al/cd:2",
+                "ocd-division/country:us/state:ny/place:new_york/council_district:36",
+                "ocd-division/country:us/cd2:1",
+                "ocd-jurisdiction/country:us/state:al/government",
+            ),
+            set(),
+        ),
+        (
+            "courtlistener-docket-id",
+            CourtListenerDocketIdKey,
+            r"^[1-9][0-9]*$",
+            ("1", "1001069", "73613631", "0", "01", "-1", "ACF-2026-0595"),
+            set(),
+        ),
+    ],
+)
+def test_geography_parsers_and_frozen_regex_oracle_divergences(
+    stem: str,
+    key_cls: type,
+    old_regex_oracle: str,
+    probes: tuple[str, ...],
+    expected_divergences: set[str],
+) -> None:
+    """Pin deliberate semantic tightenings beyond the SQL/JSON-Schema regex oracle."""
+    schema_pattern = load_definition(stem)["logicalTypeOptions"]["pattern"]
+    assert schema_pattern == old_regex_oracle
+    oracle_re = re.compile(old_regex_oracle)
+    observed: set[str] = set()
+    for raw in probes:
+        oracle_accepts = bool(oracle_re.fullmatch(raw))
+        try:
+            key_cls.parse(raw)
+        except KeyErrorDiagnostic:
+            key_accepts = False
+        else:
+            key_accepts = True
+        if oracle_accepts != key_accepts:
+            observed.add(raw)
+    assert observed == expected_divergences
