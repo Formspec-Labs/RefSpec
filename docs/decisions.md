@@ -7027,3 +7027,22 @@ and refuses a planted wrong value in each table.
   `tests/spicyentities/fixtures/{lda-lobbyist,courtlistener-person,scdb-justice,senate-nomination}-ids-sample.json`.
   The definitions sit outside the Atlas digest chain; `make check-generated` is
   unchanged.
+
+## REF-087 — Agency Registry View 1.8 preserves Federal Hierarchy components
+
+The component table keeps an agency's Federal Hierarchy identity when the
+Federal Register publishes only the parent. The existing organizations table
+continues to require a Federal Register number and slug. View 1.8 preserves
+every 1.7 member. Its release identity includes the component content digest.
+
+For `ss-dr3d`, REF-038 already identifies Regulations.gov CISA as Federal
+Hierarchy 500044551. The approved alias records a part-of relationship to
+DHS (Federal Register 227). The approved `no-fr-bridge:regs:CISA` decision
+still applies. The December Federal Register roster contains neither CISA
+nor its previous name. The designation change under [6 U.S.C. 652(a)](https://www.govinfo.gov/content/pkg/USCODE-2024-title6/html/USCODE-2024-title6-chap1-subchapXVIII-partA-sec652.htm)
+took effect November 16, 2018. Federal Hierarchy independently records this
+date. Consumers keep one identity and date the former name.
+
+`tools/build_agency_registry_view.py --check --schema-version 1.8 --deep-verify`
+rechecks the record, statute and manifest against the retained sources.
+`--schema-version 1.7` continues to reproduce the REF-084 pin.

@@ -76,7 +76,7 @@ def test_the_1_7_release_adds_exactly_the_three_events() -> None:
 
 
 def test_the_sealed_view_is_pinned(sealed: Path) -> None:
-    assert file_sha256(sealed / MANIFEST_FILE) == view_tool.VIEW_MANIFEST_SHA256
+    assert file_sha256(sealed / MANIFEST_FILE) == view_tool.LEGACY_1_7_MANIFEST_SHA256
     manifest = json.loads((sealed / MANIFEST_FILE).read_text())
     assert manifest["schemaVersion"] == "1.7"
     assert manifest["counts"] == {
@@ -85,9 +85,9 @@ def test_the_sealed_view_is_pinned(sealed: Path) -> None:
         "agencyRegistryFiscalCodeResidue": 809, "agencyRegistryFiscalCodes": 2161, "agencyRegistryLcnafLinks": 79,
         "agencyRegistryNonEmissions": 30, "agencyRegistryOrganizations": 473,
     }
-    verify_agency_registry_view(sealed, expected_manifest_digest=view_tool.VIEW_MANIFEST_SHA256,
+    verify_agency_registry_view(sealed, expected_manifest_digest=view_tool.LEGACY_1_7_MANIFEST_SHA256,
                                 release=_release(), rosters=_rosters())
-    assert independent.check(sealed, view_tool.VIEW_MANIFEST_SHA256) == []
+    assert independent.check(sealed, view_tool.LEGACY_1_7_MANIFEST_SHA256) == []
 
 
 def test_schema_version_and_batch_4_must_agree(tmp_path) -> None:

@@ -40,19 +40,21 @@ LEGACY_1_4_MANIFEST_SHA256 = "sha256:c89935debe320e35aaf748ea0519457c1618b49e13d
 # REF-081's standalone View 1.5 and REF-083's View 1.6, kept verifiable beside 1.7.
 LEGACY_1_5_MANIFEST_SHA256 = "sha256:af8fefebc786f04c33ac4b19229e64be74cbb35f8331297790013e4be700b823"
 LEGACY_1_6_MANIFEST_SHA256 = "sha256:82fc41f5fec7527d7c8a2e60909f69fd7030d049643623035c184268f300e40e"
-VIEW_MANIFEST_SHA256 = "sha256:e7e58a2263847dc11a09f7c787d10792058fa9a2a273f53b9c96563a4d427ade"
+VIEW_MANIFEST_SHA256 = "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036"
+LEGACY_1_7_MANIFEST_SHA256 = "sha256:e7e58a2263847dc11a09f7c787d10792058fa9a2a273f53b9c96563a4d427ade"
 PINS = {
     "1.4": LEGACY_1_4_MANIFEST_SHA256,
     "1.5": LEGACY_1_5_MANIFEST_SHA256,
     "1.6": LEGACY_1_6_MANIFEST_SHA256,
+    "1.7": LEGACY_1_7_MANIFEST_SHA256,
     AGENCY_REGISTRY_VIEW_SCHEMA_VERSION: VIEW_MANIFEST_SHA256,
 }
 #: The views that read the two rosters recaptured 2026-12-05 beside REF-038's five.
-REFRESHED_VERSIONS = frozenset({"1.6", "1.7"})
+REFRESHED_VERSIONS = frozenset({"1.6", "1.7", "1.8"})
 
 
 def load_rosters(schema_version: str = AGENCY_REGISTRY_VIEW_SCHEMA_VERSION) -> tuple[RegistryRelease, ...]:
-    """REF-038's five pinned rosters, and for 1.6 and 1.7 the two refreshed rosters beside them."""
+    """REF-038's five pinned rosters, and for 1.6 onward the two refreshed rosters beside them."""
 
     rosters = census.load_five_agency_rosters(ROOT)
     return (*rosters, *load_agency_roster_refresh(ROOT)) if schema_version in REFRESHED_VERSIONS else rosters
@@ -68,7 +70,7 @@ def build_release(
         entity.agency_registry_batches(
             include_fr_batch_2=schema_version in {"1.5", "1.6"},
             include_view_1_6=schema_version == "1.6",
-            include_view_1_7=schema_version == "1.7",
+            include_view_1_7=schema_version in {"1.7", "1.8"},
         ),
     )
 
