@@ -793,11 +793,26 @@ negative fixture included. A legacy artifact may be deleted once every
 capability it uniquely specifies is enforced elsewhere by a running check,
 and the deletion commit names those checks.
 
+**Amendment of 2026-12-20.** The gate still rejects every shared local
+name outside Atlas-owned ring and profile individuals, with one verified
+distinction. `atlas:validUntil` ends a resource or scheme validity interval.
+`rkaf:validUntil` sets the exclusive expiry of a local approval that starts
+at `rkaf:adoptedAt`. Each property retains its full IRI. Neither property
+can substitute for the other.
+
+[The adoption test](../tests/test_atlas_rkaf_adoption.py) compares the
+previous gate's results with this one. The test permits only the `validUntil`
+difference. It verifies the owners, date types and cardinalities against
+the Atlas ontology and closed shapes and the pinned Rulespec shapes,
+context and schema. A new collision or a change to either
+scope requires review. This leaves the adoption registry and both wire
+formats unchanged.
+
 **Executed**, each gated before or with its landing: `rkaf:membershipMode`
 (`e2ca150`); evidence and review vocabulary (`e9b19c5`, `436b5cc`);
 lifecycle events and supersession with derived lifecycle state (`79eaa2a`);
 `atlas:confidence` deleted as a constant with no contract (`ad3e669`); a
-gate refusing any `atlas:` term duplicating an rkaf local name (`637946b`,
+gate detecting shared Atlas and rkaf local names (`637946b`,
 `tests/test_atlas_rkaf_adoption.py`). The Atlas 1.0/2.0 retirement is
 complete: producer path, bindings, and historical docs deleted across
 `c16366d`..`5c6d889`; an audit of `5c6d889` found the machine-proof
