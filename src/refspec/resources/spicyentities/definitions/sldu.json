@@ -1,0 +1,47 @@
+{
+  "description": "Five-character Census 2026 upper or unicameral state legislative district GEOID (STATEFP + SLDUST).",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(?:[0-9]{5}|0200[A-T]|25D(?:0[1-9]|[1-3][0-9]|40)|50(?:ADD|BEN|CAL|CH[CNS]|ESX|FRA|GRI|LAM|OR[AL]|RUT|WAS|WDH|WSR))$"
+  },
+  "examples": [
+    "01001",
+    "0200A",
+    "11001",
+    "25D01",
+    "31001",
+    "50ADD"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:sldu"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:sldu. Use the 2026 assignments in the Census Redistricting Data Office 2027 Block Equivalency Files. Keep chamber and vintage with the code. ZZZ indicates an unassigned block and has no district key. DC and Nebraska use this field alone. Preserve the letter codes in Alaska, Massachusetts and Vermont. SlduKey checks each state range."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www2.census.gov/programs-surveys/decennial/rdo/mapping-files/2027/2026-state-legislative-bef/sldu26.zip"
+    }
+  ]
+}

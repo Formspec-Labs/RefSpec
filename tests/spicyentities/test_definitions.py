@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 78
+    assert len(definitions) == 81
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -323,13 +323,13 @@ def test_identifier_scheme_registry_fields() -> None:
     for safe in ("gov-unit-id", "bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid",
                  "thomas-committee-id", "pacer-pcl-court-id", "courtlistener-person-id", "courtlistener-docket-id",
                  "scdb-justice-id", "state-abbr", "state-fips", "county-fips-2020", "county-fips-2022",
-                 "cd-118", "cd-119", "cd-120", "zcta5", "ocd-division-id"):
+                 "cd-118", "cd-119", "cd-120", "sldl", "sldu", "zcta5", "ocd-division-id"):
         assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
     # Phase 2 evidence: LDA House IDs collide upstream (ss-cx8b); Bioguide re-issues
     # retired IDs (ss-azfz); ICPSR changes on party switch; page titles rename;
     # LDA lobbyist IDs repeat across filings and Senate nominations are event-keys (REF-086);
     # CT towns span two 10-digit COUSUB GEOIDs across legacy counties and 2022+ Planning Regions.
-    for unsafe in ("fec-candidate-id", "ein", "house-committee-code", "lda-client-id", "lda-lobbyist-id",
+    for unsafe in ("census-cog-id", "fec-candidate-id", "ein", "house-committee-code", "lda-client-id", "lda-lobbyist-id",
                    "federal-register-document-number", "lda-registrant-id", "bioguide-previous-id",
                    "ct-town-fips", "ct-witness-appearance-key", "senate-nomination-id",
                    "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id",
@@ -342,7 +342,7 @@ def test_identifier_scheme_registry_fields() -> None:
                   "ct-witness-appearance-key", "courtlistener-docket-id", "courtlistener-person-id",
                   "scdb-justice-id", "senate-nomination-id", "state-abbr", "state-fips",
                   "county-fips-2020", "county-fips-2022", "ct-town-fips", "cd-118", "cd-119", "cd-120",
-                  "zcta5", "ocd-division-id"):
+                  "sldu", "sldl", "census-cog-id", "zcta5", "ocd-division-id"):
         assert _refspec_props(definitions[noted], "usageNote"), noted
 
 
@@ -486,6 +486,18 @@ def test_civic_geography_and_docket_patterns_match_identically_in_duckdb_re2_and
             ["0102", "0200", "0902", "1198", "09ZZ", "17ZZ", "7298"],
             ["", "902", "01", "17zz", " 0102", "0102 ", "01020", "01AA", "٠١٠٢"],
         ),
+        "sldu": (
+            ["01001", "0200A", "25D40", "50CHN"],
+            ["00A", "0200U", "25D00", "50A-1", "09ZZZ", "２５D01"],
+        ),
+        "sldl": (
+            ["01001", "2401C", "2701A", "50A-1", "50C25", "50YO2"],
+            ["0A", "50-A1", "50a-1", "50A-0", "50A-B", "50C26", "55ZZZ", "2701C"],
+        ),
+        "census-cog-id": (
+            ["01100100100000", "090000226350"],
+            ["011001001", "01100100100001", "09000022635", "016001100001", "０10000226085"],
+        ),
         "zcta5": (
             ["00601", "01001", "20746", "99501"],
             ["", "601", "1001", "20746-1234", " 20746", "20746 ", "20746\n", "2074X", "٢٠٧٤٦"],
@@ -553,7 +565,7 @@ def test_census_geography_and_docket_definitions_authorities_and_ring_isolation(
 
     census_geoid_schemes = (
         "state-fips", "county-fips-2020", "county-fips-2022",
-        "ct-town-fips", "cd-118", "cd-119", "cd-120", "zcta5",
+        "ct-town-fips", "cd-118", "cd-119", "cd-120", "sldu", "sldl", "zcta5",
     )
     for stem in census_geoid_schemes:
         defn = load_definition(stem)

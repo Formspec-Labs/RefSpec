@@ -12,7 +12,7 @@ Shared Python keys for SpicyEntities, SpicyCongress, and SpicyGov:
   `NpiKey`, `FjcJudgeKey`, `CourtListenerDocketIdKey`, `CourtListenerPersonIdKey`, `ScdbJusticeIdKey`
 - U.S. civic geography & election divisions:
   `StateAbbrKey`, `StateFipsKey`, `CountyFips2020Key`, `CountyFips2022Key`, `CtTownFipsKey`,
-  `Cd118Key`, `Cd119Key`, `Cd120Key`, `Zcta5Key`, `OcdDivisionIdKey`
+  `Cd118Key`, `Cd119Key`, `Cd120Key`, `SlduKey`, `SldlKey`, `CensusCogIdKey`, `Zcta5Key`, `OcdDivisionIdKey`
 - congressional-tech witness appearances: `WitnessAppearanceKey` (`df92b930964b5e43`)
 - Cross-stack bridges: `RegulatoryLegislativeBridgeKey` (`ACF-2026-0595:119-hr-1:statutory_authority`)
 
@@ -29,7 +29,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal, Self
 
 from spicy_docs.interpretation.iri_minting import (
     _publication_day,
@@ -72,6 +72,7 @@ __all__ = [
     "CD_118_PATTERN",
     "CD_119_PATTERN",
     "CD_120_PATTERN",
+    "CENSUS_COG_ID_PATTERN",
     "CENSUS_GEOID_GUIDANCE_URL",
     "CENSUS_STATE_ABBR_TO_FIPS",
     "CENSUS_STATE_FIPS_TO_ABBR",
@@ -82,6 +83,7 @@ __all__ = [
     "CONCEPT_CD_118",
     "CONCEPT_CD_119",
     "CONCEPT_CD_120",
+    "CONCEPT_CENSUS_COG_ID",
     "CONCEPT_CFR_REFERENCE",
     "CONCEPT_COMMITTEE_CODE",
     "CONCEPT_COUNTY_FIPS_2020",
@@ -118,6 +120,8 @@ __all__ = [
     "CONCEPT_SCDB_JUSTICE_ID",
     "CONCEPT_SEC_CIK",
     "CONCEPT_SENATE_NOMINATION_ID",
+    "CONCEPT_SLDL",
+    "CONCEPT_SLDU",
     "CONCEPT_STATE_ABBR",
     "CONCEPT_STATE_FIPS",
     "CONCEPT_UEI",
@@ -178,6 +182,8 @@ __all__ = [
     "SCDB_JUSTICE_ID_PATTERN",
     "SEC_CIK_PATTERN",
     "SENATE_NOMINATION_ID_PATTERN",
+    "SLDL_PATTERN",
+    "SLDU_PATTERN",
     "STATE_ABBR_PATTERN",
     "STATE_FIPS_PATTERN",
     "UEI_DEFINITION",
@@ -213,6 +219,7 @@ __all__ = [
     "Cd118Key",
     "Cd119Key",
     "Cd120Key",
+    "CensusCogIdKey",
     "CongressBillKey",
     "CountyFips2020Key",
     "CountyFips2022Key",
@@ -242,6 +249,8 @@ __all__ = [
     "ScdbJusticeIdKey",
     "SecCikKey",
     "SenateNominationIdKey",
+    "SldlKey",
+    "SlduKey",
     "StateAbbrKey",
     "StateFipsKey",
     "UeiKey",
@@ -320,6 +329,9 @@ CT_TOWN_FIPS_PATTERN = _pattern("ct-town-fips")
 CD_118_PATTERN = _pattern("cd-118")
 CD_119_PATTERN = _pattern("cd-119")
 CD_120_PATTERN = _pattern("cd-120")
+CENSUS_COG_ID_PATTERN = _pattern("census-cog-id")
+SLDL_PATTERN = _pattern("sldl")
+SLDU_PATTERN = _pattern("sldu")
 ZCTA5_PATTERN = _pattern("zcta5")
 OCD_DIVISION_ID_PATTERN = _pattern("ocd-division-id")
 
@@ -348,6 +360,7 @@ _CT_TOWN_FIPS_RE = re.compile(CT_TOWN_FIPS_PATTERN)
 _CD_118_RE = re.compile(CD_118_PATTERN)
 _CD_119_RE = re.compile(CD_119_PATTERN)
 _CD_120_RE = re.compile(CD_120_PATTERN)
+_CENSUS_COG_ID_RE = re.compile(CENSUS_COG_ID_PATTERN)
 _ZCTA5_RE = re.compile(ZCTA5_PATTERN)
 _OCD_DIVISION_ID_RE = re.compile(OCD_DIVISION_ID_PATTERN)
 
@@ -385,6 +398,9 @@ CONCEPT_CT_TOWN_FIPS = _concept("ct-town-fips")
 CONCEPT_CD_118 = _concept("cd-118")
 CONCEPT_CD_119 = _concept("cd-119")
 CONCEPT_CD_120 = _concept("cd-120")
+CONCEPT_CENSUS_COG_ID = _concept("census-cog-id")
+CONCEPT_SLDL = _concept("sldl")
+CONCEPT_SLDU = _concept("sldu")
 CONCEPT_ZCTA5 = _concept("zcta5")
 CONCEPT_OCD_DIVISION_ID = _concept("ocd-division-id")
 CONCEPT_BILL_ID = _concept("bill-id")
@@ -1816,6 +1832,179 @@ class Cd120Key(_CongressionalDistrictBase):
     @classmethod
     def parse(cls, raw: str) -> Cd120Key:
         return cls(cd_geoid=raw)
+
+
+# 2026 state legislative districts in the Census RDO 2027 national block
+# equivalency files. The last numeric code in each chamber is a bound, not
+# a seat count. Zero denotes no plain numeric series in that chamber.
+_SLD_NUMERIC_LIMITS: dict[str, tuple[int, int]] = {
+    "01": (35, 105), "02": (0, 40), "04": (30, 30), "05": (35, 100), "06": (40, 80),
+    "08": (35, 65), "09": (36, 151), "10": (21, 41), "11": (8, 0), "12": (40, 120),
+    "13": (56, 180), "15": (25, 51), "16": (35, 35), "17": (59, 118), "18": (50, 100),
+    "19": (50, 100), "20": (40, 125), "21": (38, 100), "22": (39, 105), "23": (35, 151),
+    "24": (47, 47), "25": (0, 160), "26": (38, 110), "27": (67, 0), "28": (52, 122),
+    "29": (34, 163), "30": (50, 100), "31": (49, 0), "32": (21, 42), "33": (24, 906),
+    "34": (40, 40), "35": (42, 70), "36": (63, 150), "37": (50, 120), "38": (47, 47),
+    "39": (33, 99), "40": (48, 101), "41": (30, 60), "42": (50, 203), "44": (38, 75),
+    "45": (46, 124), "46": (35, 35), "47": (33, 99), "48": (31, 150), "49": (29, 75),
+    "50": (0, 0), "51": (40, 100), "53": (49, 49), "54": (17, 100), "55": (33, 99),
+    "56": (31, 62), "72": (8, 40),
+}
+# A split lower district replaces the unsuffixed number. The published
+# GEOIDs use A/B, plus C for a subset of Maryland districts.
+_SLDL_SPLITS = {
+    "24": {1, 2, 7, 9, 11, 12, 27, 29, 30, 33, 34, 35, 37, 38, 42, 43, 44, 47},
+    "27": range(1, 68),
+    "38": {4},
+    "46": {26, 28},
+}
+_MD_THREE_WAY = {1, 27, 29, 33, 38, 42}
+_NH_LOWER_LIMITS = (7, 6, 14, 6, 16, 36, 24, 30, 17, 6)
+
+
+def _assigned_district(state: str, district: str, upper: bool) -> bool:
+    """Check state numbering after the ODCS pattern checks the chamber's alphabet."""
+    if district.isdigit():
+        number = int(district)
+        if not upper:
+            if state == "33":
+                # New Hampshire numbers each series separately, including two
+                # additional lower districts in the 500 series.
+                series, local = divmod(number, 100)
+                return 1 <= local <= _NH_LOWER_LIMITS[series] or number in (542, 543)
+            if number in _SLDL_SPLITS.get(state, ()):
+                return False
+        limits = _SLD_NUMERIC_LIMITS.get(state, (0, 0))
+        return 1 <= number <= limits[0 if upper else 1]
+    if upper or state == "50":
+        # The ODCS patterns close the Alaska, Massachusetts and Vermont codes.
+        return True
+    number = int(district[:2])
+    return number in _SLDL_SPLITS[state] and (district[-1] != "C" or number in _MD_THREE_WAY)
+
+
+@dataclass(frozen=True, slots=True)
+class _StateLegislativeDistrict:
+    geoid: str
+    vintage: ClassVar[int] = 2026
+    chamber: ClassVar[str]
+    _pattern: ClassVar[re.Pattern[str]]
+
+    def __post_init__(self) -> None:
+        code = f"KEY-{self.chamber}-FORMAT"
+        _require_strict_pattern(
+            self.geoid, pattern=self._pattern, code=code, label=self.chamber,
+            message=f"Expected a 2026 {self.chamber} GEOID with a two-digit state and a three-character district",
+        )
+        if not _assigned_district(self.state_fips, self.district_code, self.chamber == "SLDU"):
+            raise KeyErrorDiagnostic(code, "Unassigned 2026 state or district in this chamber", self.geoid)
+
+    @property
+    def state_fips(self) -> str:
+        return self.geoid[:2]
+
+    @property
+    def state_abbr(self) -> str:
+        return CENSUS_STATE_FIPS_TO_ABBR[self.state_fips]
+
+    @property
+    def district_code(self) -> str:
+        return self.geoid[2:]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.geoid
+
+    @classmethod
+    def parse(cls, raw: str) -> Self:
+        return cls(raw)
+
+
+class SlduKey(_StateLegislativeDistrict):
+    """2026 upper or unicameral district in NationalSLDU26.txt."""
+
+    __slots__ = ()
+    chamber = "SLDU"
+    _pattern = re.compile(SLDU_PATTERN)
+
+
+class SldlKey(_StateLegislativeDistrict):
+    """2026 lower district in NationalSLDL26.txt."""
+
+    __slots__ = ()
+    chamber = "SLDL"
+    _pattern = re.compile(SLDL_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class CensusCogIdKey:
+    """Independent finance unit in the Census Fin_GID_2012 or Fin_PID_2022 layout.
+
+    The GID's state and county positions are Census codes. The PID uses FIPS
+    in those positions. Neither the prefix nor the layout establishes identity
+    across surveys. Look up issuance in the applicable directory.
+    """
+
+    identifier: str
+
+    def __post_init__(self) -> None:
+        code = "KEY-CENSUS-COG-ID-FORMAT"
+        _require_strict_pattern(
+            self.identifier, pattern=_CENSUS_COG_ID_RE, code=code, label="Census finance unit",
+            message="Expected a 14-digit independent GID or a 12-digit PID with government type 0 through 5",
+        )
+        legacy = self.layout == "GID"
+        state = self.state_code
+        valid_state = "01" <= state <= "51" if legacy else state in CENSUS_STATE_FIPS_TO_ABBR and state <= "56"
+        if not valid_state:
+            raise KeyErrorDiagnostic(code, f"Unknown {self.layout} state code", self.identifier)
+        county = self.identifier[3:6]
+        state_unit = self.government_type == "0"
+        if state_unit and state == ("09" if legacy else "11"):
+            raise KeyErrorDiagnostic(code, "DC has no state government unit", self.identifier)
+        if (county == "000") != state_unit or county == "999":
+            raise KeyErrorDiagnostic(code, "County position conflicts with unit type", self.identifier)
+        if (int(self.unit_code) == 0) != (legacy and state_unit):
+            raise KeyErrorDiagnostic(code, "Unit number conflicts with layout or type", self.identifier)
+        if self.county_fips is not None:
+            try:
+                CountyFips2022Key.parse(self.county_fips)
+            except KeyErrorDiagnostic as exc:
+                raise KeyErrorDiagnostic(code, "Invalid 2022 PID county FIPS", self.identifier) from exc
+
+    @property
+    def layout(self) -> Literal["GID", "PID"]:
+        return "GID" if len(self.identifier) == 14 else "PID"
+
+    @property
+    def state_code(self) -> str:
+        return self.identifier[:2]
+
+    @property
+    def state_fips(self) -> str | None:
+        return self.state_code if self.layout == "PID" else None
+
+    @property
+    def county_fips(self) -> str | None:
+        if self.layout == "PID" and self.government_type != "0":
+            return self.state_code + self.identifier[3:6]
+        return None
+
+    @property
+    def government_type(self) -> str:
+        return self.identifier[2]
+
+    @property
+    def unit_code(self) -> str:
+        return self.identifier[6:9] if self.layout == "GID" else self.identifier[6:]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.identifier
+
+    @classmethod
+    def parse(cls, raw: str) -> Self:
+        return cls(raw)
 
 
 @dataclass(frozen=True, slots=True)
