@@ -1,13 +1,9 @@
-"""Seal the agency registry view (REF-072; schema 1.5 by REF-081, 1.6 by REF-083, 1.7 by REF-084): the one agency pin SpicyRegs and congressional-tech read.
+"""Seal the standalone Agency Registry View from the pinned rosters and owner decisions.
 
-Builds ``agency-registry-2026-09-26`` -- FR batches 1 and 2, the succession batch, and alias batches 1 and 2 -- from the five pinned agency rosters and seals it with
-``seal_agency_registry_view()``: the four asserted tables (bridges, events,
-non-emissions, aliases), the derived current successors and organizations (all
-472 pinned FR agencies), REF-038's projection and abstentions, and their
-manifest. The manifest's sha256 is the pin a consumer
-vendors the view by; ``--check`` rebuilds the view in a scratch directory and
-refuses a manifest that is not the pinned one, and ``--verify`` checks a view
-already on disk against a pin and against the release rebuilt here.
+The current view includes Group A (REF-089). Select an earlier schema to
+reproduce its exact rosters, decisions and tables. The manifest SHA-256
+pins the complete view. Use --check for a scratch rebuild or --verify
+to compare an existing view against its pin and the rebuilt release.
 """
 
 from __future__ import annotations
@@ -37,22 +33,26 @@ DEFAULT_OUTPUT = ROOT / "output" / "agency-registry-view"
 # The sealed view the design note names (plans/agency-registry-design.md section 8).
 LEGACY_1_4_MANIFEST_SHA256 = "sha256:c89935debe320e35aaf748ea0519457c1618b49e13d79ddb33cbc30051b5a118"
 
-# REF-081's standalone View 1.5 and REF-083's View 1.6, kept verifiable beside 1.7.
+# Earlier standalone views remain reproducible from their original inputs.
 LEGACY_1_5_MANIFEST_SHA256 = "sha256:af8fefebc786f04c33ac4b19229e64be74cbb35f8331297790013e4be700b823"
 LEGACY_1_6_MANIFEST_SHA256 = "sha256:82fc41f5fec7527d7c8a2e60909f69fd7030d049643623035c184268f300e40e"
-VIEW_MANIFEST_SHA256 = "sha256:e7e58a2263847dc11a09f7c787d10792058fa9a2a273f53b9c96563a4d427ade"
+LEGACY_1_7_MANIFEST_SHA256 = "sha256:e7e58a2263847dc11a09f7c787d10792058fa9a2a273f53b9c96563a4d427ade"
+LEGACY_1_8_MANIFEST_SHA256 = "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036"
+VIEW_MANIFEST_SHA256 = "sha256:33eff691dd5ca0157d68484c7d06f8d65761ece54114bd8b3d7e06d8d422559c"
 PINS = {
     "1.4": LEGACY_1_4_MANIFEST_SHA256,
     "1.5": LEGACY_1_5_MANIFEST_SHA256,
     "1.6": LEGACY_1_6_MANIFEST_SHA256,
+    "1.7": LEGACY_1_7_MANIFEST_SHA256,
+    "1.8": LEGACY_1_8_MANIFEST_SHA256,
     AGENCY_REGISTRY_VIEW_SCHEMA_VERSION: VIEW_MANIFEST_SHA256,
 }
 #: The views that read the two rosters recaptured 2026-12-05 beside REF-038's five.
-REFRESHED_VERSIONS = frozenset({"1.6", "1.7"})
+REFRESHED_VERSIONS = frozenset({"1.6", "1.7", "1.8", "1.9"})
 
 
 def load_rosters(schema_version: str = AGENCY_REGISTRY_VIEW_SCHEMA_VERSION) -> tuple[RegistryRelease, ...]:
-    """REF-038's five pinned rosters, and for 1.6 and 1.7 the two refreshed rosters beside them."""
+    """REF-038's five pinned rosters, and for 1.6 onward the two refreshed rosters beside them."""
 
     rosters = census.load_five_agency_rosters(ROOT)
     return (*rosters, *load_agency_roster_refresh(ROOT)) if schema_version in REFRESHED_VERSIONS else rosters
@@ -68,7 +68,8 @@ def build_release(
         entity.agency_registry_batches(
             include_fr_batch_2=schema_version in {"1.5", "1.6"},
             include_view_1_6=schema_version == "1.6",
-            include_view_1_7=schema_version == "1.7",
+            include_view_1_7=schema_version in {"1.7", "1.8"},
+            include_view_1_9=schema_version == "1.9",
         ),
     )
 

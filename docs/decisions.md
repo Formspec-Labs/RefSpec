@@ -7101,3 +7101,44 @@ and refuses a planted wrong value in each table.
   `census_rdo_2027_bef_cd120_sld26` (`437` distinct `cd120_geoid` values), and
   `dim_state` (`56` `ocd_id` values). The definitions sit outside the Atlas
   digest chain; `make check-generated` is unchanged.
+
+## REF-088 — Agency Registry View 1.8 preserves Federal Hierarchy components
+
+The component table keeps an agency's Federal Hierarchy identity when the
+Federal Register publishes only the parent. The existing organizations table
+continues to require a Federal Register number and slug. View 1.8 preserves
+every 1.7 member. Its release identity includes the component content digest.
+
+For `ss-dr3d`, REF-038 already identifies Regulations.gov CISA as Federal
+Hierarchy 500044551. The approved alias records a part-of relationship to
+DHS (Federal Register 227). The approved `no-fr-bridge:regs:CISA` decision
+still applies. The December Federal Register roster contains neither CISA
+nor its previous name. The designation change under [6 U.S.C. 652(a)](https://www.govinfo.gov/content/pkg/USCODE-2024-title6/html/USCODE-2024-title6-chap1-subchapXVIII-partA-sec652.htm)
+took effect November 16, 2018. Federal Hierarchy independently records this
+date. Consumers keep one identity and date the former name.
+
+`tools/build_agency_registry_view.py --check --schema-version 1.8 --deep-verify`
+rechecks the record, statute and manifest against the retained sources.
+`--schema-version 1.7` continues to reproduce the REF-084 pin.
+
+## REF-089 — Agency Registry View 1.9 adds the approved Group A agency links
+
+On 2026-12-20 the owner approved the 29 Group A pairs in the `ss-h072`
+review. The [questions](../plans/agency-registry-batch-5-candidates.json)
+retain the reviewed identifiers, source locations and content digests.
+The [decisions](../plans/agency-registry-batch-5-decisions.json) bind each
+answer to that exact question. Groups B and C remain pending.
+
+Each link identifies one top-level Federal Register agency in the December 5
+roster with a top-level Federal Hierarchy organization. USAspending and
+Regulations.gov corroborate the publisher names and levels. A matching
+fiscal code alone cannot establish identity. Each lower-level filing keeps
+its own identifier. The DHS link covers Federal Register 227 and Federal
+Hierarchy 100011942. It excludes the filing 300000269 and preserves the
+distinct CISA component 500044551 under REF-088. No code history establishes
+a legal start date.
+
+Only the bridges table changes. View 1.9 retains earlier approvals and
+their original dates and digests. Run
+`tools/build_agency_registry_view.py --check --schema-version 1.9 --deep-verify`
+to rebuild against the pinned inputs. Select `1.8` to reproduce REF-088.
