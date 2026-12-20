@@ -7028,7 +7028,7 @@ and refuses a planted wrong value in each table.
   The definitions sit outside the Atlas digest chain; `make check-generated` is
   unchanged.
 
-## REF-087 — Agency Registry View 1.8 preserves Federal Hierarchy components
+## REF-088 — Agency Registry View 1.8 preserves Federal Hierarchy components
 
 The component table keeps an agency's Federal Hierarchy identity when the
 Federal Register publishes only the parent. The existing organizations table
