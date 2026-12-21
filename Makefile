@@ -19,9 +19,6 @@ ATLAS_V3_AUDIT_ONLY ?=
 # the audited artifact fail its own walk -- which is exactly what happened.
 ATLAS_V3_AUDIT_RECEIPT ?= $(ATLAS_V3_AUDIT_ROOT:/=)-source-fidelity-receipt.json
 
-definitions-bundle:
-	uv run --frozen python tools/definitions_bundle.py build output/definitions
-
 generate:
 	python3 tools/generate_model.py
 	uv run python tools/generate_crs_source_concept_releases.py --write
@@ -34,6 +31,9 @@ generate:
 	uv run python tools/build_registry_source_manifest.py
 	uv run --no-project --with-requirements bindings/atlas/3.1/requirements.txt \
 		python bindings/atlas/3.1/tools/build_fixtures.py
+
+definitions-bundle:
+	uv run --frozen python tools/definitions_bundle.py build output/definitions
 
 # The prerequisite first makes the gitignored Atlas 3.0 case tree the one the
 # committed `fixtures-receipt.json` pins, so the last step compares the builder
