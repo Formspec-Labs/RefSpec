@@ -3,7 +3,7 @@
 	audit-atlas-v3-source-fidelity audit-registry-inventory audit-registry-real-data \
 	release-atlas-federal-register-thesaurus verify-atlas-federal-register-thesaurus \
 	determinism-atlas-federal-register-thesaurus benchmark-atlas-shacl-scale \
-	stage-atlas-mapping-topology
+	stage-atlas-mapping-topology definitions-bundle
 
 # Require an explicit builder generation selector for each audit: a default
 # silently audits whatever build is on disk (the retired 2026-08-07 ring-audit
@@ -18,6 +18,9 @@ ATLAS_V3_AUDIT_ONLY ?=
 # membership as a closed set, so a receipt written into that directory makes
 # the audited artifact fail its own walk -- which is exactly what happened.
 ATLAS_V3_AUDIT_RECEIPT ?= $(ATLAS_V3_AUDIT_ROOT:/=)-source-fidelity-receipt.json
+
+definitions-bundle:
+	uv run --frozen python tools/definitions_bundle.py build output/definitions
 
 generate:
 	python3 tools/generate_model.py
