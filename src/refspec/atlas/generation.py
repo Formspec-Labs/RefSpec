@@ -7,8 +7,10 @@ Callers keep the returned paths and run their existing independent checks.
 from __future__ import annotations
 
 import argparse
+import errno
 import os
 import re
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -54,8 +56,20 @@ def _real_directory(path: Path) -> None:
         raise ValueError(f"Atlas generation requires a real directory: {path}")
 
 
+def _selection_target(output: Path) -> Path:
+    try:
+        return Path(os.readlink(output))
+    except OSError as error:
+        # On macOS an atomic link replacement can interrupt readlink with
+        # EINVAL. Retry once only if the entry is still a link. No target
+        # was observed on the failed call.
+        if error.errno != errno.EINVAL or not output.is_symlink():
+            raise
+        return Path(os.readlink(output))
+
+
 def select_atlas_generation(output: Path | str) -> AtlasGeneration:
-    """Read the pointer once; refuse foreign paths and extra mutable links.
+    """Pin one target and refuse foreign paths and extra mutable links.
 
     The trusted builder selects only after distribution, optional view and
     report finish. This constant-size check is not a replacement for manifest,
@@ -64,7 +78,7 @@ def select_atlas_generation(output: Path | str) -> AtlasGeneration:
     """
     output = selection_path(output)
     try:
-        target = Path(os.readlink(output))
+        target = _selection_target(output)
     except OSError as error:
         raise ValueError(f"Atlas selection must be a builder generation symlink: {output}") from error
     if (
@@ -92,10 +106,14 @@ def select_atlas_generation(output: Path | str) -> AtlasGeneration:
 def require_selection_output(output: Path | str) -> Path:
     """Return the normalized selector; refuse a real path or an invalid existing selection."""
     output = selection_path(output)
-    if output.exists() and not output.is_symlink():
+    # Classify the entry once without following the replaceable link.
+    try:
+        mode = output.lstat().st_mode
+    except FileNotFoundError:
+        return output
+    if not stat.S_ISLNK(mode):
         raise FileExistsError(f"Atlas selection refuses an existing real output: {output}")
-    if output.is_symlink():
-        select_atlas_generation(output)  # Refuse foreign or incomplete selections.
+    select_atlas_generation(output)  # Refuse foreign or incomplete selections.
     return output
 
 
