@@ -34,7 +34,14 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from refspec.atlas.agency_projection import FH_RELEASE_KEY, FR_REFRESH_RELEASE_KEY, parent_by_subject
+from refspec.atlas.agency_projection import (
+    FH_RELEASE_KEY,
+    FR_REFRESH_RELEASE_KEY,
+    REGULATIONS_GOV_REFRESH_RELEASE_KEY,
+    AgencyProjection,
+    AgencyRegistryView,
+    parent_by_subject,
+)
 from refspec.atlas.v3_source_data import RegistryRelease
 from refspec.input_pin import read_verified_file_pin
 
@@ -250,3 +257,46 @@ __all__ = [
     "lcnaf_link_rows",
     "namespaced",
 ]
+
+
+def component_rows(
+    rosters: Sequence[RegistryRelease], projection: AgencyProjection, view: AgencyRegistryView,
+) -> list[dict[str, str]]:
+    """Derive CISA's FH identity, parent and redesignation from reviewed, mutually consistent sources."""
+    sources = {release.key: release.resources for release in rosters}
+    cisa, = (row for row in projection.rows if row.source_value == "CISA")
+    dhs, = (row for row in projection.rows if row.source_value == "DHS")
+    alias, = (a for a in view.aliases or () if a["target"] == cisa.org and a["fr_relation"] == "partOf")
+    hold, = (h for h in view.non_emissions if h["item_id"] == "no-fr-bridge:regs:CISA")
+    record, = alias["records"]
+    fh, = (r.native_payload for r in sources[FH_RELEASE_KEY] if r.iri == cisa.org)
+    regs, = (r.native_payload for r in sources[REGULATIONS_GOV_REFRESH_RELEASE_KEY]
+             if r.native_payload["id"] == cisa.source_value)
+    previous = "National Protection and Programs Directorate"
+    if (
+        hold["reason"] != "noCounterpartInHeldFRRoster"
+        or any(row["object"] == cisa.org for row in view.bridges)
+        or any(r.native_payload["name"] in (cisa.pref_label, previous)
+               or r.native_payload.get("short_name") in ("CISA", "NPPD") for r in sources[FR_REFRESH_RELEASE_KEY])
+        or alias["fr_resource"] != dhs.org or regs["parent"] != dhs.source_value
+        or cisa.parent_org != FH_ORG_PREFIX + str(fh["fhdeptindagencyorgid"])
+        or fh["status"] != "ACTIVE" or fh["fhorgtype"] != "Sub-Tier"
+        or not (regs["name"] == cisa.pref_label == fh["fhorgname"] == alias["target_publisher_name"])
+    ):
+        raise ValueError("CISA identity or parent changed. Reconcile the Federal Register and FH evidence.")
+    history, = fh["fhorgnamehistory"]
+    passage = f"The {previous} of the Department shall, on and after November 16, 2018, be known as the"
+    # The reviewed passage ends just before the statutory name. Verify that name in the retained original.
+    statute = _read("research/evidence/agency-alias-records-2026-11-08/raw/usc-6-652.htm",
+                    record["sha256"], 63_429, _ROOT)
+    if (
+        history["fhorgname"] != cisa.pref_label or history["effectivedate"] != "2018-11-16 00:00"
+        or record["citation"] != "6 U.S.C. 652" or record["passage"] != passage
+        or f"{passage} &quot;{cisa.pref_label}&quot;.".encode() not in statute
+    ):
+        raise ValueError("CISA redesignation disagrees with 6 U.S.C. 652(a)")
+    return [{
+        "resource_iri": cisa.org, "name": cisa.pref_label, "regulations_gov_code": cisa.source_value,
+        "parent": dhs.org, "former_name": previous, "renamed_on": history["effectivedate"][:10],
+        "alias_id": alias["alias_id"], "source_url": record["url"], "source_sha256": record["sha256"],
+    }]

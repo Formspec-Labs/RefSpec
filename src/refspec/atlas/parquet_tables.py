@@ -525,6 +525,17 @@ AGENCY_REGISTRY_1_6_TABLE_SCHEMAS: Mapping[str, pa.Schema] = {
         ]
     ),
 }
+# FH components have their own identities. The FR roster keeps its required slug and numeric ID.
+AGENCY_REGISTRY_COMPONENT_ROLE = "agencyRegistryComponents"
+AGENCY_REGISTRY_1_8_TABLE_SCHEMAS: Mapping[str, pa.Schema] = {
+    **AGENCY_REGISTRY_1_6_TABLE_SCHEMAS,
+    AGENCY_REGISTRY_COMPONENT_ROLE: pa.schema([
+        pa.field(field, pa.string(), nullable=False) for field in (
+            "resource_iri", "name", "regulations_gov_code", "parent", "former_name", "renamed_on",
+            "alias_id", "source_url", "source_sha256",
+        )
+    ]),
+}
 # The 1.0 view (sealed by dev21) predates original_parents; it stays verifiable,
 # so its tables keep their schema here.
 LEGACY_1_0_AGENCY_REGISTRY_TABLE_SCHEMAS: Mapping[str, pa.Schema] = {
@@ -544,6 +555,7 @@ AGENCY_REGISTRY_TABLE_NAMES: Mapping[str, str] = {
     AGENCY_REGISTRY_LCNAF_ROLE: "agency-registry-lcnaf-links.parquet",
     AGENCY_REGISTRY_FISCAL_CODE_ROLE: "agency-registry-fiscal-codes.parquet",
     AGENCY_REGISTRY_FISCAL_RESIDUE_ROLE: "agency-registry-fiscal-code-residue.parquet",
+    AGENCY_REGISTRY_COMPONENT_ROLE: "agency-registry-components.parquet",
 }
 
 
@@ -802,7 +814,7 @@ def write_agency_registry_tables(
 ) -> None:
     """Write and round-trip-check the 1.3 agency registry tables: asserted, derived, and REF-038's two.
 
-    ``extra`` carries 1.6's three code tables (REF-083), keyed by role; absent for 1.3 to 1.5.
+    ``extra`` carries the code tables since 1.6 and the FH component table since 1.8.
     """
 
     if view.aliases is None:
@@ -818,15 +830,17 @@ def write_agency_registry_tables(
         AGENCY_PROJECTION_UNRESOLVED_ROLE: [row.to_dict() for row in projection.unresolved],
         **{role: [dict(row) for row in rows] for role, rows in (extra or {}).items()},
     }
-    if extra is not None and set(rows_by_role) != set(AGENCY_REGISTRY_1_6_TABLE_SCHEMAS):
-        raise AtlasParquetTableError("a 1.6 agency registry view writes exactly its code tables beside 1.5's")
+    schemas = (AGENCY_REGISTRY_1_8_TABLE_SCHEMAS if AGENCY_REGISTRY_COMPONENT_ROLE in rows_by_role
+               else AGENCY_REGISTRY_1_6_TABLE_SCHEMAS)
+    if extra is not None and rows_by_role.keys() != schemas.keys():
+        raise AtlasParquetTableError("agency registry view extra tables must match their schema")
     directory = output / TABLE_DIRECTORY
     directory.mkdir(parents=True, exist_ok=True)
     for role, rows in rows_by_role.items():
         _write_checked_table(
             directory / AGENCY_REGISTRY_TABLE_NAMES[role],
             rows,
-            AGENCY_REGISTRY_1_6_TABLE_SCHEMAS[role],
+            schemas[role],
             f"agency registry {role}",
         )
 

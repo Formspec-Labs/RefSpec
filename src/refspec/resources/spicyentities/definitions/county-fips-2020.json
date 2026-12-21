@@ -1,0 +1,45 @@
+{
+  "description": "Five-digit zero-padded Census 2020 vintage county or county-equivalent FIPS GEOID (STATE + COUNTY), e.g. 01001, 09001, 48201.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{5}$"
+  },
+  "examples": [
+    "01001",
+    "09001",
+    "48201",
+    "51515"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:county-fips-2020"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:county-fips-2020 (superseding urn:ddk:eavs:concept:county-fips-2020; distinct from unvintage county-geoid). Census 2020 / pre-2022 county vintage retaining Connecticut's 8 legacy counties (09001-09015) and historical county codes where preserved (e.g. VA Bedford City 51515, SD Shannon County 46113, AK Valdez-Cordova 02261, AK Wade Hampton 02270). Never assert owl:sameAs or join directly by string equality with 2022+ Connecticut Planning Regions (09110-09190); bridge across vintages via ct-town-fips or an explicit bitemporal crosswalk. Never truncate raw EAVS 10-digit PLACE municipal boards via [:5] (e.g. 17140, 17185, 29380) or Wisconsin 5-digit MCD codes (55xxx) directly into county-fips-2020 without jurisdiction disambiguation. CountyFips2020Key rejects CT Planning Regions (09110-09190), statewide SS000/unknown SS999 sentinels, and synthetic EAC Maine prefix 23099."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/programs-surveys/geography/guidance/geo-identifiers.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.census.gov/library/reference/code-lists/ansi.html"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "description": "Open Civic Data (OCD) Division Identifier encoding hierarchical political geography, e.g. ocd-division/country:us/state:al/cd:2.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^ocd-division/country:[a-z]{2}(?:/[a-z][a-z_-]*:[a-z0-9._~-]+)*$"
+  },
+  "examples": [
+    "ocd-division/country:us",
+    "ocd-division/country:us/state:vt",
+    "ocd-division/country:us/district:dc",
+    "ocd-division/country:us/state:al/cd:2",
+    "ocd-division/country:us/state:ak/cd:at-large",
+    "ocd-division/country:us/state:ca/county:los_angeles"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:geography:concept:ocd-division-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Canonical concept urn:ddk:geography:concept:ocd-division-id (superseding urn:ddk:civic:concept:ocd-division-id). Identifies an Open Civic Data political division, distinct from ocd-jurisdiction/... governing-body identifiers (never accept or conflate ocd-jurisdiction IDs as divisions). OCD congressional and legislative division IDs (e.g. .../state:al/cd:2) are NOT redistricting-vintage-scoped: pre- and post-redistricting maps reuse the same OCD-ID string, so qualify joins to cd-118/cd-119/cd-120 by Congress or effective era. OCDEP 2 permits lowercase UTF-8 letters, whereas RefSpec restricts to ASCII-only lowercase letters (<type> matches [a-z][a-z_-]*; <type_id> matches [a-z0-9._~-]+) for identical DuckDB RE2 and Python validation across U.S. division IDs; refuse uppercase, whitespace, and trailing slashes."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://open-civic-data.readthedocs.io/en/latest/data/division.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://open-civic-data.readthedocs.io/en/latest/proposals/0002.html"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://github.com/opencivicdata/ocd-division-ids"
+    }
+  ]
+}

@@ -1,0 +1,2756 @@
+{
+  "candidates": [
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "7400",
+          "fhdeptindagencyorgid": 300000042,
+          "fhorgid": 300000284,
+          "fhorgname": "AMERICAN BATTLE MONUMENTS COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/192"
+        }
+      ],
+      "candidate_id": "same:fr20:fh:300000042",
+      "content_digest": "sha256:08d13c8ed11d20fec9ee65077130e615209fd0db92f6585d63009c1416ebc23a",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname abmc.gov and abbreviation ABMC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:20",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "ABMC",
+        "name": "American Battle Monuments Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/ABMC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/0"
+      },
+      "source": {
+        "agency_url": "http://www.abmc.gov",
+        "id": 20,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/20",
+        "name": "American Battle Monuments Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:20",
+        "short_name": "ABMC",
+        "slug": "american-battle-monuments-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/19",
+        "url": "https://www.federalregister.gov/agencies/american-battle-monuments-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "7400",
+        "fhagencyorgname": "AMERICAN BATTLE MONUMENTS COMMISSION",
+        "fhdeptindagencyorgid": 300000042,
+        "fhorgid": 300000042,
+        "fhorgname": "AMERICAN BATTLE MONUMENTS COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "AMERICAN BATTLE MONUMENTS COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000042",
+            "fhfullparentpathname": "AMERICAN BATTLE MONUMENTS COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000042",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000042",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/6",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "ABMC",
+        "AGENCY NAME": "American Battle Monuments Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "ABMC",
+        "SUBTIER CODE": "7400",
+        "SUBTIER NAME": "American Battle Monuments Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.abmc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=825",
+        "value": "urn:ref:fpds-agency-code:7400"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9515",
+          "fhdeptindagencyorgid": 300000057,
+          "fhorgid": 300000368,
+          "fhorgname": "ADMINISTRATIVE CONFERENCE OF THE U. S.",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/176"
+        }
+      ],
+      "candidate_id": "same:fr566:fh:300000057",
+      "content_digest": "sha256:721955123b8a951028f287e496048148893ba33c718cd84dff7859ddd663f38b",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname acus.gov and abbreviation ACUS agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:566",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "ACUS",
+        "name": "Administrative Conference of the United States",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/ACUS",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/5"
+      },
+      "source": {
+        "agency_url": "http://www.acus.gov/",
+        "id": 566,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/566",
+        "name": "Administrative Conference of the United States",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:566",
+        "short_name": "ACUS",
+        "slug": "administrative-conference-of-the-united-states",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/2",
+        "url": "https://www.federalregister.gov/agencies/administrative-conference-of-the-united-states"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9515",
+        "fhagencyorgname": "ADMINISTRATIVE CONFERENCE OF THE U S",
+        "fhdeptindagencyorgid": 300000057,
+        "fhorgid": 300000057,
+        "fhorgname": "ADMINISTRATIVE CONFERENCE OF THE U. S.",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1978-10-15 00:00",
+            "fhorgname": "ADMINISTRATIVE CONFERENCE OF THE U. S."
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1978-10-15 00:00",
+            "fhfullparentpathid": "300000057",
+            "fhfullparentpathname": "ADMINISTRATIVE CONFERENCE OF THE U S"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000057",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000057",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/1",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "ACUS",
+        "AGENCY NAME": "Administrative Conference of the U.S.",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "ACUS",
+        "SUBTIER CODE": "9515",
+        "SUBTIER NAME": "Administrative Conference of the U.S.",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.acus.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1412",
+        "value": "urn:ref:fpds-agency-code:9515"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "955F",
+          "fhdeptindagencyorgid": 300000075,
+          "fhorgid": 300000390,
+          "fhorgname": "CONSUMER FINANCIAL PROTECTION BUREAU",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/81"
+        }
+      ],
+      "candidate_id": "same:fr573:fh:300000075",
+      "content_digest": "sha256:91293fc0902b18546935da6b6a686c972270b8d700535129a8b5036f23886867",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname consumerfinance.gov and abbreviation CFPB agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:573",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "CFPB",
+        "name": "Consumer Financial Protection Bureau",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/CFPB",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/44"
+      },
+      "source": {
+        "agency_url": "http://www.consumerfinance.gov/",
+        "id": 573,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/573",
+        "name": "Consumer Financial Protection Bureau",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:573",
+        "short_name": "CFPB",
+        "slug": "consumer-financial-protection-bureau",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/73",
+        "url": "https://www.federalregister.gov/agencies/consumer-financial-protection-bureau"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "955F",
+        "fhagencyorgname": "CONSUMER FINANCIAL PROTECTION BUREAU",
+        "fhdeptindagencyorgid": 300000075,
+        "fhorgid": 300000075,
+        "fhorgname": "CONSUMER FINANCIAL PROTECTION BUREAU",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "2010-07-21 00:00",
+            "fhorgname": "CONSUMER FINANCIAL PROTECTION BUREAU"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "2010-07-21 00:00",
+            "fhfullparentpathid": "300000075",
+            "fhfullparentpathname": "CONSUMER FINANCIAL PROTECTION BUREAU"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000075",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000075",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/25",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "CFPB",
+        "AGENCY NAME": "Consumer Financial Protection Bureau",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "CFPB",
+        "SUBTIER CODE": "955F",
+        "SUBTIER NAME": "Consumer Financial Protection Bureau",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.consumerfinance.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1527",
+        "value": "urn:ref:fpds-agency-code:955F"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9507",
+          "fhdeptindagencyorgid": 100002228,
+          "fhorgid": 300000361,
+          "fhorgname": "COMMODITY FUTURES TRADING COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/74"
+        }
+      ],
+      "candidate_id": "same:fr77:fh:100002228",
+      "content_digest": "sha256:081ce4c4078c4bd64e5db45b02cf69881a92912455393ed4311afdbe2a34b51b",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname cftc.gov and abbreviation CFTC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:77",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "CFTC",
+        "name": "Commodity Futures Trading Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/CFTC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/45"
+      },
+      "source": {
+        "agency_url": "http://www.cftc.gov/index.htm",
+        "id": 77,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/77",
+        "name": "Commodity Futures Trading Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:77",
+        "short_name": "CFTC",
+        "slug": "commodity-futures-trading-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/67",
+        "url": "https://www.federalregister.gov/agencies/commodity-futures-trading-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9507",
+        "fhagencyorgname": "COMMODITY FUTURES TRADING COMMISSION",
+        "fhdeptindagencyorgid": 100002228,
+        "fhorgid": 100002228,
+        "fhorgname": "COMMODITY FUTURES TRADING COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "COMMODITY FUTURES TRADING COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100002228",
+            "fhfullparentpathname": "COMMODITY FUTURES TRADING COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100002228",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100002228",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/22",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "CFTC",
+        "AGENCY NAME": "Commodity Futures Trading Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "CFTC",
+        "SUBTIER CODE": "9507",
+        "SUBTIER NAME": "Commodity Futures Trading Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.cftc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1422",
+        "value": "urn:ref:fpds-agency-code:9507"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "6100",
+          "fhdeptindagencyorgid": 300000039,
+          "fhorgid": 300000255,
+          "fhorgname": "CONSUMER PRODUCT SAFETY COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/82"
+        }
+      ],
+      "candidate_id": "same:fr84:fh:300000039",
+      "content_digest": "sha256:84821def64d0f55460f7fb2cd1d647b59f370957c08f0f09cd5932670b045029",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname cpsc.gov and abbreviation CPSC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:84",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "CPSC",
+        "name": "Consumer Product Safety Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/CPSC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/57"
+      },
+      "source": {
+        "agency_url": "http://www.cpsc.gov/",
+        "id": 84,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/84",
+        "name": "Consumer Product Safety Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:84",
+        "short_name": "CPSC",
+        "slug": "consumer-product-safety-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/74",
+        "url": "https://www.federalregister.gov/agencies/consumer-product-safety-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "6100",
+        "fhagencyorgname": "CONSUMER PRODUCT SAFETY COMMISSION",
+        "fhdeptindagencyorgid": 300000039,
+        "fhorgid": 300000039,
+        "fhorgname": "CONSUMER PRODUCT SAFETY COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "CONSUMER PRODUCT SAFETY COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000039",
+            "fhfullparentpathname": "CONSUMER PRODUCT SAFETY COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000039",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000039",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/26",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "CPSC",
+        "AGENCY NAME": "Consumer Product Safety Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "CPSC",
+        "SUBTIER CODE": "6100",
+        "SUBTIER NAME": "Consumer Product Safety Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.cpsc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=712",
+        "value": "urn:ref:fpds-agency-code:6100"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "7000",
+          "fhdeptindagencyorgid": 100011942,
+          "fhorgid": 300000269,
+          "fhorgname": "HOMELAND SECURITY, DEPARTMENT OF",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/63"
+        }
+      ],
+      "candidate_id": "same:fr227:fh:100011942",
+      "content_digest": "sha256:e0c0a4d31068d9cfd8ae4c7b378862d2e5024ce67287d36fa1f240dc1801db5c",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname dhs.gov and abbreviation DHS agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [
+        "same:fr503:fh:100012075"
+      ],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:227",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "DHS",
+        "name": "Department of Homeland Security",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/DHS",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/72"
+      },
+      "source": {
+        "agency_url": "http://www.dhs.gov/",
+        "id": 227,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/227",
+        "name": "Homeland Security Department",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:227",
+        "short_name": "DHS",
+        "slug": "homeland-security-department",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/210",
+        "url": "https://www.federalregister.gov/agencies/homeland-security-department"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "7000",
+        "fhagencyorgname": "HOMELAND SECURITY, DEPARTMENT OF",
+        "fhdeptindagencyorgid": 100011942,
+        "fhorgid": 100011942,
+        "fhorgname": "HOMELAND SECURITY, DEPARTMENT OF",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "HOMELAND SECURITY, DEPARTMENT OF"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100011942",
+            "fhfullparentpathname": "HOMELAND SECURITY, DEPARTMENT OF"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100011942",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100011942",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/64",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "DHS",
+        "AGENCY NAME": "Department of Homeland Security",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "DHS",
+        "SUBTIER CODE": "7000",
+        "SUBTIER NAME": "Department of Homeland Security",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.dhs.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=784",
+        "value": "urn:ref:fpds-agency-code:7000"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9516",
+          "fhdeptindagencyorgid": 300000058,
+          "fhorgid": 300000369,
+          "fhorgname": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/104"
+        }
+      ],
+      "candidate_id": "same:fr109:fh:300000058",
+      "content_digest": "sha256:05d92fcbc27f9313db7abc09cabe4c5bc968c79bda78f226b66f30cf42d52f12",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname dnfsb.gov and abbreviation DNFSB agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:109",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "DNFSB",
+        "name": "Defense Nuclear Facilities Safety Board",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/DNFSB",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/76"
+      },
+      "source": {
+        "agency_url": "http://www.dnfsb.gov/",
+        "id": 109,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/109",
+        "name": "Defense Nuclear Facilities Safety Board",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:109",
+        "short_name": "DNFSB",
+        "slug": "defense-nuclear-facilities-safety-board",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/97",
+        "url": "https://www.federalregister.gov/agencies/defense-nuclear-facilities-safety-board"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9516",
+        "fhagencyorgname": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD",
+        "fhdeptindagencyorgid": 300000058,
+        "fhorgid": 300000058,
+        "fhorgname": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000058",
+            "fhfullparentpathname": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000058",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000058",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/29",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "DNFSB",
+        "AGENCY NAME": "Defense Nuclear Facilities Safety Board",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "DNFSB",
+        "SUBTIER CODE": "9516",
+        "SUBTIER NAME": "Defense Nuclear Facilities Safety Board",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.dnfsb.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1424",
+        "value": "urn:ref:fpds-agency-code:9516"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "1300",
+          "fhdeptindagencyorgid": 100035122,
+          "fhorgid": 300000154,
+          "fhorgname": "COMMERCE, DEPARTMENT OF",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/65"
+        }
+      ],
+      "candidate_id": "same:fr54:fh:100035122",
+      "content_digest": "sha256:06447fca10001aa0c077981ded9c279590181629005e47cb93ce20e268fdc683",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname commerce.gov and abbreviation DOC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [
+        "batch2:fr372:federal-hierarchy-org:100196017"
+      ],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:54",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "DOC",
+        "name": "Department of Commerce",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/DOC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/77"
+      },
+      "source": {
+        "agency_url": "http://www.commerce.gov/",
+        "id": 54,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/54",
+        "name": "Commerce Department",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:54",
+        "short_name": "DOC",
+        "slug": "commerce-department",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/53",
+        "url": "https://www.federalregister.gov/agencies/commerce-department"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "1300",
+        "fhagencyorgname": "COMMERCE, DEPARTMENT OF",
+        "fhdeptindagencyorgid": 100035122,
+        "fhorgid": 100035122,
+        "fhorgname": "COMMERCE, DEPARTMENT OF",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "COMMERCE, DEPARTMENT OF"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100035122",
+            "fhfullparentpathname": "COMMERCE, DEPARTMENT OF"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100035122",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100035122",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/16",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "DOC",
+        "AGENCY NAME": "Department of Commerce",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "DOC",
+        "SUBTIER CODE": "1300",
+        "SUBTIER NAME": "Department of Commerce",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.commerce.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=185",
+        "value": "urn:ref:fpds-agency-code:1300"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9523",
+          "fhdeptindagencyorgid": 100112407,
+          "fhorgid": 300000373,
+          "fhorgname": "ELECTION ASSISTANCE COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/155"
+        }
+      ],
+      "candidate_id": "same:fr127:fh:100112407",
+      "content_digest": "sha256:78ba70086d5e8e0dc6a1d6a531b8e149ab94174de04519dee832fbb319c19473",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname eac.gov and abbreviation EAC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:127",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "EAC",
+        "name": "Election Assistance Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/EAC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/87"
+      },
+      "source": {
+        "agency_url": "http://www.eac.gov/",
+        "id": 127,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/127",
+        "name": "Election Assistance Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:127",
+        "short_name": "EAC",
+        "slug": "election-assistance-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/110",
+        "url": "https://www.federalregister.gov/agencies/election-assistance-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9523",
+        "fhagencyorgname": "ELECTION ASSISTANCE COMMISSION",
+        "fhdeptindagencyorgid": 100112407,
+        "fhorgid": 100112407,
+        "fhorgname": "ELECTION ASSISTANCE COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "ELECTION ASSISTANCE COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100112407",
+            "fhfullparentpathname": "ELECTION ASSISTANCE COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100112407",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100112407",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/35",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "EAC",
+        "AGENCY NAME": "Election Assistance Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "EAC",
+        "SUBTIER CODE": "9523",
+        "SUBTIER NAME": "Election Assistance Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.eac.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1503",
+        "value": "urn:ref:fpds-agency-code:9523"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9100",
+          "fhdeptindagencyorgid": 100001616,
+          "fhorgid": 300000348,
+          "fhorgname": "EDUCATION, DEPARTMENT OF",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/153"
+        }
+      ],
+      "candidate_id": "same:fr126:fh:100001616",
+      "content_digest": "sha256:af3c54b19989511c843bedea35d4c9d67662283aa73be57cd0ff32da35316391",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname ed.gov and abbreviation ED agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [
+        "batch2:fr600:federal-hierarchy-org:100525304",
+        "batch2:fr600:federal-hierarchy-org:100525883"
+      ],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:126",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "ED",
+        "name": "Department of Education",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/ED",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/91"
+      },
+      "source": {
+        "agency_url": "http://www.ed.gov/",
+        "id": 126,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/126",
+        "name": "Education Department",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:126",
+        "short_name": "ED",
+        "slug": "education-department",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/109",
+        "url": "https://www.federalregister.gov/agencies/education-department"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9100",
+        "fhagencyorgname": "EDUCATION, DEPARTMENT OF",
+        "fhdeptindagencyorgid": 100001616,
+        "fhorgid": 100001616,
+        "fhorgname": "EDUCATION, DEPARTMENT OF",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "EDUCATION, DEPARTMENT OF"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100001616",
+            "fhfullparentpathname": "EDUCATION, DEPARTMENT OF"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100001616",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100001616",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/34",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "ED",
+        "AGENCY NAME": "Department of Education",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "ED",
+        "SUBTIER CODE": "9100",
+        "SUBTIER NAME": "Department of Education",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.ed.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1077",
+        "value": "urn:ref:fpds-agency-code:9100"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "4500",
+          "fhdeptindagencyorgid": 100011800,
+          "fhorgid": 300000219,
+          "fhorgname": "EQUAL EMPLOYMENT OPPORTUNITY COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/161"
+        }
+      ],
+      "candidate_id": "same:fr147:fh:100011800",
+      "content_digest": "sha256:5fb8dbf09e355030c8f5ddb40f74b344e9d85f801a973b98cf76720ea3d22085",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname eeoc.gov and abbreviation EEOC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:147",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "EEOC",
+        "name": "Equal Employment Opportunity Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/EEOC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/93"
+      },
+      "source": {
+        "agency_url": "http://www.eeoc.gov/",
+        "id": 147,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/147",
+        "name": "Equal Employment Opportunity Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:147",
+        "short_name": "EEOC",
+        "slug": "equal-employment-opportunity-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/128",
+        "url": "https://www.federalregister.gov/agencies/equal-employment-opportunity-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "4500",
+        "fhagencyorgname": "EQUAL EMPLOYMENT OPPORTUNITY COMMISSION",
+        "fhdeptindagencyorgid": 100011800,
+        "fhorgid": 100011800,
+        "fhorgname": "EQUAL EMPLOYMENT OPPORTUNITY COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "EQUAL EMPLOYMENT OPPORTUNITY COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100011800",
+            "fhfullparentpathname": "EQUAL EMPLOYMENT OPPORTUNITY COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100011800",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100011800",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/38",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "EEOC",
+        "AGENCY NAME": "Equal Employment Opportunity Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "EEOC",
+        "SUBTIER CODE": "4500",
+        "SUBTIER NAME": "Equal Employment Opportunity Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.eeoc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=620",
+        "value": "urn:ref:fpds-agency-code:4500"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "6800",
+          "fhdeptindagencyorgid": 100081847,
+          "fhorgid": 300000260,
+          "fhorgname": "ENVIRONMENTAL PROTECTION AGENCY",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/160"
+        }
+      ],
+      "candidate_id": "same:fr145:fh:100081847",
+      "content_digest": "sha256:bf669ca15462b86a87659b77e7b4999abc11848824e707d71507738e7e258645",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname epa.gov and abbreviation EPA agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:145",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "EPA",
+        "name": "Environmental Protection Agency",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/EPA",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/100"
+      },
+      "source": {
+        "agency_url": "http://www.epa.gov/",
+        "id": 145,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/145",
+        "name": "Environmental Protection Agency",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:145",
+        "short_name": "EPA",
+        "slug": "environmental-protection-agency",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/127",
+        "url": "https://www.federalregister.gov/agencies/environmental-protection-agency"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "6800",
+        "fhagencyorgname": "ENVIRONMENTAL PROTECTION AGENCY",
+        "fhdeptindagencyorgid": 100081847,
+        "fhorgid": 100081847,
+        "fhorgname": "ENVIRONMENTAL PROTECTION AGENCY",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "ENVIRONMENTAL PROTECTION AGENCY"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100081847",
+            "fhfullparentpathname": "ENVIRONMENTAL PROTECTION AGENCY"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100081847",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100081847",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/37",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "EPA",
+        "AGENCY NAME": "Environmental Protection Agency",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "EPA",
+        "SUBTIER CODE": "6800",
+        "SUBTIER NAME": "Environmental Protection Agency",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.epa.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=718",
+        "value": "urn:ref:fpds-agency-code:6800"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "2700",
+          "fhdeptindagencyorgid": 100076366,
+          "fhorgid": 300000205,
+          "fhorgname": "FEDERAL COMMUNICATIONS COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/177"
+        }
+      ],
+      "candidate_id": "same:fr161:fh:100076366",
+      "content_digest": "sha256:466b889dc4083c15c0725a2e2d677b43800efaf25157fdffe1943d6ac85db0a6",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname fcc.gov and abbreviation FCC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:161",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "FCC",
+        "name": "Federal Communications Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/FCC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/110"
+      },
+      "source": {
+        "agency_url": "http://www.fcc.gov/",
+        "id": 161,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/161",
+        "name": "Federal Communications Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:161",
+        "short_name": "FCC",
+        "slug": "federal-communications-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/143",
+        "url": "https://www.federalregister.gov/agencies/federal-communications-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "2700",
+        "fhagencyorgname": "FEDERAL COMMUNICATIONS COMMISSION",
+        "fhdeptindagencyorgid": 100076366,
+        "fhorgid": 100076366,
+        "fhorgname": "FEDERAL COMMUNICATIONS COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "FEDERAL COMMUNICATIONS COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100076366",
+            "fhfullparentpathname": "FEDERAL COMMUNICATIONS COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100076366",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100076366",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/42",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "FCC",
+        "AGENCY NAME": "Federal Communications Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "FCC",
+        "SUBTIER CODE": "2700",
+        "SUBTIER NAME": "Federal Communications Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.fcc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=546",
+        "value": "urn:ref:fpds-agency-code:2700"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "5100",
+          "fhdeptindagencyorgid": 300000034,
+          "fhorgid": 300000246,
+          "fhorgname": "FEDERAL DEPOSIT INSURANCE CORPORATION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/178"
+        }
+      ],
+      "candidate_id": "same:fr164:fh:300000034",
+      "content_digest": "sha256:5fddb38d74482a0ea255c7d50c206d7c6fe485df65b39e264a3f346254eb6c86",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname fdic.gov and abbreviation FDIC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:164",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "FDIC",
+        "name": "Federal Deposit Insurance Corporation",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/FDIC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/115"
+      },
+      "source": {
+        "agency_url": "http://www.fdic.gov/",
+        "id": 164,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/164",
+        "name": "Federal Deposit Insurance Corporation",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:164",
+        "short_name": "FDIC",
+        "slug": "federal-deposit-insurance-corporation",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/147",
+        "url": "https://www.federalregister.gov/agencies/federal-deposit-insurance-corporation"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "5100",
+        "fhagencyorgname": "FEDERAL DEPOSIT INSURANCE CORPORATION",
+        "fhdeptindagencyorgid": 300000034,
+        "fhorgid": 300000034,
+        "fhorgname": "FEDERAL DEPOSIT INSURANCE CORPORATION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "FEDERAL DEPOSIT INSURANCE CORPORATION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000034",
+            "fhfullparentpathname": "FEDERAL DEPOSIT INSURANCE CORPORATION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000034",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000034",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/43",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "FDIC",
+        "AGENCY NAME": "Federal Deposit Insurance Corporation",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "FDIC",
+        "SUBTIER CODE": "5100",
+        "SUBTIER NAME": "Federal Deposit Insurance Corporation",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.fdic.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=692",
+        "value": "urn:ref:fpds-agency-code:5100"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9506",
+          "fhdeptindagencyorgid": 300000050,
+          "fhorgid": 300000360,
+          "fhorgname": "FEDERAL ELECTION COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json#/orglist/179"
+        }
+      ],
+      "candidate_id": "same:fr165:fh:300000050",
+      "content_digest": "sha256:3c61f7e1536a3cda87cebf0521e9a9e544369e78c67766ea99868b49d41a3bb6",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname fec.gov and abbreviation FEC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:165",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "FEC",
+        "name": "Federal Election Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/FEC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/116"
+      },
+      "source": {
+        "agency_url": "http://www.fec.gov/",
+        "id": 165,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/165",
+        "name": "Federal Election Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:165",
+        "short_name": "FEC",
+        "slug": "federal-election-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/148",
+        "url": "https://www.federalregister.gov/agencies/federal-election-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-1.json": "sha256:8043dd5bcc850b0036ed1c28c5f36a55d1bb44e4c0c934548c9f8086f21ad6e2",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9506",
+        "fhagencyorgname": "FEDERAL ELECTION COMMISSION",
+        "fhdeptindagencyorgid": 300000050,
+        "fhorgid": 300000050,
+        "fhorgname": "FEDERAL ELECTION COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "FEDERAL ELECTION COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000050",
+            "fhfullparentpathname": "FEDERAL ELECTION COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000050",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000050",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/44",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "FEC",
+        "AGENCY NAME": "Federal Election Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "FEC",
+        "SUBTIER CODE": "9506",
+        "SUBTIER NAME": "Federal Election Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.fec.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1435",
+        "value": "urn:ref:fpds-agency-code:9506"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "6500",
+          "fhdeptindagencyorgid": 100015073,
+          "fhorgid": 300000259,
+          "fhorgname": "FEDERAL MARITIME COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/25"
+        }
+      ],
+      "candidate_id": "same:fr178:fh:100015073",
+      "content_digest": "sha256:5aeaa0ddd7c8d79ce04db8e8b19fc238b27783a2c303d872400a32b492bb581e",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname fmc.gov and abbreviation FMC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:178",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "FMC",
+        "name": "Federal Maritime Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/FMC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/129"
+      },
+      "source": {
+        "agency_url": "http://www.fmc.gov/",
+        "id": 178,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/178",
+        "name": "Federal Maritime Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:178",
+        "short_name": "FMC",
+        "slug": "federal-maritime-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/158",
+        "url": "https://www.federalregister.gov/agencies/federal-maritime-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "6500",
+        "fhagencyorgname": "FEDERAL MARITIME COMMISSION",
+        "fhdeptindagencyorgid": 100015073,
+        "fhorgid": 100015073,
+        "fhorgname": "FEDERAL MARITIME COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "FEDERAL MARITIME COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100015073",
+            "fhfullparentpathname": "FEDERAL MARITIME COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100015073",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100015073",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/52",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "FMC",
+        "AGENCY NAME": "Federal Maritime Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "FMC",
+        "SUBTIER CODE": "6500",
+        "SUBTIER NAME": "Federal Maritime Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.fmc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=715",
+        "value": "urn:ref:fpds-agency-code:6500"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9300",
+          "fhdeptindagencyorgid": 100136900,
+          "fhorgid": 300000357,
+          "fhorgname": "FEDERAL MEDIATION AND CONCILIATION SERVICE",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/26"
+        }
+      ],
+      "candidate_id": "same:fr179:fh:100136900",
+      "content_digest": "sha256:858401ef53819ce1882b26ca4c4f7f887c021674e09df159b93ee79e8ec405b5",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname fmcs.gov and abbreviation FMCS agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:179",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "FMCS",
+        "name": "Federal Mediation and Conciliation Service",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/FMCS",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/130"
+      },
+      "source": {
+        "agency_url": "http://www.fmcs.gov/internet/",
+        "id": 179,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/179",
+        "name": "Federal Mediation and Conciliation Service",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:179",
+        "short_name": "FMCS",
+        "slug": "federal-mediation-and-conciliation-service",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/159",
+        "url": "https://www.federalregister.gov/agencies/federal-mediation-and-conciliation-service"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9300",
+        "fhagencyorgname": "FEDERAL MEDIATION AND CONCILIATION SERVICE",
+        "fhdeptindagencyorgid": 100136900,
+        "fhorgid": 100136900,
+        "fhorgname": "FEDERAL MEDIATION AND CONCILIATION SERVICE",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "FEDERAL MEDIATION AND CONCILIATION SERVICE"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100136900",
+            "fhfullparentpathname": "FEDERAL MEDIATION AND CONCILIATION SERVICE"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100136900",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100136900",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/53",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "FMCS",
+        "AGENCY NAME": "Federal Mediation and Conciliation Service",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "FMCS",
+        "SUBTIER CODE": "9300",
+        "SUBTIER NAME": "Federal Mediation and Conciliation Service",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.fmcs.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1134",
+        "value": "urn:ref:fpds-agency-code:9300"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "2900",
+          "fhdeptindagencyorgid": 100167226,
+          "fhorgid": 300000207,
+          "fhorgname": "FEDERAL TRADE COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/39"
+        }
+      ],
+      "candidate_id": "same:fr192:fh:100167226",
+      "content_digest": "sha256:a4b229a5d88d64538603276b23a9b64b002c3dfa00f89500a804442461163f8d",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname ftc.gov and abbreviation FTC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:192",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "FTC",
+        "name": "Federal Trade Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/FTC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/145"
+      },
+      "source": {
+        "agency_url": "http://ftc.gov/",
+        "id": 192,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/192",
+        "name": "Federal Trade Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:192",
+        "short_name": "FTC",
+        "slug": "federal-trade-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/172",
+        "url": "https://www.federalregister.gov/agencies/federal-trade-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "2900",
+        "fhagencyorgname": "FEDERAL TRADE COMMISSION",
+        "fhdeptindagencyorgid": 100167226,
+        "fhorgid": 100167226,
+        "fhorgname": "FEDERAL TRADE COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "FEDERAL TRADE COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100167226",
+            "fhfullparentpathname": "FEDERAL TRADE COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100167226",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100167226",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/58",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "FTC",
+        "AGENCY NAME": "Federal Trade Commission",
+        "COMMENT": "Updated Mission statement on 12/29/19 per agency request.",
+        "SUBTIER ABBREVIATION": "FTC",
+        "SUBTIER CODE": "2900",
+        "SUBTIER NAME": "Federal Trade Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.ftc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=560",
+        "value": "urn:ref:fpds-agency-code:2900"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "0500",
+          "fhdeptindagencyorgid": 300000006,
+          "fhorgid": 300000107,
+          "fhorgname": "GOVERNMENT ACCOUNTABILITY OFFICE",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/54"
+        }
+      ],
+      "candidate_id": "same:fr213:fh:300000006",
+      "content_digest": "sha256:9629844473f7122ebb1ea357bcfb71c0817cf2b89730c1bc571d86ed9c3b9be5",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname gao.gov and abbreviation GAO agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:213",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "GAO",
+        "name": "Government Accountability Office",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/GAO",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/148"
+      },
+      "source": {
+        "agency_url": "http://www.gao.gov/",
+        "id": 213,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/213",
+        "name": "Government Accountability Office",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:213",
+        "short_name": "GAO",
+        "slug": "government-accountability-office",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/197",
+        "url": "https://www.federalregister.gov/agencies/government-accountability-office"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "0500",
+        "fhagencyorgname": "GOVERNMENT ACCOUNTABILITY OFFICE",
+        "fhdeptindagencyorgid": 300000006,
+        "fhorgid": 300000006,
+        "fhorgname": "GOVERNMENT ACCOUNTABILITY OFFICE",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "GOVERNMENT ACCOUNTABILITY OFFICE"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000006",
+            "fhfullparentpathname": "GOVERNMENT ACCOUNTABILITY OFFICE"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000006",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000006",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/60",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "GAO",
+        "AGENCY NAME": "Government Accountability Office",
+        "COMMENT": "Added FY22 CJ on 11-16-21 (not standard link format)",
+        "SUBTIER ABBREVIATION": "GAO",
+        "SUBTIER CODE": "0500",
+        "SUBTIER NAME": "Government Accountability Office",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.gao.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=15",
+        "value": "urn:ref:fpds-agency-code:0500"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "4700",
+          "fhdeptindagencyorgid": 100006688,
+          "fhorgid": 300000221,
+          "fhorgname": "GENERAL SERVICES ADMINISTRATION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/52"
+        }
+      ],
+      "candidate_id": "same:fr210:fh:100006688",
+      "content_digest": "sha256:93ca61b0c0cdc81fe0d024335f40607e2ed31072a01117c9992d68c253afdb7f",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname gsa.gov and abbreviation GSA agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:210",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "GSA",
+        "name": "General Services Administration",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/GSA",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/154"
+      },
+      "source": {
+        "agency_url": "http://www.gsa.gov/",
+        "id": 210,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/210",
+        "name": "General Services Administration",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:210",
+        "short_name": "GSA",
+        "slug": "general-services-administration",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/194",
+        "url": "https://www.federalregister.gov/agencies/general-services-administration"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "4700",
+        "fhagencyorgname": "GENERAL SERVICES ADMINISTRATION",
+        "fhdeptindagencyorgid": 100006688,
+        "fhorgid": 100006688,
+        "fhorgname": "GENERAL SERVICES ADMINISTRATION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1978-10-01 00:00",
+            "fhorgname": "GENERAL SERVICES ADMINISTRATION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1978-10-01 00:00",
+            "fhfullparentpathid": "100006688",
+            "fhfullparentpathname": "GENERAL SERVICES ADMINISTRATION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100006688",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100006688",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/59",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "GSA",
+        "AGENCY NAME": "General Services Administration",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "GSA",
+        "SUBTIER CODE": "4700",
+        "SUBTIER NAME": "General Services Administration",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.gsa.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=627",
+        "value": "urn:ref:fpds-agency-code:4700"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "7500",
+          "fhdeptindagencyorgid": 100004222,
+          "fhorgid": 300000285,
+          "fhorgname": "HEALTH AND HUMAN SERVICES, DEPARTMENT OF",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/61"
+        }
+      ],
+      "candidate_id": "same:fr221:fh:100004222",
+      "content_digest": "sha256:5223a1361487a9892d80005063856f69a4fa9b54bb8cc5e814ad356f71eaea74",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname hhs.gov and abbreviation HHS agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [
+        "same:fr245:fh:100004455",
+        "same:fr587:fh:100525875"
+      ],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:221",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "HHS",
+        "name": "Department of Health and Human Services",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/HHS",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/155"
+      },
+      "source": {
+        "agency_url": "http://www.hhs.gov/",
+        "id": 221,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/221",
+        "name": "Health and Human Services Department",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:221",
+        "short_name": "HHS",
+        "slug": "health-and-human-services-department",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/205",
+        "url": "https://www.federalregister.gov/agencies/health-and-human-services-department"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "7500",
+        "fhagencyorgname": "HEALTH AND HUMAN SERVICES, DEPARTMENT OF",
+        "fhdeptindagencyorgid": 100004222,
+        "fhorgid": 100004222,
+        "fhorgname": "HEALTH AND HUMAN SERVICES, DEPARTMENT OF",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "HEALTH AND HUMAN SERVICES, DEPARTMENT OF"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100004222",
+            "fhfullparentpathname": "HEALTH AND HUMAN SERVICES, DEPARTMENT OF"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100004222",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100004222",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/63",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "HHS",
+        "AGENCY NAME": "Department of Health and Human Services",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "HHS",
+        "SUBTIER CODE": "7500",
+        "SUBTIER NAME": "Department of Health and Human Services",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.hhs.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=826",
+        "value": "urn:ref:fpds-agency-code:7500"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9543",
+          "fhdeptindagencyorgid": 100076293,
+          "fhorgid": 100076294,
+          "fhorgname": "MILLENNIUM CHALLENGE CORPORATION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/137"
+        }
+      ],
+      "candidate_id": "same:fr287:fh:100076293",
+      "content_digest": "sha256:caf48b02c1d163356fa5021dd623a48a73ff0d08cc789e6b0eebdc18efdfa12a",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname mcc.gov and abbreviation MCC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:287",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "MCC",
+        "name": "Millennium Challenge Corporation",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/MCC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/179"
+      },
+      "source": {
+        "agency_url": "http://www.mcc.gov/",
+        "id": 287,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/287",
+        "name": "Millennium Challenge Corporation",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:287",
+        "short_name": "MCC",
+        "slug": "millennium-challenge-corporation",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/264",
+        "url": "https://www.federalregister.gov/agencies/millennium-challenge-corporation"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9543",
+        "fhagencyorgname": "MILLENNIUM CHALLENGE CORPORATION",
+        "fhdeptindagencyorgid": 100076293,
+        "fhorgid": 100076293,
+        "fhorgname": "MILLENNIUM CHALLENGE CORPORATION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "MILLENNIUM CHALLENGE CORPORATION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100076293",
+            "fhfullparentpathname": "MILLENNIUM CHALLENGE CORPORATION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100076293",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100076293",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/93",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "MCC",
+        "AGENCY NAME": "Millennium Challenge Corporation",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "MCC",
+        "SUBTIER CODE": "9543",
+        "SUBTIER NAME": "Millennium Challenge Corporation",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.mcc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1502",
+        "value": "urn:ref:fpds-agency-code:9543"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9513",
+          "fhdeptindagencyorgid": 300000055,
+          "fhorgid": 300000366,
+          "fhorgname": "MARINE MAMMAL COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/131"
+        }
+      ],
+      "candidate_id": "same:fr281:fh:300000055",
+      "content_digest": "sha256:5d771ea1b14d938adb6ca2fcd8afaff815fc4d7d4496325b31f5b28e7aefd1d0",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname mmc.gov and abbreviation MMC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:281",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "MMC",
+        "name": "Marine Mammal Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/MMC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/185"
+      },
+      "source": {
+        "agency_url": "http://www.mmc.gov/",
+        "id": 281,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/281",
+        "name": "Marine Mammal Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:281",
+        "short_name": "MMC",
+        "slug": "marine-mammal-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/258",
+        "url": "https://www.federalregister.gov/agencies/marine-mammal-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9513",
+        "fhagencyorgname": "MARINE MAMMAL COMMISSION",
+        "fhdeptindagencyorgid": 300000055,
+        "fhorgid": 300000055,
+        "fhorgname": "MARINE MAMMAL COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "MARINE MAMMAL COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000055",
+            "fhfullparentpathname": "MARINE MAMMAL COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000055",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000055",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/89",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "MMC",
+        "AGENCY NAME": "Marine Mammal Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "MMC",
+        "SUBTIER CODE": "9513",
+        "SUBTIER NAME": "Marine Mammal Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.mmc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1447",
+        "value": "urn:ref:fpds-agency-code:9513"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "4100",
+          "fhdeptindagencyorgid": 300000026,
+          "fhorgid": 300000218,
+          "fhorgname": "MERIT SYSTEMS PROTECTION BOARD",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/135"
+        }
+      ],
+      "candidate_id": "same:fr285:fh:300000026",
+      "content_digest": "sha256:7c56f31a22fa9140c0dd69cdf739b29b46a83ec3a1ff8801546c16c8aaabccd1",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname mspb.gov and abbreviation MSPB agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:285",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "MSPB",
+        "name": "Merit Systems Protection Board",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/MSPB",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/190"
+      },
+      "source": {
+        "agency_url": "http://www.mspb.gov/",
+        "id": 285,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/285",
+        "name": "Merit Systems Protection Board",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:285",
+        "short_name": "MSPB",
+        "slug": "merit-systems-protection-board",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/262",
+        "url": "https://www.federalregister.gov/agencies/merit-systems-protection-board"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "4100",
+        "fhagencyorgname": "MERIT SYSTEMS PROTECTION BOARD",
+        "fhdeptindagencyorgid": 300000026,
+        "fhorgid": 300000026,
+        "fhorgname": "MERIT SYSTEMS PROTECTION BOARD",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "MERIT SYSTEMS PROTECTION BOARD"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000026",
+            "fhfullparentpathname": "MERIT SYSTEMS PROTECTION BOARD"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000026",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000026",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/92",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "MSPB",
+        "AGENCY NAME": "Merit Systems Protection Board",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "MSPB",
+        "SUBTIER CODE": "4100",
+        "SUBTIER NAME": "Merit Systems Protection Board",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.mspb.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1448",
+        "value": "urn:ref:fpds-agency-code:4100"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "8000",
+          "fhdeptindagencyorgid": 100000266,
+          "fhorgid": 100000267,
+          "fhorgname": "NATIONAL AERONAUTICS AND SPACE ADMINISTRATION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/144"
+        }
+      ],
+      "candidate_id": "same:fr301:fh:100000266",
+      "content_digest": "sha256:a5f696c9e0a6504bdee95f16417864a41eb40dcd507f8bf59852d14e61687fe4",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname nasa.gov and abbreviation NASA agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:301",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "NASA",
+        "name": "National Aeronautics and Space Administration",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/NASA",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/193"
+      },
+      "source": {
+        "agency_url": "http://www.nasa.gov/",
+        "id": 301,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/301",
+        "name": "National Aeronautics and Space Administration",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:301",
+        "short_name": "NASA",
+        "slug": "national-aeronautics-and-space-administration",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/273",
+        "url": "https://www.federalregister.gov/agencies/national-aeronautics-and-space-administration"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "8000",
+        "fhagencyorgname": "NATIONAL AERONAUTICS AND SPACE ADMINISTRATION",
+        "fhdeptindagencyorgid": 100000266,
+        "fhorgid": 100000266,
+        "fhorgname": "NATIONAL AERONAUTICS AND SPACE ADMINISTRATION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "NATIONAL AERONAUTICS AND SPACE ADMINISTRATION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100000266",
+            "fhfullparentpathname": "NATIONAL AERONAUTICS AND SPACE ADMINISTRATION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100000266",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100000266",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/95",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "NASA",
+        "AGENCY NAME": "National Aeronautics and Space Administration",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "NASA",
+        "SUBTIER CODE": "8000",
+        "SUBTIER NAME": "National Aeronautics and Space Administration",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.nasa.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=872",
+        "value": "urn:ref:fpds-agency-code:8000"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "9509",
+          "fhdeptindagencyorgid": 500033705,
+          "fhorgid": 500042177,
+          "fhorgname": "National Council on Disability",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/154"
+        }
+      ],
+      "candidate_id": "same:fr331:fh:500033705",
+      "content_digest": "sha256:88ce748f5436aa72abf1d5c21d3d0e86a4073d94683daff1b8c9e4c101db8225",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname ncd.gov and abbreviation NCD agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:331",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "NCD",
+        "name": "National Council on Disability",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/NCD",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/196"
+      },
+      "source": {
+        "agency_url": "https://ncd.gov/about",
+        "id": 331,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/331",
+        "name": "National Council on Disability",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:331",
+        "short_name": "NCD",
+        "slug": "national-council-on-disability",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/293",
+        "url": "https://www.federalregister.gov/agencies/national-council-on-disability"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "9509",
+        "fhagencyorgname": "NATIONAL COUNCIL ON DISABILITY",
+        "fhdeptindagencyorgid": 500033705,
+        "fhorgid": 500033705,
+        "fhorgname": "NATIONAL COUNCIL ON DISABILITY",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "NATIONAL COUNCIL ON DISABILITY"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "500033705",
+            "fhfullparentpathname": "NATIONAL COUNCIL ON DISABILITY"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=500033705",
+        "resource_iri": "urn:ref:federal-hierarchy-org:500033705",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/99",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "NCD",
+        "AGENCY NAME": "National Council on Disability",
+        "COMMENT": "Added b/c code in A-11 circular",
+        "SUBTIER ABBREVIATION": "NCD",
+        "SUBTIER CODE": "9509",
+        "SUBTIER NAME": "National Council on Disability",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.ncd.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1451",
+        "value": "urn:ref:fpds-agency-code:9509"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "2500",
+          "fhdeptindagencyorgid": 300000021,
+          "fhorgid": 300000203,
+          "fhorgname": "NATIONAL CREDIT UNION ADMINISTRATION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/155"
+        }
+      ],
+      "candidate_id": "same:fr335:fh:300000021",
+      "content_digest": "sha256:69cc34c697f1eb7d6e71d8af7e3e43db8ca3b1594bb56c84913a9d6f50740bf7",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname ncua.gov and abbreviation NCUA agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:335",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "NCUA",
+        "name": "National Credit Union Administration",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/NCUA",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/203"
+      },
+      "source": {
+        "agency_url": "https://www.ncua.gov",
+        "id": 335,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/335",
+        "name": "National Credit Union Administration",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:335",
+        "short_name": "NCUA",
+        "slug": "national-credit-union-administration",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/295",
+        "url": "https://www.federalregister.gov/agencies/national-credit-union-administration"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "2500",
+        "fhagencyorgname": "NATIONAL CREDIT UNION ADMINISTRATION",
+        "fhdeptindagencyorgid": 300000021,
+        "fhorgid": 300000021,
+        "fhorgname": "NATIONAL CREDIT UNION ADMINISTRATION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "NATIONAL CREDIT UNION ADMINISTRATION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "300000021",
+            "fhfullparentpathname": "NATIONAL CREDIT UNION ADMINISTRATION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=300000021",
+        "resource_iri": "urn:ref:federal-hierarchy-org:300000021",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/100",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "NCUA",
+        "AGENCY NAME": "National Credit Union Administration",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "NCUA",
+        "SUBTIER CODE": "2500",
+        "SUBTIER NAME": "National Credit Union Administration",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.ncua.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=543",
+        "value": "urn:ref:fpds-agency-code:2500"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "3100",
+          "fhdeptindagencyorgid": 100137672,
+          "fhorgid": 300000209,
+          "fhorgname": "NUCLEAR REGULATORY COMMISSION",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json#/orglist/188"
+        }
+      ],
+      "candidate_id": "same:fr383:fh:100137672",
+      "content_digest": "sha256:b914092726a7314aaa2349f13ecc1de9724ddd48669d9d7875122be39a4709e2",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname nrc.gov and abbreviation NRC agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:383",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "NRC",
+        "name": "Nuclear Regulatory Commission",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/NRC",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/221"
+      },
+      "source": {
+        "agency_url": "https://www.nrc.gov/",
+        "id": 383,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/383",
+        "name": "Nuclear Regulatory Commission",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:383",
+        "short_name": "NRC",
+        "slug": "nuclear-regulatory-commission",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/344",
+        "url": "https://www.federalregister.gov/agencies/nuclear-regulatory-commission"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-2.json": "sha256:7dbb2ab10f480f08f661049cda4753d5618983d4ba0c95fca314348f53804c64",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "3100",
+        "fhagencyorgname": "NUCLEAR REGULATORY COMMISSION",
+        "fhdeptindagencyorgid": 100137672,
+        "fhorgid": 100137672,
+        "fhorgname": "NUCLEAR REGULATORY COMMISSION",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "1957-07-01 00:00",
+            "fhorgname": "NUCLEAR REGULATORY COMMISSION"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "1957-07-01 00:00",
+            "fhfullparentpathid": "100137672",
+            "fhfullparentpathname": "NUCLEAR REGULATORY COMMISSION"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=100137672",
+        "resource_iri": "urn:ref:federal-hierarchy-org:100137672",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/111",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "NRC",
+        "AGENCY NAME": "Nuclear Regulatory Commission",
+        "COMMENT": "",
+        "SUBTIER ABBREVIATION": "NRC",
+        "SUBTIER CODE": "3100",
+        "SUBTIER NAME": "Nuclear Regulatory Commission",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.nrc.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=562",
+        "value": "urn:ref:fpds-agency-code:3100"
+      }
+    },
+    {
+      "alternative_fh_filings": [
+        {
+          "agencycode": "2902",
+          "fhdeptindagencyorgid": 500176314,
+          "fhorgid": 500176315,
+          "fhorgname": "PUBLIC BUILDINGS REFORM BOARD",
+          "fhorgtype": "Sub-Tier",
+          "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-3.json#/orglist/177"
+        }
+      ],
+      "candidate_id": "same:fr605:fh:500176314",
+      "content_digest": "sha256:16f4b3665d5044028e49abd2d99db833b969ad280db86c71f454c1d1900a24d0",
+      "corroboration": "The names and independent agency level agree. The unique agency hostname pbrb.gov and abbreviation PBRB agree in FR and USAspending. Regulations.gov names the same federal agency. The other FH record is a subordinate filing.",
+      "group": "A",
+      "individual_caveat": "USAspending comment records a classification change. The current flag is TRUE. No past attachment is inferred.",
+      "other_current_child_bridges": [],
+      "owner_question": "Do the Federal Register and Federal Hierarchy publisher records describe the same body at the same level? Leave unresolved for a scope or identity conflict.",
+      "parents": null,
+      "proposed_basis": "obviousPublisherNameVariant",
+      "proposed_relation": "sameEntityAs",
+      "registry_manifest_sha256": "sha256:999a68abff9dce2d5f1c91088166c0dedbc9ae0488e16c54fa14642ee115b036",
+      "regulations_gov": {
+        "adjudicated_target": "urn:ref:federal-register-agency:605",
+        "agencyType": "Federal",
+        "basis": "federalRegisterShortNameEqualsRegulationsGovAgencyId",
+        "id": "PBRB",
+        "name": "Public Buildings Reform Board",
+        "parent": null,
+        "publisher_record": "https://api.regulations.gov/v4/agencies/PBRB",
+        "source_locator": "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json#/data/261"
+      },
+      "source": {
+        "agency_url": "https://www.pbrb.gov/",
+        "id": 605,
+        "json_url": "https://www.federalregister.gov/api/v1/agencies/605",
+        "name": "Public Buildings Reform Board",
+        "parent_id": null,
+        "resource_iri": "urn:ref:federal-register-agency:605",
+        "short_name": "PBRB",
+        "slug": "public-buildings-reform-board",
+        "source_locator": "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json#/387",
+        "url": "https://www.federalregister.gov/agencies/public-buildings-reform-board"
+      },
+      "source_pins": {
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json": "sha256:b684a583f8775ee109cf113949fe1a1c59d1166d2db718b48583272274bca8ff",
+        "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-3.json": "sha256:90be1eb4f7dafdea9e26e87596f2c17df8d09cdcc8b0a228758ef29a94af1e96",
+        "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json": "sha256:d241f9eac9a5645809809324ade55270c11dc6d79c151609ca355c86e4d8cfda",
+        "tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-12-05.json": "sha256:d720afede37f877d3c796a89990b5c720aebdfb62c8cc5fe5c5fddf1d219a366",
+        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv": "sha256:5bcac9b93d519b5b12148843e1d2cdbed0f855ccfe603a831bd3b77bea536e10"
+      },
+      "status": "candidate-pending-owner-adjudication",
+      "target": {
+        "agencycode": "2902",
+        "fhagencyorgname": "PUBLIC BUILDINGS REFORM BOARD",
+        "fhdeptindagencyorgid": 500176314,
+        "fhorgid": 500176314,
+        "fhorgname": "PUBLIC BUILDINGS REFORM BOARD",
+        "fhorgnamehistory": [
+          {
+            "effectivedate": "2019-05-01 00:00",
+            "fhorgname": "PUBLIC BUILDINGS REFORM BOARD"
+          }
+        ],
+        "fhorgparenthistory": [
+          {
+            "actiontype": "CREATE",
+            "codehierarchy": "",
+            "effectivedate": "2019-05-01 00:00",
+            "fhfullparentpathid": "500176314",
+            "fhfullparentpathname": "PUBLIC BUILDINGS REFORM BOARD"
+          }
+        ],
+        "fhorgtype": "Department/Ind. Agency",
+        "publisher_record": "https://api.sam.gov/prod/federalorganizations/v1/orgs?fhorgid=500176314",
+        "resource_iri": "urn:ref:federal-hierarchy-org:500176314",
+        "source_locator": "tests/fixtures/federal_hierarchy_complete/fh-orgs-all-page-0.json#/orglist/127",
+        "status": "ACTIVE"
+      },
+      "usaspending": {
+        "AGENCY ABBREVIATION": "PBRB",
+        "AGENCY NAME": "Public Buildings Reform Board",
+        "COMMENT": "Added on 7/11/19 due to appearance in the CARS file. Not marking as a TopTier since doesn't have a SubTier and has never submitted. Update on 6/16/20: adding as a TopTier due to agency request. Apparently they want to start submitting. Added website and CJ and mission. Still no SubTier. Leaving user selectable false b/c it just affects award dropdowns and there is no SubTier. 8/3/22: added a SubTier code after it showed up in the award data.",
+        "SUBTIER ABBREVIATION": "PBRB",
+        "SUBTIER CODE": "2902",
+        "SUBTIER NAME": "Public Buildings Reform Board",
+        "TOPTIER_FLAG": "TRUE",
+        "USER SELECTABLE ON USASPENDING.GOV": "TRUE",
+        "WEBSITE": "https://www.pbrb.gov/",
+        "attachment": "levelDisambiguated",
+        "source_locator": "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1409",
+        "value": "urn:ref:fpds-agency-code:2902"
+      }
+    }
+  ],
+  "candidates_digest": "sha256:d9016af5c177efe4463a4b6c8a919d108a8c590d2a83bd613d6147d70d694088",
+  "candidates_digest_covers": [
+    "candidates",
+    "events",
+    "non_emissions",
+    "no_fr_bridge"
+  ],
+  "decision_record": "docs/decisions.md#ref-089",
+  "digest": "sha256:234f603d7370f26ea58b321ae242903371a8219f57c99fe3c194db6e6fc065b5",
+  "events": [],
+  "inputs": {
+    "discussion.csv": "sha256:f3317cd8efc62cc70c3151d9a64a00a1392a445876317ea26d4dad17e71c6ebb",
+    "questions.json": "sha256:54d734461eafb53c37e9996f25e00cb407a848e14a852b199000cebe494c2410"
+  },
+  "no_fr_bridge": [],
+  "non_emissions": [],
+  "owner_reviewer_iri": "urn:ref:reviewer:refspec-owner",
+  "schema_version": "refspec-agency-registry-batch-5-candidates/1"
+}

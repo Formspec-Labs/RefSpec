@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 66
+    assert len(definitions) == 81
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -220,15 +220,42 @@ excluded = (
 )
 for module in (entities, entities.keys, entities.definitions):
     assert not [name for name in excluded if hasattr(module, name)]
-for key_cls in (entities.PersonKey, entities.OrganizationKey):
+for key_cls in (entities.PersonKey, entities.OrganizationKey, entities.GovernmentUnitKey):
     assert not hasattr(key_cls, "from_slug")
 
 # The ported shared keys ride in the wheel.
+assert entities.GovernmentUnitKey("gov_unit:000000000000001a").uri == "https://id.spicygov.ai/gov_unit/000000000000001a"
 assert entities.PersonKey("person:abc").uri == "urn:spicyentities:person:abc"
 assert entities.UeiKey.parse("YLQMY5SGNE55").uri == "urn:ref:sam-entity:uei:YLQMY5SGNE55"
 assert entities.NpiKey.parse("1245319599").uri == "urn:ref:nppes-provider:1245319599"
 assert entities.LdaLobbyistIdKey.parse("15922").canonical_id == "15922"
 assert entities.CourtListenerPersonIdKey.parse("1492").canonical_id == "1492"
+assert entities.CourtListenerDocketIdKey.parse("73613631").canonical_id == "73613631"
+assert entities.StateAbbrKey.parse("CT").is_eavs_unit is True
+assert entities.StateFipsKey.parse("09").state_abbr == "CT"
+assert entities.CountyFips2020Key.parse("09001").is_ct_legacy_county is True
+assert entities.CountyFips2022Key.parse("09110").is_ct_planning_region is True
+assert entities.CtTownFipsKey.parse("0919004720").vintage_era == "planning_region_2022"
+assert entities.Cd118Key.parse("0101").congress == 118
+assert entities.Cd119Key.parse("1198").is_nonvoting_delegate is True
+assert entities.Cd120Key.parse("17ZZ").is_water_only is True
+assert entities.Zcta5Key.parse("00601").zcta3 == "006"
+assert entities.OcdDivisionIdKey.parse("ocd-division/country:us/state:al/cd:2").country == "us"
+for geo_or_docket_cls in (
+    entities.CourtListenerDocketIdKey,
+    entities.StateAbbrKey,
+    entities.StateFipsKey,
+    entities.CountyFips2020Key,
+    entities.CountyFips2022Key,
+    entities.CtTownFipsKey,
+    entities.Cd118Key,
+    entities.Cd119Key,
+    entities.Cd120Key,
+    entities.Zcta5Key,
+    entities.OcdDivisionIdKey,
+):
+    assert not hasattr(geo_or_docket_cls, "uri")
+    assert not hasattr(geo_or_docket_cls, "from_slug")
 assert entities.ScdbJusticeIdKey.parse("118").canonical_id == "118"
 assert entities.SenateNominationIdKey.parse("119-pn-730-68").part_number == 68
 bridge = entities.RegulatoryLegislativeBridgeKey.parse("ACF-2026-0595:119-hr-1:subject_reference")
@@ -293,15 +320,18 @@ def test_identifier_scheme_registry_fields() -> None:
             assert resolver.startswith("https://") and "$1" in resolver, name
 
     # The merge-guard anchors the design review named, pinned explicitly.
-    for safe in ("bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid",
-                 "thomas-committee-id", "pacer-pcl-court-id", "courtlistener-person-id", "scdb-justice-id"):
+    for safe in ("gov-unit-id", "bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid",
+                 "thomas-committee-id", "pacer-pcl-court-id", "courtlistener-person-id", "courtlistener-docket-id",
+                 "scdb-justice-id", "state-abbr", "state-fips", "county-fips-2020", "county-fips-2022",
+                 "cd-118", "cd-119", "cd-120", "sldl", "sldu", "zcta5", "ocd-division-id"):
         assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
     # Phase 2 evidence: LDA House IDs collide upstream (ss-cx8b); Bioguide re-issues
     # retired IDs (ss-azfz); ICPSR changes on party switch; page titles rename;
-    # LDA lobbyist IDs repeat across filings and Senate nominations are event-keys (REF-086).
-    for unsafe in ("fec-candidate-id", "ein", "house-committee-code", "lda-client-id", "lda-lobbyist-id",
+    # LDA lobbyist IDs repeat across filings and Senate nominations are event-keys (REF-086);
+    # CT towns span two 10-digit COUSUB GEOIDs across legacy counties and 2022+ Planning Regions.
+    for unsafe in ("census-cog-id", "fec-candidate-id", "ein", "house-committee-code", "lda-client-id", "lda-lobbyist-id",
                    "federal-register-document-number", "lda-registrant-id", "bioguide-previous-id",
-                   "ct-witness-appearance-key", "senate-nomination-id",
+                   "ct-town-fips", "ct-witness-appearance-key", "senate-nomination-id",
                    "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id",
                    "fpds-agency-code", "omb-agency-bureau-code", "federal-hierarchy-org-id", "lcnaf-id"):
         assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
@@ -309,8 +339,10 @@ def test_identifier_scheme_registry_fields() -> None:
     for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id", "lda-lobbyist-id",
                   "lda-registrant-id", "bioguide-id", "bioguide-previous-id", "icpsr-id", "ipeds-unitid",
                   "wikipedia-title", "ballotpedia-title", "lcnaf-id", "federal-hierarchy-org-id", "fjc-court-id",
-                  "ct-witness-appearance-key", "courtlistener-person-id", "scdb-justice-id",
-                  "senate-nomination-id"):
+                  "ct-witness-appearance-key", "courtlistener-docket-id", "courtlistener-person-id",
+                  "scdb-justice-id", "senate-nomination-id", "state-abbr", "state-fips",
+                  "county-fips-2020", "county-fips-2022", "ct-town-fips", "cd-118", "cd-119", "cd-120",
+                  "sldu", "sldl", "census-cog-id", "zcta5", "ocd-division-id"):
         assert _refspec_props(definitions[noted], "usageNote"), noted
 
 
@@ -411,3 +443,153 @@ def test_ref086_person_scheme_patterns_match_identically_in_duckdb_re2_and_pytho
                 assert py_hit is False and re2_hit is False, (name, value)
     finally:
         con.close()
+
+
+def test_civic_geography_and_docket_patterns_match_identically_in_duckdb_re2_and_python() -> None:
+    """Civic geography and CourtListener docket regexes agree between DuckDB RE2 and Python re."""
+    import duckdb
+
+    cases = {
+        "gov-unit-id": (
+            ["gov_unit:0123456789abcdef"],
+            ["gov_unit:0123456789ABCDEF", "gov_unit:0123456789abcde", "org:0123456789abcdef"],
+        ),
+        "state-abbr": (
+            ["AL", "CA", "CT", "DC", "PR", "FM", "AA"],
+            ["", "al", "Ca", " CA", "CA ", "CA\n", "USA", "12", "C1", "ΑΒ"],
+        ),
+        "state-fips": (
+            ["01", "09", "48", "72", "78"],
+            ["", "1", "9", "001", " 01", "01 ", "01\n", "CA", "١٢"],
+        ),
+        "county-fips-2020": (
+            ["01001", "09001", "09015", "46113", "48201", "51515"],
+            ["", "1001", "010010", " 01001", "01001 ", "01001\n", "0100a", "٠١٠٠١"],
+        ),
+        "county-fips-2022": (
+            ["01001", "09110", "09190", "46102", "48201", "51019"],
+            ["", "1001", "091100", " 09110", "09110 ", "09110\n", "0911a", "٠٩١١٠"],
+        ),
+        "ct-town-fips": (
+            ["0900104720", "0901588190", "0911001080", "0919086370"],
+            ["", "900104720", "0100104720", "090010472", "09001047200", " 0900104720", "0900104720\n", "٠٩٠٠١٠٤٧٢٠"],
+        ),
+        "cd-118": (
+            ["0101", "0200", "0902", "1198", "17ZZ", "33ZZ", "7298"],
+            ["", "902", "01", "17zz", "09Zz", " 0101", "0101 ", "0101\n", "01010", "01AA", "٠١٠١"],
+        ),
+        "cd-119": (
+            ["0102", "0200", "0902", "1198", "09ZZ", "17ZZ", "7298"],
+            ["", "902", "01", "17zz", " 0102", "0102 ", "01020", "01AA", "٠١٠٢"],
+        ),
+        "cd-120": (
+            ["0102", "0200", "0902", "1198", "09ZZ", "17ZZ", "7298"],
+            ["", "902", "01", "17zz", " 0102", "0102 ", "01020", "01AA", "٠١٠٢"],
+        ),
+        "sldu": (
+            ["01001", "0200A", "25D40", "50CHN"],
+            ["00A", "0200U", "25D00", "50A-1", "09ZZZ", "２５D01"],
+        ),
+        "sldl": (
+            ["01001", "2401C", "2701A", "50A-1", "50C25", "50YO2"],
+            ["0A", "50-A1", "50a-1", "50A-0", "50A-B", "50C26", "55ZZZ", "2701C"],
+        ),
+        "census-cog-id": (
+            ["01100100100000", "090000226350"],
+            ["011001001", "01100100100001", "09000022635", "016001100001", "０10000226085"],
+        ),
+        "zcta5": (
+            ["00601", "01001", "20746", "99501"],
+            ["", "601", "1001", "20746-1234", " 20746", "20746 ", "20746\n", "2074X", "٢٠٧٤٦"],
+        ),
+        "ocd-division-id": (
+            [
+                "ocd-division/country:us",
+                "ocd-division/country:us/state:vt",
+                "ocd-division/country:us/district:dc",
+                "ocd-division/country:us/state:al/cd:2",
+                "ocd-division/country:us/state:ak/cd:at-large",
+                "ocd-division/country:us/state:ca/county:los_angeles",
+                "ocd-division/country:us/state:ma/place:st._john~test",
+                "ocd-division/country:us/state:ny/place:new_york/council_district:36",
+                "ocd-division/country:us/state:wa/sub-precinct:12",
+            ],
+            [
+                "",
+                "ocd-jurisdiction/country:us/state:al/government",
+                "ocd-division/country:US/state:al",
+                "ocd-division/country:us/state:AL",
+                "ocd-division/country:us/",
+                "ocd-division/country:u",
+                "ocd-division/country:usa",
+                "ocd-division/state:al",
+                "ocd-division/country:us/state:",
+                "ocd-division/country:us/:al",
+                "ocd-division/country:us/cd2:1",
+                "ocd-division/country:us/place.1:cary",
+                "ocd-division/country:us/_bad:1",
+                "ocd-division/country:us/-bad:1",
+                "ocd-division/country:us/1:2",
+                "ocd-division/country:us/state:new york",
+                " ocd-division/country:us",
+                "ocd-division/country:us ",
+                "ocd-division/country:us\n",
+                "ocd-division/country:us/state:al?v=1",
+            ],
+        ),
+        "courtlistener-docket-id": (
+            ["1", "1001069", "73613631"],
+            ["", "0", "01", "073613631", "-1", "+1", " 1", "1 ", "1\n", "1.0", "1a", "ACF-2026-0595", "١٢"],
+        ),
+    }
+    con = duckdb.connect()
+    try:
+        for name, (positives, negatives) in cases.items():
+            pattern = load_definition(name)["logicalTypeOptions"]["pattern"]
+            compiled = re.compile(pattern)
+            for value in positives:
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is True and re2_hit is True, (name, value)
+            for value in negatives:
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is False and re2_hit is False, (name, value)
+    finally:
+        con.close()
+
+
+def test_census_geography_and_docket_definitions_authorities_and_ring_isolation() -> None:
+    """Census-backed definitions link census_geo_codes authorities and carry zero bulk rows (REF-030)."""
+    from refspec.spicyentities import CENSUS_GEOID_GUIDANCE_URL, CENSUS_TIGER_GEOGRAPHY_AUTHORITY_URI
+
+    census_geoid_schemes = (
+        "state-fips", "county-fips-2020", "county-fips-2022",
+        "ct-town-fips", "cd-118", "cd-119", "cd-120", "sldu", "sldl", "zcta5",
+    )
+    for stem in census_geoid_schemes:
+        defn = load_definition(stem)
+        urls = {entry["url"] for entry in defn["authoritativeDefinitions"]}
+        assert CENSUS_GEOID_GUIDANCE_URL in urls, stem
+        assert len(defn["examples"]) <= 6, stem
+    ct_urls = {entry["url"] for entry in load_definition("ct-town-fips")["authoritativeDefinitions"]}
+    assert CENSUS_TIGER_GEOGRAPHY_AUTHORITY_URI in ct_urls
+
+    cd120_urls = {entry["url"] for entry in load_definition("cd-120")["authoritativeDefinitions"]}
+    assert "https://www2.census.gov/programs-surveys/decennial/rdo/mapping-files/2027/120-congressional-district-befs/" in cd120_urls
+    assert all("120th-congressional-district-files.html" not in url for url in cd120_urls)
+
+    ocd_urls = {entry["url"] for entry in load_definition("ocd-division-id")["authoritativeDefinitions"]}
+    assert "https://open-civic-data.readthedocs.io/en/latest/data/division.html" in ocd_urls
+    assert "https://open-civic-data.readthedocs.io/en/latest/proposals/0002.html" in ocd_urls
+    assert all("docs.opencivicdata.org" not in url for url in ocd_urls)
+
+    docket_defn = load_definition("courtlistener-docket-id")
+    assert _refspec_props(docket_defn, "resolver") == ["https://www.courtlistener.com/docket/$1/"]
+    docket_note = " ".join(_refspec_props(docket_defn, "usageNote"))
+    assert "insufficient" in docket_note and "court_docket_groups" in docket_note
+
+    state_note = " ".join(_refspec_props(load_definition("state-abbr"), "usageNote"))
+    assert "ANSI/ISO" in state_note and "USPS Pub 28" in state_note
+    zcta_note = " ".join(_refspec_props(load_definition("zcta5"), "usageNote"))
+    assert "unique single-organization ZIP" in zcta_note
