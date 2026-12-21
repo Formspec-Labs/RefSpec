@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -29,6 +30,36 @@ from refspec.spicyentities import (
 
 FIXTURES = Path(__file__).with_name("fixtures")
 REPO = Path(__file__).resolve().parents[2]
+
+
+def test_definitions_bundle_rebuild_and_standalone_consumer(tmp_path: Path) -> None:
+    tool = REPO / "tools/definitions_bundle.py"
+    name = "definitions-bundle.v1.json"
+    inputs = sorted(DEFINITIONS_DIR.glob("*.json"))
+    source = {path.stem: json.loads(path.read_bytes()) for path in inputs}
+    first, second = tmp_path / "first", tmp_path / "second"
+    for dest in (first, second):
+        subprocess.run([sys.executable, tool, "build", dest], check=True)
+    bundle = first / name
+    data = bundle.read_bytes()
+    assert len(data) < 100_000 and data == (second / name).read_bytes()
+    assert json.loads(data) == {"schemaVersion": 1, "definitions": source}
+    digest = sha256(data).hexdigest()
+    for dest in (first, second):
+        assert (dest / f"{name}.sha256").read_bytes() == f"{digest}  {name}\n".encode()
+
+    # Isolated Python without site packages or a checkout on the import path.
+    verify = [sys.executable, "-IS", tool, "check", bundle, "--sha256", digest]
+    subprocess.run([*verify, *inputs], cwd=tmp_path, check=True)
+    county = tmp_path / "county-fips-2022.json"
+    county.write_text(json.dumps(source["county-fips-2022"], indent=4), encoding="utf-8")
+    subprocess.run([*verify, county], cwd=tmp_path, check=True)
+    county.write_text(json.dumps(source["county-fips-2020"]), encoding="utf-8")
+    drift = subprocess.run([*verify, county], cwd=tmp_path, capture_output=True, text=True)
+    assert drift.returncode and county.name in drift.stderr
+    bundle.write_bytes(data + b"\n")
+    tamper = subprocess.run([*verify, *inputs], cwd=tmp_path, capture_output=True, text=True)
+    assert tamper.returncode and "SHA-256" in tamper.stderr
 
 
 def test_packaged_definition_shapes_and_examples() -> None:

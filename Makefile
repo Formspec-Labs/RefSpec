@@ -3,7 +3,7 @@
 	audit-atlas-v3-source-fidelity audit-registry-inventory audit-registry-real-data \
 	release-atlas-federal-register-thesaurus verify-atlas-federal-register-thesaurus \
 	determinism-atlas-federal-register-thesaurus benchmark-atlas-shacl-scale \
-	stage-atlas-mapping-topology
+	stage-atlas-mapping-topology definitions-bundle
 
 # Require an explicit builder generation selector for each audit: a default
 # silently audits whatever build is on disk (the retired 2026-08-07 ring-audit
@@ -31,6 +31,9 @@ generate:
 	uv run python tools/build_registry_source_manifest.py
 	uv run --no-project --with-requirements bindings/atlas/3.1/requirements.txt \
 		python bindings/atlas/3.1/tools/build_fixtures.py
+
+definitions-bundle:
+	uv run --frozen python tools/definitions_bundle.py build output/definitions
 
 # The prerequisite first makes the gitignored Atlas 3.0 case tree the one the
 # committed `fixtures-receipt.json` pins, so the last step compares the builder

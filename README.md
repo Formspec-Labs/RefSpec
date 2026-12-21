@@ -33,6 +33,28 @@ for federal agencies, civic vocabulary terms, identifier definitions and U.S. Co
 The [catalog guide](deploy/ddk/README.md) explains the selected releases and how to follow
 agency identifiers into other public catalogs.
 
+### Share identifier definitions
+
+Run `make definitions-bundle` to write `definitions-bundle.v1.json` and a detached
+`.sha256` checksum to `output/definitions/`. CI includes both in the
+`refspec-definitions` artifact. The JSON contains `schemaVersion` 1 and a
+`definitions` object keyed by [definition file stem](src/refspec/resources/spicyentities/definitions/).
+It preserves the complete Open Data Contract Standard (ODCS) properties, including
+the identifier, pattern, examples and source links. It contains no entity rows.
+
+Pin the reviewed SHA-256 in the consuming project. To check matching local files,
+use the [standalone checker](tools/definitions_bundle.py) with the Python standard
+library. It verifies the pinned bytes and compares the full JSON value of each
+named definition. A missing or changed definition fails the check.
+
+```sh
+python3 -IS tools/definitions_bundle.py check definitions-bundle.v1.json \
+    --sha256 "$PIN" definitions/state-abbr.json definitions/county-fips-2022.json
+```
+
+Credit Formspec Labs LLC for the [RefSpec identifier definitions](https://github.com/Formspec-Labs/RefSpec)
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Quick start
 
 ```sh
