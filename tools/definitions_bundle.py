@@ -26,13 +26,18 @@ def build(output: Path) -> None:
 
 def check(bundle: Path, digest: str, local: list[Path]) -> None:
     data = bundle.read_bytes()
-    if sha256(data).hexdigest() != digest:
+    if sha256(data).hexdigest() != digest.lower():
         raise ValueError(f"{bundle} differs from the pinned SHA-256")
     doc = json.loads(data)
-    if doc["schemaVersion"] != 1:
+    if not isinstance(doc, dict) or "schemaVersion" not in doc:
+        raise ValueError("Definitions bundle is missing schemaVersion")
+    if type(doc["schemaVersion"]) is not int or doc["schemaVersion"] != 1:
         raise ValueError("Unsupported definitions bundle version")
+    definitions = doc.get("definitions")
+    if not isinstance(definitions, dict):
+        raise ValueError("Definitions bundle is missing definitions object")
     for path in local:
-        if path.stem not in doc["definitions"] or json.loads(path.read_bytes()) != doc["definitions"][path.stem]:
+        if path.stem not in definitions or json.loads(path.read_bytes()) != definitions[path.stem]:
             raise ValueError(f"{path} does not match the pinned RefSpec definition")
 
 
