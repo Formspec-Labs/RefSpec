@@ -54,6 +54,56 @@ def test_definitions_bundle_rebuild_and_standalone_consumer(tmp_path: Path) -> N
     county = tmp_path / "county-fips-2022.json"
     county.write_text(json.dumps(source["county-fips-2022"], indent=4), encoding="utf-8")
     subprocess.run([*verify, county], cwd=tmp_path, check=True)
+    # Uppercase hex digests verify identically after normalization.
+    subprocess.run(
+        [sys.executable, "-IS", tool, "check", bundle, "--sha256", digest.upper(), county],
+        cwd=tmp_path,
+        check=True,
+    )
+    missing_version = tmp_path / "missing-version.json"
+    missing_version_bytes = json.dumps({"definitions": source}).encode()
+    missing_version.write_bytes(missing_version_bytes)
+    bad_version = subprocess.run(
+        [
+            sys.executable,
+            "-IS",
+            tool,
+            "check",
+            missing_version,
+            "--sha256",
+            sha256(missing_version_bytes).hexdigest(),
+            county,
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert bad_version.returncode and "schemaVersion" in bad_version.stderr and "KeyError" not in bad_version.stderr
+    for bad_payload, expected_msg in (
+        ({"schemaVersion": True, "definitions": source}, "Unsupported definitions bundle version"),
+        ({"schemaVersion": 1.0, "definitions": source}, "Unsupported definitions bundle version"),
+        ({"schemaVersion": 1}, "Definitions bundle is missing definitions object"),
+        ({"schemaVersion": 1, "definitions": []}, "Definitions bundle is missing definitions object"),
+    ):
+        bad_bundle = tmp_path / "bad-bundle.json"
+        bad_bytes = json.dumps(bad_payload).encode()
+        bad_bundle.write_bytes(bad_bytes)
+        failed = subprocess.run(
+            [
+                sys.executable,
+                "-IS",
+                tool,
+                "check",
+                bad_bundle,
+                "--sha256",
+                sha256(bad_bytes).hexdigest(),
+                county,
+            ],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+        )
+        assert failed.returncode and expected_msg in failed.stderr and "KeyError" not in failed.stderr
     county.write_text(json.dumps(source["county-fips-2020"]), encoding="utf-8")
     drift = subprocess.run([*verify, county], cwd=tmp_path, capture_output=True, text=True)
     assert drift.returncode and county.name in drift.stderr
