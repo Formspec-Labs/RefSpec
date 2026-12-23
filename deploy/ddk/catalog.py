@@ -23,6 +23,18 @@ FR_AGENCY = "urn:ddk:regulatory:concept:federal-register-agency"
 ANCHOR = "urn:refspec:agency-registry:anchor"
 
 
+# Tables whose rows only say that one thing goes with another. The viewer shows them
+# inside the connections of the tables they join, not in the list of datasets.
+LINKING_TAG = "kind:linking"
+LINKING_TABLES = {
+    PROJECTION,
+    "agency-anchors",
+    "agency-registry-bridges",
+    "agency-registry-current-successors",
+    "atlas-relations",
+}
+
+
 class Table(NamedTuple):
     title: str
     description: str
@@ -434,6 +446,7 @@ def table_spec(name, path, key):
         "status": "active",
         "domain": "RefSpec",
         "description": {"purpose": wording.description},
+        **({"tags": [LINKING_TAG]} if name in LINKING_TABLES else {}),
         "schema": [
             {
                 "id": name,

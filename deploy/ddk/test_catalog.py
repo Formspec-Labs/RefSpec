@@ -7,7 +7,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from catalog import CATALOG, ORG, PREFIX, TABLES, build, table_spec
+from catalog import CATALOG, LINKING_TABLES, ORG, PREFIX, TABLES, build, table_spec
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
 from sources import PEERS, digest, pinned
@@ -27,6 +27,17 @@ def test_agency_identity_requires_unique_nonnull_keys(tmp_path, keys):
     pq.write_table(pa.table({"resource_iri": keys}), path)
     with pytest.raises(ValueError, match="key"):
         table_spec(ORG, path, path.name)
+
+
+def test_only_linking_tables_are_marked(tmp_path):
+    assert LINKING_TABLES <= TABLES.keys()
+    path = tmp_path / "table.parquet"
+    keys = {name: TABLES[name].keys.split() for name in ("atlas-relations", "atlas-concepts")}
+    marked = {}
+    for name, columns in keys.items():
+        pq.write_table(pa.table({column: ["a"] for column in columns}), path)
+        marked[name] = table_spec(name, path, path.name).contract.get("tags")
+    assert marked == {"atlas-relations": ["kind:linking"], "atlas-concepts": None}
 
 
 def test_reject_writes_outside_prefix_or_without_precondition(tmp_path):
