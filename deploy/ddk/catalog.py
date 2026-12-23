@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 from pathlib import Path
+from typing import NamedTuple
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -21,60 +22,223 @@ AGENCY_CODE = "urn:ddk:regulatory:concept:agency-code"
 FR_AGENCY = "urn:ddk:regulatory:concept:federal-register-agency"
 ANCHOR = "urn:refspec:agency-registry:anchor"
 
-# Row meaning and observed stable keys. Some publisher records legitimately repeat.
+
+class Table(NamedTuple):
+    title: str
+    description: str
+    row: str
+    technical_notes: str
+    keys: str
+
+
+# Displayed wording, the precise technical wording, and observed stable keys.
+# Some publisher records legitimately repeat, so they have no key.
 TABLES = {
-    PROJECTION: (
-        "One Regulations.gov agency code and its reviewed counterpart, relation and evidence.",
-        "source_value",
+    PROJECTION: Table(
+        title="Agency codes matched to agencies",
+        description=(
+            "Shows which federal agency each Regulations.gov code stands for, with the evidence for each match. The"
+            " matches were reviewed. Codes with no match are in Agency codes without a match."
+        ),
+        row="One agency code and the agency it was matched to.",
+        technical_notes="One Regulations.gov agency code and its reviewed counterpart, relation and evidence.",
+        keys="source_value",
     ),
-    "agency-projection-unresolved": ("One agency code with no accepted counterpart and the reason.", "source_value"),
-    ORG: ("One Federal Register agency with its numeric ID, slug, parent and reported successors.", "resource_iri"),
-    "agency-registry-aliases": (
-        "One reviewed agency alias with its scope, supporting records and decision.",
-        "alias_id",
+    "agency-projection-unresolved": Table(
+        title="Agency codes without a match",
+        description="Regulations.gov agency codes that couldn't be matched to a federal agency, with the reason for each.",
+        row="One agency code and why it has no match.",
+        technical_notes="One agency code with no accepted counterpart and the reason.",
+        keys="source_value",
     ),
-    "agency-registry-bridges": (
-        "One reviewed link between a Federal Register agency and another roster.",
-        "candidate_id",
+    ORG: Table(
+        title="Federal agencies in the Federal Register",
+        description=(
+            "Federal agencies as the Federal Register lists them, with their ID numbers, parent agencies and the "
+            "agencies that replaced them."
+        ),
+        row="One agency.",
+        technical_notes="One Federal Register agency with its numeric ID, slug, parent and reported successors.",
+        keys="resource_iri",
     ),
-    "agency-registry-current-successors": (
-        "One original and successor pair. An agency may have several successors.",
-        "original successor",
+    "agency-registry-aliases": Table(
+        title="Other names for federal agencies",
+        description="Other names and short names used for federal agencies. Each was reviewed, and the evidence is included.",
+        row="One other name for one agency.",
+        technical_notes="One reviewed agency alias with its scope, supporting records and decision.",
+        keys="alias_id",
     ),
-    "agency-registry-events": (
-        "One outcome of a dated agency change, including the supporting records.",
-        "event_id result",
+    "agency-registry-bridges": Table(
+        title="Federal agencies matched across lists",
+        description="Links between an agency in the Federal Register and the same agency in another list. Each link was reviewed.",
+        row="One link between two lists.",
+        technical_notes="One reviewed link between a Federal Register agency and another roster.",
+        keys="candidate_id",
     ),
-    "agency-registry-non-emissions": ("One proposed match that reviewers declined, with the reason.", "item_id"),
-    "agency-anchors": (
-        "One Federal Register ID in Congressional Tech witness organization key format. Historical IDs stay separate.",
-        "anchor",
+    "agency-registry-current-successors": Table(
+        title="Agencies that replaced older agencies",
+        description=(
+            "Former federal agencies and the agencies that do their work now. A former agency can have several "
+            "replacements."
+        ),
+        row="One former agency and one agency that replaced it.",
+        technical_notes="One original and successor pair. An agency may have several successors.",
+        keys="original successor",
     ),
-    "atlas-schemes": ("One vocabulary in the US civic core pack. A name is shown when supplied.", "scheme"),
-    CONCEPTS: (
-        "One vocabulary resource, including its preferred label, source release and record identifier.",
-        "resource",
+    "agency-registry-events": Table(
+        title="Changes to federal agencies",
+        description="When federal agencies were created, renamed, merged or replaced, with the evidence for each change.",
+        row="One result of one change. A change with several results has several rows.",
+        technical_notes="One outcome of a dated agency change, including the supporting records.",
+        keys="event_id result",
     ),
-    "atlas-labels": ("One preferred or alternative label, with its role and language.", "label_id"),
-    "atlas-relations": (
-        "One native relation, crosswalk assertion or derived relation. The assertion kind distinguishes them.",
-        "statement_id",
+    "agency-registry-non-emissions": Table(
+        title="Agency matches that were turned down",
+        description=(
+            "Possible matches between agency names that reviewers decided not to accept, with the reason. Useful "
+            "for checking a name that seems to be missing."
+        ),
+        row="One match that was turned down.",
+        technical_notes="One proposed match that reviewers declined, with the reason.",
+        keys="item_id",
     ),
-    "identifier-definitions": (
-        "One shared identifier definition, including its source rules and canonical references.",
-        "name",
+    "agency-anchors": Table(
+        title="Agency ID numbers for finding hearing witnesses",
+        description=(
+            "Federal Register agency ID numbers written the way the Congressional Tech catalog writes them. Use it "
+            "to connect agencies to the witnesses who spoke for them."
+        ),
+        row="One agency ID number. Past numbers are kept separately.",
+        technical_notes="One Federal Register ID in Congressional Tech witness organization key format. Historical IDs stay separate.",
+        keys="anchor",
     ),
-    "usc-act-sections": (
-        "One Act section classified by the Office of the Law Revision Counsel in Table III at 119-73.",
-        "",
+    "atlas-schemes": Table(
+        title="Subject lists and vocabularies",
+        description=(
+            "The official lists of subjects, agencies and codes that this catalog brings together. Some have no "
+            "name because their publisher didn't supply one."
+        ),
+        row="One subject list or vocabulary.",
+        technical_notes="One vocabulary in the US civic core pack. A name is shown when supplied.",
+        keys="scheme",
     ),
-    "usc-popular-names": ("One popular name index entry or cross-reference at release point 119-73.", ""),
-    "usc-oracle-chapters": ("One U.S. Code chapter at release point 119-102.", "title chapter"),
-    "usc-oracle-sections": ("One printed section or status marker at 119-102. A number may recur.", ""),
-    "usc-oracle-subsections": ("One subsection designation in a non-appendix title at 119-102.", "title section sub"),
-    "usc-oracle-ranges": ("One printed section range at 119-102, retaining its bounds and status.", ""),
-    "usc-oracle-annual-sections": ("One live section in a 1994–2024 annual edition, with title and appendix flag.", ""),
-    "usc-oracle-annual-ranges": ("One range as printed in a 1994–2024 annual edition.", ""),
+    CONCEPTS: Table(
+        title="Subject terms and codes",
+        description=(
+            "The terms and codes in each subject list, with the name each publisher prefers. Different lists can "
+            "use the same word for different things."
+        ),
+        row="One term or code in one list.",
+        technical_notes="One vocabulary resource, including its preferred label, source release and record identifier.",
+        keys="resource",
+    ),
+    "atlas-labels": Table(
+        title="Names for subject terms",
+        description=(
+            "The preferred and other names for each subject term, with the language. Use it to find a term by a "
+            "different word."
+        ),
+        row="One name for one term.",
+        technical_notes="One preferred or alternative label, with its role and language.",
+        keys="label_id",
+    ),
+    "atlas-relations": Table(
+        title="How subject terms are related",
+        description=(
+            "Links between subject terms, such as broader and narrower, and matches between different lists. Some "
+            "links come from the publisher and some were worked out by rules. Each row says which."
+        ),
+        row="One link between two terms.",
+        technical_notes="One native relation, crosswalk assertion or derived relation. The assertion kind distinguishes them.",
+        keys="statement_id",
+    ),
+    "identifier-definitions": Table(
+        title="What each ID number means",
+        description=(
+            "Explains the kinds of ID numbers used across these catalogs, such as docket and bill numbers, with the"
+            " rules for writing them."
+        ),
+        row="One kind of ID number.",
+        technical_notes="One shared identifier definition, including its source rules and canonical references.",
+        keys="name",
+    ),
+    "usc-act-sections": Table(
+        title="Where laws were placed in the U.S. Code",
+        description=(
+            "Shows which U.S. Code section each part of a law went to, from the official table known as Table III. "
+            "Current through Public Law 119-73."
+        ),
+        row="One section of one law and where it went.",
+        technical_notes="One Act section classified by the Office of the Law Revision Counsel in Table III at 119-73.",
+        keys="",
+    ),
+    "usc-popular-names": Table(
+        title="Popular names of federal laws",
+        description=(
+            'Common names of laws, such as those ending in "Act", and where to find each one. From the House office'
+            " that maintains the U.S. Code, current through Public Law 119-73."
+        ),
+        row="One name, or one pointer to another name.",
+        technical_notes="One popular name index entry or cross-reference at release point 119-73.",
+        keys="",
+    ),
+    "usc-oracle-chapters": Table(
+        title="Chapters of the U.S. Code",
+        description=(
+            "Chapter numbers and headings in the U.S. Code, the official collection of general federal laws. "
+            "Current through Public Law 119-102."
+        ),
+        row="One chapter.",
+        technical_notes="One U.S. Code chapter at release point 119-102.",
+        keys="title chapter",
+    ),
+    "usc-oracle-sections": Table(
+        title="Sections of the U.S. Code",
+        description=(
+            "Section numbers and headings in the U.S. Code, including sections marked as repealed or moved. The "
+            "text of the law isn't included. Current through Public Law 119-102."
+        ),
+        row="One printed section or note about its status. A number can appear more than once.",
+        technical_notes="One printed section or status marker at 119-102. A number may recur.",
+        keys="",
+    ),
+    "usc-oracle-subsections": Table(
+        title="Subsections of the U.S. Code",
+        description=(
+            "The lettered subsections in each section of the U.S. Code. Appendix titles aren't included, and "
+            "neither is the text. Current through Public Law 119-102."
+        ),
+        row="One subsection.",
+        technical_notes="One subsection designation in a non-appendix title at 119-102.",
+        keys="title section sub",
+    ),
+    "usc-oracle-ranges": Table(
+        title="Section ranges in the U.S. Code",
+        description=(
+            'Groups of U.S. Code sections printed as a range, such as "101 to 105", often because they were '
+            "repealed. Current through Public Law 119-102."
+        ),
+        row="One printed range.",
+        technical_notes="One printed section range at 119-102, retaining its bounds and status.",
+        keys="",
+    ),
+    "usc-oracle-annual-sections": Table(
+        title="U.S. Code sections by year, 1994 to 2024",
+        description=(
+            "Which section numbers were in force in each yearly edition of the U.S. Code from 1994 to 2024. The "
+            "text isn't included."
+        ),
+        row="One section in one yearly edition.",
+        technical_notes="One live section in a 1994–2024 annual edition, with title and appendix flag.",
+        keys="",
+    ),
+    "usc-oracle-annual-ranges": Table(
+        title="U.S. Code section ranges by year, 1994 to 2024",
+        description="Groups of U.S. Code sections printed as a range in each yearly edition from 1994 to 2024.",
+        row="One printed range in one yearly edition.",
+        technical_notes="One range as printed in a 1994–2024 annual edition.",
+        keys="",
+    ),
 }
 PRESETS = [
     {
@@ -238,8 +402,8 @@ def annotate(prop, field):
 def table_spec(name, path, key):
     parquet = pq.ParquetFile(path)
     schema = parquet.schema_arrow
-    description, fields = TABLES[name]
-    keys = fields.split()
+    wording = TABLES[name]
+    keys = wording.keys.split()
     if keys:
         columns = parquet.read(columns=keys)
         if (
@@ -261,26 +425,27 @@ def table_spec(name, path, key):
                     "value": "attribute" if iri == FR_AGENCY else "identifier",
                 },
             ]
-    title = name.replace("usc-oracle", "U.S. Code").replace("usc-", "U.S. Code ").replace("-", " ")
-    title = title[0].upper() + title[1:]
     contract = {
         "apiVersion": "v3.2.0",
         "kind": "DataContract",
         "id": f"urn:refspec:odcs:{name}",
-        "name": title,
+        "name": wording.title,
         "version": "1.0.0",
         "status": "active",
         "domain": "RefSpec",
-        "description": {"purpose": description},
+        "description": {"purpose": wording.description},
         "schema": [
             {
                 "id": name,
                 "name": name,
                 "logicalType": "object",
                 "properties": props,
-                "businessName": title,
-                "description": description,
-                "dataGranularityDescription": description,
+                "businessName": wording.title,
+                "description": wording.description,
+                "dataGranularityDescription": wording.row,
+                "customProperties": [
+                    {"vendor": "refspec", "property": "technicalNotes", "value": wording.technical_notes}
+                ],
             }
         ],
     }
@@ -292,9 +457,9 @@ def table_spec(name, path, key):
         name,
         contract,
         (member,),
-        title=title,
-        description=description,
-        row_meaning=description,
+        title=wording.title,
+        description=wording.description,
+        row_meaning=wording.row,
         role="derived" if derived else "source_record",
         origin="rule" if derived else "publisher",
     )
