@@ -176,10 +176,10 @@ TABLES = {
         title="Popular names of federal laws",
         description=(
             'Common names of laws, such as those ending in "Act", and where to find each one. From the House office'
-            " that maintains the U.S. Code, current through Public Law 119-73."
+            " that maintains the U.S. Code, current through Public Law 119-102."
         ),
         row="One name, or one pointer to another name.",
-        technical_notes="One popular name index entry or cross-reference at release point 119-73.",
+        technical_notes="One popular name index entry or cross-reference at release point 119-102.",
         keys="",
     ),
     "usc-oracle-chapters": Table(
