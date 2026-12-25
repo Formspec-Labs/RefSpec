@@ -22,7 +22,13 @@ from refspec.atlas import us_civic_pack
 from refspec.atlas.parquet_artifact import file_sha256
 from refspec.atlas.parquet_tables import AGENCY_REGISTRY_ORGANIZATION_ROLE, agency_registry_table_relative_path
 from refspec.atlas.parquet_view import AtlasParquetViewError
-from refspec.atlas.us_civic_pack import ACTS, AGENCIES, agency_cards, popular_act_cards
+from refspec.atlas.us_civic_pack import (
+    ACTS,
+    AGENCIES,
+    US_CIVIC_AGENCY_VIEW_VERSION,
+    agency_cards,
+    popular_act_cards,
+)
 from refspec.atlas.vocabulary_pack import AtlasVocabularyPack, build_vocabulary_pack
 from refspec.atlas.vocabulary_protocols import LookupPolicy, VocabularyInputError, VocabularyPackError
 from refspec.registry.term_explanation import explain_term
@@ -60,7 +66,7 @@ def published_civic(tmp_path_factory):
         extra_fr_definitions={"urn:ref:test:plasma": "Medicare active"},
     )
     agency = root / "view"
-    agency_digest = view_tool.build_view(agency, schema_version="1.5")  # us-civic-core pins View 1.5 until it re-pins
+    agency_digest = view_tool.build_view(agency, schema_version=US_CIVIC_AGENCY_VIEW_VERSION)
     pack = root / "civic.sqlite"
 
     def add_fisher_alias(*args):
@@ -248,6 +254,35 @@ def test_named_laws_keep_capture_provenance_and_use_verified_publisher_anchors(t
 def test_civic_spelling_fallback_requires_four_characters_and_label_evidence(published_civic, query, labels):
     with AtlasVocabularyPack.open(published_civic[0]) as pack:
         assert [hit["label"] for hit in pack.lookup_sync(query, schemes=(S_FR,))] == labels
+
+
+def test_civic_agencies_follow_offshore_drilling_oversight_to_today(published_civic):
+    """MMS split through BOEMRE into BOEM and BSEE, which merged into MMA (REF-083, carried since REF-090)."""
+
+    def fr(number):
+        return f"urn:ref:federal-register-agency:{number}"
+
+    with AtlasVocabularyPack.open(published_civic[0]) as pack:
+        for former in (289, 568, 575, 576):
+            seen, frontier = set(), {fr(former)}
+            while frontier:
+                seen |= frontier
+                frontier = {
+                    event["successor"]["id"] for agency in frontier
+                    for event in pack.agency_change_events_sync(applies_to=agency) if event.get("successor")
+                } - seen
+            assert fr(627) in seen, former
+
+
+def test_civic_pack_and_bundle_refuse_the_previous_agency_view(published_civic, tmp_path):
+    pack, manifest, _, _ = published_civic
+    old = tmp_path / "view-1.5"
+    old_digest = view_tool.build_view(old, schema_version="1.5")
+    with pytest.raises(VocabularyPackError, match="requires Agency Registry View 1.9"):
+        agency_cards(old, old_digest, {})
+    with pytest.raises(ReleaseBundleError, match="requires Agency Registry View 1.9"):
+        build_release_bundle(tmp_path / "bundle", pack=pack, pack_digest=manifest.pack_sha256,
+                             agency_view=old, agency_digest=old_digest)
 
 
 def test_agency_cards_read_authenticated_snapshot_not_replacement(published_civic, tmp_path, monkeypatch):

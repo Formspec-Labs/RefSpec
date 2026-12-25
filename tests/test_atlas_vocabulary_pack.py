@@ -122,6 +122,8 @@ def _refresh_pack_blobs(con: sqlite3.Connection) -> None:
 def _write_compact_fixture(
     root: Path, *, include_derived: bool = True, extra_fr_labels: tuple[tuple[str, str], ...] = (),
     extra_fr_definitions: dict[str, str] | None = None,
+    extra_resources: tuple[dict[str, Any], ...] = (), extra_labels: tuple[dict[str, Any], ...] = (),
+    extra_statements: tuple[dict[str, Any], ...] = (),
 ) -> tuple[Path, str]:
     """Write a complete, schema-valid Atlas 3.1 compact Parquet search view fixture."""
 
@@ -510,10 +512,10 @@ def _write_compact_fixture(
 
     role_rows: dict[CompactRecordRole, list[dict[str, Any]]] = {
         CompactRecordRole.RELEASE: [],
-        CompactRecordRole.RESOURCE: resources,
-        CompactRecordRole.LABEL: labels,
+        CompactRecordRole.RESOURCE: [*resources, *extra_resources],
+        CompactRecordRole.LABEL: [*labels, *extra_labels],
         CompactRecordRole.IDENTIFIER: [],
-        CompactRecordRole.STATEMENT: statements,
+        CompactRecordRole.STATEMENT: [*statements, *extra_statements],
         CompactRecordRole.EVIDENCE_BINDING: evidence,
         CompactRecordRole.LIFECYCLE_EVENT: [],
         CompactRecordRole.SOURCE_RECORD: [],
@@ -4709,3 +4711,102 @@ def test_build_vocabulary_pack_guards_vacuum_on_freelist_count(
     with AtlasVocabularyPack.open(out_run, trusted_pack_digest=manifest_run.pack_sha256) as pack:
         assert pack.lookup_sync("Medicare", limit=3)
 
+
+
+HAS_INDEXED_SUBJECT = "https://refspec.org/ns/atlas/v3#hasIndexedSubject"
+
+
+def _resource_row(iri: str, scheme: str, ring: str, label: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    record = "urn:ref:atlas-source-record:" + "d" * 64
+    return (
+        {
+            "id": iri, "release": f"{scheme}:r1", "scheme": scheme, "semantic_ring": ring, "resource_profile": "Concept",
+            "source_record": record, "definition": None, "notes": [], "notations": [], "record_status": "active",
+        },
+        {
+            "id": f"urn:ref:atlas-label:{iri}", "resource": iri, "label_role": "preferred", "value": label,
+            "language": "en", "release": f"{scheme}:r1", "source_record": record,
+        },
+    )
+
+
+def _cross_ring_row(
+    number: int, subject: str, obj: str, *, source_release: str, target_release: str,
+    predicate: str = HAS_INDEXED_SUBJECT, statement_type: str = "CrossRingRelationAssertion",
+) -> dict[str, Any]:
+    return {
+        "id": f"urn:ref:atlas-assertion:cross-ring-{number}", "statement_type": statement_type,
+        "subject": subject, "predicate": predicate, "object": obj,
+        "source_release": source_release, "target_release": target_release,
+        "policy": "urn:ref:atlas-policy:" + "0" * 64, "asserted_at": "2026-08-20T00:00:00Z",
+        "semantic_ring": None, "source_ring": "legalIdentity", "target_ring": "subject", "supersedes_assertion": None,
+    }
+
+
+def _packed_cross_ring_edges(pack_path: Path) -> set[tuple[str, str, str]]:
+    with sqlite3.connect(pack_path) as con:
+        return set(con.execute(
+            """SELECT a.id, p.uri, b.id FROM edges e JOIN predicates p USING (pid)
+               JOIN resources a ON a.rid = e.src_rid JOIN resources b ON b.rid = e.dst_rid
+               WHERE p.stmt_type = 'CrossRingRelationAssertion'"""
+        ))
+
+
+def test_pack_carries_regulation_subject_links_without_widening_search(tmp_path: Path) -> None:
+    scheme = "urn:ref:atlas-resource-scheme:cfr-subject-index"
+    part, release, medicare = "urn:ref:cfr-part:42:405", f"{scheme}:r1", "urn:ref:fr:medicare"
+    resource, label = _resource_row(part, scheme, "legalIdentity", "42 CFR Part 405")
+    link = {"source_release": release, "target_release": R_FR}
+    source, pin = _write_compact_fixture(
+        tmp_path / "view", extra_resources=(resource,), extra_labels=(label,),
+        extra_statements=(
+            _cross_ring_row(1, part, medicare, **link),
+            _cross_ring_row(2, part, "urn:ref:fr:not-in-the-view", **link),
+            _cross_ring_row(3, part, "urn:ref:fr:housing", predicate="https://example.org/other", **link),
+            _cross_ring_row(4, part, "urn:ref:fr:housing", predicate=SKOS + "related", **link),
+            _cross_ring_row(5, part, "urn:ref:fr:housing", statement_type="NativeRelationAssertion", **link),
+        ),
+    )
+    path = tmp_path / "pack.sqlite"
+    manifest = build_vocabulary_pack(source, path, trusted_manifest_digest=pin)
+    assert _packed_cross_ring_edges(path) == {(part, HAS_INDEXED_SUBJECT, medicare)}
+    assert manifest.to_dict()["counts"]["crossRingEdges"] == 1
+    with AtlasVocabularyPack.open(path, trusted_pack_digest=manifest.pack_sha256) as pack:
+        assert pack.stats()["counts"]["crossRingEdges"] == 1
+        # An index term is not a broader, related or equivalent concept.
+        for seed, seed_scheme, seed_release, other in ((part, scheme, release, medicare), (medicare, S_FR, R_FR, part)):
+            reference = {"id": seed, "scheme": seed_scheme, "release": seed_release}
+            for rows in (pack.related_sync(reference), pack.expand_sync(reference)):
+                assert other not in {row["concept"]["id"] for row in rows}
+
+
+def test_pack_carries_every_tracked_cfr_subject_assignment(tmp_path: Path) -> None:
+    """The real publisher pages, through the real loaders, into the pack: every resolved link."""
+
+    from refspec.atlas import v3_registry_large as registry_large
+    from refspec.atlas import v3_registry_rosters as rosters
+
+    root = Path(__file__).resolve().parents[1]
+    (parts,) = rosters._cfr_subject_index_releases(root)
+    topics = registry_large.load_federal_register_topics_release(
+        source_path=root / rosters._FR_TOPICS_FIXTURES / "federal-register-topics-2026-08-03.json"
+    )
+    schemes = {"legalIdentity": "urn:ref:atlas-resource-scheme:cfr-subject-index",
+               "subject": "urn:ref:atlas-resource-scheme:federal-register-api-topics"}
+    rows = [
+        _resource_row(resource.iri, schemes[ring], ring, resource.labels[0].value)
+        for ring, release in (("legalIdentity", parts), ("subject", topics)) for resource in release.resources
+    ]
+    links = [(row.subject, row.predicate, row.object) for row in parts.cross_ring_relations]
+    source, pin = _write_compact_fixture(
+        tmp_path / "view", extra_resources=tuple(row[0] for row in rows), extra_labels=tuple(row[1] for row in rows),
+        extra_statements=tuple(
+            _cross_ring_row(i, subject, obj, predicate=predicate, source_release=schemes["legalIdentity"] + ":r1",
+                            target_release=schemes["subject"] + ":r1")
+            for i, (subject, predicate, obj) in enumerate(links)
+        ),
+    )
+    path = tmp_path / "pack.sqlite"
+    manifest = build_vocabulary_pack(source, path, trusted_manifest_digest=pin, pack_profile="us-civic-core")
+    assert manifest.cross_ring_edge_count == len(links) == rosters.CFR_SUBJECT_INDEX_EXPECTED_CROSS_RING_RELATIONS
+    assert _packed_cross_ring_edges(path) == set(links)

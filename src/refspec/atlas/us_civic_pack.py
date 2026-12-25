@@ -35,6 +35,8 @@ GAO_BUDGET_GLOSSARY_SHA256 = "sha256:94d64940f46e008783394046a182d9eb363746727c2
 AGENCIES = SCHEME_PREFIX + "us-civic-agencies"
 SCHEME_LABELS = {GLOSSARY: "Congress.gov Legislative Glossary", ACTS: "U.S. Code Popular Names", BUDGET: "Congressional Budget Procedures", AGENCIES: "U.S. Federal Agencies"}
 OLRC = POPULAR_NAMES_CAPTURE
+# The one view version the civic pack and its release bundle accept (REF-090).
+US_CIVIC_AGENCY_VIEW_VERSION = "1.9"
 _DATED_ACT = re.compile(r"(.+\sAct)\s+of\s+[0-9]{4}", re.IGNORECASE)
 
 
@@ -170,8 +172,10 @@ def agency_cards(directory: Path, digest: str, roster: dict[str, tuple[str | Non
     """Collapse only approved identity edges, not similar names or dated successions."""
 
     manifest, tables = read_pinned_agency_registry_tables(directory, expected_manifest_digest=digest)
-    if manifest["schemaVersion"] != "1.5":
-        raise VocabularyPackError("invalid_view", "us-civic-core requires Agency Registry View 1.5")
+    if manifest["schemaVersion"] != US_CIVIC_AGENCY_VIEW_VERSION:
+        raise VocabularyPackError(
+            "invalid_view", f"us-civic-core requires Agency Registry View {US_CIVIC_AGENCY_VIEW_VERSION}",
+        )
 
     def rows(role: str) -> list[dict]:
         return tables[role].read().to_pylist()

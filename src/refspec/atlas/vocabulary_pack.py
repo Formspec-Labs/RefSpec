@@ -883,6 +883,7 @@ class AtlasVocabularyPack:
                 "nativeEdges": int(self._meta.get("native_edge_count", "0")),
                 "mappingEdges": int(self._meta.get("mapping_edge_count", "0")),
                 "derivedEdges": int(self._meta.get("derived_edge_count", "0")),
+                "crossRingEdges": int(self._meta.get("cross_ring_edge_count", "0")),
                 "vocabTerms": int(self._meta.get("vocab_term_count", "0")),
                 "broaderCycles": int(self._meta.get("broader_cycle_count", "0")),
                 "narrowerCycles": int(self._meta.get("narrower_cycle_count", "0")),

@@ -49,6 +49,8 @@ NATIVE_RELATION_PREDICATES: tuple[str, ...] = (
     _NARROWER_URI,
     _SKOS + "related",
 )
+# A CFR part and the subject terms its publisher indexes it under (REF-047, carried since REF-090).
+CROSS_RING_RELATION_PREDICATES: tuple[str, ...] = (_ATLAS + "hasIndexedSubject",)
 MAPPING_RELATION_PREDICATES: tuple[str, ...] = (
     _SKOS + "exactMatch",
     _SKOS + "closeMatch",
@@ -96,6 +98,7 @@ _KNOWN_URI_PREFIXES: tuple[str, ...] = (
 _STMT_KIND_NATIVE = 0
 _STMT_KIND_MAPPING = 1
 _STMT_KIND_DERIVED = 2
+_STMT_KIND_CROSS_RING = 3
 
 _STREAM_BATCH_SIZE = 50_000
 _PARQUET_VIEW_MANIFEST_FILE = "view-manifest.json"
@@ -161,6 +164,7 @@ class VocabularyPackManifest:
     agency_change_event_count: int = 0
     agency_projection_count: int = 0
     source_view_kind: str = "parquet-search-view"
+    cross_ring_edge_count: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -185,6 +189,7 @@ class VocabularyPackManifest:
                 "nativeEdges": self.native_edge_count,
                 "mappingEdges": self.mapping_edge_count,
                 "derivedEdges": self.derived_edge_count,
+                "crossRingEdges": self.cross_ring_edge_count,
                 "vocabTerms": self.vocab_term_count,
                 "broaderCycles": self.broader_cycle_count,
                 "narrowerCycles": self.narrower_cycle_count,
@@ -1088,13 +1093,15 @@ def build_vocabulary_pack(
             )
         del pref_texts_by_rid, alt_texts_by_rid
 
-        # 5. Stream edges: NativeRelationAssertion + optional REF-035 MappingAssertion + optional DerivedRelation.
+        # 5. Stream edges: NativeRelationAssertion + CrossRingRelationAssertion + optional REF-035 MappingAssertion
+        #    + optional DerivedRelation.
         #    Drop reflexive self-loops (s_rid == d_rid) across ALL edge families.
         #    Pre-populate pred_map in fixed deterministic sorted (stmt_type, pred_uri) order so pid order
         #    ALWAYS matches pred_uri order (keeping related_sync(limit=1) == related_sync(limit=10)[0]).
         canonical_predicates: list[tuple[str, str]] = sorted(
             {
                 *((pred_uri, "NativeRelationAssertion") for pred_uri in NATIVE_RELATION_PREDICATES),
+                *((pred_uri, "CrossRingRelationAssertion") for pred_uri in CROSS_RING_RELATION_PREDICATES),
                 *((pred_uri, "MappingAssertion") for pred_uri in MAPPING_RELATION_PREDICATES),
                 *((pred_uri, "DerivedRelation") for pred_uri in DERIVED_RELATION_PREDICATES),
             },
@@ -1132,22 +1139,30 @@ def build_vocabulary_pack(
             else "NULL AS effective_period_start, NULL AS effective_period_end"
         )
 
-        native_preds_sql = ", ".join(_sql_quote(p) for p in NATIVE_RELATION_PREDICATES)
-        nat_cur = con_duck.execute(
+        kind_by_statement_type = {
+            "NativeRelationAssertion": _STMT_KIND_NATIVE,
+            "CrossRingRelationAssertion": _STMT_KIND_CROSS_RING,
+        }
+        publisher_pairs_sql = ", ".join(
+            f"({_sql_quote(stmt_type)}, {_sql_quote(pred_uri)})"
+            for pred_uri, stmt_type in canonical_predicates
+            if stmt_type in kind_by_statement_type
+        )
+        pub_cur = con_duck.execute(
             f"""
             SELECT s.subject, s.source_release, s.object, s.target_release, s.id, s.predicate,
+                   s.statement_type,
                    {eff_select_sql}
             FROM read_parquet({stm_pq}) s
-            WHERE s.statement_type = 'NativeRelationAssertion'
-              AND s.predicate IN ({native_preds_sql})
+            WHERE (s.statement_type, s.predicate) IN ({publisher_pairs_sql})
             """
         )
         while True:
-            batch = nat_cur.fetchmany(_STREAM_BATCH_SIZE)
+            batch = pub_cur.fetchmany(_STREAM_BATCH_SIZE)
             if not batch:
                 break
             edge_batch: list[tuple[int, int, int, int, str, int, int, int, str | None, str | None]] = []
-            for subj, srel, obj, trel, stmt_id, pred, eff_start, eff_end in batch:
+            for subj, srel, obj, trel, stmt_id, pred, stmt_type, eff_start, eff_end in batch:
                 s_rid = rid_by_id_rel.get((subj, srel))
                 d_rid = rid_by_id_rel.get((obj, trel))
                 if (
@@ -1159,9 +1174,10 @@ def build_vocabulary_pack(
                 ):
                     continue
                 norm_start, norm_end = _normalize_edge_effective_period(eff_start, eff_end, stmt_id=str(stmt_id))
-                pid = get_pid(pred, "NativeRelationAssertion")
+                pid = get_pid(pred, stmt_type)
                 spfx, ssuf = _split_uri_prefix(stmt_id, prefix_to_id)
-                edge_batch.append((s_rid, _STMT_KIND_NATIVE, pid, spfx, ssuf, d_rid, 1, 0, norm_start, norm_end))
+                kind = kind_by_statement_type[stmt_type]
+                edge_batch.append((s_rid, kind, pid, spfx, ssuf, d_rid, 1, 0, norm_start, norm_end))
             if edge_batch:
                 con_sql.executemany(
                     "INSERT OR IGNORE INTO edges VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1314,6 +1330,7 @@ def build_vocabulary_pack(
         n_native_edges = int(edge_counts_by_kind.get(_STMT_KIND_NATIVE, 0))
         n_mapping_edges = int(edge_counts_by_kind.get(_STMT_KIND_MAPPING, 0))
         n_derived_edges = int(edge_counts_by_kind.get(_STMT_KIND_DERIVED, 0))
+        n_cross_ring_edges = int(edge_counts_by_kind.get(_STMT_KIND_CROSS_RING, 0))
 
         # 5c. Populate pack_meta_blobs: neutral structural_prior_f32 + sid_by_rid_u16 (ZERO hardcoded scheme bias!).
         max_rid_row = con_sql.execute("SELECT max(rid) FROM resources").fetchone()
@@ -1505,6 +1522,8 @@ def build_vocabulary_pack(
             "broader_cycles": broader_cycle_count,
             "quarantined_cycle_edges": quarantined_cycle_edges,
         }
+        if n_cross_ring_edges:
+            pack_id_parts["cross_ring_edges"] = n_cross_ring_edges
         if narrower_cycle_count:
             pack_id_parts["narrower_cycles"] = narrower_cycle_count
         if quarantined_narrower_cycle_edges:
@@ -1534,6 +1553,7 @@ def build_vocabulary_pack(
             "native_edge_count": str(n_native_edges),
             "mapping_edge_count": str(n_mapping_edges),
             "derived_edge_count": str(n_derived_edges),
+            "cross_ring_edge_count": str(n_cross_ring_edges),
             "vocab_term_count": str(n_vocab_terms),
             "broader_cycle_count": str(broader_cycle_count),
             "narrower_cycle_count": str(narrower_cycle_count),
@@ -1591,6 +1611,7 @@ def build_vocabulary_pack(
             agency_change_event_count=n_change_events,
             agency_projection_count=n_agency_projections,
             source_view_kind=source_view_kind,
+            cross_ring_edge_count=n_cross_ring_edges,
         )
     except BaseException:
         if con_sql is not None:
@@ -1603,6 +1624,7 @@ def build_vocabulary_pack(
 
 
 __all__ = [
+    "CROSS_RING_RELATION_PREDICATES",
     "DEFAULT_STRUCTURAL_LONG_LABEL_CHARS",
     "DEFAULT_STRUCTURAL_LONG_LABEL_PENALTY",
     "DEFAULT_STRUCTURAL_SUBDIVISION_PENALTY",
