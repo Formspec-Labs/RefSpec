@@ -168,6 +168,24 @@ class AgencyData:
     events: list[tuple]
 
 
+def agency_successions(events: list[dict]) -> list[tuple]:
+    """One row for each former agency and successor.
+
+    A merger has an event row per former agency, and each names all of them, so the same pair repeats.
+    """
+
+    return list(dict.fromkeys(
+        (
+            f"{row['event_id']}:{original.rsplit(':', 1)[-1]}:{row['result'].rsplit(':', 1)[-1]}",
+            original, "agencySuccession", row["effective_date"],
+            dumps([record["url"] for record in row["public_records"]], separators=(",", ":")),
+            None, None, row["result"], row["result_publisher_name"],
+        )
+        for row in events
+        for original in row["originals"]
+    ))
+
+
 def agency_cards(directory: Path, digest: str, roster: dict[str, tuple[str | None, str]]) -> AgencyData:
     """Collapse only approved identity edges, not similar names or dated successions."""
 
@@ -276,14 +294,4 @@ def agency_cards(directory: Path, digest: str, roster: dict[str, tuple[str | Non
         )
         for org, row in organizations.items()
     )
-    events = [
-        (
-            f"{row['event_id']}:{original.rsplit(':', 1)[-1]}:{row['result'].rsplit(':', 1)[-1]}",
-            original, "agencySuccession", row["effective_date"],
-            dumps([record["url"] for record in row["public_records"]], separators=(",", ":")),
-            None, None, row["result"], row["result_publisher_name"],
-        )
-        for row in rows(AGENCY_REGISTRY_EVENT_ROLE)
-        for original in row["originals"]
-    ]
-    return AgencyData(cards, mappings, events)
+    return AgencyData(cards, mappings, agency_successions(rows(AGENCY_REGISTRY_EVENT_ROLE)))

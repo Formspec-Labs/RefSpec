@@ -27,6 +27,7 @@ from refspec.atlas.us_civic_pack import (
     AGENCIES,
     US_CIVIC_AGENCY_VIEW_VERSION,
     agency_cards,
+    agency_successions,
     popular_act_cards,
 )
 from refspec.atlas.vocabulary_pack import AtlasVocabularyPack, build_vocabulary_pack
@@ -272,6 +273,24 @@ def test_civic_agencies_follow_offshore_drilling_oversight_to_today(published_ci
                     for event in pack.agency_change_events_sync(applies_to=agency) if event.get("successor")
                 } - seen
             assert fr(627) in seen, former
+
+
+def test_a_merger_gives_each_former_agency_one_succession():
+    def fr(number):
+        return f"urn:ref:federal-register-agency:{number}"
+
+    # The registry has a row for each former agency, because each row names the functions it gave up.
+    merger = {
+        "event_id": "event:fr575+fr576", "effective_date": "2026-07-10", "originals": [fr(575), fr(576)],
+        "result": fr(627), "result_publisher_name": "Marine Minerals Administration", "public_records": [],
+    }
+    successions = agency_successions([
+        {**merger, "functions_taken": "offshore energy"}, {**merger, "functions_taken": "safety"},
+    ])
+    assert [(row[0], row[1], row[7]) for row in successions] == [
+        ("event:fr575+fr576:575:627", fr(575), fr(627)),
+        ("event:fr575+fr576:576:627", fr(576), fr(627)),
+    ]
 
 
 def test_civic_pack_and_bundle_refuse_the_previous_agency_view(published_civic, tmp_path):
