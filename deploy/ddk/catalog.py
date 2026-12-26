@@ -101,9 +101,15 @@ TABLES = {
     "agency-registry-events": Table(
         title="Changes to federal agencies",
         description="When federal agencies were created, renamed, merged or replaced, with the evidence for each change.",
-        row="One result of one change. A change with several results has several rows.",
-        technical_notes="One outcome of a dated agency change, including the supporting records.",
-        keys="event_id result",
+        row=(
+            "One result of one change. A change with several results has several rows, and a merger can repeat its "
+            "result once for each former agency."
+        ),
+        technical_notes=(
+            "One outcome of a dated agency change, including the supporting records. A merger repeats the event and "
+            "result once per original, so the pair is not a key."
+        ),
+        keys="",
     ),
     "agency-registry-non-emissions": Table(
         title="Agency matches that were turned down",
@@ -679,7 +685,7 @@ def build(cache: Path, out: Path, prior=None, expected=None):
         bundle_dir=out / "bundle",
         expected_prior_release_id=prior,
         expected_pointer=expected,
-        observed_at="2026-12-26T03:00:53Z",
+        observed_at="2026-12-26T03:09:55Z",
         user_agent=AGENT,
         local_parquet_paths=paths,
         imports=imports,

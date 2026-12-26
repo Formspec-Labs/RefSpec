@@ -1,22 +1,22 @@
 {
   "congressional-tech": {
     "id": "urn:congressional-tech:catalog:archive",
-    "lockSha256": "7793a2acf8689d469402489ce16ab4aa6fd2376ce97f2ef11cd17b517d051b43",
-    "url": "https://congressional-data.spicygov.ai/ddk-catalogs/congressional-tech/releases/837c0e56296ff5cc48209cb771156704159060c3af38f51353ccb07b7d992f00/catalog"
+    "lockSha256": "589fe57f8b4b5f8ad562d083b9edacfbf59858d5435cc11216e90bae36681544",
+    "url": "https://congressional-data.spicygov.ai/ddk-catalogs/congressional-tech/releases/36417c64be2abe2bfd0286fd92545897f614d45be46e17695e8558ed9141d808/catalog"
   },
   "spicyentities": {
     "id": "urn:spicyentities:catalog:public",
-    "lockSha256": "4be534ad021113944606c2ab1e4e282a77d5652004cda13d21a8fa2b387953bc",
-    "url": "https://data.spicygov.ai/ddk-catalogs/spicyentities/releases/bd3af292600e53a9b4b4f6c83c0793840fdf2f879e9a0bd4f02bdde98c2bbb99/catalog"
+    "lockSha256": "53d6ae1a53bdae1dbabb26e76ce4f8782175faafd9eb33d90c90395076d77b83",
+    "url": "https://data.spicygov.ai/ddk-catalogs/spicyentities/releases/dbc16cc22fa52a1a2fc1b31b4d56e1c6a76585530e3cb2d1f767b565dda95f38/catalog"
   },
   "spicygov": {
     "id": "urn:spicy-regs:catalog:public",
-    "lockSha256": "7c071079d2bee1bcdb089504e98b0a1919f8587e8321f7b8eef0b1cc4d2d8350",
-    "url": "https://data.spicygov.ai/ddk-catalogs/spicy-regs/releases/b65bb655b20a08c73c2de8fde7270b4050bf505552ded4dcc07dcebbe0431924/catalog"
+    "lockSha256": "449ee5792f336b8b607ea526e0c6ffe94a117b83e0f0b48f8751d59a6517dbed",
+    "url": "https://data.spicygov.ai/ddk-catalogs/spicy-regs/releases/57322f273bec1e17e3337256d4b96f80f3e565a9ab1054f22d79b0f4f39e8cc4/catalog"
   },
   "spicyregs": {
     "id": "urn:ddk:catalog:civictechdc-spicy-regs",
-    "lockSha256": "aff7b92d6e236cb480c441e1036cafe652896b7c1c7587e2d526cd9f677f572f",
-    "url": "https://civictechdc-data.spicygov.ai/ddk-catalogs/civictechdc-spicy-regs/releases/f90f98ababf4e6753999baaf17c7c6f2d2351df11ba0746a57a1dbab61ea7584/catalog"
+    "lockSha256": "af15be09b9d6907c8ddb57b9ba9802aef8bc4c6a35717d162f564cff4d72772c",
+    "url": "https://civictechdc-data.spicygov.ai/ddk-catalogs/civictechdc-spicy-regs/releases/d6a484e03871849a805271b4a545b3d0384fae14cde52d5ea62a1ef05c5c5d0e/catalog"
   }
 }
