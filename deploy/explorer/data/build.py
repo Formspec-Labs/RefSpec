@@ -22,7 +22,8 @@ from pathlib import Path
 
 import duckdb
 import orjson
-from extra import read_authorities, read_closures, read_counties, read_forms, read_orders
+from cfr import AGENCIES, PARTS, SUBJECTS, read_rows
+from extra import read_authorities, read_closures, read_counties, read_forms, read_orders, read_rule_subjects
 from ideas import add_ideas
 from read import (
     DEFINITIONS,
@@ -42,7 +43,7 @@ from read import (
 from subjects import MATCHES, read_subjects
 from ties import add_ties
 from write import write
-from writers import AGENCIES, EVIDENCE, read_writers
+from writers import EVIDENCE, read_writers
 
 FORMAT = 1
 SOURCES = {
@@ -148,6 +149,7 @@ def main():
         "usc-title": "2026-08-24",
         "id": "",
         "agency": "2026-12-05",
+        "cfr": max(row["edition"] for row in read_rows(PARTS)),
     }
     for row in lists.values():
         scheme = row["scheme"]
@@ -173,6 +175,7 @@ def main():
     read_writers(records, sources)
     print("Reading links")
     read_subjects(records, sources)
+    read_rule_subjects(records, sources)
     read_atlas_links(db, records, lists, sources)
     stamp = sha256(json.dumps(pins, sort_keys=True).encode())
     for path in [
@@ -182,7 +185,8 @@ def main():
         MATCHES,
         *sorted(DEFINITIONS.glob("*.json")),
         AGENCIES,
-        EVIDENCE / "structure.tsv",
+        PARTS,
+        SUBJECTS,
         EVIDENCE / "review.jsonl",
     ]:
         stamp.update(path.read_bytes())

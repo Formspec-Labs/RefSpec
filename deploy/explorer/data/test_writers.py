@@ -1,9 +1,9 @@
 import json
 
 import pytest
-from writers import EVIDENCE, covers, load, read_parts, split_parts
+from writers import EVIDENCE, covers, load, read_agencies
 
-PLACE = {"title": "7", "subtitle": "B", "chapter": "II", "subchapter": "A", "parts": "210,215"}
+PART = {"title": "7", "part": "210", "subtitle": "B", "chapter": "II", "subchapter": "A"}
 
 
 @pytest.mark.parametrize(
@@ -19,33 +19,28 @@ PLACE = {"title": "7", "subtitle": "B", "chapter": "II", "subchapter": "A", "par
     ],
 )
 def test_a_reference_takes_in_what_is_below_the_level_it_names(reference, want):
-    assert covers(reference, PLACE, "210") is want
+    assert covers(reference, PART) is want
 
 
 def test_a_part_outside_every_reference_has_no_writer():
-    assert read_parts([PLACE], {7: [("someone", {"title": 7, "chapter": "I"})]}) == {
-        (7, "210"): set(),
-        (7, "215"): set(),
-    }
+    assert read_agencies([PART], {7: [("someone", {"title": 7, "chapter": "I"})]}) == {("7", "210"): set()}
 
 
 def test_every_part_in_force_has_a_writer_but_one():
-    structure, references, review = load()
-    parts = read_parts(structure, references)
-    assert len(parts) == 8317
+    in_force, references, review = load()
+    parts = read_agencies(in_force, references)
     # 2 CFR chapter XIX is the Agency for Global Media's, and the eCFR's agency list leaves it out.
-    assert [part for part, slugs in parts.items() if not slugs] == [(2, "1900")]
+    assert [part for part, slugs in parts.items() if not slugs] == [("2", "1900")]
     assert {slug for slugs in parts.values() for slug in slugs} <= set(review)
 
 
 def test_references_that_reach_no_part_are_the_known_ones():
-    structure, references, _ = load()
-    parts = [(place, part) for place in structure for part in split_parts(place)]
+    parts, references, _ = load()
     idle = {
         (title, *(reference.get(k) for k in ("subtitle", "chapter")))
         for title, found in references.items()
         for _, reference in found
-        if not any(int(place["title"]) == title and covers(reference, place, part) for place, part in parts)
+        if not any(int(part["title"]) == title and covers(reference, part) for part in parts)
     }
     # Chapters that are now reserved or empty.
     assert idle == {

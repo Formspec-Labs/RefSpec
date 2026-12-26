@@ -50,6 +50,7 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
     return x.state === 'current' ? <>It is in the current U.S. Code.</> : <>It is not in force in the current U.S. Code.{last && <> It last appeared in {last}.</>}</>;
   }
   if (list.slug === 'cfr') {
+    if (x.gone) return <>It is not in the Code of Federal Regulations now. {x.indexed ? <>Only the Office of the Federal Register's index of {day(x.gone)} names it.</> : <>RefSpec last has it from {day(x.gone)}.</>}</>;
     const laws = inGroup(edges, 'authority').flatMap(([, , all]) => all);
     const agencies = inGroup(edges, 'writtenby').flatMap(([, , all]) => all);
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.

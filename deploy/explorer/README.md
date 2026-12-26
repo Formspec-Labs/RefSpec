@@ -41,6 +41,24 @@ connection page and the map need, in about 20 seconds.
 `--without LIST` leaves a list out, for example one whose license does not fit
 the site. ICPSR and UMTHES are CC BY-NC.
 
+## Keep the regulations current
+
+`data/cfr/` holds every CFR part, its place, its notes on the law it rests on, and the subjects of
+the parts that the Federal Register's index lacks. `data/cfr.py` keeps it in step with the eCFR.
+Run it where www.ecfr.gov and www.federalregister.gov can be reached.
+
+```sh
+cd deploy/explorer/data
+python cfr.py check       # a minute: which parts are new, gone, renamed or moved
+python cfr.py fetch RAW   # about 900 MB
+python cfr.py write RAW   # then read `git diff`, build and publish
+```
+
+- A new part takes its subjects from the newest final rule that lists them for that part. A few rules list none, and the page then shows none.
+- A number the eCFR prints as "XXX" or "[Reserved]", or a range of parts, is not a part in force. Some "XXX" parts have published rules that do not apply yet, so `check` reports them when they start.
+- A part that has left keeps its page, because older rules cite it. The page says so, no agency writes it, and the connection finder ignores it.
+- `check` does not see a changed authority note. `write` does.
+
 ## Test
 
 ```sh
@@ -62,7 +80,7 @@ already in order.
 | `w/` | Words, each with the numbers of the records that use it |
 | `b/` | Pages of each list in order |
 | `ideas-*/` | Ideas, the hashes of their names in every language, and the Path puzzles |
-| `ties-*.bin` | Every CFR part with its agencies, laws and subjects, in one file |
+| `ties-*.bin` | Every CFR part in force with its agencies, laws and subjects, in one file |
 | `ids.bin`, `lists.bin` | ID formats, and the list each record is in |
 
 ## How two records connect

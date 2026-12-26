@@ -33,6 +33,8 @@ export interface Extra {
   before?: [key: string, name: string, code: string | null, act: string | null, old: string, parts: number][]; state?: string; subs?: string[]; years?: [number, number][]; laws?: any[]; from?: [string, string][];
   to?: [string, string][]; prev?: string; next?: string; section?: string; title?: number; chapters?: string[];
   pattern?: string; examples?: string[]; usage?: string; sources?: string[];
+  /** The last edition with a CFR part that is not in force, or the date of the index that alone names it. */
+  gone?: string; indexed?: boolean;
   authority?: [text: string, scope: string | null, origin: string | null, date: string];
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
