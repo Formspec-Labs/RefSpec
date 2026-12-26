@@ -51,9 +51,6 @@ PINNED_ONLY_BY_THE_MANIFEST = {
     "output/atlas-3.1-parquet-search-view-2026-08-21d/tables/releases.parquet": (
         "test_atlas_duckdb_view checks it against the member digest in the pinned view manifest"
     ),
-    "output/atlas-3.1-parquet-search-view-2026-08-21d/tables/derived-relations.parquet": (
-        "test_atlas_duckdb_view checks it against the member digest in the pinned view manifest"
-    ),
     "output/registry-real-data-sources/public-law-roster/receipt.json": "the roster's build receipt",
     "output/usc-act-index-2026-08-02/receipt.json": "receipt of the dated index whose parquets act_resolution pins",
     "output/usc-source-credit-index-2026-08-02/quarantine.parquet": "part of the dated source-credit index",
