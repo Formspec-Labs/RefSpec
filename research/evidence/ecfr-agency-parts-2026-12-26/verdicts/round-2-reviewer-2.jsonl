@@ -1,0 +1,59 @@
+{"row": 1, "same": null, "writer": null, "why": "Vice President's office not in list"}
+{"row": 2, "same": 185, "writer": 184, "why": "FNS matches 185; heading names successor Food and Nutrition Administration"}
+{"row": 3, "same": null, "writer": 232, "why": "US Section only; heading names the Commission"}
+{"row": 4, "same": null, "writer": 13, "why": "Board not listed; part of Agriculture"}
+{"row": 5, "same": null, "writer": 92, "why": "Secretary's office within Defense"}
+{"row": 6, "same": null, "writer": null, "why": "Commission not listed; miscellaneous chapter names no parent"}
+{"row": 7, "same": null, "writer": 13, "why": "Agriculture office, not listed"}
+{"row": 8, "same": null, "writer": 440, "why": "Office within Treasury"}
+{"row": 9, "same": null, "writer": null, "why": "Commission not listed; no parent"}
+{"row": 10, "same": null, "writer": 248, "why": "Part of Justice"}
+{"row": 11, "same": null, "writer": 13, "why": "Agriculture office, not listed"}
+{"row": 12, "same": null, "writer": 435, "why": "Office of Secretary within Transportation"}
+{"row": 13, "same": null, "writer": null, "why": "Independent counsel not listed; heading names no parent"}
+{"row": 14, "same": null, "writer": 212, "why": "HUD office"}
+{"row": 15, "same": null, "writer": null, "why": "Board not listed; no parent given"}
+{"row": 16, "same": null, "writer": null, "why": "DHS and OPM write jointly"}
+{"row": 17, "same": 55, "writer": 55, "why": "Same AST office, now housed in FAA"}
+{"row": 18, "same": null, "writer": 440, "why": "Bank operates within Treasury under its Secretary"}
+{"row": 19, "same": null, "writer": 320, "why": "NMFS not listed; part of NOAA"}
+{"row": 20, "same": null, "writer": 170, "why": "Board is part of the Federal Reserve System"}
+{"row": 21, "same": 405, "writer": 405, "why": "Rural Utilities Service itself, though some chapters are shared"}
+{"row": 22, "same": null, "writer": 157, "why": "General Counsel within FLRA"}
+{"row": 23, "same": null, "writer": 435, "why": "Secretary's office within Transportation"}
+{"row": 24, "same": null, "writer": 212, "why": "HUD office"}
+{"row": 25, "same": null, "writer": 110, "why": "Education office"}
+{"row": 26, "same": null, "writer": 110, "why": "Education office"}
+{"row": 27, "same": null, "writer": 195, "why": "Board within GSA"}
+{"row": 28, "same": null, "writer": 212, "why": "HUD inspector general not listed"}
+{"row": 29, "same": null, "writer": 110, "why": "Education office; chapter reserved"}
+{"row": 30, "same": null, "writer": 49, "why": "Office within Children and Families Administration"}
+{"row": 31, "same": null, "writer": 212, "why": "HUD office"}
+{"row": 32, "same": null, "writer": 212, "why": "HUD offices"}
+{"row": 33, "same": null, "writer": 13, "why": "Secretary's office within Agriculture"}
+{"row": 34, "same": null, "writer": 339, "why": "Navy's acquisition rules"}
+{"row": 35, "same": null, "writer": null, "why": "Commission not listed; no parent"}
+{"row": 36, "same": null, "writer": 212, "why": "HUD Secretary's office"}
+{"row": 37, "same": null, "writer": null, "why": "Office not listed; parent not stated"}
+{"row": 38, "same": null, "writer": null, "why": "Council not listed"}
+{"row": 39, "same": null, "writer": null, "why": "DOD, GSA and NASA write FAR jointly"}
+{"row": 40, "same": null, "writer": null, "why": "Dissolved corporation, not listed"}
+{"row": 41, "same": null, "writer": 54, "why": "Secretary's office within Commerce"}
+{"row": 42, "same": null, "writer": 211, "why": "Secretary's office within Homeland Security"}
+{"row": 43, "same": null, "writer": 110, "why": "Education office"}
+{"row": 44, "same": null, "writer": null, "why": "Interagency council, not listed"}
+{"row": 45, "same": null, "writer": 110, "why": "Education office"}
+{"row": 46, "same": 153, "writer": 153, "why": "Federal Highway Administration itself"}
+{"row": 47, "same": null, "writer": 110, "why": "Secretary's office within Education"}
+{"row": 48, "same": null, "writer": 211, "why": "Homeland Security's acquisition rules"}
+{"row": 49, "same": null, "writer": 251, "why": "Secretary's office within Labor"}
+{"row": 50, "same": null, "writer": 110, "why": "Education office"}
+{"row": 51, "same": null, "writer": 110, "why": "Education's acquisition rules"}
+{"row": 52, "same": null, "writer": 230, "why": "Assistant Secretary's office within Interior"}
+{"row": 53, "same": null, "writer": 195, "why": "GSA issues the Federal Travel Regulation"}
+{"row": 54, "same": null, "writer": 195, "why": "GSA administers the property management regulations"}
+{"row": 55, "same": null, "writer": null, "why": "Board not listed; no clear parent"}
+{"row": 56, "same": null, "writer": 230, "why": "Secretary's office within Interior"}
+{"row": 57, "same": null, "writer": 212, "why": "HUD office"}
+{"row": 58, "same": null, "writer": 212, "why": "HUD Secretary's office"}
+{"row": 59, "same": null, "writer": null, "why": "Superseded regulation system; only a note remains"}

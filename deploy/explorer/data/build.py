@@ -40,6 +40,7 @@ from read import (
     read_registry,
 )
 from write import write
+from writers import AGENCIES, EVIDENCE, read_writers
 
 FORMAT = 1
 SOURCES = {
@@ -167,6 +168,7 @@ def main():
     read_forms(records)
     read_counties(args.counties, pins["counties"], records)
     read_closures(records)
+    read_writers(records, sources)
     print("Reading links")
     read_atlas_links(db, records, lists, sources)
     stamp = sha256(json.dumps(pins, sort_keys=True).encode())
@@ -175,6 +177,9 @@ def main():
         HERE / "lists.tsv",
         HERE / "usc-titles.json",
         *sorted(DEFINITIONS.glob("*.json")),
+        AGENCIES,
+        EVIDENCE / "structure.tsv",
+        EVIDENCE / "review.jsonl",
     ]:
         stamp.update(path.read_bytes())
     stamp.update(" ".join(sorted(args.without)).encode())

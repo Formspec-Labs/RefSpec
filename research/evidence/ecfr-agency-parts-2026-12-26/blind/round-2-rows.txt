@@ -1,0 +1,325 @@
+ROW 1
+eCFR agency: Office of Vice President of the United States
+  CFR heading: 32 CFR: Chapter XXVIII—Office of the Vice President of the United States
+
+ROW 2
+eCFR agency: Food and Nutrition Service, Department of Agriculture
+  other names: FNS; Food and Nutrition Service
+  part of: Department of Agriculture
+  CFR heading: 7 CFR: Chapter II—Food and Nutrition Administration, Department of Agriculture
+
+ROW 3
+eCFR agency: United States Section United States and Mexico International Boundary and Water Commission
+  other names: IBWC
+  CFR heading: 22 CFR: Chapter XI—International Boundary and Water Commission, United States and Mexico, United States Section
+
+ROW 4
+eCFR agency: World Agricultural Outlook Board, Department of Agriculture
+  other names: World Agricultural Outlook Board
+  part of: Department of Agriculture
+  CFR heading: 7 CFR: Chapter XXXVIII—World Agricultural Outlook Board, Department of Agriculture
+
+ROW 5
+eCFR agency: Office of the Secretary, Department of Defense
+  other names: Office of the Secretary
+  part of: Department of Defense
+  CFR heading: 32 CFR: Chapter I—Office of the Secretary of Defense
+
+ROW 6
+eCFR agency: President's Commission on White House Fellowships
+  CFR heading: 1 CFR: Chapter IV—Miscellaneous Agencies, part 425
+
+ROW 7
+eCFR agency: Office of Environmental Quality, Department of Agriculture
+  other names: Office of Environmental Quality
+  part of: Department of Agriculture
+  CFR heading: 7 CFR: Chapter XXXI—Office of Environmental Quality, Department of Agriculture
+
+ROW 8
+eCFR agency: Office of Secretary of the Treasury, Department of Treasury
+  other names: Office of Secretary of the Treasury
+  part of: Department of Treasury
+  CFR heading: 31 CFR: Subtitle A—Office of the Secretary of the Treasury
+
+ROW 9
+eCFR agency: National Commission for Employment Policy
+  CFR heading: 1 CFR: Chapter IV—Miscellaneous Agencies, part 500
+
+ROW 10
+eCFR agency: Offices of Independent Counsel, Department of Justice
+  other names: Offices of Independent Counsel
+  part of: Department of Justice
+  CFR heading: 28 CFR: Chapter VI—Offices of Independent Counsel, Department of Justice
+
+ROW 11
+eCFR agency: Office of Information Resources Management, Department of Agriculture
+  other names: Office of Information Resources Management
+  part of: Department of Agriculture
+  CFR heading: 7 CFR: Chapter XXVII—Office of Information Resources Management, Department of Agriculture
+
+ROW 12
+eCFR agency: Office of Secretary (Aviation Proceedings), Department of Transportation
+  other names: Office of Secretary (Aviation Proceedings)
+  part of: Department of Transportation
+  CFR heading: 14 CFR: Chapter II—Office of the Secretary, Department of Transportation (Aviation Proceedings)
+
+ROW 13
+eCFR agency: Office of Independent Counsel
+  CFR heading: 28 CFR: Chapter VII—Office of Independent Counsel
+
+ROW 14
+eCFR agency: Office of Assistant Secretary for Equal Opportunity, Department of Housing and Urban Development
+  other names: Office of Assistant Secretary for Equal Opportunity
+  part of: Department of Housing and Urban Development
+  CFR heading: 24 CFR: Chapter I—Office of Assistant Secretary for Equal Opportunity, Department of Housing and Urban Development
+
+ROW 15
+eCFR agency: East-West Foreign Trade Board
+  CFR heading: 15 CFR: (not in the current eCFR)
+
+ROW 16
+eCFR agency: Human Resources Management System (Homeland Security - Office of Personnel Management), Department of Homeland Security
+  other names: Human Resources Management System (Homeland Security - Office of Personnel Management)
+  part of: Department of Homeland Security
+  CFR heading: 5 CFR: Chapter XCVII—Department of Homeland Security Human Resources Management System (Department of Homeland Security—Office of Personnel Management)
+
+ROW 17
+eCFR agency: Federal Aviation Administration Commercial Space Transportation, Department of Transportation
+  other names: AST; Federal Aviation Administration Commercial Space Transportation
+  part of: Department of Transportation
+  CFR heading: 14 CFR: Chapter III—Commercial Space Transportation, Federal Aviation Administration, Department of Transportation
+
+ROW 18
+eCFR agency: Federal Financing Bank
+  CFR heading: 12 CFR: Chapter VIII—Federal Financing Bank
+
+ROW 19
+eCFR agency: National Oceanic and Atmospheric Administration National Marine Fisheries Service, Department of Commerce
+  other names: National Oceanic and Atmospheric Administration National Marine Fisheries Service
+  part of: Department of Commerce
+  CFR heading: 50 CFR: Chapter II—National Marine Fisheries Service, National Oceanic and Atmospheric Administration, Department of Commerce
+
+ROW 20
+eCFR agency: Board of Governors of the Federal Reserve System
+  part of: Federal Reserve System
+  CFR heading: 5 CFR: Chapter LVIII—Board of Governors of the Federal Reserve System
+
+ROW 21
+eCFR agency: Rural Utilities Service, Department of Agriculture
+  other names: RUS; Rural Utilities Service
+  part of: Department of Agriculture
+  CFR heading: 7 CFR: Chapter XVIII—Rural Housing Service, Rural Business-Cooperative Service, and Rural Utilities Service, Department of Agriculture
+  CFR heading: 7 CFR: Chapter XLII—Rural Business-Cooperative Service, Department of Agriculture
+  CFR heading: 7 CFR: Chapter L—Rural Business-Cooperative Service, Rural Housing Service, and Rural Utilities Service, Department of Agriculture
+  CFR heading: 7 CFR: Chapter XVII—Rural Utilities Service, Department of Agriculture
+
+ROW 22
+eCFR agency: General Counsel of the Federal Labor Relations Authority
+  part of: Federal Labor Relations Authority
+  CFR heading: 5 CFR: Subchapter B—General Provisions
+  CFR heading: 22 CFR: Subchapter C—Foreign Service Labor Relations Board and General Counsel of the Federal Labor Relations Authority
+
+ROW 23
+eCFR agency: Office of Secretary of Transportation, Department of Transportation
+  other names: Office of Secretary of Transportation
+  part of: Department of Transportation
+  CFR heading: 49 CFR: Subtitle A—Office of the Secretary of Transportation
+
+ROW 24
+eCFR agency: Office of Assistant Secretary for Community Planning and Development, Department of Housing and Urban Development
+  other names: Office of Assistant Secretary for Community Planning and Development
+  part of: Department of Housing and Urban Development
+  CFR heading: 24 CFR: Chapter V—Office of Assistant Secretary for Community Planning and Development, Department of Housing and Urban Development
+
+ROW 25
+eCFR agency: Office of and Adult Education Technical Career, Department of Education
+  other names: Office of and Adult Education Technical Career
+  part of: Department of Education
+  CFR heading: 34 CFR: Chapter IV—Office of Career, Technical, and Adult Education, Department of Education
+
+ROW 26
+eCFR agency: Office for Civil Rights, Department of Education
+  other names: Office for Civil Rights
+  part of: Department of Education
+  CFR heading: 34 CFR: Chapter I—Office for Civil Rights, Department of Education
+
+ROW 27
+eCFR agency: Civilian Board of Contract Appeals, General Services Administration
+  other names: Civilian Board of Contract Appeals
+  part of: General Services Administration
+  CFR heading: 48 CFR: Chapter 61—Civilian Board of Contract Appeals, General Services Administration
+
+ROW 28
+eCFR agency: Office of Inspector General, Housing and Urban Development, Department of Housing and Urban Development
+  other names: Office of Inspector General, Housing and Urban Development
+  part of: Department of Housing and Urban Development
+  CFR heading: 24 CFR: Chapter XII—Office of Inspector General, Department of Housing and Urban Development
+
+ROW 29
+eCFR agency: Office of Bilingual Education and Minority Languages Affairs, Department of Education
+  other names: Office of Bilingual Education and Minority Languages Affairs
+  part of: Department of Education
+  CFR heading: 34 CFR: Chapter V—Office of Bilingual Education and Minority Languages Affairs, Department of Education [Reserved]
+
+ROW 30
+eCFR agency: Office of Administration for Children and Families Community Services, Department of Health and Human Services
+  other names: Office of Administration for Children and Families Community Services
+  part of: Department of Health and Human Services
+  CFR heading: 45 CFR: Chapter X—Office of Community Services, Administration for Children and Families, Department of Health and Human Services
+
+ROW 31
+eCFR agency: Office of Assistant Secretary for Public and Indian Housing, Department of Housing and Urban Development
+  other names: Office of Assistant Secretary for Public and Indian Housing
+  part of: Department of Housing and Urban Development
+  CFR heading: 24 CFR: Chapter IX—Office of Assistant Secretary for Public and Indian Housing, Department of Housing and Urban Development
+
+ROW 32
+eCFR agency: Office of Housing and Multifamily Housing Assistance Restructuring, Department of Housing and Urban Development
+  other names: Office of Housing and Multifamily Housing Assistance Restructuring
+  part of: Department of Housing and Urban Development
+  CFR heading: 24 CFR: Chapter IV—Office of Housing and Office of Multifamily Housing Assistance Restructuring, Department of Housing and Urban Development
+
+ROW 33
+eCFR agency: Office of Secretary of Agriculture, Department of Agriculture
+  other names: Office of Secretary of Agriculture
+  part of: Department of Agriculture
+  CFR heading: 7 CFR: Subtitle A—Office of the Secretary of Agriculture
+
+ROW 34
+eCFR agency: Department of Navy Acquisition Regulations, Department of Defense
+  other names: Department of Navy Acquisition Regulations
+  part of: Department of Defense
+  CFR heading: 48 CFR: Chapter 52—Department of the Navy Acquisition Regulations
+
+ROW 35
+eCFR agency: Construction Industry Collective Bargaining Commission
+  CFR heading: 29 CFR: Chapter IX—Construction Industry Collective Bargaining Commission
+
+ROW 36
+eCFR agency: Office of Secretary (Housing Assistance Programs and Public and Indian Housing Programs), Department of Housing and Urban Development
+  other names: Office of Secretary (Housing Assistance Programs and Public and Indian Housing Programs)
+  part of: Department of Housing and Urban Development
+  CFR heading: 24 CFR: Chapter VII—Office of the Secretary, Department of Housing and Urban Development (Housing Assistance Programs and Public and Indian Housing Programs)
+
+ROW 37
+eCFR agency: Office for Micronesian Status Negotiations
+  CFR heading: 32 CFR: Chapter XXVII—Office for Micronesian Status Negotiations
+
+ROW 38
+eCFR agency: Water Resources Council
+  CFR heading: 18 CFR: Chapter VI—Water Resources Council
+
+ROW 39
+eCFR agency: Federal Acquisition Regulatory Council
+  CFR heading: 48 CFR: Chapter 1—Federal Acquisition Regulation
+
+ROW 40
+eCFR agency: Pennsylvania Avenue Development Corporation
+  CFR heading: 36 CFR: Chapter IX—Pennsylvania Avenue Development Corporation
+
+ROW 41
+eCFR agency: Office of Secretary of Commerce, Department of Commerce
+  other names: Office of Secretary of Commerce
+  part of: Department of Commerce
+  CFR heading: 15 CFR: Subtitle A—Office of the Secretary of Commerce
+
+ROW 42
+eCFR agency: Office of the Secretary of Homeland Security, Department of Homeland Security
+  other names: Office of the Secretary of Homeland Security
+  part of: Department of Homeland Security
+  CFR heading: 6 CFR: Chapter I—Department of Homeland Security, Office of the Secretary
+
+ROW 43
+eCFR agency: Office of Special Education and Rehabilitative Services, Department of Education
+  other names: Office of Special Education and Rehabilitative Services
+  part of: Department of Education
+  CFR heading: 34 CFR: Chapter III—Office of Special Education and Rehabilitative Services, Department of Education
+
+ROW 44
+eCFR agency: Federal Acquisition Security Council
+  other names: FASC
+  CFR heading: 41 CFR: Chapter 201—Federal Acquisition Security Council
+
+ROW 45
+eCFR agency: Office of Postsecondary Education, Department of Education
+  other names: Office of Postsecondary Education
+  part of: Department of Education
+  CFR heading: 34 CFR: Chapter VI—Office of Postsecondary Education, Department of Education
+
+ROW 46
+eCFR agency: Federal Highway Administration, Department of Transportation
+  other names: FHWA; Federal Highway Administration
+  part of: Department of Transportation
+  CFR heading: 23 CFR: Chapter I—Federal Highway Administration, Department of Transportation
+  CFR heading: 23 CFR: Chapter II—National Highway Traffic Safety Administration and Federal Highway Administration, Department of Transportation
+
+ROW 47
+eCFR agency: Office of Secretary of Education, Department of Education
+  other names: Office of Secretary of Education
+  part of: Department of Education
+  CFR heading: 34 CFR: Subtitle A—Office of the Secretary, Department of Education
+
+ROW 48
+eCFR agency: Department of Homeland Security Acquisition Regulation
+  other names: HSAR
+  part of: Department of Homeland Security
+  CFR heading: 48 CFR: Chapter 30—Department of Homeland Security, Homeland Security Acquisition Regulation (HSAR)
+
+ROW 49
+eCFR agency: Office of Secretary of Labor, Department of Labor
+  other names: Office of Secretary of Labor
+  part of: Department of Labor
+  CFR heading: 29 CFR: Subtitle A—Office of the Secretary of Labor
+
+ROW 50
+eCFR agency: Office of Elementary and Secondary Education, Department of Education
+  other names: Office of Elementary and Secondary Education
+  part of: Department of Education
+  CFR heading: 34 CFR: Chapter II—Office of Elementary and Secondary Education, Department of Education
+
+ROW 51
+eCFR agency: Department of Education Acquisition Regulation
+  part of: Department of Education
+  CFR heading: 48 CFR: Chapter 34—Department of Education Acquisition Regulation
+
+ROW 52
+eCFR agency: Office of Indian Affairs Assistant Secretary, Department of Interior
+  other names: Office of Indian Affairs Assistant Secretary
+  part of: Department of Interior
+  CFR heading: 25 CFR: Chapter VI—Office of the Assistant Secretary, Indian Affairs, Department of the Interior
+
+ROW 53
+eCFR agency: Federal Travel Regulation System
+  CFR heading: 41 CFR: Subtitle F—Federal Travel Regulation System
+
+ROW 54
+eCFR agency: Federal Property Management Regulations System
+  CFR heading: 41 CFR: Subtitle C—Federal Property Management Regulations System
+
+ROW 55
+eCFR agency: National Railroad Adjustment Board
+  CFR heading: 29 CFR: Chapter III—National Railroad Adjustment Board
+
+ROW 56
+eCFR agency: Office of Secretary of the Interior, Department of Interior
+  other names: Office of Secretary of the Interior
+  part of: Department of Interior
+  CFR heading: 43 CFR: Subtitle A—Office of the Secretary of the Interior
+
+ROW 57
+eCFR agency: Office of Assistant Secretary for Housing - Federal Housing Commissioner, Department of Housing and Urban Development
+  other names: Office of Assistant Secretary for Housing - Federal Housing Commissioner
+  part of: Department of Housing and Urban Development
+  CFR heading: 24 CFR: Chapter II—Office of Assistant Secretary for Housing—Federal Housing Commissioner, Department of Housing and Urban Development
+  CFR heading: 24 CFR: Chapter VIII—Office of the Assistant Secretary for Housing-Federal Housing Commissioner, Department of Housing and Urban Development (Section 8 Housing Assistance Programs, Section 202 Direct Loan Program, Section 202 Supportive Housing for the Elderly Program and Section 811 Supportive Housing for Persons with Disabilities Program)
+  CFR heading: 24 CFR: Chapter XX—Office of Assistant Secretary for Housing—Federal Housing Commissioner, Department of Housing and Urban Development
+
+ROW 58
+eCFR agency: Office of Secretary, Department of Housing and Urban Development
+  other names: Office of Secretary
+  part of: Department of Housing and Urban Development
+  CFR heading: 24 CFR: Subtitle A—Office of the Secretary, Department of Housing and Urban Development
+
+ROW 59
+eCFR agency: Federal Procurement Regulations System
+  CFR heading: 41 CFR: Subtitle A—Federal Procurement Regulations System [Note]

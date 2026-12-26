@@ -67,5 +67,6 @@ already in order.
 - Every link says who states it. On a record page, a match between lists that only a rule supports stays closed until someone opens it.
 - An idea gathers the records that name one thing, including matches that RefSpec made because two lists use the same words. The page says how each record was matched.
 - The links under "Ask in their words" lead to other sites' search pages. Open each one after a change, because those sites move them.
+- A regulation's writer is the agency the eCFR names. `research/evidence/ecfr-agency-parts-2026-12-26/` holds that list and the review that matched its agencies to the Federal Register's.
 - The Library of Congress publishes some broader and narrower matches the wrong way round, so the site never says which side is broader.
 - The look is about 70% DDK and 30% SpicyGov, with RefSpec's own logo and its ink and marigold colors. `app/src/style.css` holds all of it.
