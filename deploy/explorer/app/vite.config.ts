@@ -1,0 +1,34 @@
+import { cpSync, createReadStream, existsSync, mkdirSync } from 'node:fs';
+import { join, normalize } from 'node:path';
+import { defineConfig } from 'vite';
+
+const ROUTES = ['search', 'record', 'lists', 'list', 'connections', 'ids', 'about'];
+const data = process.env.EXPLORER_DATA ?? 'site-data';
+
+export default defineConfig({
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+  build: { target: 'es2023', assetsInlineLimit: 0 },
+  plugins: [
+    {
+      name: 'explorer-files',
+      // The dev server reads the data where the builder left it.
+      configureServer(server) {
+        server.middlewares.use('/data', (request, response, next) => {
+          const file = join(data, normalize(decodeURIComponent(request.url!.split('?')[0])));
+          if (existsSync(file)) createReadStream(file).pipe(response);
+          else next();
+        });
+      },
+      // Each address gets its own copy of the page, so a static host answers 200 without rewrite rules.
+      writeBundle({ dir }) {
+        for (const route of ROUTES) {
+          mkdirSync(join(dir!, route), { recursive: true });
+          cpSync(join(dir!, 'index.html'), join(dir!, route, 'index.html'));
+        }
+        cpSync(join(dir!, 'index.html'), join(dir!, '404.html'));
+        if (existsSync(join(data, 'manifest.json'))) cpSync(data, join(dir!, 'data'), { recursive: true });
+        else this.warn(`No data at ${data}. Build it first, or set EXPLORER_DATA.`);
+      },
+    },
+  ],
+});

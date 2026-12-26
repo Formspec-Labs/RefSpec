@@ -1,0 +1,11 @@
+{
+ "atlasDate": "2026-08-22",
+ "atlas": {
+  "resources.parquet": "903f3fb85042199644832989119be9888bf3d3faf403dd9ee38c015abe59e1ca",
+  "labels.parquet": "c07176aa85352f09cd182783acc70054326060385cbcd210dffbbc372cb079c3",
+  "statements.parquet": "4029a9decf8162b24e5cc58b170e6fc1a19620cfa52bae5e129228df9cc677ca",
+  "releases.parquet": "bce69db66fe54948ebf09c55c31ff6599dc8baf03a0c608a6db93159372015c9",
+  "derived-relations.parquet": "f5f5098c16a7f99e6bd83c8e2dda8c3093472453e26dfe1e46d98b84eb18955d"
+ },
+ "release": "abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c"
+}
