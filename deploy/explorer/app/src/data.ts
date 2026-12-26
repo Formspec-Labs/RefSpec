@@ -14,6 +14,7 @@ export type Source = [kind: 'stated' | 'review' | 'rule', text: string, date: st
 export interface Manifest {
   version: string; atlas: string; release: string; count: number; links: number; names: number;
   firsts: number[]; words: string[]; lists: List[]; sources: Source[]; between: [number, number, number][];
+  ideas: { at: string; count: number; perFile: number; keyFiles: number };
 }
 /** One line in a list of results. */
 export interface Title {
@@ -43,7 +44,7 @@ export type Row = [local: string, label: string, code: string | null, part: stri
 
 const NAMES_PER_FILE = 256;
 const KEY_FILES = 2048;
-const BASE = `${import.meta.env.BASE_URL}data/`;
+const BASE = '/data/';
 
 export let manifest: Manifest;
 const numbers = new Map<string, number>();
@@ -61,7 +62,7 @@ export const listOf = (key: string) => manifest.lists[listNumber(key.slice(0, ke
 const held = new Map<string, Promise<ArrayBuffer>>();
 
 /** One gzip data file. Recent files stay in memory; a failed one is asked for again. */
-function bytes(name: string): Promise<ArrayBuffer> {
+export function bytes(name: string): Promise<ArrayBuffer> {
   let file = held.get(name);
   if (file) held.delete(name);
   else {
@@ -76,7 +77,7 @@ function bytes(name: string): Promise<ArrayBuffer> {
   return file;
 }
 
-const json = async <T>(name: string): Promise<T> => JSON.parse(new TextDecoder().decode(await bytes(name)));
+export const json = async <T>(name: string): Promise<T> => JSON.parse(new TextDecoder().decode(await bytes(name)));
 
 /** Position of the last value that is not after the target. */
 function place<T>(sorted: T[], target: T): number {
@@ -99,10 +100,9 @@ export async function titles(numbers: number[]): Promise<Title[]> {
   });
 }
 
-/** Record numbers under one hash. Two texts can share a hash, so callers check the record itself. */
-async function hashed(text: string): Promise<number[]> {
-  const hash = crc32(text);
-  const table = new Uint32Array(await bytes(`k/${hash % KEY_FILES}`));
+/** Every number that a file of sorted (hash, number) pairs holds for one hash. */
+export function under(hash: number, file: ArrayBuffer): number[] {
+  const table = new Uint32Array(file);
   let low = 0;
   let high = table.length / 2;
   while (low < high) {
@@ -113,6 +113,12 @@ async function hashed(text: string): Promise<number[]> {
   const found = [];
   for (; table[low * 2] === hash && low * 2 < table.length; low++) found.push(table[low * 2 + 1]);
   return found;
+}
+
+/** Record numbers under one hash. Two texts can share a hash, so callers check the record itself. */
+async function hashed(text: string): Promise<number[]> {
+  const hash = crc32(text);
+  return under(hash, await bytes(`k/${hash % KEY_FILES}`));
 }
 
 export async function record(key: string): Promise<Item | null> {

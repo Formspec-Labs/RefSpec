@@ -6,6 +6,7 @@ import { COLLECTIONS, count, many, QUESTIONS } from './words.ts';
 export const url = {
   search: (q: string, list = '') => `/search/?q=${encodeURIComponent(q)}${list && `&in=${list}`}`,
   record: (key: string) => `/record/?id=${encodeURIComponent(key).replaceAll('%2F', '/')}`,
+  idea: (key: string) => `/idea/?id=${key}`,
   list: (slug: string, page = 0) => `/list/?id=${slug}${page ? `&page=${page + 1}` : ''}`,
 };
 
@@ -120,6 +121,7 @@ export const Questions = () => (
     {QUESTIONS.map((q) => (
       <a class="q" href={q.path}><Icon name={q.icon} /><b>{q.ask}</b><small>{q.hint}</small></a>
     ))}
+    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text, then read it in medical, EU or foreign words</small></a>
   </div>
 );
 

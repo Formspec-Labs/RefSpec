@@ -34,3 +34,11 @@ export function citation(text: string): string[] {
   const law = words.match(/^(?:pub l|public law|pl|publ) (\d+) (\d+)$/);
   return law ? [`law/${law[1]}-${law[2]}`] : [];
 }
+
+const singular = (word: string) =>
+  word.length > 4 && word.endsWith('ies') ? `${word.slice(0, -3)}y`
+  : word.length > 3 && word.endsWith('s') && !/(ss|us|is)$/.test(word) ? word.slice(0, -1)
+  : word;
+
+/** The form in which two names count as the same words: "Heart Attacks" and "heart attack". */
+export const fold = (text: string) => tokens(text).map(singular).join(' ');

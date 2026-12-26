@@ -1,0 +1,125 @@
+import { manifest, record } from './data.ts';
+import { ideaOf, inList, listOfMember, shares, type Idea, type Member, type Near } from './ideas.ts';
+import { lined, Rows, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { capital, many } from './words.ts';
+
+/** The lists that name an idea in another language. */
+export const LANGUAGES: [slug: string, name: string, code: string][] = [
+  ['ndl', 'Japanese', 'ja'], ['gnd', 'German', 'de'], ['rameau', 'French', 'fr'], ['bne', 'Spanish', 'es'], ['bncf', 'Italian', 'it'], ['yso', 'Finnish', 'fi'],
+];
+export const codeOf = (slug: string) => LANGUAGES.find(([s]) => s === slug)?.[2];
+
+/** Whose view of the world each list holds. */
+const WHO: Record<string, string> = {
+  lcsh: 'Library of Congress', mesh: 'Medical research', eurovoc: 'European Union law', gemet: 'European Environment Agency', nasa: 'NASA',
+  osti: 'Energy Department', icpsr: 'Social science data archive', elsst: 'European social science archives',
+};
+
+const query = (text: string) => encodeURIComponent(text);
+const exact = (text: string) => query(`"${text}"`);
+/** Collections that can be searched with the word their own list uses. */
+const ASK: [slug: string, what: string, link: (word: string) => string][] = [
+  ['lcsh', 'Books at the Library of Congress', (w) => `https://www.loc.gov/books/?q=${exact(w)}`],
+  ['mesh', 'Medical papers on PubMed', (w) => `https://pubmed.ncbi.nlm.nih.gov/?term=${query(`"${w}"[MeSH Terms]`)}`],
+  ['crs-subject', 'Bills in Congress', (w) => `https://www.congress.gov/search?q=${query(JSON.stringify({ source: 'legislation', search: `"${w}"` }))}`],
+  ['fr-topic', 'Federal Register rules and notices', (w) => `https://www.federalregister.gov/documents/search?conditions%5Bterm%5D=${exact(w)}`],
+  ['nasa', 'NASA technical reports', (w) => `https://ntrs.nasa.gov/search?q=${exact(w)}`],
+  ['osti', 'Energy Department research', (w) => `https://www.osti.gov/search/semantic:${query(w)}`],
+  ['eurovoc', 'European Union law', (w) => `https://eur-lex.europa.eu/search.html?scope=EURLEX&text=${exact(w)}&lang=en&type=quick`],
+  ['ndl', 'Books in Japan', (w) => `https://ndlsearch.ndl.go.jp/en/search?cs=bib&keyword=${query(w)}`],
+  ['gnd', 'Books in Germany', (w) => `https://portal.dnb.de/opac.htm?method=simpleSearch&query=${query(w)}`],
+  ['rameau', 'Books in France', (w) => `https://catalogue.bnf.fr/rechercher.do?motRecherche=${query(w)}&critereRecherche=0&depart=0&facetteModifiee=ok`],
+  ['bne', 'Books in Spain', (w) => `https://datos.bne.es/find?s=${query(w)}`],
+];
+
+const HOW: Record<Member[3], string> = {
+  '': 'The heading this idea starts from',
+  same: 'Published as the same thing',
+  close: 'Published as nearly the same thing',
+  words: 'Matched by RefSpec, because it uses the same words',
+  alt: 'Matched by RefSpec, because it is another name for this',
+};
+
+const keyOf = (member: Member) => `${listOfMember(member).slug}/${member[1]}`;
+/** ELSST shouts, and MeSH numbers its shelves. */
+const calm = (term: string) => (term === term.toUpperCase() && term.length > 5 ? term.toLowerCase() : term);
+
+export const Tags = ({ to }: { to: Near[] }) => <p class="tags">{to.map(([key, name]) => <a class="tag" href={url.idea(key)}>{name}</a>)}</p>;
+
+async function rulesOn(idea: Idea) {
+  const topics = await Promise.all(inList(idea, 'fr-topic').map((m) => record(keyOf(m))));
+  const all = topics.flatMap((t) => t?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , found]) => found);
+  const rows = new Map(all.map(([list, local, label, code]) => [local, { key: `${manifest.lists[list].slug}/${local}`, label: capital(label), code }]));
+  return [...rows.values()].sort((a, b) => Number(shares(idea.n, b.label)) - Number(shares(idea.n, a.label)));
+}
+
+function Rules({ idea }: { idea: Idea }) {
+  const rules = useLoad(() => rulesOn(idea), [idea]);
+  return (
+    <Wait on={rules}>
+      {(rows) => rows.length > 0 && <Section title={`${many(rows.length, 'federal regulation')} filed under it`}><Rows rows={rows} start={4} /></Section>}
+    </Wait>
+  );
+}
+
+/** One idea in every list and language that has it. */
+export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h1' | 'h2' }) {
+  const abroad = LANGUAGES.map(([slug, name, code]) => ({ name, code, words: inList(idea, slug) })).filter((l) => l.words.length);
+  const asks = ASK.flatMap(([slug, what, link]) => inList(idea, slug).slice(0, 1).map((m) => ({ what, word: m[2].replaceAll('--', ' '), link, code: codeOf(slug) })));
+  const near: [string, Near[] | undefined][] = [['Wider', idea.w], ['Narrower', idea.v], ['Related', idea.s]];
+  return (
+    <>
+      <div class="field">
+        <Title class="name">{idea.n}</Title>
+        {idea.d && <p>{capital(idea.d[0])} <small>{manifest.lists[idea.d[1]].publisher}</small></p>}
+        {abroad.length > 0 && (
+          <ul class="abroad">
+            {abroad.map(({ name, code, words: [first, ...rest] }) => (
+              <li><b lang={code}>{lined(first[2])}</b><small>{name}{rest.length > 0 && <>, also <span lang={code}>{rest.map((m) => lined(m[2])).join(', ')}</span></>}</small></li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div class="two">
+        {idea.f && (
+          <Section title="How each one sees it" side="The shelf each list puts it on">
+            <ul class="rows">
+              {idea.f.map(([list, terms]) => <li class="shelf"><span>{WHO[manifest.lists[list].slug]}</span><b class="serif">{capital(terms.map(calm).join(', '))}</b></li>)}
+            </ul>
+          </Section>
+        )}
+        <Section title="Ask in their words" side="Each link searches with the word that place uses">
+          <ul class="rows">
+            {asks.map(({ what, word, link, code }) => <li><a class="row" href={link(word)} target="_blank" rel="noopener"><b>{what}</b><small>“<span lang={code}>{word}</span>”</small></a></li>)}
+          </ul>
+        </Section>
+      </div>
+      {idea.r && <Rules idea={idea} />}
+      {near.some(([, to]) => to) && (
+        <Section title="Keep going">{near.map(([name, to]) => to && <><h3 class="sub">{name}</h3><Tags to={to} /></>)}</Section>
+      )}
+      <details class="below">
+        <summary>The {many(idea.m.length, 'record')} behind this, and how each was matched</summary>
+        <Rows rows={idea.m.map((m) => ({ key: keyOf(m), label: m[2], note: <small>{listOfMember(m).name}. {HOW[m[3]]}</small> }))} start={30} />
+      </details>
+    </>
+  );
+}
+
+export function IdeaPage({ id }: { id: string }) {
+  const found = useLoad(() => ideaOf(id), [id]);
+  const idea = found.state === 'ready' ? found.value : null;
+  useTitle(idea?.n ?? 'Idea');
+  return (
+    <Wait on={found}>
+      {() => (idea ? (
+        <>
+          <IdeaView idea={idea} title="h1" />
+          <p class="below"><a href={url.search(idea.n)}>Search every record for {idea.n}</a></p>
+        </>
+      ) : (
+        <><h1>That idea is not here</h1><p>Look it up by name on the <a href="/search/">search page</a>.</p></>
+      ))}
+    </Wait>
+  );
+}

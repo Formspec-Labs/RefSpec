@@ -16,6 +16,9 @@ export function About() {
           <li class="flat"><b>Worked out by a rule</b><small>A fixed rule made the link, such as a code that starts with another code. The page gives the rule. Links between lists that rest only on a rule stay closed until you open them.</small></li>
         </ul>
       </Section>
+      <Section title="How ideas are made">
+        <p>An idea, such as <a href={url.search('coffee')}>coffee</a>, gathers the records that name one thing. It starts from a Library of Congress heading and takes the records that publishers match to it. NASA, Congress and some other lists publish no such matches, so RefSpec adds their record when it uses the same words. Each idea says how every record was matched. There are {about(manifest.ideas.count)} of them.</p>
+      </Section>
       {COLLECTIONS.map(([id, name]) => (
         <Section title={name}>
           <ul class="rows">

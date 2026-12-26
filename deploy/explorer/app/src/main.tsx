@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { start } from './data.ts';
 import { About } from './about.tsx';
 import { Home } from './home.tsx';
+import { IdeaPage } from './idea.tsx';
+import { Path } from './path.tsx';
+import { Read } from './read.tsx';
 import { Ask } from './question.tsx';
 import { ListPage, Lists } from './lists.tsx';
 import { Record } from './record.tsx';
@@ -12,7 +15,9 @@ import { useLoad, useTitle, Wait } from './ui.tsx';
 import { QUESTIONS } from './words.ts';
 
 const NAV = [
-  ['/', 'Questions'],
+  ['/', 'Home'],
+  ['/read/', 'Read'],
+  ['/path/', 'Path'],
   ['/lists/', 'Sections'],
 ];
 
@@ -40,6 +45,10 @@ function Page({ at }: { at: URL }) {
   if (question) return <Ask question={question} q={get('q')} />;
   switch (path) {
     case '/': return <Home />;
+    case '/idea/': return <IdeaPage id={get('id')} />;
+    case '/read/': return <Read />;
+    case '/path/': return <Path />;
+    case '/names/': // An old address of the search page.
     case '/search/': return <Search q={get('q')} only={get('in')} />;
     case '/record/': return <Record id={get('id')} />;
     case '/lists/': return <Lists only={get('in')} />;

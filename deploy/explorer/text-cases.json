@@ -13,5 +13,13 @@
     ["İstanbul", ["istanbul"]],
     ["", []]
   ],
+  "fold": [
+    ["Heart Attacks", "heart attack"],
+    ["Berries", "berry"],
+    ["Ties", "tie"],
+    ["Gas glass virus basis", "gas glass virus basis"],
+    ["Mercury (Planets)", "mercury planet"],
+    ["コーヒー", "コーヒー"]
+  ],
   "crc32": [["=water", 876041751], ["=キャラクター", 1540017761], ["mesh/D014867", 2060964987]]
 }
