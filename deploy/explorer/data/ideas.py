@@ -6,9 +6,10 @@ build.py runs this last. It needs only the built data, so it can also add ideas 
 folder that is already built.
 
 An idea starts from a Library of Congress heading, because most published matches lead
-there. It takes the records its publishers match to it. Lists that publish no matches
-join when they use the same words, and the site says so. An idea is kept when four
-lists hold it or when regulations are filed under it.
+there. It takes the records its publishers match to it, and the Federal Register topics
+that reviewers matched to it. Lists that publish no matches join when they use the same
+words, and the site says so. An idea is kept when four lists hold it or when regulations
+are filed under it.
 
 Under the version folder, in a folder of its own so that a new grouping never meets an old cache:
   <n>    ideas, 64 a file, those in the most lists first
@@ -57,14 +58,6 @@ def clean(name):
     return re.sub(r"\s*<[^>]*>", "", name).removeprefix("~ ").strip() or name
 
 
-def topic_words(name):
-    """The Federal Register says "Eggs and egg products" where others say "Eggs"."""
-    name = re.sub(r"\s*\(.*?\)", "", name)
-    products = re.match(r"(\w+?)s? and (\w+) products$", name, re.IGNORECASE)
-    same = products and products[1].casefold().startswith(products[2].casefold()[:4])
-    return fold(products[1] if same else name)
-
-
 class Held:
     """The records of the lists that ideas draw on, by number."""
 
@@ -93,6 +86,12 @@ class Held:
         found = (n for g, _, near in self.rows[i].get("e", ()) if g == group for n in near)
         return [self.at[n[0], n[1]] for n in found if (n[0], n[1]) in self.at]
 
+    def reviewed(self, i, link):
+        """Broader and narrower matches between topics and headings. Publishers' own can run the wrong way round."""
+        group = {"broader": "wider", "narrower": "tighter"}.get(link)
+        ends = {CENTER, TOPIC}
+        return [j for j in self.links(i, group) if {self.slug(i), self.slug(j)} == ends] if group else []
+
     def regulations(self, i):
         return sum(len(near) for g, _, near in self.rows[i].get("e", ()) if g == "regulations")
 
@@ -110,50 +109,42 @@ def plain(heading, names):
 
 def group(held):
     """Each idea as its records: (record, how it matched), the heading first."""
-    named, topics = defaultdict(list), defaultdict(list)
+    named = defaultdict(list)
     for i, row in enumerate(held.rows):
-        slug = held.slug(i)
-        if slug == TOPIC:
-            topics[topic_words(row["n"])].append(i)
-        elif slug in BY_WORDS:
-            named[slug, fold(row["n"])].append(i)
+        if held.slug(i) in BY_WORDS:
+            named[held.slug(i), fold(row["n"])].append(i)
 
-    ideas, also, taken = {}, defaultdict(list), set()
+    ideas, taken = {}, set()
     for i, row in enumerate(held.rows):
-        # One of several headings with the same name is not one plain idea.
-        if held.slug(i) != CENTER or "p" in row or "e" not in row:
+        if held.slug(i) != CENTER or "e" not in row:
             continue
         found = defaultdict(list)
         for how in ("same", "close"):
             for other in held.links(i, how):
                 if held.slug(other) in ENGLISH or held.slug(other) in FOREIGN:
                     found[held.slug(other)].append((other, how))
+        # One of several headings with the same name is not one plain idea, unless a reviewer chose it.
+        if "p" in row and TOPIC not in found:
+            continue
         if "--" in row["n"]:
-            row["plain"] = plain(row["n"], (held.rows[m]["n"] for s in ENGLISH for m, how in found[s] if how == "same"))
+            row["plain"] = plain(
+                row["n"], (held.rows[m]["n"] for s in ENGLISH for m, how in found.get(s, ()) if how == "same")
+            )
+            if not row["plain"] and TOPIC in found:
+                row["plain"] = held.rows[found[TOPIC][0][0]]["n"]
             if not row["plain"]:
                 continue
-        found = {slug: members for slug, members in found.items() if members}
         words = fold(held.name(i))
         for slug in BY_WORDS:
             if slug not in found and (slug, words) in named:
                 found[slug] = [(named[slug, words][0], "words")]
-        if words in topics:
-            found[TOPIC] = [(t, "words") for t in topics[words]]
         if len(found) >= LISTS_NEEDED or TOPIC in found:
             ideas[i] = found
             taken.update(t for t, _ in found.get(TOPIC, ()))
-            for name in held.others(i):
-                also[fold(name)].append(i)
-    # A topic can carry a heading's other name. Failing that, it is an idea of its own.
-    for words, members in topics.items():
-        for t in members:
-            if t in taken or not held.regulations(t):
-                continue
-            homes = also[words]
-            if len(homes) == 1 and TOPIC not in ideas[homes[0]]:
-                ideas[homes[0]][TOPIC] = [(t, "alt")]
-            else:
-                ideas[t] = {}
+    # A topic with no heading that means the same is an idea of its own.
+    for t in range(len(held.rows)):
+        if held.slug(t) == TOPIC and t not in taken and held.regulations(t):
+            ideas[t] = {}
 
     def size(i):
         return -len(ideas[i]), held.name(i), held.key(i)
@@ -190,9 +181,11 @@ def neighbors(held, ideas):
     for n, members in enumerate(ideas):
         near, seen = {}, {n, None}
         for letter, link, most in NEAR:
-            steps = {owner.get(j) for i, how in members if how != "alt" for j in held.links(i, link)} - seen
-            near[letter] = sorted(steps)[:most]
-            seen |= steps
+            # A topic comes first, because it leads to regulations.
+            for steps in (held.reviewed, held.links):
+                found = {owner.get(j) for i, _ in members for j in steps(i, link)} - seen
+                near[letter] = (near.get(letter, []) + sorted(found))[:most]
+                seen |= found
         result.append(near)
     return result
 

@@ -1,8 +1,8 @@
 import { bytes, json, manifest, under, type List } from './data.ts';
 import { crc32, fold, tokens } from './text.ts';
 
-/** How a record came to belong to an idea: the heading it starts from, a published match, or only its words. */
-export type How = '' | 'same' | 'close' | 'words' | 'alt';
+/** How a record came to belong to an idea: the heading it starts from, a match, or only its words. */
+export type How = '' | 'same' | 'close' | 'words';
 export type Member = [list: number, local: string, name: string, how: How];
 export type Near = [key: string, name: string];
 /** One thing that several lists name. data/ideas.py groups them. */

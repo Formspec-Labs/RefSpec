@@ -1,0 +1,223 @@
+{"row": 1, "verdict": "near_same", "why": "Glass industry and its products; readers of either are served by both"}
+{"row": 2, "verdict": "near_same", "why": "Same word, but topic centers on employment programs and rules"}
+{"row": 3, "verdict": "near_same", "why": "Wine as product versus wine and its making"}
+{"row": 4, "verdict": "near_same", "why": "Medical Assistance is the statutory name for Medicaid; wording slightly generic"}
+{"row": 5, "verdict": "related", "why": "Topic is filing with agencies generally; tax returns are only one application"}
+{"row": 6, "verdict": "near_same", "why": "Both cover financial affairs of American Indians; topic adds business"}
+{"row": 7, "verdict": "near_same", "why": "Electronic products and electronic devices largely coincide; topic includes radiation-emitting products"}
+{"row": 8, "verdict": "narrower", "why": "Telecommunication is a main part of the broader communications topic"}
+{"row": 9, "verdict": "near_same", "why": "Airmen are mainly pilots, but also include mechanics and other crew"}
+{"row": 10, "verdict": "broader", "why": "Indigenous peoples worldwide contains American Indian finance"}
+{"row": 11, "verdict": "broader", "why": "Government lending contains federal social loan programs"}
+{"row": 12, "verdict": "near_same", "why": "Licenses and permits match; topic also includes registration"}
+{"row": 13, "verdict": "near_same", "why": "Awards match, though topic centers on medals and decorations"}
+{"row": 14, "verdict": "related", "why": "Topic is recreation and sites; hobbies are a minor part"}
+{"row": 15, "verdict": "broader", "why": "Federal grants contain science and technology grants"}
+{"row": 16, "verdict": "narrower", "why": "Biofuels are a main part of biobased products, which also include materials"}
+{"row": 17, "verdict": "near_same", "why": "Glass material versus glass and its products"}
+{"row": 18, "verdict": "broader", "why": "The Compilation is one particular government publication"}
+{"row": 19, "verdict": "unrelated", "why": "A country and waste disposal have nothing in common"}
+{"row": 20, "verdict": "broader", "why": "Water Bank Program is a wetland conservation program"}
+{"row": 21, "verdict": "broader", "why": "Ammonium sulfate plants are a kind of chemical plant"}
+{"row": 22, "verdict": "narrower", "why": "Dioxins are one of the two chemical families named"}
+{"row": 23, "verdict": "broader", "why": "Foreign officials are public officers of other governments"}
+{"row": 24, "verdict": "broader", "why": "Oil imports are one kind of imports"}
+{"row": 25, "verdict": "related", "why": "Heading concerns recording of deeds and vital records; topic concerns permits"}
+{"row": 26, "verdict": "broader", "why": "Job Corps is a federal job training program"}
+{"row": 27, "verdict": "near_same", "why": "Graphic arts industry in regulation means chiefly printing"}
+{"row": 28, "verdict": "near_same", "why": "Both cover unfair or restrictive trade practices; topic adds consumer protection"}
+{"row": 29, "verdict": "unrelated", "why": "Drug testing and condominiums share nothing"}
+{"row": 30, "verdict": "near_same", "why": "Security of ships and shipping; topic also covers ports and facilities"}
+{"row": 31, "verdict": "near_same", "why": "School lunches and meals; topic is the federal programs"}
+{"row": 32, "verdict": "near_same", "why": "Electronic surveillance matches; topic also names wiretapping"}
+{"row": 33, "verdict": "narrower", "why": "Glassware is a main class of glass products"}
+{"row": 34, "verdict": "near_same", "why": "Public mineral lands and resources closely overlap; heading not limited to public"}
+{"row": 35, "verdict": "same", "why": "Towing vessels and towboats are the same vessels"}
+{"row": 36, "verdict": "broader", "why": "Korea contains North Korea"}
+{"row": 37, "verdict": "broader", "why": "Public lands contains their mineral resources aspect"}
+{"row": 38, "verdict": "near_same", "why": "Plants producing sulfuric acid versus the industry"}
+{"row": 39, "verdict": "near_same", "why": "Patents are the core; topic also names inventions"}
+{"row": 40, "verdict": "broader", "why": "Housing contains housing standards"}
+{"row": 41, "verdict": "near_same", "why": "Indian art and Indian arts and crafts largely overlap"}
+{"row": 42, "verdict": "related", "why": "Road materials overlap paving only; topic also covers roofing"}
+{"row": 43, "verdict": "broader", "why": "Public lands contains rights-of-way across them"}
+{"row": 44, "verdict": "related", "why": "Act awards legal fees against government; heading is legal costs generally"}
+{"row": 45, "verdict": "narrower", "why": "Poultry products are one of the two named parts"}
+{"row": 46, "verdict": "related", "why": "Standards for dwellings versus government housing policy; overlapping but distinct"}
+{"row": 47, "verdict": "near_same", "why": "Mine safety matches; topic also includes miners' health"}
+{"row": 48, "verdict": "same", "why": "Both name cream, the dairy product"}
+{"row": 49, "verdict": "narrower", "why": "Birds are a main part of wildlife here"}
+{"row": 50, "verdict": "unrelated", "why": "Silver metal and nuts share nothing"}
+{"row": 51, "verdict": "narrower", "why": "Cocoa butter is a principal cacao product"}
+{"row": 52, "verdict": "same", "why": "Both name research in general"}
+{"row": 53, "verdict": "near_same", "why": "Mineral resources on public lands versus mineral lands generally"}
+{"row": 54, "verdict": "broader", "why": "Uniform systems of accounts are prescribed accounting rules"}
+{"row": 55, "verdict": "near_same", "why": "Safety and accident prevention serve the same readers"}
+{"row": 56, "verdict": "narrower", "why": "Archives are a main part of archives and records"}
+{"row": 57, "verdict": "near_same", "why": "Early childhood development and education closely overlap"}
+{"row": 58, "verdict": "insufficient_evidence", "why": "Bare plural heading has no variants or scope to settle meaning"}
+{"row": 59, "verdict": "same", "why": "Both name sulfur oxides"}
+{"row": 60, "verdict": "near_same", "why": "Federal Prison Industries is the main US prison industries program"}
+{"row": 61, "verdict": "near_same", "why": "Farm marketing quotas and production quotas are closely linked controls"}
+{"row": 62, "verdict": "near_same", "why": "Foundation exists to award Truman scholarships"}
+{"row": 63, "verdict": "narrower", "why": "Dibenzofurans are one of the two chemical families named"}
+{"row": 64, "verdict": "near_same", "why": "Astronautics covers space flight and exploration"}
+{"row": 65, "verdict": "broader", "why": "National Arboretum is one arboretum"}
+{"row": 66, "verdict": "broader", "why": "Milk orders are the main kind of marketing orders"}
+{"row": 67, "verdict": "related", "why": "Heading leans to art and design; topic is the printing industry"}
+{"row": 68, "verdict": "broader", "why": "Subsidies include government grants to business"}
+{"row": 69, "verdict": "near_same", "why": "Fuel economy concerns motor vehicle fuel consumption"}
+{"row": 70, "verdict": "broader", "why": "Slides are equipment of swimming pools"}
+{"row": 71, "verdict": "same", "why": "Both name volatile organic compounds"}
+{"row": 72, "verdict": "same", "why": "Both name the furniture industry"}
+{"row": 73, "verdict": "narrower", "why": "Pesticides are a main part of pesticides and pests"}
+{"row": 74, "verdict": "near_same", "why": "Topic mostly federal land sales, but includes private real estate"}
+{"row": 75, "verdict": "broader", "why": "Right of way in general contains those over public lands"}
+{"row": 76, "verdict": "near_same", "why": "Dental health and care of teeth serve the same readers"}
+{"row": 77, "verdict": "near_same", "why": "The National Arboretum is the main arboretum in Washington"}
+{"row": 78, "verdict": "near_same", "why": "Both advisory committees; heading stresses citizen members"}
+{"row": 79, "verdict": "near_same", "why": "Synthetics match; topic emphasizes plastics"}
+{"row": 80, "verdict": "related", "why": "Lawn darts are an outdoor toy; heading is the indoor dartboard game"}
+{"row": 81, "verdict": "near_same", "why": "Petroleum prices versus regulation of those prices"}
+{"row": 82, "verdict": "broader", "why": "Grants-in-aid contains their administration"}
+{"row": 83, "verdict": "broader", "why": "Price regulation contains petroleum price regulation"}
+{"row": 84, "verdict": "broader", "why": "Coil coating is one branch of the coatings industry"}
+{"row": 85, "verdict": "unrelated", "why": "Meat products and the Andes region are not connected"}
+{"row": 86, "verdict": "near_same", "why": "Oil spills are the main form of oil pollution"}
+{"row": 87, "verdict": "narrower", "why": "Executive orders are a main kind of presidential document"}
+{"row": 88, "verdict": "related", "why": "Topic is public benefits; heading is insurance, overlapping partly"}
+{"row": 89, "verdict": "near_same", "why": "Family planning in both; topic is miscellaneous regulations on it"}
+{"row": 90, "verdict": "near_same", "why": "Seismic safety of buildings is achieved through earthquake resistant design"}
+{"row": 91, "verdict": "near_same", "why": "Topic is mainly government acquisition of real property"}
+{"row": 92, "verdict": "same", "why": "Both name insurance against war risks"}
+{"row": 93, "verdict": "near_same", "why": "Nuclear power plants are the core; topic adds other reactors"}
+{"row": 94, "verdict": "near_same", "why": "Federal transportation grants and federal aid to transportation coincide closely"}
+{"row": 95, "verdict": "unrelated", "why": "Antitrust and loans have no useful connection"}
+{"row": 96, "verdict": "broader", "why": "Government lending contains loan programs for Indians"}
+{"row": 97, "verdict": "near_same", "why": "Decorations and medals match; topic adds other awards"}
+{"row": 98, "verdict": "near_same", "why": "Radio in both; topic emphasizes regulated radio services"}
+{"row": 99, "verdict": "narrower", "why": "Record retention is a main part of recordkeeping requirements"}
+{"row": 100, "verdict": "unrelated", "why": "Sewage disposal and lung diseases are not usefully connected"}
+{"row": 101, "verdict": "related", "why": "Eyeglasses, lenses and eye drugs versus eye surgery"}
+{"row": 102, "verdict": "near_same", "why": "Unfair trade practices are the core of the topic"}
+{"row": 103, "verdict": "broader", "why": "Forest reserves include national and state forests"}
+{"row": 104, "verdict": "near_same", "why": "Eavesdropping and wiretapping closely overlap"}
+{"row": 105, "verdict": "near_same", "why": "Communication and media overlap; topic leans to telecommunications"}
+{"row": 106, "verdict": "related", "why": "Both lighters, but multi-purpose lighters are for grills and fireplaces"}
+{"row": 107, "verdict": "unrelated", "why": "Engineers and meat inspection share nothing"}
+{"row": 108, "verdict": "near_same", "why": "Office of independent counsels versus the special prosecutors themselves"}
+{"row": 109, "verdict": "narrower", "why": "Chocolate is a principal cacao product"}
+{"row": 110, "verdict": "near_same", "why": "Electronic filing and systems for it, though heading may mean document storage"}
+{"row": 111, "verdict": "broader", "why": "WIN was a program employing welfare recipients"}
+{"row": 112, "verdict": "near_same", "why": "Eggs are the core; topic adds egg products"}
+{"row": 113, "verdict": "near_same", "why": "Same subject; topic also spans derivatives and advisers"}
+{"row": 114, "verdict": "near_same", "why": "Cocoa is the main cacao product; close commercial sense"}
+{"row": 115, "verdict": "related", "why": "Business practices versus the regulation of trade generally"}
+{"row": 116, "verdict": "related", "why": "Marketing orders are one instrument; heading is broad farm marketing law"}
+{"row": 117, "verdict": "related", "why": "Foreign loan guarantees are one form of economic aid; also military sales loans"}
+{"row": 118, "verdict": "near_same", "why": "Government loans and guarantees; both serve same searcher"}
+{"row": 119, "verdict": "near_same", "why": "Same diplomatic relations concept; topic applied loosely"}
+{"row": 120, "verdict": "near_same", "why": "Foreign currency is a variant; money versus exchange nuance"}
+{"row": 121, "verdict": "related", "why": "Heading is constitutional delegation of legislative powers; topic is internal agency delegation"}
+{"row": 122, "verdict": "broader", "why": "Social program grants are a kind of grants-in-aid"}
+{"row": 123, "verdict": "narrower", "why": "Interstate land sales are a main regulated part of land sales"}
+{"row": 124, "verdict": "near_same", "why": "Native American art overlaps heavily with arts and crafts"}
+{"row": 125, "verdict": "unrelated", "why": "Veterinary biological products versus investing"}
+{"row": 126, "verdict": "same", "why": "Marihuana is a spelling variant of the same drug"}
+{"row": 127, "verdict": "narrower", "why": "Telephone companies are the main communications common carriers"}
+{"row": 128, "verdict": "near_same", "why": "Business loans; topic emphasises government programs"}
+{"row": 129, "verdict": "near_same", "why": "Early childhood development closely overlaps child development"}
+{"row": 130, "verdict": "same", "why": "Identical concept, wine"}
+{"row": 131, "verdict": "broader", "why": "Truth in lending is a central part of consumer credit law"}
+{"row": 132, "verdict": "broader", "why": "Enameling covers porcelain enameling, including the industrial process"}
+{"row": 133, "verdict": "narrower", "why": "Insignia is a main part of seals and insignia"}
+{"row": 134, "verdict": "near_same", "why": "Topic is farm price supports in practice"}
+{"row": 135, "verdict": "near_same", "why": "Space travel and exploration overlap strongly"}
+{"row": 136, "verdict": "near_same", "why": "Children covers infants; same audience"}
+{"row": 137, "verdict": "unrelated", "why": "Indian claims versus nursing homes"}
+{"row": 138, "verdict": "related", "why": "Assistance for displaced persons versus housing relocation generally"}
+{"row": 139, "verdict": "near_same", "why": "Beaches is an alternate name; seashore slightly wider"}
+{"row": 140, "verdict": "near_same", "why": "Tugboats are the main towing vessels; towboats too"}
+{"row": 141, "verdict": "narrower", "why": "Tires are the main rubber product regulated"}
+{"row": 142, "verdict": "near_same", "why": "Foreign service is a variant; US service versus general"}
+{"row": 143, "verdict": "broader", "why": "Transportation loan programs are a kind of government lending"}
+{"row": 144, "verdict": "near_same", "why": "Government loans to foreign states; heading includes private international loans"}
+{"row": 145, "verdict": "narrower", "why": "Ophthalmic drugs are one main part of ophthalmic goods"}
+{"row": 146, "verdict": "narrower", "why": "Ethanol fuel is a named main biobased product"}
+{"row": 147, "verdict": "near_same", "why": "Apparel in both; heading adds dress customs"}
+{"row": 148, "verdict": "unrelated", "why": "Flags versus spices"}
+{"row": 149, "verdict": "broader", "why": "Federal Register is an official government gazette"}
+{"row": 150, "verdict": "near_same", "why": "Trust Territory was largely Micronesia; political versus geographic entity"}
+{"row": 151, "verdict": "narrower", "why": "Eyeglasses are a main ophthalmic good"}
+{"row": 152, "verdict": "broader", "why": "Health loan programs are a kind of government lending"}
+{"row": 153, "verdict": "broader", "why": "The National Zoo is a single zoo"}
+{"row": 154, "verdict": "unrelated", "why": "Refugees versus concessions"}
+{"row": 155, "verdict": "related", "why": "Antipoverty agency programs overlap with community development"}
+{"row": 156, "verdict": "broader", "why": "Transportation grants are a kind of grants-in-aid"}
+{"row": 157, "verdict": "near_same", "why": "Rules concern oil pollution of water; topic nominally wider"}
+{"row": 158, "verdict": "broader", "why": "Presidential documents are a kind of government publication"}
+{"row": 159, "verdict": "near_same", "why": "Polygraph tests versus polygraphs and detection"}
+{"row": 160, "verdict": "near_same", "why": "Directives are the central product of advance care planning"}
+{"row": 161, "verdict": "related", "why": "Law-related grant programs versus law governing grants"}
+{"row": 162, "verdict": "near_same", "why": "Topic means US Virgin Islands; heading may cover whole group"}
+{"row": 163, "verdict": "related", "why": "Land sales versus the real estate industry"}
+{"row": 164, "verdict": "near_same", "why": "Federal paperwork burden and recordkeeping overlap strongly"}
+{"row": 165, "verdict": "narrower", "why": "Water heaters are a main type of heater"}
+{"row": 166, "verdict": "near_same", "why": "Delegating authority; topic limited to government agencies"}
+{"row": 167, "verdict": "unrelated", "why": "Home repair financing versus homestead law"}
+{"row": 168, "verdict": "near_same", "why": "Management of government property versus the property itself"}
+{"row": 169, "verdict": "broader", "why": "Block grants are the main federal aid to community development"}
+{"row": 170, "verdict": "narrower", "why": "Detergent industry is half of the topic"}
+{"row": 171, "verdict": "broader", "why": "Kennedy Center is one performing arts center"}
+{"row": 172, "verdict": "near_same", "why": "Seashores is a variant; topic includes national seashores"}
+{"row": 173, "verdict": "broader", "why": "Environmental grants are a kind of grants-in-aid"}
+{"row": 174, "verdict": "related", "why": "Medicaid-type program versus technical medical assistance abroad"}
+{"row": 175, "verdict": "near_same", "why": "Same name; topic is aviation and vessel cover, heading includes servicemen's life insurance"}
+{"row": 176, "verdict": "broader", "why": "Heaters are a main part of heating equipment"}
+{"row": 177, "verdict": "related", "why": "Industrial hygiene covers all workplaces; mine safety is a specialised part"}
+{"row": 178, "verdict": "unrelated", "why": "Trade adjustment assistance versus petroleum"}
+{"row": 179, "verdict": "near_same", "why": "Common carriers is a variant; heading adds contract carriers"}
+{"row": 180, "verdict": "near_same", "why": "Open meetings law and open meetings"}
+{"row": 181, "verdict": "near_same", "why": "Superfund is the main US hazardous site cleanup program"}
+{"row": 182, "verdict": "near_same", "why": "Same Indian crafts; topic adds arts"}
+{"row": 183, "verdict": "related", "why": "Pollution problem versus devices controlling it; heavily associated"}
+{"row": 184, "verdict": "unrelated", "why": "School meals versus sulfur oxides"}
+{"row": 185, "verdict": "broader", "why": "Truth in lending is a central part of consumer credit law"}
+{"row": 186, "verdict": "related", "why": "Agency electronic filing versus filing of court documents"}
+{"row": 187, "verdict": "unrelated", "why": "Dental health versus fraud"}
+{"row": 188, "verdict": "broader", "why": "Loan programs are organised lending within loans generally"}
+{"row": 189, "verdict": "near_same", "why": "Foreign relations is a variant; heading includes theory"}
+{"row": 190, "verdict": "near_same", "why": "Maternal and child health services is a variant"}
+{"row": 191, "verdict": "narrower", "why": "Diplomats are a main class of foreign officials"}
+{"row": 192, "verdict": "near_same", "why": "Foreign assistance grants; topic also covers exchange programs"}
+{"row": 193, "verdict": "unrelated", "why": "Science grants versus science librarians"}
+{"row": 194, "verdict": "related", "why": "Product safety is one of many safety areas; rules concern others"}
+{"row": 195, "verdict": "broader", "why": "Business grants are a kind of grants-in-aid"}
+{"row": 196, "verdict": "near_same", "why": "Clothing in both; heading includes costume, topic footwear"}
+{"row": 197, "verdict": "near_same", "why": "Mattresses are the main part; topic adds pads"}
+{"row": 198, "verdict": "narrower", "why": "Dibenzofurans are one of the two chemical classes named"}
+{"row": 199, "verdict": "near_same", "why": "Administering grants versus grants themselves; same searcher"}
+{"row": 200, "verdict": "narrower", "why": "Space heaters are a main type of heater"}
+{"row": 201, "verdict": "near_same", "why": "Government advisory boards in both"}
+{"row": 202, "verdict": "broader", "why": "Mineral resources generally contains those on public lands"}
+{"row": 203, "verdict": "near_same", "why": "Vehicle fuel economy and fuel consumption are the same matter"}
+{"row": 204, "verdict": "broader", "why": "Rights of way generally contains those over public lands"}
+{"row": 205, "verdict": "broader", "why": "Agricultural grants are a kind of grants-in-aid"}
+{"row": 206, "verdict": "broader", "why": "Federal Prison Industries is one prison industry program"}
+{"row": 207, "verdict": "related", "why": "Designated persons are targets of sanctions, not a kind of sanction"}
+{"row": 208, "verdict": "related", "why": "Naval schools overlap only partly with military academies"}
+{"row": 209, "verdict": "related", "why": "Fee awards against government versus legal equality"}
+{"row": 210, "verdict": "broader", "why": "Rights-of-way on public lands fall within public lands"}
+{"row": 211, "verdict": "narrower", "why": "Ore-dressing plants are a main type of mineral processing plant"}
+{"row": 212, "verdict": "unrelated", "why": "Hazelnuts versus older people"}
+{"row": 213, "verdict": "near_same", "why": "Rules concern government-held information; topic label is wider"}
+{"row": 214, "verdict": "broader", "why": "Law-related grants are a kind of grants-in-aid"}
+{"row": 215, "verdict": "broader", "why": "Communications loan programs are a kind of government lending"}
+{"row": 216, "verdict": "near_same", "why": "Customs collection and inspection are customs administration"}
+{"row": 217, "verdict": "near_same", "why": "Dental health and public dental health closely overlap"}
+{"row": 218, "verdict": "same", "why": "Identical concept, flood control"}
+{"row": 219, "verdict": "same", "why": "Identical concept, surplus farm commodities"}
+{"row": 220, "verdict": "broader", "why": "Mineral resources generally contains those on public lands"}
+{"row": 221, "verdict": "near_same", "why": "Memorials is an alternate name; topic adds monuments"}
+{"row": 222, "verdict": "narrower", "why": "Government-guaranteed loans are a main part of loan programs"}
+{"row": 223, "verdict": "near_same", "why": "Armed forces are most of the uniformed services; latter adds PHS, NOAA"}
