@@ -71,6 +71,7 @@ def test_release(tmp_path):
         "NativeRelationAssertion",
         "DerivedRelation",
         "MappingAssertion",
+        "CrossRingRelationAssertion",
     }
     for column in ("subject", "object"):
         assert set(edges[column].to_pylist()) <= concepts
