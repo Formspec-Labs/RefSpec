@@ -19,13 +19,10 @@ const query = (text: string) => encodeURIComponent(text);
 const exact = (text: string) => query(`"${text}"`);
 /** Collections that can be searched with the word their own list uses. */
 const ASK: [slug: string, what: string, link: (word: string) => string][] = [
-  ['lcsh', 'Books at the Library of Congress', (w) => `https://www.loc.gov/books/?q=${exact(w)}`],
   ['mesh', 'Medical papers on PubMed', (w) => `https://pubmed.ncbi.nlm.nih.gov/?term=${query(`"${w}"[MeSH Terms]`)}`],
-  ['crs-subject', 'Bills in Congress', (w) => `https://www.congress.gov/search?q=${query(JSON.stringify({ source: 'legislation', search: `"${w}"` }))}`],
   ['fr-topic', 'Federal Register rules and notices', (w) => `https://www.federalregister.gov/documents/search?conditions%5Bterm%5D=${exact(w)}`],
   ['nasa', 'NASA technical reports', (w) => `https://ntrs.nasa.gov/search?q=${exact(w)}`],
   ['osti', 'Energy Department research', (w) => `https://www.osti.gov/search/semantic:${query(w)}`],
-  ['eurovoc', 'European Union law', (w) => `https://eur-lex.europa.eu/search.html?scope=EURLEX&text=${exact(w)}&lang=en&type=quick`],
   ['ndl', 'Books in Japan', (w) => `https://ndlsearch.ndl.go.jp/en/search?cs=bib&keyword=${query(w)}`],
   ['gnd', 'Books in Germany', (w) => `https://portal.dnb.de/opac.htm?method=simpleSearch&query=${query(w)}`],
   ['rameau', 'Books in France', (w) => `https://catalogue.bnf.fr/rechercher.do?motRecherche=${query(w)}&critereRecherche=0&depart=0&facetteModifiee=ok`],
@@ -88,11 +85,13 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
             </ul>
           </Section>
         )}
-        <Section title="Ask in their words" side="Each link searches with the word that place uses">
-          <ul class="rows">
-            {asks.map(({ what, word, link, code }) => <li><a class="row" href={link(word)} target="_blank" rel="noopener"><b>{what}</b><small>“<span lang={code}>{word}</span>”</small></a></li>)}
-          </ul>
-        </Section>
+        {asks.length > 0 && (
+          <Section title="Ask in their words" side="Each link searches with the word that place uses">
+            <ul class="rows">
+              {asks.map(({ what, word, link, code }) => <li><a class="row" href={link(word)} target="_blank" rel="noopener"><b>{what}</b><small>“<span lang={code}>{word}</span>”</small></a></li>)}
+            </ul>
+          </Section>
+        )}
       </div>
       {idea.r && <Rules idea={idea} />}
       {near.some(([, to]) => to) && (
