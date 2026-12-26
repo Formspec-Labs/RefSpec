@@ -1,4 +1,7 @@
 import { history, manifest, record, results, type AgencyEvent, type Ref } from './data.ts';
+import { House } from './house.tsx';
+import { paths } from './ideas.ts';
+import { Goal } from './path.tsx';
 import { Collections, Questions, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { count, day } from './words.ts';
 
@@ -26,17 +29,27 @@ export function Home() {
     const item = await record(EXAMPLE);
     return item && { start: [EXAMPLE, item.n] as Ref, ...(await history(item)) };
   }, []);
+  const pairs = useLoad(paths, []);
   return (
     <>
       <div class="front">
-        <h1 class="big">What do you want to know?</h1>
-        <div>
-          <p class="lead">Look up a US agency, law, regulation, subject or code, and see what it connects to.</p>
+        <h1 class="big">What in your house has a federal rule?</h1>
+        <div class="ask">
+          <p class="lead">Tap anything. Or look up a US agency, law, regulation, code or any idea, and see what it connects to.</p>
           <SearchBox label="Name, code or subject" />
-          <p class="try">Try {['MMS', 'Obamacare', 'oil pollution', '42 USC 18001'].map((q) => <a href={url.search(q)}>{q}</a>)}</p>
+          <p class="try">Try {['coffee', 'heart attack', 'MMS', '42 USC 18001', 'コーヒー'].map((q) => <a href={url.search(q)}>{q}</a>)}</p>
         </div>
+        <House />
       </div>
       <Section title="Start with a question"><Questions /></Section>
+      <Wait on={pairs}>
+        {([pair]) => (
+          <Section title="Can you get from here to there?" side="A game played on the links between subjects">
+            <Goal from={pair[0][1]} to={pair[pair.length - 1][1]} />
+            <p class="below"><a href="/path/">Play it</a></p>
+          </Section>
+        )}
+      </Wait>
       <Wait on={story}>
         {(found) => found && (
           <Section title={`What happened to the ${found.start[1]}?`} side="An example answer">

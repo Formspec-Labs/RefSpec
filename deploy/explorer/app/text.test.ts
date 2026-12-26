@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { citation, crc32, tokens } from './src/text.ts';
+import { split } from './src/ideas.ts';
+import { citation, crc32, fold, tokens } from './src/text.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../text-cases.json', import.meta.url), 'utf8'));
 
 test('words match the shared cases', () => {
   for (const [text, want] of cases.tokens) assert.deepEqual(tokens(text), want, text);
+});
+
+test('folded names match the shared cases', () => {
+  for (const [text, want] of cases.fold) assert.equal(fold(text), want, text);
 });
 
 test('hashes match the shared cases', () => {
@@ -27,4 +32,14 @@ test('legal citations find their record', () => {
     'clean water': [],
   };
   for (const [text, keys] of Object.entries(want)) assert.deepEqual(citation(text), keys, text);
+});
+
+test('a text is split at the longest names it holds', () => {
+  const ideas = ['heart attack', 'heart', 'drinking water', 'water', 'state'];
+  const find = (name: string) => (ideas.includes(name) ? ideas.indexOf(name) : undefined);
+  const said = (text: string) => split(text, find).map((run) => (run.idea === undefined ? run.text : [run.text, ideas[run.idea]]));
+  assert.deepEqual(said('Heart attacks and the drinking water.'), [['Heart attacks', 'heart attack'], ' and the ', ['drinking water', 'drinking water'], '.']);
+  // A name does not run over a comma, and a word as common as "state" is not an idea.
+  assert.deepEqual(said('The state is drinking, water too'), ['The state is drinking, ', ['water', 'water'], ' too']);
+  assert.deepEqual(said(''), []);
 });

@@ -23,6 +23,7 @@ from pathlib import Path
 import duckdb
 import orjson
 from extra import read_authorities, read_closures, read_counties, read_forms, read_orders
+from ideas import add_ideas
 from read import (
     DEFINITIONS,
     HERE,
@@ -189,6 +190,7 @@ def main():
         {"format": FORMAT, "version": version, "release": pins["release"], "atlas": pins["atlasDate"]},
     )
     (args.out / "manifest.json").write_bytes(orjson.dumps(manifest))
+    add_ideas(args.out)
     files = [p for p in args.out.rglob("*") if p.is_file()]
     print(f"{len(files):,} files, {sum(p.stat().st_size for p in files) / 1e6:.0f} MB, version {version}")
 

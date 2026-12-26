@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import { listNumber, listsOfAll, manifest, search, titles } from './data.ts';
+import { ideaNamed } from './ideas.ts';
+import { IdeaView } from './idea.tsx';
 import { Fits, lineOf } from './question.tsx';
 import { Rows, SearchBox, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { count, many } from './words.ts';
@@ -8,13 +10,13 @@ const STEP = 25;
 const CHIPS = 8;
 
 async function find(text: string, only: string) {
-  const [found, lists] = await Promise.all([search(text), listsOfAll()]);
+  const [found, lists, idea] = await Promise.all([search(text), listsOfAll(), only ? null : ideaNamed(text)]);
   const sizes = new Map<number, number>();
   for (const n of found.all) sizes.set(lists[n], (sizes.get(lists[n]) ?? 0) + 1);
   const wanted = listNumber(only);
   const keep = (n: number) => wanted < 0 || lists[n] === wanted;
   const exact = found.exact.filter(keep);
-  return { ...found, exact, rest: found.all.slice(found.exact.length).filter(keep), sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
+  return { ...found, idea, exact, rest: found.all.slice(found.exact.length).filter(keep), sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
 function More({ numbers }: { numbers: number[] }) {
@@ -42,8 +44,15 @@ export function Search({ q, only }: { q: string; only: string }) {
       <SearchBox value={q} label="Name, code or subject" list={list && only} />
       {q && (
         <Wait on={found}>
-          {({ exact, rest, sizes, suggestion, missing }) => (
+          {({ idea, exact, rest, sizes, suggestion, missing }) => (
             <>
+              {idea && (
+                <>
+                  <p class="try"><a href="#records">Skip to {many(exact.length + rest.length, 'record')}</a></p>
+                  <IdeaView idea={idea} />
+                  <h2 id="records">Every record for “{q}”</h2>
+                </>
+              )}
               {sizes.length > 1 && (
                 <nav class="tags" aria-label="Show one list">
                   <a class="tag" href={url.search(q)} aria-current={list ? undefined : 'true'}>Every list</a>

@@ -20,15 +20,15 @@ p{max-width:62ch}.quiet,small{color:var(--quiet)}small{font-size:.9375rem;line-h
 a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}a:hover,button.more:hover{text-decoration-thickness:3px}
 :focus-visible{outline:3px solid var(--mark);outline-offset:3px}main:focus{outline:0}
 svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-header{border-bottom:var(--line)}header .in{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:68px}
+header{border-bottom:var(--line)}header .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;min-height:68px}
 .brand{display:flex;align-items:center;gap:10px;font:500 1.5rem/44px var(--serif);letter-spacing:-.022em;text-decoration:none}nav{display:flex;gap:24px}nav a{line-height:44px;font-weight:500}nav a[aria-current]{text-decoration-thickness:3px;font-weight:600}
 main{padding-block:clamp(28px,3.4vw,48px) clamp(48px,6vw,88px)}
 .section{margin-top:clamp(44px,5vw,72px)}.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;margin-bottom:16px}
-.front{display:grid;gap:24px}@media(min-width:821px){.front{grid-template-columns:minmax(0,7fr) minmax(0,6fr);gap:72px;align-items:end}}
+.front{display:grid;gap:24px}@media(min-width:821px){.front{grid-template-columns:minmax(0,7fr) minmax(0,6fr);grid-template-rows:auto auto 1fr;gap:28px 72px}.front .house{grid-column:2;grid-row:1/4}}
 .lead{font-size:clamp(1.1875rem,1.5vw,1.3125rem);line-height:1.4;margin-bottom:18px}
 form{display:flex;background:var(--card);border:2px solid var(--mark);border-radius:6px;max-width:680px}form:focus-within{outline:3px solid var(--mark);outline-offset:2px}
 input[type=search]{flex:1;width:100%;font:inherit;font-size:1.0625rem;color:inherit;background:none;border:0;outline:0;padding:0 14px;min-height:52px;appearance:none}input::placeholder{color:var(--quiet);opacity:1}
-form button{font:600 1rem var(--sans);background:var(--plane);color:#fff;border:0;border-radius:3px;margin:3px;padding:0 20px;min-height:46px;cursor:pointer}form button:hover{text-decoration:underline;text-underline-offset:4px}
+form button,button.go{font:600 1rem var(--sans);background:var(--plane);color:#fff;border:0;border-radius:3px;margin:3px;padding:0 20px;min-height:46px;cursor:pointer}button.go{margin:0;border-radius:6px}form button:hover,button.go:hover{text-decoration:underline;text-underline-offset:4px}
 .try{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;color:var(--quiet);font-size:.9375rem;margin-top:4px}.try a{color:var(--mark);font-weight:500;line-height:44px}
 .rows{border-top:var(--begin)}.rows>li{border-bottom:var(--line)}[hidden]>.rows,.rows+div>.rows{border-top:0}
 .row{display:block;padding:12px 0;text-decoration:none}.row b{font-size:1.1875rem;line-height:1.3;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.row:hover b{text-decoration-thickness:3px}.row small,.flat small{display:block;margin-top:2px}.flat{padding:12px 0}
@@ -56,7 +56,7 @@ main h2{margin:clamp(40px,4.5vw,60px) 0 14px}h2+p.quiet{margin-bottom:14px}.head
 .skip{position:absolute;left:var(--gutter);top:-80px;background:var(--ink);color:var(--ground);padding:12px 16px;z-index:9}.skip:focus{top:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .note{border-left:var(--connect);padding:6px 0 6px 18px;max-width:68ch}.note.stop{border-left:3px dotted var(--quiet)}.note p+p{margin-top:8px}
-.tags{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.tag{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:99px;text-decoration:none;font-size:.9375rem;font-weight:500}.tag:hover{text-decoration:underline}.tag[aria-current]{background:var(--picked);border-color:var(--mark);box-shadow:inset 0 0 0 1px var(--mark);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.tag{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:99px;text-decoration:none;font-size:.9375rem;font-weight:500}button.tag{font-family:inherit;color:inherit;background:none;cursor:pointer;text-align:left}.tag:hover{text-decoration:underline}.tag[aria-current],.tag[aria-pressed=true]{background:var(--picked);border-color:var(--mark);box-shadow:inset 0 0 0 1px var(--mark);font-weight:600}
 .pages{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-top:20px}.pages a{line-height:44px;font-weight:600}select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:6px;min-height:44px;padding:0 10px;max-width:100%}
 .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 24px;margin:0}.facts dt{color:var(--quiet)}.facts dd{margin:0;overflow-wrap:anywhere}
 .wrapped{display:flex;flex-wrap:wrap;gap:4px 16px}.wrapped a{line-height:36px;min-width:44px}.wrapped .gone{color:var(--quiet)}
@@ -69,3 +69,19 @@ small.by{display:block;margin:8px 0 18px}.tl ul{margin-top:4px}.tl li.took{paddi
 form+.note{margin-top:24px}.row code,.flat code{display:inline-block}code{color:var(--ink)}
 .mark{width:32px;height:32px}.mark path{stroke:var(--mark);stroke-width:4.2;stroke-linecap:round}.mark .link{stroke:var(--accent)}nav a[aria-current]{text-decoration-color:var(--accent)}
 .quote .more{display:block}
+/* One idea, set like a type specimen on a marigold field. */
+.field,.goal{background:#ffc83d;color:#1d1a14;margin-inline:calc(50% - 50vw);padding:clamp(24px,4vw,52px) max(var(--gutter),calc(50vw - 620px + var(--gutter)))}
+.field .name{font-size:clamp(2.75rem,9vw,6.5rem);line-height:.95;letter-spacing:-.04em;margin:0 0 16px;overflow-wrap:anywhere}.field small{display:block;color:#4b4026}
+.abroad{display:flex;flex-wrap:wrap;gap:16px clamp(22px,4vw,56px);margin-top:26px;border-top:2px solid;padding-top:18px}.abroad li{max-width:19rem}.abroad b{display:block;font:500 clamp(1.5rem,3.6vw,2.5rem)/1.1 var(--serif);letter-spacing:-.02em;margin-bottom:4px;overflow-wrap:anywhere}
+.shelf{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:2px 24px;padding:13px 0}.shelf span{color:var(--quiet)}.shelf b{font-size:1.375rem;line-height:1.2}@media(max-width:560px){.shelf{grid-template-columns:1fr}}
+@media(min-width:821px){.two{display:grid;grid-template-columns:1fr 1fr;gap:0 64px}}
+/* The house. Its ink and paper follow the page. */
+.house{width:100%;max-width:560px;height:auto;margin-inline:auto}.house *{vector-effect:non-scaling-stroke}.house .o,.house .got{stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.house .w{fill:light-dark(#fff,#2a261e)}.house .s{fill:light-dark(#f1ead9,#383226)}.house .y{fill:#ffc83d}.house .r{fill:light-dark(#d9502e,#ea6d49)}.house .k{fill:var(--ink)}.house path.got{stroke:#1d1a14}
+.house g{cursor:pointer;outline:0}.hit{fill:transparent}.house g:hover .hit,.house g[aria-pressed=true] .hit{fill:var(--picked)}.house g:focus-visible .hit{stroke:var(--mark);stroke-width:3}
+.tell{min-height:250px}.tell h2{margin:0 0 8px}
+.over{display:block;font-weight:600;margin-bottom:6px}textarea{display:block;width:100%;font:inherit;color:inherit;background:var(--card);border:2px solid var(--mark);border-radius:6px;padding:14px;min-height:170px;resize:vertical}
+.text{max-width:none;font-size:clamp(1.1875rem,2vw,1.4375rem);line-height:1.75;background:var(--card);border:var(--line);border-radius:10px;padding:clamp(18px,3vw,36px);margin-bottom:16px;white-space:pre-wrap}.text button{font:inherit;line-height:1.3;color:inherit;background:var(--picked);border:0;border-bottom:3px solid var(--mark);padding:1px 4px;border-radius:3px 3px 0 0;cursor:pointer;text-align:left}.text button.none{background:none;border-bottom-style:dotted}.text button[aria-pressed=true]{background:var(--plane);color:#fff}
+[aria-live]>.note{margin-top:20px}
+.goal{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;max-width:none;padding-block:22px}.goal b{font:500 clamp(1.75rem,6.4vw,4rem)/1 var(--serif);letter-spacing:-.03em;overflow-wrap:anywhere}.goal b:last-child{text-align:right}.goal svg{width:clamp(34px,8vw,90px);height:24px;fill:none;stroke:#1d1a14;stroke-width:3}
+.trail{display:flex;flex-wrap:wrap;gap:8px 24px;list-style:none;margin:20px 0 10px;padding:0}.trail li{position:relative;border:1px solid var(--edge);border-radius:6px;padding:7px 12px;font-weight:500}.trail li+li::before{content:"";position:absolute;right:100%;top:50%;width:24px;border-top:var(--connect)}.trail [aria-current]{background:var(--plane);border-color:var(--plane);color:#fff}

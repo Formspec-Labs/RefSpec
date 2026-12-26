@@ -11,8 +11,6 @@ export const QUESTIONS: Question[] = [
   { path: '/code/', icon: 'ids', ask: 'What is this code or number?', hint: 'Paste it and see what it could be', box: 'Paste a code or number', go: 'Check', lists: [], none: 'No record or ID format here fits that.', try: [] },
   { path: '/law/', icon: 'laws', ask: 'Where did a law end up in the U.S. Code?', hint: 'Use its popular name, such as Obamacare', box: 'Popular name or public law number', lists: ['law'], none: 'No law here has that name.',
     try: [['law/111-148', 'Patient Protection and Affordable Care Act'], ['law/116-136', 'CARES Act'], ['law/107-56', 'USA PATRIOT Act'], ['law/104-191', 'HIPAA']] },
-  { path: '/names/', icon: 'subjects', ask: 'What do other lists call this?', hint: 'Match a subject across libraries and agencies', box: 'Subject, such as air pollution', lists: ['lcsh', 'mesh', 'fast', 'eurovoc', 'gemet', 'nasa', 'osti', 'crs-subject', 'fr-thesaurus', 'elsst', 'icpsr'], none: 'No subject list here has that name.',
-    try: [['lcsh/sh85002574', 'Air pollution'], ['lcsh/sh85145447', 'Water'], ['mesh/D003920', 'Diabetes Mellitus'], ['eurovoc/5181', 'Data protection']] },
 ];
 export const COLLECTIONS: [id: string, name: string, about: string][] = [
   ['agencies', 'Agencies and courts', 'Names, histories and codes'],
@@ -72,6 +70,7 @@ export function day(date: string): string {
 }
 export const count = (n: number) => n.toLocaleString('en-US');
 export const many = (n: number, one: string, more = `${one}s`) => `${count(n)} ${n === 1 ? one : more}`;
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export const about = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : count(n));
 
 export function said([kind, text, date]: Source): string {

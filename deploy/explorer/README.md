@@ -32,6 +32,9 @@ EXPLORER_DATA=SITE_DATA npm run dev     # try it
 EXPLORER_DATA=SITE_DATA npm run build   # dist/ holds the whole site
 ```
 
+`data/ideas.py SITE_DATA` runs last. It needs only the built data, so it can also
+add ideas to a folder that is already built, in about half a minute.
+
 `--without LIST` leaves a list out, for example one whose license does not fit
 the site. ICPSR and UMTHES are CC BY-NC.
 
@@ -55,11 +58,14 @@ already in order.
 | `k/` | Hashes of record addresses, exact names and codes, each with its record number |
 | `w/` | Words, each with the numbers of the records that use it |
 | `b/` | Pages of each list in order |
+| `ideas-*/` | Ideas, the hashes of their names in every language, and the Path puzzles |
 | `ids.bin`, `lists.bin` | ID formats, and the list each record is in |
 
 ## Rules for pages
 
 - Lead with the answer to the question, then what it connects to, then where it came from.
-- Every link says who states it. A match between lists that only a rule supports stays closed until someone opens it.
+- Every link says who states it. On a record page, a match between lists that only a rule supports stays closed until someone opens it.
+- An idea gathers the records that name one thing, including matches that RefSpec made because two lists use the same words. The page says how each record was matched.
+- The links under "Ask in their words" lead to other sites' search pages. Open each one after a change, because those sites move them.
 - The Library of Congress publishes some broader and narrower matches the wrong way round, so the site never says which side is broader.
 - The look is about 70% DDK and 30% SpicyGov, with RefSpec's own logo and its ink and marigold colors. `app/src/style.css` holds all of it.

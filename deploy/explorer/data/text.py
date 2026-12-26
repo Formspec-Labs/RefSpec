@@ -18,3 +18,14 @@ def tokens(text: str) -> list[str]:
 
 def phrase(text: str) -> str:
     return " ".join(tokens(text))
+
+
+def singular(word: str) -> str:
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")) else word
+
+
+def fold(text: str) -> str:
+    """The form in which two names count as the same words: "Heart Attacks" and "heart attack"."""
+    return " ".join(map(singular, tokens(text)))
