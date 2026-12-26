@@ -1,0 +1,580 @@
+"""Read RefSpec tables into plain records and the links between them."""
+
+import json
+import re
+import sqlite3
+from collections import Counter, defaultdict
+from contextlib import closing
+from pathlib import Path
+from urllib.parse import quote, unquote
+
+from text import tokens
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+USC = ROOT / "research/evidence/usc-section-oracle-2026-08-24"
+ACTS = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
+DISPOSITIONS = ROOT / "research/evidence"
+DEFINITIONS = ROOT / "src/refspec/resources/spicyentities/definitions"
+SCHEME = "urn:ref:atlas-resource-scheme:"
+
+# predicate -> (group seen from the subject, group seen from the object)
+GROUPS = {
+    "core#broader": ("broader", "narrower"),
+    "core#narrower": ("narrower", "broader"),
+    "core#related": ("related", "related"),
+    "v3#thesaurusRelated": ("related", "related"),
+    "core#exactMatch": ("same", "same"),
+    "v3#sameEntityAs": ("same", "same"),
+    "v3#equivalentValue": ("same", "same"),
+    "core#closeMatch": ("close", "close"),
+    "core#broadMatch": ("wider", "tighter"),
+    "core#narrowMatch": ("tighter", "wider"),
+    "core#relatedMatch": ("nearby", "nearby"),
+    "v3#hasSchemeMember": ("members", "group"),
+    "v3#thesaurusUse": ("use", "usedfor"),
+    "v3#thesaurusUsedFor": ("usedfor", "use"),
+    "v3#hasIndexedSubject": ("subjects", "regulations"),
+    "v3#referencesLegalIdentity": ("cfrtitles", "writers"),
+    "v3#parentEntity": ("parent", "children"),
+    "v3#relatedEntity": ("accounts", "holders"),
+}
+RULES = {
+    "eurovoc-microthesaurus-domain-notation-prefix": "The group's number starts with the domain's number.",
+    "fr-thesaurus-api-topic-label-equality": "Both lists use the same words, apart from case and punctuation.",
+    "fr-thesaurus-compound-head-broader": "The first part of a compound term names the broader term.",
+    "gcmd-science-keywords-csv-column-nesting": "The publisher's table nests this keyword under the other.",
+    "mesh-tree-number-broader": "The MeSH tree number sits directly under the other term's number.",
+}
+SPEAKERS = {
+    ("lcsh", None): "Library of Congress",
+    ("fast", None): "OCLC",
+    ("mesh", "lcsh"): "Galter Library, Northwestern University",
+    ("eurovoc", None): "Publications Office of the European Union",
+    ("eurovoc-domain", None): "Publications Office of the European Union",
+    ("gemet", None): "European Environment Agency",
+}
+RETIRED = {
+    "deprecated": "Retired by its publisher",
+    "deprecatedAlignmentEndpoint": "Retired by its publisher",
+    "retired": "Retired by its publisher",
+    "inactive": "No longer active",
+    "discontinued": "Discontinued",
+    "reserved": "Reserved",
+}
+WORDS = {
+    "id": "ID", "fips": "FIPS", "icpsr": "ICPSR", "cd": "Congressional district,", "cik": "CIK", "ein": "EIN",
+    "uei": "UEI", "lei": "LEI", "npi": "NPI", "rin": "RIN", "cgac": "CGAC", "frec": "FREC", "fec": "FEC", "sec": "SEC",
+    "lda": "LDA", "omb": "OMB", "fpds": "FPDS", "fdic": "FDIC", "ocd": "OCD", "cfr": "CFR", "qid": "QID", "ct": "Connecticut",
+    "ipeds": "IPEDS", "unitid": "UNITID", "opeid": "OPEID", "lcnaf": "LCNAF", "lis": "LIS", "ror": "ROR", "scdb": "SCDB",
+    "pacer": "PACER", "pcl": "PCL", "fjc": "FJC", "nid": "NID", "cog": "COG", "cspan": "C-SPAN", "zcta5": "ZIP Code area (ZCTA5)",
+    "sldl": "State house district (SLDL)", "sldu": "State senate district (SLDU)", "abbr": "abbreviation", "rid": "RID",
+    "govinfo": "GovInfo", "govtrack": "GovTrack", "gov": "Regulations.gov", "regulations": "", "opensecrets": "OpenSecrets",
+    "votesmart": "Vote Smart", "maplight": "MapLight", "courtlistener": "CourtListener", "thomas": "THOMAS",
+    "google": "Google", "wikidata": "Wikidata", "wikipedia": "Wikipedia", "ballotpedia": "Ballotpedia", "bonica": "Bonica",
+    "federal": "Federal", "register": "Register", "house": "House", "senate": "Senate", "treasury": "Treasury",
+}  # fmt: skip
+
+
+def slug(text):
+    return "-".join(tokens(text)) or "x"
+
+
+def in_quotes(path):
+    return "'" + str(path).replace("'", "''") + "'"
+
+
+class Records:
+    """Every record, before ranking. `ids` maps a RefSpec identifier to a row."""
+
+    def __init__(self):
+        self.rows, self.ids, self.keys, self.edges = [], {}, {}, []
+
+    def add(self, list_, local, label, *, ids=(), code=None, **more):
+        key = f"{list_}/{local}"
+        if key in self.keys:
+            raise SystemExit(f"Two records share the key {key}")
+        row = {"list": list_, "local": local, "label": label, "code": code, "alts": [], "also": [], "x": {}, **more}
+        self.keys[key] = len(self.rows)
+        for item in ids:
+            self.ids[item] = len(self.rows)
+        self.rows.append(row)
+        return row
+
+    def at(self, key):
+        return self.rows[self.keys[key]] if key in self.keys else None
+
+
+def read_code(list_, id_, notations):
+    """The code a person would recognise, the field it belongs to, and spare notations."""
+    notes = list(notations or [])
+    if list_ == "opm" and len(notes) == 2:
+        field = next((n for n in notes if n in read_code.fields), notes[1])
+        notes.remove(field)
+        return notes[0], field.capitalize(), []
+    if list_ == "spending-code":
+        return (notes or [None])[0], unquote(id_.split(":domain-value:")[1].split(":")[0]), []
+    if list_ == "court":
+        short = [n for n in notes if re.fullmatch(r"[a-z0-9]+", n)]
+        return (short or [None])[0], None, [n for n in notes if n not in short]
+    if list_ == "nasa-tech":
+        return next((n for n in notes if n.startswith("TX")), None), None, []
+    if list_ == "mesh":
+        return id_.rsplit("/", 1)[1], None, notes
+    if list_ == "cfr-title":
+        return f"{notes[0]} CFR", None, [f"CFR Title {notes[0]}", f"Title {notes[0]} CFR"]
+    if list_ == "treasury-account":
+        return unquote(id_.rsplit(":", 1)[1]), None, []
+    if list_ in {
+        "fast",
+        "gcmd",
+        "fr-topic",
+        "gao-topic",
+        "gemet",
+        "ecfr-agency",
+        "agency",
+        "unified-agenda",
+        "regsgov-type",
+    }:
+        return None, None, []
+    if list_ == "lcsh":
+        return id_.rsplit("/", 1)[1], None, []
+    return (notes or [None])[0], None, notes[1:]
+
+
+def read_local(list_, id_):
+    """The shortest tail of an identifier that is unique within its list."""
+    if list_ == "cfr":
+        return id_.removeprefix("urn:ref:cfr-part:").replace(":", "-")
+    if list_ == "spending-code":
+        return id_.split(":domain-value:")[1].replace(":default:", ":").replace(":", ".")
+    if list_ == "audit-field":
+        return ".".join(id_.split(":")[-2:])
+    pieces = re.split(r"[/#]" if id_.startswith("http") else ":", id_)
+    return ".".join(pieces[-2:]) if list_ == "gemet" and pieces[-2] != "concept" else pieces[-1]
+
+
+def read_atlas(db, records, lists):
+    """Atlas resources, except the agencies that the newer registry replaces."""
+    counts = Counter()
+    for (notes,) in db.execute(
+        f"SELECT notations FROM resources WHERE scheme='{SCHEME}opm-ehri-workforce-codes'"
+    ).fetchall():
+        counts.update(notes or [])
+    read_code.fields = {name for name, n in counts.items() if n > 5 and not re.fullmatch(r"[0-9]+|.{1,3}", name)}
+    by_scheme = {SCHEME + row["scheme"]: row for row in lists.values()}
+    parts = {}
+    for id_, name in db.execute("SELECT id, identifier FROM releases").fetchall():
+        parts[id_] = name
+    split = {
+        s
+        for (s,) in db.execute("SELECT scheme FROM resources GROUP BY 1 HAVING count(DISTINCT release) > 1").fetchall()
+    }
+    cursor = db.execute("""
+        SELECT r.id, r.scheme, r.release, r.definition, r.notes, r.notations, r.record_status, l.names
+        FROM resources r LEFT JOIN (
+            SELECT resource, list({v: value, r: label_role, g: language} ORDER BY label_role DESC, value) AS names
+            FROM labels GROUP BY 1
+        ) l ON l.resource = r.id ORDER BY r.id""")
+    while batch := cursor.fetchmany(20_000):
+        for id_, scheme, release, definition, notes, notations, status, names in batch:
+            entry = by_scheme[scheme]
+            list_ = entry["slug"]
+            names = names or []
+            preferred = next((n for n in names if n["r"] == "preferred"), names[0] if names else None)
+            code, part, spare = read_code(list_, id_, notations)
+            local = read_local(list_, id_)
+            if ":source-concept:v2:" in id_ and code:
+                local = slug(f"{part} {code}" if part else code)
+                if scheme in split:
+                    local = f"{slug(parts[release])}.{local}"
+                if f"{list_}/{local}" in records.keys:
+                    local += "-" + id_.rsplit("-", 1)[1]
+            if scheme in split:
+                part = (
+                    parts[release]
+                    .removeprefix(entry["scheme"].split("-native")[0] + "-")
+                    .replace("-", " ")
+                    .capitalize()
+                )
+            row = records.add(
+                list_,
+                unquote(local).replace(" ", "_"),
+                preferred["v"] if preferred else local,
+                ids=[id_],
+                code=code,
+                part=part,
+                about=definition if definition and definition != (preferred or {}).get("v") else None,
+                notes=[" ".join(n.split()) for n in notes or []],
+                status=RETIRED.get(status),
+                lang=preferred["g"] if preferred and preferred["g"] != "en" else None,
+                uri=id_ if id_.startswith("http") else None,
+            )
+            row["alts"] = [
+                [n["v"], n["g"]] if n["g"] != "en" else [n["v"]]
+                for n in names
+                if n is not preferred and n["r"] != "hidden"
+            ]
+            row["also"] = spare + [n["v"] for n in names if n["r"] == "hidden"]
+
+
+def rows_of(cursor):
+    while batch := cursor.fetchmany(50_000):
+        yield from batch
+
+
+def read_atlas_links(db, records, lists, sources):
+    slugs = {SCHEME + row["scheme"]: row["slug"] for row in lists.values()}
+    # Two queries, because DuckDB 1.5.5 never answers when they are one UNION ALL.
+    for query in (
+        """SELECT s.subject, s.object, s.predicate, s.statement_type, a.scheme, b.scheme, left(s.asserted_at, 10), NULL
+        FROM statements s JOIN resources a ON a.id = s.subject JOIN resources b ON b.id = s.object""",
+        """SELECT d.subject, d.object, d.predicate, 'Derived', a.scheme, b.scheme, left(d.generated_at, 10),
+        d.derivation_rule
+        FROM derived d JOIN resources a ON a.id = d.subject JOIN resources b ON b.id = d.object""",
+    ):
+        for subject, object_, predicate, kind, sa, sb, date, rule in rows_of(db.execute(query)):
+            a, b = slugs[sa], slugs[sb]
+            # The registry has newer parents for these agencies.
+            if a == b == "agency":
+                continue
+            out, back = GROUPS[predicate.rsplit("/", 1)[1]]
+            if kind == "Derived":
+                source = ("rule", RULES[rule.rsplit(":", 1)[1]], date)
+            elif predicate.endswith(("sameEntityAs", "equivalentValue")):
+                source = ("review", "RefSpec", date)
+            else:
+                who = SPEAKERS.get((a, b)) or (SPEAKERS.get((a, None)) if a != b else None) or lists[a]["publisher"]
+                source = ("stated", who, date)
+            records.edges.append((records.ids[subject], records.ids[object_], out, back, sources[source]))
+
+
+def read_registry(db, folder, records, sources):
+    """Agency Registry View: the current agency list, its history and its reviewed links."""
+
+    def table(name):
+        cursor = db.execute(f"SELECT * FROM {in_quotes(folder / f'{name}.parquet')}")
+        columns = [c[0] for c in cursor.description]
+        return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
+
+    def decided(row):
+        return (row["decision"]["decided_on"] or "")[:10]
+
+    old = {}
+    for id_, index in list(records.ids.items()):
+        if id_.startswith("urn:ref:federal-register-agency:"):
+            old[id_] = records.rows[index]
+    rows = {}
+    for org in table("agency-registry-organizations"):
+        id_ = org["resource_iri"]
+        before = old.get(id_)
+        if before:
+            row = before
+            records.keys.pop(f"agency/{row['local']}")
+            row["local"] = org["slug"]
+            records.keys[f"agency/{org['slug']}"] = records.ids[id_]
+            row["label"] = org["name"]
+        else:
+            row = records.add("agency", org["slug"], org["name"], ids=[id_])
+        row |= {
+            "code": org["short_name"],
+            "uri": f"https://www.federalregister.gov/agencies/{org['slug']}",
+            "part": None,
+        }
+        row["alts"] = [a for a in row["alts"] if a[0] not in {org["name"], org["short_name"]}]
+        row["x"] = {"fr": org["fr_id"], "events": [], "names": [], "no": [], "codes": []}
+        row["parent"] = org["parent"]
+        rows[id_] = row
+    if stale := set(old) - set(rows):
+        raise SystemExit(f"The registry dropped agencies the Atlas still has: {sorted(stale)}")
+
+    def ref(id_):
+        row = records.rows[records.ids[id_]]
+        return [f"{row['list']}/{row['local']}", row["label"]]
+
+    listed = sources[("stated", "Office of the Federal Register", "2026-12-05")]
+    for id_, row in rows.items():
+        if parent := row.pop("parent"):
+            records.edges.append((records.ids[id_], records.ids[parent], "parent", "children", listed))
+    basis = {
+        "federalRegisterShortNameEqualsRegulationsGovAgencyId": "The code is the agency's Federal Register short name.",
+        "exactPublisherNameEquality": "Both lists use the same name.",
+        "obviousPublisherNameVariant": "The two names are plainly the same name written differently.",
+        "ecfrAgencyShortNameEqualsRegulationsGovAgencyId": "The code is the agency's short name in the eCFR.",
+        "acronymExpansionWithNameAndParentContext": "The code abbreviates the name, and both have the same parent agency.",
+        "publisherNameWithParentContext": "The names agree once the parent agency is considered.",
+    }
+    for match in table("agency-projection"):
+        code = records.at(f"regsgov/{match['source_value']}")
+        code["x"]["basis"] = basis.get(match["basis"])
+        if match["org"] in rows:
+            rows[match["org"]]["x"]["codes"].append(["Regulations.gov", match["source_value"]])
+    for item in table("agency-projection-unresolved"):
+        code = records.at(f"regsgov/{item['source_value']}")
+        code["x"]["unmatched"] = item["reasoning"]
+    holders = defaultdict(list)
+    names = {"cgac": "Treasury (CGAC)", "frec": "Financial reporting (FREC)", "fpds": "Contracts (FPDS)"}
+    for item in table("agency-registry-fiscal-codes"):
+        space = next((v for k, v in names.items() if item["namespace"].startswith(k)), item["namespace"])
+        pair = [space, item["value"].rsplit(":", 1)[1]]
+        if pair not in holders[item["holder"]]:
+            holders[item["holder"]].append(pair)
+    for id_, pairs in holders.items():
+        if id_ in records.ids:
+            records.rows[records.ids[id_]]["x"]["codes"] = pairs
+    for bridge in table("agency-registry-bridges"):
+        if bridge["object"] not in records.ids:  # A code that Regulations.gov added after the Atlas was built.
+            code = bridge["object"].rsplit(":", 1)[1]
+            records.add("regsgov", code, bridge["object_publisher_name"], ids=[bridge["object"]], code=code)
+            rows[bridge["subject"]]["x"]["codes"].append(["Regulations.gov", code])
+        source = sources[("review", "RefSpec", decided(bridge))]
+        records.edges.append((records.ids[bridge["subject"]], records.ids[bridge["object"]], "same", "same", source))
+        for pair in holders.get(bridge["object"], []):
+            if pair not in rows[bridge["subject"]]["x"]["codes"]:
+                rows[bridge["subject"]]["x"]["codes"].append(pair)
+    for link in table("agency-registry-lcnaf-links"):
+        rows[link["fr_resource"]]["x"]["lcnaf"] = [link["lcnaf_id"], link["wikidata_item"]]
+    events = defaultdict(list)
+    for event in table("agency-registry-events"):
+        events[(event["event_id"], event["effective_date"])].append(event)
+    for (_, date), group in events.items():
+        story = {
+            "date": date,
+            "from": [ref(i) for i in dict.fromkeys(i for e in group for i in e["originals"])],
+            "to": [[*ref(i), f] for i, f in dict.fromkeys((e["result"], e["functions_taken"]) for e in group)],
+            "why": list(dict.fromkeys(e["reasoning"] for e in group)),
+            "basis": group[0]["date_basis"],
+            "records": list(
+                {r["citation"]: [r["citation"], r["url"]] for e in group for r in e["public_records"] or []}.values()
+            ),
+        }
+        for id_ in dict.fromkeys(i for e in group for i in [*e["originals"], e["result"]]):
+            rows[id_]["x"]["events"].append(story)
+    for item in table("agency-registry-aliases"):
+        if item["fr_resource"] not in rows:
+            continue
+        name = item["alias_id"].removeprefix("alias:")
+        cite = [[r["citation"], r["url"]] for r in item["records"] or []]
+        row = rows[item["fr_resource"]]
+        row["x"]["names"].append([item["name_key"], item["fr_relation"], item["reasoning"], cite])
+        row["also"] += [item["name_key"], name.replace("-", " ")]
+    for item in table("agency-registry-non-emissions"):
+        if item["subject"] in rows:
+            rows[item["subject"]]["x"]["no"].append([item["subject_value"] or item["item_id"], item["reasoning"]])
+    for item in table("agency-registry-components"):
+        row = records.rows[records.ids[item["resource_iri"]]]
+        row["label"], row["code"] = item["name"], item["regulations_gov_code"]
+        row["also"].append(item["former_name"])
+        row["about"] = f"Called the {item['former_name']} until {item['renamed_on']}."
+        records.edges.append(
+            (records.ids[item["resource_iri"]], records.ids[item["parent"]], "parent", "children", listed)
+        )
+    for row in rows.values():
+        row["x"]["events"].sort(key=lambda e: e["date"])
+        successors = [
+            s for e in row["x"]["events"] for s in e["to"] if any(f[0] == f"agency/{row['local']}" for f in e["from"])
+        ]
+        row["status"] = "Replaced by another agency" if successors else None
+
+
+def read_glossaries(path, records):
+    with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro&immutable=1", uri=True)) as pack:
+        found = pack.execute("""SELECT r.id, r.pref_label, r.definition, s.uri FROM resources r JOIN schemes s USING (sid)
+            WHERE s.uri LIKE '%:congress-legislative-glossary' OR s.uri LIKE '%:congressional-budget-procedures' ORDER BY 1""").fetchall()
+        alts = pack.execute(
+            "SELECT r.id, l.value FROM labels l JOIN resources r USING (rid) WHERE l.role <> 'preferred'"
+        ).fetchall()
+    for id_, label, definition, scheme in found:
+        list_ = "congress-glossary" if scheme.endswith("glossary") else "budget-glossary"
+        records.add(list_, slug(label), label, ids=[id_], about=definition, uri=id_ if id_.startswith("http") else None)
+    for id_, value in alts:
+        if id_ in records.ids and records.rows[records.ids[id_]]["list"].endswith("-glossary"):
+            records.rows[records.ids[id_]]["alts"].append([value])
+
+
+def law_name(key):
+    left, _, right = key.partition("-")
+    if right:
+        return f"Public Law {left}-{right}"
+    year, _, chapter = key.partition(":")
+    return f"Act of {year}, {chapter}" if "." in chapter else f"Act of {year}, chapter {chapter}"
+
+
+def read_laws(db, records):
+    """Laws from the popular names index and Table III, and the U.S. Code they fill."""
+    names = db.execute(f"""SELECT name, name_key, content_type, table3_key, usc_title, usc_section, see_also_key,
+        try_cast(statutes_at_large_page AS INTEGER) FROM {in_quotes(ACTS / "usc-popular-names.parquet")} ORDER BY name""").fetchall()
+    placed = db.execute(f"""SELECT table3_key, act_section, usc_title, usc_section, status
+        FROM {in_quotes(ACTS / "usc-act-sections.parquet")}""").fetchall()
+    where, owners, called, loose = defaultdict(list), defaultdict(set), defaultdict(list), {}
+    for name, name_key, kind, key, title, section, _, page in names:
+        if title and section and [title, section.rstrip(")")] not in where[name_key]:
+            where[name_key].append([title, section.rstrip(")")])
+        if key:
+            owners[name_key].add(key)
+            called[key].append((page if page is not None else 10**9, name, name_key))
+        elif kind == "short-title-ref":
+            loose[name_key] = name
+    sections = defaultdict(list)
+    for key, act, title, section, status in placed:
+        sections[key].append([act, title, section, status])
+    row_of = {}
+    for key in sorted(set(sections) | set(called)):
+        known = sorted(called.get(key, []))
+        local = key.replace(":", "-ch").replace(" ", "")
+        row = records.add("law", local, known[0][1] if known else law_name(key), code=law_name(key))
+        congress, _, number = key.partition("-")
+        if number and int(congress) >= 104:
+            row["uri"] = f"https://www.govinfo.gov/link/plaw/{congress}/public/{number}"
+        row["alts"] = [[n] for n in dict.fromkeys(n for _, n, _ in known) if n != row["label"]]
+        row["also"] = [f"Pub. L. {key}", f"P.L. {key}", f"PL {key}"] if number else []
+        row["x"] = {"names": [[n, where[k]] for _, n, k in known], "sections": sections.get(key, [])}
+        row_of[key] = row
+    for name_key, name in loose.items():
+        if name_key not in owners:
+            local = slug(name)
+            if f"law/{local}" not in records.keys:
+                row_of[name_key] = records.add("law", local, name)
+                row_of[name_key]["x"] = {"names": [[name, where[name_key]]], "sections": []}
+                owners[name_key].add(name_key)
+    lost = 0
+    for name, _, _, key, title, _, see, _ in names:
+        targets = owners.get(see, ()) if see else ()
+        for target in targets:
+            row_of[target]["alts"].append([name])
+        lost += not (key or title or targets)
+    print(f"  {lost} popular names point nowhere in the source and are left out")
+    return row_of
+
+
+def read_code_sections(db, records, laws):
+    spans = {}
+    for title, section, years in db.execute(f"""SELECT title, section, list(DISTINCT year ORDER BY year)
+        FROM {in_quotes(USC / "usc-oracle-annual-sections.parquet")} WHERE NOT appendix GROUP BY 1, 2""").fetchall():
+        runs = []
+        for year in years:
+            if runs and runs[-1][1] == year - 1:
+                runs[-1][1] = year
+            else:
+                runs.append([year, year])
+        spans[title, section] = runs
+    status = defaultdict(list)
+    for title, section, state in db.execute(
+        f"SELECT title, section, status FROM {in_quotes(USC / 'usc-oracle-sections.parquet')}"
+    ).fetchall():
+        status[title, section].append(state)
+    subs = defaultdict(list)
+    for title, section, sub in db.execute(
+        f"SELECT title, section, sub FROM {in_quotes(USC / 'usc-oracle-subsections.parquet')}"
+    ).fetchall():
+        subs[title, section].append(sub)
+
+    def order(section):
+        return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.findall(r"\d+|\D+", section)]
+
+    by_title = defaultdict(list)
+    for title, section in sorted(set(status) | set(spans), key=lambda k: (k[0], order(k[1]))):
+        states = status.get((title, section), ["gone"])
+        state = "current" if "current" in states else states[0]
+        row = records.add("usc", f"{title}-{section.replace(' ', '_')}", f"{title} U.S.C. § {section}")
+        row["also"] = [f"{title} USC {section}"]
+        row["uri"] = (
+            f"https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title{title}-section{quote(section)}&num=0&edition=prelim"
+            if state != "gone"
+            else None
+        )
+        row["x"] = {
+            "state": state,
+            "subs": sorted(subs[title, section], key=order),
+            "years": spans.get((title, section), []),
+            "laws": [],
+            "names": [],
+            "from": [],
+            "to": [],
+        }
+        row["status"] = {"current": None, "gone": "Not in the current Code"}.get(state, state.capitalize())
+        if by_title[title]:
+            before = by_title[title][-1]
+            before["x"]["next"], row["x"]["prev"] = section, before["x"]["section"]
+        row["x"]["section"] = section
+        by_title[title].append(row)
+
+    def find(title, section):
+        base = (section or "").split(" ")[0]
+        return records.at(f"usc/{title}-{base}") if base else None
+
+    for row in laws.values():
+        ref = [f"law/{row['local']}", row["label"], row["code"]]
+        for act, title, section, state in row["x"]["sections"]:
+            if target := find(title, section):
+                target["x"]["laws"].append([*ref, act, "note" if section.endswith(" nt") else None, state])
+        for name, places in row["x"]["names"]:
+            for title, section in places:
+                if target := find(title, section):
+                    target["x"]["names"].append([name, ref[0]])
+    for path in sorted(DISPOSITIONS.glob("usc-disposition-tables-2026-11-18*/*.parquet")):
+        for a, b, c, d in db.execute(
+            f"SELECT DISTINCT former_title, former_section, new_title, new_section FROM {in_quotes(path)}"
+        ).fetchall():
+            old, new = find(a, b), find(c, d) if c else None
+            if old and c and [c, d] not in old["x"]["to"]:
+                old["x"]["to"].append([c, d])
+            if new and [a, b] not in new["x"]["from"]:
+                new["x"]["from"].append([a, b])
+    chapters = defaultdict(list)
+    for title, chapter in db.execute(
+        f"SELECT title, chapter FROM {in_quotes(USC / 'usc-oracle-chapters.parquet')}"
+    ).fetchall():
+        chapters[title].append(chapter)
+    yearly = defaultdict(dict)
+    for (
+        title,
+        year,
+        count,
+    ) in db.execute(f"""SELECT title, year, count(DISTINCT section) FROM {in_quotes(USC / "usc-oracle-annual-sections.parquet")}
+        WHERE NOT appendix GROUP BY 1, 2""").fetchall():
+        yearly[title][year] = count
+    names = json.loads((HERE / "usc-titles.json").read_text())
+    for title in sorted(by_title):
+        row = records.add("usc-title", str(title), names[str(title)], code=f"{title} U.S.C.")
+        row["also"] = [f"Title {title}", f"USC Title {title}", f"U.S. Code Title {title}"]
+        row["uri"] = f"https://uscode.house.gov/browse/prelim@title{title}&edition=prelim"
+        row["x"] = {
+            "title": title,
+            "chapters": sorted(chapters[title], key=order),
+            "sections": [[r["x"]["section"], r["x"]["state"]] for r in by_title[title]],
+            "years": sorted(yearly[title].items()),
+        }
+
+
+def read_definitions(records):
+    for path in sorted(DEFINITIONS.glob("*.json")):
+        item = json.loads(path.read_text())
+        more = {(p["vendor"], p["property"]): p["value"] for p in item["customProperties"]}
+        words = [WORDS.get(w, w) for w in path.stem.split("-")]
+        label = " ".join(w for w in words if w)
+        row = records.add("id", path.stem, label[0].upper() + label[1:], about=item.get("description"))
+        row["x"] = {
+            "pattern": item.get("logicalTypeOptions", {}).get("pattern"),
+            "examples": item.get("examples", []),
+            "usage": more.get(("refspec", "usageNote")),
+            "sources": [d["url"] for d in item.get("authoritativeDefinitions", [])],
+        }
+        row["also"] = [path.stem]
+
+
+def official(row, lists):
+    """The publisher's own page for a record, where the address follows a known form."""
+    if row.get("uri"):
+        return row["uri"]
+    code = row["code"]
+    if row["list"] == "cfr":
+        title, part = row["local"].split("-", 1)
+        return f"https://www.ecfr.gov/current/title-{title}/part-{part}"
+    if row["list"] == "cfr-title":
+        return f"https://www.ecfr.gov/current/title-{code.split()[0]}"
+    if row["list"] == "naics":
+        return f"https://www.census.gov/naics/?input={code}&year=2022&details={code}"
+    if row["list"] == "court" and code:
+        return f"https://www.courtlistener.com/?court={code}"
+    return None

@@ -1,0 +1,91 @@
+scheme	slug	collection	rights	publisher	name	about
+federal-register-native-controls:agencies	agency	agencies	pd	Office of the Federal Register	Federal agencies	Every agency the Federal Register lists, past and present, with its codes, other names and dated changes.
+regulations-gov-native-controls:agencies	regsgov	agencies	pd	Regulations.gov	Regulations.gov agency codes	The short codes that start every docket number on Regulations.gov, such as EPA or FAA.
+ecfr-agencies	ecfr-agency	agencies	pd	Electronic Code of Federal Regulations	Agencies in the eCFR	Agencies as the online Code of Federal Regulations names them, with the CFR titles they write.
+federal-hierarchy	sam-org	agencies	pd	SAM.gov	Federal Hierarchy organizations	Departments and offices as the government's contracting system records them.
+opm-ehri-workforce-codes:agency-subelement	opm-agency	agencies	pd	Office of Personnel Management	Federal workforce agency codes	The four-character codes that federal personnel records use for each agency and office.
+fcc-ecfs-native-controls:published-bureaus-offices	fcc-office	agencies	pd	Federal Communications Commission	FCC bureaus and offices	The parts of the FCC that publish decisions and run proceedings.
+courtlistener-jurisdictions	court	agencies	ns	CourtListener (Free Law Project)	Courts	Federal, state and historical courts, with the short IDs and citation abbreviations CourtListener uses.
+laws	law	laws	pd	Office of the Law Revision Counsel, U.S. House	Laws	Public laws and older acts, the names people call them, and where each part went in the U.S. Code.
+usc-title	usc-title	laws	pd	Office of the Law Revision Counsel, U.S. House	U.S. Code titles	The subject volumes of the U.S. Code.
+usc	usc	laws	pd	Office of the Law Revision Counsel, U.S. House	U.S. Code sections	Every section number, whether it is in force, the years it appeared and the laws behind it.
+executive-orders	eo	laws	pd	National Archives and Office of the Federal Register	Executive orders	Order numbers that the National Archives or the Federal Register confirms. Orders since 1993 have titles and dates.
+congress-legislative-glossary	congress-glossary	laws	pd	Congress.gov	Congress glossary	Plain definitions of the words Congress uses, such as cloture and sine die.
+congressional-budget-procedures	budget-glossary	laws	pd	RefSpec, from GAO and Congress sources	Budget procedure terms	Terms for how Congress sets and enforces the budget.
+congress-billstatus-native-controls	bill-status	laws	pd	Congress.gov and GPO	Bill types, actions and summary versions	The codes in bill status data that say what kind of bill it is and what happened to it.
+ecfr-cfr-structure	cfr-title	regulations	pd	Electronic Code of Federal Regulations	CFR titles	The 50 subject volumes of the Code of Federal Regulations.
+cfr-subject-index	cfr	regulations	pd	Office of the Federal Register	CFR parts	Parts of the federal regulations, each with the subjects its agency gave it.
+federal-register-native-controls:documented-document-types	fr-doc-type	regulations	pd	Office of the Federal Register	Federal Register document types	Rule, proposed rule, notice and presidential document.
+federal-register-native-controls:documented-presidential-document-types	fr-pres-type	regulations	pd	Office of the Federal Register	Presidential document types	Executive orders, proclamations and the other kinds of presidential document.
+unified-agenda-native-controls	unified-agenda	regulations	pd	Reginfo.gov	Unified Agenda fields	What agencies can report about a planned rule, such as its stage, priority and effects.
+unified-agenda-legal-authority-citations	agenda-authority	regulations	pd	Reginfo.gov	Unified Agenda legal authority types	The kinds of law an agency can cite as its authority for a rule.
+regulations-gov-native-controls	regsgov-type	regulations	pd	Regulations.gov	Regulations.gov record types	The kinds of docket, document and submitter on Regulations.gov.
+oira-review-native-controls	oira	regulations	pd	Reginfo.gov	White House rule review codes	Stages and outcomes when the White House reviews a rule.
+pra-icr-native-controls	pra	regulations	pd	Reginfo.gov	Paperwork review codes	Types and outcomes of requests to collect information from the public.
+omb-control-numbers	omb-form	regulations	pd	Office of Information and Regulatory Affairs	Government forms and surveys	The OMB control numbers printed on federal forms and surveys, with their titles and expiry dates.
+gao-cra-submission-form-controls	cra-form	regulations	pd	Government Accountability Office	Rule types reported to Congress	What an agency must say about a rule when it sends the rule to Congress.
+federal-register-thesaurus-2025	fr-thesaurus	subjects	pd	Office of the Federal Register	Federal Register Thesaurus	The official subject terms agencies use to index their regulations.
+federal-register-api-topics	fr-topic	subjects	pd	Office of the Federal Register	Federal Register topics	The topics on FederalRegister.gov, linked to the parts of the regulations about each one.
+crs-legislative-subject-terms	crs-subject	subjects	pd	Library of Congress	Legislative subject terms	The subjects, places and organizations used to describe bills on Congress.gov.
+crs-policy-areas	policy-area	subjects	pd	Library of Congress	Congress.gov policy areas	The single broad policy area given to each bill.
+gao-topics	gao-topic	subjects	pd	Government Accountability Office	GAO topics	The topics GAO files its reports under.
+lcsh-subjects	lcsh	subjects	pd	Library of Congress	Library of Congress Subject Headings	The subject headings libraries around the world use to describe books.
+fast-topical	fast	subjects	odcby	OCLC	FAST topical headings	A simpler form of the Library of Congress headings, made for easier searching.
+mesh-descriptors	mesh	subjects	nlm	National Library of Medicine	Medical Subject Headings (MeSH)	The terms used to index medical research in PubMed.
+doe-osti-semantic-thesaurus-2020	osti	subjects	ns	Department of Energy, OSTI	Energy thesaurus	Energy, physics and nuclear science terms used to index Energy Department research.
+nasa-thesaurus	nasa	subjects	ns	NASA	NASA Thesaurus	Aerospace, engineering and space science terms.
+gcmd-science-keywords	gcmd	subjects	ns	NASA	Earth science keywords	The topics NASA uses to describe Earth science data.
+nasa-technology-taxonomy	nasa-tech	subjects	pd	NASA	NASA technology areas	The top-level areas NASA sorts its technology projects into.
+eurovoc	eurovoc	subjects	ccby	Publications Office of the European Union	EuroVoc	The European Union's thesaurus for law and policy.
+eurovoc:microthesauri	eurovoc-group	subjects	ccby	Publications Office of the European Union	EuroVoc groups	The 127 groups that EuroVoc's terms are sorted into.
+eurovoc:domains	eurovoc-domain	subjects	ccby	Publications Office of the European Union	EuroVoc domains	The 21 broadest areas in EuroVoc.
+gemet	gemet	subjects	ccby	European Environment Agency	GEMET	Europe's environmental thesaurus, with definitions.
+elsst	elsst	subjects	bysa	CESSDA	European Language Social Science Thesaurus	Social science terms used by European data archives.
+icpsr-subject-thesaurus	icpsr	subjects	bync	ICPSR, University of Michigan	ICPSR Subject Thesaurus	Social science terms used to index research data.
+naics	naics	codes	pd	Census Bureau	Industry codes (NAICS)	What kind of business it is. Used in contracts, loans and economic statistics.
+psc	psc	codes	pd	General Services Administration	Product and service codes (PSC)	What the government bought. Every federal contract has one.
+usaspending-award-type-codes	award-type	codes	pd	USAspending.gov	Award types	Contract, grant, loan and other kinds of federal award.
+sam-assistance-listing-controls	assistance	codes	pd	SAM.gov	Federal assistance listing codes	Who can apply, who benefits and what kind of help a program gives.
+sam-opportunities-native-controls	contract-notice	codes	pd	SAM.gov	Contract notice codes	Types of contract notice, their status and set-asides for small businesses.
+grants-gov-status-codes	grants	codes	pd	Grants.gov	Grant eligibility and categories	Who can apply for a grant and what it pays for.
+governmentwide-spending-data-model	spending-field	codes	pd	Treasury Department	Federal spending data fields	What each field in federal spending data means.
+governmentwide-spending-data-model:domain-values	spending-code	codes	pd	Treasury Department	Federal spending data codes	What each coded value in federal spending data means.
+omb-a11-budget-codes	budget-code	codes	pd	Office of Management and Budget	Budget codes (Circular A-11)	How the budget sorts money by purpose, by kind of purchase and by time period.
+treasury-account-symbol-structure	treasury-account	codes	pd	Treasury Department	Treasury accounts	The accounts that federal money is paid from, by agency.
+treasury-fast-book:fund-groups	fund-group	codes	pd	Treasury Department	Treasury fund groups	General, trust, revolving and other kinds of fund, by account number range.
+fac-api-dictionary	audit-field	codes	pd	Federal Audit Clearinghouse	Single audit data fields	What each field in audits of federal grant recipients means.
+lda-general-issue-codes	lobby-issue	codes	pd	U.S. Senate and House	Lobbying issue codes	The issue areas lobbyists must choose from when they file.
+lda-filing-types	lobby-filing	codes	pd	U.S. Senate and House	Lobbying filing types	Registrations, quarterly reports, amendments and terminations.
+fec-native-controls	fec	codes	pd	Federal Election Commission	Campaign finance codes	Committee types, parties and filing schedules.
+opm-ehri-workforce-codes	opm	codes	pd	Office of Personnel Management	Federal workforce codes	Occupations, pay plans, fields of study and other codes in federal personnel records.
+nature-of-suit	nature-of-suit	codes	pd	Administrative Office of the U.S. Courts	Nature of suit codes	What a federal civil case is about.
+oversight-report-types	oversight-report	codes	pd	Oversight.gov	Inspector general report types	Audits, investigations, reviews and other reports by inspectors general.
+govinfo-collections	govinfo	codes	pd	Government Publishing Office	GovInfo collections	The collections of official documents on GovInfo.
+ferc-elibrary-native-controls	ferc	codes	pd	Federal Energy Regulatory Commission	FERC document classes	Kinds of filing in the energy regulator's library, by sector and access level.
+ferc-elibrary-identifiers	ferc-docket	codes	pd	Federal Energy Regulatory Commission	FERC docket prefixes	What the letters at the start of a FERC docket number mean.
+nrc-adams-native-controls:documented-profile-properties	nrc-field	codes	pd	Nuclear Regulatory Commission	NRC document fields	What each field on a Nuclear Regulatory Commission document means.
+nrc-adams-identifiers:documented-accession-number	nrc-number	codes	pd	Nuclear Regulatory Commission	NRC accession number parts	How to read a Nuclear Regulatory Commission document number.
+nppes-data-dissemination-layout	npi-field	codes	pd	Centers for Medicare & Medicaid Services	Health care provider file fields	The fields in the national file of health care providers.
+census-tiger-geoid-structure	geoid	codes	pd	Census Bureau	Census geography codes	How the long number that identifies a county, tract or district is built.
+county-succession	county	codes	pd	Census Bureau	County codes that changed	County FIPS codes retired since 2000, what replaced them, and when.
+census-aspep-function-item-codes	public-jobs	codes	pd	Census Bureau	State and local government job functions	The kinds of public work the Census Bureau counts.
+census-aspep-data-flags	census-flag	codes	pd	Census Bureau	Census data flags	What the letters beside a public employment figure mean.
+usgs-gnis-identifiers	place-field	codes	pd	U.S. Geological Survey	Place name file fields	The fields in the official file of U.S. place names.
+lc-external-fast-endpoints	fast-lc	world	odcby	OCLC, as linked by the Library of Congress	More FAST headings	FAST headings, mostly names and places, that the Library of Congress links to.
+fast-bulk-see-also-endpoints	fast-old	world	odcby	OCLC	Retired FAST headings	Older FAST headings, each pointing to its replacement.
+lc-external-wikidata-endpoints	wikidata	world	cc0	Wikidata, as linked by the Library of Congress	Wikidata items	Wikidata items that match a Library of Congress heading.
+lc-external-rameau-endpoints	rameau	world	cc0	National Library of France, as linked by the Library of Congress	French headings (RAMEAU)	French subject headings that match a Library of Congress heading.
+lc-external-gnd-endpoints	gnd	world	cc0	German National Library, as linked by the Library of Congress	German headings (GND)	German subject headings that match a Library of Congress heading.
+lc-external-bne-endpoints	bne	world	cc0	National Library of Spain, as linked by the Library of Congress	Spanish headings (BNE)	Spanish subject headings that match a Library of Congress heading.
+lc-external-bncf-endpoints	bncf	world	cc0	National Central Library of Florence, as linked by the Library of Congress	Italian headings (BNCF)	Italian subject headings that match a Library of Congress heading.
+lc-external-yso-endpoints	yso	world	cc0	National Library of Finland, as linked by the Library of Congress	Finnish terms (YSO)	Finnish subject terms that match a Library of Congress heading.
+lc-external-ndl-subjects-endpoints	ndl	world	cc0	National Diet Library of Japan, as linked by the Library of Congress	Japanese headings (NDL)	Japanese subject headings that match a Library of Congress heading.
+lc-external-ndl-names-endpoints	ndl-name	world	cc0	National Diet Library of Japan, as linked by the Library of Congress	Japanese names (NDL)	Japanese name records that match a Library of Congress heading.
+umthes	umthes	world	bync	German Environment Agency	German environmental terms (UMTHES)	German environmental terms that match GEMET.
+lc-external-nalt-endpoints	nalt	world	cc0	National Agricultural Library, as linked by the Library of Congress	Agriculture terms (NALT)	Farm and food terms that match a Library of Congress heading.
+lc-external-agrovoc-endpoints	agrovoc	world	cc0	U.N. Food and Agriculture Organization, as linked by the Library of Congress	Agriculture terms (AGROVOC)	U.N. farm and food terms that match a Library of Congress heading.
+lc-external-getty-aat-endpoints	aat	world	cc0	Getty Research Institute, as linked by the Library of Congress	Art and architecture terms (Getty)	Art terms that match a Library of Congress heading.
+lc-external-getty-ulan-endpoints	ulan	world	cc0	Getty Research Institute, as linked by the Library of Congress	Artist names (Getty)	Artist records that match a Library of Congress heading.
+lc-external-homosaurus-endpoints	homosaurus	world	cc0	Homosaurus, as linked by the Library of Congress	LGBTQ+ terms (Homosaurus)	LGBTQ+ terms that match a Library of Congress heading.
+lc-external-periodo-lcsh-periods-endpoints	periodo	world	cc0	PeriodO, as linked by the Library of Congress	Historical periods (PeriodO)	Named periods of history that match a Library of Congress heading.
+id-definitions	id	ids	refspec	RefSpec	ID numbers	What each kind of government ID number means and how it is written.
