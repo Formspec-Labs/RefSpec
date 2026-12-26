@@ -8,12 +8,13 @@ connected datasets. A DDK client can also follow a key to matching records with
 
 ## What the release covers
 
-- [The US civic core release](https://data.spicygov.ai/refspec/releases/2b7f751c01d9d2312b93505d13a81cc17f6a200e2e8038e69b9359e9125aca2e/release.json)
-  supplies Agency Registry View 1.5 and the SQLite vocabulary pack. DDK reads
+- [The US civic core release](https://data.spicygov.ai/refspec/releases/abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c/release.json)
+  supplies Agency Registry View 1.9 and the SQLite vocabulary pack. DDK reads
   the original agency Parquet files in place. The vocabulary export restores
   full resource, label, source and statement identifiers from the pack.
   The **Vocabulary mappings** preset selects mapping assertions. Derived
-  relations retain their own type and rule. See [Atlas](../../docs/atlas-parquet-view.md)
+  relations retain their own type and rule. `CrossRingRelationAssertion` rows
+  link CFR parts to their Federal Register topics. See [Atlas](../../docs/atlas-parquet-view.md)
   for the complete logical record format and the limits on search expansion.
 - [The U.S. Code section index](../../research/evidence/usc-section-oracle-2026-08-24/)
   covers release point 119-102 and the annual editions for 1994–2024.

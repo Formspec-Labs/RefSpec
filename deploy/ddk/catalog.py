@@ -31,6 +31,7 @@ LINKING_TABLES = {
     "agency-anchors",
     "agency-registry-bridges",
     "agency-registry-current-successors",
+    "agency-registry-lcnaf-links",
     "atlas-relations",
 }
 
@@ -100,9 +101,15 @@ TABLES = {
     "agency-registry-events": Table(
         title="Changes to federal agencies",
         description="When federal agencies were created, renamed, merged or replaced, with the evidence for each change.",
-        row="One result of one change. A change with several results has several rows.",
-        technical_notes="One outcome of a dated agency change, including the supporting records.",
-        keys="event_id result",
+        row=(
+            "One result of one change. A change with several results has several rows, and a merger can repeat its "
+            "result once for each former agency."
+        ),
+        technical_notes=(
+            "One outcome of a dated agency change, including the supporting records. A merger repeats the event and "
+            "result once per original, so the pair is not a key."
+        ),
+        keys="",
     ),
     "agency-registry-non-emissions": Table(
         title="Agency matches that were turned down",
@@ -113,6 +120,47 @@ TABLES = {
         row="One match that was turned down.",
         technical_notes="One proposed match that reviewers declined, with the reason.",
         keys="item_id",
+    ),
+    "agency-registry-components": Table(
+        title="Agencies missing from the Federal Register list",
+        description=(
+            "Agencies that have their own record in the government's Federal Hierarchy but aren't in the Federal "
+            "Register's list, with their parent agency and former name. So far this is only the Cybersecurity and "
+            "Infrastructure Security Agency (CISA)."
+        ),
+        row="One agency.",
+        technical_notes="One Federal Hierarchy component with no Federal Register record, with its reviewed parent and redesignation.",
+        keys="resource_iri",
+    ),
+    "agency-registry-lcnaf-links": Table(
+        title="Federal agencies matched to Library of Congress names",
+        description=(
+            "The Library of Congress name record for a federal agency. Use it to find the agency in library "
+            "catalogs. The matches were approved as a group."
+        ),
+        row="One agency and its Library of Congress name record.",
+        technical_notes="One approved link from a Federal Register agency to a Library of Congress Name Authority File ID.",
+        keys="link_id",
+    ),
+    "agency-registry-fiscal-codes": Table(
+        title="Spending codes for federal agencies",
+        description=(
+            "The codes that federal spending and contract records use for each agency, from USAspending. Use them to "
+            "connect an agency to its spending. Different agencies can share an accounting code."
+        ),
+        row="One code for one agency, from one row of the USAspending list.",
+        technical_notes=(
+            "One FPDS, CGAC or FREC code attached to a Federal Hierarchy record by exact code. FPDS codes identify "
+            "the record. CGAC and FREC codes are attributes and must not be used to merge agencies."
+        ),
+        keys="row_locator namespace",
+    ),
+    "agency-registry-fiscal-code-residue": Table(
+        title="Spending codes without a match",
+        description="Rows of the USAspending agency list that couldn't be matched to one agency, with the reason for each.",
+        row="One row of the USAspending list.",
+        technical_notes="One USAspending source row that attached no FPDS code to a Federal Hierarchy record, with the reason.",
+        keys="row_locator",
     ),
     "agency-anchors": Table(
         title="Agency ID numbers for finding hearing witnesses",
@@ -157,11 +205,15 @@ TABLES = {
     "atlas-relations": Table(
         title="How subject terms are related",
         description=(
-            "Links between subject terms, such as broader and narrower, and matches between different lists. Some "
-            "links come from the publisher and some were worked out by rules. Each row says which."
+            "Links between subject terms, such as broader and narrower, and matches between different lists. It also "
+            "has the subjects given to each part of the federal regulations. Some links come from the publisher and "
+            "some were worked out by rules. Each row says which."
         ),
         row="One link between two terms.",
-        technical_notes="One native relation, crosswalk assertion or derived relation. The assertion kind distinguishes them.",
+        technical_notes=(
+            "One native relation, crosswalk assertion, derived relation or cross-ring link from a CFR part to a "
+            "Federal Register topic. The assertion kind distinguishes them."
+        ),
         keys="statement_id",
     ),
     "identifier-definitions": Table(
@@ -321,6 +373,8 @@ def relationships():
         ("agency-registry-current-successors", "original"),
         ("agency-registry-current-successors", "successor"),
         ("agency-registry-events", "result"),
+        ("agency-registry-components", "parent"),
+        ("agency-registry-lcnaf-links", "fr_resource"),
         ("agency-anchors", "resource_iri"),
         ("agency-registry-non-emissions", "subject"),
     ]:
@@ -334,6 +388,14 @@ def relationships():
         "resource_iri",
         "Find the corresponding witness organization key.",
         cardinality="one_to_many",
+    )
+    yield relationship(
+        "agency-registry-fiscal-codes",
+        "holder",
+        "agency-registry-bridges",
+        "object",
+        "Find the Federal Register agency matched to the agency that holds this code. Most agencies here have no match yet.",
+        cardinality="many_to_many",
     )
     yield relationship(
         CONCEPTS, "scheme", "atlas-schemes", "scheme", "Open the vocabulary that contains this resource."
@@ -623,7 +685,7 @@ def build(cache: Path, out: Path, prior=None, expected=None):
         bundle_dir=out / "bundle",
         expected_prior_release_id=prior,
         expected_pointer=expected,
-        observed_at="2026-12-21T18:04:31Z",
+        observed_at="2026-12-26T03:14:46Z",
         user_agent=AGENT,
         local_parquet_paths=paths,
         imports=imports,

@@ -171,6 +171,10 @@ def _stop_owned_group(process: subprocess.Popen, identities: dict[int, str]) -> 
         if any(identities.get(pid) == started for pid, _, started in live):
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
+            # The wait below covers only the leader. A killed child can outlive the signal for a moment.
+            deadline = time.monotonic() + 10
+            while _process_group(process.pid) and time.monotonic() < deadline:
+                time.sleep(0.05)
     process.wait(timeout=10)
 
 
