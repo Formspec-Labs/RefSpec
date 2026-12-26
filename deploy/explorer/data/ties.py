@@ -7,7 +7,8 @@ build.py runs this last. Like ideas.py, it can also run on a folder that is alre
 The site finds how two records connect by looking for a regulation that both lead to, so it needs
 every part at once. Asking for the records one at a time would take hundreds of requests. The file holds:
   things  [address, name] of each agency, law, Code section, order and subject that a part names
-  parts   [number, name, positions of its things, positions of Code sections inside a range it cites]
+  parts   [number, name, positions of its things, positions of Code sections inside a range it cites], without
+          the parts that are no longer in the CFR
   up      [agency, the agency it is part of], by position
   wide    positions of the things that are too common to say much when two records share them, such as
           the Freedom of Information Act and the subject "Penalties"
