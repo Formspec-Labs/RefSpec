@@ -1,0 +1,17 @@
+{
+  "tokens": [
+    ["42 U.S.C. § 18001(a)", ["42", "usc", "18001", "a"]],
+    ["Women's health", ["womens", "health"]],
+    ["Candomblé (Religion)--Music", ["candomble", "religion", "music"]],
+    ["Agriculture and U.S.", ["agriculture", "and", "us"]],
+    ["P.L. 111-148", ["pl", "111", "148"]],
+    ["a.b", ["ab"]],
+    ["GN&C 1.2 v2.0", ["gn", "c", "12", "v2", "0"]],
+    ["General.audit_year", ["general", "audit", "year"]],
+    ["キャラクター", ["キャラクター"]],
+    ["Straße ﬁnance ½", ["straße", "finance", "1", "2"]],
+    ["İstanbul", ["istanbul"]],
+    ["", []]
+  ],
+  "crc32": [["=water", 876041751], ["=キャラクター", 1540017761], ["mesh/D014867", 2060964987]]
+}

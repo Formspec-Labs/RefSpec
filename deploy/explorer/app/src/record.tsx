@@ -1,0 +1,342 @@
+import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import { history, manifest, results, record, type AgencyEvent, type Extra, type Group, type Item, type List, type Neighbor, type Ref, type Source } from './data.ts';
+import { ListFacts } from './lists.tsx';
+import { Fits } from './question.tsx';
+import { Icon, lined, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { count, CROSS, day, GROUPS, language, many, said } from './words.ts';
+
+const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
+const Links = ({ refs }: { refs: Ref[] }) => (
+  <>{refs.map(([key, name], i) => <>{i > 0 && (i === refs.length - 1 ? ' and ' : ', ')}<a href={url.record(key)}>{name}</a></>)}</>
+);
+
+/** Everyone in the list of sources states each of these links. */
+type Edge = [Group, Source[], Neighbor[]];
+const edgesOf = (item: Item): Edge[] => (item.e ?? []).map(([group, sources, found]) => [group, sources.map((s) => manifest.sources[s]), found]);
+const inGroup = (edges: Edge[], ...groups: Group[]) => edges.filter(([group]) => groups.includes(group));
+const total = (edges: Edge[]) => new Set(edges.flatMap(([, , all]) => all.map((n) => keyOf(n)))).size;
+
+const places = (sections: NonNullable<Extra['sections']>) => new Set(sections.map(([, title, section]) => `${title} ${section}`)).size;
+
+/** What each kind of record is asked about most, answered in a sentence at the top. */
+function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }) {
+  const x = item.x ?? {};
+  const key = `${list.slug}/${item.k}`;
+  const next = past?.events.filter((e) => e.from.some(([k]) => k === key)).at(-1);
+  if (next && past) {
+    const to = results(next);
+    const latest = past.latest.filter(([k]) => k !== key && !to.some(([t]) => t === k));
+    return <>It became <Links refs={to} /> on {day(next.date)}.{latest.length > 0 && latest.length < 4 && <> That line now leads to <Links refs={latest} />.</>}</>;
+  }
+  if (x.closed) return <>It ended on {day(x.closed[0])}, and no other agency took its place.</>;
+  if (past?.events.length) return <>It is still in place after the changes below.</>;
+  const use = inGroup(edges, 'use');
+  if (use.length) return <>Its publisher says to use <Links refs={use.flatMap(([, , all]) => all).map((n) => [keyOf(n), lined(n[2])])} /> instead.</>;
+  if (list.slug === 'law' && x.sections) {
+    const titles = new Set(x.sections.map(([, title]) => title));
+    return x.sections.length ? <>Its text went to {many(places(x.sections), 'place')} in {many(titles.size, 'title')} of the U.S. Code.</> : <>The House has not recorded where its text went in the U.S. Code.</>;
+  }
+  if (list.slug === 'usc') {
+    const last = x.years?.at(-1)?.[1];
+    return x.state === 'current' ? <>It is in the current U.S. Code.</> : <>It is not in force in the current U.S. Code.{last && <> It last appeared in {last}.</>}</>;
+  }
+  if (list.slug === 'cfr') {
+    const laws = inGroup(edges, 'authority').flatMap(([, , all]) => all);
+    if (laws.length && laws.length < 4) return <>It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.</>;
+    if (x.authority) return laws.length ? <>It cites {count(laws.length)} laws, orders and Code sections as its authority.</> : <>Its authority note is below.</>;
+  }
+  if (list.slug === 'omb-form') {
+    const now = x.requests?.[0];
+    return now ? <>Its latest request is {now[1].toLowerCase()}{now[3] ? <>, with approval through {day(now[3])}</> : ''}.</> : <>It appears only in the government’s 2001 inventory, with no title.</>;
+  }
+  if (list.slug === 'eo') return x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : <>RefSpec has its number, but not its title or date.</>;
+  const rules = total(inGroup(edges, 'regulations'));
+  if (rules) return <>{many(rules, 'part')} of the Code of Federal Regulations {rules === 1 ? 'is' : 'are'} filed under this subject.</>;
+  const about = item.d ?? x.basis ?? x.unmatched;
+  return about ? <>{about}</> : null;
+}
+
+function Timeline({ events }: { events: AgencyEvent[] }) {
+  return (
+    <ul class="tl">
+      {events.map((e) => (
+        <li>
+          <b>{day(e.date)}</b>
+          <Links refs={e.from} /> became <Links refs={results(e)} />.
+          {/* With reviewers' reasons on hand, the date note belongs with them. Alone, it is a caution to read first. */}
+          {!e.why.length && e.basis && <small>{e.basis}</small>}
+          {e.records.length > 0 && <small>Source: {e.records.map(([cite, href], i) => <>{i > 0 && ', '}<a href={href}>{cite}</a></>)}</small>}
+          {e.why.length > 0 && (
+            <details>
+              <summary>What each took, and how RefSpec knows</summary>
+              {e.to.filter(([, , took]) => took).map(([, name, took]) => <p><b>{name}:</b> {took}</p>)}
+              {[...e.why, e.basis].filter(Boolean).map((note) => <p>{note}</p>)}
+            </details>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const LONG = 900;
+
+/** Most notes are a line. The tax rules' runs to fifty screens. */
+function Quote({ text }: { text: string }) {
+  const [all, setAll] = useState(text.length <= LONG);
+  return (
+    <blockquote class="quote">
+      {all ? text : `${text.slice(0, text.lastIndexOf(' ', LONG))}…`}
+      {!all && <button type="button" class="more" onClick={() => setAll(true)}>Show the whole note</button>}
+    </blockquote>
+  );
+}
+
+const byTitle = <T,>(all: T[], title: (one: T) => string) => {
+  const groups = new Map<string, T[]>();
+  for (const one of all) groups.set(title(one), [...(groups.get(title(one)) ?? []), one]);
+  return [...groups].sort((a, b) => b[1].length - a[1].length);
+};
+
+/** Tens of titles, each with its parts. The largest come first. */
+function Parts({ edges }: { edges: Edge[] }) {
+  const [all, setAll] = useState(false);
+  const groups = byTitle(edges.flatMap(([, , n]) => n), ([, local]) => local.split('-')[0]);
+  return (
+    <>
+      {groups.slice(0, all ? groups.length : 5).map(([title, parts]) => (
+        <><h3 class="sub">{title} CFR <span class="quiet">{many(parts.length, 'part')}</span></h3><Rows rows={parts.map((n) => ({ key: keyOf(n), label: n[2], code: n[3] }))} start={4} /></>
+      ))}
+      {groups.length > 5 && !all && <button type="button" class="more" onClick={() => setAll(true)}>Show {many(groups.length - 5, 'more title')}</button>}
+    </>
+  );
+}
+
+function LawPlaces({ sections }: { sections: NonNullable<Extra['sections']> }) {
+  const groups = byTitle(sections, ([, title]) => String(title)).map(([title, moves]) => ({ title, moves, size: places(moves) }));
+  const most = Math.max(...groups.map((g) => g.size));
+  return (
+    <ul class="bars">
+      {groups.map(({ title, moves, size }) => (
+        <li class="bar">
+          <b>{/^\d+$/.test(title) ? <a href={url.record(`usc-title/${title}`)}>Title {title}</a> : `Title ${title.replace(/ App\.$/, ', appendix')}`}</b><span>{count(size)}</span>
+          <i style={{ width: `${(size / most) * 100}%` }} />
+          <details>
+            <summary>See each part of the law</summary>
+            <ul class="places">
+              {moves.map(([act, , section, state]) => (
+                <li>{act ? `Section ${act}` : 'The law'} went to {section ? <a href={url.record(`usc/${title}-${section.split(' ')[0]}`)}>§ {section.replace(/ nt$/, '')}</a> : 'this title, with no section named'}{/ nt$/.test(section ?? '') && ', as a note'}{state && <small> {state}</small>}</li>
+              ))}
+            </ul>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const usc = ([title, section]: [string | number, string]) => <a href={url.record(`usc/${title}-${section.split(' ')[0]}`)}>{title} U.S.C. § {section}</a>;
+
+function CodeSection({ x, title }: { x: Extra; title: string }) {
+  return (
+    <>
+      {x.laws!.length > 0 && (
+        <Section title="Laws that wrote or changed it">
+          <Rows rows={[...new Map(x.laws!.map((l) => [l[0], l])).values()].map(([key, label, code, act, note]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, note && 'printed as a note'].filter(Boolean).join(', ')}</small> }))} />
+        </Section>
+      )}
+      {(x.from!.length > 0 || x.to!.length > 0) && (
+        <Section title="Where it moved">
+          <ul class="rows">
+            {x.from!.map((ref) => <li class="flat">Came from {usc(ref)}</li>)}
+            {x.to!.map((ref) => <li class="flat">Went to {usc(ref)}</li>)}
+          </ul>
+        </Section>
+      )}
+      {x.years!.length > 0 && <Section title="When it was in the Code"><p>{x.years!.map(([a, b]) => (a === b ? a : `${a} to ${b}`)).join(', ')}, among the yearly editions RefSpec holds.</p></Section>}
+      <p class="pages">
+        {x.prev && <a href={url.record(`usc/${title}-${x.prev.replaceAll(' ', '_')}`)}>Before: § {x.prev}</a>}
+        {x.next && <a href={url.record(`usc/${title}-${x.next.replaceAll(' ', '_')}`)}>Next: § {x.next}</a>}
+      </p>
+    </>
+  );
+}
+
+function CodeTitle({ x }: { x: Extra }) {
+  const [all, setAll] = useState(false);
+  const inForce = x.sections!.filter(([, state]) => state === 'current');
+  const shown = all ? x.sections! : inForce.slice(0, 300);
+  return (
+    <Section title={`${count(inForce.length)} sections in the current Code`}>
+      <ul class="wrapped">{shown.map(([section, state]) => <li><a class={state === 'current' ? '' : 'gone'} href={url.record(`usc/${x.title}-${section.replaceAll(' ', '_')}`)}>§ {section}</a></li>)}</ul>
+      {shown.length < x.sections!.length && <button type="button" class="more" onClick={() => setAll(true)}>Show all {count(x.sections!.length)}, with ones no longer in force</button>}
+    </Section>
+  );
+}
+
+/** The sections that only some kinds of record have. */
+function Details({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }) {
+  const x = item.x ?? {};
+  const rules = inGroup(edges, 'regulations', 'allows');
+  return (
+    <>
+      {past && past.events.length > 0 && <Section title="What happened, step by step"><Timeline events={past.events} /></Section>}
+      {x.closed && <Section title="How it ended"><p>It ended on {day(x.closed[0])}. <a href={x.closed[2]}>See the record</a></p></Section>}
+      {x.authority && (
+        <Section title="What law allows this regulation">
+          {x.authority[1] && <p class="quiet">{x.authority[1]}</p>}
+          <Quote text={x.authority[0]} />
+          <Says>The Code of Federal Regulations says so, {day(x.authority[3])}</Says>
+          {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
+        </Section>
+      )}
+      {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text is now"><LawPlaces sections={x.sections!} /></Section>}
+      {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}
+      {list.slug === 'usc-title' && <CodeTitle x={x} />}
+      {rules.length > 0 && <Section title={rules[0][0] === 'allows' ? 'Regulations that rely on it' : 'Regulations on this subject'}><Parts edges={rules} /></Section>}
+      {x.requests && x.requests.length > 0 && (
+        <Section title="Requests to collect information">
+          <ul class="rows">
+            {x.requests.map(([ref, status, done, expires]) => (
+              <li class="flat"><a href={`https://www.reginfo.gov/public/do/PRAViewICR?ref_nbr=${ref.replaceAll('-', '')}`}><code>{ref}</code></a><small>{[status, done && `decided ${day(done)}`, expires && `approved through ${day(expires)}`].filter(Boolean).join(', ')}</small></li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {x.codes && x.codes.length > 0 && <Section title="Its codes in other systems"><ul class="rows">{x.codes.map(([system, code]) => <li class="flat"><code>{code}</code> {system}</li>)}</ul></Section>}
+      {list.slug === 'id' && <Sample x={x} />}
+    </>
+  );
+}
+
+function Sample({ x }: { x: Extra }) {
+  return (
+    <>
+      {x.examples!.length > 0 && <Section title="What it looks like"><p class="try">{x.examples!.map((e) => <code>{e}</code>)}</p>{x.usage && <p class="below">{x.usage}</p>}</Section>}
+      <Section title="Check one you have"><SearchBox label="Paste a code or number" action="/code/" go="Check" /></Section>
+      {x.sources!.length > 0 && <Section title="Who defines it"><ul class="rows">{x.sources!.map((s) => <li class="flat"><a href={s}>{new URL(s).hostname.replace(/^www\./, '')}</a></li>)}</ul></Section>}
+    </>
+  );
+}
+
+const ruled = (sources: Source[]) => sources.every(([kind]) => kind === 'rule');
+
+/** Matches in other lists, one list at a time. Those that rest only on a rule wait behind a press. */
+function Matches({ edges, own }: { edges: Edge[]; own: number }) {
+  const all = inGroup(edges, ...CROSS).flatMap(([group, source, found]) => found.map((n) => ({ group, source, n })));
+  const across = all.filter(({ n }) => n[0] !== own);
+  if (!across.length) return null;
+  const show = (some: typeof across) => (
+    <ul class="rows">
+      {byTitle(some, ({ n }) => String(n[0])).map(([list, found]) => (
+        <li class="flat">
+          <small>{manifest.lists[Number(list)].name}</small>
+          {found.slice(0, 12).map(({ group, n }) => <div><a href={url.record(keyOf(n))}><b>{lined(n[2])}</b></a> {(group === 'close' || group === 'nearby') && <span class="quiet">{GROUPS[group].toLowerCase()}</span>}</div>)}
+          {found.length > 12 && <small>And {count(found.length - 12)} more</small>}
+          <small>{[...new Set(found.flatMap(({ source }) => source.map(said)))].join('. ')}</small>
+        </li>
+      ))}
+    </ul>
+  );
+  const sided = ({ group }: { group: Group }) => group === 'wider' || group === 'tighter';
+  const stated = across.filter((m) => !ruled(m.source) && !sided(m));
+  const uneven = across.filter((m) => !ruled(m.source) && sided(m));
+  const guessed = across.filter(({ source }) => ruled(source));
+  return (
+    <Section title="What other lists call it">
+      {stated.length > 0 && show(stated)}
+      {uneven.length > 0 && <details><summary>Show {many(uneven.length, 'broader or narrower match', 'broader or narrower matches')}</summary>{show(uneven)}</details>}
+      {guessed.length > 0 && <details><summary>Show {many(guessed.length, 'likely match', 'likely matches')}, not stated by either publisher</summary>{show(guessed)}</details>}
+    </Section>
+  );
+}
+
+const ELSEWHERE: Group[] = ['regulations', 'allows'];
+
+function Web({ item, edges }: { item: Item; edges: Edge[] }) {
+  const groups = new Map<string, Edge[]>();
+  for (const edge of edges) {
+    const [group, , found] = edge;
+    const near = CROSS.includes(group) ? found.filter(([l]) => l === item.l) : ELSEWHERE.includes(group) ? [] : found;
+    if (near.length) groups.set(GROUPS[group], [...(groups.get(GROUPS[group]) ?? []), [group, edge[1], near]]);
+  }
+  if (!groups.size) return null;
+  return (
+    <Section title="What it connects to">
+      <div class="web">
+        <p class="web-here"><small>You are here</small>{lined(item.n)}</p>
+        <ul class="web-lines">
+          {[...groups].map(([title, sets]) => (
+            <li>
+              <h3>{title}</h3>
+              {sets.map(([, source, found]) => (
+                <>
+                  <Rows rows={found.map((n) => ({ key: keyOf(n), label: lined(n[2]), code: n[3] }))} start={5} />
+                  <small class="by">{source.map(said).join('. ')}</small>
+                </>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Section>
+  );
+}
+
+function OtherNames({ item }: { item: Item }) {
+  const [all, setAll] = useState(false);
+  const names = item.a ?? [];
+  if (!names.length) return null;
+  return (
+    <Section title={item.x?.requests ? 'Forms and other titles' : 'Also called'}>
+      <ul class="rows">{names.slice(0, all ? names.length : 8).map(([name, lang]) => <li class="flat" lang={lang}>{lined(name)}{lang && <small lang="en">{language(lang)}</small>}</li>)}</ul>
+      {names.length > 8 && !all && <button type="button" class="more" onClick={() => setAll(true)}>Show {count(names.length - 8)} more</button>}
+    </Section>
+  );
+}
+
+export function Record({ id }: { id: string }) {
+  const found = useLoad(async () => {
+    const item = await record(id);
+    return item && { item, past: item.x?.events?.length ? await history(item) : null };
+  }, [id]);
+  useTitle(found.state === 'ready' ? (found.value ? lined(found.value.item.n) : 'Record not found') : '');
+  return (
+    <Wait on={found}>
+      {(value): ComponentChildren => {
+        if (!value) return <><h1>There is no record at this address</h1><p>It may have been replaced since the link was made. Search for it by name.</p><SearchBox label="Name, code or subject" /></>;
+        const { item, past } = value;
+        const list = manifest.lists[item.l];
+        const edges = edgesOf(item);
+        const name = lined(item.n);
+        const answer = Answer({ item, list, edges, past });
+        const told = !past && answer && item.d && total(inGroup(edges, 'use', 'regulations')) === 0;
+        return (
+          <>
+            <div class="rec">
+              <p class="kind"><Icon name={list.collection} /><a href={url.list(list.slug)}>{list.name}</a></p>
+              <h1 class={name.length > 60 ? 'long' : ''} lang={item.g}>{name}</h1>
+              {((item.c && item.c !== item.n) || item.p || item.s) && (
+                <p class="try">{item.c && item.c !== item.n && <code>{item.c}</code>}{item.p && <span>{item.p}</span>}{item.s && <span>{item.s}</span>}</p>
+              )}
+              {answer && <p class="state">{answer}</p>}
+              {rulesSaid(edges)}
+            </div>
+            <Details item={item} list={list} edges={edges} past={past} />
+            <Matches edges={edges} own={item.l} />
+            <Web item={item} edges={edges} />
+            <OtherNames item={item} />
+            {((item.d && !told) || item.o) && <Section title="About it">{!told && item.d && <p>{item.d}</p>}{item.o?.map((note) => <p>{note}</p>)}</Section>}
+            <Section title="Where this comes from"><ListFacts list={list} uri={item.u} /></Section>
+          </>
+        );
+      }}
+    </Wait>
+  );
+}
+
+function rulesSaid(edges: Edge[]) {
+  const first = inGroup(edges, 'regulations')[0];
+  return first && <Says>{said(first[1][0])}</Says>;
+}

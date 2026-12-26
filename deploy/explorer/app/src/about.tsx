@@ -1,0 +1,30 @@
+import { manifest } from './data.ts';
+import { Section, url, useTitle } from './ui.tsx';
+import { about, COLLECTIONS, day, RIGHTS } from './words.ts';
+
+export function About() {
+  useTitle('About');
+  return (
+    <>
+      <h1>About RefSpec</h1>
+      <p class="lead">RefSpec copies the lists of names, codes and subjects that the US government uses, keeps each one as its publisher wrote it, and links them to each other.</p>
+      <p>This site holds {about(manifest.count)} records and {about(manifest.links)} links between them. It is a copy and can fall behind. For legal or official use, follow the link to the source on each record. RefSpec is not a government agency.</p>
+      <Section title="How to read a link">
+        <ul class="rows">
+          <li class="flat"><b>A publisher says so</b><small>The list’s own publisher states the link. The page names it.</small></li>
+          <li class="flat"><b>Checked by RefSpec reviewers</b><small>Neither publisher states it. A reviewer compared the records and wrote down why they match.</small></li>
+          <li class="flat"><b>Worked out by a rule</b><small>A fixed rule made the link, such as a code that starts with another code. The page gives the rule. Links between lists that rest only on a rule stay closed until you open them.</small></li>
+        </ul>
+      </Section>
+      {COLLECTIONS.map(([id, name]) => (
+        <Section title={name}>
+          <ul class="rows">
+            {manifest.lists.filter((l) => l.collection === id).map((l) => (
+              <li><a class="row" href={url.list(l.slug)}><b>{l.name}</b><small>{[l.publisher, l.date && `copied ${day(l.date)}`, RIGHTS[l.rights][0]].filter(Boolean).join(', ')}</small></a></li>
+            ))}
+          </ul>
+        </Section>
+      ))}
+    </>
+  );
+}
