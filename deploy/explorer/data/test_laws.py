@@ -1,6 +1,6 @@
 import duckdb
 import pytest
-from extra import code_lists, in_run
+from extra import closed_up, code_lists, in_run
 from read import Records, moved, read_code_sections, read_laws, read_moves
 
 from refspec.registry.cfr_authority_notes import Citation
@@ -72,3 +72,17 @@ def test_a_law_follows_its_text_through_a_rewritten_title(records):
     moves = read_moves(duckdb.connect())
     assert moved(moves, "99-661", "10", "263", "Rev. T.") == {("10", "10103")}
     assert moved(moves, "1950-ch1", "10", "263", "Rev. T.") == ()
+
+
+@pytest.mark.parametrize(
+    ("printed", "meant"),
+    [
+        ("15 U.S.C. 78 l, 78 o (c)(4), 78 o -4(c)", "15 U.S.C. 78l, 78o(c)(4), 78o-4(c)"),
+        ("15 U.S.C. 78 o- 5, 78 ll (d)", "15 U.S.C. 78o-5, 78ll(d)"),
+        ("16 U.S.C. 470 a-1; 460 l-6a", "16 U.S.C. 470a-1; 460l-6a"),
+        ("114 Stat. 2763A-326 to -328", "114 Stat. 2763A-326 to -328"),
+        ("sec. 5 in 80a-37 and", "sec. 5 in 80a-37 and"),
+    ],
+)
+def test_an_italic_letter_joins_its_section_number(printed, meant):
+    assert closed_up(printed) == meant

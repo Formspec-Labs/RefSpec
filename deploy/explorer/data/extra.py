@@ -40,12 +40,18 @@ def read_orders(records):
             row["x"] = {"signed": order["signing_date"], "president": order["president"], "cite": order["citation"]}
 
 
+# The eCFR sets the letters l, o and i of a section number in italics, which leaves "78 o -4" for 78o-4.
+APART = re.compile(r"(?<=\d) ?((?:[ilo]{1,2}|[ax](?=-\d)))(?![a-z])(?: ?- ?(?=\d))?(?: (?=\())?", re.IGNORECASE)
 CODE = re.compile(r"\b(\d+)\s*(?:App\.?\s*)?U\.?\s?S\.?\s?C\b", re.IGNORECASE)
 ASIDE = re.compile(r"\((?![^()]*U\.?\s?S\.?\s?C)[^()]*\)", re.IGNORECASE)
 ELSEWHERE = re.compile(
     r"\bPub\b|Public|\bStat\.|\bFR\b|\bF\.\s?R|\bCFR|Order|\bE\.\s?O|\bL\.|\bsecs?\.|\bsections?\b|\bAct\b|Plan|Title|\bparts?\b|D\.C|Appendix",
     re.IGNORECASE,
 )
+
+
+def closed_up(text):
+    return APART.sub(lambda m: m[1] + ("-" if "-" in m[0] else ""), text)
 
 
 def code_lists(text):
@@ -105,6 +111,7 @@ def read_authorities(records, sources):
             continue
         text = part["authority"]
         row["x"]["authority"] = [text, part["scope"] or None, part["source"] or None, date]
+        text = closed_up(text)
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
         targets, within, runs = set(), set(), code_lists(text)
