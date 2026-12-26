@@ -30,6 +30,11 @@ def records():
     return found
 
 
+@pytest.fixture(scope="module")
+def moves():
+    return read_moves(duckdb.connect())
+
+
 @pytest.mark.parametrize(
     ("law", "name"),
     [
@@ -50,10 +55,10 @@ def test_a_law_goes_by_the_first_name_of_the_whole_law(records, law, name):
 
 def test_a_law_wrote_the_sections_that_are_still_its_own(records):
     def wrote(law):
-        return dict(records.at(f"law/{law}")["x"]["wrote"])
+        return {local for local, *_ in records.at(f"law/{law}")["x"]["wrote"]}
 
     # "101-8707" in the House's table is all of title 41, and "613A" is section 613a.
-    assert {"41-101", "41-3301", "41-8707"} <= wrote("111-350").keys()
+    assert {"41-101", "41-3301", "41-8707"} <= wrote("111-350")
     assert "26-613a" in wrote("106-170")
     # 19 U.S.C. 1202 has only notes from this law, and they were left out of the Code.
     assert "19-1202" not in wrote("91-65")
@@ -61,15 +66,14 @@ def test_a_law_wrote_the_sections_that_are_still_its_own(records):
     assert "33-1231" not in wrote("95-474")
 
 
-def test_a_law_follows_its_text_through_a_rewritten_title(records):
+def test_a_law_follows_its_text_through_a_rewritten_title(records, moves):
     # The Pipeline Safety Act of 1979 wrote 49 U.S.C. 1680, which is 49 U.S.C. 60108 since 1994.
-    assert ["49-60108", "105(a)", "49 U.S.C. § 1680", 1] in records.at("law/96-129")["x"]["moved"]
+    assert ["49-60108", "105(a)", "49 U.S.C. § 1680", 1] in [row[:4] for row in records.at("law/96-129")["x"]["moved"]]
     # The Air Carrier Access Act of 1986 wrote part of 49 U.S.C. 1374, which was split among several sections.
     split = [row for row in records.at("law/99-435")["x"]["moved"] if row[2] == "49 U.S.C. § 1374"]
     assert "49-41705" in {row[0] for row in split}
     assert all(row[3] == 6 for row in split)
     # Before 1956 the same numbers in title 10 meant other sections, so the table of the 1990s says nothing.
-    moves = read_moves(duckdb.connect())
     assert moved(moves, "99-661", "10", "263", "Rev. T.") == {("10", "10103")}
     assert moved(moves, "1950-ch1", "10", "263", "Rev. T.") == ()
 
@@ -86,3 +90,36 @@ def test_a_law_follows_its_text_through_a_rewritten_title(records):
 )
 def test_an_italic_letter_joins_its_section_number(printed, meant):
     assert closed_up(printed) == meant
+
+
+@pytest.mark.parametrize(
+    ("law", "title", "old", "new"),
+    [
+        # The Miller Act.
+        ("1935-ch642", "40", "270b", {("40", "3133")}),
+        # Title 38 was rewritten in 1958 and renumbered in 1991. Both roads end at the same section.
+        ("85-56", "38", "2310", {("38", "1110")}),
+        ("88-450", "38", "310", {("38", "1110")}),
+        # Table I gives 5 U.S.C. 3346, but Congress wrote another section with that number in 1998.
+        ("1950-ch1", "5", "5", {None}),
+        # Table I gives 10 U.S.C. 3062, now a section on contracts. The Army's section is 7062.
+        ("1950-ch383", "10", "1b", {("10", "7062")}),
+        # Other numbers were in use before the tax code of 1939.
+        ("1938-ch289", "26", "23", ()),
+    ],
+)
+def test_a_rewrite_leads_to_the_section_that_holds_the_text_now(moves, law, title, old, new):
+    assert moved(moves, law, title, old, "Rev. T.") == new
+
+
+def test_a_section_goes_by_its_number_and_heading(records):
+    def name(section):
+        return records.at(f"usc/{section}")["label"]
+
+    assert name("42-7401") == "42 U.S.C. § 7401: Congressional findings and declaration of purpose"
+    # Two sections share this number. A repealed section has only its number.
+    assert name("40-3318") == (
+        "40 U.S.C. § 3318: Availability of Federal building project information / Lactation room in public buildings"
+    )
+    assert name("2-31a") == "2 U.S.C. § 31a"
+    assert "42 U.S.C. § 7401" in records.at("usc/42-7401")["also"]

@@ -7285,3 +7285,31 @@ section that holds the text today:
 Of 16,870 laws, 129 more lead to a regulation this way, and 216 more may do so. RefSpec
 has tables for titles 10, 31, 34, 41, 46, 49, 51 and 54. It has none for titles 5, 26,
 38, 39, 40 and other rewritten titles, and the site says that it cannot follow those.
+
+<a id="ref-097"></a>
+## REF-097 — A Code section goes by its heading, and a rewritten one is followed to where it stands today
+
+On 2026-12-26 Mike asked for an inventory of the explorer's missing data. The two largest
+gaps were section names and old section numbers. Both are filled from the House's own files,
+in `research/evidence/usc-names-and-rewrites-2026-12-26`.
+
+- A section in force is named "42 U.S.C. § 7401: Congressional findings and declaration of
+  purpose". The number stays in front, because 1,674 sections are called only "Definitions".
+  A section no longer in force keeps its number alone.
+- Table I of the House covers the rewritten titles that RefSpec had no table for: 1, 3, 4, 5,
+  9, 10 and 34 (1956), 13, 14, 17, 18, 23, 26, 28, 32, 35 to 40 and 44. The printed tables
+  still serve the titles they cover. Title 6 is left out because its number now belongs to
+  another subject, and title 11 because its table lists only sections on similar subjects.
+- Tables chain. Title 39 was rewritten in 1960 and again in 1970.
+- The end of a chain must stand today. A number can be emptied and used again, so the
+  Code's source credits decide: they name the law that first wrote each section, its number
+  then, and what renumbered it. Table I sends the Army's old section to 10 U.S.C. 3062, now
+  a section on contract regulations. The Army's is 7062. This check also removed 1,998
+  links that REF-096 had let through, most of them to railroad sections of title 49 that
+  Congress replaced in 1995.
+- A place in a title that Congress never enacted as law has no such check, so a link that
+  ends there is never a firm one.
+
+Of 16,870 laws, 4,856 now lead to a regulation, up from 4,636, and 925 may do so, up from 775.
+Not followed: laws before the tax code of 1939, which used other section numbers, and the acts
+of the former Appendix to Title 5, which Table I lists by the acts' own sections.

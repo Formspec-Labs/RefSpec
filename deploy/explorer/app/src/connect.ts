@@ -20,14 +20,8 @@ export function nearOf(item: Item): Near[] {
   const found: Near[] = (item.e ?? []).flatMap(([link, sources, all]) =>
     all.map(([list, local, name, code]) => ({ key: `${manifest.lists[list].slug}/${local}`, name, code: code || undefined, link, sources: sources.map((s) => manifest.sources[s]) })));
   const once = new Map<string, Near>();
-  for (const [place, act] of item.x?.wrote ?? []) {
-    const [title, section] = place.split(/-(.*)/);
-    once.set(`usc/${place}`, { key: `usc/${place}`, name: `${title} U.S.C. § ${section.replaceAll('_', ' ')}`, link: 'places', sources: HOUSE(), act: act ?? undefined });
-  }
-  for (const [place, act, old, parts] of item.x?.moved ?? []) {
-    const [title, section] = place.split(/-(.*)/);
-    once.set(`usc/${place}`, { key: `usc/${place}`, name: `${title} U.S.C. § ${section.replaceAll('_', ' ')}`, link: 'moved', sources: HOUSE(), act: act ?? undefined, old, parts });
-  }
+  for (const [place, act, name] of item.x?.wrote ?? []) once.set(`usc/${place}`, { key: `usc/${place}`, name, link: 'places', sources: HOUSE(), act: act ?? undefined });
+  for (const [place, act, old, parts, name] of item.x?.moved ?? []) once.set(`usc/${place}`, { key: `usc/${place}`, name, link: 'moved', sources: HOUSE(), act: act ?? undefined, old, parts });
   for (const [key, name, code, act, old, parts] of item.x?.before ?? []) once.set(key, { key, name, code: code ?? undefined, link: 'before', sources: HOUSE(), act: act ?? undefined, old, parts });
   if (listOf(own).slug === 'usc')
     for (const [key, name, code, act, note, state] of item.x?.laws ?? [])

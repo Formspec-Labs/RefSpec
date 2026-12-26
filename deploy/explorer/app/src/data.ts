@@ -29,7 +29,7 @@ export interface AgencyEvent {
 export interface Extra {
   fr?: number; events?: AgencyEvent[]; names?: [name: string, places: [string, string][], cite?: [volume: number, page: number] | null][]; no?: [string, string][]; codes?: [string, string][];
   lcnaf?: [string, string | null]; basis?: string; unmatched?: string;
-  sections?: any[]; wrote?: [section: string, act: string | null][]; moved?: [section: string, act: string | null, old: string, parts: number][];
+  sections?: any[]; wrote?: [section: string, act: string | null, name: string][]; moved?: [section: string, act: string | null, old: string, parts: number, name: string][];
   before?: [key: string, name: string, code: string | null, act: string | null, old: string, parts: number][]; state?: string; subs?: string[]; years?: [number, number][]; laws?: any[]; from?: [string, string][];
   to?: [string, string][]; prev?: string; next?: string; section?: string; title?: number; chapters?: string[];
   pattern?: string; examples?: string[]; usage?: string; sources?: string[];

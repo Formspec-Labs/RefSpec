@@ -99,7 +99,7 @@ shortest chain, because length alone says little. These are shares of random pai
 - A law leads to the regulations that cite it, and to those that cite a U.S. Code section it wrote or changed. A law printed only as a note under a section does not count.
 - An agency leads to the regulations of the offices inside it.
 - `read_laws` and `read_authorities` decide what a law is called and which regulations rest on it. REF-095 in `docs/decisions.md` has the rules. "Et seq." and ranges are never read as more than they say.
-- `read_moves` follows a law through a title that Congress rewrote. REF-096 has the rules. To cover another rewrite, add its table to `research/evidence` and its years to `REWRITES`.
+- `read_moves` follows a law through a title that Congress rewrote. REF-096 and REF-097 have the rules. To cover another rewrite, add its table to `research/evidence` and its years to `REWRITES`. After Congress renumbers sections, rebuild `standing.tsv` there first, or a law can lead to a number that now belongs to another section.
 - `data/ties.py` marks what is too common to count between two records, such as the Freedom of Information Act. Without that, 26% of random pairs of regulations share something. With it, 2.5% do.
 
 ## Rules for pages
