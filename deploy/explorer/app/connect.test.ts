@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
-import { connect, linkOf, suggest, type Answer } from './src/connect.ts';
-import { manifest, start } from './src/data.ts';
+import { cites, connect, linkOf, offers, openers, suggest, type Answer } from './src/connect.ts';
+import { manifest, record, start } from './src/data.ts';
 import { TIES } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
@@ -63,12 +63,39 @@ test('a subject in another list leads through the Federal Register’s own', { s
   assert.ok(found.kind === 'regulations' && found.ways[0].chain[1] === topic);
 });
 
-test('no close link says so, and names what followed an agency that is gone', { skip }, async () => {
-  const none = await ask('law/111-148', EPA);
-  assert.ok(none.kind === 'none' && none.counts[0] > 0 && none.counts[1] > 0);
+test('no link says so, and names what followed an agency that is gone', { skip }, async () => {
+  const none = await ask('law/111-148', 'agency/minerals-management-service');
+  assert.ok(none.kind === 'none');
+  const loose = await ask('law/111-148', EPA);
+  assert.ok(loose.kind === 'range' || loose.kind === 'none' && none.counts[0] > 0 && none.counts[1] > 0);
   const gone = await ask(MMS, WATER);
   assert.ok(gone.kind === 'none' && gone.counts[0] === 0 && gone.latest[0].length > 0);
   assert.equal(await connect(EPA, 'law/0-0'), null);
+});
+
+test('a law goes by its own first name, and leads only through text that is still there', { skip }, async () => {
+  assert.equal((await record('law/1935-ch531'))!.n, 'Social Security Act');
+  assert.equal((await record('law/1944-ch373'))!.n, 'Public Health Service Act');
+  // Agriculture appropriations came first in this omnibus, but the whole law has a name of its own.
+  assert.match((await record('law/105-277'))!.n, /^Omnibus Consolidated and Emergency/);
+  // Secretary's Order 9-83 is not 29 U.S.C. 9 to 83.
+  const osha = (await record('cfr/29-1910'))!;
+  const cited = osha.e!.filter(([group]) => group === 'authority' || group === 'spans').flatMap(([, , all]) => all.map((n) => n[1]));
+  assert.ok(cited.includes('29-655') && !cited.some((n) => /^29-(1|3|4|5|6|7|8|9|\d\d)$/.test(n)), cited.join(' '));
+  assert.deepEqual(await cites((await record('law/1789-ch1'))!), [0, 0]);
+});
+
+test('what to pick next really connects, and the surprises come from elsewhere', { skip }, async () => {
+  assert.equal((await openers()).length, 6);
+  for (const key of [EPA, 'agency/food-and-drug-administration', 'agency/national-park-service', 'law/111-148', HEALTH]) {
+    const { strong, odd } = await offers(key);
+    assert.ok(strong.length >= 3 && odd.length >= 2, `${key} has ${strong.length} and ${odd.length}`);
+    for (const { key: other, count } of [...strong, ...odd]) {
+      const found = await ask(key, other);
+      assert.ok(found.kind === 'regulations' && found.ways.length === count, `${key} and ${other}: ${found.kind}, ${count}`);
+    }
+  }
+  assert.ok((await offers('agency/food-and-drug-administration')).odd.some(({ name, through }) => name === 'Air carriers' && through === 'Interstate conveyance sanitation'));
 });
 
 test('typing finds the record people mean first', { skip }, async () => {

@@ -49,6 +49,8 @@ export const GROUPS: Record<Group, string> = {
   holders: 'Held by',
   authority: 'The law behind it',
   allows: 'Regulations that rely on it',
+  spans: 'Inside a range of sections it cites',
+  spanned: 'Regulations that cite a range around it',
   writes: 'Regulations it writes',
   writtenby: 'Who writes it',
 };
@@ -57,13 +59,16 @@ export const TIES: Record<Link, string> = {
   use: 'is replaced by', usedfor: 'replaces', parent: 'is part of', children: 'includes', same: 'means the same as', close: 'means nearly the same as',
   wider: 'is broader or narrower than', tighter: 'is broader or narrower than', nearby: 'is related to', group: 'belongs to', broader: 'is narrower than',
   narrower: 'is broader than', related: 'is related to', members: 'includes', subjects: 'is filed under', regulations: 'is the subject of', cfrtitles: 'writes rules in',
-  writers: 'has rules written by', accounts: 'has the account', holders: 'is held by', authority: 'rests on', allows: 'is cited as the authority for', writes: 'writes',
+  writers: 'has rules written by', accounts: 'has the account', holders: 'is held by', authority: 'rests on', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', writes: 'writes',
   writtenby: 'is written by', laws: 'was written or changed by', places: 'wrote or changed', became: 'became', was: 'came from', words: 'has the same name as',
 };
 /** The kinds of link that a record page shows in a section of its own, as headings on the map. */
 export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', became: 'What it became', was: 'What it came from', words: 'Same name' };
 /** One record of each list that a chain can hold. Others go by the name of their list. */
 export const KINDS: Record<string, string> = { agency: 'Agency', 'ecfr-agency': 'Agency', law: 'Law', usc: 'U.S. Code section', cfr: 'Regulation', eo: 'Executive order', 'fr-topic': 'Subject' };
+/** Why the House no longer counts a law's text at a Code section. The rest name the Revised Statutes or the 1939 tax code. */
+const STATES: [RegExp, string][] = [[/^Rep/, 'since repealed'], [/^Elim/, 'since left out of the Code'], [/^Rev\. T/, 'numbered before the title was rewritten'], [/^I\.R\.C/, 'in the tax code of 1939']];
+export const placeState = (state: string) => STATES.find(([mark]) => mark.test(state))?.[1] ?? state;
 export const CROSS: Group[] = ['same', 'close', 'wider', 'tighter', 'nearby'];
 
 export const RIGHTS: Record<string, [string, string]> = {
@@ -104,3 +109,7 @@ export function language(code: string): string {
     return code;
   }
 }
+
+/** Printed wherever the site says that no regulation leads to a law. */
+export const LIMIT = 'That does not prove that none rests on it. Some regulations cite only the first section of a law, followed by “et seq.”, and RefSpec does not guess where that ends.';
+export const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;

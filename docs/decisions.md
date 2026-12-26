@@ -7212,8 +7212,7 @@ The explorer answers "How are these two connected?" On 2026-12-26 a chain of fou
 links or fewer joined 13% of random agency and law pairs and 92% of random subject
 pairs, so a short chain is weak evidence. One regulation that both lead to is
 stronger: it ties 1% and 7% of the same pairs. The explorer therefore looks for a
-direct link, an agency change, a shared regulation, then another shared record, and
-otherwise says there is no close link.
+direct link, an agency change, a shared regulation, then another shared record.
 
 `deploy/explorer/data/ties.py` leaves out records too common to mean anything between
 two others. For laws, sections and orders it counts the departments that use them,
@@ -7221,3 +7220,27 @@ because the Clean Water Act sits on many parts of few departments. For subjects 
 counts parts. A law printed only as a note under a Code section does not lead to the
 regulations that cite the section. `deploy/explorer/app/connect.test.ts` holds
 these rules and fails when random pairs start to connect.
+
+## REF-095 — A law leads to a regulation only through text the sources tie together
+
+On 2026-12-26 a check of the explorer's laws found links and names that the sources
+do not support. The rules since then:
+
+- A law goes by the earliest name of the whole law, by Statutes at Large volume and
+  page. The House index files later names under the law they changed, so the Social
+  Security Act had appeared as "Medicare Act". A law whose only names belong to its
+  divisions goes by its number.
+- A number is a U.S. Code section only inside a list that a title starts. Of 30,236
+  section citations read from the authority notes, 612 were orders of the Secretary of
+  Labor, public laws, sections of an act or pages. `code_lists` in
+  `deploy/explorer/data/extra.py` leaves them out.
+- A range such as 7 U.S.C. 7701-7772 leads to each section in force between its ends,
+  as a separate and weaker kind of link. The note does not name those sections, so the
+  finder uses such a link only when nothing better exists, and says so.
+- "Et seq." has no stated end. The site does not guess one, and it says so wherever it
+  reports that no regulation leads to a law.
+- A law leads through a section only if the House's table shows its text there as text,
+  not as a note, and not as repealed, left out or numbered before a title was rewritten.
+
+Of 16,870 laws, 4,499 lead to a regulation through a law or section it names, and 561
+more only through a range. The site had shown 4,934.

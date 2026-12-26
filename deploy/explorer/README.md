@@ -80,6 +80,7 @@ shortest chain, because length alone says little. These are shares of random pai
 
 - A law leads to the regulations that cite it, and to those that cite a U.S. Code section it wrote or changed. A law printed only as a note under a section does not count.
 - An agency leads to the regulations of the offices inside it.
+- `read_laws` and `read_authorities` decide what a law is called and which regulations rest on it. REF-095 in `docs/decisions.md` has the rules. "Et seq." and ranges are never read as more than they say.
 - `data/ties.py` marks what is too common to count between two records, such as the Freedom of Information Act. Without that, 26% of random pairs of regulations share something. With it, 2.5% do.
 
 ## Rules for pages
