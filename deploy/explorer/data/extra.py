@@ -6,7 +6,7 @@ import re
 import sys
 from csv import DictReader
 
-from read import HERE, ROOT, slug
+from read import HERE, ROOT, section_order, slug
 
 sys.path.insert(0, str(ROOT / "src"))
 from refspec.atlas.county_succession import read_county_view
@@ -38,15 +38,54 @@ def read_orders(records):
             row["x"] = {"signed": order["signing_date"], "president": order["president"], "cite": order["citation"]}
 
 
+CODE = re.compile(r"\b(\d+)\s*(?:App\.?\s*)?U\.?\s?S\.?\s?C\b", re.IGNORECASE)
+ASIDE = re.compile(r"\((?![^()]*U\.?\s?S\.?\s?C)[^()]*\)", re.IGNORECASE)
+ELSEWHERE = re.compile(
+    r"\bPub\b|Public|\bStat\.|\bFR\b|\bF\.\s?R|\bCFR|Order|\bE\.\s?O|\bL\.|\bsecs?\.|\bsections?\b|\bAct\b|Plan|Title|\bparts?\b|D\.C|Appendix",
+    re.IGNORECASE,
+)
+
+
+def code_lists(text):
+    """Title -> the runs of section numbers printed right after it. A run ends where the note turns to anything else.
+
+    Without this, a page of the Statutes at Large, a Secretary's Order such as 9-83 or a section of an act
+    reads as a section of the last title named.
+    """
+    text = ASIDE.sub(" ", text)
+    heads = list(CODE.finditer(text))
+    ends = [head.start() for head in heads[1:]] + [len(text)]
+    runs = {}
+    for head, end in zip(heads, ends, strict=False):
+        run = text[head.end() : end]
+        turn = ELSEWHERE.search(run)
+        runs.setdefault(head[1], []).append(run[: turn.start()] if turn else run)
+    return runs
+
+
+def in_run(citation, runs):
+    title, _, section = citation.identity.partition(":")
+    word = re.compile(rf"(?<![\w.-]){re.escape(section)}(?!\w)", re.IGNORECASE)
+    return any(word.search(run) for run in runs.get(title.rstrip("A"), ()))
+
+
 def read_authorities(records, sources):
-    """The law that each CFR part says it rests on. Links go to the first section of a range."""
+    """The law that each CFR part says it rests on. A range leads to every section in force between its ends.
+
+    "Et seq." has no stated end, so it leads to its first section only.
+    """
+    in_force = {}
+    for index, row in enumerate(records.rows):
+        if row["list"] == "usc" and row["x"]["state"] == "current":
+            title, section = row["local"].split("-", 1)
+            in_force.setdefault(title, []).append((section_order(section), index))
     notes = CfrAuthorityNotes.from_repository(ROOT)
     acts = {}
     for index, row in enumerate(records.rows):
         if row["list"] == "law":
             for name in [row["label"], *(a[0] for a in row["alts"])]:
                 acts.setdefault(slug(name), set()).add(index)
-    found = lost = 0
+    found = lost = stray = 0
     for note in notes.records:
         title, part = note.cfr_title, note.cfr_part
         date = note.fetched[:10]
@@ -61,10 +100,19 @@ def read_authorities(records, sources):
         row["x"]["authority"] = [text, scope.capitalize() if scope else None, origin or None, date]
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
-        targets = set()
+        targets, within, runs = set(), set(), code_lists(text)
         for citation in note.citations:
             if citation.family == "cfr":
                 continue
+            if citation.family == "usc" and not in_run(citation, runs):
+                stray += 1
+                continue
+            title, _, start = citation.identity.partition(":")
+            # 18 CFR 300 prints 16 U.S.C. 832-832l, with a letter l, as "832-8321".
+            misprint = len(start) > 2 and re.fullmatch(rf"{start}1", citation.span_end or "")
+            if citation.span_end and not misprint:
+                first, last = section_order(start), section_order(citation.span_end)
+                within.update(index for at, index in in_force.get(title, ()) if first <= at <= last)
             if citation.family == "act":
                 named = acts.get(slug(citation.identity), ())
                 hit = next(iter(named)) if len(named) == 1 else None
@@ -77,7 +125,10 @@ def read_authorities(records, sources):
             targets.add(records.keys.get(f"eo/{match[1].replace(',', '')}"))
         for target in targets - {None}:
             records.edges.append((here, target, "authority", "allows", source))
-    print(f"  {found:,} cited laws and sections found, {lost:,} not held")
+        # The note names the ends of a range and not the sections between them, so those links say so.
+        for target in within - targets:
+            records.edges.append((here, target, "spans", "spanned", source))
+    print(f"  {found:,} cited laws and sections found, {lost:,} not held, {stray:,} stray numbers left out")
 
 
 def read_forms(records):

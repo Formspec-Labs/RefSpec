@@ -7,7 +7,7 @@ build.py runs this last. Like ideas.py, it can also run on a folder that is alre
 The site finds how two records connect by looking for a regulation that both lead to, so it needs
 every part at once. Asking for the records one at a time would take hundreds of requests. The file holds:
   things  [address, name] of each agency, law, Code section, order and subject that a part names
-  parts   [number, name, positions of its things]
+  parts   [number, name, positions of its things, positions of Code sections inside a range it cites]
   up      [agency, the agency it is part of], by position
   wide    positions of the things that are too common to say much when two records share them, such as
           the Freedom of Information Act and the subject "Penalties"
@@ -67,13 +67,14 @@ def add_ties(out):
     for n in range(len(manifest["firsts"])):
         for row in orjson.loads(gzip.decompress((folder / f"d/{n}.bin").read_bytes())):
             slug = slugs[row["l"]]
-            if slug != "cfr" and slug not in AGENCIES:
+            if (slug != "cfr" and slug not in AGENCIES) or row.get("x", {}).get("gone"):
                 continue
             links = [(group, f"{slugs[to[0]]}/{to[1]}", to[2]) for group, _, near in row.get("e", ()) for to in near]
             if slug == "cfr":
                 named = {key: name for group, key, name in links if group in GROUPS}
-                names |= named
-                parts.append((row["k"], row["n"], sorted(named)))
+                inside = {key: name for group, key, name in links if group == "spans"}
+                names |= named | inside
+                parts.append((row["k"], row["n"], sorted(named), sorted(inside)))
             for group, key, name in links if slug in AGENCIES else ():
                 if group == "parent" and key.split("/")[0] in AGENCIES:
                     names |= {f"{slug}/{row['k']}": row["n"], key: name}
@@ -82,9 +83,9 @@ def add_ties(out):
     at = {key: n for n, key in enumerate(things)}
     data = orjson.dumps({
         "things": [[key, names[key]] for key in things],
-        "parts": [[local, name, [at[key] for key in named]] for local, name, named in sorted(parts)],
+        "parts": [[local, name, *([at[key] for key in some] for some in links)] for local, name, *links in sorted(parts)],
         "up": sorted([at[key], at[parent]] for key, parent in up.items()),
-        "wide": sorted(at[key] for key in wide([named for _, _, named in parts], up)),
+        "wide": sorted(at[key] for key in wide([named for _, _, named, _ in parts], up)),
     })  # fmt: skip
     for old in folder.glob("ties-*.bin"):
         old.unlink()

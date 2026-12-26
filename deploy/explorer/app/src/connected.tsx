@@ -1,40 +1,72 @@
 import { useEffect, useState } from 'preact/hooks';
-import { connect, linkOf, slugOf, suggest, type Answer, type End, type Near, type Way } from './connect.ts';
+import { connect, linkOf, offers, openers, shares, slugOf, suggest, type Answer, type End, type Near, type Offer, type Way } from './connect.ts';
 import { listOf, manifest, record } from './data.ts';
 import { Kind, lined, Rows, Section, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
-import { capital, count, day, KINDS, many, said, TIES } from './words.ts';
+import { capital, count, day, KINDS, LIMIT, many, said, TIES } from './words.ts';
 
-const TRY: [a: string, b: string, name: string][] = [
-  ['law/111-148', 'fr-topic/019fc4eb-9000-78b8-ab06-2462919a72c4', 'Obamacare and health insurance'],
-  ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act'],
-  ['agency/agriculture-department', 'law/101-147', 'The Agriculture Department and a 1989 law on child nutrition'],
-  ['cfr/40-112', 'cfr/33-155', 'Two rules on oil pollution'],
-  ['agency/minerals-management-service', 'agency/marine-minerals-administration', 'An agency that closed and one open today'],
+const TRY: [a: string, b: string, name: string, why: string][] = [
+  ['agency/agriculture-department', 'fr-topic/019fc4eb-9000-7cd1-98ad-88997d70d704', 'The Agriculture Department and fire prevention', 'A bear with a hat has his own regulation'],
+  ['agency/national-aeronautics-and-space-administration', 'fr-topic/019fc4eb-9000-7cae-bbe0-06f1e190bee5', 'NASA and animal welfare', 'Not only people have flown'],
+  ['agency/food-and-drug-administration', 'fr-topic/019fc4eb-9000-7ef8-9928-1063404b7ccf', 'The FDA and airlines', 'Someone has to check the water on board'],
+  ['law/111-148', 'fr-topic/019fc4eb-9000-78b8-ab06-2462919a72c4', 'Obamacare and health insurance', 'The close tie you would expect'],
+  ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act', 'More than a hundred regulations'],
+  ['agency/minerals-management-service', 'agency/marine-minerals-administration', 'An agency that closed and one open today', 'Three name changes apart'],
 ];
 
 const kindOf = (key: string) => KINDS[slugOf(key)] ?? listOf(key).name;
 
+const inCommon = (n: number) => (n ? `${many(n, 'regulation')} in common` : 'No regulation in common');
+
+/** What to pick before anything is typed. */
+function Ideas({ other, to }: { other: string; to: (key: string) => string }) {
+  const found = useLoad(async () => (other ? offers(other) : { strong: await openers(), odd: [] }), [other]);
+  const list = (title: string, some: Offer[], note: (offer: Offer) => string) => some.length > 0 && (
+    <>
+      <h3 class="sub">{title}</h3>
+      <ul class="rows">{some.map((offer) => <li><a class="row" href={to(offer.key)}><b>{lined(offer.name)}</b><small>{kindOf(offer.key)}. {note(offer)}</small></a></li>)}</ul>
+    </>
+  );
+  return (
+    <Wait on={found}>
+      {({ strong, odd }) => (
+        <>
+          {list(other ? 'Strongest ties' : 'Leads to the most regulations', strong, ({ count: n }) => (other ? inCommon(n) : many(n, 'regulation')))}
+          {list('Surprising ties', odd, ({ through, home }) => `${home ? `Mostly ${home}. ` : ''}Tied by “${through}”`)}
+          {!strong.length && !odd.length && <p class="quiet">Type a name to find the other one.</p>}
+        </>
+      )}
+    </Wait>
+  );
+}
+
 /** Finds one of the two records. Each match is a link to the page with that record filled in. */
-function Finder({ name, to }: { name: string; to: (key: string) => string }) {
+function Finder({ name, to, other }: { name: string; to: (key: string) => string; other: string }) {
+  const [open, setOpen] = useState(Boolean(other));
   const [text, setText] = useState('');
   const [asked, ask] = useState('');
   useEffect(() => {
     const wait = setTimeout(() => ask(text.trim()), 250);
     return () => clearTimeout(wait);
   }, [text]);
-  const found = useLoad(async () => (asked.length > 1 ? suggest(asked) : null), [asked]);
+  const found = useLoad(async () => {
+    if (asked.length < 2) return null;
+    const all = await suggest(asked);
+    const ties = other ? await shares(other, all.map((t) => `${manifest.lists[t.list].slug}/${t.local}`)) : [];
+    return all.map((t, i) => ({ ...t, ties: ties[i] }));
+  }, [asked, other]);
   return (
     <div class="pick">
       <form role="search" onSubmit={(e) => { e.preventDefault(); ask(text.trim()); }}>
-        <input type="search" value={text} onInput={(e) => setText(e.currentTarget.value)} autocomplete="off" autocapitalize="off" spellcheck={false} aria-label={name} placeholder={name} />
+        <input type="search" value={text} onFocus={() => setOpen(true)} onInput={(e) => setText(e.currentTarget.value)} autocomplete="off" autocapitalize="off" spellcheck={false} aria-label={name} placeholder={name} />
       </form>
       <div aria-live="polite">
+        {asked.length < 2 && open && <div class="below"><Ideas other={other} to={to} /></div>}
         {asked.length > 1 && (
           <Wait on={found}>
             {(all) => all && (all.length ? (
               <ul class="rows">
                 {all.map((t) => (
-                  <li><a class="row" href={to(`${manifest.lists[t.list].slug}/${t.local}`)}><b>{lined(t.label)}</b><Kind list={manifest.lists[t.list]} more={t.status} /></a></li>
+                  <li><a class="row" href={to(`${manifest.lists[t.list].slug}/${t.local}`)}><b>{lined(t.label)}</b><Kind list={manifest.lists[t.list]} more={t.status} />{t.ties !== undefined && <small>{inCommon(t.ties)}</small>}</a></li>
                 ))}
               </ul>
             ) : <p class="note stop">Nothing here matches “{asked}”.</p>)}
@@ -106,7 +138,8 @@ function told({ a, b, found, names }: Answer): string {
     case 'direct': return 'Directly.';
     case 'changes': return found.ways[0].chain.length === 2 ? 'One became the other.' : `One led to the other in ${found.ways[0].chain.length - 1} steps.`;
     case 'shared': return found.ways.length === 1 ? `They share one thing: ${lined(names.get(found.ways[0].chain.at(-2 - Number(Boolean(b.alias)))!)!)}.` : `They share ${count(found.ways.length)} things.`;
-    case 'none': return 'No close link.';
+    case 'range': return 'Only loosely.';
+    case 'none': return 'No link found.';
   }
   const n = found.ways.length;
   const own = [x, y].find((end) => slugOf(end.at) === 'cfr');
@@ -122,6 +155,7 @@ function told({ a, b, found, names }: Answer): string {
 
 /** What the sentence leaves out: offices and Code sections on the way. */
 function Fine({ answer: { a, b, found } }: { answer: Answer }) {
+  if (found.kind === 'range') return <p class="lead below">{many(found.ways.length, 'regulation')} {found.ways.length === 1 ? 'cites' : 'cite'} a range of U.S. Code sections, and one inside it leads to {nameOf(slugOf(b.at) === 'law' ? b : a)}. The regulation does not name that section or that law.</p>;
   if (found.kind !== 'regulations' || [a, b].some((end) => slugOf(end.at) === 'cfr')) return null;
   const { ways, cited } = found;
   const through = ways.length - cited;
@@ -166,6 +200,7 @@ function Nothing({ answer: { a, b, found } }: { answer: Answer }) {
       {found.latest.map((all, n) => all.length > 0 && (
         <p>It gave way to a later agency. Ask about that one instead: {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
       ))}
+      {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>{LIMIT}</p>}
       <p>RefSpec stops here because longer chains mean little. Almost any two records join up within a few more steps.</p>
     </div>
   );
@@ -180,7 +215,7 @@ function Result({ answer }: { answer: Answer }) {
       <Fine answer={answer} />
       <Nothing answer={answer} />
       {ways.length > 0 && <div class="below"><Chain way={ways[0]} answer={answer} /></div>}
-      {ways.length > 1 && <Section title={found.kind === 'regulations' ? 'Everything that ties them' : 'What they share'} side="The closest ties come first"><Others ways={ways} answer={answer} /></Section>}
+      {ways.length > 1 && <Section title={found.kind !== 'shared' ? 'Everything that ties them' : 'What they share'} side="The closest ties come first"><Others ways={ways} answer={answer} /></Section>}
     </>
   );
 }
@@ -193,8 +228,8 @@ export function Connect({ a, b }: { a: string; b: string }) {
     <>
       <h1>How are these two connected?</h1>
       <div class="picks">
-        {a ? <Picked id={a} change={without(b)} /> : <Finder name="First: an agency, law, rule or subject" to={(key) => url.connect(key, b)} />}
-        {b ? <Picked id={b} change={url.connect(a)} /> : <Finder name={a ? 'Second: what to connect it to' : 'Second: anything else'} to={(key) => (a ? url.connect(a, key) : without(key))} />}
+        {a ? <Picked id={a} change={without(b)} /> : <Finder name="First: an agency, law, rule or subject" to={(key) => url.connect(key, b)} other={b} />}
+        {b ? <Picked id={b} change={url.connect(a)} /> : <Finder name={a ? 'Second: what to connect it to' : 'Second: anything else'} to={(key) => (a ? url.connect(a, key) : without(key))} other={a} />}
       </div>
       {a && b ? (
         a === b ? <h2>Those are the same record. Change one.</h2>
@@ -202,7 +237,7 @@ export function Connect({ a, b }: { a: string; b: string }) {
       ) : !a && !b && (
         <>
           <h2>Try one of these</h2>
-          <ul class="rows">{TRY.map(([one, other, name]) => <li><a class="row" href={url.connect(one, other)}><b>{name}</b></a></li>)}</ul>
+          <ul class="rows">{TRY.map(([one, other, name, why]) => <li><a class="row" href={url.connect(one, other)}><b>{name}</b><small>{why}</small></a></li>)}</ul>
         </>
       )}
     </>
