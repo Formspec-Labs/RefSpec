@@ -469,6 +469,51 @@ def read_laws(db, records):
     return row_of
 
 
+# Each table that says where a rewritten title's sections went: the first and last year a law can have used the old
+# numbers. Title 10 was also renumbered in 1956, and title 49 in 1978 and 1983, so an older law means another section.
+REWRITES = {
+    "usc-1994-title31-disposition": (0, 1982),
+    "usc-1994-title49-disposition": (0, 1994),
+    "usc-1994-title49-positivelaw-disposition": (1983, 1994),
+    "usc-1996-title10-ropma-disposition": (1957, 1996),
+    "usc-2006-title46-disposition": (0, 2006),
+    "usc-2010-title51-disposition": (0, 2010),
+    "usc-2011-title41-disposition": (0, 2011),
+    "usc-2014-title54-disposition": (0, 2014),
+    "usc-2017-title34-disposition": (0, 2017),
+}
+
+
+def read_moves(db):
+    """(old title, old section) -> each rewrite's years and where its text went, with None for text that went nowhere."""
+    moves = defaultdict(list)
+    for name, years in REWRITES.items():
+        (path,) = DISPOSITIONS.glob(f"usc-disposition-tables-*/{name}.parquet")
+        found = defaultdict(set)
+        for a, b, c, d in db.execute(f"""SELECT former_title, former_section, new_title,
+            CASE WHEN status = 'restated' THEN new_section END
+            FROM {in_quotes(path)} WHERE former_section IS NOT NULL AND former_note IS NULL""").fetchall():
+            found[str(a), b.lower()].add(d and (str(c), d.lower()))
+        for old, new in found.items():
+            moves[old].append((years, new))
+    return moves
+
+
+def moved(moves, key, title, place, state):
+    """Where a law's text went when its title was rewritten, by the one table that covers its year."""
+    if not title or not (state or "").startswith("Rev. T."):
+        return ()
+    left, _, _ = key.partition("-")
+    year = int(left) if len(left) == 4 else 1787 + 2 * int(left)
+    into = state.removeprefix("Rev. T.").strip()
+    fits = [
+        new
+        for (first, last), new in moves.get((title.removesuffix(" App."), place.lower()), ())
+        if first <= year <= last and into in ("", *(to[0] for to in new if to))
+    ]
+    return fits[0] if len(fits) == 1 else ()
+
+
 def section_order(section):
     return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.findall(r"\d+|\D+", section)]
 
@@ -541,12 +586,22 @@ def read_code_sections(db, records, laws):
                 return [row for at, row in held.get(title, ()) if first <= at <= last]
         return []
 
+    moves = read_moves(db)
     for row in laws.values():
         ref = [f"law/{row['local']}", row["label"], row["code"]]
-        wrote = {}
+        wrote, went = {}, {}
         for act, title, section, state in row["x"]["sections"]:
             for place in (section or "").split(", "):
                 note = re.search(r" nts?$", place) and "note"
+                new = () if note else moved(moves, row["local"], title, place, state)
+                for now in filter(None, (one and find(*one) for one in new)):
+                    # When the old section was split or partly repealed, the law's own words may not be here.
+                    one = [now["local"], act, f"{title} U.S.C. § {place}", len(new)]
+                    if one[3] < went.get(now["local"], [0, 0, 0, 10**9])[3]:
+                        went[now["local"]] = one
+                # Those numbers are from before the rewrite. The section that has the number now is another one.
+                if (state or "").startswith(("Rev. T.", "I.R.C.")):
+                    continue
                 for target in filled(title, place):
                     target["x"]["laws"].append([*ref, act, note, state])
                     # A note is not the section. A row with a state is text since repealed or left out, or a number
@@ -554,6 +609,9 @@ def read_code_sections(db, records, laws):
                     if not note and not state:
                         wrote.setdefault(target["local"], act)
         row["x"]["wrote"] = list(wrote.items())
+        row["x"]["moved"] = [one for local, one in went.items() if local not in wrote]
+        for local, *how in row["x"]["moved"]:
+            records.at(f"usc/{local}")["x"].setdefault("before", []).append([*ref, *how])
         for name, places, _ in row["x"]["names"]:
             for title, section in places:
                 if target := find(title, section):

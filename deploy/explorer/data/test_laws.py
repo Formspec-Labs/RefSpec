@@ -1,7 +1,7 @@
 import duckdb
 import pytest
 from extra import code_lists, in_run
-from read import Records, read_code_sections, read_laws
+from read import Records, moved, read_code_sections, read_laws, read_moves
 
 from refspec.registry.cfr_authority_notes import Citation
 
@@ -59,3 +59,16 @@ def test_a_law_wrote_the_sections_that_are_still_its_own(records):
     assert "19-1202" not in wrote("91-65")
     # Its section 2 went to 33 U.S.C. 1231, since repealed.
     assert "33-1231" not in wrote("95-474")
+
+
+def test_a_law_follows_its_text_through_a_rewritten_title(records):
+    # The Pipeline Safety Act of 1979 wrote 49 U.S.C. 1680, which is 49 U.S.C. 60108 since 1994.
+    assert ["49-60108", "105(a)", "49 U.S.C. § 1680", 1] in records.at("law/96-129")["x"]["moved"]
+    # The Air Carrier Access Act of 1986 wrote part of 49 U.S.C. 1374, which was split among several sections.
+    split = [row for row in records.at("law/99-435")["x"]["moved"] if row[2] == "49 U.S.C. § 1374"]
+    assert "49-41705" in {row[0] for row in split}
+    assert all(row[3] == 6 for row in split)
+    # Before 1956 the same numbers in title 10 meant other sections, so the table of the 1990s says nothing.
+    moves = read_moves(duckdb.connect())
+    assert moved(moves, "99-661", "10", "263", "Rev. T.") == {("10", "10103")}
+    assert moved(moves, "1950-ch1", "10", "263", "Rev. T.") == ()

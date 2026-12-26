@@ -117,7 +117,7 @@ const byTitle = <T,>(all: T[], title: (one: T) => string) => {
 /** Whether any regulation leads back to a law. A law with none says what that does and does not mean. */
 function Rests({ item }: { item: Item }) {
   const found = useLoad(() => cites(item), [item]);
-  return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} ${all - n === 1 ? 'cites' : 'cite'} a range of sections around one.`}{!all && ` ${LIMIT}`}{item.x!.sections!.some(([, , , state]) => state) && ' Text that was since repealed or moved is not counted.'}</p>}</Wait>;
+  return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} may do so, through a range of sections or a section that was split up or partly repealed when its title was rewritten.`}{!all && ` ${LIMIT}`}{item.x!.sections!.some(([, , , state]) => state) && ' Text that was since repealed is not counted, or text that moved to where RefSpec cannot follow it.'}</p>}</Wait>;
 }
 
 function Parts({ edges }: { edges: Edge[] }) {
@@ -133,7 +133,9 @@ function Parts({ edges }: { edges: Edge[] }) {
   );
 }
 
-function LawPlaces({ sections }: { sections: NonNullable<Extra['sections']> }) {
+function LawPlaces({ sections, moved = [] }: { sections: NonNullable<Extra['sections']>; moved?: Extra['moved'] }) {
+  const now = byTitle(moved, ([, , old]) => old);
+  const today = (old: string) => now.find(([at]) => at === old)?.[1];
   const groups = byTitle(sections, ([, title]) => String(title)).map(([title, moves]) => ({ title, moves, size: places(moves) }));
   const most = Math.max(...groups.map((g) => g.size));
   return (
@@ -146,7 +148,7 @@ function LawPlaces({ sections }: { sections: NonNullable<Extra['sections']> }) {
             <summary>See each part of the law</summary>
             <ul class="places">
               {moves.map(([act, , section, state]) => (
-                <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}<Placed title={title} place={one.replace(/ nts?$/, '')} />{/ nts?$/.test(one) && ' as a note'}</>) : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}</li>
+                <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}{/^(Rev\. T|I\.R\.C)/.test(state ?? '') ? `§ ${one.replace(/ nts?$/, '')}` : <Placed title={title} place={one.replace(/ nts?$/, '')} />}{/ nts?$/.test(one) && ' as a note'}</>) : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}{today(`${title} U.S.C. § ${section}`) && <>. It is now {today(`${title} U.S.C. § ${section}`)!.map(([local], n) => <>{n > 0 && ', '}<a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></>)}</>}</li>
               ))}
             </ul>
           </details>
@@ -169,6 +171,11 @@ function CodeSection({ x, title }: { x: Extra; title: string }) {
       {x.laws!.length > 0 && (
         <Section title="Laws that wrote or changed it">
           <Rows rows={[...new Map([...x.laws!].sort((a, b) => Number(!a[4] && !a[5]) - Number(!b[4] && !b[5])).map((l) => [l[0], l])).values()].map(([key, label, code, act, note, state]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, note && 'printed as a note', state && placeState(state)].filter(Boolean).join(', ')}</small> }))} />
+        </Section>
+      )}
+      {x.before && (
+        <Section title="Laws behind its text, before it moved here">
+          <Rows rows={x.before.map(([key, label, code, act, old, parts]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, `then ${parts === 1 ? '' : 'part of '}${old}`].filter(Boolean).join(', ')}</small> }))} />
         </Section>
       )}
       {(x.from!.length > 0 || x.to!.length > 0) && (
@@ -217,7 +224,7 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}
-      {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text went"><LawPlaces sections={x.sections!} /></Section>}
+      {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text went"><LawPlaces sections={x.sections!} moved={x.moved} /></Section>}
       {list.slug === 'law' && <Section title="Regulations that lead back to it"><Rests item={item} /></Section>}
       {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}
       {list.slug === 'usc-title' && <CodeTitle x={x} />}

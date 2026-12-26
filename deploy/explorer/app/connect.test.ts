@@ -85,6 +85,15 @@ test('a law goes by its own first name, and leads only through text that is stil
   assert.deepEqual(await cites((await record('law/1789-ch1'))!), [0, 0]);
 });
 
+test('a law leads on through a title that was rewritten', { skip }, async () => {
+  // 49 U.S.C. 1680 became 49 U.S.C. 60108 in one piece.
+  const safety = (await record('law/96-129'))!;
+  assert.ok(safety.x!.moved!.some(([local, , old, parts]) => local === '49-60108' && old === '49 U.S.C. § 1680' && parts === 1));
+  assert.equal((await ask('law/96-129', 'cfr/49-192')).kind, 'regulations');
+  // 49 U.S.C. 1374 was split six ways, so the disability rules may rest on this law, and the site says no more.
+  assert.equal((await ask('law/99-435', 'cfr/14-382')).kind, 'range');
+});
+
 test('what to pick next really connects, and the surprises come from elsewhere', { skip }, async () => {
   assert.equal((await openers()).length, 6);
   for (const key of [EPA, 'agency/food-and-drug-administration', 'agency/national-park-service', 'law/111-148', HEALTH]) {
