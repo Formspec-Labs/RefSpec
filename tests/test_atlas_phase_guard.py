@@ -131,6 +131,31 @@ def test_timeout_shorter_than_poll_interval_is_enforced(sampled_guard, monkeypat
     assert not guard._process_group(result["pid"])
 
 
+def test_stop_waits_until_a_killed_child_is_gone(sampled_guard, monkeypatch, tmp_path):
+    import signal
+    import threading
+
+    monkeypatch.setattr(guard, "STOP_GRACE_SECONDS", 0.1)
+    killpg = guard.os.killpg
+
+    def slow_to_die(pgid, sig):
+        # The kernel may take a moment to act on SIGKILL, so make that moment visible.
+        if sig == signal.SIGKILL:
+            threading.Timer(0.3, killpg, (pgid, sig)).start()
+        else:
+            killpg(pgid, sig)
+
+    monkeypatch.setattr(guard.os, "killpg", slow_to_die)
+    child = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(flush=True); time.sleep(60)"
+    code = (
+        "import subprocess, sys; "
+        f"p=subprocess.Popen([sys.executable, '-c', {child!r}], stdout=subprocess.PIPE); p.stdout.readline()"
+    )
+    result = _run(tmp_path, code)
+    assert result["status"] == "command-left-descendants"
+    assert not guard._process_group(result["pid"])
+
+
 def test_shutdown_catches_child_forked_by_sigterm_handler(sampled_guard, monkeypatch, tmp_path):
     import os
     import signal
@@ -220,8 +245,8 @@ def test_child_first_seen_at_shutdown_deadline_is_still_owned(monkeypatch):
     # The tracked parent exits and forks a child between the last grace-period
     # snapshot and the final snapshot. Its session identity proves ownership.
     process = SimpleNamespace(pid=12345, poll=lambda: None, wait=lambda timeout: 0)
-    snapshots = iter([[(12345, 1, "session-a|parent-start")], [(12346, 1, "session-a|child-start")]])
-    ticks = iter([0.0, 1.0])
+    snapshots = iter([[(12345, 1, "session-a|parent-start")], [(12346, 1, "session-a|child-start")], []])
+    ticks = iter([0.0, 1.0, 1.0])
     signals = []
     monkeypatch.setattr(guard, "STOP_GRACE_SECONDS", 0.1)
     monkeypatch.setattr(guard, "_process_group", lambda pgid: next(snapshots))
