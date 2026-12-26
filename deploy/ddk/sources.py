@@ -15,7 +15,7 @@ from ddk.catalog_delivery import OUTPUT_SET, load_catalog_artifacts
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "https://data.spicygov.ai"
 AGENT = "RefSpec-DDK/1.0"
-RELEASE = "2b7f751c01d9d2312b93505d13a81cc17f6a200e2e8038e69b9359e9125aca2e"
+RELEASE = "abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c"
 RELEASE_KEY = f"refspec/releases/{RELEASE}"
 PEERS = json.loads(Path(__file__).with_name("peers.json").read_bytes())
 
