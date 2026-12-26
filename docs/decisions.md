@@ -7167,6 +7167,24 @@ publishes a bundle. That step must also describe the added agency tables in
 `deploy/ddk/catalog.py` and add `CrossRingRelationAssertion` to the expected
 kinds in `deploy/ddk/test_catalog.py`.
 
+<a id="ref-091"></a>
+## REF-091 — Agencies lead to the CFR parts they write
+
+RefSpec held which CFR chapters each eCFR agency writes, but not which parts a chapter holds, so no
+agency led to its regulations. The eCFR structure files fetched on 2026-12-26 supply that. The
+[evidence](../research/evidence/ecfr-agency-parts-2026-12-26/README.md) keeps the parts under each
+chapter and the digest of every file.
+
+The explorer is the consumer (`deploy/explorer/data/writers.py`). It states a link where the eCFR
+does. Two blind reviewers, who were Claude models, matched the eCFR's agencies to the Federal
+Register's. An answer counts only where both gave it. Where the Federal Register lists no such
+office, its rules stay on its eCFR record and also go to the agency it belongs to, marked as a
+review.
+
+These matches do not enter the Agency Registry. Its bridges carry an owner decision for each pair
+(REF-038, REF-083, REF-089), and this review is not one. Atlas releases, the civic pack and their
+pins are unchanged.
+
 <a id="ref-092"></a>
 ## REF-092 — Reviewed matches join Federal Register topics to LCSH in the explorer
 

@@ -3,7 +3,7 @@ import { citation, crc32, tokens } from './text.ts';
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
   | 'broader' | 'narrower' | 'related' | 'members' | 'subjects' | 'regulations' | 'cfrtitles' | 'writers'
-  | 'accounts' | 'holders' | 'authority' | 'allows';
+  | 'accounts' | 'holders' | 'authority' | 'allows' | 'writes' | 'writtenby';
 
 export interface List {
   slug: string; collection: string; rights: string; publisher: string; name: string; about: string;
@@ -33,6 +33,8 @@ export interface Extra {
   pattern?: string; examples?: string[]; usage?: string; sources?: string[];
   authority?: [text: string, scope: string | null, origin: string | null, date: string];
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
+  /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
+  behind?: [key: string, label: string, parts: number][];
   requests?: [reference: string, status: string, concluded: string | null, expires: string | null][]; in2001?: boolean;
 }
 export interface Item {

@@ -4,6 +4,8 @@ export interface Question { path: string; icon: string; ask: string; hint: strin
 export const QUESTIONS: Question[] = [
   { path: '/agency/', icon: 'agencies', ask: 'What happened to an agency?', hint: 'See renames, splits and mergers, with dates', box: 'Agency name or initials', lists: ['agency', 'court'], none: 'No agency or court has that name.',
     try: [['agency/minerals-management-service', 'Minerals Management Service'], ['agency/immigration-and-naturalization-service', 'Immigration and Naturalization Service'], ['agency/thrift-supervision-office', 'Thrift Supervision Office'], ['agency/environmental-protection-agency', 'Environmental Protection Agency']] },
+  { path: '/writes/', icon: 'regulations', ask: 'Which regulations does an agency write?', hint: 'Pick an agency and get its rules and the laws behind them', box: 'Agency name or initials', lists: ['agency', 'ecfr-agency'], none: 'No agency has that name.',
+    try: [['agency/environmental-protection-agency', 'Environmental Protection Agency'], ['agency/food-and-drug-administration', 'Food and Drug Administration'], ['agency/federal-aviation-administration', 'Federal Aviation Administration'], ['agency/national-park-service', 'National Park Service']] },
   { path: '/rules/', icon: 'regulations', ask: 'Which regulations cover a subject?', hint: 'Pick a subject and get the parts of the CFR', box: 'Subject, such as oil pollution', lists: ['fr-topic'], none: 'The Federal Register has no subject with that name.',
     try: [['fr-topic/019fc4eb-9000-7eaf-aab4-a008922ac327', 'Oil pollution'], ['fr-topic/019fc4eb-9000-7ba4-befc-672a360c3815', 'Water supply'], ['fr-topic/019fc4eb-9000-7a64-bca1-d6de76bfc007', 'Food labeling'], ['fr-topic/019fc4eb-9000-7396-93ca-4c9595ee7c43', 'Student aid']] },
   { path: '/why/', icon: 'laws', ask: 'What law allows this regulation?', hint: 'See the authority that each CFR part cites', box: 'Name or number, such as 40 CFR 112', lists: ['cfr'], none: 'No CFR part here has that name or number.',
@@ -46,6 +48,8 @@ export const GROUPS: Record<Group, string> = {
   holders: 'Held by',
   authority: 'The law behind it',
   allows: 'Regulations that rely on it',
+  writes: 'Regulations it writes',
+  writtenby: 'Who writes it',
 };
 export const CROSS: Group[] = ['same', 'close', 'wider', 'tighter', 'nearby'];
 

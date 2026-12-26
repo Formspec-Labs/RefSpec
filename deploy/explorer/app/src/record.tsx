@@ -23,6 +23,8 @@ const places = (sections: NonNullable<Extra['sections']>) => new Set(sections.ma
 function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }) {
   const x = item.x ?? {};
   const key = `${list.slug}/${item.k}`;
+  const written = inGroup(edges, 'writes').flatMap(([, , all]) => all);
+  const writes = written.length > 0 && <>It writes {many(written.length, 'part')} of the Code of Federal Regulations, in {many(new Set(written.map(([, local]) => local.split('-')[0])).size, 'title')}.</>;
   const next = past?.events.filter((e) => e.from.some(([k]) => k === key)).at(-1);
   if (next && past) {
     const to = results(next);
@@ -30,7 +32,8 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
     return <>It became <Links refs={to} /> on {day(next.date)}.{latest.length > 0 && latest.length < 4 && <> That line now leads to <Links refs={latest} />.</>}</>;
   }
   if (x.closed) return <>It ended on {day(x.closed[0])}, and no other agency took its place.</>;
-  if (past?.events.length) return <>It is still in place after the changes below.</>;
+  if (past?.events.length) return <>It is still in place after the changes below. {writes}</>;
+  if (writes) return writes;
   const use = inGroup(edges, 'use');
   if (use.length) return <>Its publisher says to use <Links refs={use.flatMap(([, , all]) => all).map((n) => [keyOf(n), lined(n[2])])} /> instead.</>;
   if (list.slug === 'law' && x.sections) {
@@ -43,8 +46,13 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
   }
   if (list.slug === 'cfr') {
     const laws = inGroup(edges, 'authority').flatMap(([, , all]) => all);
-    if (laws.length && laws.length < 4) return <>It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.</>;
-    if (x.authority) return laws.length ? <>It cites {count(laws.length)} laws, orders and Code sections as its authority.</> : <>Its authority note is below.</>;
+    const agencies = inGroup(edges, 'writtenby').flatMap(([, , all]) => all);
+    // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
+    const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
+    const writer = agencies.length > 0 && <><Links refs={(known.length ? known : agencies).map((n) => [keyOf(n), n[2]])} /> {(known.length || agencies.length) === 1 ? 'writes' : 'write'} it. </>;
+    if (laws.length && laws.length < 4) return <>{writer}It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.</>;
+    if (x.authority) return laws.length ? <>{writer}It cites {count(laws.length)} laws, orders and Code sections as its authority.</> : <>{writer}Its authority note is below.</>;
+    if (writer) return writer;
   }
   if (list.slug === 'omb-form') {
     const now = x.requests?.[0];
@@ -178,7 +186,7 @@ function CodeTitle({ x }: { x: Extra }) {
 /** The sections that only some kinds of record have. */
 function Details({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }) {
   const x = item.x ?? {};
-  const rules = inGroup(edges, 'regulations', 'allows');
+  const rules = inGroup(edges, 'regulations', 'allows', 'writes');
   return (
     <>
       {past && past.events.length > 0 && <Section title="What happened, step by step"><Timeline events={past.events} /></Section>}
@@ -194,7 +202,12 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
       {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text is now"><LawPlaces sections={x.sections!} /></Section>}
       {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}
       {list.slug === 'usc-title' && <CodeTitle x={x} />}
-      {rules.length > 0 && <Section title={rules[0][0] === 'allows' ? 'Regulations that rely on it' : 'Regulations on this subject'}><Parts edges={rules} /></Section>}
+      {rules.length > 0 && <Section title={GROUPS[rules[0][0]]}><Parts edges={rules} />{rules[0][0] === 'writes' && <Says>{[...new Set(rules.flatMap(([, source]) => source.map(said)))].join('. ')}</Says>}</Section>}
+      {x.behind && x.behind.length > 0 && (
+        <Section title="Laws behind its regulations" side="The ones they cite most">
+          <Rows rows={x.behind.map(([key, label, parts]) => ({ key, label, note: <small>Cited by {many(parts, 'part')}</small> }))} start={6} />
+        </Section>
+      )}
       {x.requests && x.requests.length > 0 && (
         <Section title="Requests to collect information">
           <ul class="rows">
@@ -252,7 +265,7 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   );
 }
 
-const ELSEWHERE: Group[] = ['regulations', 'allows'];
+const ELSEWHERE: Group[] = ['regulations', 'allows', 'writes'];
 
 function Web({ item, edges }: { item: Item; edges: Edge[] }) {
   const groups = new Map<string, Edge[]>();

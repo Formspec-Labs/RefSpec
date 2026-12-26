@@ -13,7 +13,7 @@ export function About() {
         <ul class="rows">
           <li class="flat"><b>A publisher says so</b><small>The list’s own publisher states the link. The page names it.</small></li>
           <li class="flat"><b>Checked by RefSpec reviewers</b><small>Neither publisher states it. A reviewer compared the records and wrote down why they match.</small></li>
-          <li class="flat"><b>Matched by RefSpec AI reviewers who worked apart</b><small>Federal Register topics and Library of Congress headings. Two AI reviewers chose without seeing each other’s answers, and a third settled what they disagreed on. Topics with no good match were left without one.</small></li>
+          <li class="flat"><b>Matched by RefSpec AI reviewers who worked apart</b><small>Federal Register topics with Library of Congress headings, and eCFR agencies with Federal Register agencies. Two AI reviewers chose without seeing each other’s answers. For topics, a third settled what they disagreed on. Records with no good match were left without one.</small></li>
           <li class="flat"><b>Worked out by a rule</b><small>A fixed rule made the link, such as a code that starts with another code. The page gives the rule. Links between lists that rest only on a rule stay closed until you open them.</small></li>
         </ul>
       </Section>
