@@ -570,6 +570,10 @@ def official(row, lists):
     code = row["code"]
     if row["list"] == "cfr":
         title, part = row["local"].split("-", 1)
+        if row["x"].get("indexed"):  # The eCFR has no page for it, then or now.
+            return None
+        if date := row["x"].get("gone"):
+            return f"https://www.ecfr.gov/on/{date}/title-{title}/part-{part}"
         return f"https://www.ecfr.gov/current/title-{title}/part-{part}"
     if row["list"] == "cfr-title":
         return f"https://www.ecfr.gov/current/title-{code.split()[0]}"

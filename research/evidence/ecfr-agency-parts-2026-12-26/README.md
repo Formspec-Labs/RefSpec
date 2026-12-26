@@ -18,6 +18,9 @@ the agency list leaves out.
 The agency list was the same, byte for byte, as the copy of 2026-08-15 that RefSpec already pins at
 `tests/fixtures/cfr_list_of_subjects/ecfr-agencies-2026-08-15.json`.
 
+The explorer now reads each part's place from `deploy/explorer/data/cfr/parts.tsv` (REF-094), which
+leaves out numbers without rules. `structure.tsv` stays as the record of what this review used.
+
 ## The review
 
 The eCFR and the Federal Register each list agencies, under different names. Matching them takes

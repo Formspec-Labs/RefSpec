@@ -7,7 +7,7 @@ build.py runs this last. Like ideas.py, it can also run on a folder that is alre
 The site finds how two records connect by looking for a regulation that both lead to, so it needs
 every part at once. Asking for the records one at a time would take hundreds of requests. The file holds:
   things  [address, name] of each agency, law, Code section, order and subject that a part names
-  parts   [number, name, positions of its things]
+  parts   [number, name, positions of its things], without the parts that are no longer in the CFR
   up      [agency, the agency it is part of], by position
   wide    positions of the things that are too common to say much when two records share them, such as
           the Freedom of Information Act and the subject "Penalties"
@@ -67,7 +67,7 @@ def add_ties(out):
     for n in range(len(manifest["firsts"])):
         for row in orjson.loads(gzip.decompress((folder / f"d/{n}.bin").read_bytes())):
             slug = slugs[row["l"]]
-            if slug != "cfr" and slug not in AGENCIES:
+            if (slug != "cfr" and slug not in AGENCIES) or row.get("x", {}).get("gone"):
                 continue
             links = [(group, f"{slugs[to[0]]}/{to[1]}", to[2]) for group, _, near in row.get("e", ()) for to in near]
             if slug == "cfr":

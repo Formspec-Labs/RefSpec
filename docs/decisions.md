@@ -7221,3 +7221,22 @@ because the Clean Water Act sits on many parts of few departments. For subjects 
 counts parts. A law printed only as a note under a Code section does not lead to the
 regulations that cite the section. `deploy/explorer/app/connect.test.ts` holds
 these rules and fails when random pairs start to connect.
+
+<a id="ref-094"></a>
+## REF-094 — The explorer keeps its own current list of CFR parts
+
+The explorer's parts came from the Federal Register's subject index of April 1, 2025 and from the
+authority notes of 2026-08-24. By 2026-12-26, 208 of them were no longer in force and 21 new parts
+were missing. `deploy/explorer/data/cfr/parts.tsv` now holds every part, and `cfr.py` rewrites it
+from the eCFR, so that `git diff` shows what changed.
+
+A part counts as in force when the eCFR prints a heading of its own for it. That leaves out reserved
+numbers, ranges of parts, and the numbers the eCFR prints as "XXX", whose rules are published but
+do not apply. Of the 208, the eCFR itself had 177 on the date we last have them from. The other 31
+were in the index alone, so their pages say that and link to no text.
+
+The index is not republished often, so a part it lacks takes its subjects from the newest final rule
+that lists them under that part's number. The page names the rule's date, not the index.
+
+The Atlas release, its CFR index and the pinned notes of 2026-08-24 are unchanged: they are sealed
+evidence of their dates. Only the explorer reads this file.

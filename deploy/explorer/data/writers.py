@@ -1,19 +1,17 @@
 """Read which agency writes each CFR part, and the laws behind each agency's rules.
 
-The eCFR names the chapters each agency writes, and its structure files name the parts in each
-chapter. Two blind reviewers matched its agencies to the Federal Register's.
+The eCFR names the chapters each agency writes, and cfr/parts.tsv names the chapter of each part. Two
+blind reviewers matched its agencies to the Federal Register's.
 """
 
 import json
 from collections import Counter, defaultdict
-from csv import DictReader
 
+from cfr import AGENCIES, LEVELS, PARTS, read_rows
 from read import ROOT
 
 EVIDENCE = ROOT / "research/evidence/ecfr-agency-parts-2026-12-26"
-AGENCIES = ROOT / "tests/fixtures/cfr_list_of_subjects/ecfr-agencies-2026-08-15.json"
-LEVELS = ("subtitle", "chapter", "subchapter")
-AS_OF, REVIEWED = "2026-12-22", "2026-12-26"
+REVIEWED = "2026-12-26"
 LAWS_SHOWN = 12
 
 
@@ -32,35 +30,26 @@ def read_references(roster):
     return found
 
 
-def covers(reference, place, part):
+def covers(reference, part):
     """Whether a reference takes in a part. It takes in everything below the level it names."""
-    return all(reference.get(level) in (None, place[level]) for level in LEVELS) and reference.get("part") in (
-        None,
-        part,
-    )
+    return all((reference.get(level) or part[level]) == part[level] for level in (*LEVELS, "part"))
 
 
-def split_parts(place):
-    """The parts directly under a chapter. One of them, "S 660", has a space in its number."""
-    return [part for part in place["parts"].split(",") if part]
-
-
-def read_parts(structure, references):
-    """(CFR title, part) -> the eCFR agencies that write it, for every part in force."""
+def read_agencies(parts, references):
+    """(CFR title, part) -> the eCFR agencies that write it."""
     return {
-        (int(place["title"]), part): {
-            slug for slug, reference in references[int(place["title"])] if covers(reference, place, part)
+        (part["title"], part["part"]): {
+            slug for slug, reference in references[int(part["title"])] if covers(reference, part)
         }
-        for place in structure
-        for part in split_parts(place)
+        for part in parts
     }
 
 
 def load():
-    with (EVIDENCE / "structure.tsv").open() as file:
-        structure = list(DictReader(file, delimiter="\t"))
+    """The parts in force, the eCFR agencies' references to them, and the review."""
+    parts = [row for row in read_rows(PARTS) if not row["state"]]
     review = {r["ecfr"]: r for r in map(json.loads, (EVIDENCE / "review.jsonl").read_text().splitlines())}
-    return structure, read_references(json.loads(AGENCIES.read_text())), review
+    return parts, read_references(json.loads(AGENCIES.read_text())), review
 
 
 def read_writers(records, sources):
@@ -69,8 +58,8 @@ def read_writers(records, sources):
     An office that the Federal Register does not list keeps its rules on its eCFR record, and the
     agency it belongs to gets them too. So does an agency whose chapter now carries a new name.
     """
-    structure, references, review = load()
-    stated = sources[("stated", "Electronic Code of Federal Regulations", AS_OF)]
+    in_force, references, review = load()
+    stated = sources[("stated", "Electronic Code of Federal Regulations", max(part["edition"] for part in in_force))]
     checked = sources[("review", "RefSpec, blind", REVIEWED)]
     joined = {frozenset(edge[:2]) for edge in records.edges if edge[2] == "same"}
     homes = {}
@@ -86,11 +75,9 @@ def read_writers(records, sources):
         else:
             homes[slug] = [(here, stated)] + ([(writer, checked)] if writer is not None else [])
     written = defaultdict(set)
-    held = missing = 0
-    for (title, part), slugs in read_parts(structure, references).items():
-        target = records.keys.get(f"cfr/{title}-{part}")
-        held, missing = held + (target is not None), missing + (target is None)
-        for home, source in {h for slug in slugs for h in homes.get(slug, ())} if target is not None else ():
+    for (title, part), slugs in read_agencies(in_force, references).items():
+        target = records.keys[f"cfr/{title}-{part}"]
+        for home, source in {h for slug in slugs for h in homes.get(slug, ())}:
             records.edges.append((home, target, "writes", "writtenby", source))
             written[home].add(target)
     behind = defaultdict(set)
@@ -104,4 +91,4 @@ def read_writers(records, sources):
         records.rows[home]["x"]["behind"] = [
             [f"{row['list']}/{row['local']}", row["label"], cited[law]] for law, row in zip(top, rows, strict=True)
         ]
-    print(f"  {held:,} CFR parts in force given their writers, {missing:,} newer than the list of parts")
+    print(f"  {len(in_force):,} CFR parts in force given their writers")

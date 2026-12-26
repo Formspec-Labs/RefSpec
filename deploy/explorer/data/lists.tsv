@@ -14,7 +14,7 @@ congress-legislative-glossary	congress-glossary	laws	pd	Congress.gov	Congress gl
 congressional-budget-procedures	budget-glossary	laws	pd	RefSpec, from GAO and Congress sources	Budget procedure terms	Terms for how Congress sets and enforces the budget.
 congress-billstatus-native-controls	bill-status	laws	pd	Congress.gov and GPO	Bill types, actions and summary versions	The codes in bill status data that say what kind of bill it is and what happened to it.
 ecfr-cfr-structure	cfr-title	regulations	pd	Electronic Code of Federal Regulations	CFR titles	The 50 subject volumes of the Code of Federal Regulations.
-cfr-subject-index	cfr	regulations	pd	Office of the Federal Register	CFR parts	Parts of the federal regulations, each with the subjects its agency gave it.
+cfr-subject-index	cfr	regulations	pd	Office of the Federal Register	CFR parts	Parts of the federal regulations, each with its subjects, the law it rests on and the agency that writes it.
 federal-register-native-controls:documented-document-types	fr-doc-type	regulations	pd	Office of the Federal Register	Federal Register document types	Rule, proposed rule, notice and presidential document.
 federal-register-native-controls:documented-presidential-document-types	fr-pres-type	regulations	pd	Office of the Federal Register	Presidential document types	Executive orders, proclamations and the other kinds of presidential document.
 unified-agenda-native-controls	unified-agenda	regulations	pd	Reginfo.gov	Unified Agenda fields	What agencies can report about a planned rule, such as its stage, priority and effects.

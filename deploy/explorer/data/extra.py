@@ -6,12 +6,14 @@ import re
 import sys
 from csv import DictReader
 
+from cfr import INDEX, PARTS, SUBJECTS, read_rows
 from read import HERE, ROOT, slug
 
 sys.path.insert(0, str(ROOT / "src"))
 from refspec.atlas.county_succession import read_county_view
-from refspec.registry.cfr_authority_notes import CfrAuthorityNotes
+from refspec.registry.cfr_authority_notes import read_note_citations
 from refspec.registry.omb_inventory import HISTORICAL_RESOURCE, RESOURCE
+from refspec.registry.usc_section_oracle import UscSectionOracle
 
 ORDERS = ROOT / "research/evidence/eo-roster-2026-08-31/derived"
 COUNTIES = ROOT / "research/evidence/county-succession-2026-12-20/sources.json"
@@ -39,30 +41,37 @@ def read_orders(records):
 
 
 def read_authorities(records, sources):
-    """The law that each CFR part says it rests on. Links go to the first section of a range."""
-    notes = CfrAuthorityNotes.from_repository(ROOT)
+    """Every CFR part as the eCFR has it now, with the law it says it rests on. Links go to the first section of a range.
+
+    A part that has left the eCFR keeps its record, because older rules still cite it.
+    """
+    oracle = UscSectionOracle.from_repository(ROOT)
     acts = {}
     for index, row in enumerate(records.rows):
         if row["list"] == "law":
             for name in [row["label"], *(a[0] for a in row["alts"])]:
                 acts.setdefault(slug(name), set()).add(index)
     found = lost = 0
-    for note in notes.records:
-        title, part = note.cfr_title, note.cfr_part
-        date = note.fetched[:10]
-        key = f"{title}-{part}"
+    for part in read_rows(PARTS):
+        key = f"{part['title']}-{part['part']}"
         row = records.at(f"cfr/{key}")
         if row is None:
-            heading = re.sub(r"^PART \S+?—\s*", "", note.part_head).rstrip(".")
-            row = records.add("cfr", key, heading or f"Part {part}", code=f"{title} CFR Part {part}")
-        text = re.sub(r"^Authority:\s*", "", " ".join(note.authority_note.split()))
-        origin = re.sub(r"^Source:\s*", "", " ".join((note.source_note or "").split()))
-        scope = note.authority_scope if note.authority_level == "subdivision" else None
-        row["x"]["authority"] = [text, scope.capitalize() if scope else None, origin or None, date]
+            row = records.add("cfr", key, part["heading"], code=f"{part['title']} CFR Part {part['part']}")
+        elif slug(row["label"]) != slug(part["heading"]):
+            row["alts"].append([row["label"]])
+            row["label"] = part["heading"]
+        date = part["edition"]
+        if part["state"]:
+            row["status"], row["x"]["gone"] = "Not in the CFR now", date
+            row["x"]["indexed"] = part["state"] == INDEX
+        if not part["authority"]:
+            continue
+        text = part["authority"]
+        row["x"]["authority"] = [text, part["scope"] or None, part["source"] or None, date]
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
         targets = set()
-        for citation in note.citations:
+        for citation in read_note_citations(text, oracle=oracle):
             if citation.family == "cfr":
                 continue
             if citation.family == "act":
@@ -78,6 +87,17 @@ def read_authorities(records, sources):
         for target in targets - {None}:
             records.edges.append((here, target, "authority", "allows", source))
     print(f"  {found:,} cited laws and sections found, {lost:,} not held")
+
+
+def read_rule_subjects(records, sources):
+    """Subjects of the CFR parts that the Office of the Federal Register's index lacks, from the rules that wrote them."""
+    topics = {row["label"].casefold(): i for i, row in enumerate(records.rows) if row["list"] == "fr-topic"}
+    if not topics:  # The list was left out of this build.
+        return
+    for row in read_rows(SUBJECTS):
+        source = sources[("stated", "Office of the Federal Register", row["date"])]
+        part = records.keys[f"cfr/{row['title']}-{row['part']}"]
+        records.edges.append((part, topics[row["topic"].casefold()], "subjects", "regulations", source))
 
 
 def read_forms(records):
