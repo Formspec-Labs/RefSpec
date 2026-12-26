@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { history, manifest, results, record, type AgencyEvent, type Extra, type Group, type Item, type List, type Neighbor, type Ref, type Source } from './data.ts';
 import { ListFacts } from './lists.tsx';
+import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Icon, lined, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { count, CROSS, day, GROUPS, language, many, said } from './words.ts';
@@ -274,10 +275,18 @@ function Web({ item, edges }: { item: Item; edges: Edge[] }) {
     const near = CROSS.includes(group) ? found.filter(([l]) => l === item.l) : ELSEWHERE.includes(group) ? [] : found;
     if (near.length) groups.set(GROUPS[group], [...(groups.get(GROUPS[group]) ?? []), [group, edge[1], near]]);
   }
-  if (!groups.size) return null;
+  const key = `${manifest.lists[item.l].slug}/${item.k}`;
+  const [map, setMap] = useState(() => matchMedia('(min-width:821px)').matches);
+  const mapped = groups.size > 0 || edges.length > 0 || Boolean(item.x?.sections?.length || item.x?.laws?.length || item.x?.events?.length);
+  if (!mapped) return null;
   return (
     <Section title="What it connects to">
-      <div class="web">
+      <p class="tags">
+        {groups.size > 0 && <><button type="button" class="tag" aria-pressed={!map} onClick={() => setMap(false)}>List</button><button type="button" class="tag" aria-pressed={map} onClick={() => setMap(true)}>Map</button></>}
+        {!groups.size && !map && <button type="button" class="tag" onClick={() => setMap(true)}>Show the map</button>}
+        <a class="tag" href={url.connect(key)}>Connect it to something else</a>
+      </p>
+      {map ? <LinkMap item={item} start={key} key={key} /> : groups.size > 0 && <div class="web">
         <p class="web-here"><small>You are here</small>{lined(item.n)}</p>
         <ul class="web-lines">
           {[...groups].map(([title, sets]) => (
@@ -292,7 +301,7 @@ function Web({ item, edges }: { item: Item; edges: Edge[] }) {
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
     </Section>
   );
 }

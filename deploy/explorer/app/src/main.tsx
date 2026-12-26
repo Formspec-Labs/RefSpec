@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { start } from './data.ts';
 import { About } from './about.tsx';
+import { Connect } from './connected.tsx';
 import { Home } from './home.tsx';
 import { IdeaPage } from './idea.tsx';
 import { Path } from './path.tsx';
@@ -47,6 +48,7 @@ function Page({ at }: { at: URL }) {
     case '/': return <Home />;
     case '/idea/': return <IdeaPage id={get('id')} />;
     case '/read/': return <Read />;
+    case '/connect/': return <Connect a={get('a')} b={get('b')} />;
     case '/path/': return <Path />;
     case '/names/': // An old address of the search page.
     case '/search/': return <Search q={get('q')} only={get('in')} />;

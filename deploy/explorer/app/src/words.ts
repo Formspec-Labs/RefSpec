@@ -1,3 +1,4 @@
+import type { Link } from './connect.ts';
 import type { Group, Source } from './data.ts';
 
 export interface Question { path: string; icon: string; ask: string; hint: string; box: string; go?: string; lists: string[]; none: string; try: [key: string, label: string][] }
@@ -51,6 +52,18 @@ export const GROUPS: Record<Group, string> = {
   writes: 'Regulations it writes',
   writtenby: 'Who writes it',
 };
+/** The same links as a sentence between two records. */
+export const TIES: Record<Link, string> = {
+  use: 'is replaced by', usedfor: 'replaces', parent: 'is part of', children: 'includes', same: 'means the same as', close: 'means nearly the same as',
+  wider: 'is broader or narrower than', tighter: 'is broader or narrower than', nearby: 'is related to', group: 'belongs to', broader: 'is narrower than',
+  narrower: 'is broader than', related: 'is related to', members: 'includes', subjects: 'is filed under', regulations: 'is the subject of', cfrtitles: 'writes rules in',
+  writers: 'has rules written by', accounts: 'has the account', holders: 'is held by', authority: 'rests on', allows: 'is cited as the authority for', writes: 'writes',
+  writtenby: 'is written by', laws: 'was written or changed by', places: 'wrote or changed', became: 'became', was: 'came from', words: 'has the same name as',
+};
+/** The kinds of link that a record page shows in a section of its own, as headings on the map. */
+export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', became: 'What it became', was: 'What it came from', words: 'Same name' };
+/** One record of each list that a chain can hold. Others go by the name of their list. */
+export const KINDS: Record<string, string> = { agency: 'Agency', 'ecfr-agency': 'Agency', law: 'Law', usc: 'U.S. Code section', cfr: 'Regulation', eo: 'Executive order', 'fr-topic': 'Subject' };
 export const CROSS: Group[] = ['same', 'close', 'wider', 'tighter', 'nearby'];
 
 export const RIGHTS: Record<string, [string, string]> = {

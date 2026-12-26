@@ -7,6 +7,7 @@ export const url = {
   search: (q: string, list = '') => `/search/?q=${encodeURIComponent(q)}${list && `&in=${list}`}`,
   record: (key: string) => `/record/?id=${encodeURIComponent(key).replaceAll('%2F', '/')}`,
   idea: (key: string) => `/idea/?id=${key}`,
+  connect: (a: string, b = '') => `/connect/?a=${encodeURIComponent(a)}${b && `&b=${encodeURIComponent(b)}`}`.replaceAll('%2F', '/'),
   list: (slug: string, page = 0) => `/list/?id=${slug}${page ? `&page=${page + 1}` : ''}`,
 };
 
@@ -53,6 +54,7 @@ const ICONS: Record<string, string> = {
   codes: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   ids: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18',
   world: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 2a14.500 14.500 0 0 0 0 20 14.500 14.500 0 0 0 0-20M2 12h20',
+  link: 'M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9 5h5a3.500 3.500 0 0 1 0 7h-4a3.500 3.500 0 0 0 0 7h5',
   ok: 'm4 12 5 5L20 6',
 };
 export const Icon = ({ name }: { name: string }) => <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
@@ -121,6 +123,7 @@ export const Questions = () => (
     {QUESTIONS.map((q) => (
       <a class="q" href={q.path}><Icon name={q.icon} /><b>{q.ask}</b><small>{q.hint}</small></a>
     ))}
+    <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Pick any two things, such as an agency and a law, and see what ties them</small></a>
     <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text, then read it in medical, EU or foreign words</small></a>
   </div>
 );

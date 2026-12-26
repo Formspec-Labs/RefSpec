@@ -35,6 +35,9 @@ EXPLORER_DATA=SITE_DATA npm run build   # dist/ holds the whole site
 `data/ideas.py SITE_DATA` runs last. It needs only the built data, so it can also
 add ideas to a folder that is already built, in about half a minute.
 
+`data/ties.py SITE_DATA` runs after it in the same way. It writes the one file that the
+connection page and the map need, in about 20 seconds.
+
 `--without LIST` leaves a list out, for example one whose license does not fit
 the site. ICPSR and UMTHES are CC BY-NC.
 
@@ -59,7 +62,25 @@ already in order.
 | `w/` | Words, each with the numbers of the records that use it |
 | `b/` | Pages of each list in order |
 | `ideas-*/` | Ideas, the hashes of their names in every language, and the Path puzzles |
+| `ties-*.bin` | Every CFR part with its agencies, laws and subjects, in one file |
 | `ids.bin`, `lists.bin` | ID formats, and the list each record is in |
+
+## How two records connect
+
+`app/src/connect.ts` answers "How are these two connected?" It looks for a direct link, then a chain of agency
+changes, then a regulation that both lead to, then anything else that both name. It does not look for the
+shortest chain, because length alone says little. These are shares of random pairs, measured on 2026-12-26:
+
+| Pair | Joined within 4 links | One regulation leads to both |
+| --- | --- | --- |
+| Agency and law | 13% | 1% |
+| Agency and subject | 64% | 4% |
+| Law and subject | 15% | 2% |
+| Two subjects | 92% | 7% |
+
+- A law leads to the regulations that cite it, and to those that cite a U.S. Code section it wrote or changed. A law printed only as a note under a section does not count.
+- An agency leads to the regulations of the offices inside it.
+- `data/ties.py` marks what is too common to count between two records, such as the Freedom of Information Act. Without that, 26% of random pairs of regulations share something. With it, 2.5% do.
 
 ## Rules for pages
 
