@@ -71,7 +71,7 @@ def read_writers(records, sources):
     """
     structure, references, review = load()
     stated = sources[("stated", "Electronic Code of Federal Regulations", AS_OF)]
-    checked = sources[("review", "RefSpec", REVIEWED)]
+    checked = sources[("review", "RefSpec, blind", REVIEWED)]
     joined = {frozenset(edge[:2]) for edge in records.edges if edge[2] == "same"}
     homes = {}
     for slug, found in review.items():

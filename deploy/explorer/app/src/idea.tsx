@@ -30,12 +30,15 @@ const ASK: [slug: string, what: string, link: (word: string) => string][] = [
 ];
 
 const HOW: Record<Member[3], string> = {
-  '': 'The heading this idea starts from',
+  '': 'The record this idea starts from',
   same: 'Published as the same thing',
   close: 'Published as nearly the same thing',
   words: 'Matched by RefSpec, because it uses the same words',
-  alt: 'Matched by RefSpec, because it is another name for this',
 };
+
+/** Topics are the one list that reviewers matched. */
+const how = (member: Member) =>
+  listOfMember(member).slug === 'fr-topic' && member[3] ? `Matched by reviewers as ${member[3] === 'same' ? '' : 'nearly '}the same thing` : HOW[member[3]];
 
 const keyOf = (member: Member) => `${listOfMember(member).slug}/${member[1]}`;
 /** ELSST shouts, and MeSH numbers its shelves. */
@@ -99,7 +102,7 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
       )}
       <details class="below">
         <summary>The {many(idea.m.length, 'record')} behind this, and how each was matched</summary>
-        <Rows rows={idea.m.map((m) => ({ key: keyOf(m), label: m[2], note: <small>{listOfMember(m).name}. {HOW[m[3]]}</small> }))} start={30} />
+        <Rows rows={idea.m.map((m) => ({ key: keyOf(m), label: m[2], note: <small>{listOfMember(m).name}. {how(m)}</small> }))} start={30} />
       </details>
     </>
   );

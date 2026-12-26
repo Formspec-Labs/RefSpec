@@ -1,0 +1,1092 @@
+{"row": 1, "picks": [["e", "broader"]], "missing": [["Indians of North America--Land tenure", "near_same"]], "why": "US Indian lands; listed heading covers indigenous peoples worldwide"}
+{"row": 2, "picks": [["f", "same"]], "missing": [], "why": "plain heading for the concept"}
+{"row": 3, "picks": [["h", "same"]], "missing": [], "why": "diseases of the blood"}
+{"row": 4, "picks": [["h", "broader"]], "missing": [], "why": "discrimination is one step up; marital status alone is only associated"}
+{"row": 5, "picks": [["i", "narrower"]], "missing": [], "why": "airways are a main part; airspace law headings concern rights"}
+{"row": 6, "picks": [], "missing": [], "why": "a named body; listed headings only associated"}
+{"row": 7, "picks": [["c", "broader"]], "missing": [], "why": "administering grants is an aspect of grants-in-aid"}
+{"row": 8, "picks": [], "missing": [["Mexico", "same"]], "why": "the country itself is not listed"}
+{"row": 9, "picks": [["f", "narrower"]], "missing": [["Telecommunication--Equipment and supplies", "near_same"]], "why": "antennas are a named part; others are industries"}
+{"row": 10, "picks": [], "missing": [["National Gallery of Art (U.S.)", "same"]], "why": "the institution, not its buildings"}
+{"row": 11, "picks": [], "missing": [["Lebanon", "same"]], "why": "the country itself is not listed"}
+{"row": 12, "picks": [["i", "same"]], "missing": [], "why": "identical concept"}
+{"row": 13, "picks": [["h", "near_same"]], "missing": [], "why": "phosphates generally; rules also cover phosphate rock"}
+{"row": 14, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 15, "picks": [["g", "same"]], "missing": [], "why": "plain heading, includes national cemeteries"}
+{"row": 16, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 17, "picks": [["c", "broader"]], "missing": [], "why": "critical infrastructure is a subset of infrastructure"}
+{"row": 18, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 19, "picks": [], "missing": [["International Finance Corporation", "same"]], "why": "a named body; listed ones are only subjects"}
+{"row": 20, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 21, "picks": [["a", "same"]], "missing": [], "why": "dry cleaners is a variant of this heading"}
+{"row": 22, "picks": [["d", "near_same"]], "missing": [], "why": "mattress pads are a minor addition"}
+{"row": 23, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 24, "picks": [["d", "near_same"]], "missing": [], "why": "equal opportunity and equalization in education"}
+{"row": 25, "picks": [], "missing": [], "why": "plants means factories; the acid itself is only associated"}
+{"row": 26, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 27, "picks": [["b", "same"]], "missing": [], "why": "same chemical"}
+{"row": 28, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 29, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 30, "picks": [], "missing": [["Government lending", "broader"]], "why": "federal loan programs for health; plain loans too wide"}
+{"row": 31, "picks": [["d", "near_same"]], "missing": [], "why": "tribal enrollment is a variant"}
+{"row": 32, "picks": [["c", "narrower"], ["f", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 33, "picks": [], "missing": [], "why": "a named agency; veterans' employment only associated"}
+{"row": 34, "picks": [["d", "broader"]], "missing": [], "why": "federal grants, one step up from veterans' grants"}
+{"row": 35, "picks": [["c", "same"]], "missing": [], "why": "same fruit"}
+{"row": 36, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 37, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 38, "picks": [], "missing": [], "why": "a named foundation; nothing listed is it"}
+{"row": 39, "picks": [["a", "same"]], "missing": [], "why": "same reef"}
+{"row": 40, "picks": [["i", "same"]], "missing": [], "why": "plain heading"}
+{"row": 41, "picks": [["e", "broader"]], "missing": [["Shipping", "near_same"]], "why": "carriers by water are one kind of carrier"}
+{"row": 42, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 43, "picks": [["i", "same"]], "missing": [], "why": "plain heading"}
+{"row": 44, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 45, "picks": [["b", "same"]], "missing": [], "why": "same chemical"}
+{"row": 46, "picks": [], "missing": [["Medical records", "same"]], "why": "plain heading is not listed, only subdivisions"}
+{"row": 47, "picks": [], "missing": [["Soybean", "same"]], "why": "plain heading is not listed"}
+{"row": 48, "picks": [["h", "broader"]], "missing": [], "why": "railroad scheme is one kind of unemployment insurance"}
+{"row": 49, "picks": [], "missing": [["Suffrage", "near_same"]], "why": "listed ones are about sorghum"}
+{"row": 50, "picks": [["e", "narrower"], ["i", "narrower"]], "missing": [["Road materials", "narrower"]], "why": "joined topic; paving and roofing parts"}
+{"row": 51, "picks": [["j", "same"]], "missing": [], "why": "fishing boats are fishing vessels"}
+{"row": 52, "picks": [], "missing": [["Amtrak", "same"]], "why": "a named corporation; passenger traffic only associated"}
+{"row": 53, "picks": [["a", "near_same"]], "missing": [], "why": "charter flight is a variant"}
+{"row": 54, "picks": [["j", "same"]], "missing": [], "why": "older name for the same diseases"}
+{"row": 55, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 56, "picks": [], "missing": [["Costs (Law)", "broader"]], "why": "topic means fee awards against the government"}
+{"row": 57, "picks": [["i", "same"]], "missing": [], "why": "geothermal energy is a variant"}
+{"row": 58, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 59, "picks": [["a", "near_same"]], "missing": [], "why": "same drug, in its salt form"}
+{"row": 60, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 61, "picks": [["f", "near_same"]], "missing": [], "why": "rules concern sodium minerals as well as the element"}
+{"row": 62, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 63, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 64, "picks": [["b", "broader"]], "missing": [["Coloring matter in food", "narrower"]], "why": "color additives are one kind of additive"}
+{"row": 65, "picks": [["e", "narrower"], ["d", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 66, "picks": [], "missing": [["Welfare recipients--Employment", "broader"]], "why": "WIN moved welfare recipients into work"}
+{"row": 67, "picks": [["c", "same"]], "missing": [], "why": "military reserves in general"}
+{"row": 68, "picks": [["a", "broader"]], "missing": [], "why": "refuse bins are one kind of bin"}
+{"row": 69, "picks": [["b", "same"]], "missing": [], "why": "cooperative organizations"}
+{"row": 70, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 71, "picks": [["f", "same"]], "missing": [], "why": "cigarette lighters is a variant"}
+{"row": 72, "picks": [["d", "near_same"]], "missing": [], "why": "rules concern US Indian education"}
+{"row": 73, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 74, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 75, "picks": [["b", "same"]], "missing": [], "why": "people who are homeless"}
+{"row": 76, "picks": [], "missing": [], "why": "a named commission; bargaining in construction only associated"}
+{"row": 77, "picks": [["f", "broader"]], "missing": [], "why": "Western Balkans is part of the Balkan Peninsula"}
+{"row": 78, "picks": [], "missing": [["Influenza--Vaccination", "broader"]], "why": "a vaccination program; the disease alone is only associated"}
+{"row": 79, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 80, "picks": [["g", "near_same"], ["f", "near_same"]], "missing": [], "why": "charitable foundations; plain Foundations is structural engineering"}
+{"row": 81, "picks": [["d", "narrower"], ["a", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 82, "picks": [["h", "same"]], "missing": [], "why": "hazardous materials are hazardous substances"}
+{"row": 83, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 84, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 85, "picks": [["g", "same"]], "missing": [], "why": "vessels here are ships"}
+{"row": 86, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 87, "picks": [], "missing": [["Ore-dressing plants", "narrower"]], "why": "listed ones are botany, materials or processes, not plants"}
+{"row": 88, "picks": [["c", "same"]], "missing": [], "why": "railroad safety measures"}
+{"row": 89, "picks": [["c", "same"]], "missing": [], "why": "same fruit"}
+{"row": 90, "picks": [["b", "same"]], "missing": [], "why": "same fruit"}
+{"row": 91, "picks": [["e", "near_same"]], "missing": [], "why": "home improvement is a variant; includes repair"}
+{"row": 92, "picks": [["a", "near_same"]], "missing": [], "why": "radioactive and fissionable materials"}
+{"row": 93, "picks": [["a", "near_same"]], "missing": [], "why": "heading centers on money, as do the rules"}
+{"row": 94, "picks": [["j", "narrower"]], "missing": [["State governments", "narrower"]], "why": "local government is one of two parts"}
+{"row": 95, "picks": [["b", "same"]], "missing": [], "why": "disaster assistance is a variant"}
+{"row": 96, "picks": [["i", "narrower"], ["f", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 97, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 98, "picks": [], "missing": [["Farm produce--Marketing--Law and legislation", "broader"]], "why": "topic means agricultural marketing orders"}
+{"row": 99, "picks": [], "missing": [["American Samoa", "same"]], "why": "the territory itself is not listed"}
+{"row": 100, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 101, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 102, "picks": [], "missing": [], "why": "a named publication; listed ones too wide or unrelated"}
+{"row": 103, "picks": [["g", "near_same"]], "missing": [], "why": "disability income benefits and insurance serve the same reader"}
+{"row": 104, "picks": [["b", "near_same"]], "missing": [], "why": "rules concern thermal insulation"}
+{"row": 105, "picks": [["d", "broader"]], "missing": [], "why": "federal grants, one step up from health grants"}
+{"row": 106, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 107, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 108, "picks": [["g", "broader"]], "missing": [["Pacific Islands (Trust Territory)", "same"]], "why": "territory itself not listed; it lay within Micronesia"}
+{"row": 109, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 110, "picks": [], "missing": [], "why": "too vague to match any particular board"}
+{"row": 111, "picks": [["e", "near_same"]], "missing": [], "why": "the foundation exists to award these scholarships"}
+{"row": 112, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 113, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 114, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 115, "picks": [["i", "same"]], "missing": [], "why": "plain heading"}
+{"row": 116, "picks": [], "missing": [["Vietnam", "same"]], "why": "the country itself is not listed"}
+{"row": 117, "picks": [["j", "narrower"], ["d", "narrower"], ["f", "narrower"]], "missing": [], "why": "joined topic; maternal and child parts"}
+{"row": 118, "picks": [["e", "near_same"]], "missing": [], "why": "alcohol abuse is a variant"}
+{"row": 119, "picks": [["d", "near_same"], ["b", "narrower"]], "missing": [], "why": "rules concern fines and civil monetary penalties"}
+{"row": 120, "picks": [], "missing": [["Millennium Challenge Corporation", "same"]], "why": "a named body; listed ones unrelated"}
+{"row": 121, "picks": [["a", "same"]], "missing": [], "why": "same concept, inverted form"}
+{"row": 122, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 123, "picks": [["g", "near_same"]], "missing": [], "why": "educational facilities is a variant"}
+{"row": 124, "picks": [], "missing": [["Government lending", "broader"]], "why": "federal loan programs; plain loans too wide"}
+{"row": 125, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 126, "picks": [], "missing": [], "why": "a named publication; presidents only associated"}
+{"row": 127, "picks": [["h", "narrower"], ["b", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 128, "picks": [], "missing": [["Kuwait", "same"]], "why": "the country itself is not listed"}
+{"row": 129, "picks": [["i", "same"]], "missing": [], "why": "plain heading"}
+{"row": 130, "picks": [["j", "near_same"]], "missing": [], "why": "classified information is a variant"}
+{"row": 131, "picks": [["f", "near_same"]], "missing": [], "why": "national defenses is a variant; preparedness is the focus"}
+{"row": 132, "picks": [["c", "broader"]], "missing": [], "why": "national forests are one kind of forest reserve"}
+{"row": 133, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 134, "picks": [], "missing": [["Rangelands", "near_same"], ["Pastures", "near_same"]], "why": "topic is the land; grazing is the activity"}
+{"row": 135, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 136, "picks": [["e", "same"]], "missing": [], "why": "variant names radionuclides"}
+{"row": 137, "picks": [["j", "near_same"]], "missing": [], "why": "soldiers entry covers military personnel generally"}
+{"row": 138, "picks": [], "missing": [["Wetland conservation", "broader"]], "why": "program pays owners to conserve wetlands; none listed fits"}
+{"row": 139, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 140, "picks": [["f", "near_same"]], "missing": [["Economic sanctions", "narrower"]], "why": "foreign trade is variant; topic also covers sanctions"}
+{"row": 141, "picks": [["j", "near_same"]], "missing": [], "why": "land grants are grants of public land"}
+{"row": 142, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 143, "picks": [["i", "near_same"]], "missing": [], "why": "low-income housing is the usual heading"}
+{"row": 144, "picks": [], "missing": [["Community development", "broader"]], "why": "listed ones concern other programs or activities"}
+{"row": 145, "picks": [["f", "same"]], "missing": [], "why": "domestic goats"}
+{"row": 146, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 147, "picks": [["d", "narrower"], ["c", "narrower"]], "missing": [], "why": "one heading for each main part"}
+{"row": 148, "picks": [], "missing": [["South Sudan", "same"]], "why": "only subdivided place headings listed"}
+{"row": 149, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 150, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 151, "picks": [["a", "same"]], "missing": [], "why": "surface mining is a variant"}
+{"row": 152, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 153, "picks": [["f", "broader"]], "missing": [], "why": "it is a multilateral development bank"}
+{"row": 154, "picks": [["b", "near_same"]], "missing": [], "why": "industrial plants are factories"}
+{"row": 155, "picks": [["a", "narrower"]], "missing": [], "why": "covers rabbits; products not listed"}
+{"row": 156, "picks": [["h", "same"]], "missing": [], "why": "exact concept"}
+{"row": 157, "picks": [["c", "near_same"]], "missing": [], "why": "cosmetics; topic also takes in toiletries"}
+{"row": 158, "picks": [["g", "same"]], "missing": [], "why": "genetic diseases is a variant"}
+{"row": 159, "picks": [], "missing": [], "why": "no listed heading concerns this agency"}
+{"row": 160, "picks": [["c", "broader"]], "missing": [], "why": "right of way in general, not only public lands"}
+{"row": 161, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 162, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 163, "picks": [["f", "near_same"]], "missing": [["Executive advisory bodies", "near_same"]], "why": "rules concern federal advisory committees"}
+{"row": 164, "picks": [["h", "same"]], "missing": [], "why": "exact concept"}
+{"row": 165, "picks": [["j", "same"]], "missing": [], "why": "same concept, subdivided form"}
+{"row": 166, "picks": [["i", "near_same"]], "missing": [], "why": "seashore; topic also includes beaches"}
+{"row": 167, "picks": [["e", "broader"]], "missing": [], "why": "agency is one patent office"}
+{"row": 168, "picks": [["a", "same"]], "missing": [], "why": "spelling variant"}
+{"row": 169, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 170, "picks": [["i", "same"]], "missing": [], "why": "recreational and sport fishing are variants"}
+{"row": 171, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 172, "picks": [], "missing": [["Yugoslavia", "same"]], "why": "only subdivided place headings listed"}
+{"row": 173, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 174, "picks": [], "missing": [["Poisoning--Prevention", "near_same"]], "why": "listed ones are poisons, not preventing poisoning"}
+{"row": 175, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 176, "picks": [["c", "near_same"]], "missing": [], "why": "airline rates includes fares and cargo rates"}
+{"row": 177, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 178, "picks": [["e", "broader"]], "missing": [], "why": "coil coating is one branch of coatings industry"}
+{"row": 179, "picks": [["e", "broader"]], "missing": [], "why": "it is a multilateral development bank"}
+{"row": 180, "picks": [["f", "near_same"]], "missing": [], "why": "handicraft covers crafts"}
+{"row": 181, "picks": [], "missing": [["Early childhood education", "near_same"], ["Child development", "narrower"]], "why": "listed ones are general learning or tests"}
+{"row": 182, "picks": [["j", "broader"]], "missing": [], "why": "right of way in general, not only public lands"}
+{"row": 183, "picks": [["i", "near_same"]], "missing": [], "why": "meat; products closely tied"}
+{"row": 184, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 185, "picks": [["j", "broader"]], "missing": [], "why": "it is one performing arts center"}
+{"row": 186, "picks": [], "missing": [["Grants-in-aid", "broader"]], "why": "listed ones are the subject, not grants"}
+{"row": 187, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 188, "picks": [], "missing": [], "why": "listed ones are subjects, not this bank"}
+{"row": 189, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 190, "picks": [["b", "same"]], "missing": [], "why": "edible nuts"}
+{"row": 191, "picks": [["a", "near_same"]], "missing": [], "why": "programs deliver mental health services"}
+{"row": 192, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 193, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 194, "picks": [["b", "near_same"]], "missing": [["Signs and signboards", "narrower"]], "why": "same words; rules mostly concern posted signs and marks"}
+{"row": 195, "picks": [["d", "same"]], "missing": [], "why": "sale of public lands is variant"}
+{"row": 196, "picks": [["j", "near_same"], ["b", "near_same"]], "missing": [], "why": "rules concern workforce and labor supply"}
+{"row": 197, "picks": [["e", "near_same"]], "missing": [], "why": "heading also covers emigration"}
+{"row": 198, "picks": [["f", "narrower"], ["a", "narrower"]], "missing": [], "why": "one heading for each part"}
+{"row": 199, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 200, "picks": [["c", "same"]], "missing": [], "why": "over-the-counter drugs is a variant"}
+{"row": 201, "picks": [["e", "near_same"]], "missing": [], "why": "labor and management relations generally"}
+{"row": 202, "picks": [["g", "same"], ["d", "near_same"]], "missing": [], "why": "family planning exact; birth control is another name"}
+{"row": 203, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 204, "picks": [["e", "narrower"]], "missing": [["People with social disabilities--Education", "near_same"]], "why": "Head Start is a named part; exact heading unlisted"}
+{"row": 205, "picks": [["j", "narrower"]], "missing": [["Motor vehicles--Motors--Exhaust gas", "near_same"]], "why": "rules concern emissions and their control"}
+{"row": 206, "picks": [], "missing": [["Armed Forces", "narrower"]], "why": "uniformed services are armed forces plus two corps"}
+{"row": 207, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 208, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 209, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 210, "picks": [], "missing": [["Accidents--Prevention", "near_same"], ["Product safety", "narrower"]], "why": "listed ones cover particular kinds of safety"}
+{"row": 211, "picks": [["e", "broader"]], "missing": [], "why": "mining generally; underground is one method"}
+{"row": 212, "picks": [["c", "near_same"], ["i", "near_same"]], "missing": [], "why": "household moving and the carriers regulated"}
+{"row": 213, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 214, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 215, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 216, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 217, "picks": [["d", "narrower"], ["c", "narrower"]], "missing": [["Heating--Equipment and supplies", "near_same"]], "why": "main kinds of heaters listed"}
+{"row": 218, "picks": [["d", "same"]], "missing": [], "why": "agricultural commodities is a variant"}
+{"row": 219, "picks": [], "missing": [], "why": "nothing on this board or workers' compensation"}
+{"row": 220, "picks": [["b", "broader"]], "missing": [], "why": "marketing orders for all commodities"}
+{"row": 221, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 222, "picks": [["c", "near_same"]], "missing": [], "why": "mineral lands are lands with mineral deposits"}
+{"row": 223, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 224, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 225, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 226, "picks": [], "missing": [["Venezuela", "same"]], "why": "only subdivided place headings listed"}
+{"row": 227, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 228, "picks": [["d", "near_same"]], "missing": [], "why": "dockworkers are longshore workers"}
+{"row": 229, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 230, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 231, "picks": [["j", "narrower"]], "missing": [["Military education", "broader"]], "why": "naval academies are one part"}
+{"row": 232, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 233, "picks": [["e", "broader"]], "missing": [["Government property--Management", "same"]], "why": "unsubdivided property is wider than its management"}
+{"row": 234, "picks": [], "missing": [["Weights and measures", "near_same"]], "why": "only subdivided forms listed"}
+{"row": 235, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 236, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 237, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 238, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 239, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 240, "picks": [["f", "same"]], "missing": [], "why": "heading means the indigenous people of Hawaii"}
+{"row": 241, "picks": [["i", "same"]], "missing": [], "why": "medical devices is a variant"}
+{"row": 242, "picks": [["c", "narrower"], ["b", "narrower"]], "missing": [], "why": "one heading for each part"}
+{"row": 243, "picks": [["c", "broader"]], "missing": [], "why": "government lending for all purposes"}
+{"row": 244, "picks": [["b", "same"]], "missing": [], "why": "variant names OASDI exactly"}
+{"row": 245, "picks": [["g", "same"]], "missing": [], "why": "exact program"}
+{"row": 246, "picks": [["h", "same"]], "missing": [], "why": "exact concept"}
+{"row": 247, "picks": [["j", "near_same"]], "missing": [], "why": "rules help people displaced from housing"}
+{"row": 248, "picks": [["f", "broader"]], "missing": [["Federal aid to transportation", "near_same"]], "why": "grants-in-aid for all purposes"}
+{"row": 249, "picks": [["g", "near_same"]], "missing": [], "why": "detectors and their use in tests"}
+{"row": 250, "picks": [], "missing": [["Bunk beds", "same"]], "why": "listed ones only bunk bed accidents or beds generally"}
+{"row": 251, "picks": [["i", "near_same"], ["a", "near_same"]], "missing": [], "why": "surety bonds is variant; suretyship is the relation"}
+{"row": 252, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 253, "picks": [], "missing": [["Women", "same"]], "why": "only subdivided or special headings listed"}
+{"row": 254, "picks": [["b", "near_same"]], "missing": [], "why": "foreign exchange deals in foreign currencies"}
+{"row": 255, "picks": [["i", "near_same"]], "missing": [["Deep diving", "near_same"]], "why": "rules concern commercial underwater diving"}
+{"row": 256, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 257, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 258, "picks": [], "missing": [["Investments, American", "same"]], "why": "listed ones are investments within United States"}
+{"row": 259, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 260, "picks": [["e", "same"]], "missing": [], "why": "leather industry and trade"}
+{"row": 261, "picks": [], "missing": [["Guam", "same"]], "why": "only subdivided place headings listed"}
+{"row": 262, "picks": [["g", "same"]], "missing": [], "why": "kidney diseases is a variant"}
+{"row": 263, "picks": [], "missing": [["Korea (North)", "same"]], "why": "only subdivided place headings listed"}
+{"row": 264, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 265, "picks": [["g", "broader"]], "missing": [["Diplomats", "narrower"]], "why": "rules mostly concern foreign diplomats"}
+{"row": 266, "picks": [["i", "near_same"], ["j", "narrower"]], "missing": [], "why": "paperwork burden and record retention"}
+{"row": 267, "picks": [["g", "same"]], "missing": [], "why": "highway safety is a variant"}
+{"row": 268, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 269, "picks": [["g", "same"]], "missing": [], "why": "Aged is a variant of Older people"}
+{"row": 270, "picks": [], "missing": [["Acid rain", "same"]], "why": "listed ones are about archives"}
+{"row": 271, "picks": [["i", "same"]], "missing": [], "why": "plain heading for natural gas"}
+{"row": 272, "picks": [["a", "near_same"]], "missing": [], "why": "controlling aquatic plants means controlling aquatic weeds"}
+{"row": 273, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 274, "picks": [["c", "same"]], "missing": [], "why": "Andean countries is a variant of Andes Region"}
+{"row": 275, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 276, "picks": [["d", "near_same"], ["j", "narrower"], ["c", "narrower"]], "missing": [], "why": "loans generally; federal direct and guaranteed loans are main parts"}
+{"row": 277, "picks": [["h", "broader"]], "missing": [], "why": "the Manual is one handbook of US government"}
+{"row": 278, "picks": [], "missing": [], "why": "savings account disclosure; listed ones are about truth itself"}
+{"row": 279, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 280, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 281, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 282, "picks": [["a", "same"]], "missing": [], "why": "rules concern man-made satellites, not moons"}
+{"row": 283, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 284, "picks": [["g", "same"]], "missing": [], "why": "land rights of way generally"}
+{"row": 285, "picks": [["e", "same"]], "missing": [], "why": "Medical personnel is an alternate name; covers health professionals"}
+{"row": 286, "picks": [], "missing": [], "why": "a specific agency office; nothing listed names it"}
+{"row": 287, "picks": [["a", "same"]], "missing": [], "why": "Animal feeds is a variant of Feeds"}
+{"row": 288, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 289, "picks": [], "missing": [["Citrus fruits", "same"]], "why": "listed ones are about furniture"}
+{"row": 290, "picks": [["c", "near_same"]], "missing": [], "why": "commercial aeronautics is LCSH's air transportation heading"}
+{"row": 291, "picks": [["h", "same"]], "missing": [], "why": "exact concept"}
+{"row": 292, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 293, "picks": [], "missing": [["Congo (Democratic Republic)", "same"]], "why": "listed ones are only subdivisions or features of the country"}
+{"row": 294, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 295, "picks": [["f", "same"]], "missing": [], "why": "exact place"}
+{"row": 296, "picks": [["e", "same"]], "missing": [], "why": "federally chartered US banks"}
+{"row": 297, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 298, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 299, "picks": [], "missing": [], "why": "a specific federal body; nothing listed names it"}
+{"row": 300, "picks": [["e", "near_same"]], "missing": [], "why": "drug control covers enforcement against drug traffic"}
+{"row": 301, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 302, "picks": [["f", "near_same"]], "missing": [], "why": "Boundaries mainly means borders between states"}
+{"row": 303, "picks": [], "missing": [["Consumer credit--Law and legislation", "broader"]], "why": "credit cost disclosure law; listed loans headings too general"}
+{"row": 304, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 305, "picks": [["g", "near_same"]], "missing": [], "why": "variant is Compensation for victims of crime"}
+{"row": 306, "picks": [["g", "near_same"]], "missing": [], "why": "variant is Indians of North America--Tribal government"}
+{"row": 307, "picks": [["f", "near_same"]], "missing": [], "why": "chip products and mask works are integrated circuits"}
+{"row": 308, "picks": [["h", "near_same"]], "missing": [["Seals (Numismatics)", "narrower"]], "why": "insignia is listed; seals half is not"}
+{"row": 309, "picks": [["a", "near_same"]], "missing": [], "why": "federal reclamation of arid land by irrigation"}
+{"row": 310, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 311, "picks": [], "missing": [], "why": "names a former agency; lighthouses are only its subject"}
+{"row": 312, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 313, "picks": [], "missing": [["Carbon monoxide", "narrower"], ["Carbon dioxide", "narrower"]], "why": "the two main carbon oxides are not listed"}
+{"row": 314, "picks": [["e", "same"]], "missing": [], "why": "Common carriers is a variant of Carriers"}
+{"row": 315, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 316, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 317, "picks": [], "missing": [["Electronic apparatus and appliances", "near_same"]], "why": "electronic devices as products; Electronics is the field"}
+{"row": 318, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 319, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 320, "picks": [], "missing": [["School buildings--Design and construction", "near_same"]], "why": "listed ones cover only contracts, buses or building generally"}
+{"row": 321, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 322, "picks": [], "missing": [["France", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 323, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 324, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 325, "picks": [["g", "same"]], "missing": [], "why": "patients' medical records; Health records is a variant"}
+{"row": 326, "picks": [["h", "same"]], "missing": [], "why": "exact place"}
+{"row": 327, "picks": [], "missing": [["Cambodia", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 328, "picks": [], "missing": [], "why": "impact aid areas; nothing listed is related"}
+{"row": 329, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 330, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 331, "picks": [], "missing": [["Libya", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 332, "picks": [["b", "near_same"]], "missing": [], "why": "advance directives are the product of advance care planning"}
+{"row": 333, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 334, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 335, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 336, "picks": [], "missing": [["Cream", "same"]], "why": "listed ones are about political parties"}
+{"row": 337, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 338, "picks": [["i", "near_same"]], "missing": [], "why": "paleontological resources are fossils and their sites"}
+{"row": 339, "picks": [["f", "near_same"], ["e", "near_same"]], "missing": [], "why": "topic joins HIV infection and AIDS"}
+{"row": 340, "picks": [], "missing": [], "why": "loans for natural resources; listed ones lack the loan side"}
+{"row": 341, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 342, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 343, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 344, "picks": [["a", "near_same"]], "missing": [], "why": "farm loans are agricultural credit"}
+{"row": 345, "picks": [], "missing": [], "why": "freezing assets under sanctions; Foreign property is only associated"}
+{"row": 346, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 347, "picks": [], "missing": [], "why": "a specific corporation; student loans are only its business"}
+{"row": 348, "picks": [], "missing": [["Sudan", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 349, "picks": [], "missing": [], "why": "a specific board; cost accounting is only its subject"}
+{"row": 350, "picks": [["d", "broader"]], "missing": [], "why": "the bank is one multilateral development bank"}
+{"row": 351, "picks": [["e", "narrower"], ["b", "narrower"]], "missing": [], "why": "topic joins passports and visas"}
+{"row": 352, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 353, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 354, "picks": [["d", "near_same"]], "missing": [["Military readiness", "near_same"]], "why": "defense policy and preparedness; other defenses are legal"}
+{"row": 355, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 356, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 357, "picks": [], "missing": [["Zimbabwe", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 358, "picks": [["h", "near_same"]], "missing": [], "why": "general communication including mass communication"}
+{"row": 359, "picks": [["g", "same"]], "missing": [], "why": "Educational research is a variant"}
+{"row": 360, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 361, "picks": [], "missing": [["China", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 362, "picks": [["b", "same"]], "missing": [], "why": "grain as commodity; Cereals is a variant"}
+{"row": 363, "picks": [["c", "same"]], "missing": [], "why": "plain heading for cherries"}
+{"row": 364, "picks": [], "missing": [["Eritrea", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 365, "picks": [["h", "near_same"]], "missing": [], "why": "government buildings; topic is limited to federal ones"}
+{"row": 366, "picks": [], "missing": [], "why": "a specific agency; nothing listed names it"}
+{"row": 367, "picks": [["d", "near_same"]], "missing": [], "why": "cereals considered as food rather than commodity"}
+{"row": 368, "picks": [["c", "near_same"]], "missing": [], "why": "LCSH puts federal-state relations under Federal government"}
+{"row": 369, "picks": [["f", "same"]], "missing": [], "why": "Biologics is a variant of Biologicals"}
+{"row": 370, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 371, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 372, "picks": [], "missing": [["Cuba", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 373, "picks": [], "missing": [], "why": "a specific agency; human services are only its subject"}
+{"row": 374, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 375, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 376, "picks": [["i", "broader"]], "missing": [], "why": "topic means the industry's factories"}
+{"row": 377, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 378, "picks": [["a", "near_same"], ["b", "near_same"]], "missing": [], "why": "places where ships anchor"}
+{"row": 379, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 380, "picks": [], "missing": [], "why": "defense contract financing; listed ones miss it or are too general"}
+{"row": 381, "picks": [], "missing": [], "why": "a specific publication; nothing listed is related"}
+{"row": 382, "picks": [["i", "near_same"]], "missing": [], "why": "public works is an alternate name for the topic"}
+{"row": 383, "picks": [], "missing": [["Dietary supplements", "narrower"]], "why": "special diet foods, mostly supplements; not dietary laws or needs"}
+{"row": 384, "picks": [["g", "narrower"], ["i", "narrower"]], "missing": [], "why": "topic joins oil and gas prospecting"}
+{"row": 385, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 386, "picks": [], "missing": [["Legal assistance to the poor", "narrower"]], "why": "listed ones are about land and sales"}
+{"row": 387, "picks": [["j", "near_same"], ["a", "near_same"]], "missing": [], "why": "rules mean merchant seamen; Seamen is a variant of Sailors"}
+{"row": 388, "picks": [["a", "near_same"]], "missing": [], "why": "rules concern settling estates of the dead"}
+{"row": 389, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 390, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 391, "picks": [], "missing": [], "why": "a specific board; nothing listed is related"}
+{"row": 392, "picks": [], "missing": [], "why": "a specific agency; nothing listed names it"}
+{"row": 393, "picks": [["e", "near_same"], ["j", "near_same"], ["a", "narrower"]], "missing": [], "why": "topic is chiefly child care and its services"}
+{"row": 394, "picks": [["h", "narrower"], ["e", "narrower"]], "missing": [], "why": "topic is electronic submission to agencies, not storage systems"}
+{"row": 395, "picks": [["e", "broader"]], "missing": [], "why": "national grasslands are federally managed grasslands"}
+{"row": 396, "picks": [["h", "broader"]], "missing": [], "why": "the Commission is one government art commission"}
+{"row": 397, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 398, "picks": [["i", "same"]], "missing": [], "why": "cutting fluids and metalworking lubricants are the same thing"}
+{"row": 399, "picks": [], "missing": [["Philippines", "same"]], "why": "listed ones are only aspects of the country"}
+{"row": 400, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 401, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 402, "picks": [["a", "broader"]], "missing": [], "why": "defense grants are one kind of federal grant"}
+{"row": 403, "picks": [["i", "broader"]], "missing": [], "why": "the Manual is one handbook of US government"}
+{"row": 404, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 405, "picks": [["i", "same"]], "missing": [], "why": "Plain heading for vinegar"}
+{"row": 406, "picks": [], "missing": [["Workers' compensation", "broader"]], "why": "Benefit programme; lung disease heading is only associated"}
+{"row": 407, "picks": [], "missing": [], "why": "Specific agency; no listed heading names it"}
+{"row": 408, "picks": [["c", "same"]], "missing": [], "why": "Swine covers hogs"}
+{"row": 409, "picks": [["b", "narrower"], ["h", "narrower"]], "missing": [], "why": "One heading for each joined part"}
+{"row": 410, "picks": [["f", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 411, "picks": [["a", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 412, "picks": [["d", "near_same"], ["h", "near_same"]], "missing": [], "why": "Water resources is a variant of Water-supply; development is close in practice"}
+{"row": 413, "picks": [["j", "same"]], "missing": [], "why": "The country itself"}
+{"row": 414, "picks": [["b", "same"]], "missing": [], "why": "Same programme, plain form"}
+{"row": 415, "picks": [["i", "same"]], "missing": [], "why": "The element"}
+{"row": 416, "picks": [], "missing": [["Hong Kong (China)", "same"]], "why": "Listed ones are only aspects of Hong Kong"}
+{"row": 417, "picks": [["e", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 418, "picks": [["b", "near_same"]], "missing": [], "why": "Also called weights and measures"}
+{"row": 419, "picks": [], "missing": [["Northern Mariana Islands", "same"]], "why": "Listed ones are only aspects of the place"}
+{"row": 420, "picks": [["d", "same"]], "missing": [], "why": "Exact concept, reordered"}
+{"row": 421, "picks": [["j", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 422, "picks": [["h", "same"]], "missing": [], "why": "Hogs is a variant of Swine"}
+{"row": 423, "picks": [["a", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 424, "picks": [["g", "same"]], "missing": [], "why": "Singular form of the same fruit"}
+{"row": 425, "picks": [["c", "same"]], "missing": [], "why": "Same concept"}
+{"row": 426, "picks": [["e", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 427, "picks": [["h", "same"]], "missing": [], "why": "The metal"}
+{"row": 428, "picks": [], "missing": [["Meat", "near_same"]], "why": "Listed ones concern grants and communication"}
+{"row": 429, "picks": [["a", "near_same"]], "missing": [], "why": "Civil rights, though regulators stress nondiscrimination"}
+{"row": 430, "picks": [["c", "same"]], "missing": [], "why": "The metal"}
+{"row": 431, "picks": [["c", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 432, "picks": [["e", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 433, "picks": [["d", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 434, "picks": [["d", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 435, "picks": [["j", "broader"]], "missing": [], "why": "New investment is a kind of investment; no exact heading"}
+{"row": 436, "picks": [["j", "near_same"]], "missing": [], "why": "Currency is a variant of Money; topic includes coins"}
+{"row": 437, "picks": [["g", "near_same"]], "missing": [], "why": "Savings associations are the modern name, slightly wider"}
+{"row": 438, "picks": [["e", "same"]], "missing": [], "why": "Ports is a variant"}
+{"row": 439, "picks": [], "missing": [["Printing industry", "near_same"]], "why": "Listed ones cover the art or equipment, not the industry"}
+{"row": 440, "picks": [], "missing": [], "why": "Specific committee; species headings only associated"}
+{"row": 441, "picks": [["f", "near_same"]], "missing": [], "why": "Search warrants is a variant of this heading"}
+{"row": 442, "picks": [], "missing": [], "why": "Royalty headings mean monarchs or copyright; leases only associated"}
+{"row": 443, "picks": [], "missing": [["Indians of North America--Legal status, laws, etc.", "near_same"]], "why": "Listed ones cover peoples or law alone"}
+{"row": 444, "picks": [["a", "same"]], "missing": [], "why": "Exact fruit"}
+{"row": 445, "picks": [["h", "broader"]], "missing": [["Indians of North America--Finance", "near_same"]], "why": "Topic is finances of United States tribes and Indians"}
+{"row": 446, "picks": [], "missing": [["Mali", "same"]], "why": "Listed ones are only aspects of the country"}
+{"row": 447, "picks": [], "missing": [], "why": "Specific agency; its subjects are only associated"}
+{"row": 448, "picks": [], "missing": [["Central African Republic", "same"]], "why": "Listed ones are only aspects of the country"}
+{"row": 449, "picks": [["h", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 450, "picks": [], "missing": [], "why": "Specific council; preservation only associated"}
+{"row": 451, "picks": [["e", "same"]], "missing": [], "why": "The element"}
+{"row": 452, "picks": [], "missing": [["Home labor", "near_same"]], "why": "No headings listed; workers doing paid work at home"}
+{"row": 453, "picks": [["h", "broader"]], "missing": [], "why": "One particular zoo; Zoos is the class"}
+{"row": 454, "picks": [], "missing": [["Aluminum", "same"]], "why": "Listed ones all concern copyright"}
+{"row": 455, "picks": [["i", "same"]], "missing": [], "why": "Exact concept"}
+{"row": 456, "picks": [["i", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 457, "picks": [["d", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 458, "picks": [], "missing": [["Mobile homes", "near_same"]], "why": "Listed ones concern tribal government"}
+{"row": 459, "picks": [["i", "same"]], "missing": [], "why": "Flood plains is a variant"}
+{"row": 460, "picks": [["f", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 461, "picks": [["e", "near_same"]], "missing": [], "why": "Education loan programmes are chiefly student loans"}
+{"row": 462, "picks": [], "missing": [["Iran", "same"]], "why": "Listed ones are only aspects of the country"}
+{"row": 463, "picks": [["e", "narrower"], ["f", "narrower"]], "missing": [], "why": "One heading for each joined part"}
+{"row": 464, "picks": [], "missing": [["Alaska", "same"]], "why": "Listed ones are only aspects of the state"}
+{"row": 465, "picks": [["d", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 466, "picks": [], "missing": [["Communications, Military", "near_same"]], "why": "Listed ones concern legal defenses, industry or civil defense"}
+{"row": 467, "picks": [["a", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 468, "picks": [["e", "same"]], "missing": [], "why": "Foreign trade zones is a variant"}
+{"row": 469, "picks": [["e", "near_same"]], "missing": [], "why": "Pollution heading serves its control; marine is only part"}
+{"row": 470, "picks": [["b", "near_same"]], "missing": [], "why": "Railroad retirement plans is a variant"}
+{"row": 471, "picks": [["i", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 472, "picks": [["j", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 473, "picks": [["g", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 474, "picks": [["b", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 475, "picks": [], "missing": [["Ukraine", "same"]], "why": "Listed ones are only aspects of the country"}
+{"row": 476, "picks": [], "missing": [], "why": "Specific council; water headings only associated"}
+{"row": 477, "picks": [["d", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 478, "picks": [["a", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 479, "picks": [], "missing": [["Burma", "same"]], "why": "Listed ones are only aspects of the country"}
+{"row": 480, "picks": [], "missing": [["Payroll tax", "near_same"]], "why": "Listed ones are other taxes or too general"}
+{"row": 481, "picks": [["h", "same"]], "missing": [], "why": "Topic is also called power resources"}
+{"row": 482, "picks": [["a", "same"]], "missing": [], "why": "Singular form of the same nut"}
+{"row": 483, "picks": [["j", "broader"]], "missing": [["Federal aid to community development", "near_same"]], "why": "A particular kind of block grant"}
+{"row": 484, "picks": [], "missing": [["Yemen (Republic)", "same"]], "why": "Former states and aspects only"}
+{"row": 485, "picks": [["j", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 486, "picks": [], "missing": [["Accounting", "broader"]], "why": "Prescribed utility account systems; listed ones miss this"}
+{"row": 487, "picks": [["d", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 488, "picks": [], "missing": [["Christmas trees", "same"]], "why": "Listed ones are general forest products"}
+{"row": 489, "picks": [["j", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 490, "picks": [["e", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 491, "picks": [["h", "same"]], "missing": [], "why": "Medical research is a variant"}
+{"row": 492, "picks": [["e", "same"]], "missing": [], "why": "The element"}
+{"row": 493, "picks": [["j", "broader"]], "missing": [["Government purchasing of real property", "near_same"]], "why": "Acquisition limited to real property, mostly by government"}
+{"row": 494, "picks": [["f", "same"]], "missing": [], "why": "Government procurement is a variant"}
+{"row": 495, "picks": [["b", "same"]], "missing": [], "why": "Singular form of the same nut"}
+{"row": 496, "picks": [["b", "narrower"], ["d", "narrower"]], "missing": [["Decorations of honor", "narrower"]], "why": "One heading for each joined part"}
+{"row": 497, "picks": [["a", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 498, "picks": [["h", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 499, "picks": [["a", "same"]], "missing": [], "why": "Spelling variant"}
+{"row": 500, "picks": [["b", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 501, "picks": [["j", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 502, "picks": [], "missing": [["Ecuador", "same"]], "why": "Listed ones are only aspects of the country"}
+{"row": 503, "picks": [["h", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 504, "picks": [], "missing": [], "why": "Specific publication; regulation headings only associated"}
+{"row": 505, "picks": [["e", "same"]], "missing": [], "why": "Exact concept"}
+{"row": 506, "picks": [], "missing": [["Statistics", "same"]], "why": "Listed ones are limited to particular fields"}
+{"row": 507, "picks": [["e", "broader"]], "missing": [], "why": "Administration is one aspect of grants-in-aid"}
+{"row": 508, "picks": [], "missing": [], "why": "No headings listed; exact LCSH form uncertain"}
+{"row": 509, "picks": [], "missing": [], "why": "Specific federal body; other banks listed"}
+{"row": 510, "picks": [["c", "broader"]], "missing": [["Commercial loans", "near_same"]], "why": "Loans to business are one kind of loan"}
+{"row": 511, "picks": [["b", "same"]], "missing": [], "why": "Firefighters is a variant"}
+{"row": 512, "picks": [["a", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 513, "picks": [["h", "same"]], "missing": [], "why": "Exact concept"}
+{"row": 514, "picks": [], "missing": [["Exports", "same"]], "why": "Listed ones limited by country or aspect"}
+{"row": 515, "picks": [], "missing": [["Barley", "same"]], "why": "Listed ones concern collective bargaining"}
+{"row": 516, "picks": [["j", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 517, "picks": [["e", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 518, "picks": [["e", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 519, "picks": [["i", "same"]], "missing": [], "why": "Singular form of the same nut"}
+{"row": 520, "picks": [["g", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 521, "picks": [["e", "broader"]], "missing": [["United States Virgin Islands", "same"]], "why": "Topic means the US territory; listed heading is whole island group"}
+{"row": 522, "picks": [["e", "near_same"]], "missing": [], "why": "Freight transport and cargo; topic also includes baggage"}
+{"row": 523, "picks": [["h", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 524, "picks": [["i", "same"]], "missing": [], "why": "Exact concept"}
+{"row": 525, "picks": [["g", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 526, "picks": [["i", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 527, "picks": [["i", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 528, "picks": [["c", "narrower"], ["d", "narrower"]], "missing": [], "why": "One heading for each joined part"}
+{"row": 529, "picks": [["b", "narrower"], ["j", "narrower"]], "missing": [], "why": "One heading for each joined part"}
+{"row": 530, "picks": [], "missing": [["Solar energy", "same"]], "why": "Listed ones concern rain"}
+{"row": 531, "picks": [["c", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 532, "picks": [["b", "broader"], ["f", "broader"]], "missing": [], "why": "Grants to business are one kind of subsidy and grant"}
+{"row": 533, "picks": [["a", "near_same"]], "missing": [], "why": "Family planning, with a regulatory catch-all label"}
+{"row": 534, "picks": [["d", "same"]], "missing": [], "why": "Bakery products is a variant"}
+{"row": 535, "picks": [["i", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 536, "picks": [["g", "same"]], "missing": [], "why": "Funeral industry is a variant"}
+{"row": 537, "picks": [["d", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 538, "picks": [["g", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 539, "picks": [["g", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 540, "picks": [["c", "same"]], "missing": [], "why": "The element"}
+{"row": 541, "picks": [["a", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 542, "picks": [["e", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 543, "picks": [["f", "same"]], "missing": [], "why": "Exact heading"}
+{"row": 544, "picks": [], "missing": [["Investments, American", "near_same"]], "why": "listed ones are not US investment abroad"}
+{"row": 545, "picks": [["f", "same"]], "missing": [], "why": "variant is the topic name"}
+{"row": 546, "picks": [], "missing": [["Nicaragua", "same"]], "why": "country itself not listed"}
+{"row": 547, "picks": [], "missing": [], "why": "nothing on allocating petroleum supplies"}
+{"row": 548, "picks": [["b", "near_same"]], "missing": [], "why": "food standards and grades"}
+{"row": 549, "picks": [["c", "near_same"]], "missing": [], "why": "food assistance programs is a variant"}
+{"row": 550, "picks": [], "missing": [["Grants-in-aid", "broader"]], "why": "topic is grants; listed ones are only the subject"}
+{"row": 551, "picks": [["b", "broader"]], "missing": [], "why": "government loans, limited to Indians"}
+{"row": 552, "picks": [], "missing": [["Japan", "same"]], "why": "country itself not listed"}
+{"row": 553, "picks": [], "missing": [], "why": "the publication is not listed"}
+{"row": 554, "picks": [], "missing": [["Disaster relief", "near_same"]], "why": "listed ones are about Iraq"}
+{"row": 555, "picks": [], "missing": [], "why": "a commission, not its policy subject"}
+{"row": 556, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 557, "picks": [], "missing": [["Derivative securities", "narrower"]], "why": "listed ones miss swaps, repos and similar contracts"}
+{"row": 558, "picks": [["e", "same"]], "missing": [], "why": "sale of public lands"}
+{"row": 559, "picks": [["d", "same"]], "missing": [], "why": "the crop"}
+{"row": 560, "picks": [], "missing": [], "why": "an appeals board; only subjects listed"}
+{"row": 561, "picks": [], "missing": [["Tunisia", "same"]], "why": "country itself not listed"}
+{"row": 562, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 563, "picks": [["b", "near_same"]], "missing": [], "why": "payments made as indemnity"}
+{"row": 564, "picks": [["a", "near_same"]], "missing": [], "why": "fiduciaries is a variant"}
+{"row": 565, "picks": [["b", "same"]], "missing": [], "why": "variant is the topic name"}
+{"row": 566, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 567, "picks": [["i", "same"]], "missing": [], "why": "plain heading"}
+{"row": 568, "picks": [["d", "narrower"], ["b", "narrower"], ["e", "narrower"]], "missing": [], "why": "one heading for each kind of school"}
+{"row": 569, "picks": [["j", "same"]], "missing": [], "why": "variant is the topic name"}
+{"row": 570, "picks": [], "missing": [["Dwellings--Remodeling", "near_same"]], "why": "listed ones are about learning"}
+{"row": 571, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 572, "picks": [["e", "near_same"]], "missing": [], "why": "independent counsels are the office's whole subject"}
+{"row": 573, "picks": [["d", "near_same"]], "missing": [], "why": "antitrust is treated as law"}
+{"row": 574, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 575, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 576, "picks": [["h", "near_same"]], "missing": [], "why": "grants of public land"}
+{"row": 577, "picks": [], "missing": [["Private schools", "same"]], "why": "listed ones are about vehicles"}
+{"row": 578, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 579, "picks": [["i", "near_same"]], "missing": [], "why": "grain used for feed"}
+{"row": 580, "picks": [["c", "near_same"]], "missing": [], "why": "navigation chiefly means by water"}
+{"row": 581, "picks": [], "missing": [["Iraq", "same"]], "why": "country itself not listed"}
+{"row": 582, "picks": [["a", "broader"]], "missing": [], "why": "federal grants, limited to Indians"}
+{"row": 583, "picks": [["f", "same"]], "missing": [], "why": "ocean resources is a variant"}
+{"row": 584, "picks": [["e", "near_same"]], "missing": [], "why": "covers mines and mining"}
+{"row": 585, "picks": [], "missing": [], "why": "an agency; only subjects listed"}
+{"row": 586, "picks": [["a", "near_same"]], "missing": [], "why": "organic food is a variant; topic slightly wider"}
+{"row": 587, "picks": [["b", "broader"]], "missing": [], "why": "government loans, limited to energy"}
+{"row": 588, "picks": [["e", "same"]], "missing": [], "why": "general heading covers people, animals, plants"}
+{"row": 589, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 590, "picks": [], "missing": [["Imports", "same"]], "why": "only country subdivisions listed"}
+{"row": 591, "picks": [["f", "broader"]], "missing": [], "why": "classification of public lands"}
+{"row": 592, "picks": [["d", "narrower"], ["e", "narrower"]], "missing": [], "why": "sound and video recordings"}
+{"row": 593, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 594, "picks": [["e", "near_same"]], "missing": [], "why": "manufactured homes is a variant"}
+{"row": 595, "picks": [["d", "same"]], "missing": [], "why": "the crop"}
+{"row": 596, "picks": [], "missing": [["Denmark", "same"]], "why": "country itself not listed"}
+{"row": 597, "picks": [["a", "broader"]], "missing": [], "why": "wild animals within animals"}
+{"row": 598, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 599, "picks": [["b", "narrower"], ["g", "narrower"]], "missing": [], "why": "one heading for each part"}
+{"row": 600, "picks": [["j", "broader"]], "missing": [], "why": "national system is a subset of trails"}
+{"row": 601, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 602, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 603, "picks": [["i", "near_same"]], "missing": [], "why": "topic is also called electronic data processing"}
+{"row": 604, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 605, "picks": [["a", "same"]], "missing": [], "why": "the US river"}
+{"row": 606, "picks": [["e", "broader"]], "missing": [], "why": "presidential memorandums are one kind"}
+{"row": 607, "picks": [["d", "narrower"]], "missing": [["Agricultural pests", "narrower"]], "why": "diseases and pests are separate parts"}
+{"row": 608, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 609, "picks": [["h", "same"]], "missing": [], "why": "distilled spirits"}
+{"row": 610, "picks": [["c", "broader"]], "missing": [], "why": "the bank is a multilateral development bank"}
+{"row": 611, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 612, "picks": [], "missing": [], "why": "an agency; only subjects listed"}
+{"row": 613, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 614, "picks": [["f", "same"]], "missing": [], "why": "mineral resources is a variant"}
+{"row": 615, "picks": [["h", "broader"]], "missing": [], "why": "war claims is a variant of claims"}
+{"row": 616, "picks": [], "missing": [["Pacific Islands (Trust Territory)", "same"]], "why": "territory itself not listed"}
+{"row": 617, "picks": [], "missing": [], "why": "none matches study and fellowship programs"}
+{"row": 618, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 619, "picks": [["h", "same"]], "missing": [], "why": "radiation protection is a variant"}
+{"row": 620, "picks": [["a", "near_same"]], "missing": [], "why": "closest heading for rural areas generally"}
+{"row": 621, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 622, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 623, "picks": [["d", "same"]], "missing": [], "why": "variant is the topic name"}
+{"row": 624, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 625, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 626, "picks": [], "missing": [["Jordan", "same"]], "why": "country itself not listed"}
+{"row": 627, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 628, "picks": [["f", "near_same"]], "missing": [["Indian art", "narrower"]], "why": "craft covers most; art is separate"}
+{"row": 629, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 630, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 631, "picks": [["i", "same"]], "missing": [], "why": "plain heading"}
+{"row": 632, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 633, "picks": [["a", "near_same"]], "missing": [], "why": "rules concern drinks"}
+{"row": 634, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 635, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 636, "picks": [], "missing": [["Government lending", "broader"]], "why": "topic is loans; listed ones are only the subject"}
+{"row": 637, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 638, "picks": [], "missing": [["Aeronautics--Safety measures", "same"]], "why": "only military safety headings listed"}
+{"row": 639, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 640, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 641, "picks": [["f", "near_same"]], "missing": [], "why": "investment companies is a variant"}
+{"row": 642, "picks": [], "missing": [["Adult education", "same"]], "why": "only subdivided forms listed"}
+{"row": 643, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 644, "picks": [["c", "near_same"]], "missing": [], "why": "rules concern oil in water"}
+{"row": 645, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 646, "picks": [], "missing": [["Older people", "same"]], "why": "listed ones are about pipelines"}
+{"row": 647, "picks": [["f", "same"]], "missing": [], "why": "variant matches loans to veterans"}
+{"row": 648, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 649, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 650, "picks": [["b", "same"]], "missing": [], "why": "variant is the topic name"}
+{"row": 651, "picks": [], "missing": [["Russia (Federation)", "same"]], "why": "country itself not listed"}
+{"row": 652, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 653, "picks": [], "missing": [["Turkey", "same"]], "why": "country, not the bird; country itself not listed"}
+{"row": 654, "picks": [["h", "same"]], "missing": [], "why": "textiles is a variant"}
+{"row": 655, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 656, "picks": [["e", "narrower"], ["i", "narrower"]], "missing": [], "why": "one heading for each part"}
+{"row": 657, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 658, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 659, "picks": [["h", "near_same"]], "missing": [], "why": "foreign aid and assistance are variants"}
+{"row": 660, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 661, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 662, "picks": [], "missing": [["Uranium", "same"]], "why": "only subdivided or related forms listed"}
+{"row": 663, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 664, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 665, "picks": [["c", "same"]], "missing": [], "why": "administrative procedure"}
+{"row": 666, "picks": [], "missing": [], "why": "a publication series; nothing listed fits"}
+{"row": 667, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 668, "picks": [["i", "broader"]], "missing": [], "why": "classification of public lands"}
+{"row": 669, "picks": [], "missing": [], "why": "an agency; only particular services listed"}
+{"row": 670, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 671, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 672, "picks": [["d", "narrower"], ["h", "narrower"]], "missing": [], "why": "one heading for each part"}
+{"row": 673, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 674, "picks": [], "missing": [["Australia", "same"]], "why": "country itself not listed"}
+{"row": 675, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 676, "picks": [], "missing": [["Hazardous wastes", "same"]], "why": "only subdivided forms and sites listed"}
+{"row": 677, "picks": [], "missing": [["Food--Labeling", "same"]], "why": "listed ones are about training"}
+{"row": 678, "picks": [], "missing": [["Somalia", "same"]], "why": "country itself not listed"}
+{"row": 679, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 680, "picks": [], "missing": [["People with social disabilities--Education", "near_same"]], "why": "listed ones are the people or single programs"}
+{"row": 681, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 682, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 683, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 684, "picks": [], "missing": [["Liberia", "same"]], "why": "country itself not listed"}
+{"row": 685, "picks": [["e", "same"]], "missing": [], "why": "the fruit and tree"}
+{"row": 686, "picks": [["b", "same"]], "missing": [], "why": "plain heading for clothing"}
+{"row": 687, "picks": [], "missing": [["Standards of conduct", "near_same"]], "why": "listed headings are personal morals or unrelated"}
+{"row": 688, "picks": [], "missing": [], "why": "a specific government body; none listed names it"}
+{"row": 689, "picks": [["a", "narrower"], ["b", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 690, "picks": [["f", "same"]], "missing": [], "why": "the element itself"}
+{"row": 691, "picks": [["e", "narrower"], ["f", "narrower"]], "missing": [], "why": "joined topic; birds and their products"}
+{"row": 692, "picks": [], "missing": [["China", "same"]], "why": "listed ones are periods or subtopics of China"}
+{"row": 693, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 694, "picks": [["b", "same"]], "missing": [], "why": "plain heading; variant covers emergency preparedness"}
+{"row": 695, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 696, "picks": [["i", "same"]], "missing": [], "why": "plain heading"}
+{"row": 697, "picks": [["j", "near_same"]], "missing": [], "why": "business names, with trade names as a variant"}
+{"row": 698, "picks": [["d", "broader"]], "missing": [], "why": "topic is how agencies are organized; agencies heading is on point"}
+{"row": 699, "picks": [["e", "narrower"], ["j", "narrower"]], "missing": [], "why": "joined topic; one trade heading for each part"}
+{"row": 700, "picks": [], "missing": [["Literature", "near_same"]], "why": "listed ones are only associated with literary works"}
+{"row": 701, "picks": [["b", "narrower"], ["f", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 702, "picks": [["h", "same"]], "missing": [], "why": "the element itself"}
+{"row": 703, "picks": [], "missing": [], "why": "about savings account disclosure; listed ones are truth in general"}
+{"row": 704, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 705, "picks": [["h", "same"]], "missing": [], "why": "plain heading for the crop"}
+{"row": 706, "picks": [["i", "same"]], "missing": [], "why": "medicines in general; orphan drugs only an alias"}
+{"row": 707, "picks": [["c", "near_same"]], "missing": [], "why": "rules concern antidumping duties; the remedy itself"}
+{"row": 708, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 709, "picks": [["h", "broader"]], "missing": [], "why": "federal credit for transportation is a kind of government lending"}
+{"row": 710, "picks": [["h", "near_same"]], "missing": [], "why": "PBGC guaranty of pensions is exactly this"}
+{"row": 711, "picks": [["a", "same"]], "missing": [], "why": "suffrage has voting rights as variant"}
+{"row": 712, "picks": [["a", "same"]], "missing": [], "why": "same concept, spelling differs"}
+{"row": 713, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 714, "picks": [["f", "narrower"]], "missing": [["Forests and forestry", "narrower"]], "why": "joined topic; forest products listed, forests not"}
+{"row": 715, "picks": [["c", "narrower"], ["b", "narrower"]], "missing": [], "why": "joined topic; asset forfeiture and seizures"}
+{"row": 716, "picks": [["h", "near_same"]], "missing": [], "why": "riots has civil disorders as variant"}
+{"row": 717, "picks": [["h", "broader"]], "missing": [], "why": "lawn darts are a form of the darts game"}
+{"row": 718, "picks": [["f", "near_same"]], "missing": [], "why": "nearest is cigarette lighters, though utility lighters differ"}
+{"row": 719, "picks": [["b", "narrower"], ["h", "narrower"]], "missing": [], "why": "safety and health parts each have a heading"}
+{"row": 720, "picks": [["d", "same"]], "missing": [], "why": "variant is electric power rates"}
+{"row": 721, "picks": [["g", "near_same"]], "missing": [], "why": "coasts has coastal zones as variant"}
+{"row": 722, "picks": [["g", "same"]], "missing": [], "why": "variant is bank deposit insurance"}
+{"row": 723, "picks": [["j", "same"]], "missing": [], "why": "plain heading"}
+{"row": 724, "picks": [], "missing": [["Executive orders", "same"]], "why": "only the United States subdivision is listed"}
+{"row": 725, "picks": [["c", "near_same"]], "missing": [], "why": "passenger ships are passenger vessels"}
+{"row": 726, "picks": [["h", "same"]], "missing": [], "why": "variants match; same concept"}
+{"row": 727, "picks": [["f", "same"]], "missing": [], "why": "plain heading for the crop"}
+{"row": 728, "picks": [["d", "same"]], "missing": [], "why": "tobacco smoking"}
+{"row": 729, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 730, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 731, "picks": [["h", "narrower"], ["j", "narrower"]], "missing": [["Biobased products", "same"]], "why": "listed ones cover only fuels"}
+{"row": 732, "picks": [["g", "same"]], "missing": [], "why": "variant is air navigation"}
+{"row": 733, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 734, "picks": [["b", "near_same"]], "missing": [], "why": "trichloroethane has methyl chloroform as variant"}
+{"row": 735, "picks": [["e", "narrower"], ["d", "narrower"], ["j", "narrower"]], "missing": [], "why": "broad topic; weapons, firearms and ammunition are main parts"}
+{"row": 736, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 737, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 738, "picks": [["f", "same"]], "missing": [], "why": "variant is animal diseases"}
+{"row": 739, "picks": [["i", "same"]], "missing": [], "why": "plain heading"}
+{"row": 740, "picks": [["b", "near_same"]], "missing": [], "why": "foreign aid; variant is international grants-in-aid"}
+{"row": 741, "picks": [["i", "same"]], "missing": [], "why": "ships and vessels are the same here"}
+{"row": 742, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 743, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 744, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 745, "picks": [], "missing": [["Medicaid", "near_same"]], "why": "listed headings mean medical aid to foreign countries"}
+{"row": 746, "picks": [["i", "near_same"]], "missing": [], "why": "diplomatic and consular service; American form is country-limited"}
+{"row": 747, "picks": [], "missing": [["Motor vehicles--Safety measures", "same"]], "why": "only the congresses form is listed"}
+{"row": 748, "picks": [["e", "narrower"], ["g", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 749, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 750, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 751, "picks": [["i", "narrower"], ["j", "narrower"]], "missing": [], "why": "joined topic; one industry heading for each part"}
+{"row": 752, "picks": [], "missing": [["Thorium", "same"]], "why": "listed headings are about bank deposits"}
+{"row": 753, "picks": [["f", "near_same"]], "missing": [], "why": "open meetings, with government in the sunshine as variant"}
+{"row": 754, "picks": [["i", "broader"]], "missing": [["Archives", "near_same"]], "why": "historical records are a kind of records; archives fits better"}
+{"row": 755, "picks": [["f", "broader"]], "missing": [], "why": "agricultural grants are a kind of grants-in-aid"}
+{"row": 756, "picks": [["a", "same"]], "missing": [], "why": "variant is commercial fisheries"}
+{"row": 757, "picks": [], "missing": [["Automobiles--Fuel consumption", "near_same"]], "why": "vehicle fuel economy; listed ones are economics or fuel generally"}
+{"row": 758, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 759, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 760, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 761, "picks": [["c", "near_same"]], "missing": [], "why": "heading is the genus but covers the vegetable"}
+{"row": 762, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 763, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 764, "picks": [["e", "same"]], "missing": [], "why": "variant is unemployment compensation"}
+{"row": 765, "picks": [], "missing": [], "why": "a specific appeals board; none listed names it"}
+{"row": 766, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 767, "picks": [["b", "near_same"]], "missing": [], "why": "rules are farm price supports"}
+{"row": 768, "picks": [["b", "same"]], "missing": [], "why": "the fruit"}
+{"row": 769, "picks": [["j", "near_same"]], "missing": [], "why": "dead bodies, not archaeological remains, in quarantine rules"}
+{"row": 770, "picks": [], "missing": [], "why": "a specific commission; listed ones are library topics"}
+{"row": 771, "picks": [["e", "same"]], "missing": [], "why": "plain heading"}
+{"row": 772, "picks": [["g", "near_same"]], "missing": [["Intermodal transportation", "same"]], "why": "containerization has it as variant but is narrower in practice"}
+{"row": 773, "picks": [], "missing": [["Animals", "same"]], "why": "listed headings are about telegraphs"}
+{"row": 774, "picks": [["c", "same"]], "missing": [], "why": "variant is trade agreements"}
+{"row": 775, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 776, "picks": [["e", "near_same"]], "missing": [["Trade regulation", "near_same"]], "why": "rules mostly target unfair or deceptive trade practices"}
+{"row": 777, "picks": [["c", "near_same"]], "missing": [], "why": "community dental health; rules are dental benefits"}
+{"row": 778, "picks": [["a", "broader"]], "missing": [], "why": "Job Corps is one job training program"}
+{"row": 779, "picks": [["b", "same"]], "missing": [], "why": "the disease"}
+{"row": 780, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 781, "picks": [["h", "narrower"], ["i", "narrower"]], "missing": [], "why": "joined topic; one heading for each part"}
+{"row": 782, "picks": [["i", "same"]], "missing": [], "why": "variant is fish"}
+{"row": 783, "picks": [["a", "same"], ["g", "near_same"]], "missing": [], "why": "plain heading, and civil service matches the alias"}
+{"row": 784, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 785, "picks": [["a", "same"]], "missing": [], "why": "the dairy product"}
+{"row": 786, "picks": [], "missing": [["Concessions", "near_same"]], "why": "listed headings are about lie detectors and unrelated"}
+{"row": 787, "picks": [["c", "same"]], "missing": [], "why": "plain heading"}
+{"row": 788, "picks": [["c", "broader"]], "missing": [["Petroleum--Imports", "near_same"]], "why": "oil imports are a kind of imports"}
+{"row": 789, "picks": [["c", "near_same"]], "missing": [], "why": "heading's variants include countervailing duties"}
+{"row": 790, "picks": [["b", "same"]], "missing": [], "why": "plain heading; continuing education is an alias"}
+{"row": 791, "picks": [["g", "near_same"]], "missing": [], "why": "plain heading, though variants stress Asian species"}
+{"row": 792, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 793, "picks": [], "missing": [], "why": "a specific office; none listed names it"}
+{"row": 794, "picks": [["h", "narrower"]], "missing": [["Cocoa", "narrower"], ["Chocolate", "narrower"]], "why": "main cacao products are cocoa, chocolate and cocoa butter"}
+{"row": 795, "picks": [["a", "broader"]], "missing": [["Investments, Foreign--United States", "same"]], "why": "only other countries' subdivisions are listed"}
+{"row": 796, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 797, "picks": [["d", "same"]], "missing": [], "why": "variant is Hansen's disease"}
+{"row": 798, "picks": [["i", "same"]], "missing": [], "why": "the metal"}
+{"row": 799, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 800, "picks": [], "missing": [], "why": "a specific commission; listed ones are boundaries themselves"}
+{"row": 801, "picks": [], "missing": [["Canada", "same"]], "why": "only subdivisions and subtopics are listed"}
+{"row": 802, "picks": [], "missing": [["Merchant marine--Security measures", "near_same"]], "why": "listed ones are naval, legal or financial"}
+{"row": 803, "picks": [["b", "same"]], "missing": [], "why": "plain heading"}
+{"row": 804, "picks": [["j", "broader"]], "missing": [], "why": "withdrawal is an action on public lands"}
+{"row": 805, "picks": [["a", "same"]], "missing": [], "why": "plain heading"}
+{"row": 806, "picks": [], "missing": [["Economic sanctions", "broader"]], "why": "sanctions list; listed ones match only words"}
+{"row": 807, "picks": [["d", "same"]], "missing": [], "why": "plain heading"}
+{"row": 808, "picks": [["j", "narrower"]], "missing": [["Nuclear reactors", "narrower"]], "why": "joined topic; plants listed, reactors only as a subdivision"}
+{"row": 809, "picks": [["g", "same"]], "missing": [], "why": "plain heading covering plants, animals and threatened species"}
+{"row": 810, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 811, "picks": [["f", "same"]], "missing": [], "why": "plain heading"}
+{"row": 812, "picks": [["g", "same"]], "missing": [], "why": "plain heading"}
+{"row": 813, "picks": [["a", "near_same"]], "missing": [], "why": "medical peer review organizations is a variant"}
+{"row": 814, "picks": [], "missing": [], "why": "listed ones are plant tissue or general anatomy"}
+{"row": 815, "picks": [["i", "near_same"]], "missing": [], "why": "federal grants is a variant"}
+{"row": 816, "picks": [["h", "same"]], "missing": [], "why": "variant is public assistance"}
+{"row": 817, "picks": [], "missing": [["Chile", "same"]], "why": "only subdivisions and subtopics are listed"}
+{"row": 818, "picks": [["h", "same"]], "missing": [], "why": "plain heading"}
+{"row": 819, "picks": [["b", "broader"]], "missing": [], "why": "social program grants are a kind of grants-in-aid"}
+{"row": 820, "picks": [["b", "same"]], "missing": [], "why": "plain heading for the same concept"}
+{"row": 821, "picks": [["b", "near_same"]], "missing": [], "why": "broadband communications, the usual regulatory sense"}
+{"row": 822, "picks": [["h", "same"]], "missing": [], "why": "same concept; flaxseed and tung nuts are kinds"}
+{"row": 823, "picks": [["f", "near_same"]], "missing": [], "why": "glass covers the material and its products"}
+{"row": 824, "picks": [], "missing": [], "why": "trade program; nothing listed is about it"}
+{"row": 825, "picks": [["b", "same"]], "missing": [], "why": "prune, dried prune"}
+{"row": 826, "picks": [["i", "same"]], "missing": [], "why": "same concept"}
+{"row": 827, "picks": [], "missing": [], "why": "named corporation; listed headings only associated"}
+{"row": 828, "picks": [["f", "near_same"]], "missing": [], "why": "travel costs matches travel expenses"}
+{"row": 829, "picks": [["d", "same"]], "missing": [], "why": "same concept"}
+{"row": 830, "picks": [], "missing": [], "why": "named organization; nothing listed fits"}
+{"row": 831, "picks": [["b", "same"]], "missing": [], "why": "scientific apparatus and instruments is the same"}
+{"row": 832, "picks": [["e", "same"]], "missing": [], "why": "variant is air safety"}
+{"row": 833, "picks": [["h", "same"]], "missing": [], "why": "rules concern lime in barrels, the chemical"}
+{"row": 834, "picks": [["c", "same"]], "missing": [], "why": "same concept"}
+{"row": 835, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 836, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 837, "picks": [["a", "same"]], "missing": [], "why": "same concept"}
+{"row": 838, "picks": [["j", "same"]], "missing": [], "why": "same concept"}
+{"row": 839, "picks": [["h", "broader"]], "missing": [], "why": "grants in the law field; grants-in-aid one step up"}
+{"row": 840, "picks": [["j", "same"]], "missing": [], "why": "same concept"}
+{"row": 841, "picks": [["f", "same"]], "missing": [], "why": "same concept"}
+{"row": 842, "picks": [["c", "same"]], "missing": [], "why": "LCSH main heading for recycling of waste"}
+{"row": 843, "picks": [["b", "same"]], "missing": [], "why": "variant is health care"}
+{"row": 844, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 845, "picks": [["f", "broader"]], "missing": [["Countervailing duties", "same"]], "why": "countervailing duties are one kind of tariff"}
+{"row": 846, "picks": [["j", "near_same"]], "missing": [], "why": "foreign banks and banking"}
+{"row": 847, "picks": [["c", "near_same"]], "missing": [], "why": "seismic safety rules concern building design"}
+{"row": 848, "picks": [["a", "same"]], "missing": [], "why": "variant is highways"}
+{"row": 849, "picks": [["c", "same"]], "missing": [], "why": "same concept"}
+{"row": 850, "picks": [["f", "same"]], "missing": [], "why": "same concept"}
+{"row": 851, "picks": [["h", "same"]], "missing": [], "why": "plain heading for the product"}
+{"row": 852, "picks": [], "missing": [["Grants-in-aid", "broader"]], "why": "listed ones are science and technology, not grants"}
+{"row": 853, "picks": [], "missing": [], "why": "the place itself is not listed, only subdivisions"}
+{"row": 854, "picks": [["h", "same"]], "missing": [], "why": "same concept"}
+{"row": 855, "picks": [["h", "same"]], "missing": [], "why": "same concept; listed diseases are kinds"}
+{"row": 856, "picks": [["b", "near_same"]], "missing": [], "why": "farm marketing and production quotas, used for tobacco"}
+{"row": 857, "picks": [["i", "same"]], "missing": [], "why": "same concept"}
+{"row": 858, "picks": [], "missing": [["Seashore", "same"]], "why": "only subdivided or associated seashore headings listed"}
+{"row": 859, "picks": [], "missing": [], "why": "topic too vague; nothing equivalent"}
+{"row": 860, "picks": [], "missing": [], "why": "named agency; drug control is only its subject"}
+{"row": 861, "picks": [], "missing": [], "why": "named agency; intelligence is only its subject"}
+{"row": 862, "picks": [["b", "near_same"]], "missing": [], "why": "claims of American Indians"}
+{"row": 863, "picks": [["c", "same"]], "missing": [], "why": "same fruit"}
+{"row": 864, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 865, "picks": [["c", "same"]], "missing": [], "why": "same concept"}
+{"row": 866, "picks": [], "missing": [], "why": "named commission; places listed are only associated"}
+{"row": 867, "picks": [["h", "broader"]], "missing": [], "why": "foreign claims are one kind of claims"}
+{"row": 868, "picks": [["b", "broader"]], "missing": [], "why": "recreation grants; grants-in-aid one step up"}
+{"row": 869, "picks": [], "missing": [], "why": "named board; actuaries only associated"}
+{"row": 870, "picks": [["c", "same"]], "missing": [], "why": "same concept"}
+{"row": 871, "picks": [["h", "same"]], "missing": [], "why": "financial swaps per rules"}
+{"row": 872, "picks": [["f", "narrower"]], "missing": [], "why": "certificated airmen are mainly pilots; Airmen means air force"}
+{"row": 873, "picks": [], "missing": [], "why": "the place itself is not listed"}
+{"row": 874, "picks": [["j", "same"]], "missing": [], "why": "same concept"}
+{"row": 875, "picks": [["h", "same"]], "missing": [], "why": "the metal and pollutant"}
+{"row": 876, "picks": [], "missing": [["Tugboats", "near_same"]], "why": "towing vessels are tugs and towboats; listed ones are activity"}
+{"row": 877, "picks": [["h", "same"]], "missing": [], "why": "same concept"}
+{"row": 878, "picks": [["d", "same"]], "missing": [], "why": "same concept"}
+{"row": 879, "picks": [["f", "same"]], "missing": [], "why": "same concept"}
+{"row": 880, "picks": [["h", "broader"]], "missing": [["Local transit", "near_same"]], "why": "mass transit is LCSH Local transit"}
+{"row": 881, "picks": [["e", "broader"]], "missing": [], "why": "North Korea is part of Korea"}
+{"row": 882, "picks": [["d", "near_same"]], "missing": [], "why": "variant is news media"}
+{"row": 883, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 884, "picks": [["e", "same"]], "missing": [], "why": "variant is air pollution control"}
+{"row": 885, "picks": [], "missing": [["Consumer credit--Law and legislation", "broader"]], "why": "consumer credit disclosure law; none listed"}
+{"row": 886, "picks": [["g", "near_same"]], "missing": [], "why": "licenses, permits; registration closely tied"}
+{"row": 887, "picks": [], "missing": [], "why": "named commission; nothing listed fits"}
+{"row": 888, "picks": [], "missing": [], "why": "named corporation; mortgage headings only associated"}
+{"row": 889, "picks": [["c", "near_same"]], "missing": [], "why": "variant is emergency powers"}
+{"row": 890, "picks": [["e", "same"]], "missing": [], "why": "same concept"}
+{"row": 891, "picks": [["f", "near_same"]], "missing": [], "why": "government-granted concessions"}
+{"row": 892, "picks": [["i", "narrower"], ["c", "narrower"]], "missing": [["Cargo ships", "same"]], "why": "tankers and barges are kinds of cargo vessel"}
+{"row": 893, "picks": [["h", "same"]], "missing": [], "why": "same concept"}
+{"row": 894, "picks": [["f", "same"]], "missing": [], "why": "same concept"}
+{"row": 895, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 896, "picks": [["d", "narrower"], ["c", "narrower"]], "missing": [], "why": "public and interstate land sales are main parts"}
+{"row": 897, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 898, "picks": [["e", "near_same"]], "missing": [], "why": "loans and guarantees to foreign countries"}
+{"row": 899, "picks": [["e", "same"]], "missing": [], "why": "same concept"}
+{"row": 900, "picks": [], "missing": [["Guantánamo Bay Naval Base (Cuba)", "same"]], "why": "the base itself is not listed; the bay is different"}
+{"row": 901, "picks": [["i", "narrower"], ["j", "narrower"]], "missing": [["Eyeglasses", "narrower"]], "why": "lenses and eye drugs are main parts"}
+{"row": 902, "picks": [["c", "same"]], "missing": [], "why": "same concept"}
+{"row": 903, "picks": [["i", "near_same"]], "missing": [], "why": "includes Red Crescent"}
+{"row": 904, "picks": [], "missing": [["Food--Packaging", "same"]], "why": "listed ones are all about agriculture"}
+{"row": 905, "picks": [["g", "same"]], "missing": [], "why": "same fruit"}
+{"row": 906, "picks": [["d", "same"]], "missing": [], "why": "transparency in government"}
+{"row": 907, "picks": [], "missing": [], "why": "the country itself is not listed"}
+{"row": 908, "picks": [["d", "same"]], "missing": [], "why": "same concept"}
+{"row": 909, "picks": [["b", "near_same"]], "missing": [], "why": "gasoline and motor fuel additives"}
+{"row": 910, "picks": [["c", "same"]], "missing": [], "why": "variant is filberts"}
+{"row": 911, "picks": [["i", "same"]], "missing": [], "why": "same concept"}
+{"row": 912, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 913, "picks": [["d", "broader"]], "missing": [], "why": "standards for housing; housing one step up"}
+{"row": 914, "picks": [["b", "near_same"]], "missing": [], "why": "variant is child care centers"}
+{"row": 915, "picks": [["b", "broader"]], "missing": [], "why": "voluntary standards are a kind of standards"}
+{"row": 916, "picks": [], "missing": [], "why": "named institution; nothing listed fits"}
+{"row": 917, "picks": [], "missing": [["Feeds", "near_same"]], "why": "rules concern animal feed, not feeding behavior"}
+{"row": 918, "picks": [["b", "broader"]], "missing": [], "why": "porcelain enameling is a kind of enameling"}
+{"row": 919, "picks": [["d", "narrower"], ["b", "narrower"]], "missing": [["Customs administration", "near_same"]], "why": "tariff and customs inspection are the two parts"}
+{"row": 920, "picks": [["a", "same"]], "missing": [], "why": "variant is Appalachia"}
+{"row": 921, "picks": [["h", "near_same"]], "missing": [], "why": "mine safety, with miners' health"}
+{"row": 922, "picks": [["e", "near_same"]], "missing": [], "why": "variant is motor carriers"}
+{"row": 923, "picks": [["d", "broader"]], "missing": [], "why": "labor grants; grants-in-aid one step up"}
+{"row": 924, "picks": [], "missing": [["Cement industries", "same"]], "why": "listed ones are about nursing schools"}
+{"row": 925, "picks": [["a", "narrower"], ["i", "narrower"]], "missing": [], "why": "one heading for each part"}
+{"row": 926, "picks": [], "missing": [], "why": "the state itself is not listed"}
+{"row": 927, "picks": [["a", "same"]], "missing": [], "why": "variant is the topic itself"}
+{"row": 928, "picks": [["g", "same"]], "missing": [], "why": "same concept"}
+{"row": 929, "picks": [["e", "same"]], "missing": [], "why": "same concept"}
+{"row": 930, "picks": [["d", "same"]], "missing": [], "why": "aviation and marine war risks; e means servicemen's life insurance"}
+{"row": 931, "picks": [], "missing": [], "why": "named agency; Medicare and Medicaid are its programs"}
+{"row": 932, "picks": [["c", "near_same"]], "missing": [], "why": "ice cream and other frozen desserts"}
+{"row": 933, "picks": [["f", "narrower"], ["a", "narrower"]], "missing": [], "why": "one heading for each part"}
+{"row": 934, "picks": [["e", "near_same"]], "missing": [], "why": "FHA type mortgage insurance protects lenders"}
+{"row": 935, "picks": [["b", "near_same"]], "missing": [], "why": "bonds, here mostly Treasury bonds"}
+{"row": 936, "picks": [], "missing": [["Laboratories", "same"]], "why": "plain heading not listed"}
+{"row": 937, "picks": [["e", "same"]], "missing": [], "why": "variant is crude oil"}
+{"row": 938, "picks": [["b", "narrower"], ["d", "narrower"]], "missing": [], "why": "one heading for each chemical group"}
+{"row": 939, "picks": [["c", "same"]], "missing": [], "why": "same concept"}
+{"row": 940, "picks": [["a", "same"]], "missing": [], "why": "same concept"}
+{"row": 941, "picks": [["b", "same"]], "missing": [], "why": "variant is air carriers"}
+{"row": 942, "picks": [["b", "near_same"]], "missing": [], "why": "mineral lands match public land mineral resources"}
+{"row": 943, "picks": [["c", "narrower"], ["e", "narrower"], ["d", "narrower"]], "missing": [["Youth--Societies and clubs", "near_same"]], "why": "listed organizations are examples of youth organizations"}
+{"row": 944, "picks": [["d", "narrower"]], "missing": [["Astronautics", "broader"]], "why": "space exploration is one part"}
+{"row": 945, "picks": [["h", "same"]], "missing": [], "why": "plain heading for the crime"}
+{"row": 946, "picks": [["e", "same"]], "missing": [], "why": "same concept"}
+{"row": 947, "picks": [["g", "near_same"]], "missing": [], "why": "variant is federal grants for education"}
+{"row": 948, "picks": [["d", "same"]], "missing": [], "why": "North American lakes per pilotage rules"}
+{"row": 949, "picks": [["i", "same"]], "missing": [], "why": "same concept"}
+{"row": 950, "picks": [], "missing": [["Copyright", "same"]], "why": "only subdivided headings listed"}
+{"row": 951, "picks": [["b", "same"]], "missing": [], "why": "same concept"}
+{"row": 952, "picks": [["e", "same"]], "missing": [], "why": "variant is foreign relations"}
+{"row": 953, "picks": [], "missing": [], "why": "named corporation; the street is only associated"}
+{"row": 954, "picks": [["j", "same"]], "missing": [], "why": "same concept"}
+{"row": 955, "picks": [["h", "broader"]], "missing": [], "why": "withdrawal is an action on public lands"}
+{"row": 956, "picks": [["d", "near_same"], ["f", "near_same"]], "missing": [], "why": "both cover government employees' political activity"}
+{"row": 957, "picks": [], "missing": [], "why": "listed ones concern information generally, not personal data"}
+{"row": 958, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 959, "picks": [], "missing": [["Gifts--Taxation", "same"]], "why": "listed ones are other taxes or gifts themselves"}
+{"row": 960, "picks": [["h", "same"]], "missing": [], "why": "same chemicals"}
+{"row": 961, "picks": [["d", "narrower"], ["b", "narrower"]], "missing": [], "why": "one heading for each half"}
+{"row": 962, "picks": [], "missing": [["Washington (D.C.)", "same"]], "why": "place itself not listed"}
+{"row": 963, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 964, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 965, "picks": [["f", "same"]], "missing": [], "why": "the nut, not the plant"}
+{"row": 966, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 967, "picks": [["j", "same"]], "missing": [], "why": "public utilities meant, per titles"}
+{"row": 968, "picks": [["f", "near_same"]], "missing": [], "why": "international exchange visitor programs"}
+{"row": 969, "picks": [["i", "near_same"]], "missing": [], "why": "law adopting other texts by reference"}
+{"row": 970, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 971, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 972, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 973, "picks": [["j", "same"]], "missing": [], "why": "exact; honeybee is only one kind"}
+{"row": 974, "picks": [["h", "narrower"], ["f", "narrower"]], "missing": [], "why": "one heading for each half"}
+{"row": 975, "picks": [], "missing": [["Taxation", "same"]], "why": "listed ones are about trade"}
+{"row": 976, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 977, "picks": [], "missing": [["Chemical plants", "broader"]], "why": "industrial plants meant, not vegetation or the compound"}
+{"row": 978, "picks": [["d", "same"]], "missing": [], "why": "noncitizens is the current term for aliens"}
+{"row": 979, "picks": [["c", "same"]], "missing": [], "why": "the fruit"}
+{"row": 980, "picks": [], "missing": [["Grants-in-aid", "broader"]], "why": "listed ones are resources, not grants"}
+{"row": 981, "picks": [["i", "same"]], "missing": [], "why": "exact concept"}
+{"row": 982, "picks": [], "missing": [["Switzerland", "same"]], "why": "country itself not listed"}
+{"row": 983, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 984, "picks": [["a", "broader"]], "missing": [], "why": "cans are containers; no aerosol can heading listed"}
+{"row": 985, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 986, "picks": [], "missing": [["Veterinary drugs", "same"]], "why": "only its dosage forms subdivision is listed"}
+{"row": 987, "picks": [["g", "broader"]], "missing": [], "why": "price regulation applied to petroleum"}
+{"row": 988, "picks": [["i", "near_same"]], "missing": [], "why": "fringe benefits cover employer benefit plans"}
+{"row": 989, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 990, "picks": [["d", "near_same"]], "missing": [], "why": "button and coin cells are electric batteries"}
+{"row": 991, "picks": [["h", "narrower"], ["e", "narrower"]], "missing": [], "why": "one heading for each half"}
+{"row": 992, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 993, "picks": [], "missing": [["Nitrogen oxides", "same"]], "why": "listed ones are all lobbying"}
+{"row": 994, "picks": [], "missing": [], "why": "federal agency; listed ones match the word are"}
+{"row": 995, "picks": [["h", "same"]], "missing": [], "why": "exact concept"}
+{"row": 996, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 997, "picks": [["a", "narrower"]], "missing": [], "why": "titles concern release and control of government information"}
+{"row": 998, "picks": [["i", "narrower"]], "missing": [], "why": "carbon black is a main part of the industry"}
+{"row": 999, "picks": [["i", "same"]], "missing": [], "why": "variant critical materials"}
+{"row": 1000, "picks": [["f", "near_same"]], "missing": [], "why": "variant alien property; rules stress enemy property"}
+{"row": 1001, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1002, "picks": [["b", "broader"]], "missing": [["Executive orders", "narrower"]], "why": "presidential documents are government publications"}
+{"row": 1003, "picks": [["a", "near_same"], ["i", "near_same"]], "missing": [], "why": "public law and administrative senses of delegation"}
+{"row": 1004, "picks": [["h", "narrower"], ["d", "narrower"]], "missing": [], "why": "one heading for each half"}
+{"row": 1005, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1006, "picks": [["f", "same"]], "missing": [], "why": "testing people for drug use"}
+{"row": 1007, "picks": [["c", "near_same"]], "missing": [], "why": "tax treaties are mainly double taxation conventions"}
+{"row": 1008, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1009, "picks": [["f", "same"]], "missing": [], "why": "organizations, not the abstract idea of organization"}
+{"row": 1010, "picks": [["i", "same"]], "missing": [], "why": "exact name"}
+{"row": 1011, "picks": [["d", "same"]], "missing": [], "why": "variant law enforcement officers"}
+{"row": 1012, "picks": [["d", "broader"]], "missing": [], "why": "federal corporation is one part of US prison industries"}
+{"row": 1013, "picks": [["c", "near_same"]], "missing": [], "why": "distilling apparatus, variant stills"}
+{"row": 1014, "picks": [["i", "same"]], "missing": [], "why": "variant home health care"}
+{"row": 1015, "picks": [], "missing": [["Belarus", "same"]], "why": "country itself not listed"}
+{"row": 1016, "picks": [["a", "broader"]], "missing": [], "why": "federal grants generally; energy grants are one kind"}
+{"row": 1017, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1018, "picks": [], "missing": [["Telephone companies", "narrower"]], "why": "telecom carriers meant; listed carriers are transport"}
+{"row": 1019, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1020, "picks": [], "missing": [], "why": "federal agency; immigration headings only associated"}
+{"row": 1021, "picks": [["b", "same"]], "missing": [], "why": "variant gemstones"}
+{"row": 1022, "picks": [["j", "near_same"]], "missing": [], "why": "variant fair housing"}
+{"row": 1023, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1024, "picks": [["d", "same"]], "missing": [], "why": "variant price control"}
+{"row": 1025, "picks": [["d", "near_same"]], "missing": [], "why": "waste disposal, with treatment"}
+{"row": 1026, "picks": [["e", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1027, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1028, "picks": [], "missing": [], "why": "defunct agency; trade headings only associated"}
+{"row": 1029, "picks": [["a", "broader"]], "missing": [], "why": "judgment awards are held as tribal trust funds"}
+{"row": 1030, "picks": [["g", "same"]], "missing": [], "why": "housing sense"}
+{"row": 1031, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1032, "picks": [["c", "near_same"]], "missing": [], "why": "the US vice presidency"}
+{"row": 1033, "picks": [], "missing": [["Afghanistan", "same"]], "why": "country itself not listed"}
+{"row": 1034, "picks": [], "missing": [["Hazardous waste site remediation", "broader"]], "why": "federal cleanup program; listed ones are sites"}
+{"row": 1035, "picks": [["g", "narrower"], ["h", "narrower"]], "missing": [], "why": "one heading for each half"}
+{"row": 1036, "picks": [], "missing": [["Syria", "same"]], "why": "country itself not listed"}
+{"row": 1037, "picks": [["c", "near_same"]], "missing": [], "why": "vinyl as material is vinyl polymers"}
+{"row": 1038, "picks": [["f", "broader"]], "missing": [], "why": "slides are pool equipment; nothing closer listed"}
+{"row": 1039, "picks": [["h", "narrower"], ["i", "narrower"]], "missing": [], "why": "one heading for each half"}
+{"row": 1040, "picks": [], "missing": [["Nuclear ships", "same"]], "why": "vessels are ships, not pressure vessels"}
+{"row": 1041, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1042, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1043, "picks": [["a", "broader"]], "missing": [], "why": "prescription drugs are a class of drugs"}
+{"row": 1044, "picks": [["a", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1045, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1046, "picks": [], "missing": [["Israel", "same"]], "why": "country itself not listed"}
+{"row": 1047, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1048, "picks": [["f", "same"]], "missing": [], "why": "variant executive clemency"}
+{"row": 1049, "picks": [["d", "narrower"], ["f", "narrower"]], "missing": [], "why": "one heading for each half"}
+{"row": 1050, "picks": [["h", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1051, "picks": [["d", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1052, "picks": [["b", "same"]], "missing": [], "why": "program renamed from food stamps"}
+{"row": 1053, "picks": [["j", "same"]], "missing": [], "why": "variant cervids"}
+{"row": 1054, "picks": [["j", "near_same"]], "missing": [], "why": "variant disaster preparedness"}
+{"row": 1055, "picks": [["h", "near_same"], ["a", "near_same"]], "missing": [], "why": "both carry the variant urban areas"}
+{"row": 1056, "picks": [], "missing": [["Photographic industry", "same"]], "why": "only its subdivisions are listed"}
+{"row": 1057, "picks": [["a", "broader"]], "missing": [], "why": "one ground of discrimination"}
+{"row": 1058, "picks": [["d", "same"]], "missing": [], "why": "variant domestic violence"}
+{"row": 1059, "picks": [["c", "broader"]], "missing": [], "why": "the National Arboretum is one in Washington"}
+{"row": 1060, "picks": [["c", "same"]], "missing": [], "why": "the fruit"}
+{"row": 1061, "picks": [], "missing": [["Particles", "near_same"]], "why": "listed ones are all quarantine"}
+{"row": 1062, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1063, "picks": [["h", "near_same"]], "missing": [], "why": "variant equal employment opportunity"}
+{"row": 1064, "picks": [["d", "same"]], "missing": [], "why": "variant health statistics"}
+{"row": 1065, "picks": [["c", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1066, "picks": [], "missing": [["Inheritance and transfer tax", "near_same"]], "why": "listed ones are other taxes"}
+{"row": 1067, "picks": [["e", "near_same"]], "missing": [], "why": "public land homesteading under law"}
+{"row": 1068, "picks": [["h", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1069, "picks": [["j", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1070, "picks": [], "missing": [["Investments", "same"]], "why": "only subdivisions and kinds are listed"}
+{"row": 1071, "picks": [], "missing": [], "why": "federal commission; listed ones only associated"}
+{"row": 1072, "picks": [["g", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1073, "picks": [["e", "broader"]], "missing": [], "why": "federal grants generally; communications grants are one kind"}
+{"row": 1074, "picks": [["b", "near_same"], ["c", "near_same"]], "missing": [], "why": "both carry the variant marine safety"}
+{"row": 1075, "picks": [["i", "same"]], "missing": [], "why": "variant government contracts"}
+{"row": 1076, "picks": [], "missing": [["Human experimentation in medicine", "near_same"]], "why": "listed ones match the word subject"}
+{"row": 1077, "picks": [["a", "same"]], "missing": [], "why": "the metal"}
+{"row": 1078, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1079, "picks": [["f", "near_same"]], "missing": [], "why": "plain heading for the designated rivers"}
+{"row": 1080, "picks": [["g", "near_same"]], "missing": [], "why": "variant military air transport"}
+{"row": 1081, "picks": [["j", "same"]], "missing": [], "why": "variant manpower training programs"}
+{"row": 1082, "picks": [], "missing": [["Ethiopia", "same"]], "why": "country itself not listed"}
+{"row": 1083, "picks": [["a", "near_same"]], "missing": [], "why": "eggs; products are a minor extension"}
+{"row": 1084, "picks": [["i", "near_same"]], "missing": [], "why": "rules concern US tribes"}
+{"row": 1085, "picks": [["h", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1086, "picks": [["e", "near_same"]], "missing": [], "why": "census of population and its data"}
+{"row": 1087, "picks": [["f", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1088, "picks": [["c", "near_same"]], "missing": [["Time--Systems and standards", "narrower"]], "why": "rules concern standard time zones"}
+{"row": 1089, "picks": [["a", "broader"]], "missing": [], "why": "one particular development bank"}
+{"row": 1090, "picks": [["j", "same"]], "missing": [["User charges", "narrower"]], "why": "exact; rules are largely user fees"}
+{"row": 1091, "picks": [["b", "same"]], "missing": [], "why": "exact concept"}
+{"row": 1092, "picks": [], "missing": [["Minority business enterprises", "same"]], "why": "listed ones are other businesses or minorities"}

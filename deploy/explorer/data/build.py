@@ -39,6 +39,7 @@ from read import (
     read_laws,
     read_registry,
 )
+from subjects import MATCHES, read_subjects
 from write import write
 from writers import AGENCIES, EVIDENCE, read_writers
 
@@ -170,12 +171,14 @@ def main():
     read_closures(records)
     read_writers(records, sources)
     print("Reading links")
+    read_subjects(records, sources)
     read_atlas_links(db, records, lists, sources)
     stamp = sha256(json.dumps(pins, sort_keys=True).encode())
     for path in [
         *sorted(HERE.glob("*.py")),
         HERE / "lists.tsv",
         HERE / "usc-titles.json",
+        MATCHES,
         *sorted(DEFINITIONS.glob("*.json")),
         AGENCIES,
         EVIDENCE / "structure.tsv",

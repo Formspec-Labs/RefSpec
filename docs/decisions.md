@@ -7184,3 +7184,23 @@ review.
 These matches do not enter the Agency Registry. Its bridges carry an owner decision for each pair
 (REF-038, REF-083, REF-089), and this review is not one. Atlas releases, the civic pack and their
 pins are unchanged.
+
+<a id="ref-092"></a>
+## REF-092 — Reviewed matches join Federal Register topics to LCSH in the explorer
+
+REF-036 found no publisher crosswalk for this pair and named adjudication as
+the only path. On 2026-12-26 the owner asked for one with blind review. The
+[evidence](../research/evidence/fr-topic-lcsh-review-2026-12-26/README.md)
+holds 987 matches for 899 of the 1,044 topics, every answer, and the planted
+checks. The agreement rule is the one in the relation-adjudicating gate.
+
+The explorer reads them as links that RefSpec states, never as the Library's
+or the Federal Register's. They replace the word matching of topics in
+`deploy/explorer/data/ideas.py`, because every topic now has a decision,
+including the 145 with no heading. Other lists without published matches
+still join by their words. A match whose record is gone or renamed stops the
+build, so a new edition is reviewed instead of guessed.
+
+All reviewers were Claude models, so these matches do not meet the gate's rule
+of two model families. They stay in the explorer. No Atlas mapping release,
+pack or bundle carries them.
