@@ -7204,3 +7204,20 @@ build, so a new edition is reviewed instead of guessed.
 All reviewers were Claude models, so these matches do not meet the gate's rule
 of two model families. They stay in the explorer. No Atlas mapping release,
 pack or bundle carries them.
+
+<a id="ref-093"></a>
+## REF-093 — Two records connect through one regulation, not through the shortest chain
+
+The explorer answers "How are these two connected?" On 2026-12-26 a chain of four
+links or fewer joined 13% of random agency and law pairs and 92% of random subject
+pairs, so a short chain is weak evidence. One regulation that both lead to is
+stronger: it ties 1% and 7% of the same pairs. The explorer therefore looks for a
+direct link, an agency change, a shared regulation, then another shared record, and
+otherwise says there is no close link.
+
+`deploy/explorer/data/ties.py` leaves out records too common to mean anything between
+two others. For laws, sections and orders it counts the departments that use them,
+because the Clean Water Act sits on many parts of few departments. For subjects it
+counts parts. A law printed only as a note under a Code section does not lead to the
+regulations that cite the section. `deploy/explorer/app/connect.test.ts` holds
+these rules and fails when random pairs start to connect.

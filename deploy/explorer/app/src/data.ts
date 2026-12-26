@@ -14,6 +14,7 @@ export type Source = [kind: 'stated' | 'review' | 'rule', text: string, date: st
 export interface Manifest {
   version: string; atlas: string; release: string; count: number; links: number; names: number;
   firsts: number[]; words: string[]; lists: List[]; sources: Source[]; between: [number, number, number][];
+  ties: string;
   ideas: { at: string; count: number; perFile: number; keyFiles: number };
 }
 /** One line in a list of results. */

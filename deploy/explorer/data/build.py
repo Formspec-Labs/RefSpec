@@ -40,6 +40,7 @@ from read import (
     read_registry,
 )
 from subjects import MATCHES, read_subjects
+from ties import add_ties
 from write import write
 from writers import AGENCIES, EVIDENCE, read_writers
 
@@ -199,6 +200,7 @@ def main():
     )
     (args.out / "manifest.json").write_bytes(orjson.dumps(manifest))
     add_ideas(args.out)
+    add_ties(args.out)
     files = [p for p in args.out.rglob("*") if p.is_file()]
     print(f"{len(files):,} files, {sum(p.stat().st_size for p in files) / 1e6:.0f} MB, version {version}")
 
