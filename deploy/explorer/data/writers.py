@@ -7,7 +7,7 @@ blind reviewers matched its agencies to the Federal Register's.
 import json
 from collections import Counter, defaultdict
 
-from cfr import AGENCIES, LEVELS, PARTS, read_rows
+from cfr import AGENCIES, LEVELS, in_force
 from read import ROOT
 
 EVIDENCE = ROOT / "research/evidence/ecfr-agency-parts-2026-12-26"
@@ -47,9 +47,8 @@ def read_agencies(parts, references):
 
 def load():
     """The parts in force, the eCFR agencies' references to them, and the review."""
-    parts = [row for row in read_rows(PARTS) if not row["state"]]
     review = {r["ecfr"]: r for r in map(json.loads, (EVIDENCE / "review.jsonl").read_text().splitlines())}
-    return parts, read_references(json.loads(AGENCIES.read_text())), review
+    return in_force(), read_references(json.loads(AGENCIES.read_text())), review
 
 
 def read_writers(records, sources):

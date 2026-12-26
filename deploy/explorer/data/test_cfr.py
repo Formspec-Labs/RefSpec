@@ -1,5 +1,5 @@
 import pytest
-from cfr import GONE, INDEX, PARTS, SUBJECTS, read_places, read_rows, read_terms
+from cfr import GONE, INDEX, PARTS, SUBJECTS, compare, in_force, read_places, read_rows, read_terms
 
 
 def node(type_, identifier, heading, label=None, reserved=False, children=()):
@@ -66,3 +66,24 @@ def test_the_files_agree():
     assert all(r["edition"] and r["heading"] for r in parts.values())
     named = {key: r["subjects"] for key, r in parts.items() if r["subjects"] not in ("", INDEX) and not r["state"]}
     assert named == {(r["title"], r["part"]): r["rule"] for r in read_rows(SUBJECTS)}
+
+
+def test_a_part_that_left_is_not_reported_again():
+    assert {r["state"] for r in in_force()} == {""}
+
+
+def test_every_kind_of_change_is_reported():
+    row = {"subtitle": "", "chapter": "I", "subchapter": "", "heading": "Seals"}
+    before = {("1", "1"): row, ("1", "2"): row, ("1", "3"): row, ("1", "4"): row}
+    after = {
+        ("1", "1"): row,
+        ("1", "2"): row | {"heading": "Flags"},
+        ("1", "3"): row | {"chapter": "II"},
+        ("1", "5"): row,
+    }
+    assert sorted(compare(before, after)) == [
+        "Gone: 1 CFR 4, Seals",
+        "Moved: 1 CFR 3, Seals",
+        "New: 1 CFR 5, Seals",
+        "Renamed: 1 CFR 2, from Seals to Flags",
+    ]

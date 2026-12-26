@@ -82,6 +82,10 @@ def read_rows(path):
         return list(DictReader(file, delimiter="\t"))
 
 
+def in_force():
+    return [row for row in read_rows(PARTS) if not row["state"]]
+
+
 def write_rows(path, columns, rows):
     lines = ["\t".join(columns), *("\t".join(str(row.get(c) or "") for c in columns) for row in rows)]
     path.write_text("\n".join(lines) + "\n")
@@ -229,17 +233,8 @@ def write(raw):
     print(f"{len(now):,} parts in force and {len(gone):,} that have left")
 
 
-def check():
-    """Compare parts, places and headings. Notes and subjects are not compared, because they need the full text."""
-    before = {(r["title"], r["part"]): r for r in read_rows(PARTS) if r["state"] != GONE}
-    with TemporaryDirectory() as folder:
-        raw = Path(folder)
-        after = {
-            (title, part): {**dict.fromkeys(LEVELS, ""), **place, "heading": heading}
-            for title in fetch_structure(raw)
-            for part, place, heading in read_places(json.loads((raw / f"structure/title-{title}.json").read_text()))
-        }
-        agencies = (raw / "agencies.json").read_bytes() != AGENCIES.read_bytes()
+def compare(before, after):
+    """What changed between two readings of the parts in force, one line for each change."""
     lines = [f"New: {t} CFR {p}, {after[t, p]['heading']}" for t, p in after.keys() - before.keys()]
     lines += [f"Gone: {t} CFR {p}, {before[t, p]['heading']}" for t, p in before.keys() - after.keys()]
     for t, p in after.keys() & before.keys():
@@ -248,6 +243,21 @@ def check():
             lines.append(f"Renamed: {t} CFR {p}, from {was['heading']} to {now['heading']}")
         if any(was[level] != now[level] for level in LEVELS):
             lines.append(f"Moved: {t} CFR {p}, {now['heading']}")
+    return lines
+
+
+def check():
+    """Compare parts, places and headings. Notes and subjects are not compared, because they need the full text."""
+    before = {(r["title"], r["part"]): r for r in in_force()}
+    with TemporaryDirectory() as folder:
+        raw = Path(folder)
+        after = {
+            (title, part): {**dict.fromkeys(LEVELS, ""), **place, "heading": heading}
+            for title in fetch_structure(raw)
+            for part, place, heading in read_places(json.loads((raw / f"structure/title-{title}.json").read_text()))
+        }
+        agencies = (raw / "agencies.json").read_bytes() != AGENCIES.read_bytes()
+    lines = compare(before, after)
     lines += ["The list of agencies changed"] * agencies
     print("\n".join(sorted(lines)) or "Nothing changed")
     return bool(lines)
