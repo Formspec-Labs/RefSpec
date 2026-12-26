@@ -7121,6 +7121,7 @@ date. Consumers keep one identity and date the former name.
 rechecks the record, statute and manifest against the retained sources.
 `--schema-version 1.7` continues to reproduce the REF-084 pin.
 
+<a id="ref-089"></a>
 ## REF-089 — Agency Registry View 1.9 adds the approved Group A agency links
 
 On 2026-12-20 the owner approved the 29 Group A pairs in the `ss-h072`
@@ -7142,3 +7143,26 @@ Only the bridges table changes. View 1.9 retains earlier approvals and
 their original dates and digests. Run
 `tools/build_agency_registry_view.py --check --schema-version 1.9 --deep-verify`
 to rebuild against the pinned inputs. Select `1.8` to reproduce REF-088.
+
+<a id="ref-090"></a>
+## REF-090 — The civic pack takes Agency Registry View 1.9 and the CFR subject links
+
+`us-civic-core` and its release bundle required View 1.5. That version lacks
+the reviewed history from MMS through BOEMRE, BOEM and BSEE to MMA (REF-083)
+and the 29 agency links in REF-089. Both now require View 1.9 through one
+constant, `US_CIVIC_AGENCY_VIEW_VERSION`, and refuse any other version.
+
+The pack builder also carries `atlas:hasIndexedSubject` as a separate edge
+kind. The profile already held both ends, CFR parts and Federal Register
+topics (REF-047), but dropped the links between them. The tracked publisher
+pages currently resolve to 31,685 links. REF-047 records 31,683, the count
+when it was written. The `atlas-relations` export in `deploy/ddk` reads every
+pack edge, so it is the consumer. Search, `related` and `expand` do not follow
+these edges, because an index term is not an equivalent or related concept.
+Other cross-ring predicates remain excluded.
+
+This changes what the next build produces. It does not publish a release. The
+public release and the `deploy/ddk` pin stay on View 1.5 until someone
+publishes a bundle. That step must also describe the added agency tables in
+`deploy/ddk/catalog.py` and add `CrossRingRelationAssertion` to the expected
+kinds in `deploy/ddk/test_catalog.py`.

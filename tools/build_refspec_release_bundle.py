@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from refspec.atlas.parquet_view import MANIFEST_FILE, read_pinned_agency_registry_manifest
+from refspec.atlas.us_civic_pack import US_CIVIC_AGENCY_VIEW_VERSION
 from refspec.atlas.vocabulary_pack import AtlasVocabularyPack
 from refspec.atlas.vocabulary_pack_build import US_CIVIC_CORE_PROFILE, _normalize_digest, _reject_symlink_path
 from refspec.input_pin import snapshot_regular_file
@@ -165,8 +166,8 @@ def build_release_bundle(
             expected_manifest_digest=normalized_agency_digest,
             copy_to=staged_agency_view,
         )
-        if view["schemaVersion"] != "1.5":
-            raise ReleaseBundleError("release requires Agency Registry View 1.5")
+        if view["schemaVersion"] != US_CIVIC_AGENCY_VIEW_VERSION:
+            raise ReleaseBundleError(f"release requires Agency Registry View {US_CIVIC_AGENCY_VIEW_VERSION}")
         assert_portable_metadata(view)
         view_file = f"agency-registry-view/{MANIFEST_FILE}"
         agency_member = {

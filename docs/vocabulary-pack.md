@@ -218,16 +218,21 @@ scientific, international, and workforce vocabularies. The existing Atlas
 `core-regulatory` and `bibliographic-crosswalk` profiles do not change.
 
 Use the signed Atlas Parquet view's manifest digest and the separate
-[View 1.5 pin](decisions.md#ref-081):
+[View 1.9 pin](decisions.md#ref-089):
 
 ```sh
 refspec-build-vocabulary-pack build --pack-profile us-civic-core \
   --view-root "$ATLAS_PARQUET_VIEW" --manifest-digest "$ATLAS_VIEW_SHA256" \
   --congress-glossary-html "$CONGRESS_HTML" \
   --usc-popular-names-parquet "$OLRC_POPULAR_NAMES" \
-  --agency-registry-view "$AGENCY_VIEW_15" --agency-registry-manifest-digest "$AGENCY_VIEW_SHA256" \
+  --agency-registry-view "$AGENCY_VIEW_19" --agency-registry-manifest-digest "$AGENCY_VIEW_SHA256" \
   --output "$SCRATCH/vocabulary-pack.sqlite"
 ```
+
+The pack carries `atlas:hasIndexedSubject` links from CFR parts to Federal
+Register topics as `CrossRingRelationAssertion` edges ([REF-090](decisions.md#ref-090)).
+Search, `related` and `expand` do not follow them: an index term is not a
+broader, related or equivalent concept.
 
 The Congress.gov capture contributes its 117 entries and publisher links.
 The OLRC index contributes one card per distinct normalized name with a
