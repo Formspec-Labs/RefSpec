@@ -7244,3 +7244,24 @@ do not support. The rules since then:
 
 Of 16,870 laws, 4,499 lead to a regulation through a law or section it names, and 561
 more only through a range. The site had shown 4,934.
+
+## REF-096 — A law follows its text through a rewritten title, as far as the House's tables go
+
+On 2026-12-26 Mike asked why laws were not traced through rewritten titles when RefSpec
+holds the tables. The site had read them only for sections that still have a page. Now
+`read_moves` in `deploy/explorer/data/read.py` takes a law's old section number to the
+section that holds the text today:
+
+- The House's Table III must mark the row as numbered before a rewrite ("Rev. T."), and
+  exactly one of our tables must cover the law's year. Title 10 was renumbered in 1956,
+  so an older law means other sections than our table of the 1990s does.
+- An old section that went to one new section, with nothing repealed or left out, is as
+  good as a direct link. 49 U.S.C. 1680 became 60108.
+- An old section that was split or partly repealed is a weaker link, treated like a cited
+  range. 49 U.S.C. 1374 was split among six sections, and Table III does not say which
+  part a law wrote.
+- A number from before a rewrite no longer leads to the section that has it now.
+
+Of 16,870 laws, 129 more lead to a regulation this way, and 216 more may do so. RefSpec
+has tables for titles 10, 31, 34, 41, 46, 49, 51 and 54. It has none for titles 5, 26,
+38, 39, 40 and other rewritten titles, and the site says that it cannot follow those.

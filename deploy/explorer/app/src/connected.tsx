@@ -106,10 +106,10 @@ function Chain({ way, answer }: { way: Way; answer: Answer }) {
   );
 }
 
-function source({ link, sources, event, act }: Near) {
+function source({ link, sources, event, act, old, parts }: Near) {
   if (event) return <>{day(event.date)}{event.records.slice(0, 1).map(([cite, href]) => <>. <a href={href}>{cite.length > 50 ? cite.split(/, | \(/)[0] : cite}</a></>)}</>;
   if (link === 'words') return 'RefSpec matched the words';
-  return <>{act && `Section ${act} of the law. `}{sources.map(said).join('. ')}</>;
+  return <>{act && `Section ${act} of the law. `}{old && `It was ${parts === 1 ? '' : 'part of '}${old} until the title was rewritten. `}{sources.map(said).join('. ')}</>;
 }
 
 /** A name as it stands in a sentence: "the Clean Water Act of 1977", but "Public Law 103-272". */
@@ -155,7 +155,7 @@ function told({ a, b, found, names }: Answer): string {
 
 /** What the sentence leaves out: offices and Code sections on the way. */
 function Fine({ answer: { a, b, found } }: { answer: Answer }) {
-  if (found.kind === 'range') return <p class="lead below">{many(found.ways.length, 'regulation')} {found.ways.length === 1 ? 'cites' : 'cite'} a range of U.S. Code sections, and one inside it leads to {nameOf(slugOf(b.at) === 'law' ? b : a)}. The regulation does not name that section or that law.</p>;
+  if (found.kind === 'range') return <p class="lead below">{many(new Set(found.ways.map((way) => way.part)).size, 'regulation')} may rest on {nameOf(slugOf(b.at) === 'law' ? b : a)}, but the sources do not settle it. The regulation cites a range of U.S. Code sections without naming each one, or the law’s old section was split up or partly repealed when its title was rewritten.</p>;
   if (found.kind !== 'regulations' || [a, b].some((end) => slugOf(end.at) === 'cfr')) return null;
   const { ways, cited } = found;
   const through = ways.length - cited;

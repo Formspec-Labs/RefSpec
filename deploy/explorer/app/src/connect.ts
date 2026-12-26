@@ -2,9 +2,9 @@ import { bytes, history, listNumber, listOf, listsOfAll, manifest, record, resul
 import { ideaNamed, inList } from './ideas.ts';
 
 /** How one record leads to the next. The last four are links that records hold outside their list of links. */
-export type Link = Group | 'laws' | 'places' | 'became' | 'was' | 'words';
+export type Link = Group | 'laws' | 'places' | 'moved' | 'before' | 'became' | 'was' | 'words';
 /** `says` is who states the link. An agency's change carries its own date and source instead. */
-export interface Near { key: string; name: string; code?: string; link: Link; sources: Source[]; event?: AgencyEvent; act?: string }
+export interface Near { key: string; name: string; code?: string; link: Link; sources: Source[]; event?: AgencyEvent; act?: string; old?: string; parts?: number }
 
 export const slugOf = (key: string) => key.slice(0, key.indexOf('/'));
 export const keyOf = (item: Item) => `${manifest.lists[item.l].slug}/${item.k}`;
@@ -20,11 +20,15 @@ export function nearOf(item: Item): Near[] {
   const found: Near[] = (item.e ?? []).flatMap(([link, sources, all]) =>
     all.map(([list, local, name, code]) => ({ key: `${manifest.lists[list].slug}/${local}`, name, code: code || undefined, link, sources: sources.map((s) => manifest.sources[s]) })));
   const once = new Map<string, Near>();
-  if (listOf(own).slug === 'law')
-    for (const [place, act] of item.x?.wrote ?? []) {
-      const [title, section] = place.split(/-(.*)/);
-      once.set(`usc/${place}`, { key: `usc/${place}`, name: `${title} U.S.C. § ${section.replaceAll('_', ' ')}`, link: 'places', sources: HOUSE(), act: act ?? undefined });
-    }
+  for (const [place, act] of item.x?.wrote ?? []) {
+    const [title, section] = place.split(/-(.*)/);
+    once.set(`usc/${place}`, { key: `usc/${place}`, name: `${title} U.S.C. § ${section.replaceAll('_', ' ')}`, link: 'places', sources: HOUSE(), act: act ?? undefined });
+  }
+  for (const [place, act, old, parts] of item.x?.moved ?? []) {
+    const [title, section] = place.split(/-(.*)/);
+    once.set(`usc/${place}`, { key: `usc/${place}`, name: `${title} U.S.C. § ${section.replaceAll('_', ' ')}`, link: 'moved', sources: HOUSE(), act: act ?? undefined, old, parts });
+  }
+  for (const [key, name, code, act, old, parts] of item.x?.before ?? []) once.set(key, { key, name, code: code ?? undefined, link: 'before', sources: HOUSE(), act: act ?? undefined, old, parts });
   if (listOf(own).slug === 'usc')
     for (const [key, name, code, act, note, state] of item.x?.laws ?? [])
       if (note !== 'note' && !state && !once.has(key)) once.set(key, { key, name, code: code ?? undefined, link: 'laws', sources: HOUSE(), act: act ?? undefined });
@@ -84,6 +88,9 @@ function offices({ inside }: Ties, key: string): Map<string, string[]> {
   return found;
 }
 
+/** False when a law's old section was split or partly repealed, so its words may not have gone where the link leads. */
+const sure = ({ parts = 1 }: Near) => parts === 1;
+
 /** Each regulation that a record leads to, with the records on the way, which are none when the link is direct. */
 function reach(all: Ties, key: string, near: Near[], loose = false): Map<string, string[][]> {
   const found = new Map<string, string[][]>();
@@ -92,7 +99,7 @@ function reach(all: Ties, key: string, near: Near[], loose = false): Map<string,
   };
   if (slugOf(key) === 'cfr') return new Map([[key, [[]]]]);
   for (const [office, way] of offices(all, key)) add(office, way);
-  if (slugOf(key) === 'law') for (const { key: section, link } of near) if (link === 'places' && !all.wide.has(section)) add(section, [section]);
+  if (slugOf(key) === 'law') for (const n of near) if (['places', 'moved'].includes(n.link) && (loose || sure(n)) && !all.wide.has(n.key)) add(n.key, [n.key]);
   return found;
 }
 
@@ -130,7 +137,7 @@ export type Found =
   | { kind: 'changes'; ways: Way[] }
   /** Both lead to the same regulations. `cited` counts those with no Code section on the way. */
   | { kind: 'regulations'; ways: Way[]; cited: number }
-  /** A regulation cites a range of Code sections, and the other leads to a section inside it. */
+  /** The regulation cites a range around a section, or the law's section was split or partly repealed in a rewrite. */
   | { kind: 'range'; ways: Way[] }
   /** Both lead to the same records of another kind. */
   | { kind: 'shared'; ways: Way[] }
@@ -219,8 +226,8 @@ export async function connect(first: string, second: string): Promise<Answer | n
 
   // Two regulations can share a subject, a law or a writer, two laws a Code section, and two subjects a wider one.
   const both = (one: Near[], other: Near[]) => {
-    const keys = new Set(other.map((n) => n.key));
-    return [...new Set(one.map((n) => n.key))].filter((key) => keys.has(key) && !all.wide.has(key) && !['cfr-title', 'cfr'].includes(slugOf(key)));
+    const keys = new Set(other.filter(sure).map((n) => n.key));
+    return [...new Set(one.filter(sure).map((n) => n.key))].filter((key) => keys.has(key) && !all.wide.has(key) && !['cfr-title', 'cfr'].includes(slugOf(key)));
   };
   const shared = both(ends[0], ends[1]).map((key) => ({ chain: whole([a.at, key, b.at]) }));
   if (!shared.length && (a.alias || b.alias)) shared.push(...both(a.near, b.near).map((key) => ({ chain: [a.key, key, b.key] })));
@@ -245,7 +252,7 @@ export async function linkOf(from: string, to: string, { a, b }: Answer): Promis
 }
 
 const BACK: Partial<Record<Link, Link>> = {
-  places: 'laws', laws: 'places', became: 'was', was: 'became', parent: 'children', children: 'parent', writes: 'writtenby', writtenby: 'writes',
+  places: 'laws', laws: 'places', moved: 'before', before: 'moved', became: 'was', was: 'became', parent: 'children', children: 'parent', writes: 'writtenby', writtenby: 'writes',
   authority: 'allows', allows: 'authority', spans: 'spanned', spanned: 'spans', subjects: 'regulations', regulations: 'subjects', broader: 'narrower', narrower: 'broader', use: 'usedfor', usedfor: 'use',
 };
 
