@@ -370,6 +370,7 @@ def relationships():
         ("agency-registry-components", "parent"),
         ("agency-registry-lcnaf-links", "fr_resource"),
         ("agency-anchors", "resource_iri"),
+        ("agency-registry-non-emissions", "subject"),
     ]:
         yield relationship(
             table, field, ORG, "resource_iri", f"Open the Federal Register organization named by {field}."
@@ -417,6 +418,14 @@ def relationships():
         "usc-oracle-sections",
         "title section",
         "Find every entry for this section at the same release point.",
+        cardinality="many_to_many",
+    )
+    yield relationship(
+        "usc-oracle-annual-sections",
+        "title section",
+        "usc-oracle-sections",
+        "title section",
+        "Find the same section number in the current U.S. Code. Repealed and renumbered sections have no match.",
         cardinality="many_to_many",
     )
     yield relationship(
