@@ -9,6 +9,7 @@ courtlistener-jurisdictions	court	agencies	ns	CourtListener (Free Law Project)	C
 laws	law	laws	pd	Office of the Law Revision Counsel, U.S. House	Laws	Public laws and older acts, the names people call them, and where each part went in the U.S. Code.
 usc-title	usc-title	laws	pd	Office of the Law Revision Counsel, U.S. House	U.S. Code titles	The subject volumes of the U.S. Code.
 usc	usc	laws	pd	Office of the Law Revision Counsel, U.S. House	U.S. Code sections	Every section number, whether it is in force, the years it appeared and the laws behind it.
+executive-orders	eo	laws	pd	National Archives and Office of the Federal Register	Executive orders	Order numbers that the National Archives or the Federal Register confirms. Orders since 1993 have titles and dates.
 congress-legislative-glossary	congress-glossary	laws	pd	Congress.gov	Congress glossary	Plain definitions of the words Congress uses, such as cloture and sine die.
 congressional-budget-procedures	budget-glossary	laws	pd	RefSpec, from GAO and Congress sources	Budget procedure terms	Terms for how Congress sets and enforces the budget.
 congress-billstatus-native-controls	bill-status	laws	pd	Congress.gov and GPO	Bill types, actions and summary versions	The codes in bill status data that say what kind of bill it is and what happened to it.
@@ -21,6 +22,7 @@ unified-agenda-legal-authority-citations	agenda-authority	regulations	pd	Reginfo
 regulations-gov-native-controls	regsgov-type	regulations	pd	Regulations.gov	Regulations.gov record types	The kinds of docket, document and submitter on Regulations.gov.
 oira-review-native-controls	oira	regulations	pd	Reginfo.gov	White House rule review codes	Stages and outcomes when the White House reviews a rule.
 pra-icr-native-controls	pra	regulations	pd	Reginfo.gov	Paperwork review codes	Types and outcomes of requests to collect information from the public.
+omb-control-numbers	omb-form	regulations	pd	Office of Information and Regulatory Affairs	Government forms and surveys	The OMB control numbers printed on federal forms and surveys, with their titles and expiry dates.
 gao-cra-submission-form-controls	cra-form	regulations	pd	Government Accountability Office	Rule types reported to Congress	What an agency must say about a rule when it sends the rule to Congress.
 federal-register-thesaurus-2025	fr-thesaurus	subjects	pd	Office of the Federal Register	Federal Register Thesaurus	The official subject terms agencies use to index their regulations.
 federal-register-api-topics	fr-topic	subjects	pd	Office of the Federal Register	Federal Register topics	The topics on FederalRegister.gov, linked to the parts of the regulations about each one.
@@ -65,6 +67,7 @@ nrc-adams-native-controls:documented-profile-properties	nrc-field	codes	pd	Nucle
 nrc-adams-identifiers:documented-accession-number	nrc-number	codes	pd	Nuclear Regulatory Commission	NRC accession number parts	How to read a Nuclear Regulatory Commission document number.
 nppes-data-dissemination-layout	npi-field	codes	pd	Centers for Medicare & Medicaid Services	Health care provider file fields	The fields in the national file of health care providers.
 census-tiger-geoid-structure	geoid	codes	pd	Census Bureau	Census geography codes	How the long number that identifies a county, tract or district is built.
+county-succession	county	codes	pd	Census Bureau	County codes that changed	County FIPS codes retired since 2000, what replaced them, and when.
 census-aspep-function-item-codes	public-jobs	codes	pd	Census Bureau	State and local government job functions	The kinds of public work the Census Bureau counts.
 census-aspep-data-flags	census-flag	codes	pd	Census Bureau	Census data flags	What the letters beside a public employment figure mean.
 usgs-gnis-identifiers	place-field	codes	pd	U.S. Geological Survey	Place name file fields	The fields in the official file of U.S. place names.

@@ -2,7 +2,7 @@ import { cpSync, createReadStream, existsSync, mkdirSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { defineConfig } from 'vite';
 
-const ROUTES = ['search', 'record', 'lists', 'list', 'connections', 'ids', 'about'];
+const ROUTES = ['search', 'record', 'lists', 'list', 'about', 'agency', 'rules', 'why', 'code', 'law', 'names'];
 const data = process.env.EXPLORER_DATA ?? 'site-data';
 
 export default defineConfig({

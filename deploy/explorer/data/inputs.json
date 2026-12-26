@@ -7,5 +7,14 @@
   "releases.parquet": "bce69db66fe54948ebf09c55c31ff6599dc8baf03a0c608a6db93159372015c9",
   "derived-relations.parquet": "f5f5098c16a7f99e6bd83c8e2dda8c3093472453e26dfe1e46d98b84eb18955d"
  },
- "release": "abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c"
+ "newer": {
+  "resources.parquet": "5bf8f339569d4cdd8e60f622798cccbe5fbc909c4c8e628c50e64a996d4bdfd4",
+  "labels.parquet": "7366cb74c6404eaec21bc5c1ac0e69c0d240bc011be2231592919211025fa729",
+  "releases.parquet": "97744ae33676813132eb358168b960e2c2a20f0f488294d88b9a254535a90f53"
+ },
+ "release": "abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c",
+ "counties": {
+  "sha256": "sha256:70b903178cdce1bb2bd82bfab8891dad524200899ffc86095f7e660613784b34",
+  "bytes": 24757
+ }
 }

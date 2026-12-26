@@ -3,7 +3,7 @@ import { citation, crc32, tokens } from './text.ts';
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
   | 'broader' | 'narrower' | 'related' | 'members' | 'subjects' | 'regulations' | 'cfrtitles' | 'writers'
-  | 'accounts' | 'holders';
+  | 'accounts' | 'holders' | 'authority' | 'allows';
 
 export interface List {
   slug: string; collection: string; rights: string; publisher: string; name: string; about: string;
@@ -30,6 +30,9 @@ export interface Extra {
   sections?: any[]; state?: string; subs?: string[]; years?: [number, number][]; laws?: any[]; from?: [string, string][];
   to?: [string, string][]; prev?: string; next?: string; section?: string; title?: number; chapters?: string[];
   pattern?: string; examples?: string[]; usage?: string; sources?: string[];
+  authority?: [text: string, scope: string | null, origin: string | null, date: string];
+  signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
+  requests?: [reference: string, status: string, concluded: string | null, expires: string | null][]; in2001?: boolean;
 }
 export interface Item {
   l: number; k: string; n: string; c?: string; p?: string; d?: string; o?: string[]; s?: string; g?: string; u?: string;
@@ -254,10 +257,45 @@ export const browse = (slug: string, page: number) => json<Row[]>(`b/${slug}/${p
 export const roots = (slug: string) => json<[string, string, string | null, number][]>(`b/${slug}/roots`);
 
 /** ID kinds whose written format accepts the value. An example that matches exactly comes first. */
-export async function fits(value: string): Promise<{ definition: Definition; exact: boolean }[]> {
+export async function fits(value: string): Promise<{ definition: Definition; exact: boolean; loose: boolean }[]> {
   const text = value.trim();
   return (await definitions())
     .filter(([, , pattern, examples]) => examples.includes(text) || (pattern && new RegExp(`^(?:${pattern})$`, 'u').test(text)))
-    .map((definition) => ({ definition, exact: definition[3].includes(text) }))
+    .map((definition) => ({
+      definition,
+      exact: definition[3].includes(text),
+      loose: !definition[2] || new RegExp(`^(?:${definition[2]})$`, 'u').test('Any words at all?'),
+    }))
     .sort((a, b) => Number(b.exact) - Number(a.exact));
+}
+
+/** An agency that took two sets of functions is listed twice in the event, and named once here. */
+export const results = (event: AgencyEvent): Ref[] => [...new Map(event.to.map(([key, name]) => [key, name])).entries()];
+
+/** Every recorded change that led to this record or came from it, oldest first, and the records at the end of the line. */
+export async function history(item: Item): Promise<{ events: AgencyEvent[]; latest: Ref[] }> {
+  const key = `${manifest.lists[item.l].slug}/${item.k}`;
+  const known = new Map<string, Item | null>([[key, item]]);
+  const events = new Map<string, AgencyEvent>();
+  const latest = new Map<string, Ref>();
+  const walk = async (from: string[], onward: boolean) => {
+    const seen = new Set(from);
+    for (let turn = 0; from.length && turn < 12; turn++) {
+      const found = await Promise.all(from.map(async (k) => known.get(k) ?? (known.set(k, await record(k)), known.get(k))));
+      const next = new Set<string>();
+      found.forEach((one, i) => {
+        const steps = (one?.x?.events ?? []).filter((e) => (onward ? e.from : e.to).some(([k]) => k === from[i]));
+        for (const step of steps) {
+          events.set(JSON.stringify([step.date, step.from, step.to]), step);
+          for (const [k] of onward ? step.to : step.from) if (!seen.has(k)) next.add(k);
+        }
+        if (onward && !steps.length && one) latest.set(from[i], [from[i], one.n]);
+      });
+      next.forEach((k) => seen.add(k));
+      from = [...next];
+    }
+  };
+  await walk([key], true);
+  await walk([key], false);
+  return { events: [...events.values()].sort((a, b) => a.date.localeCompare(b.date)), latest: [...latest.values()] };
 }

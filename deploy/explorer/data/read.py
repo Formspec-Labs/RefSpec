@@ -218,16 +218,22 @@ def read_atlas(db, records, lists):
             row["also"] = spare + [n["v"] for n in names if n["r"] == "hidden"]
 
 
+def rows_of(cursor):
+    while batch := cursor.fetchmany(50_000):
+        yield from batch
+
+
 def read_atlas_links(db, records, lists, sources):
     slugs = {SCHEME + row["scheme"]: row["slug"] for row in lists.values()}
-    cursor = db.execute("""
-        SELECT s.subject, s.object, s.predicate, s.statement_type, a.scheme, b.scheme, left(s.asserted_at, 10), NULL
-        FROM statements s JOIN resources a ON a.id = s.subject JOIN resources b ON b.id = s.object
-        UNION ALL
-        SELECT d.subject, d.object, d.predicate, 'Derived', a.scheme, b.scheme, left(d.generated_at, 10), d.derivation_rule
-        FROM derived d JOIN resources a ON a.id = d.subject JOIN resources b ON b.id = d.object""")
-    while batch := cursor.fetchmany(50_000):
-        for subject, object_, predicate, kind, sa, sb, date, rule in batch:
+    # Two queries, because DuckDB 1.5.5 never answers when they are one UNION ALL.
+    for query in (
+        """SELECT s.subject, s.object, s.predicate, s.statement_type, a.scheme, b.scheme, left(s.asserted_at, 10), NULL
+        FROM statements s JOIN resources a ON a.id = s.subject JOIN resources b ON b.id = s.object""",
+        """SELECT d.subject, d.object, d.predicate, 'Derived', a.scheme, b.scheme, left(d.generated_at, 10),
+        d.derivation_rule
+        FROM derived d JOIN resources a ON a.id = d.subject JOIN resources b ON b.id = d.object""",
+    ):
+        for subject, object_, predicate, kind, sa, sb, date, rule in rows_of(db.execute(query)):
             a, b = slugs[sa], slugs[sb]
             # The registry has newer parents for these agencies.
             if a == b == "agency":

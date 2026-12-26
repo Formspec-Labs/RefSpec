@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { manifest } from './data.ts';
-import { count } from './words.ts';
+import { manifest, type List } from './data.ts';
+import { COLLECTIONS, count, many, QUESTIONS } from './words.ts';
 
 export const url = {
   search: (q: string, list = '') => `/search/?q=${encodeURIComponent(q)}${list && `&in=${list}`}`,
@@ -28,12 +28,12 @@ export function useLoad<T>(load: () => Promise<T>, inputs: unknown[]): Loaded<T>
 }
 
 export function Wait<T>({ on, children }: { on: Loaded<T>; children: (value: T) => ComponentChildren }) {
-  if (on.state === 'wait') return <p class="wait" role="status">Loading</p>;
+  if (on.state === 'wait') return <p class="quiet" role="status">Loading</p>;
   if (on.state === 'failed')
     return (
-      <div class="note" role="alert">
+      <div class="note stop" role="alert">
         <p>This part did not load. Check your connection, then try again.</p>
-        <button type="button" onClick={on.retry}>Try again</button>
+        <button type="button" class="more" onClick={on.retry}>Try again</button>
       </div>
     );
   return <>{children(on.value)}</>;
@@ -43,48 +43,100 @@ export function useTitle(title: string) {
   useEffect(() => void (document.title = title ? `${title} | RefSpec` : 'RefSpec: look up US government names, codes and subjects'), [title]);
 }
 
-export function SearchBox({ value = '', big = false, list = '' }: { value?: string; big?: boolean; list?: string }) {
+// Lucide icons, ISC license.
+const ICONS: Record<string, string> = {
+  agencies: 'M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z',
+  laws: 'm16 16 3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2',
+  regulations: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v5h6M8 13h8M8 17h8',
+  subjects: 'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.600-6.600a2.400 2.400 0 0 0 0-3.400zM7.500 7.500h.01',
+  codes: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  ids: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18',
+  world: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 2a14.500 14.500 0 0 0 0 20 14.500 14.500 0 0 0 0-20M2 12h20',
+  ok: 'm4 12 5 5L20 6',
+};
+export const Icon = ({ name }: { name: string }) => <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
+export const Says = ({ children }: { children: ComponentChildren }) => <span class="ok"><Icon name="ok" /><span>{children}</span></span>;
+
+export function SearchBox({ value = '', label, action = '/search/', go = 'Search', list = '' }: { value?: string; label: string; action?: string; go?: string; list?: string }) {
   return (
-    <form class={big ? 'search big' : 'search'} role="search" action="/search/">
-      <input
-        type="search" name="q" key={value} defaultValue={value} required autocomplete="off" autocapitalize="off" spellcheck={false}
-        aria-label={list ? `Search ${manifest.lists.find((l) => l.slug === list)?.name}` : 'Search every list'}
-        placeholder={list ? 'Search this list' : big ? 'A name, a code, a law or a subject' : 'Search every list'}
-      />
+    <form role="search" action={action}>
+      <input type="search" name="q" key={value} defaultValue={value} required autocomplete="off" autocapitalize="off" spellcheck={false} aria-label={label} placeholder={label} />
       {list && <input type="hidden" name="in" value={list} />}
-      <button type="submit">Search</button>
+      <button type="submit">{go}</button>
     </form>
   );
 }
 
-export interface Line { key: string; label: string; code?: string | 0 | null; part?: string | null; list?: string; links?: number; status?: string | null; note?: string }
+export function Section({ title, side, children }: { title: ComponentChildren; side?: ComponentChildren; children: ComponentChildren }) {
+  return (
+    <section class="section">
+      <div class="head"><h2>{title}</h2>{side && <p class="quiet">{side}</p>}</div>
+      {children}
+    </section>
+  );
+}
+
+export interface Line { key: string; label: string; code?: string | 0 | null; part?: string | null; note?: ComponentChildren }
 
 /** Codes that only repeat the address of a library record are noise beside its name. */
-const PLAIN = new Set(['lcsh', 'mesh', 'law']);
+const PLAIN = new Set(['lcsh', 'mesh', 'law', 'usc', 'fast', 'eurovoc']);
+/** Library headings write their subdivisions with two hyphens. */
+export const lined = (label: string) => label.replaceAll('--', ' › ');
+const said = (row: Line) => Boolean(row.code) && !PLAIN.has(row.key.split('/')[0]) && row.code !== row.label;
 
-export function Lines({ rows, start = 60 }: { rows: Line[]; start?: number }) {
-  const [shown, setShown] = useState(start);
+/** Ruled rows. Shows a few, then the rest in steps, so that a list of thousands stays quick. */
+export function Rows({ rows, start = 8 }: { rows: Line[]; start?: number }) {
+  const [shown, setShown] = useState(rows.length <= start + 1 ? rows.length : start);
+  const left = rows.length - shown;
   return (
     <>
-      <ul class="lines">
+      <ul class="rows">
         {rows.slice(0, shown).map((row) => (
           <li key={row.key}>
-            <a href={url.record(row.key)}>
-              {row.code && !PLAIN.has(row.key.split('/')[0]) && row.code !== row.label && <code>{row.code}</code>}
-              <span class="label">{row.label}</span>
-              {row.part && <span class="part">{row.part}</span>}
+            <a class="row" href={url.record(row.key)}>
+              <b>{lined(row.label)}</b>{said(row) && <>{' '}<code>{row.code}</code></>}
+              {row.part && <small>{row.part}</small>}
+              {row.note}
             </a>
-            {(row.list || row.note || row.status) && (
-              <span class="where">{[row.list, row.note, row.status].filter(Boolean).join(' · ')}</span>
-            )}
           </li>
         ))}
       </ul>
-      {rows.length > shown && (
-        <button type="button" class="more" onClick={() => setShown(shown + 500)}>
-          Show {count(Math.min(500, rows.length - shown))} more of {count(rows.length)}
+      {left > 0 && (
+        <button type="button" class="more" onClick={() => setShown(shown + 200)}>
+          Show {left > 200 ? `200 more of ${count(left)}` : `${count(left)} more`}
         </button>
       )}
     </>
+  );
+}
+
+export const Kind = ({ list, more }: { list: List; more?: string | null }) => (
+  <small class="kind"><Icon name={list.collection} /><span>{[list.name, more].filter(Boolean).join('. ')}</span></small>
+);
+
+/** Asks a question of one group of lists. */
+export const Questions = () => (
+  <div class="qs">
+    {QUESTIONS.map((q) => (
+      <a class="q" href={q.path}><Icon name={q.icon} /><b>{q.ask}</b><small>{q.hint}</small></a>
+    ))}
+  </div>
+);
+
+export function Collections() {
+  const sizes = COLLECTIONS.map(([id]) => manifest.lists.filter((l) => l.collection === id).reduce((sum, l) => sum + l.count, 0));
+  const most = Math.max(...sizes);
+  return (
+    <ul class="rows">
+      {COLLECTIONS.map(([id, name, about], i) => (
+        <li>
+          <a class="thing" href={`/lists/?in=${id}`}>
+            <span><b>{name}</b><small>{about}</small></span>
+            <i hidden={id === 'ids'} style={{ width: `${(sizes[i] / most) * 100}%` }} />
+            <span>{id === 'ids' ? many(sizes[i], 'kind') : many(sizes[i], 'record')}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

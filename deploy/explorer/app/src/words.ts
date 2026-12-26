@@ -1,13 +1,27 @@
 import type { Group, Source } from './data.ts';
 
+export interface Question { path: string; icon: string; ask: string; hint: string; box: string; go?: string; lists: string[]; none: string; try: [key: string, label: string][] }
+export const QUESTIONS: Question[] = [
+  { path: '/agency/', icon: 'agencies', ask: 'What happened to an agency?', hint: 'See renames, splits and mergers, with dates', box: 'Agency name or initials', lists: ['agency', 'court'], none: 'No agency or court has that name.',
+    try: [['agency/minerals-management-service', 'Minerals Management Service'], ['agency/immigration-and-naturalization-service', 'Immigration and Naturalization Service'], ['agency/thrift-supervision-office', 'Thrift Supervision Office'], ['agency/environmental-protection-agency', 'Environmental Protection Agency']] },
+  { path: '/rules/', icon: 'regulations', ask: 'Which regulations cover a subject?', hint: 'Pick a subject and get the parts of the CFR', box: 'Subject, such as oil pollution', lists: ['fr-topic'], none: 'The Federal Register has no subject with that name.',
+    try: [['fr-topic/019fc4eb-9000-7eaf-aab4-a008922ac327', 'Oil pollution'], ['fr-topic/019fc4eb-9000-7ba4-befc-672a360c3815', 'Water supply'], ['fr-topic/019fc4eb-9000-7a64-bca1-d6de76bfc007', 'Food labeling'], ['fr-topic/019fc4eb-9000-7396-93ca-4c9595ee7c43', 'Student aid']] },
+  { path: '/why/', icon: 'laws', ask: 'What law allows this regulation?', hint: 'See the authority that each CFR part cites', box: 'Name or number, such as 40 CFR 112', lists: ['cfr'], none: 'No CFR part here has that name or number.',
+    try: [['cfr/40-112', '40 CFR 112, oil pollution prevention'], ['cfr/21-101', '21 CFR 101, food labeling'], ['cfr/29-1910', '29 CFR 1910, workplace safety'], ['cfr/14-107', '14 CFR 107, small drones']] },
+  { path: '/code/', icon: 'ids', ask: 'What is this code or number?', hint: 'Paste it and see what it could be', box: 'Paste a code or number', go: 'Check', lists: [], none: 'No record or ID format here fits that.', try: [] },
+  { path: '/law/', icon: 'laws', ask: 'Where did a law end up in the U.S. Code?', hint: 'Use its popular name, such as Obamacare', box: 'Popular name or public law number', lists: ['law'], none: 'No law here has that name.',
+    try: [['law/111-148', 'Patient Protection and Affordable Care Act'], ['law/116-136', 'CARES Act'], ['law/107-56', 'USA PATRIOT Act'], ['law/104-191', 'HIPAA']] },
+  { path: '/names/', icon: 'subjects', ask: 'What do other lists call this?', hint: 'Match a subject across libraries and agencies', box: 'Subject, such as air pollution', lists: ['lcsh', 'mesh', 'fast', 'eurovoc', 'gemet', 'nasa', 'osti', 'crs-subject', 'fr-thesaurus', 'elsst', 'icpsr'], none: 'No subject list here has that name.',
+    try: [['lcsh/sh85002574', 'Air pollution'], ['lcsh/sh85145447', 'Water'], ['mesh/D003920', 'Diabetes Mellitus'], ['eurovoc/5181', 'Data protection']] },
+];
 export const COLLECTIONS: [id: string, name: string, about: string][] = [
-  ['agencies', 'Agencies and courts', 'Who they are, what they used to be called, and the codes each system files them under.'],
-  ['laws', 'Laws and the U.S. Code', 'Acts by their popular names, and every section of the Code they became.'],
-  ['regulations', 'Regulations', 'The Code of Federal Regulations, its subjects, and the steps a rule goes through.'],
-  ['subjects', 'Subjects', 'The big subject lists that libraries, health and science agencies use, linked to each other.'],
-  ['codes', 'Codes and categories', 'Industries, products, budgets, grants, elections, jobs and more.'],
-  ['ids', 'ID numbers', 'What each kind of government ID looks like, and a tool that tells you what one might be.'],
-  ['world', 'Other countries’ subject lists', 'Terms from other libraries that match a subject in the lists above.'],
+  ['agencies', 'Agencies and courts', 'Names, histories and codes'],
+  ['laws', 'Laws and the U.S. Code', 'Popular names, executive orders and every section'],
+  ['regulations', 'Regulations', 'CFR parts, the laws behind them, and government forms'],
+  ['subjects', 'Subjects', 'Library, health and science lists'],
+  ['codes', 'Codes and categories', 'Industries, budgets, grants, elections'],
+  ['ids', 'ID numbers', 'What each kind looks like'],
+  ['world', 'Other countries’ lists', 'Terms that match a US subject'],
 ];
 
 export const GROUPS: Record<Group, string> = {
@@ -17,8 +31,9 @@ export const GROUPS: Record<Group, string> = {
   children: 'Offices and agencies inside it',
   same: 'Same meaning',
   close: 'Nearly the same',
-  wider: 'A wider idea',
-  tighter: 'A narrower idea',
+  // The Library of Congress publishes some of these the wrong way round, so neither side is named as the wider one.
+  wider: 'One is broader than the other',
+  tighter: 'One is broader than the other',
   nearby: 'A related idea',
   group: 'Belongs to',
   broader: 'Broader',
@@ -31,6 +46,8 @@ export const GROUPS: Record<Group, string> = {
   writers: 'Agencies that write rules here',
   accounts: 'Treasury accounts',
   holders: 'Held by',
+  authority: 'The law behind it',
+  allows: 'Regulations that rely on it',
 };
 export const CROSS: Group[] = ['same', 'close', 'wider', 'tighter', 'nearby'];
 

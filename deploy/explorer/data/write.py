@@ -19,7 +19,7 @@ BROWSE_ROWS = 500
 
 GROUP_ORDER = [
     "use", "usedfor", "parent", "children", "same", "close", "wider", "tighter", "nearby", "group",
-    "broader", "narrower", "related", "members", "subjects", "regulations", "cfrtitles", "writers",
+    "broader", "narrower", "related", "members", "subjects", "regulations", "authority", "allows", "cfrtitles", "writers",
     "accounts", "holders",
 ]  # fmt: skip
 # When two lists are linked twice, only the strongest wording is shown.
@@ -42,7 +42,19 @@ GROUPED = {
     "ferc",
 }
 # How much a list matters to someone typing into the search box.
-WEIGHT = {"agency": 14, "law": 9, "usc-title": 9, "cfr-title": 9, "id": 9, "cfr": 5, "usc": 3, "fast": 2, "lcsh": 4}
+WEIGHT = {
+    "eo": 5,
+    "omb-form": 2,
+    "agency": 14,
+    "law": 9,
+    "usc-title": 9,
+    "cfr-title": 9,
+    "id": 9,
+    "cfr": 5,
+    "usc": 3,
+    "fast": 2,
+    "lcsh": 4,
+}
 COLLECTION_WEIGHT = {"agencies": 5, "laws": 7, "regulations": 6, "subjects": 6, "codes": 6, "world": 0, "ids": 9}
 
 
@@ -155,7 +167,7 @@ def write(records, lists, sources, out, meta):
             "a": [list(a) for a in dict.fromkeys(map(tuple, row["alts"]))], "m": row["also"] if row["list"] == "mesh" else None,
             "e": edges, "x": row["x"],
         }  # fmt: skip
-        data = orjson.dumps({k: v for k, v in item.items() if v})
+        data = orjson.dumps({k: v for k, v in item.items() if v or k == "l"})
         if block and size + len(data) > RECORD_BYTES:
             emit(f"d/{len(firsts) - 1}.bin", b"[" + b",".join(block) + b"]")
             firsts.append(n)
@@ -181,9 +193,11 @@ def write(records, lists, sources, out, meta):
         hashes.append((zlib.crc32(f"{row['list']}/{row['local']}".encode()), n))
         for word in words:
             postings[word].append(n)
-    table = np.array(sorted(set(hashes)), dtype=np.uint32)
-    for shard in range(KEY_FILES):
-        emit(f"k/{shard}.bin", table[table[:, 0] % KEY_FILES == shard].astype("<u4").tobytes())
+    table = np.unique(np.array(hashes, dtype=np.uint32), axis=0)
+    table = table[np.argsort(table[:, 0] % KEY_FILES, kind="stable")]
+    cuts = np.searchsorted(table[:, 0] % KEY_FILES, np.arange(1, KEY_FILES))
+    for shard, part in enumerate(np.split(table, cuts)):
+        emit(f"k/{shard}.bin", part.astype("<u4").tobytes())
     starts, head, body, size = [], [], [], 0
 
     def flush():
