@@ -21,16 +21,13 @@ export function nearOf(item: Item): Near[] {
     all.map(([list, local, name, code]) => ({ key: `${manifest.lists[list].slug}/${local}`, name, code: code || undefined, link, sources: sources.map((s) => manifest.sources[s]) })));
   const once = new Map<string, Near>();
   if (listOf(own).slug === 'law')
-    // A law printed only as a note under a section did not write that section.
-    for (const [act, title, section] of item.x?.sections ?? []) {
-      if (!section || / nt$/.test(section)) continue;
-      const place = section.split(' ')[0];
-      const key = `usc/${title}-${place}`;
-      if (!once.has(key)) once.set(key, { key, name: `${title} U.S.C. § ${place}`, link: 'places', sources: HOUSE(), act: act ?? undefined });
+    for (const [place, act] of item.x?.wrote ?? []) {
+      const [title, section] = place.split(/-(.*)/);
+      once.set(`usc/${place}`, { key: `usc/${place}`, name: `${title} U.S.C. § ${section.replaceAll('_', ' ')}`, link: 'places', sources: HOUSE(), act: act ?? undefined });
     }
   if (listOf(own).slug === 'usc')
-    for (const [key, name, code, act, note] of item.x?.laws ?? [])
-      if (note !== 'note' && !once.has(key)) once.set(key, { key, name, code: code ?? undefined, link: 'laws', sources: HOUSE(), act: act ?? undefined });
+    for (const [key, name, code, act, note, state] of item.x?.laws ?? [])
+      if (note !== 'note' && !state && !once.has(key)) once.set(key, { key, name, code: code ?? undefined, link: 'laws', sources: HOUSE(), act: act ?? undefined });
   for (const event of item.x?.events ?? []) {
     const next = event.from.some(([key]) => key === own);
     for (const [key, name] of next ? results(event) : event.from)
@@ -39,10 +36,12 @@ export function nearOf(item: Item): Near[] {
   return [...found, ...once.values()];
 }
 
-interface File { things: [key: string, name: string][]; parts: [local: string, name: string, things: number[]][]; up: [number, number][]; wide: number[] }
+interface File { things: [key: string, name: string][]; parts: [local: string, name: string, things: number[], inside: number[]][]; up: [number, number][]; wide: number[] }
 export interface Ties {
   /** Part or thing -> what it connects to. */
   near: Map<string, Set<string>>;
+  /** Code section -> regulations that cite a range around it without naming it. */
+  spans: Map<string, Set<string>>;
   names: Map<string, string>;
   inside: Map<string, string[]>;
   /** Too common to say that two records have anything to do with each other. */
@@ -56,15 +55,17 @@ export function ties(): Promise<Ties> {
     const { things, parts, up, wide }: File = JSON.parse(new TextDecoder().decode(buffer));
     const near = new Map(things.map(([key]) => [key, new Set<string>()]));
     const names = new Map(things);
-    for (const [local, name, named] of parts) {
+    const spans = new Map<string, Set<string>>();
+    for (const [local, name, named, inside] of parts) {
       const part = `cfr/${local}`;
       names.set(part, name);
       near.set(part, new Set(named.map((n) => things[n][0])));
       for (const n of named) near.get(things[n][0])!.add(part);
+      for (const n of inside) spans.set(things[n][0], (spans.get(things[n][0]) ?? new Set()).add(part));
     }
     const inside = new Map<string, string[]>();
     for (const [child, parent] of up) inside.set(things[parent][0], [...(inside.get(things[parent][0]) ?? []), things[child][0]]);
-    return { near, names, inside, wide: new Set(wide.map((n) => things[n][0])) };
+    return { near, spans, names, inside, wide: new Set(wide.map((n) => things[n][0])) };
   });
   held.catch(() => (held = null));
   return held;
@@ -84,15 +85,22 @@ function offices({ inside }: Ties, key: string): Map<string, string[]> {
 }
 
 /** Each regulation that a record leads to, with the records on the way, which are none when the link is direct. */
-function reach(all: Ties, key: string, near: Near[]): Map<string, string[][]> {
+function reach(all: Ties, key: string, near: Near[], loose = false): Map<string, string[][]> {
   const found = new Map<string, string[][]>();
   const add = (from: string, way: string[]) => {
-    for (const part of all.near.get(from) ?? []) if (slugOf(part) === 'cfr') found.set(part, [...(found.get(part) ?? []), way]);
+    for (const part of [...(all.near.get(from) ?? []), ...(loose ? (all.spans.get(from) ?? []) : [])]) if (slugOf(part) === 'cfr') found.set(part, [...(found.get(part) ?? []), way]);
   };
   if (slugOf(key) === 'cfr') return new Map([[key, [[]]]]);
   for (const [office, way] of offices(all, key)) add(office, way);
   if (slugOf(key) === 'law') for (const { key: section, link } of near) if (link === 'places' && !all.wide.has(section)) add(section, [section]);
   return found;
+}
+
+/** How many regulations cite a law or a Code section that it wrote or changed, and how many with the ones that cite a range around one. */
+export async function cites(item: Item): Promise<[named: number, all: number]> {
+  const all = await ties();
+  const [named, ranged] = [false, true].map((loose) => reach(all, keyOf(item), nearOf(item), loose).size);
+  return [named, ranged];
 }
 
 /** What a person picked, and the record that regulations know it by: MeSH's Coffee leads through the Federal Register's. */
@@ -122,6 +130,8 @@ export type Found =
   | { kind: 'changes'; ways: Way[] }
   /** Both lead to the same regulations. `cited` counts those with no Code section on the way. */
   | { kind: 'regulations'; ways: Way[]; cited: number }
+  /** A regulation cites a range of Code sections, and the other leads to a section inside it. */
+  | { kind: 'range'; ways: Way[] }
   /** Both lead to the same records of another kind. */
   | { kind: 'shared'; ways: Way[] }
   | { kind: 'none'; counts: [number, number]; latest: [string, string][][] };
@@ -185,22 +195,26 @@ export async function connect(first: string, second: string): Promise<Answer | n
     return answer({ kind: 'changes', ways: [{ chain: past }] });
   }
 
-  const [left, right] = [reach(all, a.at, ends[0]), reach(all, b.at, ends[1])];
-  const best = new Map<string, Way>();
-  let cited = 0;
-  for (const [part, ins] of left) {
-    const outs = right.get(part);
-    if (!outs) continue;
-    const ways = ins.flatMap((i) => outs.map((o) => ({ part, chain: [...new Set([a.at, ...i, part, ...[...o].reverse(), b.at])] })));
-    // Between a regulation and a law, each Code section on the way is an answer. Between others, each regulation is.
-    if ([a.at, b.at].includes(part)) {
-      ways.forEach((way, n) => best.set(`${part} ${n}`, { ...way, chain: whole(way.chain) }));
-      continue;
+  const meet = (left: Map<string, string[][]>, right: Map<string, string[][]>) => {
+    const best = new Map<string, Way>();
+    let cited = 0;
+    for (const [part, ins] of left) {
+      const outs = right.get(part);
+      if (!outs) continue;
+      const ways = ins.flatMap((i) => outs.map((o) => ({ part, chain: [...new Set([a.at, ...i, part, ...[...o].reverse(), b.at])] })));
+      // Between a regulation and a law, each Code section on the way is an answer. Between others, each regulation is.
+      if ([a.at, b.at].includes(part)) {
+        ways.forEach((way, n) => best.set(`${part} ${n}`, { ...way, chain: whole(way.chain) }));
+        continue;
+      }
+      const [near] = rank(all, ways);
+      if (!near.chain.some((key, n) => n && n < near.chain.length - 1 && slugOf(key) === 'usc')) cited++;
+      best.set(part, { ...near, chain: whole(near.chain) });
     }
-    const [near] = rank(all, ways);
-    if (!near.chain.some((key, n) => n && n < near.chain.length - 1 && slugOf(key) === 'usc')) cited++;
-    best.set(part, { ...near, chain: whole(near.chain) });
-  }
+    return { best, cited };
+  };
+  const [left, right] = [reach(all, a.at, ends[0]), reach(all, b.at, ends[1])];
+  const { best, cited } = meet(left, right);
   if (best.size) return answer({ kind: 'regulations', ways: rank(all, [...best.values()]), cited });
 
   // Two regulations can share a subject, a law or a writer, two laws a Code section, and two subjects a wider one.
@@ -211,6 +225,8 @@ export async function connect(first: string, second: string): Promise<Answer | n
   const shared = both(ends[0], ends[1]).map((key) => ({ chain: whole([a.at, key, b.at]) }));
   if (!shared.length && (a.alias || b.alias)) shared.push(...both(a.near, b.near).map((key) => ({ chain: [a.key, key, b.key] })));
   if (shared.length) return answer({ kind: 'shared', ways: rank(all, shared) });
+  const range = meet(reach(all, a.at, ends[0], true), reach(all, b.at, ends[1], true)).best;
+  if (range.size) return answer({ kind: 'range', ways: rank(all, [...range.values()]) });
   const latest = await Promise.all([a, b].map(async ({ item, key, at }, n) => {
     if (slugOf(at) !== 'agency' || (n ? right : left).size || !item.x?.events?.length) return [];
     return (await history(item)).latest.filter(([other]) => other !== key);
@@ -230,8 +246,120 @@ export async function linkOf(from: string, to: string, { a, b }: Answer): Promis
 
 const BACK: Partial<Record<Link, Link>> = {
   places: 'laws', laws: 'places', became: 'was', was: 'became', parent: 'children', children: 'parent', writes: 'writtenby', writtenby: 'writes',
-  authority: 'allows', allows: 'authority', subjects: 'regulations', regulations: 'subjects', broader: 'narrower', narrower: 'broader', use: 'usedfor', usedfor: 'use',
+  authority: 'allows', allows: 'authority', spans: 'spanned', spanned: 'spans', subjects: 'regulations', regulations: 'subjects', broader: 'narrower', narrower: 'broader', use: 'usedfor', usedfor: 'use',
 };
+
+/** A record worth picking next, with how many regulations it shares and, for a surprise, the one that ties it. */
+export interface Offer { key: string; name: string; count: number; through?: string; home?: string }
+export interface Offers { strong: Offer[]; odd: Offer[] }
+
+const isAgency = (key: string) => /agency$/.test(slugOf(key));
+let homes: { all: Ties; of: Map<string, [department: string, share: number]>; reach: Map<string, Set<string>>; routine: Set<string> } | null = null;
+
+/** The department that writes most of a thing's regulations, with its share of them, and every regulation it leads to. */
+function homesOf(all: Ties) {
+  if (homes?.all === all) return homes;
+  const above = new Map([...all.inside].flatMap(([parent, children]) => children.map((child) => [child, parent] as const)));
+  const top = (key: string) => {
+    const seen = new Set<string>();
+    while (above.has(key) && !seen.has(key)) {
+      seen.add(key);
+      key = above.get(key)!;
+    }
+    return key;
+  };
+  const found = { all, of: new Map<string, [string, number]>(), reach: new Map<string, Set<string>>(), routine: new Set<string>() };
+  for (const [key, parts] of all.near) {
+    if (slugOf(key) === 'cfr' || slugOf(key) === 'ecfr-agency') continue;
+    found.reach.set(key, isAgency(key) ? new Set(reach(all, key, []).keys()) : parts);
+    if (isAgency(key)) {
+      found.of.set(key, [top(key), 1]);
+      continue;
+    }
+    const uses = new Map<string, number>();
+    for (const part of parts) for (const writer of new Set([...all.near.get(part)!].filter(isAgency).map(top))) uses.set(writer, (uses.get(writer) ?? 0) + 1);
+    const [first] = [...uses].sort((x, y) => y[1] - x[1]);
+    if (first) found.of.set(key, [first[0], first[1] / parts.size]);
+  }
+  // Every agency has its own "Program fraud civil remedies". A title that many parts carry is routine.
+  const titles = new Map<string, string[]>();
+  for (const key of all.near.keys()) if (slugOf(key) === 'cfr') {
+    const title = all.names.get(key)!.toLowerCase();
+    titles.set(title, [...(titles.get(title) ?? []), key]);
+  }
+  for (const same of titles.values()) if (same.length > 2) same.forEach((key) => found.routine.add(key));
+  return (homes = found);
+}
+
+const PARTS = 8486;
+const STRONG: Record<string, number> = { 'fr-topic': 3, law: 2, agency: 1 };
+const SURPRISES = 4;
+
+/**
+ * What to pick next to a record. The strong ones share the most regulations, for how common they are.
+ * The surprising ones belong mostly to another department, yet one to three regulations reach across.
+ */
+export async function offers(key: string): Promise<Offers> {
+  const [end, all] = await Promise.all([endOf(key), ties()]);
+  if (!end) return { strong: [], odd: [] };
+  const near = end.alias ? nearOf((await record(end.at))!) : end.near;
+  const { of, reach: reached, routine } = homesOf(all);
+  const mine = new Set(reach(all, end.at, near).keys());
+  // Next to one regulation, what it cites and who writes it are the ties worth showing.
+  const linked = new Set(slugOf(end.at) === 'cfr' ? [] : near.map((n) => n.key));
+  const uses = new Map<string, number>();
+  for (const part of mine) for (const writer of [...all.near.get(part)!].filter((k) => of.has(k) && isAgency(k))) uses.set(of.get(writer)![0], (uses.get(of.get(writer)![0]) ?? 0) + 1);
+  const home = of.get(end.at)?.[0] ?? [...uses].sort((x, y) => y[1] - x[1])[0]?.[0];
+
+  const strong: (Offer & { score: number })[] = [];
+  const odd: (Offer & { score: number })[] = [];
+  for (const [other, parts] of reached) {
+    if (other === end.at || linked.has(other) || !(slugOf(other) in STRONG)) continue;
+    const both = [...parts].filter((part) => mine.has(part));
+    const [department, share] = of.get(other) ?? ['', 0];
+    if (!both.length || !department) continue;
+    const offer = { key: other, name: all.names.get(other)!, count: both.length };
+    // An agency's own offices and the departments above it are no news.
+    if (share >= 0.3 && (both.length > 1 || mine.size < 10) && !(isAgency(end.at) && isAgency(other) && department === home)) strong.push({ ...offer, score: both.length * Math.log2((both.length * PARTS) / (mine.size * parts.size)) });
+    if (slugOf(other) === 'law' || both.length > 3 || parts.size < 8 || both.length / parts.size > 0.2 || share < 0.5 || department === home) continue;
+    // A part that names a dozen things ties them only loosely, and a one-word name says nothing.
+    const [through] = both.filter((part) => degree(all, part) < 14 && !routine.has(part) && all.names.get(part)!.includes(' ')).sort((x, y) => degree(all, x) - degree(all, y));
+    if (through) odd.push({ ...offer, through: all.names.get(through), home: isAgency(other) ? undefined : all.names.get(department), score: (share * Math.log2(parts.size)) / (1 + Math.log2(degree(all, through))) });
+  }
+  const best = <T extends { score: number }>(some: T[]) => some.sort((x, y) => y.score - x.score);
+  const kinds = new Map<string, number>();
+  const first = best(strong).filter(({ key: k }) => {
+    kinds.set(slugOf(k), (kinds.get(slugOf(k)) ?? 0) + 1);
+    return kinds.get(slugOf(k))! <= STRONG[slugOf(k)];
+  });
+  // One surprise for each regulation and each department, so that four of them say four things.
+  const told = new Set<string>(first.map((offer) => offer.key));
+  const second = best(odd).filter(({ key: k, through }) => {
+    const said = [k, through!, of.get(k)![0]];
+    if (said.some((one) => told.has(one))) return false;
+    said.forEach((one) => told.add(one));
+    return true;
+  });
+  const plain = ({ score: _, ...offer }: Offer & { score: number }): Offer => offer;
+  // The ties hold only the laws that a regulation cites by name. The full count adds the ones it reaches through a Code section.
+  const counts = await shares(key, first.map((offer) => offer.key));
+  return { strong: first.map((offer, n) => ({ ...plain(offer), count: counts[n] })), odd: second.slice(0, SURPRISES).map(plain) };
+}
+
+/** Places to start: what leads to the most regulations, of each kind. */
+export async function openers(): Promise<Offer[]> {
+  const all = await ties();
+  const { of, reach: reached } = homesOf(all);
+  const sizes = [...reached].map(([key, parts]) => ({ key, name: all.names.get(key)!, count: parts.size })).sort((x, y) => y.count - x.count);
+  return Object.keys(STRONG).flatMap((slug) => sizes.filter(({ key }) => slugOf(key) === slug && (of.get(key)?.[1] ?? 0) >= 0.3).slice(0, 2));
+}
+
+/** How many regulations each of these records shares with the one already picked. */
+export async function shares(key: string, others: string[]): Promise<number[]> {
+  const [all, ...ends] = await Promise.all([ties(), ...[key, ...others].map(endOf)]);
+  const sets = await Promise.all(ends.map(async (end) => new Set(end ? reach(all, end.at, end.alias ? nearOf((await record(end.at))!) : end.near).keys() : [])));
+  return sets.slice(1).map((set) => [...set].filter((part) => sets[0].has(part)).length);
+}
 
 /** Records to offer for what someone typed, the kinds that connect through regulations first. */
 export async function suggest(text: string): Promise<Title[]> {

@@ -400,19 +400,28 @@ def law_name(key):
     return f"Act of {year}, {chapter}" if "." in chapter else f"Act of {year}, chapter {chapter}"
 
 
+def bases(places):
+    """The sections that one row of Table III names, such as "403, 442" or "101 nt", without the note mark."""
+    return [place.split(" ")[0] for place in (places or "").split(", ") if place]
+
+
 def read_laws(db, records):
-    """Laws from the popular names index and Table III, and the U.S. Code they fill."""
+    """Laws from the popular names index and Table III, and the U.S. Code they fill.
+
+    The index files names given by later laws under the law they renamed or added to, so a law is titled by
+    the name with the earliest Statutes at Large citation. A name for one division of a law is not its title.
+    """
     names = db.execute(f"""SELECT name, name_key, content_type, table3_key, usc_title, usc_section, see_also_key,
-        try_cast(statutes_at_large_page AS INTEGER) FROM {in_quotes(ACTS / "usc-popular-names.parquet")} ORDER BY name""").fetchall()
+        division, try_cast(statutes_at_large_volume AS INTEGER), try_cast(statutes_at_large_page AS INTEGER) FROM {in_quotes(ACTS / "usc-popular-names.parquet")} ORDER BY name""").fetchall()
     placed = db.execute(f"""SELECT table3_key, act_section, usc_title, usc_section, status
         FROM {in_quotes(ACTS / "usc-act-sections.parquet")}""").fetchall()
     where, owners, called, loose = defaultdict(list), defaultdict(set), defaultdict(list), {}
-    for name, name_key, kind, key, title, section, _, page in names:
+    for name, name_key, kind, key, title, section, _, division, volume, page in names:
         if title and section and [title, section.rstrip(")")] not in where[name_key]:
             where[name_key].append([title, section.rstrip(")")])
         if key:
             owners[name_key].add(key)
-            called[key].append((page if page is not None else 10**9, name, name_key))
+            called[key].append((volume or 10**9, page or 10**9, division, name, name_key))
         elif kind == "short-title-ref":
             loose[name_key] = name
     sections = defaultdict(list)
@@ -420,31 +429,48 @@ def read_laws(db, records):
         sections[key].append([act, title, section, status])
     row_of = {}
     for key in sorted(set(sections) | set(called)):
-        known = sorted(called.get(key, []))
+        # The first section of a law gives its title, so a name filed where that section went is the law's own.
+        first = {(t, base) for act, t, s, _ in sections.get(key, []) if act in ("1", "1(a)") for base in bases(s)}
+
+        def rank(one, first=first):
+            volume, page, division, name, name_key = one
+            return volume, page, division is not None, not any((t, s) in first for t, s in where[name_key]), name
+
+        known = sorted(called.get(key, []), key=rank)
+        # Two sessions of Congress in one year can each have a chapter 53, and the index files both under one key.
+        twice = ":" in key and any(one[0] == known[0][0] + 1 for one in known)
+        title = known[0][3] if known and known[0][2] is None and not twice else law_name(key)
         local = key.replace(":", "-ch").replace(" ", "")
-        row = records.add("law", local, known[0][1] if known else law_name(key), code=law_name(key))
+        row = records.add("law", local, title, code=law_name(key))
         congress, _, number = key.partition("-")
         if number and int(congress) >= 104:
             row["uri"] = f"https://www.govinfo.gov/link/plaw/{congress}/public/{number}"
-        row["alts"] = [[n] for n in dict.fromkeys(n for _, n, _ in known) if n != row["label"]]
+        row["alts"] = [[n] for n in dict.fromkeys(one[3] for one in known) if n != row["label"]]
         row["also"] = [f"Pub. L. {key}", f"P.L. {key}", f"PL {key}"] if number else []
-        row["x"] = {"names": [[n, where[k]] for _, n, k in known], "sections": sections.get(key, [])}
+        row["x"] = {
+            "names": [[n, where[k], [v, p] if max(v, p) < 10**9 else None] for v, p, _, n, k in known],
+            "sections": sections.get(key, []),
+        }
         row_of[key] = row
     for name_key, name in loose.items():
         if name_key not in owners:
             local = slug(name)
             if f"law/{local}" not in records.keys:
                 row_of[name_key] = records.add("law", local, name)
-                row_of[name_key]["x"] = {"names": [[name, where[name_key]]], "sections": []}
+                row_of[name_key]["x"] = {"names": [[name, where[name_key], None]], "sections": []}
                 owners[name_key].add(name_key)
     lost = 0
-    for name, _, _, key, title, _, see, _ in names:
+    for name, _, _, key, title, _, see, *_ in names:
         targets = owners.get(see, ()) if see else ()
         for target in targets:
             row_of[target]["alts"].append([name])
         lost += not (key or title or targets)
     print(f"  {lost} popular names point nowhere in the source and are left out")
     return row_of
+
+
+def section_order(section):
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.findall(r"\d+|\D+", section)]
 
 
 def read_code_sections(db, records, laws):
@@ -469,11 +495,8 @@ def read_code_sections(db, records, laws):
     ).fetchall():
         subs[title, section].append(sub)
 
-    def order(section):
-        return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.findall(r"\d+|\D+", section)]
-
     by_title = defaultdict(list)
-    for title, section in sorted(set(status) | set(spans), key=lambda k: (k[0], order(k[1]))):
+    for title, section in sorted(set(status) | set(spans), key=lambda k: (k[0], section_order(k[1]))):
         states = status.get((title, section), ["gone"])
         state = "current" if "current" in states else states[0]
         row = records.add("usc", f"{title}-{section.replace(' ', '_')}", f"{title} U.S.C. § {section}")
@@ -485,7 +508,7 @@ def read_code_sections(db, records, laws):
         )
         row["x"] = {
             "state": state,
-            "subs": sorted(subs[title, section], key=order),
+            "subs": sorted(subs[title, section], key=section_order),
             "years": spans.get((title, section), []),
             "laws": [],
             "names": [],
@@ -500,15 +523,38 @@ def read_code_sections(db, records, laws):
         by_title[title].append(row)
 
     def find(title, section):
-        base = (section or "").split(" ")[0]
-        return records.at(f"usc/{title}-{base}") if base else None
+        base = next(iter(bases(section)), "").lower()
+        return records.at(f"usc/{title}-{base}")
+
+    held = {str(title): [(section_order(row["x"]["section"]), row) for row in rows] for title, rows in by_title.items()}
+
+    def filled(title, place):
+        """The sections that one place in Table III stands for, such as "1711a" or "101 to 505"."""
+        if "prec." in place:
+            return []  # the table of sections ahead of a chapter
+        if row := find(title, place):
+            return [row]
+        for ends in re.finditer(r"-| to ", place):
+            first, last = place[: ends.start()].lower(), place[ends.end() :].lower()
+            if first[:1].isdigit() and last[:1].isdigit() and section_order(first) < section_order(last):
+                first, last = section_order(first), section_order(last)
+                return [row for at, row in held.get(title, ()) if first <= at <= last]
+        return []
 
     for row in laws.values():
         ref = [f"law/{row['local']}", row["label"], row["code"]]
+        wrote = {}
         for act, title, section, state in row["x"]["sections"]:
-            if target := find(title, section):
-                target["x"]["laws"].append([*ref, act, "note" if section.endswith(" nt") else None, state])
-        for name, places in row["x"]["names"]:
+            for place in (section or "").split(", "):
+                note = re.search(r" nts?$", place) and "note"
+                for target in filled(title, place):
+                    target["x"]["laws"].append([*ref, act, note, state])
+                    # A note is not the section. A row with a state is text since repealed or left out, or a number
+                    # from before its title was rewritten.
+                    if not note and not state:
+                        wrote.setdefault(target["local"], act)
+        row["x"]["wrote"] = list(wrote.items())
+        for name, places, _ in row["x"]["names"]:
             for title, section in places:
                 if target := find(title, section):
                     target["x"]["names"].append([name, ref[0]])
@@ -541,7 +587,7 @@ def read_code_sections(db, records, laws):
         row["uri"] = f"https://uscode.house.gov/browse/prelim@title{title}&edition=prelim"
         row["x"] = {
             "title": title,
-            "chapters": sorted(chapters[title], key=order),
+            "chapters": sorted(chapters[title], key=section_order),
             "sections": [[r["x"]["section"], r["x"]["state"]] for r in by_title[title]],
             "years": sorted(yearly[title].items()),
         }

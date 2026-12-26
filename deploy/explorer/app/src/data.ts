@@ -3,7 +3,7 @@ import { citation, crc32, tokens } from './text.ts';
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
   | 'broader' | 'narrower' | 'related' | 'members' | 'subjects' | 'regulations' | 'cfrtitles' | 'writers'
-  | 'accounts' | 'holders' | 'authority' | 'allows' | 'writes' | 'writtenby';
+  | 'accounts' | 'holders' | 'authority' | 'allows' | 'spans' | 'spanned' | 'writes' | 'writtenby';
 
 export interface List {
   slug: string; collection: string; rights: string; publisher: string; name: string; about: string;
@@ -27,9 +27,9 @@ export interface AgencyEvent {
   date: string; from: Ref[]; to: [string, string, string | null][]; why: string[]; basis: string | null; records: [string, string][];
 }
 export interface Extra {
-  fr?: number; events?: AgencyEvent[]; names?: any[]; no?: [string, string][]; codes?: [string, string][];
+  fr?: number; events?: AgencyEvent[]; names?: [name: string, places: [string, string][], cite?: [volume: number, page: number] | null][]; no?: [string, string][]; codes?: [string, string][];
   lcnaf?: [string, string | null]; basis?: string; unmatched?: string;
-  sections?: any[]; state?: string; subs?: string[]; years?: [number, number][]; laws?: any[]; from?: [string, string][];
+  sections?: any[]; wrote?: [section: string, act: string | null][]; state?: string; subs?: string[]; years?: [number, number][]; laws?: any[]; from?: [string, string][];
   to?: [string, string][]; prev?: string; next?: string; section?: string; title?: number; chapters?: string[];
   pattern?: string; examples?: string[]; usage?: string; sources?: string[];
   /** The last edition with a CFR part that is not in force, or the date of the index that alone names it. */

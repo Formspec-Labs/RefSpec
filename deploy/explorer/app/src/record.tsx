@@ -5,7 +5,8 @@ import { ListFacts } from './lists.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Icon, lined, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
-import { count, CROSS, day, GROUPS, language, many, said } from './words.ts';
+import { cites } from './connect.ts';
+import { count, CROSS, day, GROUPS, language, LIMIT, many, nth, placeState, said } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
 const Links = ({ refs }: { refs: Ref[] }) => (
@@ -39,7 +40,10 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
   if (use.length) return <>Its publisher says to use <Links refs={use.flatMap(([, , all]) => all).map((n) => [keyOf(n), lined(n[2])])} /> instead.</>;
   if (list.slug === 'law' && x.sections) {
     const titles = new Set(x.sections.map(([, title]) => title));
-    return x.sections.length ? <>Its text went to {many(places(x.sections), 'place')} in {many(titles.size, 'title')} of the U.S. Code.</> : <>The House has not recorded where its text went in the U.S. Code.</>;
+    const congress = Number(key.match(/^law\/(\d+)-\d+$/)?.[1]);
+    const from = congress ? <>An act of Congress, passed by the {nth(congress)} Congress ({1787 + 2 * congress} to {1788 + 2 * congress}). </> : /^law\/\d{4}-ch/.test(key) ? 'An act of Congress. ' : '';
+    if (!from) return <>The House lists this name for part of the U.S. Code and does not say which act of Congress made it.</>;
+    return x.sections.length ? <>{from}Its text went to {many(places(x.sections), 'place')} in {many(titles.size, 'title')} of the U.S. Code.</> : <>{from}The House has not recorded where its text went in the U.S. Code.</>;
   }
   if (list.slug === 'usc') {
     const last = x.years?.at(-1)?.[1];
@@ -110,6 +114,12 @@ const byTitle = <T,>(all: T[], title: (one: T) => string) => {
 };
 
 /** Tens of titles, each with its parts. The largest come first. */
+/** Whether any regulation leads back to a law. A law with none says what that does and does not mean. */
+function Rests({ item }: { item: Item }) {
+  const found = useLoad(() => cites(item), [item]);
+  return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} ${all - n === 1 ? 'cites' : 'cite'} a range of sections around one.`}{!all && ` ${LIMIT}`}{item.x!.sections!.some(([, , , state]) => state) && ' Text that was since repealed or moved is not counted.'}</p>}</Wait>;
+}
+
 function Parts({ edges }: { edges: Edge[] }) {
   const [all, setAll] = useState(false);
   const groups = byTitle(edges.flatMap(([, , n]) => n), ([, local]) => local.split('-')[0]);
@@ -136,7 +146,7 @@ function LawPlaces({ sections }: { sections: NonNullable<Extra['sections']> }) {
             <summary>See each part of the law</summary>
             <ul class="places">
               {moves.map(([act, , section, state]) => (
-                <li>{act ? `Section ${act}` : 'The law'} went to {section ? <a href={url.record(`usc/${title}-${section.split(' ')[0]}`)}>§ {section.replace(/ nt$/, '')}</a> : 'this title, with no section named'}{/ nt$/.test(section ?? '') && ', as a note'}{state && <small> {state}</small>}</li>
+                <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}<Placed title={title} place={one.replace(/ nts?$/, '')} />{/ nts?$/.test(one) && ' as a note'}</>) : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}</li>
               ))}
             </ul>
           </details>
@@ -146,6 +156,11 @@ function LawPlaces({ sections }: { sections: NonNullable<Extra['sections']> }) {
   );
 }
 
+/** One place in the House's table. A range, or the table of sections ahead of a chapter, is no one section to link to. */
+function Placed({ title, place }: { title: string; place: string }) {
+  return /^\d\w*$|^\d+[a-z]+-\d{1,3}[a-z]?$/i.test(place) ? <a href={url.record(`usc/${title}-${place.toLowerCase()}`)}>§ {place}</a> : <>{place.startsWith('prec. ') ? `the table ahead of § ${place.slice(6)}` : `§ ${place}`}</>;
+}
+
 const usc = ([title, section]: [string | number, string]) => <a href={url.record(`usc/${title}-${section.split(' ')[0]}`)}>{title} U.S.C. § {section}</a>;
 
 function CodeSection({ x, title }: { x: Extra; title: string }) {
@@ -153,7 +168,7 @@ function CodeSection({ x, title }: { x: Extra; title: string }) {
     <>
       {x.laws!.length > 0 && (
         <Section title="Laws that wrote or changed it">
-          <Rows rows={[...new Map(x.laws!.map((l) => [l[0], l])).values()].map(([key, label, code, act, note]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, note && 'printed as a note'].filter(Boolean).join(', ')}</small> }))} />
+          <Rows rows={[...new Map([...x.laws!].sort((a, b) => Number(!a[4] && !a[5]) - Number(!b[4] && !b[5])).map((l) => [l[0], l])).values()].map(([key, label, code, act, note, state]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, note && 'printed as a note', state && placeState(state)].filter(Boolean).join(', ')}</small> }))} />
         </Section>
       )}
       {(x.from!.length > 0 || x.to!.length > 0) && (
@@ -189,6 +204,7 @@ function CodeTitle({ x }: { x: Extra }) {
 function Details({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }) {
   const x = item.x ?? {};
   const rules = inGroup(edges, 'regulations', 'allows', 'writes');
+  const spanned = inGroup(edges, 'spanned');
   return (
     <>
       {past && past.events.length > 0 && <Section title="What happened, step by step"><Timeline events={past.events} /></Section>}
@@ -201,10 +217,12 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}
-      {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text is now"><LawPlaces sections={x.sections!} /></Section>}
+      {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text went"><LawPlaces sections={x.sections!} /></Section>}
+      {list.slug === 'law' && <Section title="Regulations that lead back to it"><Rests item={item} /></Section>}
       {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}
       {list.slug === 'usc-title' && <CodeTitle x={x} />}
       {rules.length > 0 && <Section title={GROUPS[rules[0][0]]}><Parts edges={rules} />{rules[0][0] === 'writes' && <Says>{[...new Set(rules.flatMap(([, source]) => source.map(said)))].join('. ')}</Says>}</Section>}
+      {spanned.length > 0 && <Section title={GROUPS.spanned} side="They name the first and last section"><Parts edges={spanned} /></Section>}
       {x.behind && x.behind.length > 0 && (
         <Section title="Laws behind its regulations" side="The ones they cite most">
           <Rows rows={x.behind.map(([key, label, parts]) => ({ key, label, note: <small>Cited by {many(parts, 'part')}</small> }))} start={6} />
@@ -267,7 +285,7 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   );
 }
 
-const ELSEWHERE: Group[] = ['regulations', 'allows', 'writes'];
+const ELSEWHERE: Group[] = ['regulations', 'allows', 'spanned', 'writes'];
 
 function Web({ item, edges }: { item: Item; edges: Edge[] }) {
   const groups = new Map<string, Edge[]>();
@@ -310,10 +328,14 @@ function Web({ item, edges }: { item: Item; edges: Edge[] }) {
 function OtherNames({ item }: { item: Item }) {
   const [all, setAll] = useState(false);
   const names = item.a ?? [];
-  if (!names.length) return null;
+  // Where a law got each name. Some names came decades later, from laws that changed it.
+  const cites = new Map(item.x?.names?.map(([name, , cite]) => [name, cite]));
+  const own = cites.get(item.n);
+  if (!names.length && !own) return null;
   return (
     <Section title={item.x?.requests ? 'Forms and other titles' : 'Also called'}>
-      <ul class="rows">{names.slice(0, all ? names.length : 8).map(([name, lang]) => <li class="flat" lang={lang}>{lined(name)}{lang && <small lang="en">{language(lang)}</small>}</li>)}</ul>
+      {own && <p>The name “{lined(item.n)}” comes from {own[0]} Stat. {own[1]}.</p>}
+      {names.length > 0 && <ul class="rows">{names.slice(0, all ? names.length : 8).map(([name, lang]) => <li class="flat" lang={lang}>{lined(name)}{cites.get(name) && <small>From {cites.get(name)!.join(' Stat. ')}</small>}{lang && <small lang="en">{language(lang)}</small>}</li>)}</ul>}
       {names.length > 8 && !all && <button type="button" class="more" onClick={() => setAll(true)}>Show {count(names.length - 8)} more</button>}
     </Section>
   );
