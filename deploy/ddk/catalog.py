@@ -394,7 +394,7 @@ def relationships():
         "holder",
         "agency-registry-bridges",
         "object",
-        "Find the Federal Register agency matched to the agency that holds this code.",
+        "Find the Federal Register agency matched to the agency that holds this code. Most agencies here have no match yet.",
         cardinality="many_to_many",
     )
     yield relationship(
@@ -685,7 +685,7 @@ def build(cache: Path, out: Path, prior=None, expected=None):
         bundle_dir=out / "bundle",
         expected_prior_release_id=prior,
         expected_pointer=expected,
-        observed_at="2026-12-26T03:09:55Z",
+        observed_at="2026-12-26T03:14:46Z",
         user_agent=AGENT,
         local_parquet_paths=paths,
         imports=imports,
