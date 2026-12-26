@@ -7,7 +7,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from catalog import CATALOG, LINKING_TABLES, ORG, PREFIX, TABLES, build, table_spec
+from catalog import CATALOG, LINKING_TABLES, ORG, PREFIX, TABLES, build, relationships, table_spec
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
 from sources import PEERS, digest, pinned
@@ -38,6 +38,15 @@ def test_only_linking_tables_are_marked(tmp_path):
         pq.write_table(pa.table({column: ["a"] for column in columns}), path)
         marked[name] = table_spec(name, path, path.name).contract.get("tags")
     assert marked == {"atlas-relations": ["kind:linking"], "atlas-concepts": None}
+
+
+def test_links_have_their_own_ids_and_start_from_a_published_table():
+    links = list(relationships())
+    assert len({link["id"] for link in links}) == len(links)
+    for link in links:
+        assert link["source"]["dataset"] in TABLES
+        assert "catalog" in link["target"] or link["target"]["dataset"] in TABLES
+        assert len(link["source"]["paths"]) == len(link["target"]["paths"])
 
 
 def test_reject_writes_outside_prefix_or_without_precondition(tmp_path):
