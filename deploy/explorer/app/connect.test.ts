@@ -7,7 +7,7 @@ import { manifest, record, start } from './src/data.ts';
 import { TIES } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const skip = existsSync(join(data, 'manifest.json')) ? false : 'Set EXPLORER_DATA to built data';
+const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
 
 before(async () => {
   if (skip) return;
@@ -25,6 +25,7 @@ const ask = async (a: string, b: string) => {
   // Whatever the answer, each step of its closest chain is a link that a record holds, and has words for the page.
   const chain = answer.found.kind === 'none' ? [] : answer.found.ways[0].chain;
   if (chain.length) assert.deepEqual([chain[0], chain.at(-1)], [a, b]);
+  for (const key of chain) assert.ok(answer.names.has(key), `${key} has a name`);
   for (const [n, key] of chain.slice(1).entries()) assert.ok(TIES[(await linkOf(chain[n], key, answer))!.link], `${chain[n]} to ${key}`);
   return answer.found;
 };
@@ -52,6 +53,11 @@ test('direct links, shared subjects and agency changes come without a regulation
   assert.equal(past.kind, 'changes');
   assert.equal(middles(past)[0].split(' ').length, 2);
   assert.equal((await ask('agency/marine-minerals-administration', MMS)).kind, 'changes');
+  // This one still publishes while its work moves.
+  const [ocean, minerals] = ['agency/ocean-energy-management-bureau', 'agency/marine-minerals-administration'];
+  assert.equal((await linkOf(ocean, minerals, (await connect(ocean, minerals)) as Answer))!.link, 'handing');
+  // Two of the Federal Register's older subjects meet in a library heading that no regulation is filed under.
+  assert.equal((await ask('fr-thesaurus/0195eea5-d400-7ae3-9265-20127a4349ef', 'fr-thesaurus/0195eea5-d400-7bbd-b9fb-d158861fa09a')).kind, 'shared');
 });
 
 test('a subject in another list leads through the Federal Register’s own', { skip }, async () => {
@@ -85,6 +91,21 @@ test('a law goes by its own first name, and leads only through text that is stil
   assert.deepEqual(await cites((await record('law/1789-ch1'))!), [0, 0]);
 });
 
+test('a law’s own count takes in the sections that many departments cite', { skip }, async () => {
+  // This one amended 5 U.S.C. 552a on privacy, which the finder leaves out as too common, and says so.
+  const [named] = await cites((await record('law/100-503'))!);
+  assert.ok(named > 100, String(named));
+  const none = await ask('law/85-619', 'law/100-503');
+  assert.ok(none.kind === 'none');
+  assert.deepEqual(none.common, [['usc/5-301'], ['usc/5-552a']]);
+});
+
+test('an office inside a department, and an agency’s code, lead to each other', { skip }, async () => {
+  const office = await ask('agency/commerce-department', 'agency/first-responder-network-authority');
+  assert.ok(office.kind === 'inside' && office.outer === 'agency/commerce-department');
+  assert.equal((await ask('regsgov/MMS', 'agency/marine-minerals-administration')).kind, 'changes');
+});
+
 test('a law leads on through a title that was rewritten', { skip }, async () => {
   // 49 U.S.C. 1680 became 49 U.S.C. 60108 in one piece.
   const safety = (await record('law/96-129'))!;
@@ -112,7 +133,7 @@ test('what to pick next really connects, and the surprises come from elsewhere',
 });
 
 test('typing finds the record people mean first', { skip }, async () => {
-  const want = { EPA, obamacare: 'law/111-148', 'health insurance': HEALTH, '40 cfr 112': 'cfr/40-112', '42 usc 18001': 'usc/42-18001', jazz: 'lcsh/sh85069833' };
+  const want = { 'Department of Energy': 'agency/energy-department', HIPAA: 'law/104-191', EPA, obamacare: 'law/111-148', 'health insurance': HEALTH, '40 cfr 112': 'cfr/40-112', '42 usc 18001': 'usc/42-18001', jazz: 'lcsh/sh85069833' };
   for (const [text, key] of Object.entries(want)) {
     const [first] = await suggest(text);
     assert.equal(`${manifest.lists[first.list].slug}/${first.local}`, key, text);

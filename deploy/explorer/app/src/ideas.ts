@@ -1,5 +1,5 @@
 import { bytes, json, manifest, under, type List } from './data.ts';
-import { crc32, fold, tokens } from './text.ts';
+import { fold, place, tokens } from './text.ts';
 
 /** How a record came to belong to an idea: the heading it starts from, a match, or only its words. */
 export type How = '' | 'same' | 'close' | 'words';
@@ -11,7 +11,7 @@ export interface Idea {
   /** Its definition, and the list that gives it. */
   d?: [text: string, list: number];
   /** The wider terms that each list files it under. */
-  f?: [list: number, terms: string[]][];
+  f?: [list: number, terms: string[], how?: 'words'][];
   /** How many regulations are filed under it. */
   r?: number;
   w?: Near[]; v?: Near[]; s?: Near[];
@@ -20,8 +20,8 @@ export interface Idea {
 const file = (name: string | number) => `${manifest.ideas.at}/${name}`;
 
 async function numberOf(text: string): Promise<number | undefined> {
-  const hash = crc32(text);
-  return under(hash, await bytes(file(`k/${hash % manifest.ideas.keyFiles}`)))[0];
+  const at = place(text);
+  return under(at, await bytes(file(`k/${at[0] % manifest.ideas.keyFiles}`)))[0];
 }
 
 export async function ideaAt(n: number): Promise<Idea> {
@@ -47,8 +47,8 @@ export async function ideaNamed(text: string): Promise<Idea | null> {
 export async function englishNames(): Promise<(folded: string) => number | undefined> {
   const files = await Promise.all(Array.from({ length: manifest.ideas.keyFiles }, (_, n) => bytes(file(`k/${n}`))));
   return (folded) => {
-    const hash = crc32(`=${folded}`);
-    return under(hash, files[hash % files.length])[0];
+    const at = place(`=${folded}`);
+    return under(at, files[at[0] % files.length])[0];
   };
 }
 

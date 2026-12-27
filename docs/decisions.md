@@ -7401,7 +7401,8 @@ that module.
 - Only government sources count: the National Archives' tables for 1937 to 1993 and the Federal Register since. They
   give 6,947 orders. The 474 orders of the roster before January 1937 stay numbers.
 - 5,875 links say which order acted on which. A link is `ended` only when the notes say so of the whole order. "In
-  part", "revokes advisory committees established by" and a conflict with the order's own note all make it `changed`.
+  part" and a conflict with the order's own note make it `changed`. "Revokes advisory committees established by" does
+  not end the order that set them up, unless that order's own note says it was revoked (REF-104).
 - Five revoked orders were put back in force by a later one. They have a link `restored`, and do not count as over.
 - The first version read notes only from the Archives' pages, so no order signed since 1994 could show as revoked.
   The Federal Register prints the same kind of note, and 380 of those orders are over.
@@ -7416,7 +7417,8 @@ the list of codes. `refspec.registry.omb_inventory.agency_codes` now holds it, e
 agency, and 13,244 of 13,264 control numbers lead to one.
 
 - The latest request's code counts, because a form can move: 53 numbers have requests under two codes. A number that
-  only the 2001 inventory has no request, so its own digits decide, and the link says it follows from a rule.
+  only the 2001 inventory has no request, so its own digits decide, and the link says it follows from a rule. So do
+  the digits of a form whose every request is another agency's to use it, which end in "CF" (REF-104).
 - When the Federal Register does not list an office, the form leads to its department and the page names the office.
 - A Claude model matched the codes by name. The release marks that table as made by a model.
 - A code that a control number uses and nothing matches stops the build. Four are known to have no agency.
@@ -7437,3 +7439,29 @@ The release carries four more tables, as REF-100 foresaw: `executive-orders`, `e
 - Ten subject and code lists still link to nothing. The evidence and corpora at hand hold no published matches for
   them. The NERC vocabulary server maps a 2012 copy of the GCMD keywords, but no link to a list held here was found.
   ELSST's published record on mapping is a paper, and the PSC manual's page offers no crosswalk to NAICS.
+
+<a id="ref-104"></a>
+## REF-104 — A page says who made a match, and a shared word is not one
+
+A review of the explorer on 2026-12-27 found pages that said more than their sources do.
+The tests hold the examples it found.
+
+- A law's name must cover the whole law. The popular-name index gives a page for each name, so a name counts only when
+  it stands where the law begins, or a few pages on where a table of contents or GovInfo's title explains the distance.
+  GovInfo's title alone is not enough: for 11 laws it is a rider's. Names that can be synonyms stand side by side. 579
+  of 30,180 names changed. 198 of those have no name for the whole and go by number. Two known cases stay wrong or
+  bare: chapter 313 of 1916 goes by one of its parts, and Public Law 92-225, the Federal Election Campaign Act of 1971,
+  goes by number, because the index files two names on its first page.
+- An address is filed under two hashes, because two records shared one: a law showed a French heading on Venice as an
+  exact match. The manifest's format is 2 and its file is `manifest-2.json`, so a page that a browser kept from before
+  stops with a message instead of misreading the new files. The site and its data must be published together.
+- The finder still leaves out Code sections that many departments cite (REF-093), but now names them. A law's own count
+  takes them in: the Computer Matching and Privacy Protection Act showed no regulation, and has 139.
+- An agency match shows every source it rests on. A form's agency credits OIRA for the code and one AI reader for the
+  match of the code to an agency, because OIRA does not name the Federal Register's agency.
+- A record that joins an idea only because it uses the same word gives it no definition and no neighbors, and its row
+  says that the word may mean something else. Its other names do not lead to the idea either. MeSH and EuroVoc
+  publish matches, so they no longer join by words.
+- When the notes of two orders differ, an order's own note says whether it ended. 19 links became `ended`. Order 12773
+  stays `changed`, because the later order's note says "in part". So do orders 7543, 7729, 7826, 8016 and 11182.
+- Text that moved between Code sections says at both ends whether it was the section or a note under it.

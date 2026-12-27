@@ -10,13 +10,22 @@ from collections import defaultdict
 import duckdb
 import pyarrow as pa
 from cfr import AGENCIES, GONE, PARTS, read_rows
-from extra import BY_PAGE, MISPRINT, agency_codes, history, read_authorities, read_control_numbers, read_orders
+from extra import (
+    BETWEEN,
+    BY_PAGE,
+    MISPRINT,
+    agency_codes,
+    history,
+    read_authorities,
+    read_control_numbers,
+    read_orders,
+)
 from read import Records, official, read_code_sections, read_laws, read_moves, read_references
 from writers import load, read_agencies
 
 BASIS = {
     ("authority", "stated"): "cited",
-    ("spans", "stated"): "inside a cited range",
+    ("spans", BETWEEN): "inside a cited range",
     ("authority", BY_PAGE): "cited by page",
     ("authority", MISPRINT): "misprinted number",
 }

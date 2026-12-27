@@ -1,8 +1,8 @@
 {
   "congressional-tech": {
     "id": "urn:congressional-tech:catalog:archive",
-    "lockSha256": "d40f7caaa14607bb4432e5cf6543e20845dfde7ea9356498fcc98a0af6a76db8",
-    "url": "https://congressional-data.spicygov.ai/ddk-catalogs/congressional-tech/releases/1a5bde12c9f47fbca1b34ce3bf594d131dfdd505aa8f281a3d47b3633218d42f/catalog"
+    "lockSha256": "4ffa0cdb0126700e4d40d3a54fc4e1754787878d1698e41848a410ce90cc72a2",
+    "url": "https://congressional-data.spicygov.ai/ddk-catalogs/congressional-tech/releases/b0795bdfa635f7642e3fe7736112697a81feb9407fd1ba8c69cbfe8d521c2bcb/catalog"
   },
   "spicyentities": {
     "id": "urn:spicyentities:catalog:public",
@@ -11,8 +11,8 @@
   },
   "spicygov": {
     "id": "urn:spicy-regs:catalog:public",
-    "lockSha256": "4f188b0b91ded66c49015b1bf21f8f339d407fb85d80ccae1ef43a5304d94212",
-    "url": "https://data.spicygov.ai/ddk-catalogs/spicy-regs/releases/a856b27ec5be9b2941bd207cca8591dbdddc8efa1f21dc3f48f0b5c5312a1035/catalog"
+    "lockSha256": "31e8ad5ca2d6d86580955280df1f8b85054bf0a027077921467c5b8dac02d913",
+    "url": "https://data.spicygov.ai/ddk-catalogs/spicy-regs/releases/23e4078f16d36d77bb81a8187050f285a11840c593f88047869977950894c9af/catalog"
   },
   "spicyregs": {
     "id": "urn:ddk:catalog:civictechdc-spicy-regs",

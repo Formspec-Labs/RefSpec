@@ -54,7 +54,8 @@ def load():
 def read_writers(records, sources):
     """Rules go on the Federal Register's record of an agency, because that one holds its history and codes.
 
-    An office that the Federal Register does not list keeps its rules on its eCFR record, and the
+    The eCFR states which of its agencies writes a part, and the reviewers which agency of the Federal Register that is,
+    so such a link names both. An office that the Federal Register does not list keeps its rules on its eCFR record, and the
     agency it belongs to gets them too. So does an agency whose chapter now carries a new name.
     """
     in_force, references, review = load()
@@ -70,13 +71,13 @@ def read_writers(records, sources):
         if same is not None and frozenset((here, same)) not in joined:
             records.edges.append((here, same, "same", "same", checked))
         if same is not None and writer in (None, same):
-            homes[slug] = [(same, stated)]
+            homes[slug] = [(same, stated), (same, checked)]
         else:
             homes[slug] = [(here, stated)] + ([(writer, checked)] if writer is not None else [])
     written = defaultdict(set)
     for (title, part), slugs in read_agencies(in_force, references).items():
         target = records.keys[f"cfr/{title}-{part}"]
-        for home, source in {h for slug in slugs for h in homes.get(slug, ())}:
+        for home, source in sorted({h for slug in slugs for h in homes.get(slug, ())}):
             records.edges.append((home, target, "writes", "writtenby", source))
             written[home].add(target)
     behind = defaultdict(set)

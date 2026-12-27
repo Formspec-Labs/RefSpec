@@ -108,5 +108,5 @@ def test_orders_and_forms_say_what_is_known_of_each(tables):
     # The number has no request in the inventory of today, so nothing but its first digits says whose it was.
     old = next(row for row in forms.values() if row["latest_request"] is None)
     assert old["in_2001_inventory"] and old["title"] is None and old["agency_code"] == old["control_number"][:4]
-    # The latest request came from another agency than the one whose code starts the number.
-    assert any(row["agency_code"] != number[:4] for number, row in forms.items())
+    # Other agencies' requests to use this form of the credit union regulator do not make it theirs.
+    assert forms["3133-0196"]["agency_code"] == "3133" and forms["3133-0196"]["latest_request"] == "202412-3064-001CF"

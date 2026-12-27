@@ -36,9 +36,12 @@ const HOW: Record<Member[3], string> = {
   words: 'Matched by RefSpec, because it uses the same words',
 };
 
-/** Topics are the one list that reviewers matched. */
+/** The same word can name another thing, so this stands beside each such record. */
+const ONLY_WORDS = 'Same word, perhaps another meaning';
+
+/** Topics are the one list that AI reviewers matched. */
 const how = (member: Member) =>
-  listOfMember(member).slug === 'fr-topic' && member[3] ? `Matched by reviewers as ${member[3] === 'same' ? '' : 'nearly '}the same thing` : HOW[member[3]];
+  listOfMember(member).slug === 'fr-topic' && member[3] ? `Matched by RefSpec AI reviewers as ${member[3] === 'same' ? '' : 'nearly '}the same thing` : HOW[member[3]];
 
 const keyOf = (member: Member) => `${listOfMember(member).slug}/${member[1]}`;
 /** ELSST shouts, and MeSH numbers its shelves. */
@@ -65,7 +68,7 @@ function Rules({ idea }: { idea: Idea }) {
 /** One idea in every list and language that has it. */
 export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h1' | 'h2' }) {
   const abroad = LANGUAGES.map(([slug, name, code]) => ({ name, code, words: inList(idea, slug) })).filter((l) => l.words.length);
-  const asks = ASK.flatMap(([slug, what, link]) => inList(idea, slug).slice(0, 1).map((m) => ({ what, word: m[2].replaceAll('--', ' '), link, code: codeOf(slug) })));
+  const asks = ASK.flatMap(([slug, what, link]) => inList(idea, slug).slice(0, 1).map((m) => ({ what, word: m[2].replaceAll('--', ' '), link, code: codeOf(slug), how: m[3] })));
   const near: [string, Near[] | undefined][] = [['Wider', idea.w], ['Narrower', idea.v], ['Related', idea.s]];
   return (
     <>
@@ -84,14 +87,14 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
         {idea.f && (
           <Section title="How each one sees it" side="The shelf each list puts it on">
             <ul class="rows">
-              {idea.f.map(([list, terms]) => <li class="shelf"><span>{WHO[manifest.lists[list].slug]}</span><b class="serif">{capital(terms.map(calm).join(', '))}</b></li>)}
+              {idea.f.map(([list, terms, how]) => <li class="shelf"><span>{WHO[manifest.lists[list].slug]}{how === 'words' && <small> {ONLY_WORDS}</small>}</span><b class="serif">{capital(terms.map(calm).join(', '))}</b></li>)}
             </ul>
           </Section>
         )}
         {asks.length > 0 && (
           <Section title="Ask in their words" side="Each link searches with the word that place uses">
             <ul class="rows">
-              {asks.map(({ what, word, link, code }) => <li><a class="row" href={link(word)} target="_blank" rel="noopener"><b>{what}</b><small>“<span lang={code}>{word}</span>”</small></a></li>)}
+              {asks.map(({ what, word, link, code, how }) => <li><a class="row" href={link(word)} target="_blank" rel="noopener"><b>{what}</b><small>“<span lang={code}>{word}</span>”{how === 'words' && `. ${ONLY_WORDS}`}</small></a></li>)}
             </ul>
           </Section>
         )}

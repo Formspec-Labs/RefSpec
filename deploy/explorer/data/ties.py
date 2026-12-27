@@ -61,7 +61,7 @@ def wide(parts, up):
 
 
 def add_ties(out):
-    manifest = orjson.loads((out / "manifest.json").read_bytes())
+    manifest = orjson.loads((out / "manifest-2.json").read_bytes())
     folder = out / manifest["version"]
     slugs = [entry["slug"] for entry in manifest["lists"]]
     names, parts, up = {}, [], {}
@@ -92,7 +92,7 @@ def add_ties(out):
         old.unlink()
     manifest["ties"] = f"ties-{sha256(data).hexdigest()[:8]}"
     pack(folder / f"{manifest['ties']}.bin", data)
-    (out / "manifest.json").write_bytes(orjson.dumps(manifest))
+    (out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
     size = (folder / f"{manifest['ties']}.bin").stat().st_size
     print(f"{len(parts):,} parts tied to {len(things):,} things, {size / 1e3:.0f} KB, in {manifest['ties']}")
 

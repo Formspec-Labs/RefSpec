@@ -11,21 +11,20 @@ export const url = {
   list: (slug: string, page = 0) => `/list/?id=${slug}${page ? `&page=${page + 1}` : ''}`,
 };
 
-export type Loaded<T> = { state: 'wait' } | { state: 'failed'; retry: () => void } | { state: 'ready'; value: T };
+export type Loaded<T> = { state: 'wait' } | { state: 'failed' } | { state: 'ready'; value: T };
 
 /** Loads for the given inputs. An answer to an earlier question is dropped. */
 export function useLoad<T>(load: () => Promise<T>, inputs: unknown[]): Loaded<T> {
-  const [turn, setTurn] = useState(0);
   const [found, setFound] = useState<Loaded<T>>({ state: 'wait' });
   useEffect(() => {
     let current = true;
     setFound({ state: 'wait' });
     load().then(
       (value) => current && setFound({ state: 'ready', value }),
-      () => current && setFound({ state: 'failed', retry: () => setTurn((n) => n + 1) }),
+      () => current && setFound({ state: 'failed' }),
     );
     return () => void (current = false);
-  }, [...inputs, turn]);
+  }, inputs);
   return found;
 }
 
@@ -35,7 +34,8 @@ export function Wait<T>({ on, children }: { on: Loaded<T>; children: (value: T) 
     return (
       <div class="note stop" role="alert">
         <p>This part did not load. Check your connection, then try again.</p>
-        <button type="button" class="more" onClick={on.retry}>Try again</button>
+        {/* A page left open across an update asks for files that are gone. A reload finds the new ones. */}
+        <button type="button" class="more" onClick={() => location.reload()}>Try again</button>
       </div>
     );
   return <>{children(on.value)}</>;

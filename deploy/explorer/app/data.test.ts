@@ -4,20 +4,17 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { under } from './src/data.ts';
-import { crc32, fold } from './src/text.ts';
+import { fold, place } from './src/text.ts';
 import { COLLECTIONS, GROUPS, QUESTIONS, RIGHTS } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const skip = existsSync(join(data, 'manifest.json')) ? false : 'Set EXPLORER_DATA to built data';
-const manifest = skip ? null : JSON.parse(readFileSync(join(data, 'manifest.json'), 'utf8'));
+const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
+const manifest = skip ? null : JSON.parse(readFileSync(join(data, 'manifest-2.json'), 'utf8'));
 const file = (name: string) => gunzipSync(readFileSync(join(data, manifest.version, `${name}.bin`)));
 
 function record(key: string) {
-  const hash = crc32(key);
-  const bytes = file(`k/${hash % 2048}`);
-  for (let at = 0; at < bytes.length; at += 8) {
-    if (bytes.readUInt32LE(at) !== hash) continue;
-    const n = bytes.readUInt32LE(at + 4);
+  const at = place(key);
+  for (const n of under(at, Uint8Array.from(file(`k/${at[0] % 2048}`)).buffer)) {
     const part = manifest.firsts.findLastIndex((first: number) => first <= n);
     const item = JSON.parse(file(`d/${part}`).toString())[n - manifest.firsts[part]];
     if (`${manifest.lists[item.l].slug}/${item.k}` === key) return item;
@@ -39,8 +36,8 @@ test('the words cover every list, license and kind of link', { skip }, () => {
 });
 
 const pairs = (text: string) => {
-  const hash = crc32(text);
-  return under(hash, Uint8Array.from(file(`${manifest.ideas.at}/k/${hash % manifest.ideas.keyFiles}`)).buffer)[0];
+  const at = place(text);
+  return under(at, Uint8Array.from(file(`${manifest.ideas.at}/k/${at[0] % manifest.ideas.keyFiles}`)).buffer)[0];
 };
 const idea = (n: number) => JSON.parse(file(`${manifest.ideas.at}/${Math.floor(n / manifest.ideas.perFile)}`).toString())[n % manifest.ideas.perFile];
 const named = (name: string) => pairs(`=${fold(name)}`) ?? pairs(`~${fold(name)}`);

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { history, manifest, results, record, type AgencyEvent, type Extra, type Group, type Item, type List, type Neighbor, type Ref, type Source } from './data.ts';
+import { history, manifest, results, record, type AgencyEvent, type Extra, type Group, type Item, type List, type Move, type Neighbor, type Ref, type Source } from './data.ts';
 import { ListFacts } from './lists.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
@@ -30,6 +30,7 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
   const next = past?.events.filter((e) => e.from.some(([k]) => k === key)).at(-1);
   if (next && past) {
     const to = results(next);
+    if (next.open) return <>Its work began to move to <Links refs={to} /> on {day(next.date)}, but it is still in place. {writes}</>;
     const latest = past.latest.filter(([k]) => k !== key && !to.some(([t]) => t === k));
     return <>It became <Links refs={to} /> on {day(next.date)}.{latest.length > 0 && latest.length < 4 && <> That line now leads to <Links refs={latest} />.</>}</>;
   }
@@ -70,11 +71,11 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
     const now = x.requests?.[0];
     const agency = inGroup(edges, 'runby').flatMap(([, , all]) => all).map((n): Ref => [keyOf(n), n[2]]);
     const whose = x.office ? <>{x.office}{agency.length > 0 && <>, part of <Links refs={agency} /></>}</> : agency.length > 0 && <Links refs={agency} />;
-    return now ? <>{whose && <>{whose} runs it. </>}Its latest request is {now[1].toLowerCase()}{now[3] ? <>, with approval through {day(now[3])}</> : ''}.</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {whose}.</>}</>;
+    return now ? <>{whose && (now[1] ? <>{whose} runs it. </> : <>Its number starts with the code of {whose}. </>)}{now[1] ? <>Its latest request is {now[1].toLowerCase()}{now[3] ? <>, with approval through {day(now[3])}</> : ''}.</> : <>RefSpec holds only other agencies’ requests to use it{now[3] ? <>, the latest approved through {day(now[3])}</> : ''}.</>}</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {whose}.</>}</>;
   }
   if (list.slug === 'eo') {
     const [ended, back] = (['endedby', 'restoredby'] as const).map((group) => inGroup(edges, group).flatMap(([, , all]) => all));
-    return x.signed ? <>President {x.president} signed it on {day(x.signed)}.{ended.length > 0 && <> <Links refs={ended.map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</> : <>RefSpec has its number, but not its title or date. The National Archives’ tables of titles start in 1937.</>;
+    return <>{x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : <>RefSpec has its number, but not its title or date. The National Archives’ tables of titles start in 1937.</>}{ended.length > 0 && <> <Links refs={ended.map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</>;
   }
   const rules = total(inGroup(edges, 'regulations'));
   if (rules) return <>{many(rules, 'part')} of the Code of Federal Regulations {rules === 1 ? 'is' : 'are'} filed under this subject.</>;
@@ -88,7 +89,7 @@ function Timeline({ events }: { events: AgencyEvent[] }) {
       {events.map((e) => (
         <li>
           <b>{day(e.date)}</b>
-          <Links refs={e.from} /> became <Links refs={results(e)} />.
+          <Links refs={e.from} /> {e.open ? 'began to hand over to' : 'became'} <Links refs={results(e)} />.
           {/* With reviewers' reasons on hand, the date note belongs with them. Alone, it is a caution to read first. */}
           {!e.why.length && e.basis && <small>{e.basis}</small>}
           {e.records.length > 0 && <small>Source: {e.records.map(([cite, href], i) => <>{i > 0 && ', '}<a href={href}>{cite}</a></>)}</small>}
@@ -125,10 +126,16 @@ const byTitle = <T,>(all: T[], title: (one: T) => string) => {
 };
 
 /** Tens of titles, each with its parts. The largest come first. */
+/** Whether some text of a law was repealed, or moved in more or fewer steps than its page can follow. */
+function gone({ sections, moved = [] }: Extra) {
+  const followed = new Set(moved.filter(([, , , parts]) => parts === 1).map(([, , old]) => old));
+  return sections!.some(([, title, section, state]) => state && !(/^Rev\. T/.test(state) && section?.split(', ').every((one: string) => followed.has(`${title} U.S.C. § ${one.toLowerCase()}`))));
+}
+
 /** Whether any regulation leads back to a law. A law with none says what that does and does not mean. */
 function Rests({ item }: { item: Item }) {
   const found = useLoad(() => cites(item), [item]);
-  return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} may do so, through a range of sections or a section that was split up or partly repealed when its title was rewritten.`}{!all && ` ${LIMIT}`}{item.x!.sections!.some(([, , , state]) => state) && ' Text that was since repealed is not counted, or text that moved to where RefSpec cannot follow it.'}</p>}</Wait>;
+  return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} may do so, through a range of sections or a section that was split up or partly repealed when its title was rewritten.`}{!all && ` ${LIMIT}`}{gone(item.x!) && ' Text that was since repealed is not counted, or text that moved to where RefSpec cannot follow it.'}</p>}</Wait>;
 }
 
 function Parts({ edges }: { edges: Edge[] }) {
@@ -144,9 +151,11 @@ function Parts({ edges }: { edges: Edge[] }) {
   );
 }
 
-function LawPlaces({ sections, moved = [] }: { sections: NonNullable<Extra['sections']>; moved?: Extra['moved'] }) {
-  const now = byTitle(moved, ([, , old]) => old);
-  const today = (old: string) => now.find(([at]) => at === old)?.[1];
+function LawPlaces({ sections, moved = [], unheld = [] }: { sections: NonNullable<Extra['sections']>; moved?: Extra['moved']; unheld?: string[] }) {
+  const now = new Map(byTitle(moved, ([, , old]) => old));
+  const none = new Set(unheld);
+  /** Where text is now that the House's table puts at these old sections. */
+  const today = (title: string, places: string) => [...new Set(places.split(', ').flatMap((one) => now.get(`${title} U.S.C. § ${one.toLowerCase()}`) ?? []).map(([local]) => local))];
   const groups = byTitle(sections, ([, title]) => String(title)).map(([title, moves]) => ({ title, moves, size: places(moves) }));
   const most = Math.max(...groups.map((g) => g.size));
   return (
@@ -159,7 +168,7 @@ function LawPlaces({ sections, moved = [] }: { sections: NonNullable<Extra['sect
             <summary>See each part of the law</summary>
             <ul class="places">
               {moves.map(([act, , section, state]) => (
-                <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}{/^(Rev\. T|I\.R\.C)/.test(state ?? '') ? `§ ${one.replace(/ nts?$/, '')}` : <Placed title={title} place={one.replace(/ nts?$/, '')} />}{/ nts?$/.test(one) && ' as a note'}</>) : title === 'null' ? 'no title of the Code' : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}{today(`${title} U.S.C. § ${section}`) && <>. It is now {today(`${title} U.S.C. § ${section}`)!.map(([local], n) => <>{n > 0 && ', '}<a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></>)}</>}</li>
+                <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}{/^(Rev\. T|I\.R\.C)/.test(state ?? '') ? `§ ${one.replace(/ nts?$/, '')}` : <Placed title={title} place={one.replace(/ nts?$/, '')} none={none} />}{/ nts?$/.test(one) && ' as a note'}</>) : title === 'null' ? 'no title of the Code' : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}{today(title, section ?? '').length > 0 && <>. It is now {today(title, section).map((local, n) => <>{n > 0 && ', '}<a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></>)}</>}</li>
               ))}
               {/* The table names no section of the old appendix, but the Code's own notes do. */}
               {title === '5 App.' && moved.filter(([, , old]) => old.endsWith('(5 U.S.C. App.)')).map(([local, act, old]) => <li>{act ? `Section ${act}` : 'The law'} wrote or changed {old}. It is now <a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></li>)}
@@ -172,11 +181,16 @@ function LawPlaces({ sections, moved = [] }: { sections: NonNullable<Extra['sect
 }
 
 /** One place in the House's table. A range, or the table of sections ahead of a chapter, is no one section to link to. */
-function Placed({ title, place }: { title: string; place: string }) {
-  return /^\d\w*$|^\d+[a-z]+-\d{1,3}[a-z]?$/i.test(place) ? <a href={url.record(`usc/${title}-${place.toLowerCase()}`)}>§ {place}</a> : <>{place.startsWith('prec. ') ? `the table ahead of § ${place.slice(6)}` : `§ ${place}`}</>;
+function Placed({ title, place, none }: { title: string; place: string; none: Set<string> }) {
+  if (place.includes('prec')) return <>{/\bnts?\b/.test(place) ? 'a note' : 'the table'} ahead of {place.replace(/\s*(\bnts?\b\.?|prec\.?)\s*/g, '').replace(/^(ch\. )?/, (chapter) => (chapter ? 'chapter ' : '§ '))}</>;
+  const key = `${title}-${place.toLowerCase()}`;
+  return title === 'null' || none.has(key) ? <>§ {place}</> : <a href={url.record(`usc/${key}`)}>§ {place}</a>;
 }
 
-const usc = ([title, section]: [string | number, string]) => <a href={url.record(`usc/${title}-${section.split(' ')[0]}`)}>{title} U.S.C. § {section}</a>;
+const usc = ([title, section, local, note]: Move) => {
+  const name = `${title} U.S.C. § ${section}`;
+  return <>{note && 'a note under '}{local ? <a href={url.record(`usc/${local}`)}>{name}</a> : name}</>;
+};
 
 function CodeSection({ x, title }: { x: Extra; title: string }) {
   return (
@@ -194,8 +208,9 @@ function CodeSection({ x, title }: { x: Extra; title: string }) {
       {(x.from!.length > 0 || x.to!.length > 0) && (
         <Section title="Where it moved">
           <ul class="rows">
-            {x.from!.map((ref) => <li class="flat">Came from {usc(ref)}</li>)}
-            {x.to!.map((ref) => <li class="flat">Went to {usc(ref)}</li>)}
+            {x.from!.map((ref) => <li class="flat">{ref[4] ? 'A note here came' : 'Came'} from {usc(ref)}</li>)}
+            {/* A number in use today can have held other text before its title was rewritten. */}
+            {x.to!.map((ref) => <li class="flat">{ref[4] ? 'A note once printed here' : x.state === 'current' ? 'Text once printed at this number' : 'Its text'} went to {usc(ref)}</li>)}
           </ul>
         </Section>
       )}
@@ -238,7 +253,7 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
         </Section>
       )}
       {list.slug === 'law' && x.act && item.d && <Section title="Its title in full"><p>{item.d}</p><Says>{item.u?.includes('congress.gov') ? 'Congress.gov' : 'GovInfo'} lists it under this title</Says></Section>}
-      {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text went"><LawPlaces sections={x.sections!} moved={x.moved} /></Section>}
+      {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text went"><LawPlaces sections={x.sections!} moved={x.moved} unheld={x.unheld} /></Section>}
       {list.slug === 'law' && <Section title="Regulations that lead back to it"><Rests item={item} /></Section>}
       {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}
       {list.slug === 'usc-title' && <CodeTitle x={x} />}
