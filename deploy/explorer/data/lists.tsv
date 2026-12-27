@@ -6,7 +6,7 @@ federal-hierarchy	sam-org	agencies	pd	SAM.gov	Federal Hierarchy organizations	De
 opm-ehri-workforce-codes:agency-subelement	opm-agency	agencies	pd	Office of Personnel Management	Federal workforce agency codes	The four-character codes that federal personnel records use for each agency and office.
 fcc-ecfs-native-controls:published-bureaus-offices	fcc-office	agencies	pd	Federal Communications Commission	FCC bureaus and offices	The parts of the FCC that publish decisions and run proceedings.
 courtlistener-jurisdictions	court	agencies	ns	CourtListener (Free Law Project)	Courts	Federal, state and historical courts, with the short IDs and citation abbreviations CourtListener uses.
-laws	law	laws	pd	Office of the Law Revision Counsel, U.S. House	Laws	Public laws and older acts, the names people call them, and where each part went in the U.S. Code.
+laws	law	laws	pd	Office of the Law Revision Counsel, U.S. House, and U.S. Government Publishing Office	Laws	Every public law since 1957 and many older acts, the names people call them, and where each part went in the U.S. Code.
 usc-title	usc-title	laws	pd	Office of the Law Revision Counsel, U.S. House	U.S. Code titles	The subject volumes of the U.S. Code.
 usc	usc	laws	pd	Office of the Law Revision Counsel, U.S. House	U.S. Code sections	Every section number, whether it is in force, the years it appeared and the laws behind it.
 executive-orders	eo	laws	pd	National Archives and Office of the Federal Register	Executive orders	Order numbers that the National Archives or the Federal Register confirms. Orders since 1993 have titles and dates.

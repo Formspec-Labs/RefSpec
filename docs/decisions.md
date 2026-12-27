@@ -7313,3 +7313,26 @@ in `research/evidence/usc-names-and-rewrites-2026-12-26`.
 Of 16,870 laws, 4,856 now lead to a regulation, up from 4,636, and 925 may do so, up from 775.
 Not followed: laws before the tax code of 1939, which used other section numbers, and the acts
 of the former Appendix to Title 5, which Table I lists by the acts' own sections.
+
+<a id="ref-098"></a>
+## REF-098 — Every public law since 1957 has a record, placed in the Code or not
+
+On 2026-12-27 Mike asked for the 8,250 missing public laws, and for the cause to be fixed where it is.
+There were two causes, both on our side:
+
+- The explorer did not read what RefSpec had. Table III names no section for a law that has none. The act
+  index answers "where did section 5 of this law go", so it keeps those 15,434 rows apart, in
+  `quarantine.parquet`. They hold 7,139 laws that the explorer lacked: 2,147 public laws and 4,992 older acts.
+  The index is right for its question and stays sealed. `read_laws` now reads those rows too.
+- RefSpec had no list of all public laws. The House lists a law only if it touched the Code or got a popular
+  name. `research/evidence/public-laws-2026-12-27` holds GovInfo's list, which has every number from 85-1.
+
+The newest laws are not in Table III yet, so their places come from the House's classification table. A law that
+the House's tables do not list has a page without Code links, and the page says so. A law without a popular name
+goes by its number and the start of its title.
+
+Reading the new rows showed an older error. Table III gives all of title 26 to the tax code of 1954, and all of
+title 10 to the act of 1956, so those laws had "written" sections that Congress added decades later. Now a law
+leads to a section only if the Code's source credit does not name a younger law as its first. That removed 5,722
+links that were live. Titles 51 and 54 are exempt: they were empty before they were enacted, so a place there can
+only mean the text of today. In a title that Congress never enacted as law, no such check is possible.

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import lzma
 import re
 import sqlite3
 from collections import Counter, defaultdict
@@ -17,6 +18,7 @@ USC = ROOT / "research/evidence/usc-section-oracle-2026-08-24"
 ACTS = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
 DISPOSITIONS = ROOT / "research/evidence"
 NAMES = ROOT / "research/evidence/usc-names-and-rewrites-2026-12-26"
+LAWS = ROOT / "research/evidence/public-laws-2026-12-27"
 DEFINITIONS = ROOT / "src/refspec/resources/spicyentities/definitions"
 SCHEME = "urn:ref:atlas-resource-scheme:"
 
@@ -395,10 +397,9 @@ def read_glossaries(path, records):
 
 
 def law_name(key):
-    left, _, right = key.partition("-")
-    if right:
-        return f"Public Law {left}-{right}"
     year, _, chapter = key.partition(":")
+    if not chapter:
+        return f"Public Law {key}"
     return f"Act of {year}, {chapter}" if "." in chapter else f"Act of {year}, chapter {chapter}"
 
 
@@ -407,8 +408,32 @@ def bases(places):
     return [place.split(" ")[0] for place in (places or "").split(", ") if place]
 
 
+def shorter(title, most=120):
+    """The start of an official title, whole if it is short. The longest runs to 1,188 letters."""
+    title = title.removesuffix(", and for other purposes")
+    return title if len(title) <= most else title[:most].rpartition(" ")[0].rstrip(",;") + " …"
+
+
+def read_enacted():
+    """Every public law since 1957 that GovInfo lists, by number."""
+    with lzma.open(LAWS / "laws.tsv.xz", "rt", encoding="utf8") as file:
+        return {row["law"]: row for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)}
+
+
+def read_placements():
+    """Where the newest laws went, from the table that the House fills before Table III, in the words of Table III."""
+    with (LAWS / "placements.tsv").open() as file:
+        for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE):
+            what = row["what"].split()
+            if "ed" in what:  # An editor's change, not the law's.
+                continue
+            place = ("prec. " if "prec" in what else "") + row["section"] + (" nt" if "nt" in what else "")
+            state = "removed by this law" if {"repealed", "omitted"} & {*what} else None
+            yield row["law"], row["act_section"] or None, row["title"], place, state
+
+
 def read_laws(db, records):
-    """Laws from the popular names index and Table III, and the U.S. Code they fill.
+    """Every public law since 1957, older laws from the popular names index and Table III, and the U.S. Code they fill.
 
     The index files names given by later laws under the law they renamed or added to, so a law is titled by
     the name with the earliest Statutes at Large citation. A name for one division of a law is not its title.
@@ -417,6 +442,11 @@ def read_laws(db, records):
         division, try_cast(statutes_at_large_volume AS INTEGER), try_cast(statutes_at_large_page AS INTEGER) FROM {in_quotes(ACTS / "usc-popular-names.parquet")} ORDER BY name""").fetchall()
     placed = db.execute(f"""SELECT table3_key, act_section, usc_title, usc_section, status
         FROM {in_quotes(ACTS / "usc-act-sections.parquet")}""").fetchall()
+    # The index answers "where did section 5 of this law go", so it sets aside the rows for a law with no sections.
+    for key, row in db.execute(f"""SELECT table3_key, raw_value FROM {in_quotes(ACTS / "quarantine.parquet")}
+        WHERE reason = 'record_without_act_section' ORDER BY ALL""").fetchall():
+        row = json.loads(row)
+        placed.append((key, None, row["usc_title"], row["usc_section"], row["status"]))
     where, owners, called, loose = defaultdict(list), defaultdict(set), defaultdict(list), {}
     for name, name_key, kind, key, title, section, _, division, volume, page in names:
         if title and section and [title, section.rstrip(")")] not in where[name_key]:
@@ -429,8 +459,13 @@ def read_laws(db, records):
     sections = defaultdict(list)
     for key, act, title, section, status in placed:
         sections[key].append([act, title, section, status])
+    newest = defaultdict(list)
+    for key, *place in read_placements():
+        newest[key].append(place)
+    sections |= {key: places for key, places in newest.items() if key not in sections}
+    enacted = read_enacted()
     row_of = {}
-    for key in sorted(set(sections) | set(called)):
+    for key in sorted(set(sections) | set(called) | set(enacted)):
         # The first section of a law gives its title, so a name filed where that section went is the law's own.
         first = {(t, base) for act, t, s, _ in sections.get(key, []) if act in ("1", "1(a)") for base in bases(s)}
 
@@ -442,17 +477,25 @@ def read_laws(db, records):
         # Two sessions of Congress in one year can each have a chapter 53, and the index files both under one key.
         twice = ":" in key and any(one[0] == known[0][0] + 1 for one in known)
         title = known[0][3] if known and known[0][2] is None and not twice else law_name(key)
+        law = enacted.get(key)
+        if law and title == law_name(key):
+            title = law["short_title"] or f"{title}: {shorter(law['title'])}"
         local = key.replace(":", "-ch").replace(" ", "")
         row = records.add("law", local, title, code=law_name(key))
-        congress, _, number = key.partition("-")
+        # One act of 1956 is "1956:78-80", a chapter and not a public law.
+        congress, _, number = key.partition("-") if ":" not in key else ("", "", "")
         if number and int(congress) >= 104:
             row["uri"] = f"https://www.govinfo.gov/link/plaw/{congress}/public/{number}"
+        elif law:
+            row["uri"] = f"https://www.govinfo.gov/app/details/{law['govinfo'].partition('-Pg')[0]}/{law['govinfo']}"
         row["alts"] = [[n] for n in dict.fromkeys(one[3] for one in known) if n != row["label"]]
         row["also"] = [f"Pub. L. {key}", f"P.L. {key}", f"PL {key}"] if number else []
         row["x"] = {
             "names": [[n, where[k], [v, p] if max(v, p) < 10**9 else None] for v, p, _, n, k in known],
             "sections": sections.get(key, []),
         }
+        if law:
+            row["about"], row["x"]["act"] = law["title"], [law["date"], law["page"]]
         row_of[key] = row
     for name_key, name in loose.items():
         if name_key not in owners:
@@ -529,6 +572,28 @@ def read_standing():
             for (first, number), (until, _) in zip(held, [*held[1:], (10**4, "")], strict=False):
                 standing[row["title"], number.lower()].append((first, until, row["section"].lower()))
     return standing
+
+
+def read_firsts():
+    """(title, section of today) -> the laws that first wrote it, by the Code's own source credits.
+
+    Two sections can share a number. Titles 51 and 54 are left out: they held nothing before they were enacted, so
+    the House's table can only mean their text of today, also for a law that is older than the title.
+    """
+    firsts = defaultdict(list)
+    with (NAMES / "standing.tsv").open() as file:
+        for row in csv.DictReader(file, delimiter="\t"):
+            if row["title"] not in ("51", "54"):
+                firsts[row["title"], row["section"].lower()].append(row["first_law"])
+    return firsts
+
+
+def passed_before(law, other):
+    """Whether one law is older than another. Two acts of one year count as neither."""
+    if law_year(law) != law_year(other):
+        return law_year(law) < law_year(other)
+    (_, _, number), (_, _, later) = law.partition("-"), other.partition("-")
+    return number.isdigit() and later.isdigit() and int(number) < int(later)
 
 
 def read_moves(db):
@@ -685,6 +750,13 @@ def read_code_sections(db, records, laws):
             return [row for at, row in held.get(title, ()) if first <= at <= last]
         return []
 
+    firsts = read_firsts()
+
+    def could_write(law, target):
+        """A range such as "1-9834" takes in sections that Congress added long after the law, and numbers get reused."""
+        since = firsts.get(tuple(target["local"].lower().split("-", 1)), ())
+        return not since or any(not passed_before(law, first) for first in since)
+
     moves = read_moves(db)
     renamed = defaultdict(list)
     for title, section in moves:
@@ -707,7 +779,7 @@ def read_code_sections(db, records, laws):
                 old = before(title, place) if (state or "").startswith("Rev. T.") and not note else ()
                 for was in old:
                     new = moved(moves, row["local"], title, was, state)
-                    for now in filter(None, (one and find(*one) for one in new)):
+                    for now in filter(None, (one and find(*one) for one in sorted(new, key=str))):
                         # When the old section was split or partly repealed, the law's own words may not be here.
                         # Of two rows that lead here, one that names the old section says more than a range.
                         rank = (len(new), was != place.lower())
@@ -718,6 +790,8 @@ def read_code_sections(db, records, laws):
                 if (state or "").startswith(("Rev. T.", "I.R.C.")):
                     continue
                 for target in filled(title, place):
+                    if not could_write(row["local"], target):
+                        continue
                     target["x"]["laws"].append([*ref, act, note, state])
                     # A note is not the section. A row with a state is text since repealed or left out, or a number
                     # from before its title was rewritten.
