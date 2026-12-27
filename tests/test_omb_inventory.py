@@ -8,6 +8,7 @@ import pytest
 from conftest import missing_pinned_input
 from refspec.registry import omb_inventory as inventory
 from refspec.registry.term_explanation import explain_term
+from tools import build_omb_agencies as agencies
 from tools.build_omb_inventory import build_extract
 
 
@@ -92,3 +93,19 @@ def test_replay_exact_original():
     if source is None:
         missing_pinned_input("set REFSPEC_OIRA_INVENTORY_20261129_PATH to the retained November 29 XML")
     assert build_extract(Path(source)) == inventory.files("refspec").joinpath(inventory.RESOURCE).read_bytes()
+
+
+def test_agency_codes_are_what_the_evidence_gives():
+    assert (agencies.ROOT / "src/refspec" / inventory.AGENCY_RESOURCE).read_bytes() == agencies.build()
+    codes = inventory.agency_codes()
+    assert inventory.control_number_codes() <= codes.keys()
+    assert (codes["1615"].agency, codes["1615"].match) == ("u-s-citizenship-and-immigration-services", "same")
+    assert {code for code in inventory.control_number_codes() if not codes[code].agency} == agencies.UNLISTED
+
+
+@pytest.mark.parametrize(("used", "message"), [("0001", "lacks these codes"), ("3100", "No match")])
+def test_a_code_that_nothing_explains_stops_the_build(monkeypatch, used, message):
+    monkeypatch.setattr(agencies, "UNLISTED", set())
+    monkeypatch.setattr(agencies, "control_number_codes", lambda: {used})
+    with pytest.raises(SystemExit, match=message):
+        agencies.build()

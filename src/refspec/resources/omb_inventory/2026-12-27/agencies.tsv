@@ -1,0 +1,449 @@
+code	name	acronym	agency	match
+0000	All Agencies	ALL		
+0300	Executive Office of the President	EOP		
+0301	Office of the National Cyber Director	ONCD		
+0310	The White House Office	WHO		
+0311	Privacy and Civil Liberties Oversight Board	PCLOB		
+0331	Council on Environmental Quality	CEQ		
+0348	Office of Management and Budget	OMB	management-and-budget-office	same
+0349	Office of Science and Technology Policy	OSTP	science-and-technology-policy-office	same
+0350	Office of the United States Trade Representative	TRADEREP	trade-representative-office-of-united-states	same
+0355	Office of the Intellectual Property Enforcement Coordinator	IPEC		
+0412	Agency for International Development	AID	agency-for-international-development	same
+0414	Millennium Challenge Corporation	MCC	millennium-challenge-corporation	same
+0415	Marine Mammal Commission	MMC		
+0417	Inter-American Foundation	IAF	inter-american-foundation	same
+0420	Peace Corps	PEACE	peace-corps	same
+0430	Recovery Accountability and Transparency Board	RATB		
+0500	Department of Agriculture	USDA		
+0503	Office of the Secretary	AgSEC	agriculture-department	part
+0504	Office of Inspector General	OIG		
+0505	Office of Chief Financial Officer	OCFO	office-of-the-chief-financial-officer-agriculture-department	same
+0506	Office of Communications	AgGPA		
+0507	Office of Transportation	TRANS		
+0508	Office of Civil Rights	AgOCR	agriculture-department	part
+0509	Office of Homeland Security	OHS	agriculture-department	part
+0510	Office of the General Counsel	OGC		
+0513	Policy, E-Government and Fair Information Practices	PEF		
+0517	Client Technology Services	CTS		
+0518	Agricultural Research Service	ARS	agricultural-research-service	same
+0524	National Institute of Food and Agriculture	NIFA	national-institute-of-food-and-agriculture	same
+0525	Office of Grants and Program Systems	OGPS		
+0527	Extension Service	EXS		
+0530	National Agricultural Library	NAL		
+0531	Science and Education	S&E		
+0535	National Agricultural Statistical Service	NASS	national-agricultural-statistics-service	same
+0536	Economic Research Service	ERS	economic-research-service	same
+0537	Agricultural Cooperative Service	ACS		
+0550	World Agricultural Outlook Board	WAOB		
+0551	Foreign Agricultural Service	FAS	foreign-agricultural-service	same
+0557	Foreign Assistance Programs	FAP		
+0560	Farm Service Agency	FSA	farm-service-agency	same
+0563	Federal Crop Insurance Corporation	FCIC	federal-crop-insurance-corporation	same
+0565	Farm Production and Conservation Business Center	FPAC	farm-production-and-conservation-business-center	same
+0566	Commodity Credit Corporation	CCC		
+0570	Rural Business-Cooperative Service	RBS	rural-business-cooperative-service	same
+0572	Rural Utilities Service	RUS	rural-utilities-service	same
+0575	Rural Housing Service	RHS	rural-housing-service	same
+0576	Office of Rural Development Policy	ORDP		
+0577	Office of International Cooperation & Development	OICD		
+0578	Natural Resources Conservation Service	NRCS	natural-resources-conservation-service	same
+0579	Animal and Plant Health Inspection Service	APHIS	animal-and-plant-health-inspection-service	same
+0580	Grain Inspection, Packers and Stockyards Administration	GIPSA	grain-inspection-packers-and-stockyards-administration	same
+0581	Agricultural Marketing Service	AMS	agricultural-marketing-service	same
+0583	Food Safety and Inspection Service	FSIS	food-safety-and-inspection-service	same
+0584	Food and Nutrition Service	FNS	food-and-nutrition-service	same
+0586	Human Nutrition Information Service	HNIS		
+0590	Packers and Stockyards Administration	P&SA		
+0596	Forest Service	FS	forest-service	same
+0598	Office of Energy	OE		
+0599	Office of Contracting and Procurement	OCP		
+0600	Department of Commerce	DOC		
+0605	General Administration	ADMIN	commerce-department	same
+0607	Bureau of the Census	CENSUS	census-bureau	same
+0608	Economic and Statistical Analysis	EASA	commerce-department	part
+0610	Economic Development Administration	EDA	economic-development-administration	same
+0625	International Trade Administration	ITA	international-trade-administration	same
+0640	Minority Business Development Agency	MBDA	minority-business-development-agency	same
+0644	United States Travel and Tourism Administration	USTTA		
+0648	National Oceanic and Atmospheric Administration	NOAA	national-oceanic-and-atmospheric-administration	same
+0651	Patent and Trademark Office	PTO	patent-and-trademark-office	same
+0652	Science and Technical Research	SATR		
+0660	National Telecommunications and Information Administration	NTIA	national-telecommunications-and-information-administration	same
+0690	Office of the Secretary	OS	commerce-department	part
+0691	Bureau of Economic Analysis	BEA	economic-analysis-bureau	same
+0692	National Technical Information Service	NTIS	national-technical-information-service	same
+0693	National Institute of Standards and Technology	NIST	national-institute-of-standards-and-technology	same
+0694	Bureau of Industry and Security	BIS	industry-and-security-bureau	same
+0700	Department of War	DOW		
+0701	Department of the Air Force	AF	air-force-department	same
+0702	Department of the Army	DOA	army-department	same
+0703	Department of the Navy	NAVY	navy-department	same
+0704	Departmental and Others	DODDEP	defense-department	same
+0705	Office of the Under Secretary of Defense for Intelligence	OUSDI	defense-department	part
+0710	U.S. Army Corps of Engineers	COE	engineers-corps	same
+0712	US Marine Corps	USMC	defense-department	part
+0715	Space Force	USSF		
+0720	Office of Assistant Secretary for Health Affairs	DODOASHA	defense-department	part
+0730	Defense Finance and Accounting Service	DFAS	defense-department	part
+0750	Defense Acquisition Regulations Council	DARC	defense-department	part
+0790	Office of the Secretary	OS	defense-department	part
+0900	Department of Health and Human Services	HHS		
+0905	Public Health Service	PHS		
+0906	Health Resources and Services Administration	HRSA	health-resources-and-services-administration	same
+0907	Program Support Center	PSC		
+0908	Administration for Strategic Preparedness and Response	ASPR		
+0910	Food and Drug Administration	FDA	food-and-drug-administration	same
+0915	Health Services Administration	HSA	health-and-human-services-department	part
+0917	Indian Health Service	IHS	indian-health-service	same
+0919	Agency for Healthcare Research and Quality	AHRQ		
+0920	Centers for Disease Control and Prevention	CDC	centers-for-disease-control-and-prevention	same
+0923	Agency for Toxic Substances and Disease Registry	TSDR	agency-for-toxic-substances-and-disease-registry	same
+0925	National Institutes of Health	NIH	national-institutes-of-health	same
+0930	Substance Abuse and Mental Health Services Administration	SAMHSA	substance-abuse-and-mental-health-services-administration	same
+0935	Agency for Healthcare Research and Quality	AHRQ	agency-for-healthcare-research-and-quality	same
+0936	Office of the Inspector General	OIG		
+0937	Office of Assistant Secretary for Health	OASH	health-and-human-services-department	part
+0938	Centers for Medicare & Medicaid Services	CMS	centers-for-medicare-medicaid-services	same
+0940	Office of Public Health and Science	OPHS		
+0945	Office for Civil Rights	OCR	health-and-human-services-department	part
+0950	Office of Consumer Information and Insurance Oversight	OCIIO		
+0955	Office of the National Coordinator for Health Information Technology	ONC	health-and-human-services-department	part
+0960	Social Security Administration	SSA	social-security-administration	same
+0970	Administration for Children and Families	ACF	children-and-families-administration	same
+0980	Office of Human Development Services	HDSO	health-and-human-services-department	part
+0985	Administration for Community Living	ACL	community-living-administration	same
+0990	Departmental Management	HHSDM	health-and-human-services-department	same
+0991	Office of the Secretary	OS		
+0992	Office of Family Assistance	OFA	family-assistance-office	same
+1000	Department of the Interior	DOI		
+1004	Bureau of Land Management	BLM	land-management-bureau	same
+1006	Bureau of Reclamation	RB	reclamation-bureau	same
+1008	Office of Water Policy	OWP		
+1010	Bureau of Ocean Energy Management	BOEM	ocean-energy-management-bureau	same
+1012	Office of Natural Resources Revenue	ONRR	natural-resources-revenue-office	same
+1014	Bureau of Safety and Environmental Enforcement	BSEE	safety-and-environmental-enforcement-bureau	same
+1018	United States Fish and Wildlife Service	FWS	fish-and-wildlife-service	same
+1024	National Park Service	NPS	national-park-service	same
+1028	Geological Survey	GS	geological-survey	same
+1029	Office of Surface Mining Reclamation and Enforcement	OSMRE	surface-mining-reclamation-and-enforcement-office	same
+1032	Bureau of Mines	MINES		
+1035	Bureau of Trust Funds Administration	BTFA	interior-department	part
+1040	Office of Planning and Performance Management	OPPM	interior-department	part
+1076	Bureau of Indian Affairs	BIA	indian-affairs-bureau	same
+1082	Assistant Secretary for Land and Minerals Management	ASLM		
+1084	Office of Acquisition and Property Management	OAPM	interior-department	part
+1085	Indian Arts and Crafts Board	IACB	indian-arts-and-crafts-board	same
+1089	National Biological Service	NBS		
+1090	Assistant Secretary for Policy, Management and Budget	ASPMB	interior-department	part
+1091	Office for Equal Opportunity	OEO	interior-department	part
+1092	Office of the Solicitor	OSOL		
+1093	Office of the Secretary	OS	interior-department	part
+1094	Office of Hearings and Appeals	OHA	hearings-and-appeals-office-interior-department	same
+1095	Office of the Inspector General	OIG		
+1100	Department of Justice	DOJ		
+1103	General Administration	DOJADM	justice-department	same
+1104	United States Parole Commission	PARCOM		
+1105	Legal Activities	LA	justice-department	same
+1110	Federal Bureau of Investigation	FBI	federal-bureau-of-investigation	same
+1115	Immigration and Naturalization Service	INS	immigration-and-naturalization-service	same
+1117	Drug Enforcement Administration	DEA	drug-enforcement-administration	same
+1120	Bureau of Prisons	BOP		
+1121	Office of Justice Programs	OJP	justice-programs-office	same
+1122	Office of Violence Against Women	OVW	justice-department	part
+1123	Criminal Division	CD	justice-department	part
+1124	National Security Division	NSD	justice-department	part
+1125	Executive Office for Immigration Review	EOIR	executive-office-for-immigration-review	same
+1140	Bureau of Alcohol, Tobacco, Firearms, and Explosives	ATF	alcohol-tobacco-firearms-and-explosives-bureau	same
+1190	Civil Rights Division	CRT	justice-department	part
+1200	Department of Labor	DOL		
+1205	Employment and Training Administration	ETA	employment-and-training-administration	same
+1210	Employee Benefits Security Administration	EBSA	employee-benefits-security-administration	same
+1212	Pension Benefit Guaranty Corporation	PBGC	pension-benefit-guaranty-corporation	same
+1214	Office of the American Workplace/Office of Labor Management Standards	OAW/OLMS		
+1215	Employment Standards Administration	ESA	employment-standards-administration	same
+1218	Occupational Safety and Health Administration	OSHA	occupational-safety-and-health-administration	same
+1219	Mine Safety and Health Administration	MSHA	mine-safety-and-health-administration	same
+1220	Bureau of Labor Statistics	BLS	labor-statistics-bureau	same
+1225	Departmental Management	DM	labor-department	same
+1230	Office of Disability Employment Policy	ODEP	disability-employment-policy-office	same
+1235	Wage and Hour Division	WHD	wage-and-hour-division	same
+1240	Office of Workers' Compensation Programs	OWCP	workers-compensation-programs-office	same
+1245	Office of Labor-Management Standards	OLMS	labor-management-standards-office	same
+1250	Office of Federal Contract Compliance Programs	OFCCP	federal-contract-compliance-programs-office	same
+1255	Bureau of International Labor Affairs	ILAB		
+1290	Office of the Secretary	OS	labor-department	part
+1291	Office of the Assistant Secretary for Administration and Management	OASAM	labor-department	part
+1292	Office of the Inspector General	OIG		
+1293	Office of the Assistant Secretary for Veterans' Employment and Training	ASVET	labor-department	part
+1294	Office of the American Workplace	OAW		
+1400	Department of State	STATE	state-department	same
+1405	Administration of Foreign Affairs	AFA	state-department	same
+1410	International Boundary and Water Commission	IBWC	international-boundary-and-water-commission-united-states-and-mexico	same
+1500	Department of the Treasury	TREAS		
+1505	Departmental Offices	DO	treasury-department	same
+1506	Financial Crimes Enforcement Network	FINCEN	financial-crimes-enforcement-network	same
+1507	Office of Revenue Sharing	ORS		
+1510	Financial Management Service	FMS	treasury-department	part
+1512	Bureau of Alcohol, Tobacco and Firearms	BATF	treasury-department	part
+1513	Alcohol and Tobacco Tax and Trade Bureau	TTB	alcohol-and-tobacco-tax-and-trade-bureau	same
+1515	Customs Revenue Function	CUSTOMS	treasury-department	part
+1520	Bureau of Engraving and Printing	BEP	engraving-and-printing-bureau	same
+1525	United States Mint	MINT	united-states-mint	same
+1530	Bureau of the Fiscal Service	FISCAL	bureau-of-the-fiscal-service	same
+1535	Bureau of the Public Debt	BPD	public-debt-bureau	same
+1545	Internal Revenue Service	IRS	internal-revenue-service	same
+1550	Office of Thrift Supervision	OTS	thrift-supervision-office	same
+1555	United States Secret Service	SS	secret-service	same
+1557	Comptroller of the Currency	OCC	comptroller-of-the-currency	same
+1559	Community Development Financial Institutions Fund	CDFIF	community-development-financial-institutions-fund	same
+1590	Office of the General Counsel	OGC		
+1591	Treasury Inspector General for Tax Administration	TIGTA		
+1600	Department of Homeland Security	DHS	homeland-security-department	same
+1601	Office of the Secretary	OS	homeland-security-department	part
+1610	Office of Civil Rights	OCR	homeland-security-department	part
+1615	U.S. Citizenship and Immigration Services	USCIS	u-s-citizenship-and-immigration-services	same
+1620	U.S. Secret Service	USSS	secret-service	same
+1625	U.S. Coast Guard	USCG	coast-guard	same
+1630	Directorate of Information and Analysis and Infrastructure Protection	IA&IP		
+1640	Directorate of Science and Technology	S&T	homeland-security-department	part
+1641	Homeland Security Advanced Research Projects Agency	HSARPA		
+1650	Directorate of Border and Transportation Security	BTS		
+1651	U.S. Customs and Border Protection	USCBP	u-s-customs-and-border-protection	same
+1652	Transportation Security Administration	TSA	transportation-security-administration	same
+1653	U.S. Immigration and Customs Enforcement	USICE	u-s-immigration-and-customs-enforcement	same
+1660	Federal Emergency Management Agency	FEMA	federal-emergency-management-agency	same
+1670	Cybersecurity and Infrastructure Security Agency	CISA	homeland-security-department	part
+1680	Office of the Undersecretary for Management	M		
+1685	Customs Revenue Functions	CUSTREV		
+1690	Office of the Inspector General	OIG		
+1800	Department of Education	ED	education-department	same
+1801	Office of the General Counsel	EDOGC	education-department	part
+1810	Office of Elementary and Secondary Education	OESE	education-department	part
+1820	Office of Special Education and Rehabilitative Services	OSERS	education-department	part
+1830	Office of Career, Technical, and Adult Education	OCTAE	education-department	part
+1840	Office of Postsecondary Education	OPE	education-department	part
+1845	Office of Federal Student Aid	FSA	education-department	part
+1850	Institute of Education Sciences	IES	education-department	part
+1855	Office of Innovation and Improvement	OII		
+1860	Office of Communications and Outreach	OCO	education-department	part
+1865	Office of Safe and Drug-Free Schools	OSDFS		
+1870	Office for Civil Rights	OCR	education-department	part
+1875	Office of Planning, Evaluation and Policy Development	OPEPD	education-department	part
+1880	Office of Management	OM	education-department	part
+1885	Office of English Language Acquisition	OELA	education-department	part
+1890	Office of the Chief Financial Officer	OCFO	education-department	part
+1891	Office of the Chief Information Officer	OCIO		
+1892	Office of Inspector General	EDIG		
+1894	Office of the Secretary	OS	education-department	part
+1895	Office of the Under Secretary	OUS		
+1900	Department of Energy	DOE		
+1901	Departmental and Others	ENDEP	energy-department	same
+1902	Federal Energy Regulatory Commission	FERC	federal-energy-regulatory-commission	same
+1903	Economic Regulatory Administration	ERA	energy-department	part
+1904	Energy Efficiency and Renewable Energy	EE	energy-efficiency-and-renewable-energy-office	same
+1905	Energy Information Administration	EIA	energy-information-administration	same
+1910	Office of Administration	DOEOA	energy-department	part
+1920	Office of the Chief Financial Officer	CFO		
+1930	Office of State and Community Energy Programs	SCEP		
+1990	Office of General Counsel	OGC		
+1991	Office of Acquisition Management	OAM		
+1992	Defense and Security Affairs	DSA		
+1993	Policy, Safety, and Environment	EPSEP		
+1994	National Nuclear Security Administration	NNSA		
+2000	Environmental Protection Agency	EPA		
+2001	Regional Office Boston	ROBOSTON		
+2002	Regional Office New York	RONEWYORK		
+2003	Regional Office Philadelphia	ROPHILA		
+2004	Regional Office Atlanta	ROATLANTA		
+2005	Regional Office Chicago	ROCHICAGO		
+2006	Regional Office Dallas	RODALLAS		
+2007	Regional Office Kansas City	ROKANSASCITY		
+2008	Regional Office Denver	RODENVER	environmental-protection-agency	part
+2009	Regional Office San Francisco	ROSANFRAN		
+2010	Office of Policy	OP	environmental-protection-agency	part
+2012	Regional Office Seattle	ROSEATTLE		
+2015	Office of General Counsel	OGC		
+2020	Office of Enforcement and Compliance Assurance	OECA	environmental-protection-agency	part
+2025	Office of Environmental Information	OEI	environmental-protection-agency	part
+2030	Office of Mission Support	OMS	environmental-protection-agency	part
+2035	Office of Environmental Justice and External Civil Rights	OEJECR	environmental-protection-agency	part
+2040	Office of Water	OW	environmental-protection-agency	part
+2045	Office of International and Tribal Affairs	OITA	environmental-protection-agency	part
+2050	Office of Land and Emergency Management	OLEM	environmental-protection-agency	part
+2055	Office of the Chief Financial Officer	OCFO		
+2060	Office of Air and Radiation	OAR	environmental-protection-agency	part
+2065	Office of Inspector General	OIG		
+2070	Office of Chemical Safety and Pollution Prevention	OCSPP	environmental-protection-agency	part
+2080	Office of Research and Development	ORD	environmental-protection-agency	part
+2090	Office of the Administrator	AdmO	environmental-protection-agency	part
+2100	Department of Transportation	DOT		
+2105	Office of the Secretary	OST	transportation-department	part
+2106	Office of the Secretary - Aviation	OSTA	transportation-department	part
+2110	Transportation Security Administration	TSA		
+2115	U.S. Coast Guard	USCG	coast-guard	same
+2120	Federal Aviation Administration	FAA	federal-aviation-administration	same
+2125	Federal Highway Administration	FHWA	federal-highway-administration	same
+2126	Federal Motor Carrier Safety Administration	FMCSA	federal-motor-carrier-safety-administration	same
+2127	National Highway Traffic Safety Administration	NHTSA	national-highway-traffic-safety-administration	same
+2130	Federal Railroad Administration	FRA	federal-railroad-administration	same
+2132	Federal Transit Administration	FTA	federal-transit-administration	same
+2133	Maritime Administration	MARAD	maritime-administration	same
+2135	Great Lakes Saint Lawrence Seaway Development Corporation	SLSDC		
+2137	Pipeline and Hazardous Materials Safety Administration	PHMSA	pipeline-and-hazardous-materials-safety-administration	same
+2138	Bureau of Transportation Statistics - Aviation	BTSA	transportation-statistics-bureau	same
+2139	Research and Innovative Technologies Administration	RITA	research-and-innovative-technology-administration	same
+2140	Surface Transportation Board	STB	surface-transportation-board	same
+2145	Pipeline and Hazardous Materials Safety Administration	PHMSA		
+2150	Research and Innovative Technologies Administration (Old)	RITA		
+2500	Department of Housing and Urban Development	HUD		
+2501	Office of the Secretary	HUDSEC	housing-and-urban-development-department	part
+2502	Office of Housing	OH	housing-and-urban-development-department	part
+2503	Government National Mortgage Association	GNMA	government-national-mortgage-association	same
+2504	Solar Energy and Energy Conservation Bank	SEECB		
+2505	Office of Multifamily Assistance Restructuring	OMAR		
+2506	Office of Community Planning and Development	CPD	housing-and-urban-development-department	part
+2507	Real Estate Assessment Center	REAC	housing-and-urban-development-department	part
+2508	Office of the Inspector General	HUDIG	housing-and-urban-development-department	part
+2509	Enforcement Center	EC		
+2510	Office of the General Counsel	HUDGC	housing-and-urban-development-department	part
+2511	Office of the Chief Financial Officer	CFO	housing-and-urban-development-department	part
+2512	New Communities Development Corporation	NCDC		
+2513	Office of Chief Information Officer	CIO		
+2528	Policy Development and Research	PD&R	housing-and-urban-development-department	part
+2529	Office of Fair Housing and Equal Opportunity	FHEO	housing-and-urban-development-department	part
+2535	Office of Administration	OA	housing-and-urban-development-department	part
+2539	Office of Lead-Based Paint and Poison Prevention	OLBPPP	housing-and-urban-development-department	part
+2550	Office of Federal Housing Enterprise Oversight	OFHEO		
+2577	Office of Public and Indian Housing	PIH	housing-and-urban-development-department	part
+2580	Board of Directors of the HOPE for Homeowners Program	BDHHP		
+2590	Federal Housing Finance Agency	FHFA	federal-housing-finance-agency	same
+2700	National Aeronautics and Space Administration	NASA	national-aeronautics-and-space-administration	same
+2705	Ames Research Center	ARC		
+2710	Armstrong Flight Research Center	AFRC		
+2715	Glenn Research Center	GRC		
+2720	Goddard Space Flight Center	GSFC		
+2725	Johnson Space Center	JSC		
+2730	Kennedy Space Center	KSC		
+2735	Langley Research Center	LRC		
+2740	Marshall Space Flight Center	MSFC		
+2745	Stennis Space Center	SSC		
+2750	Headquarters	HQ		
+2900	Department of Veterans Affairs	VA	veterans-affairs-department	same
+3001	ACTION	ACTION		
+3002	Administrative Conference of the United States	ACUS		
+3003	Emergency Oil and Gas Guaranteed Loan Board	EOGGLB	emergency-oil-and-gas-guaranteed-loan-board	same
+3004	Emergency Steel Guarantee Loan Board	ESGLB	emergency-steel-guarantee-loan-board	same
+3005	African Development Foundation	ADF		
+3010	Advisory Council on Historic Preservation	ACHP		
+3011	Appalachian Regional Commission	ARC		
+3014	Architectural and Transportation Barriers Compliance Board	ATBCB	architectural-and-transportation-barriers-compliance-board	same
+3015	United States International Development Finance Corporation	DFC	u-s-international-development-finance-corporation	same
+3019	Barry M. Goldwater Scholarship and Excellence in Education Foundation	BGSEEF		
+3020	James Madison Memorial Fellowship Foundation	JMMFF		
+3024	Civil Aeronautics Board	CAB		
+3030	Armed Forces Retirement Home	AFRH		
+3035	U.S. Commission on Civil Rights	CCR	civil-rights-commission	same
+3037	Committee for Purchase From People Who Are Blind or Severely Disabled	CPBSD	committee-for-purchase-from-people-who-are-blind-or-severely-disabled	same
+3038	Commodity Futures Trading Commission	CFTC	commodity-futures-trading-commission	same
+3041	Consumer Product Safety Commission	CPSC	consumer-product-safety-commission	same
+3045	Corporation for National and Community Service	CNCS	corporation-for-national-and-community-service	same
+3046	Equal Employment Opportunity Commission	EEOC	equal-employment-opportunity-commission	same
+3048	Export-Import Bank of the United States	EXIMBANK	export-import-bank	same
+3052	Farm Credit Administration	FCA	farm-credit-administration	same
+3053	Farm Credit System Assistance Board	FCSAB		
+3055	Farm Credit System Insurance Corporation	FCSIC	farm-credit-system-insurance-corporation	same
+3060	Federal Communications Commission	FCC	federal-communications-commission	same
+3064	Federal Deposit Insurance Corporation	FDIC	federal-deposit-insurance-corporation	same
+3065	Federal Election Commission	FEC		
+3067	Federal Emergency Management Agency	FEMA	federal-emergency-management-agency	same
+3068	Federal Home Loan Bank Board	FHLBB		
+3069	Federal Housing Finance Board	FHFB	federal-housing-finance-board	same
+3070	Federal Labor Relations Authority	FLRA	federal-labor-relations-authority	same
+3072	Federal Maritime Commission	FMC	federal-maritime-commission	same
+3076	Federal Mediation and Conciliation Service	FMCS	federal-mediation-and-conciliation-service	same
+3079	Federal Mine Safety and Health Review Commission	FMSHRC		
+3080	Office of the Federal Coordinator for Alaska Natural Gas Transportation Projects	OFC-ANGTP		
+3084	Federal Trade Commission	FTC	federal-trade-commission	same
+3085	Vietnam Education Foundation	VEF		
+3090	General Services Administration	GSA	general-services-administration	same
+3095	National Archives and Records Administration	NARA	national-archives-and-records-administration	same
+3098	National Assessment Governing Board	NAGB		
+3100	National Gallery of Art	NGA		
+3111	Harry S Truman Scholarship Foundation	HSTSF		
+3112	U.S. Agency for Global Media	USAGM	united-states-agency-for-global-media	same
+3116	United States Information Agency	USIA		
+3117	International Trade Commission	ITC	international-trade-commission	same
+3120	Interstate Commerce Commission	ICC		
+3121	Federal Permitting Improvement Steering Council	FPISC	federal-permitting-improvement-steering-council	same
+3124	Merit Systems Protection Board	MSPB	merit-systems-protection-board	same
+3125	National Capital Planning Commission	NCPC		
+3130	National Commission on Libraries and Information Science	NCLIS	national-commission-on-libraries-and-information-science	same
+3133	National Credit Union Administration	NCUA	national-credit-union-administration	same
+3134	Federal Council on the Arts and the Humanities	FCAH		
+3135	National Endowment for the Arts	NEA	national-endowment-for-the-arts	same
+3136	National Endowment for the Humanities	NEH	national-endowment-for-the-humanities	same
+3137	Institute of Museum and Library Services	IMLS	institute-of-museum-and-library-services	same
+3138	National Institute of Building Sciences	NIBS		
+3139	Appraisal Subcommittee of the FFIEC	FFIEC	appraisal-subcommittee-of-the-federal-financial-institutions-examination-council	same
+3140	National Mediation Board	NMB	national-mediation-board	same
+3141	National Indian Gaming Commission	NIGC	national-indian-gaming-commission	same
+3142	National Labor Relations Board	NLRB	national-labor-relations-board	same
+3145	National Science Foundation	NSF	national-science-foundation	same
+3147	National Transportation Safety Board	NTSB	national-transportation-safety-board	same
+3148	Office of Navajo and Hopi Indian Relocation	ONHIR	navajo-and-hopi-indian-relocation-office	same
+3150	Nuclear Regulatory Commission	NRC	nuclear-regulatory-commission	same
+3155	Defense Nuclear Facilities Safety Board	DNFSB	defense-nuclear-facilities-safety-board	same
+3170	Consumer Financial Protection Bureau	CFPB	consumer-financial-protection-bureau	same
+3200	Other Independent Agencies	OTHINDAG		
+3201	Office of National Drug Control Policy	ONDCP		
+3202	Occupational Safety and Health Review Commission	OSHRC	occupational-safety-and-health-review-commission	same
+3203	Thrift Depositor Protection Oversight Board	OB		
+3204	Office of the Federal Inspector, Alaska Natural Gas Transportation System	ANGTS		
+3205	Resolution Trust Corporation	RTC		
+3206	Office of Personnel Management	OPM	personnel-management-office	same
+3207	Panama Canal Commission	PANAMA	panama-canal-commission	same
+3208	Pennsylvania Avenue Development Corporation	PADC		
+3209	Office of Government Ethics	OGE	government-ethics-office	same
+3210	United States Postal Service	USPS		
+3211	Postal Regulatory Commission	PRC		
+3212	Presidio Trust	PRESIDIO		
+3213	United States Postal Inspection Service	USPIS	postal-service	part
+3219	Council of the Inspectors General on Integrity and Efficiency	CIGIE		
+3220	Railroad Retirement Board	RRB	railroad-retirement-board	same
+3222	Federal Retirement Thrift Investment Board	FRTIB		
+3225	Court Services and Offender Supervision Agency for the District of Columbia	CSOSA		
+3235	Securities and Exchange Commission	SEC	securities-and-exchange-commission	same
+3240	Selective Service System	SSS	selective-service-system	same
+3245	Small Business Administration	SBA	small-business-administration	same
+3250	Smithsonian Institution	SI		
+3255	Office of Special Counsel	OSC	special-counsel-office	same
+3260	Military Compensation and Retirement Modernization Commission	MCRMC		
+3262	National Commission on Military, National, and Public Service	NCMNPS		
+3263	American Battle Monuments Commission	ABMC	american-battle-monuments-commission	same
+3265	U.S. Election Assistance Commission	EAC	election-assistance-commission	same
+3301	U.S. Chemical Safety and Hazard Investigation Board	CSB	chemical-safety-and-hazard-investigation-board	same
+3312	Other Temporary Commissions	OTHTEMPC		
+3316	Tennessee Valley Authority	TVA	tennessee-valley-authority	same
+3320	Morris K. Udall and Stewart L. Udall Foundation	MKU-SLUF	morris-k-udall-and-stewart-l-udall-foundation	same
+3327	United States Metric Board	MB		
+3330	U.S. Trade and Development Agency	USTDA	trade-and-development-agency	same
+3410	Joint Board for The Enrollment of Actuaries	JBEA		
+3420	Overseas Private Investment Corporation	OPIC	overseas-private-investment-corporation	same
+3430	National Institute for Literacy	NIL	national-institute-for-literacy	same
+3440	Office of Director of National Intelligence	ODNI	national-intelligence-office-of-the-national-director	same
+3442	Central Intelligence Agency	CIA		
+3450	Special Inspector General for Iraq Reconstruction	SIGIR		
+3460	Special Inspector General for Afghanistan Reconstruction	SIGAR		
+3470	Library of Congress	LOC		
+3471	U.S. Copyright Office	USCO	copyright-office-library-of-congress	same
+3480	National Council on Disability	NCD		
+3600	Gulf Coast Ecosystem Restoration Council	GCERC		
+3700	U.S. Government Publishing Office	GPO	government-publishing-office	same
+4030	Financial Stability Oversight Council	FSOC		
+4040	Grants.gov	EGOV		
+4718	Delta Regional Authority	DRA		
+5555	EEI Communications	EEI		
+7100	Federal Reserve System	FRS	federal-reserve-system	same
+9000	DOD/GSA/NASA (FAR)	FAR	federal-acquisition-regulation-system	same
+9572	Denali Commission	DC		

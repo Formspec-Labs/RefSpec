@@ -78,8 +78,11 @@ def test_every_public_law_since_1957_has_a_record(records):
         numbers = {law for law in enacted if law.startswith(f"{congress}-")}
         assert numbers == {f"{congress}-{n}" for n in range(1, last + 1)}
     held = {row["local"] for row in records.rows if row["list"] == "law"}
-    # GovInfo lacks these two so far, but the House has placed their text.
-    assert not {"119-144", "119-155"} & set(enacted) and set(enacted) | {"119-144", "119-155"} <= held
+    # GovInfo has not printed the last three of these. Congress.gov has their titles.
+    assert {f"119-{n}" for n in range(1, 165)} == {law for law in enacted if law.startswith("119-")}
+    assert set(enacted) <= held
+    newest = records.at("law/119-164")
+    assert newest["uri"].startswith("https://www.congress.gov/") and newest["label"] != "Public Law 119-164"
 
 
 def test_a_law_without_sections_still_leads_to_the_code(records):
@@ -176,3 +179,17 @@ def test_a_section_goes_by_its_number_and_heading(records):
     )
     assert name("2-31a") == "2 U.S.C. § 31a"
     assert "42 U.S.C. § 7401" in records.at("usc/42-7401")["also"]
+
+
+def test_the_three_acts_of_the_old_title_5_appendix_lead_to_the_code_of_today(records):
+    def went(law):
+        return [row[:4] for row in records.at(f"law/{law}")["x"]["moved"]]
+
+    # The Inspector General Act of 1978, § 3, the Ethics in Government Act of 1978, § 101, and FACA, § 2.
+    assert ["5-403", "3", "Inspector General Act § 3 (5 U.S.C. App.)", 1] in went("95-452")
+    assert any(row[0] == "5-13103" and row[2].startswith("Ethics in Government Act § 101") for row in went("95-521"))
+    assert any(
+        row[0].startswith("5-100") and row[2].startswith("Federal Advisory Committee Act") for row in went("92-463")
+    )
+    # A later law that only amended the first act leads to the section that it wrote.
+    assert any(row[2].startswith("Inspector General Act") for row in went("110-409"))

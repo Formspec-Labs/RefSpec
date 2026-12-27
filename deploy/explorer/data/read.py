@@ -418,9 +418,15 @@ def shorter(title, most=120):
 
 
 def read_enacted():
-    """Every public law since 1957 that GovInfo lists, by number."""
-    with lzma.open(LAWS / "laws.tsv.xz", "rt", encoding="utf8") as file:
-        return {row["law"]: row for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)}
+    """Every public law since 1957 that GovInfo lists, by number. The newest have only their bill's page so far."""
+    laws = {}
+    with (
+        (LAWS / "recent.tsv").open(encoding="utf8") as new,
+        lzma.open(LAWS / "laws.tsv.xz", "rt", encoding="utf8") as old,
+    ):
+        for file in (new, old):
+            laws |= {row["law"]: row for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)}
+    return laws
 
 
 def read_placements():
@@ -491,7 +497,9 @@ def read_laws(db, records):
         row = records.add("law", local, title, code=law_name(key))
         # One act of 1956 is "1956:78-80", a chapter and not a public law.
         congress, _, number = key.partition("-") if ":" not in key else ("", "", "")
-        if number and int(congress) >= 104:
+        if law and law["govinfo"].startswith("https:"):
+            row["uri"] = law["govinfo"]
+        elif number and int(congress) >= 104:
             row["uri"] = f"https://www.govinfo.gov/link/plaw/{congress}/public/{number}"
         elif law:
             row["uri"] = f"https://www.govinfo.gov/app/details/{law['govinfo'].partition('-Pg')[0]}/{law['govinfo']}"
@@ -502,7 +510,7 @@ def read_laws(db, records):
             "sections": sections.get(key, []),
         }
         if law:
-            row["about"], row["x"]["act"] = law["title"], [law["date"], law["page"]]
+            row["about"], row["x"]["act"] = law["title"] or None, [law["date"], law["page"]]
         row_of[key] = row
     for name_key, name in loose.items():
         if name_key not in owners:
@@ -648,6 +656,32 @@ def read_moves(db):
         for old, places in tables[name].items():
             moves[old].append((years, {end for one in places for end in (today(one, years[1]) if one else [None])}))
     return moves
+
+
+TITLE5_ACTS = {
+    "FACA": "Federal Advisory Committee Act",
+    "IGA": "Inspector General Act",
+    "EGA": "Ethics in Government Act",
+}
+
+
+def read_title5_acts():
+    """law -> [part of the law, old place, how many sections it went to, title 5 section of today], for three acts.
+
+    They were printed in the Appendix to Title 5 by their own section numbers until 2022. The House's note under each
+    section of today names every law that wrote or changed its text.
+    """
+    with (NAMES / "title5-acts.tsv").open() as file:
+        rows = list(csv.DictReader(file, delimiter="\t"))
+    places = defaultdict(set)
+    for row in rows:
+        places[row["act"], row["old_section"]].add(row["section"])
+    found = defaultdict(list)
+    for row in rows:
+        old = f"{TITLE5_ACTS[row['act']]} § {row['old_section']} (5 U.S.C. App.)"
+        parts = len(places[row["act"], row["old_section"]])
+        found[row["law"]].append([row["act_section"] or None, old, parts, row["section"]])
+    return found
 
 
 def moved(moves, key, title, place, state):
@@ -797,9 +831,13 @@ def read_code_sections(db, records, laws):
         first, last = map(section_order, ends)
         return [section for at, section in renamed[title] if first <= at <= last]
 
-    for row in laws.values():
+    acts = read_title5_acts()
+    for key, row in laws.items():
         ref = [f"law/{row['local']}", row["label"], row["code"]]
         wrote, went = {}, {}
+        for act, old, parts, section in acts.get(key, ()):
+            now = find("5", section)
+            went.setdefault(now["local"], ((0,), [now["local"], act, old, parts, now["label"]]))
         for act, title, section, state in row["x"]["sections"]:
             for place in (section or "").split(", "):
                 note = re.search(r" nts?$", place) and "note"

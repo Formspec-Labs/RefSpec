@@ -113,10 +113,11 @@ def test_checked_registry_coverage_is_exact_and_compact() -> None:
         # The pinned Congress.gov glossary is an offline reference, without an Atlas resource placement.
         # 45 -> 46 and 105 -> 106: `omb_inventory` is an offline dated OIRA OMB control-number lookup module.
         # 46 -> 47 and 106 -> 107: `govinfo_shapes` (REF-082) is a GovInfo package-ID grammar facade; no resource.
-        "implementationModuleCount": 47,
+        # 47 -> 48 and 107 -> 108: `executive_orders` (REF-101) is a table of orders and their links; no resource.
+        "implementationModuleCount": 48,
         "indexedResourceCount": 99,
         "indexedWithoutExactReleaseCount": 94,
-        "registryModuleCount": 107,
+        "registryModuleCount": 108,
         "releaseReadyIndexedResourceCount": 5,
         # REF-033 ring corrections move three catalog kinds: the LDA general
         # issue codes and the NASA technology taxonomy are code lists (the

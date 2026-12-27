@@ -1,4 +1,4 @@
-"""The explorer's laws, Code sections, CFR parts and citation links as plain tables.
+"""The explorer's laws, Code sections, CFR parts, executive orders, control numbers and their links as plain tables.
 
 The tables come from the readers that build the explorer, so a release and the site say the same thing.
 They need only this checkout. deploy/ddk publishes them.
@@ -10,7 +10,7 @@ from collections import defaultdict
 import duckdb
 import pyarrow as pa
 from cfr import AGENCIES, GONE, PARTS, read_rows
-from extra import BY_PAGE, MISPRINT, read_authorities, read_orders
+from extra import BY_PAGE, MISPRINT, agency_codes, history, read_authorities, read_control_numbers, read_orders
 from read import Records, official, read_code_sections, read_laws, read_moves, read_references
 from writers import load, read_agencies
 
@@ -60,6 +60,15 @@ SCHEMAS = {
     "cfr-part-agencies": [
         number("cfr_title"), *needed("cfr_part", "ecfr_agency"), *text("agency", "agency_is", "match_basis"),
     ],
+    "executive-orders": [
+        *needed("executive_order", "name"), *text("title", "signed_on", "president", "citation"), *needed("state"), *text("url"),
+    ],
+    "executive-order-changes": [*needed("later_order", "earlier_order", "change")],
+    "omb-control-numbers": [
+        *needed("control_number"), *text("title", "latest_request", "request_status", "approved_through"),
+        *needed("agency_code"), pa.field("in_2001_inventory", pa.bool_(), nullable=False), *needed("url"),
+    ],
+    "omb-agency-codes": [*needed("agency_code", "name"), *text("short_name", "agency", "agency_is")],
 }  # fmt: skip
 
 
@@ -69,7 +78,7 @@ def read_all():
     laws = read_laws(db, records)
     read_code_sections(db, records, laws)
     read_references(db, records, sources)
-    read_orders(records)
+    read_orders(records, sources)
     read_authorities(records, sources)
     return db, records, {number: source for source, number in sources.items()}, laws
 
@@ -142,10 +151,18 @@ def part_rows(records):
 
 
 def link_rows(records, sources):
-    """The links between records, sorted into the three tables that hold them."""
-    found = {"usc-section-references": [], "cfr-part-authorities": [], "cfr-part-citations": []}
+    """The links between records, sorted into the tables that hold them."""
+    found = {
+        "usc-section-references": [],
+        "cfr-part-authorities": [],
+        "cfr-part-citations": [],
+        "executive-order-changes": [],
+    }
     for a, b, group, _, source in records.edges:
         here, there = records.rows[a], records.rows[b]
+        if group in ("changed", "ended", "restored"):
+            found["executive-order-changes"].append((here["local"], there["local"], group))
+            continue
         if group == "cites" and here["list"] == "usc":
             (title, section), (to_title, to_section) = code_place(here), code_place(there)
             found["usc-section-references"].append((int(title), section, int(to_title), to_section))
@@ -197,6 +214,29 @@ def writer_rows():
             yield int(title), part, slug, (writer or same) if is_ else None, is_, REVIEW if is_ else None
 
 
+def order_rows(records):
+    for row in records.rows:
+        if row["list"] == "eo":
+            signed, president, cite = (row["x"].get(k) or None for k in ("signed", "president", "cite"))
+            title = row["label"] if president else None
+            state = "revoked or replaced" if row.get("status") else "not noted as revoked"
+            yield row["local"], row["also"][0], title, signed, president, cite, state, row.get("uri")
+
+
+def control_number_rows():
+    """Each control number with its latest request. The forms are read apart, because their agencies need the Atlas."""
+    for number, requests, code, before in read_control_numbers():
+        latest = requests[0] if requests else {}
+        fields = (latest.get(k) or None for k in ("title", "reference", "status", "expiration_date"))
+        yield number, *fields, code, before, history(number)
+
+
+def agency_code_rows():
+    said = {"same": "the same agency", "part": "the agency it belongs to"}
+    for row in agency_codes().values():
+        yield row.code, row.name, row.acronym or None, row.agency or None, said.get(row.match)
+
+
 def read_tables():
     """Table name -> its rows as an Arrow table, in a fixed order."""
     db, records, sources, laws = read_all()
@@ -209,6 +249,9 @@ def read_tables():
         "cfr-parts": part_rows(records),
         "ecfr-agencies": agency_rows(),
         "cfr-part-agencies": writer_rows(),
+        "executive-orders": order_rows(records),
+        "omb-control-numbers": control_number_rows(),
+        "omb-agency-codes": agency_code_rows(),
         **link_rows(records, sources),
     }
     return {name: as_table(rows[name], schema) for name, schema in SCHEMAS.items()}

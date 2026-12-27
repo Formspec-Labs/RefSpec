@@ -15,6 +15,7 @@ SECTION = r"\d+[A-Za-z]*(?:-\d+[A-Za-z]*)*"
 PARTS = r"(?:\(\w{1,5}\))+(?:(?:-| to | through )(?:\(\w{1,5}\))+)?"
 # "(1st sentence)", "(less (a))", "(related to 49:1373(c)(3))", but not a subsection such as "(a)" or "(iii)".
 ASIDE = r" ?\((?!\w{1,5}\))(?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
+ACT = r"^(FACA|IGA|EGA) §§? "
 unread = []
 stems = set()  # Of the table at hand: "1a", because "1a-1" can only be a section. So "1a-14" and "1a-7b" are too, not ranges.
 
@@ -55,7 +56,7 @@ def items(words):
 def old_sections(cell):
     words = re.sub(ASIDE, "", re.sub(r"\((notes?)\)", r"\1", cell))
     for item in items(words):
-        item = re.sub(r"^T\. 40 App\. § ", "", item)
+        item = re.sub(rf"^T\. 40 App\. § |{ACT}", "", item)
         if re.search(r"\bnotes?\b|\bnts?\b", item):
             continue  # A note is not the section.
         found = ends(re.sub(r" (to|through)$", "", item).strip())
@@ -129,9 +130,11 @@ if __name__ == "__main__":
                 stems.add(stem)
         for former, new in pairs:
             app = " App." if former.startswith("T. 40 App.") else ""
+            # The former Appendix to Title 5 held three acts, each with its own section numbers: "IGA § 8A(c)".
+            act = re.match(ACT, former)
             for first, last in old_sections(former):
                 for place in new_sections(new, title):
-                    rows.add((name, old + app, first.lower(), last.lower(), *(place or ("", ""))))
+                    rows.add((name, act[1] if act else old + app, first.lower(), last.lower(), *(place or ("", ""))))
     with open(sys.argv[2], "w", encoding="utf-8", newline="\n") as file:
         print("table", "old_title", "first", "last", "new_title", "new_section", sep="\t", file=file)
         for row in sorted(rows, key=lambda r: (r[0], r[1], order(r[2]), r[3:])):

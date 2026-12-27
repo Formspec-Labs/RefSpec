@@ -26,6 +26,8 @@ def test_every_link_ends_at_a_row_of_another_table(tables):
     sections = {(row["title"], row["section"]) for row in tables["usc-section-names"]}
     parts = {(row["cfr_title"], row["cfr_part"]) for row in tables["cfr-parts"]}
     agencies = {row["ecfr_agency"] for row in tables["ecfr-agencies"]}
+    orders = {row["executive_order"] for row in tables["executive-orders"]}
+    codes = {row["agency_code"] for row in tables["omb-agency-codes"]}
     for name, columns, held in [
         ("law-code-sections", ("law",), laws),
         ("law-code-sections", ("title", "section"), sections),
@@ -39,6 +41,10 @@ def test_every_link_ends_at_a_row_of_another_table(tables):
         ("cfr-part-agencies", ("cfr_title", "cfr_part"), parts),
         ("cfr-part-agencies", ("ecfr_agency",), agencies),
         ("ecfr-agencies", ("parent",), agencies),
+        ("cfr-part-authorities", ("executive_order",), orders),
+        ("executive-order-changes", ("later_order",), orders),
+        ("executive-order-changes", ("earlier_order",), orders),
+        ("omb-control-numbers", ("agency_code",), codes),
     ]:
         ends = {tuple(row[c] for c in columns) for row in tables[name]} - {(None,) * len(columns)}
         assert ends <= (held if len(columns) > 1 else {(key,) for key in held}), (name, columns)
@@ -87,3 +93,20 @@ def test_part_agencies_say_what_the_explorer_says(tables):
             got.add((*part, "ecfr-agency", row["ecfr_agency"]))
         assert bool(row["agency"]) == bool(row["match_basis"])
     assert got == want
+
+
+def test_orders_and_forms_say_what_is_known_of_each(tables):
+    orders = {row["executive_order"]: row for row in tables["executive-orders"]}
+    assert orders["10340"]["title"] and orders["10340"]["president"] == "Harry S. Truman"
+    assert orders["7523"]["title"] is None and orders["7523"]["name"] == "Executive Order 7523"
+    ended = {row["earlier_order"] for row in tables["executive-order-changes"] if row["change"] == "ended"}
+    over = {number for number, row in orders.items() if row["state"] == "revoked or replaced"}
+    # Later orders put these back in force.
+    assert over < ended and ended - over == {"13690", "13933", "13934", "13957", "13978"}
+    forms = {row["control_number"]: row for row in tables["omb-control-numbers"]}
+    assert forms["1615-0047"]["agency_code"] == "1615" and forms["1615-0047"]["title"]
+    # The number has no request in the inventory of today, so nothing but its first digits says whose it was.
+    old = next(row for row in forms.values() if row["latest_request"] is None)
+    assert old["in_2001_inventory"] and old["title"] is None and old["agency_code"] == old["control_number"][:4]
+    # The latest request came from another agency than the one whose code starts the number.
+    assert any(row["agency_code"] != number[:4] for number, row in forms.items())

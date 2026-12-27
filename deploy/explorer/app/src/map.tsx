@@ -4,7 +4,7 @@ import { listOf, record, type Item } from './data.ts';
 import { lined, url } from './ui.tsx';
 import { CITING, count, CROSS, KINDS, many, MAP_GROUPS, said } from './words.ts';
 
-const ORDER: Link[] = ['use', 'was', 'became', 'parent', 'writtenby', 'authority', 'laws', 'before', 'places', 'moved', 'spans', 'cites', 'citedby', 'writes', 'subjects', 'allows', 'spanned', 'regulations', 'children'];
+const ORDER: Link[] = ['use', 'was', 'became', 'parent', 'writtenby', 'runby', 'endedby', 'restoredby', 'changedby', 'authority', 'laws', 'before', 'places', 'moved', 'spans', 'cites', 'citedby', 'ended', 'restored', 'changed', 'writes', 'subjects', 'allows', 'spanned', 'regulations', 'forms', 'children'];
 const FIRST = 5;
 const MORE = 10;
 

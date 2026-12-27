@@ -23,7 +23,16 @@ from pathlib import Path
 import duckdb
 import orjson
 from cfr import AGENCIES, PARTS, SUBJECTS, read_rows
-from extra import read_authorities, read_closures, read_counties, read_forms, read_orders, read_rule_subjects
+from extra import (
+    ARCHIVES_DATE,
+    PACKAGE,
+    read_authorities,
+    read_closures,
+    read_counties,
+    read_forms,
+    read_orders,
+    read_rule_subjects,
+)
 from ideas import add_ideas
 from read import (
     CODE_DATE,
@@ -49,6 +58,8 @@ from subjects import MATCHES, read_subjects
 from ties import add_ties
 from write import write
 from writers import EVIDENCE, read_writers
+
+from refspec.registry import executive_orders, omb_inventory
 
 FORMAT = 1
 SOURCES = {
@@ -147,7 +158,7 @@ def main():
         "law": "2026-12-27",
         "congress-glossary": "2026-08-04",
         "budget-glossary": "2026-08-04",
-        "eo": "2026-08-31",
+        "eo": ARCHIVES_DATE,
         "omb-form": "2026-11-29",
         "county": "2026-12-20",
         "usc": CODE_DATE,
@@ -173,9 +184,9 @@ def main():
     read_code_sections(db, records, read_laws(db, records))
     read_references(db, records, sources)
     read_definitions(records)
-    read_orders(records)
+    read_orders(records, sources)
     read_authorities(records, sources)
-    read_forms(records)
+    read_forms(records, sources)
     read_counties(args.counties, pins["counties"], records)
     read_closures(records)
     read_writers(records, sources)
@@ -197,9 +208,13 @@ def main():
         NAMES / "former-sections.tsv",
         NAMES / "headings.parquet",
         NAMES / "standing.tsv",
+        NAMES / "title5-acts.tsv",
         LAWS / "laws.tsv.xz",
+        LAWS / "recent.tsv",
         LAWS / "placements.tsv",
         REFERENCES,
+        *sorted((PACKAGE / executive_orders.RESOURCE).glob("*.tsv")),
+        PACKAGE / omb_inventory.AGENCY_RESOURCE,
     ]:
         stamp.update(path.read_bytes())
     stamp.update(" ".join(sorted(args.without)).encode())

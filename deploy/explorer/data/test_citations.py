@@ -34,7 +34,7 @@ def links():
     db, records, sources = duckdb.connect(), Records(), Sources()
     read_code_sections(db, records, read_laws(db, records))
     read_references(db, records, sources)
-    read_orders(records)
+    read_orders(records, sources)
     read_authorities(records, sources)
     names, said = {index: key for key, index in records.keys.items()}, list(sources)
     found = {}

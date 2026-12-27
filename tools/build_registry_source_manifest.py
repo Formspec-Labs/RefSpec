@@ -322,7 +322,29 @@ _OIRA_INVENTORY = {
     "scope": "Original dated XML for replay. The installed lookup reads a separately pinned extract.",
 }
 
+_EXECUTIVE_ORDERS = (
+    {
+        "name": "archivesExecutiveOrderTables",
+        "localPath": "research/evidence/executive-orders-2026-12-27/pages.tar.xz",
+        "publisherUrl": "https://www.archives.gov/federal-register/executive-orders/disposition",
+        "sha256": "sha256:ec9e02920db747865de45f918aaa914597c147ddfea35966974c95d6a7f3a689",
+        "byteLength": 273812,
+        "provenance": "publisherCaptureCollection",
+        "scope": "The disposition tables of 1937 to 1993, one file for each page. sources.tsv has each page's address and digest.",
+    },
+    {
+        "name": "federalRegisterExecutiveOrders",
+        "localPath": "research/evidence/executive-orders-2026-12-27/federal-register.tsv",
+        "publisherUrl": "https://www.federalregister.gov/api/v1/documents.json",
+        "sha256": "sha256:6a866abb9e094cc63f37ae39c85acdfed521d5d6f4d0949b0fc2f768627f8443",
+        "byteLength": 359316,
+        "provenance": "publisherApiResponseCollection",
+        "scope": "Every executive order that the service lists, reduced to the fields that the builder reads.",
+    },
+)
+
 TEST_INPUTS: dict[str, tuple[dict[str, Any], ...]] = {
+    "executive_orders.py": _EXECUTIVE_ORDERS,
     "usc_act_index.py": ({
         "name": "olrcTableIII11973",
         "localPath": usc_act_index.BULK_SOURCE,

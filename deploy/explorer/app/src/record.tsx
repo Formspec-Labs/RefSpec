@@ -68,9 +68,14 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
   }
   if (list.slug === 'omb-form') {
     const now = x.requests?.[0];
-    return now ? <>Its latest request is {now[1].toLowerCase()}{now[3] ? <>, with approval through {day(now[3])}</> : ''}.</> : <>It appears only in the government’s 2001 inventory, with no title.</>;
+    const agency = inGroup(edges, 'runby').flatMap(([, , all]) => all).map((n): Ref => [keyOf(n), n[2]]);
+    const whose = x.office ? <>{x.office}{agency.length > 0 && <>, part of <Links refs={agency} /></>}</> : agency.length > 0 && <Links refs={agency} />;
+    return now ? <>{whose && <>{whose} runs it. </>}Its latest request is {now[1].toLowerCase()}{now[3] ? <>, with approval through {day(now[3])}</> : ''}.</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {whose}.</>}</>;
   }
-  if (list.slug === 'eo') return x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : <>RefSpec has its number, but not its title or date.</>;
+  if (list.slug === 'eo') {
+    const [ended, back] = (['endedby', 'restoredby'] as const).map((group) => inGroup(edges, group).flatMap(([, , all]) => all));
+    return x.signed ? <>President {x.president} signed it on {day(x.signed)}.{ended.length > 0 && <> <Links refs={ended.map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</> : <>RefSpec has its number, but not its title or date. The National Archives’ tables of titles start in 1937.</>;
+  }
   const rules = total(inGroup(edges, 'regulations'));
   if (rules) return <>{many(rules, 'part')} of the Code of Federal Regulations {rules === 1 ? 'is' : 'are'} filed under this subject.</>;
   const about = item.d ?? x.basis ?? x.unmatched;
@@ -156,6 +161,8 @@ function LawPlaces({ sections, moved = [] }: { sections: NonNullable<Extra['sect
               {moves.map(([act, , section, state]) => (
                 <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}{/^(Rev\. T|I\.R\.C)/.test(state ?? '') ? `§ ${one.replace(/ nts?$/, '')}` : <Placed title={title} place={one.replace(/ nts?$/, '')} />}{/ nts?$/.test(one) && ' as a note'}</>) : title === 'null' ? 'no title of the Code' : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}{today(`${title} U.S.C. § ${section}`) && <>. It is now {today(`${title} U.S.C. § ${section}`)!.map(([local], n) => <>{n > 0 && ', '}<a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></>)}</>}</li>
               ))}
+              {/* The table names no section of the old appendix, but the Code's own notes do. */}
+              {title === '5 App.' && moved.filter(([, , old]) => old.endsWith('(5 U.S.C. App.)')).map(([local, act, old]) => <li>{act ? `Section ${act}` : 'The law'} wrote or changed {old}. It is now <a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></li>)}
             </ul>
           </details>
         </li>
@@ -230,7 +237,7 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}
-      {list.slug === 'law' && x.act && item.d && <Section title="Its title in full"><p>{item.d}</p><Says>GovInfo lists it under this title</Says></Section>}
+      {list.slug === 'law' && x.act && item.d && <Section title="Its title in full"><p>{item.d}</p><Says>{item.u?.includes('congress.gov') ? 'Congress.gov' : 'GovInfo'} lists it under this title</Says></Section>}
       {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text went"><LawPlaces sections={x.sections!} moved={x.moved} /></Section>}
       {list.slug === 'law' && <Section title="Regulations that lead back to it"><Rests item={item} /></Section>}
       {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}
