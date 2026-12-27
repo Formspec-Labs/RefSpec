@@ -834,6 +834,55 @@ ORDERS = [
 ]
 FORMS = [{"name": "Office of Information and Regulatory Affairs", "url": "https://www.reginfo.gov/public/do/PRAXML"}]
 PUBLISHERS = {"cfr": REGULATIONS, "ecfr": REGULATIONS, "executive": ORDERS, "omb": FORMS, "law": LAWS, "laws": LAWS, "usc": LAWS}
+REFSPEC = {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"}
+REGISTER_AGENCIES = {"name": "Office of the Federal Register (agency list)", "url": "https://www.federalregister.gov/agencies"}
+GOVINFO = {"name": "U.S. Government Publishing Office (GovInfo)", "url": "https://www.govinfo.gov/"}
+REGULATIONS_GOV = {"name": "Regulations.gov (agency list)", "url": "https://api.regulations.gov/v4/agencies"}
+FEDERAL_HIERARCHY = {"name": "General Services Administration (SAM.gov Federal Hierarchy)", "url": "https://open.gsa.gov/api/fh-public-api/"}
+ECFR_AGENCIES = {"name": "Office of the Federal Register (eCFR agency list)", "url": "https://www.ecfr.gov/agencies"}
+OPM = {"name": "Office of Personnel Management (workforce codes)", "url": "https://data.opm.gov/data-standards/ehri-data-standards"}
+USASPENDING = {"name": "USAspending.gov, U.S. Treasury", "url": "https://www.usaspending.gov/"}
+ROSTERS = [REGISTER_AGENCIES, FEDERAL_HIERARCHY, OPM, ECFR_AGENCIES, REGULATIONS_GOV]
+# Where each agency table's facts come from, read from the code and the
+# reviewed files in plans/ that build it. A table missing here fails the build.
+AGENCY_SOURCES = {
+    "agency-projection": ROSTERS,
+    "agency-projection-unresolved": ROSTERS,
+    "agency-registry-aliases": [REGISTER_AGENCIES, GOVINFO],
+    "agency-registry-bridges": [*ROSTERS, GOVINFO],
+    "agency-registry-current-successors": [REGISTER_AGENCIES, GOVINFO],
+    "agency-registry-events": [REGISTER_AGENCIES, GOVINFO],
+    "agency-registry-non-emissions": ROSTERS,
+    "agency-registry-components": [FEDERAL_HIERARCHY, REGISTER_AGENCIES],
+    "agency-registry-lcnaf-links": [
+        REGISTER_AGENCIES,
+        {"name": "Library of Congress (Name Authority File)", "url": "https://id.loc.gov/authorities/names.html"},
+        {"name": "Wikidata (Library of Congress identifiers)", "url": "https://www.wikidata.org/wiki/Property:P244"},
+    ],
+    "agency-registry-fiscal-codes": [USASPENDING, FEDERAL_HIERARCHY],
+    "agency-registry-fiscal-code-residue": [USASPENDING, FEDERAL_HIERARCHY],
+    "agency-anchors": [REGISTER_AGENCIES],
+    ORG: [REGISTER_AGENCIES, REGULATIONS_GOV],
+}
+# The publishers of the vocabularies that US_CIVIC_CORE_SCHEMES and
+# us_civic_pack.SCHEME_LABELS select. The atlas tables hold no others.
+VOCABULARY_SOURCES = [
+    {"name": "Library of Congress and Congressional Research Service (Congress.gov)", "url": "https://www.congress.gov/help/field-values"},
+    *LAWS,
+    {"name": "Office of the Federal Register", "url": "https://www.federalregister.gov/"},
+    *REGULATIONS,
+    {"name": "Government Accountability Office", "url": "https://www.gao.gov/"},
+    {"name": "Office of Management and Budget (Circular A-11)", "url": "https://www.whitehouse.gov/omb/information-resources/guidance/circulars/"},
+    {"name": "Bureau of the Fiscal Service, U.S. Treasury", "url": "https://fiscal.treasury.gov/accounting/"},
+    USASPENDING,
+    {"name": "General Services Administration (SAM.gov Assistance Listings)", "url": "https://open.gsa.gov/api/assistance-listings-api/"},
+    {"name": "Office of Information and Regulatory Affairs (Unified Agenda)", "url": "https://www.reginfo.gov/"},
+    {"name": "Federal Energy Regulatory Commission (eLibrary)", "url": "https://www.ferc.gov/"},
+    {"name": "U.S. Congress lobbying disclosures (LDA.gov)", "url": "https://lda.gov/"},
+    {"name": "Administrative Office of the U.S. Courts", "url": "https://www.uscourts.gov/"},
+    {"name": "Oversight.gov", "url": "https://www.oversight.gov/"},
+    {"name": "Free Law Project (CourtListener)", "url": "https://www.courtlistener.com/help/api/jurisdictions/"},
+]
 MATCHED_BY_MODELS = {
     "summary": "AI reviewers matched the eCFR's agencies to the Federal Register's.",
     "details": "Two Claude models answered without seeing each other's answers, and a match counts only where both gave it. No person approved each match.",
@@ -865,7 +914,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
             "target": target,
             "publishers": [
                 *PUBLISHERS[name.partition("-")[0]],
-                {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"},
+                REFSPEC,
             ],
             "terms": [
                 {
@@ -902,8 +951,8 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
         return {
             "target": target,
             "publishers": [
-                {"name": "Office of the Federal Register & Regulations.gov"},
-                {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"},
+                *AGENCY_SOURCES[name],
+                REFSPEC,
             ],
             "terms": [
                 {
@@ -921,9 +970,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
     if name == "identifier-definitions":
         return {
             "target": target,
-            "publishers": [
-                {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"}
-            ],
+            "publishers": [REFSPEC],
             "terms": [
                 {
                     "label": "RefSpec specification and identifier definitions — CC BY 4.0 (Formspec Labs LLC)",
@@ -936,6 +983,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
     return {
         "target": target,
         "publishers": [
+            *VOCABULARY_SOURCES,
             {"name": "Formspec Labs LLC (RefSpec US Civic Core Vocabulary Pack)", "url": "https://github.com/Formspec-Labs/RefSpec"}
         ],
         "terms": [
