@@ -92,6 +92,10 @@ test('a law leads on through a title that was rewritten', { skip }, async () => 
   assert.equal((await ask('law/96-129', 'cfr/49-192')).kind, 'regulations');
   // 49 U.S.C. 1374 was split six ways, so the disability rules may rest on this law, and the site says no more.
   assert.equal((await ask('law/99-435', 'cfr/14-382')).kind, 'range');
+  // The Miller Act of 1935 wrote 40 U.S.C. 270b, which is 40 U.S.C. 3133 since 2002. A section goes by its heading.
+  const miller = (await record('law/1935-ch642'))!.x!.moved!.find(([local]) => local === '40-3133')!;
+  assert.deepEqual(miller.slice(2), ['40 U.S.C. § 270b', 1, (await record('usc/40-3133'))!.n]);
+  assert.equal(miller[4], '40 U.S.C. § 3133: Rights of persons furnishing labor or material');
 });
 
 test('what to pick next really connects, and the surprises come from elsewhere', { skip }, async () => {

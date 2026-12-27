@@ -28,6 +28,7 @@ from ideas import add_ideas
 from read import (
     DEFINITIONS,
     HERE,
+    NAMES,
     ROOT,
     SCHEME,
     Records,
@@ -188,6 +189,9 @@ def main():
         PARTS,
         SUBJECTS,
         EVIDENCE / "review.jsonl",
+        NAMES / "former-sections.tsv",
+        NAMES / "headings.parquet",
+        NAMES / "standing.tsv",
     ]:
         stamp.update(path.read_bytes())
     stamp.update(" ".join(sorted(args.without)).encode())

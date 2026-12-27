@@ -1,5 +1,6 @@
 """Read RefSpec tables into plain records and the links between them."""
 
+import csv
 import json
 import re
 import sqlite3
@@ -15,6 +16,7 @@ ROOT = HERE.parents[2]
 USC = ROOT / "research/evidence/usc-section-oracle-2026-08-24"
 ACTS = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
 DISPOSITIONS = ROOT / "research/evidence"
+NAMES = ROOT / "research/evidence/usc-names-and-rewrites-2026-12-26"
 DEFINITIONS = ROOT / "src/refspec/resources/spicyentities/definitions"
 SCHEME = "urn:ref:atlas-resource-scheme:"
 
@@ -481,21 +483,98 @@ REWRITES = {
     "usc-2011-title41-disposition": (0, 2011),
     "usc-2014-title54-disposition": (0, 2014),
     "usc-2017-title34-disposition": (0, 2017),
+    # The House's Table I, for the titles that no table above covers. Title 6 has since been emptied and used for
+    # another subject, and the table for title 11 only lists new sections on similar subjects.
+    "1-1": (0, 1947),
+    "3-1": (0, 1948),
+    "4-1": (0, 1947),
+    "5A-1": (0, 1966),
+    "9-1": (0, 1947),
+    "10A-1": (0, 1956),
+    "10B-1": (0, 1956),
+    "13-1": (0, 1954),
+    "14-1": (0, 1949),
+    "17-1": (0, 1947),
+    "17-2": (1948, 1976),
+    "18-1": (0, 1948),
+    "23-1": (0, 1958),
+    "26-1": (1939, 1954),  # Only the code of 1939 used these numbers.
+    "28-1": (0, 1948),
+    "32-1": (0, 1956),
+    "35-1": (0, 1952),
+    "36-1": (0, 1998),
+    "37-1": (0, 1962),
+    "38-1": (0, 1958),
+    "38-2": (1959, 1991),
+    "39-1": (0, 1960),
+    "39-2": (1961, 1970),
+    "40-1": (0, 2002),
+    "44-1": (0, 1968),
 }
 
 
+def law_year(key):
+    """The last year of the law's Congress, or the year of an act that goes by its chapter."""
+    left, _, _ = key.partition("-")
+    return int(left) if len(left) == 4 else 1788 + 2 * int(left)
+
+
+def read_standing():
+    """(title, number) -> the sections of today that held that number, each with the years that it held it."""
+    standing = defaultdict(list)
+    with (NAMES / "standing.tsv").open() as file:
+        for row in csv.DictReader(file, delimiter="\t"):
+            held = [(law_year(row["first_law"]), row["first_number"])]
+            held += [(law_year(law), row["section"]) for law in row["renumbered_by"].split()]
+            for (first, number), (until, _) in zip(held, [*held[1:], (10**4, "")], strict=False):
+                standing[row["title"], number.lower()].append((first, until, row["section"].lower()))
+    return standing
+
+
 def read_moves(db):
-    """(old title, old section) -> each rewrite's years and where its text went, with None for text that went nowhere."""
+    """(old title, old section) -> each rewrite's years and where its text is today, with None for text that is lost."""
+    tables = {name: defaultdict(set) for name in REWRITES}
+    for name in REWRITES:
+        for path in DISPOSITIONS.glob(f"usc-disposition-tables-*/{name}.parquet"):
+            for a, b, c, d in db.execute(f"""SELECT former_title, former_section, new_title,
+                CASE WHEN status = 'restated' THEN new_section END
+                FROM {in_quotes(path)} WHERE former_section IS NOT NULL AND former_note IS NULL""").fetchall():
+                tables[name][str(a), b.lower()].add(d and (str(c), d.lower()))
+    ranges = []
+    with (NAMES / "former-sections.tsv").open() as file:
+        for row in csv.DictReader(file, delimiter="\t"):
+            if row["table"] not in REWRITES:
+                continue
+            old, new = (row["old_title"], row["first"]), (row["new_title"], row["new_section"].lower())
+            tables[row["table"]][old].add(new if new[1] else None)
+            if row["last"]:
+                ranges.append((row["table"], *old, row["last"], new if new[1] else None))
+    for name, title, first, last, new in ranges:
+        for old in [key for key in tables[name] if key[0] == title]:
+            if section_order(first) <= section_order(old[1]) <= section_order(last):
+                tables[name][old].add(new)
+    standing = read_standing()
+    rewritten = {title for title, _ in standing}
+
+    def today(place, year):
+        """Where text is now that was at this place just after the rewrite of that year."""
+        later = [
+            (REWRITES[n][1], n) for n in REWRITES if REWRITES[n][0] <= year < REWRITES[n][1] and place in tables[n]
+        ]
+        if later:
+            year, name = min(later)
+            return {end for one in tables[name][place] for end in (today(one, year) if one else [None])}
+        if place[0] not in rewritten:
+            return {place, None}  # Nothing here says whether that section still holds the text.
+        # A section number can be emptied and used again. The Code's own source credits say which act each section
+        # stands on, and which number that act gave it.
+        year += year % 2
+        return {(place[0], now) for first, until, now in standing[place] if first <= year < until} or {None}
+
     moves = defaultdict(list)
     for name, years in REWRITES.items():
-        (path,) = DISPOSITIONS.glob(f"usc-disposition-tables-*/{name}.parquet")
-        found = defaultdict(set)
-        for a, b, c, d in db.execute(f"""SELECT former_title, former_section, new_title,
-            CASE WHEN status = 'restated' THEN new_section END
-            FROM {in_quotes(path)} WHERE former_section IS NOT NULL AND former_note IS NULL""").fetchall():
-            found[str(a), b.lower()].add(d and (str(c), d.lower()))
-        for old, new in found.items():
-            moves[old].append((years, new))
+        for old, places in tables[name].items():
+            moves[old].append((years, {end for one in places for end in (today(one, years[1]) if one else [None])}))
     return moves
 
 
@@ -506,9 +585,10 @@ def moved(moves, key, title, place, state):
     left, _, _ = key.partition("-")
     year = int(left) if len(left) == 4 else 1787 + 2 * int(left)
     into = state.removeprefix("Rev. T.").strip()
+    old = next((t for t in (title, title.removesuffix(" App.")) if (t, place.lower()) in moves), title)
     fits = [
         new
-        for (first, last), new in moves.get((title.removesuffix(" App."), place.lower()), ())
+        for (first, last), new in moves.get((old, place.lower()), ())
         if first <= year <= last and into in ("", *(to[0] for to in new if to))
     ]
     return fits[0] if len(fits) == 1 else ()
@@ -516,6 +596,15 @@ def moved(moves, key, title, place, state):
 
 def section_order(section):
     return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.findall(r"\d+|\D+", section)]
+
+
+def span(place):
+    """The two ends of a range such as "101 to 505", or None for one section such as "498c-5"."""
+    for ends in re.finditer(r"-| to ", place):
+        first, last = place[: ends.start()], place[ends.end() :]
+        if first[:1].isdigit() and last[:1].isdigit() and section_order(first) < section_order(last):
+            return first, last
+    return None
 
 
 def read_code_sections(db, records, laws):
@@ -540,12 +629,24 @@ def read_code_sections(db, records, laws):
     ).fetchall():
         subs[title, section].append(sub)
 
+    headings = defaultdict(list)
+    for (
+        title,
+        section,
+        heading,
+    ) in db.execute(f"""SELECT DISTINCT regexp_extract(identifier, '/t(\\d+)/s(.+)$', 1)::INTEGER,
+        lower(replace(regexp_extract(identifier, '/t(\\d+)/s(.+)$', 2), '–', '-')), rtrim(heading, '.')
+        FROM {in_quotes(NAMES / "headings.parquet")} WHERE coalesce(status, '') = '' ORDER BY ALL""").fetchall():
+        headings[title, section].append(heading)
+
     by_title = defaultdict(list)
     for title, section in sorted(set(status) | set(spans), key=lambda k: (k[0], section_order(k[1]))):
         states = status.get((title, section), ["gone"])
         state = "current" if "current" in states else states[0]
-        row = records.add("usc", f"{title}-{section.replace(' ', '_')}", f"{title} U.S.C. § {section}")
-        row["also"] = [f"{title} USC {section}"]
+        # Congress has given a few numbers to two sections. Such a number goes by both headings.
+        cite, heading = f"{title} U.S.C. § {section}", " / ".join(headings.get((title, section.lower()), ()))
+        row = records.add("usc", f"{title}-{section.replace(' ', '_')}", f"{cite}: {heading}" if heading else cite)
+        row["also"] = [cite, f"{title} USC {section}"]
         row["uri"] = (
             f"https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title{title}-section{quote(section)}&num=0&edition=prelim"
             if state != "gone"
@@ -579,26 +680,40 @@ def read_code_sections(db, records, laws):
             return []  # the table of sections ahead of a chapter
         if row := find(title, place):
             return [row]
-        for ends in re.finditer(r"-| to ", place):
-            first, last = place[: ends.start()].lower(), place[ends.end() :].lower()
-            if first[:1].isdigit() and last[:1].isdigit() and section_order(first) < section_order(last):
-                first, last = section_order(first), section_order(last)
-                return [row for at, row in held.get(title, ()) if first <= at <= last]
+        if ends := span(place.lower()):
+            first, last = map(section_order, ends)
+            return [row for at, row in held.get(title, ()) if first <= at <= last]
         return []
 
     moves = read_moves(db)
+    renamed = defaultdict(list)
+    for title, section in moves:
+        renamed[title].append((section_order(section), section))
+
+    def before(title, place):
+        """The old sections that one place in Table III stands for, such as "283-287"."""
+        title = title if title in renamed else (title or "").removesuffix(" App.")
+        if (title, place.lower()) in moves or not (ends := span(place.lower())):
+            return [place.lower()]
+        first, last = map(section_order, ends)
+        return [section for at, section in renamed[title] if first <= at <= last]
+
     for row in laws.values():
         ref = [f"law/{row['local']}", row["label"], row["code"]]
         wrote, went = {}, {}
         for act, title, section, state in row["x"]["sections"]:
             for place in (section or "").split(", "):
                 note = re.search(r" nts?$", place) and "note"
-                new = () if note else moved(moves, row["local"], title, place, state)
-                for now in filter(None, (one and find(*one) for one in new)):
-                    # When the old section was split or partly repealed, the law's own words may not be here.
-                    one = [now["local"], act, f"{title} U.S.C. § {place}", len(new)]
-                    if one[3] < went.get(now["local"], [0, 0, 0, 10**9])[3]:
-                        went[now["local"]] = one
+                old = before(title, place) if (state or "").startswith("Rev. T.") and not note else ()
+                for was in old:
+                    new = moved(moves, row["local"], title, was, state)
+                    for now in filter(None, (one and find(*one) for one in new)):
+                        # When the old section was split or partly repealed, the law's own words may not be here.
+                        # Of two rows that lead here, one that names the old section says more than a range.
+                        rank = (len(new), was != place.lower())
+                        if now["local"] not in went or rank < went[now["local"]][0]:
+                            how = [now["local"], act, f"{title} U.S.C. § {was}", len(new), now["label"]]
+                            went[now["local"]] = (rank, how)
                 # Those numbers are from before the rewrite. The section that has the number now is another one.
                 if (state or "").startswith(("Rev. T.", "I.R.C.")):
                     continue
@@ -607,10 +722,10 @@ def read_code_sections(db, records, laws):
                     # A note is not the section. A row with a state is text since repealed or left out, or a number
                     # from before its title was rewritten.
                     if not note and not state:
-                        wrote.setdefault(target["local"], act)
-        row["x"]["wrote"] = list(wrote.items())
-        row["x"]["moved"] = [one for local, one in went.items() if local not in wrote]
-        for local, *how in row["x"]["moved"]:
+                        wrote.setdefault(target["local"], [target["local"], act, target["label"]])
+        row["x"]["wrote"] = list(wrote.values())
+        row["x"]["moved"] = [how for local, (_, how) in went.items() if local not in wrote]
+        for local, *how, _ in row["x"]["moved"]:
             records.at(f"usc/{local}")["x"].setdefault("before", []).append([*ref, *how])
         for name, places, _ in row["x"]["names"]:
             for title, section in places:
