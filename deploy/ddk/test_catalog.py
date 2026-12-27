@@ -182,3 +182,12 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
         ds = ds_by_alias[obj]
         assert rec["target"]["datasetId"] == ds["id"]
         assert rec["target"]["definition"]["sourceSha256"] == ds["definition"]["source"]["sha256"]
+
+
+def test_every_agency_and_atlas_table_names_its_own_sources_with_addresses():
+    from catalog import AGENCY_SOURCES, VOCABULARY_SOURCES
+
+    assert set(AGENCY_SOURCES) == {name for name in TABLES if name.startswith("agency-")}
+    for sources in [*AGENCY_SOURCES.values(), VOCABULARY_SOURCES]:
+        assert all(source["name"] and source["url"].startswith("https://") for source in sources)
+        assert len({source["name"] for source in sources}) == len(sources)
