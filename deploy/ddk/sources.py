@@ -1,7 +1,8 @@
-"""Materialize public RefSpec tables from exact release inputs, with no sibling imports."""
+"""Materialize public RefSpec tables from exact release inputs and from the readers that build the explorer."""
 
 import json
 import sqlite3
+import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -13,6 +14,9 @@ import pyarrow.parquet as pq
 from ddk.catalog_delivery import OUTPUT_SET, load_catalog_artifacts
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "deploy/explorer/data"))
+from tables import read_tables
+
 BASE = "https://data.spicygov.ai"
 AGENT = "RefSpec-DDK/1.0"
 RELEASE = "abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c"
@@ -164,6 +168,7 @@ def inputs(cache, out):
         ("agency-anchors", anchors),
         ("identifier-definitions", pa.Table.from_pylist(list(identifiers()))),
         *vocabulary(pack),
+        *read_tables().items(),
     ):
         path = out / f"{name}.parquet"
         pq.write_table(table, path, compression="snappy")

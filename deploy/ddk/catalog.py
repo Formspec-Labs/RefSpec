@@ -10,6 +10,7 @@ from ddk import publication as dp
 from ddk.docspec_recipe_gate import pyarrow_schema_to_odcs
 from ddk.documents import json_dumps
 from sources import AGENT, BASE, PEERS, digest, inputs, peers
+from tables import SCHEMAS
 
 PUBLISHER_DISCOVERY_EXT = "urn:ddk:publisher:discovery"
 
@@ -33,6 +34,12 @@ LINKING_TABLES = {
     "agency-registry-current-successors",
     "agency-registry-lcnaf-links",
     "atlas-relations",
+    "cfr-part-agencies",
+    "cfr-part-authorities",
+    "cfr-part-citations",
+    "law-code-sections",
+    "usc-section-moves",
+    "usc-section-references",
 }
 
 
@@ -249,7 +256,7 @@ TABLES = {
     "usc-oracle-chapters": Table(
         title="Chapters of the U.S. Code",
         description=(
-            "Chapter numbers and headings in the U.S. Code, the official collection of general federal laws. "
+            "Chapter numbers in the U.S. Code, the official collection of general federal laws. "
             "Current through Public Law 119-102."
         ),
         row="One chapter.",
@@ -259,8 +266,8 @@ TABLES = {
     "usc-oracle-sections": Table(
         title="Sections of the U.S. Code",
         description=(
-            "Section numbers and headings in the U.S. Code, including sections marked as repealed or moved. The "
-            "text of the law isn't included. Current through Public Law 119-102."
+            "Section numbers in the U.S. Code, including sections marked as repealed or moved. Headings are in Names "
+            "of U.S. Code sections. Current through Public Law 119-102."
         ),
         row="One printed section or note about its status. A number can appear more than once.",
         technical_notes="One printed section or status marker at 119-102. A number may recur.",
@@ -303,6 +310,154 @@ TABLES = {
         technical_notes="One range as printed in a 1994–2024 annual edition.",
         keys="",
     ),
+    "laws": Table(
+        title="Federal laws",
+        description=(
+            "Every public law since 1957, and older acts that the House's U.S. Code tables list, with the name, date "
+            "and official page of each where a source gives one. Older acts often have only a year and chapter number."
+        ),
+        row="One law.",
+        technical_notes=(
+            "One act from GovInfo's public law list, Table III or the popular name index. `law` is the address on "
+            "ref.formspec.org. `table3_key` is the key in usc-act-sections and usc-popular-names, and is missing for "
+            "names that the index gives without an act. `name` is the earliest name of the whole law, or its number "
+            "and the start of its official title."
+        ),
+        keys="law",
+    ),
+    "law-code-sections": Table(
+        title="U.S. Code sections that hold each law",
+        description=(
+            "Links each law to the U.S. Code sections that hold its text or a note about it, also when the text was "
+            "later moved to a new number. Each row says whether the text has since been repealed."
+        ),
+        row="One part of one law and one section of the U.S. Code.",
+        technical_notes=(
+            "Table III and the House's classification tables, read against the Code of release point 119-102. `link` "
+            "is `section` for the section's text, `note` for a note under it, and `moved` for text carried over when "
+            "its title was rewritten. `table_status` is the table's own remark, such as `Rep.` for repealed or `Elim.` "
+            "for eliminated, and is empty for text in force. A range is spread over the sections between its ends. A "
+            "section whose source credit names only younger laws is left out. For moved text, `former_section_went_to` "
+            "counts the places that took over the old section. Above 1, this section may hold other words of it."
+        ),
+        keys="",
+    ),
+    "usc-section-names": Table(
+        title="Names of U.S. Code sections",
+        description=(
+            "The heading of each section of the U.S. Code, and whether the section is still in force. Numbers that "
+            "were in a yearly edition since 1994 but are gone now are included, without a heading."
+        ),
+        row="One section number.",
+        technical_notes=(
+            "One number in the main titles, from the Code of release point 119-102 and the 1994–2024 annual editions. "
+            "`state` is the House's status, or `gone` when only an annual edition has the number. Congress gave a few "
+            "numbers to two sections. Such a number shows both headings, with a slash between them."
+        ),
+        keys="title section",
+    ),
+    "usc-section-moves": Table(
+        title="Old and new numbers of U.S. Code sections",
+        description=(
+            "Where the text of an old section went when Congress rewrote its title of the U.S. Code. Use it to follow "
+            "a law or a citation that is older than the rewrite."
+        ),
+        row="One old section and one place that holds its text now. An old section can have several.",
+        technical_notes=(
+            "The House's disposition tables and Table I, followed to the Code of release point 119-102. A row holds "
+            "for laws passed from `first_year` through `last_year`, because the same number meant other sections at "
+            "other times. An empty `first_year` means any year before. An empty `now_at` means that some or all of the "
+            "text was repealed or has no known place. `title` and `section` are empty when usc-section-names lacks the place."
+        ),
+        keys="",
+    ),
+    "usc-section-references": Table(
+        title="U.S. Code sections that cite each other",
+        description=(
+            "Which sections of the U.S. Code cite which others in their text. It covers only citations that the House "
+            "marked as links. Many are unmarked, most of all in title 26, so a missing row doesn't mean no citation."
+        ),
+        row="One section and one section it cites.",
+        technical_notes=(
+            "One marked reference in the text of a section, from the House's XML. Editors' notes are left out, and so "
+            "are references to numbers that usc-section-names lacks."
+        ),
+        keys="title section cited_title cited_section",
+    ),
+    "cfr-parts": Table(
+        title="Parts of the federal regulations",
+        description=(
+            "Every part of the Code of Federal Regulations (CFR) in force, with its heading, its place, and the note "
+            "that says which laws it rests on. Parts that are gone are kept and marked, because older rules cite them."
+        ),
+        row="One part.",
+        technical_notes=(
+            "One part from the eCFR edition named in `edition`. For a part that is gone, that is the last edition known "
+            "to have it. A part `only in the subject index` was never found in the eCFR. `authority_note_covers` is "
+            "filled when the note stands on a smaller unit than the part. `resource` is the part's identifier in atlas-concepts."
+        ),
+        keys="cfr_title cfr_part",
+    ),
+    "cfr-part-authorities": Table(
+        title="Laws behind each part of the regulations",
+        description=(
+            "The laws, U.S. Code sections and executive orders that each part of the federal regulations gives as its "
+            "authority. Each row says whether the part names the source itself or RefSpec worked it out."
+        ),
+        row="One part and one law, section or order. Only one of the three is filled.",
+        technical_notes=(
+            "Read from the authority notes in cfr-parts. `basis` is `cited` when the note names it, `inside a cited "
+            "range` for a section in force between the two ends that the note names, `cited by page` when the note "
+            "gives only a page of the Statutes at Large on which this law is printed, and `misprinted number` when the "
+            "note's law number is a misprint and its page shows the law it means. A cited law is the authority for the "
+            "part as a whole, and not for each section in it."
+        ),
+        keys="",
+    ),
+    "cfr-part-citations": Table(
+        title="Regulations that cite other regulations as authority",
+        description=(
+            "Parts of the federal regulations whose authority note names another part. Title 3 is left out, because "
+            "notes cite it by page."
+        ),
+        row="One part and one part that its authority note cites.",
+        technical_notes="One CFR part cited in another part's authority note. Citations in the rules' own text are not covered.",
+        keys="cfr_title cfr_part cited_title cited_part",
+    ),
+    "ecfr-agencies": Table(
+        title="Agencies in the online regulations",
+        description=(
+            "Agencies as the eCFR, the online edition of the federal regulations, lists them, matched to the Federal "
+            "Register's agencies. AI reviewers made the matches, and no person has approved each one."
+        ),
+        row="One agency in the eCFR's list.",
+        technical_notes=(
+            "The eCFR's names, and matches from a blind review by two Claude models (REF-091). `same_agency` and "
+            "`belongs_to` are Federal Register slugs. `belongs_to` is the agency that an office is part of. Reviewed, "
+            "owner-approved matches are in agency-registry-bridges, and these are not among them."
+        ),
+        keys="ecfr_agency",
+    ),
+    "cfr-part-agencies": Table(
+        title="Agencies that write each part of the regulations",
+        description=(
+            "Which agency writes each part of the federal regulations in force. The eCFR states its own agency for "
+            "each part. AI reviewers matched it to the Federal Register's agency."
+        ),
+        row="One part and one agency that writes it. A shared part has several rows.",
+        technical_notes=(
+            "`ecfr_agency` follows from the CFR chapters that the eCFR gives each agency. `agency` is a Federal Register "
+            "slug from the review in ecfr-agencies, and `agency_is` says whether it is the same agency or the one that "
+            "the office belongs to. It is empty when the reviewers found no match."
+        ),
+        keys="cfr_title cfr_part ecfr_agency",
+    ),
+}
+# Tables whose matches were made by models, not by a rule or a publisher.
+MODEL_TABLES = {"ecfr-agencies", "cfr-part-agencies"}
+# Everything RefSpec works out from the sources. The rest are records as their source has them.
+DERIVED_TABLES = {
+    name for name in TABLES if name.startswith("atlas-") or name in {"agency-anchors", "identifier-definitions", *SCHEMAS}
 }
 PRESETS = [
     {
@@ -333,6 +488,21 @@ LOOKUPS = [
         ("usc-oracle-sections", "title section"),
         ("usc-act-sections", "table3_key"),
         ("usc-popular-names", "name_key"),
+        ("laws", "law"),
+        ("laws", "table3_key"),
+        ("law-code-sections", "law"),
+        ("law-code-sections", "title section"),
+        ("usc-section-names", "title section"),
+        ("usc-section-moves", "former_title former_section"),
+        ("usc-section-references", "title section"),
+        ("usc-section-references", "cited_title cited_section"),
+        ("cfr-parts", "cfr_title cfr_part"),
+        ("cfr-part-authorities", "cfr_title cfr_part"),
+        ("cfr-part-authorities", "law"),
+        ("cfr-part-authorities", "usc_title usc_section"),
+        ("cfr-part-authorities", "executive_order"),
+        ("cfr-part-agencies", "cfr_title cfr_part"),
+        ("cfr-part-agencies", "agency"),
     ]
 ]
 CONCEPT = {
@@ -442,6 +612,35 @@ def relationships():
         "Find Table III classifications for the named Act.",
         cardinality="many_to_many",
     )
+    # Not every law has a Table III key, so it is no primary key.
+    for source, meaning in [
+        ("usc-popular-names", "Open the law that has this name."),
+        ("usc-act-sections", "Open the law that this section belongs to."),
+    ]:
+        yield relationship(source, "table3_key", "laws", "table3_key", meaning, cardinality="many_to_many")
+    for source, field, target, key, meaning in [
+        ("law-code-sections", "law", "laws", "law", "Open the law."),
+        ("law-code-sections", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
+        ("usc-section-moves", "title section", "usc-section-names", "title section", "Open the section that holds the text now."),
+        ("usc-section-references", "title section", "usc-section-names", "title section", "Open the section that cites."),
+        ("usc-section-references", "cited_title cited_section", "usc-section-names", "title section", "Open the cited section."),
+        ("cfr-part-authorities", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
+        ("cfr-part-authorities", "law", "laws", "law", "Open the law that the part rests on."),
+        ("cfr-part-authorities", "usc_title usc_section", "usc-section-names", "title section", "Open the U.S. Code section that the part rests on."),
+        ("cfr-part-citations", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part that cites."),
+        ("cfr-part-citations", "cited_title cited_part", "cfr-parts", "cfr_title cfr_part", "Open the cited part."),
+        ("cfr-part-agencies", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
+        ("cfr-part-agencies", "ecfr_agency", "ecfr-agencies", "ecfr_agency", "Open the agency as the eCFR lists it."),
+        ("cfr-part-agencies", "agency", ORG, "slug", "Open the Federal Register agency that the reviewers matched."),
+        ("ecfr-agencies", "same_agency", ORG, "slug", "Open the same agency in the Federal Register's list."),
+        ("ecfr-agencies", "belongs_to", ORG, "slug", "Open the agency that this office is part of."),
+        ("ecfr-agencies", "parent", "ecfr-agencies", "ecfr_agency", "Open the parent agency in the eCFR's list."),
+        ("cfr-parts", "resource", CONCEPTS, "resource", "Open the part in the subject index. Parts newer than the index have no match."),
+    ]:  # fmt: skip
+        # A slug finds one organization, but the declared key of that table is its identifier.
+        yield relationship(
+            source, field, target, key, meaning, cardinality="many_to_many" if target == ORG else "many_to_one"
+        )
     for peer in ("spicygov", "spicyregs"):
         yield relationship(
             PROJECTION,
@@ -536,7 +735,7 @@ def table_spec(name, path, key):
     member = dp.ExternalParquetObjectSpec(
         name, key, digest(path), path.stat().st_size, parquet.metadata.num_rows, url=f"{BASE}/{key}"
     )
-    derived = name.startswith("atlas-") or name in {"agency-anchors", "identifier-definitions"}
+    derived = name in DERIVED_TABLES
     return dp.ExternalTableSpec(
         name,
         contract,
@@ -545,8 +744,22 @@ def table_spec(name, path, key):
         description=wording.description,
         row_meaning=wording.row,
         role="derived" if derived else "source_record",
-        origin="rule" if derived else "publisher",
+        origin="model" if name in MODEL_TABLES else "rule" if derived else "publisher",
     )
+
+
+LAWS = [
+    {
+        "name": "Office of the Law Revision Counsel, U.S. House of Representatives",
+        "url": "https://uscode.house.gov/",
+    },
+    {"name": "U.S. Government Publishing Office (GovInfo)", "url": "https://www.govinfo.gov/"},
+]
+REGULATIONS = [{"name": "Office of the Federal Register (eCFR)", "url": "https://www.ecfr.gov/"}]
+MATCHED_BY_MODELS = {
+    "summary": "AI reviewers matched the eCFR's agencies to the Federal Register's.",
+    "details": "Two Claude models answered without seeing each other's answers, and a match counts only where both gave it. No person approved each match.",
+}
 
 
 def discovery_record(spec: dp.ExternalTableSpec) -> dict:
@@ -565,6 +778,27 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
             "sourceSha256": source_sha256,
         },
     }
+    if name in SCHEMAS:
+        return {
+            "target": target,
+            "publishers": [
+                *(REGULATIONS if "cfr" in name else LAWS),
+                {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"},
+            ],
+            "terms": [
+                {
+                    "label": "U.S. federal government work (public domain under 17 U.S.C. § 105)",
+                    "scope": "data",
+                    "url": "https://www.law.cornell.edu/uscode/text/17/105",
+                },
+                {
+                    "label": "RefSpec links and matches — CC BY 4.0 (Formspec Labs LLC)",
+                    "scope": "derivedView",
+                    "url": "https://creativecommons.org/licenses/by/4.0/",
+                },
+            ],
+            **({"cautions": [MATCHED_BY_MODELS]} if name in MODEL_TABLES else {}),
+        }
     if name.startswith("usc-"):
         return {
             "target": target,
