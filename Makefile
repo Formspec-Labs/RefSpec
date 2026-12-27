@@ -29,6 +29,8 @@ generate:
 # Position mirrors the `--check` line in check-generated. This builder has no
 # `--write` flag: writing is what it does unless `--check` is passed.
 	uv run python tools/build_registry_source_manifest.py
+	uv run python tools/build_executive_orders.py
+	uv run python tools/build_omb_agencies.py
 	uv run --no-project --with-requirements bindings/atlas/3.1/requirements.txt \
 		python bindings/atlas/3.1/tools/build_fixtures.py
 
@@ -48,6 +50,8 @@ check-generated: atlas-v3-fixtures
 	uv run python tools/generate_atlas_v3_registry_coverage.py --check
 	uv run python tools/generate_atlas_v3_registry_descriptors.py --check
 	uv run python tools/build_registry_source_manifest.py --check
+	uv run python tools/build_executive_orders.py --check
+	uv run python tools/build_omb_agencies.py --check
 	uv run --no-project --with-requirements bindings/atlas/3.1/requirements.txt \
 		python bindings/atlas/3.1/tools/build_fixtures.py --check
 

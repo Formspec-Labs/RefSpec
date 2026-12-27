@@ -14,30 +14,51 @@ from spicy_docs_citations.executive_orders import find_executive_order_citations
 sys.path.insert(0, str(ROOT / "src"))
 from refspec.atlas.county_succession import read_county_view
 from refspec.registry.cfr_authority_notes import read_note_citations
-from refspec.registry.omb_inventory import HISTORICAL_RESOURCE, RESOURCE
+from refspec.registry.executive_orders import executive_orders, order_changes, orders_ended
+from refspec.registry.omb_inventory import (
+    HISTORICAL_REPORT_DATE,
+    HISTORICAL_RESOURCE,
+    RESOURCE,
+    agency_codes,
+)
+from refspec.registry.omb_inventory import REPORT_DATE as HELD_ON
 from refspec.registry.usc_section_oracle import UscSectionOracle
 
 ORDERS = ROOT / "research/evidence/eo-roster-2026-08-31/derived"
+ARCHIVES_DATE = "2026-12-27"
+RUNS = "Office of Information and Regulatory Affairs"
+STARTS = "The number starts with this agency's code. Another agency may have taken the form over before or since."
 COUNTIES = ROOT / "research/evidence/county-succession-2026-12-20/sources.json"
 HISTORY = ROOT / "src/refspec/resources/agency_history"
 PACKAGE = ROOT / "src/refspec"
 
 
-def read_orders(records):
-    with (ORDERS / "fr-api-numbers.csv").open() as file:
-        titled = {row["eo_number"]: row for row in DictReader(file)}
+def read_orders(records, sources):
+    """Every order that a government source confirms, and which later order changed or ended which.
+
+    Official title tables start in 1937. An older order has only its number, so a change to one that no roster names is
+    left out.
+    """
+    titled = executive_orders()
     with (ORDERS / "roster.csv").open() as file:
-        numbers = [row["eo_number"] for row in DictReader(file)]
-    for number in numbers:
+        numbers = {row["eo_number"] for row in DictReader(file)} | set(titled)
+    for number in sorted(numbers, key=section_order):
         order = titled.get(number)
         name = f"Executive Order {number}"
-        # The Federal Register files a later correction under some orders in place of the order.
-        titled_here = order and order["title"] != "Correction"
-        row = records.add("eo", number, order["title"] if titled_here else name, code=f"E.O. {number}")
+        row = records.add("eo", number, order.title if order else name, code=f"E.O. {number}")
         row["also"] = [name, f"EO {number}"]
         if order:
-            row["uri"] = f"https://www.federalregister.gov/executive-order/{number}"
-            row["x"] = {"signed": order["signing_date"], "president": order["president"], "cite": order["citation"]}
+            row["uri"] = order.url
+            row["x"] = {"signed": order.signed, "president": order.president, "cite": order.cite}
+    source = sources[("stated", "Office of the Federal Register", ARCHIVES_DATE)]
+    for link in order_changes():
+        new, old = (records.keys.get(f"eo/{number}") for number in (link.later, link.earlier))
+        if new is None or old is None:
+            continue
+        records.edges.append((new, old, link.change, f"{link.change}by", source))
+    for number in orders_ended():
+        if row := records.at(f"eo/{number}"):
+            row["status"] = "Revoked or replaced"
 
 
 # The eCFR sets the letters l, o and i of a section number in italics, which leaves "78 o -4" for 78o-4.
@@ -185,24 +206,50 @@ def read_rule_subjects(records, sources):
         records.edges.append((part, topics[row["topic"].casefold()], "subjects", "regulations", source))
 
 
-def read_forms(records):
+def history(number):
+    return f"https://www.reginfo.gov/public/do/PRAOMBHistory?ombControlNumber={number}"
+
+
+def read_control_numbers():
+    """(control number, its requests with the latest first, agency code, whether the 2001 inventory has it).
+
+    The code is the latest request's. A number from the 2001 inventory alone has no request here, so the code that
+    starts it has to do.
+    """
     held = json.loads(bz2.decompress((PACKAGE / RESOURCE).read_bytes()))["numbers"]
     before = set((PACKAGE / HISTORICAL_RESOURCE).read_text().split())
     for number in sorted(held.keys() | before):
-        requests = sorted(
-            held.get(number, []), key=lambda r: (r["request"]["status"] != "Active", r["request"]["reference"])
-        )
+        requests = [r["request"] | {"collections": r["collections"]} for r in held.get(number, [])]
+        requests.sort(key=lambda r: (r["status"] != "Active", r["reference"]))
+        yield number, requests, requests[0]["agency_code"] if requests else number[:4], number in before
+
+
+def read_forms(records, sources):
+    """Every control number, and its agency.
+
+    A code can name an office that the Federal Register does not list. The form then goes to the department, and its
+    page names the office.
+    """
+    agencies, linked, total = agency_codes(), 0, 0
+    for number, requests, code, before in read_control_numbers():
         name = f"OMB control number {number}"
-        row = records.add("omb-form", number, requests[0]["request"]["title"] if requests else name, code=number)
+        row = records.add("omb-form", number, requests[0]["title"] if requests else name, code=number)
         row["also"] = [f"OMB {number}", f"OMB No. {number}"]
-        row["uri"] = f"https://www.reginfo.gov/public/do/PRAOMBHistory?ombControlNumber={number}"
+        row["uri"] = history(number)
         row["status"] = None if requests else "Only in the 2001 inventory"
         titles = [title for request in requests for title, _ in request["collections"]]
-        row["alts"] = [
-            [t] for t in dict.fromkeys([r["request"]["title"] for r in requests] + titles) if t != row["label"]
-        ]
+        row["alts"] = [[t] for t in dict.fromkeys([r["title"] for r in requests] + titles) if t != row["label"]]
         fields = ("reference", "status", "concluded_date", "expiration_date")
-        row["x"] = {"requests": [[r["request"][f] for f in fields] for r in requests], "in2001": number in before}
+        row["x"] = {"requests": [[r[f] for f in fields] for r in requests], "in2001": before}
+        agency, total = agencies[code], total + 1
+        if agency.match != "same":
+            row["x"]["office"] = agency.name
+        if agency.agency:
+            kind = ("stated", RUNS, HELD_ON) if requests else ("rule", STARTS, HISTORICAL_REPORT_DATE)
+            there = records.keys[f"agency/{agency.agency}"]
+            records.edges.append((records.keys[f"omb-form/{number}"], there, "runby", "forms", sources[kind]))
+            linked += 1
+    print(f"  {linked:,} of {total:,} forms lead to an agency")
 
 
 def read_counties(path, pin, records):

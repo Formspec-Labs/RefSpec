@@ -7386,4 +7386,54 @@ Headings of 7,069 CFR parts differ in capitals or punctuation: the tables have t
 - `law-code-sections` differs from `usc-act-sections`, which stays as sealed. It adds the laws without sections and the
   newest laws, spreads ranges, follows rewritten titles and leaves out sections that are younger than the law.
 
-Not in the release yet: executive orders, control numbers, and the subjects of the 72 parts that the index lacks.
+Not in the release yet: the subjects of the 72 parts that the index lacks. REF-102 added executive orders and control
+numbers.
+
+<a id="ref-101"></a>
+## REF-101 — Executive orders have titles, and say what later orders did to them
+
+On 2026-12-27 the explorer had 6,147 executive orders, and 4,616 were only numbers. Mike asked for the gaps to be
+filled, said "we don't need to go back forever, it's better to have what we need and for it to be high quality", and
+asked to "build it into the pipeline correctly". So the orders are a packaged resource with a reader,
+`refspec.registry.executive_orders`, and a builder that repeats from committed evidence. The site and the release read
+that module.
+
+- Only government sources count: the National Archives' tables for 1937 to 1993 and the Federal Register since. They
+  give 6,947 orders. The 474 orders of the roster before January 1937 stay numbers.
+- 5,875 links say which order acted on which. A link is `ended` only when the notes say so of the whole order. "In
+  part", "revokes advisory committees established by" and a conflict with the order's own note all make it `changed`.
+- Five revoked orders were put back in force by a later one. They have a link `restored`, and do not count as over.
+- The first version read notes only from the Archives' pages, so no order signed since 1994 could show as revoked.
+  The Federal Register prints the same kind of note, and 380 of those orders are over.
+- `eo_roster` stays the authority on whether a number exists. A number missing from the new table is not `absent`.
+  Widening that verdict would need a check that the Archives' tables have no gaps, which nobody has made.
+
+<a id="ref-102"></a>
+## REF-102 — A form leads to the agency that its latest request names
+
+The first four digits of a form's control number are an agency code, and each request names one too. OIRA publishes
+the list of codes. `refspec.registry.omb_inventory.agency_codes` now holds it, each code with the Federal Register's
+agency, and 13,244 of 13,264 control numbers lead to one.
+
+- The latest request's code counts, because a form can move: 53 numbers have requests under two codes. A number that
+  only the 2001 inventory has no request, so its own digits decide, and the link says it follows from a rule.
+- When the Federal Register does not list an office, the form leads to its department and the page names the office.
+- A Claude model matched the codes by name. The release marks that table as made by a model.
+- A code that a control number uses and nothing matches stops the build. Four are known to have no agency.
+
+The release carries four more tables, as REF-100 foresaw: `executive-orders`, `executive-order-changes`,
+`omb-control-numbers` and `omb-agency-codes`.
+
+<a id="ref-103"></a>
+## REF-103 — The old Appendix to Title 5 and the newest laws lead to the Code
+
+- The Federal Advisory Committee Act, the Inspector General Act and the Ethics in Government Act stood in an appendix by
+  their own section numbers until 2022. The House's note under each section of today names every law that wrote or
+  changed it, so 95 laws now lead there. The notes and the House's Table I agree on all 59 sections that both name.
+- Four laws of late 2026 that GovInfo has not published come from the status files of their bills. A bill's official
+  title is used only if it fits the text that became law. Public Law 119-155 has a short title alone.
+- Not done: the tax laws before the code of 1939. Their official tables go from act to act, and Mike chose quality over
+  reach.
+- Ten subject and code lists still link to nothing. The evidence and corpora at hand hold no published matches for
+  them. The NERC vocabulary server maps a 2012 copy of the GCMD keywords, but no link to a list held here was found.
+  ELSST's published record on mapping is a paper, and the PSC manual's page offers no crosswalk to NAICS.

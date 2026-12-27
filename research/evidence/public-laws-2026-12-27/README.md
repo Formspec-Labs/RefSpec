@@ -1,11 +1,12 @@
 # Every public law since 1957
 
-The explorer reads `laws.tsv.xz` and `placements.tsv` (REF-098). Before, it knew a public law only
+The explorer reads `laws.tsv.xz`, `recent.tsv` and `placements.tsv` (REF-098, REF-103). Before, it knew a public law only
 if the House's Table III placed it in the U.S. Code or the House's index gave it a popular name.
 
 | File | Holds | Made by |
 | --- | --- | --- |
 | `laws.tsv.xz` | 18,700 public laws, 85-1 to 119-162: date, Statutes at Large page, title and GovInfo's ID | `scripts/laws.py` |
+| `recent.tsv` | Public Laws 119-144, 119-155, 119-163 and 119-164, which GovInfo has not published yet: date, titles and the bill's page | `scripts/recent.py` |
 | `placements.tsv` | 1,024 places in the Code of Public Laws 119-70 and 119-74 to 119-163 | `scripts/placements.py` |
 | `tbl119pl_2nd.html.xz` | The House's classification table as fetched on 2026-12-27 | |
 | `sources.tsv` | SHA-256, size and address of each file read | |
@@ -19,8 +20,9 @@ Sources, fetched on 2026-12-27:
 ## What was checked
 
 - **No gaps.** Each Congress from the 85th to the 118th has every number from 1 to its last. In the 119th,
-  GovInfo had no page for 119-144, 119-155 and 119-163. The House places all three, so the explorer shows their
-  numbers. The House's table covers 119-164 but gives it no place, so that law is not on the site.
+  GovInfo had no page for 119-144, 119-155 and 119-163. `recent.tsv` has those and 119-164 from
+  the status files of their bills. 119-155 has only a short title, because Congress changed its text and the file
+  still gives the first text's official title. When GovInfo publishes a law, its row in `laws.tsv.xz` takes over.
 - **Pages.** Table III states the volume of 9,170 of these laws. It agrees for 9,167. The other three are 87-845,
   93-107 and 98-47, where the House's file gives a different volume.
 - **Code links.** Of the newly read laws, 118 name a section and title of the Code in their own title and have a

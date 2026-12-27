@@ -1,20 +1,22 @@
 # U.S. Code section names, and where rewritten titles put old sections
 
 The Office of the Law Revision Counsel of the House publishes everything here. The explorer
-reads three files: `headings.parquet`, `former-sections.tsv` and `standing.tsv` (REF-097).
+reads four files: `headings.parquet`, `former-sections.tsv`, `standing.tsv` (REF-097) and `title5-acts.tsv` (REF-103).
 
 | File | Holds | Made by |
 | --- | --- | --- |
 | `headings.parquet` | Status, number and heading of 61,121 sections, through Public Law 119-102 | `scripts/headings.py` |
 | `standing.tsv` | For 16,966 sections of the titles that Congress enacted as law: the law that first wrote the section, its number then, and the laws that renumbered it | `scripts/standing.py` |
 | `former-sections.tsv` | Table I: each old section or range, and each place its text went | `scripts/table1.py` |
+| `title5-acts.tsv` | For three acts of the former Appendix to Title 5: each law that wrote or changed a section, and the section of today | `scripts/title5_acts.py` |
 | `usctable1.html.xz` | Table I as fetched on 2026-12-26 | |
 
 Sources:
 
 - `https://uscode.house.gov/download/releasepoints/us/pl/119/102/xml_uscAll@119-102.zip`, SHA-256
   `55c8d19543c4a972a33e33532b592ac3984c83fdcb04de9f5a64ef1f8483d300`, the file behind
-  `usc-section-oracle-2026-08-24`. It is not in the repository.
+  `usc-section-oracle-2026-08-24`. It is not in the repository. Its `usc05.xml`, SHA-256
+  `88c6ee90764bf72209819ef1fcc4b4af400db9cf137d41fa480bcd768cc979a4`, gives `title5-acts.tsv`.
 - `https://uscode.house.gov/tables/usctable1.html`, 1,743,432 bytes, SHA-256
   `ec136506dba0247c54601eb04a1285640f6d45adc04f39abe64762ac73db28b6`, current through the 2024
   main edition.
@@ -24,9 +26,12 @@ Sources:
 A cell such as "733 (words after semicolon), 734" names sections 733 and 734. Whatever the script
 cannot place, or the table gives as repealed, eliminated, omitted, a note or only "See", becomes a
 row without a new section. So text that is not accounted for shows as missing, never as moved.
-`--unread` prints the 120 cells that it does not fully read. Most name the acts of the former
-Appendix to Title 5 (FACA, the Inspector General Act and the Ethics in Government Act) by their own
-sections. Those are not followed.
+`--unread` prints the 45 cells that it does not fully read.
+
+Table `5B-1` is the former Appendix to Title 5: the Federal Advisory Committee Act, the Inspector General Act
+and the Ethics in Government Act, which Public Law 117-286 moved into the title in 2022. The table names no law, so
+it cannot say who wrote what. The House's notes under the sections of today can, and `title5-acts.tsv` holds
+what they say: 287 rows for 95 laws. The two sources agree on all 59 sections that both name.
 
 Six titles (31, 41, 46, 49, 51 and 54) also have a table that RefSpec had already read from a
 printed edition. They agree on 2,747 of the 2,768 old sections that both name. The other 21:

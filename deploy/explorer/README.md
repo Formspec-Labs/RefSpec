@@ -43,9 +43,9 @@ the site. ICPSR and UMTHES are CC BY-NC.
 
 ## The same data as tables
 
-`data/tables.py` turns the laws, Code sections, CFR parts and the links between them into plain tables, with the
+`data/tables.py` turns the laws, Code sections, CFR parts, executive orders, control numbers and the links between them into plain tables, with the
 readers that build the site. [The DDK catalog](../ddk/README.md) publishes them, so a change to a reader changes the
-next release too. The tables need only this checkout. REF-100 in `docs/decisions.md` has the reasons.
+next release too. The tables need only this checkout. REF-100 and REF-102 in `docs/decisions.md` have the reasons.
 
 ## Keep the regulations current
 
@@ -64,6 +64,19 @@ python cfr.py write RAW   # then read `git diff`, build and publish
 - A number the eCFR prints as "XXX" or "[Reserved]", or a range of parts, is not a part in force. Some "XXX" parts have published rules that do not apply yet, so `check` reports them when they start.
 - A part that has left keeps its page, because older rules cite it. The page says so, no agency writes it, and the connection finder ignores it.
 - `check` does not see a changed authority note. `write` does.
+
+## Keep orders, forms and new laws current
+
+These live in RefSpec itself, so the site, the release and other readers get the same rows. Each command stops when a
+source says something it cannot explain. `make check-generated` fails when a resource no longer matches its evidence.
+
+| What | Steps, from the repository root |
+| --- | --- |
+| Executive orders | `python tools/build_executive_orders.py fetch`, then `git diff`. Needs www.federalregister.gov. |
+| Agency codes of forms | Save OIRA's list over the copy in `research/evidence/omb-agency-codes-2026-12-27`, add a match for any new code there, then `python tools/build_omb_agencies.py`. |
+| Laws that GovInfo lacks so far | `scripts/recent.py` in `research/evidence/public-laws-2026-12-27` |
+
+After `fetch`, update the pins of both files in `tools/build_registry_source_manifest.py` and `AS_OF` in the reader.
 
 ## Test
 

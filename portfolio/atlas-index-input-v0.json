@@ -15,6 +15,7 @@
     "refspec.registry.ecfr",
     "refspec.registry.entity_registry_release",
     "refspec.registry.eo_roster",
+    "refspec.registry.executive_orders",
     "refspec.registry.gcmd_science_keywords_hierarchy",
     "refspec.registry.govinfo_shapes",
     "refspec.registry.hand_validated_interpretations",

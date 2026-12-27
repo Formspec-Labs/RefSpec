@@ -3,7 +3,8 @@ import { citation, crc32, tokens } from './text.ts';
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
   | 'broader' | 'narrower' | 'related' | 'members' | 'subjects' | 'regulations' | 'cfrtitles' | 'writers'
-  | 'accounts' | 'holders' | 'authority' | 'allows' | 'spans' | 'spanned' | 'cites' | 'citedby' | 'writes' | 'writtenby';
+  | 'accounts' | 'holders' | 'authority' | 'allows' | 'spans' | 'spanned' | 'cites' | 'citedby' | 'writes' | 'writtenby'
+  | 'runby' | 'forms' | 'changed' | 'changedby' | 'ended' | 'endedby' | 'restored' | 'restoredby';
 
 export interface List {
   slug: string; collection: string; rights: string; publisher: string; name: string; about: string;
@@ -42,6 +43,8 @@ export interface Extra {
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
   behind?: [key: string, label: string, parts: number][];
   requests?: [reference: string, status: string, concluded: string | null, expires: string | null][]; in2001?: boolean;
+  /** The office a form's agency code names, when the Federal Register lists only the department around it. */
+  office?: string;
 }
 export interface Item {
   l: number; k: string; n: string; c?: string; p?: string; d?: string; o?: string[]; s?: string; g?: string; u?: string;

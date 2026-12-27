@@ -37,6 +37,7 @@ LINKING_TABLES = {
     "cfr-part-agencies",
     "cfr-part-authorities",
     "cfr-part-citations",
+    "executive-order-changes",
     "law-code-sections",
     "usc-section-moves",
     "usc-section-references",
@@ -452,9 +453,68 @@ TABLES = {
         ),
         keys="cfr_title cfr_part ecfr_agency",
     ),
+    "executive-orders": Table(
+        title="Executive orders",
+        description=(
+            "Executive orders with their titles, dates and presidents, from 1937 on, and whether a later order revoked "
+            "or replaced each. Older orders that a government source confirms are included with only their number."
+        ),
+        row="One executive order.",
+        technical_notes=(
+            "The National Archives' disposition tables through 1993 and the Federal Register since. `state` is `revoked "
+            "or replaced` when their notes say that a later order ended the whole order and none has put it back. "
+            "Otherwise it is `not noted as revoked`. A proclamation or a law can also end an order, and that is not "
+            "covered. `signed_on` is empty for order 11292, which the source prints without a day."
+        ),
+        keys="executive_order",
+    ),
+    "executive-order-changes": Table(
+        title="Executive orders that changed or ended others",
+        description=(
+            "Which executive orders amended, extended, revoked, replaced or restored earlier ones, from the notes of the "
+            "National Archives and the Federal Register. A change that the notes miss is missing here too."
+        ),
+        row="One later order and one earlier order that it touched.",
+        technical_notes=(
+            "`change` is `ended` when the later order revoked or superseded the whole earlier one. It is `restored` "
+            "when it put a revoked order back in force, and `changed` for everything else, including a revocation in "
+            "part. Notes that name an order missing from executive-orders "
+            "are left out."
+        ),
+        keys="later_order earlier_order",
+    ),
+    "omb-control-numbers": Table(
+        title="Government forms and surveys",
+        description=(
+            "Every control number that the White House budget office (OMB) had approved or listed for a federal form or "
+            "survey, with the agency that runs it. It covers the lists of January 2001 and November 2026."
+        ),
+        row="One control number.",
+        technical_notes=(
+            "The inventory of the Office of Information and Regulatory Affairs, joined with its list of 2001. The title, "
+            "request, status and date are those of the active request, or else the first by reference. `agency_code` is "
+            "that request's. For a number that only the 2001 list has, it is the number's own first four digits, and the "
+            "title is empty. Another agency may have taken such a form over."
+        ),
+        keys="control_number",
+    ),
+    "omb-agency-codes": Table(
+        title="Agency codes in form control numbers",
+        description=(
+            "The four digits that start a form's control number, with the office each stands for and the matching "
+            "Federal Register agency. An AI model made the matches by name, and no person has approved each one."
+        ),
+        row="One agency code.",
+        technical_notes=(
+            "The code list of the Office of Information and Regulatory Affairs. `agency` is a Federal Register slug, and "
+            "`agency_is` says whether it is the same agency or the department that the office belongs to. Both are empty "
+            "for a code that no control number uses, and for four codes that the Federal Register has no agency for."
+        ),
+        keys="agency_code",
+    ),
 }
 # Tables whose matches were made by models, not by a rule or a publisher.
-MODEL_TABLES = {"ecfr-agencies", "cfr-part-agencies"}
+MODEL_TABLES = {"ecfr-agencies", "cfr-part-agencies", "omb-agency-codes"}
 # Everything RefSpec works out from the sources. The rest are records as their source has them.
 DERIVED_TABLES = {
     name for name in TABLES if name.startswith("atlas-") or name in {"agency-anchors", "identifier-definitions", *SCHEMAS}
@@ -503,6 +563,13 @@ LOOKUPS = [
         ("cfr-part-authorities", "executive_order"),
         ("cfr-part-agencies", "cfr_title cfr_part"),
         ("cfr-part-agencies", "agency"),
+        ("executive-orders", "executive_order"),
+        ("executive-order-changes", "later_order"),
+        ("executive-order-changes", "earlier_order"),
+        ("omb-control-numbers", "control_number"),
+        ("omb-control-numbers", "agency_code"),
+        ("omb-agency-codes", "agency_code"),
+        ("omb-agency-codes", "agency"),
     ]
 ]
 CONCEPT = {
@@ -627,6 +694,11 @@ def relationships():
         ("cfr-part-authorities", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
         ("cfr-part-authorities", "law", "laws", "law", "Open the law that the part rests on."),
         ("cfr-part-authorities", "usc_title usc_section", "usc-section-names", "title section", "Open the U.S. Code section that the part rests on."),
+        ("cfr-part-authorities", "executive_order", "executive-orders", "executive_order", "Open the executive order that the part rests on."),
+        ("executive-order-changes", "later_order", "executive-orders", "executive_order", "Open the later order."),
+        ("executive-order-changes", "earlier_order", "executive-orders", "executive_order", "Open the order that was changed or ended."),
+        ("omb-control-numbers", "agency_code", "omb-agency-codes", "agency_code", "Open the agency that runs the form."),
+        ("omb-agency-codes", "agency", ORG, "slug", "Open the Federal Register agency for this code."),
         ("cfr-part-citations", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part that cites."),
         ("cfr-part-citations", "cited_title cited_part", "cfr-parts", "cfr_title cfr_part", "Open the cited part."),
         ("cfr-part-agencies", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
@@ -756,9 +828,19 @@ LAWS = [
     {"name": "U.S. Government Publishing Office (GovInfo)", "url": "https://www.govinfo.gov/"},
 ]
 REGULATIONS = [{"name": "Office of the Federal Register (eCFR)", "url": "https://www.ecfr.gov/"}]
+ORDERS = [
+    {"name": "National Archives", "url": "https://www.archives.gov/federal-register/executive-orders/disposition"},
+    {"name": "Office of the Federal Register", "url": "https://www.federalregister.gov/presidential-documents/executive-orders"},
+]
+FORMS = [{"name": "Office of Information and Regulatory Affairs", "url": "https://www.reginfo.gov/public/do/PRAXML"}]
+PUBLISHERS = {"cfr": REGULATIONS, "ecfr": REGULATIONS, "executive": ORDERS, "omb": FORMS, "law": LAWS, "laws": LAWS, "usc": LAWS}
 MATCHED_BY_MODELS = {
     "summary": "AI reviewers matched the eCFR's agencies to the Federal Register's.",
     "details": "Two Claude models answered without seeing each other's answers, and a match counts only where both gave it. No person approved each match.",
+}
+MATCHED_BY_ONE = {
+    "summary": "An AI model matched the codes to the Federal Register's agencies.",
+    "details": "One Claude model matched them by name and read each match against both lists. No person approved each match.",
 }
 
 
@@ -782,7 +864,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
         return {
             "target": target,
             "publishers": [
-                *(REGULATIONS if "cfr" in name else LAWS),
+                *PUBLISHERS[name.partition("-")[0]],
                 {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"},
             ],
             "terms": [
@@ -797,7 +879,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
                     "url": "https://creativecommons.org/licenses/by/4.0/",
                 },
             ],
-            **({"cautions": [MATCHED_BY_MODELS]} if name in MODEL_TABLES else {}),
+            **({"cautions": [MATCHED_BY_ONE if name == "omb-agency-codes" else MATCHED_BY_MODELS]} if name in MODEL_TABLES else {}),
         }
     if name.startswith("usc-"):
         return {

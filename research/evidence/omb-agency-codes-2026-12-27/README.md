@@ -1,0 +1,21 @@
+# The agency behind an OMB control number
+
+The first four digits of a control number are an agency code, and each request in OIRA's inventory names one too.
+
+| File | Holds |
+| --- | --- |
+| `AGY_AGENCY_LIST.xml` | OIRA's own list of 448 codes with names, fetched on 2026-12-27 from `https://www.reginfo.gov/public/do/XMLViewFileAction?f=AGY_AGENCY_LIST.xml`. SHA-256 `596f5a534a6f5fdf7a1c115b8a153b885e762a0a5a5e48397e479165927ff566` |
+| `matches.tsv` | For each code that a control number uses, the Federal Register's agency |
+
+`tools/build_omb_agencies.py` joins the two into the resource that `refspec.registry.omb_inventory.agency_codes` reads.
+
+A Claude model made the matches, by name, and read each against both lists. No person has approved them one by one. `match` is `same` when the code and the agency are
+one office, and `part` when the Federal Register does not list the office, so the match is the department it belongs to.
+Codes such as "Departmental and Others" are the department itself.
+
+Four codes have no match. The National Gallery of Art (3100) and Grants.gov (4040) are not on the Federal Register's
+list. 3200 and 3312 stand for "Other Independent Agencies" and "Other Temporary Commissions".
+
+A code is not always the agency of today. OIRA renames a code when an agency is renamed, and a form can move: 53
+control numbers have requests under two codes. A reader should take the latest request's code, and the number's own
+prefix only where no request is held.
