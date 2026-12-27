@@ -199,10 +199,12 @@ export async function connect(first: string, second: string): Promise<Answer | n
   const meet = (left: Map<string, string[][]>, right: Map<string, string[][]>) => {
     const best = new Map<string, Way>();
     let cited = 0;
+    // An end can be the regulation itself. A section that both laws wrote stays on both sides of the regulation.
+    const joined = (chain: string[]) => chain.filter((key, n) => key !== chain[n - 1]);
     for (const [part, ins] of left) {
       const outs = right.get(part);
       if (!outs) continue;
-      const ways = ins.flatMap((i) => outs.map((o) => ({ part, chain: [...new Set([a.at, ...i, part, ...[...o].reverse(), b.at])] })));
+      const ways = ins.flatMap((i) => outs.map((o) => ({ part, chain: joined([a.at, ...i, part, ...[...o].reverse(), b.at]) })));
       // Between a regulation and a law, each Code section on the way is an answer. Between others, each regulation is.
       if ([a.at, b.at].includes(part)) {
         ways.forEach((way, n) => best.set(`${part} ${n}`, { ...way, chain: whole(way.chain) }));
@@ -219,9 +221,10 @@ export async function connect(first: string, second: string): Promise<Answer | n
   if (best.size) return answer({ kind: 'regulations', ways: rank(all, [...best.values()]), cited });
 
   // Two regulations can share a subject, a law or a writer, two laws a Code section, and two subjects a wider one.
+  // Citing the same section says little: 362 sections cite the one on open records.
   const both = (one: Near[], other: Near[]) => {
-    const keys = new Set(other.filter(sure).map((n) => n.key));
-    return [...new Set(one.filter(sure).map((n) => n.key))].filter((key) => keys.has(key) && !all.wide.has(key) && !['cfr-title', 'cfr'].includes(slugOf(key)));
+    const [mine, theirs] = [one, other].map((all) => new Set(all.filter((n) => sure(n) && !['cites', 'citedby'].includes(n.link)).map((n) => n.key)));
+    return [...mine].filter((key) => theirs.has(key) && !all.wide.has(key) && !['cfr-title', 'cfr'].includes(slugOf(key)));
   };
   const shared = both(ends[0], ends[1]).map((key) => ({ chain: whole([a.at, key, b.at]) }));
   if (!shared.length && (a.alias || b.alias)) shared.push(...both(a.near, b.near).map((key) => ({ chain: [a.key, key, b.key] })));
@@ -247,7 +250,7 @@ export async function linkOf(from: string, to: string, { a, b }: Answer): Promis
 
 const BACK: Partial<Record<Link, Link>> = {
   places: 'laws', laws: 'places', moved: 'before', before: 'moved', became: 'was', was: 'became', parent: 'children', children: 'parent', writes: 'writtenby', writtenby: 'writes',
-  authority: 'allows', allows: 'authority', spans: 'spanned', spanned: 'spans', subjects: 'regulations', regulations: 'subjects', broader: 'narrower', narrower: 'broader', use: 'usedfor', usedfor: 'use',
+  authority: 'allows', allows: 'authority', spans: 'spanned', spanned: 'spans', cites: 'citedby', citedby: 'cites', subjects: 'regulations', regulations: 'subjects', broader: 'narrower', narrower: 'broader', use: 'usedfor', usedfor: 'use',
 };
 
 /** A record worth picking next, with how many regulations it shares and, for a surprise, the one that ties it. */

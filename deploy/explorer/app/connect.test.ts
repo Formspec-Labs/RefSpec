@@ -119,6 +119,25 @@ test('typing finds the record people mean first', { skip }, async () => {
   }
 });
 
+test('every step of every way is a link, also when two laws wrote the same section', { skip }, async () => {
+  const answer = (await connect('law/111-148', 'law/105-115'))!;
+  assert.ok(answer.found.kind === 'regulations');
+  const chains = answer.found.ways.map(({ chain }) => chain);
+  assert.ok(chains.some((chain) => new Set(chain).size < chain.length));
+  for (const chain of chains) for (const [n, key] of chain.slice(1).entries()) assert.ok(await linkOf(chain[n], key, answer), chain.join(' '));
+});
+
+test('a citation joins the two records it stands between, and no others', { skip }, async () => {
+  const direct = await connect('usc/42-12133', 'usc/2-1331');
+  assert.equal(direct!.found.kind, 'direct');
+  assert.equal((await linkOf('usc/42-12133', 'usc/2-1331', direct!))!.link, 'citedby');
+  assert.equal((await connect('cfr/10-1014', 'cfr/28-14'))!.found.kind, 'direct');
+  // Both of these cite 5 U.S.C. 552, and that alone says nothing.
+  const [first, second] = (await record('usc/5-552'))!.e!.filter(([group]) => group === 'citedby').flatMap(([, , all]) => [all[0], all.at(-1)!]);
+  const { found } = (await connect(`usc/${first[1]}`, `usc/${second[1]}`))!;
+  assert.ok(found.kind === 'none' || !found.ways.some(({ chain }) => chain.includes('usc/5-552')));
+});
+
 /** Pairs picked blindly should seldom connect. If many do, a connection has stopped meaning anything. */
 test('few random pairs connect', { skip }, async () => {
   const { ties } = await import('./src/connect.ts');

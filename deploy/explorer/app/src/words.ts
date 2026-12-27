@@ -51,6 +51,8 @@ export const GROUPS: Record<Group, string> = {
   allows: 'Regulations that rely on it',
   spans: 'Inside a range of sections it cites',
   spanned: 'Regulations that cite a range around it',
+  cites: 'It also cites',
+  citedby: 'Also cited by',
   writes: 'Regulations it writes',
   writtenby: 'Who writes it',
 };
@@ -59,8 +61,13 @@ export const TIES: Record<Link, string> = {
   use: 'is replaced by', usedfor: 'replaces', parent: 'is part of', children: 'includes', same: 'means the same as', close: 'means nearly the same as',
   wider: 'is broader or narrower than', tighter: 'is broader or narrower than', nearby: 'is related to', group: 'belongs to', broader: 'is narrower than',
   narrower: 'is broader than', related: 'is related to', members: 'includes', subjects: 'is filed under', regulations: 'is the subject of', cfrtitles: 'writes rules in',
-  writers: 'has rules written by', accounts: 'has the account', holders: 'is held by', authority: 'rests on', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', writes: 'writes',
+  writers: 'has rules written by', accounts: 'has the account', holders: 'is held by', authority: 'rests on', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', cites: 'cites', citedby: 'is cited by', writes: 'writes',
   writtenby: 'is written by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'became', was: 'came from', words: 'has the same name as',
+};
+/** What a citation between two records of one list rests on, and what it leaves out. */
+export const CITING: Record<string, string> = {
+  usc: 'These are citations in the text of the law that the House turned into links. It leaves many out, most of all in title 26, so this list can be short of some.',
+  cfr: 'These are the parts named in a regulation’s note on the law it rests on. Citations in the text of the rules are not here.',
 };
 /** The kinds of link that a record page shows in a section of its own, as headings on the map. */
 export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What it became', was: 'What it came from', words: 'Same name' };

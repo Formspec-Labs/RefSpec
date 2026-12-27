@@ -7336,3 +7336,31 @@ title 10 to the act of 1956, so those laws had "written" sections that Congress 
 leads to a section only if the Code's source credit does not name a younger law as its first. That removed 5,722
 links that were live. Titles 51 and 54 are exempt: they were empty before they were enacted, so a place there can
 only mean the text of today. In a title that Congress never enacted as law, no such check is possible.
+
+<a id="ref-099"></a>
+## REF-099 — The explorer links what a law or a regulation cites, from readers RefSpec already has
+
+On 2026-12-27 Mike asked whether the explorer made full use of the SpicyDocs citation readers. It did not, and he
+asked for a thorough fix. The links come from the shared readers, with these rules:
+
+- A Code section leads to the sections its text cites, where the House marked the citation. The 59,922 links come
+  from `research/evidence/usc-section-references-2026-12-27`. In all 90,660 marked citations outside the notes, the
+  printed number is the one the link names. Editors' notes are left out, and so are 530 links to sections that the
+  site lacks, most of them ranges. The page says that the House leaves many citations unmarked.
+- A regulation leads to the other CFR parts in its authority note, 974 links in all. Title 3 is left out, because
+  notes cite it by page.
+- Executive orders are read by SpicyDocs' reader. It finds the 7 that the explorer's own pattern missed. The old
+  pattern stays in `test_citations.py` to compare the two.
+- A note that cites a law only by its page in the Statutes at Large leads to that law, if neither source puts
+  another law on the page. `data/pages.py` uses GovInfo's first pages and the pages in Table III. A page where one
+  law begins counts as that law's, though the end of the law before it may share the page. Where both speak of the
+  inside of a law, they agree on 130,546 pages and differ on 284, and a page where they differ gives no law.
+- When a note gives a law's number and a page that cannot be that law's, the page decides only if one law begins
+  there and its number is one slip away. 17 CFR 145 prints "Pub. L. 98-502, 88 Stat. 1561" and means 93-502, the
+  Freedom of Information Act amendments. The site had linked it to the Single Audit Act. Of nine such
+  numbers, eight led to the wrong law and one to a law that does not exist.
+
+The connection finder also drops a fault that this work brought out. When two laws had both written one Code section,
+its chain left the section out on one side and set a regulation beside a law that it does not cite.
+
+SpicyDocs' scan of running text is not used. It reads "1954-1958" in a note as a document number.

@@ -3,7 +3,7 @@ import { citation, crc32, tokens } from './text.ts';
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
   | 'broader' | 'narrower' | 'related' | 'members' | 'subjects' | 'regulations' | 'cfrtitles' | 'writers'
-  | 'accounts' | 'holders' | 'authority' | 'allows' | 'spans' | 'spanned' | 'writes' | 'writtenby';
+  | 'accounts' | 'holders' | 'authority' | 'allows' | 'spans' | 'spanned' | 'cites' | 'citedby' | 'writes' | 'writtenby';
 
 export interface List {
   slug: string; collection: string; rights: string; publisher: string; name: string; about: string;

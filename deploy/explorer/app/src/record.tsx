@@ -6,7 +6,7 @@ import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Icon, lined, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { cites } from './connect.ts';
-import { count, CROSS, day, GROUPS, language, LIMIT, many, nth, placeState, said } from './words.ts';
+import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, nth, placeState, said } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
 const Links = ({ refs }: { refs: Ref[] }) => (
@@ -325,6 +325,7 @@ function Web({ item, edges }: { item: Item; edges: Edge[] }) {
           {[...groups].map(([title, sets]) => (
             <li>
               <h3>{title}</h3>
+              {sets[0][0] === 'cites' || sets[0][0] === 'citedby' ? <small class="by">{CITING[manifest.lists[item.l].slug]}</small> : null}
               {sets.map(([, source, found]) => (
                 <>
                   <Rows rows={found.map((n) => ({ key: keyOf(n), label: lined(n[2]), code: n[3] }))} start={5} />

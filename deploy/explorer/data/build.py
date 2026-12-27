@@ -26,10 +26,12 @@ from cfr import AGENCIES, PARTS, SUBJECTS, read_rows
 from extra import read_authorities, read_closures, read_counties, read_forms, read_orders, read_rule_subjects
 from ideas import add_ideas
 from read import (
+    CODE_DATE,
     DEFINITIONS,
     HERE,
     LAWS,
     NAMES,
+    REFERENCES,
     ROOT,
     SCHEME,
     Records,
@@ -40,6 +42,7 @@ from read import (
     read_definitions,
     read_glossaries,
     read_laws,
+    read_references,
     read_registry,
 )
 from subjects import MATCHES, read_subjects
@@ -147,8 +150,8 @@ def main():
         "eo": "2026-08-31",
         "omb-form": "2026-11-29",
         "county": "2026-12-20",
-        "usc": "2026-08-24",
-        "usc-title": "2026-08-24",
+        "usc": CODE_DATE,
+        "usc-title": CODE_DATE,
         "id": "",
         "agency": "2026-12-05",
         "cfr": max(row["edition"] for row in read_rows(PARTS)),
@@ -168,6 +171,7 @@ def main():
     read_glossaries(args.release / "vocabulary-pack.sqlite", records)
     print("Reading laws and the U.S. Code")
     read_code_sections(db, records, read_laws(db, records))
+    read_references(db, records, sources)
     read_definitions(records)
     read_orders(records)
     read_authorities(records, sources)
@@ -195,6 +199,7 @@ def main():
         NAMES / "standing.tsv",
         LAWS / "laws.tsv.xz",
         LAWS / "placements.tsv",
+        REFERENCES,
     ]:
         stamp.update(path.read_bytes())
     stamp.update(" ".join(sorted(args.without)).encode())

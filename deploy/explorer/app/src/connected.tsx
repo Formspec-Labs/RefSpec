@@ -175,7 +175,7 @@ function Others({ ways, answer }: { ways: Way[]; answer: Answer }) {
   const { names, found, a, b } = answer;
   const ends = new Set([a.key, a.at, b.key, b.at]);
   const rows = ways.map(({ chain, part }): Line => {
-    const between = chain.filter((key) => !ends.has(key));
+    const between = [...new Set(chain)].filter((key) => !ends.has(key));
     const main = part && !ends.has(part) ? part : between[0];
     const rest = between.filter((key) => key !== main);
     const cfr = slugOf(main) === 'cfr' && main.slice(4).split(/-(.*)/);
