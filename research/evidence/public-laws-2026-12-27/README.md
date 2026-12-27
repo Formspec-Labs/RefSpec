@@ -19,8 +19,8 @@ Sources, fetched on 2026-12-27:
 ## What was checked
 
 - **No gaps.** Each Congress from the 85th to the 118th has every number from 1 to its last. In the 119th,
-  GovInfo has no page for 119-144 and 119-155. The House places both, so the explorer shows their numbers. The
-  House's table covers 119-164 but gives it no place, so that law is not on the site.
+  GovInfo had no page for 119-144, 119-155 and 119-163. The House places all three, so the explorer shows their
+  numbers. The House's table covers 119-164 but gives it no place, so that law is not on the site.
 - **Pages.** Table III states the volume of 9,170 of these laws. It agrees for 9,167. The other three are 87-845,
   93-107 and 98-47, where the House's file gives a different volume.
 - **Code links.** Of the newly read laws, 118 name a section and title of the Code in their own title and have a
