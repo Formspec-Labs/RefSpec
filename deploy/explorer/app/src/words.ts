@@ -70,7 +70,7 @@ export const TIES: Record<Link, string> = {
   wider: 'is broader or narrower than', tighter: 'is broader or narrower than', nearby: 'is related to', group: 'belongs to', broader: 'is narrower than',
   narrower: 'is broader than', related: 'is related to', members: 'includes', subjects: 'is filed under', regulations: 'is the subject of', cfrtitles: 'writes rules in',
   writers: 'has rules written by', accounts: 'has the account', holders: 'is held by', authority: 'rests on', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', cites: 'cites', citedby: 'is cited by', writes: 'writes',
-  writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'became', was: 'came from', words: 'has the same name as',
+  writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'became', handing: 'began to hand over to', was: 'came from', words: 'has the same name as',
 };
 /** What a citation between two records of one list rests on, and what it leaves out. */
 export const CITING: Record<string, string> = {
@@ -78,7 +78,7 @@ export const CITING: Record<string, string> = {
   cfr: 'These are the parts named in a regulation’s note on the law it rests on. Citations in the text of the rules are not here.',
 };
 /** The kinds of link that a record page shows in a section of its own, as headings on the map. */
-export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What it became', was: 'What it came from', words: 'Same name' };
+export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What it became', handing: 'What is taking over its work', was: 'What it came from', words: 'Same name' };
 /** One record of each list that a chain can hold. Others go by the name of their list. */
 export const KINDS: Record<string, string> = { agency: 'Agency', 'ecfr-agency': 'Agency', law: 'Law', usc: 'U.S. Code section', cfr: 'Regulation', eo: 'Executive order', 'fr-topic': 'Subject' };
 /** Why the House no longer counts a law's text at a Code section. The rest name the Revised Statutes or the 1939 tax code. */

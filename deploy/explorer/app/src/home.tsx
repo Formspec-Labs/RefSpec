@@ -15,7 +15,7 @@ function Story({ events, start }: { events: AgencyEvent[]; start: Ref }) {
       <li class="node here"><small>It was</small><Names refs={[start]} /></li>
       {events.map((event) => (
         <>
-          <li class="tie">became, {day(event.date)}</li>
+          <li class="tie">{event.open ? 'began to hand over to' : 'became'}, {day(event.date)}</li>
           <li class="node"><Names refs={results(event)} /></li>
         </>
       ))}

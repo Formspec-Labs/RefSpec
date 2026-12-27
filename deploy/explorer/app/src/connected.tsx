@@ -10,7 +10,7 @@ const TRY: [a: string, b: string, name: string, why: string][] = [
   ['agency/food-and-drug-administration', 'fr-topic/019fc4eb-9000-7ef8-9928-1063404b7ccf', 'The FDA and airlines', 'Someone has to check the water on board'],
   ['law/111-148', 'fr-topic/019fc4eb-9000-78b8-ab06-2462919a72c4', 'Obamacare and health insurance', 'The close tie you would expect'],
   ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act', 'More than a hundred regulations'],
-  ['agency/minerals-management-service', 'agency/marine-minerals-administration', 'An agency that closed and one open today', 'Three name changes apart'],
+  ['agency/minerals-management-service', 'agency/marine-minerals-administration', 'An agency that closed and one open today', 'Three changes apart'],
 ];
 
 const kindOf = (key: string) => KINDS[slugOf(key)] ?? listOf(key).name;
@@ -142,7 +142,7 @@ function told(answer: Answer): string {
     case 'direct': return 'Directly.';
     case 'changes': {
       const steps = found.ways[0].chain.length - 1 - Number(Boolean(a.alias)) - Number(Boolean(b.alias));
-      return steps === 1 ? 'One became the other.' : `One led to the other in ${steps} steps.`;
+      return steps === 1 ? 'One came from the other.' : `One led to the other in ${steps} steps.`;
     }
     case 'inside': return `${lined(names.get(found.inner)!)} is part of ${lined(names.get(found.outer)!)}.`;
     case 'shared': return found.ways.length === 1 ? `They share one thing: ${lined(names.get(between(found.ways[0], answer)[0])!)}.` : `They share ${count(found.ways.length)} things.`;
@@ -151,7 +151,7 @@ function told(answer: Answer): string {
   }
   const n = found.ways.length;
   const own = [x, y].find((end) => slugOf(end.at) === 'cfr');
-  if (own) return `Through ${many(n, 'U.S. Code section')}.`;
+  if (own) return `Through ${many(n, isAgency(x) ? 'office' : 'U.S. Code section')}.`;
   const rules = many(n, 'regulation');
   if (isAgency(x) && isAgency(y)) return `They write ${rules} together.`;
   if (isAgency(x)) return `${one} writes ${rules} that ${does(y, other).replace(/^are/, n === 1 ? 'is' : 'are').replace(/^rest /, n === 1 ? 'rests ' : 'rest ')}.`;
@@ -162,17 +162,18 @@ function told(answer: Answer): string {
 }
 
 /** What the sentence leaves out: offices and Code sections on the way. */
-function Fine({ answer: { a, b, found } }: { answer: Answer }) {
+function Fine({ answer }: { answer: Answer }) {
+  const { a, b, found } = answer;
   if (found.kind === 'range') return <p class="lead below">{many(new Set(found.ways.map((way) => way.part)).size, 'regulation')} may rest on {[a, b].filter((end) => ['law', 'usc', 'eo'].includes(slugOf(end.at))).map(nameOf).join(' and ')}, but the sources do not settle it. The regulation cites a range of U.S. Code sections without naming each one, or the law’s old section was split up or partly repealed when its title was rewritten.</p>;
   if (found.kind !== 'regulations' || [a, b].some((end) => slugOf(end.at) === 'cfr')) return null;
   const { ways, cited } = found;
   const through = ways.length - cited;
   const laws = [a, b].filter((end) => slugOf(end.at) === 'law');
-  const offices = ways.some(({ chain }) => chain.filter((key) => /agency$/.test(slugOf(key))).length > [a, b].filter(isAgency).length);
+  const offices = ways.some((way) => between(way, answer).some((key) => /agency$/.test(slugOf(key))));
   const law = laws.length > 1 ? 'one of the laws' : 'the law';
   return (
     <p class="lead below">
-      {through > 0 && laws.length > 0 && (cited ? `${count(cited)} ${cited === 1 ? 'cites' : 'cite'} ${laws.length > 1 ? 'both laws' : 'the law'} itself. ${through === 1 ? 'The other cites' : `The other ${count(through)} cite`} a U.S. Code section that ${law} wrote or changed.` : `${through === 1 ? 'It cites' : 'They cite'} U.S. Code sections that ${law} wrote or changed.`)}
+      {through > 0 && laws.length > 0 && (cited ? `${count(cited)} ${cited === 1 ? 'cites' : 'cite'} ${laws.length > 1 ? 'both laws' : 'the law'} itself. ${through === 1 ? 'The other cites' : `The other ${count(through)} cite`} a U.S. Code section that ${law} wrote or changed.` : `${through === 1 ? 'It cites a U.S. Code section' : 'They cite U.S. Code sections'} that ${law} wrote or changed.`)}
       {offices && ' This counts the offices inside the agency.'}
     </p>
   );

@@ -72,6 +72,13 @@ def test_the_search_box_knows_the_names_that_other_lists_use():
     agency = records.keys[f"agency/{records.add('agency', 'energy-department', 'Energy Department')['local']}"]
     records.add("ecfr-agency", "energy-department", "Department of Energy")
     records.edges.append((records.keys["ecfr-agency/energy-department"], agency, "same", "same", 0))
+    # The Regulations.gov code NSA is linked to an agency that the Federal Register lists beside the one of that name.
+    security, shipping = (
+        records.keys[f"agency/{records.add('agency', local, name)['local']}"]
+        for local, name in (("nsa", "National Security Agency"), ("shipping", "National Shipping Authority"))
+    )
+    records.add("regsgov", "NSA", "National Security Agency")
+    records.edges.append((records.keys["regsgov/NSA"], shipping, "same", "same", 0))
     records.add("law", "104-191", "Health Insurance Portability and Accountability Act of 1996")
     for year in (1946, 1980):
         records.add("law", str(year), f"Foreign Service Act of {year}")
@@ -79,6 +86,7 @@ def test_the_search_box_knows_the_names_that_other_lists_use():
     records.add("omb-form", "0938-1", "Privacy", about=about)
     read_other_names(records)
     assert records.rows[agency]["also"] == ["Department of Energy"]
+    assert not records.rows[shipping]["also"] and not records.rows[security]["also"]
     assert records.at("law/104-191")["also"] == ["HIPAA"]
     assert not records.at("law/1946")["also"] and not records.at("law/1980")["also"]
 

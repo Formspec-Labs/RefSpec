@@ -77,7 +77,7 @@ def read_writers(records, sources):
     written = defaultdict(set)
     for (title, part), slugs in read_agencies(in_force, references).items():
         target = records.keys[f"cfr/{title}-{part}"]
-        for home, source in {h for slug in slugs for h in homes.get(slug, ())}:
+        for home, source in sorted({h for slug in slugs for h in homes.get(slug, ())}):
             records.edges.append((home, target, "writes", "writtenby", source))
             written[home].add(target)
     behind = defaultdict(set)

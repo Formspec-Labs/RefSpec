@@ -7,7 +7,7 @@ import { manifest, record, start } from './src/data.ts';
 import { TIES } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const skip = existsSync(join(data, 'manifest.json')) ? false : 'Set EXPLORER_DATA to built data';
+const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
 
 before(async () => {
   if (skip) return;
@@ -25,6 +25,7 @@ const ask = async (a: string, b: string) => {
   // Whatever the answer, each step of its closest chain is a link that a record holds, and has words for the page.
   const chain = answer.found.kind === 'none' ? [] : answer.found.ways[0].chain;
   if (chain.length) assert.deepEqual([chain[0], chain.at(-1)], [a, b]);
+  for (const key of chain) assert.ok(answer.names.has(key), `${key} has a name`);
   for (const [n, key] of chain.slice(1).entries()) assert.ok(TIES[(await linkOf(chain[n], key, answer))!.link], `${chain[n]} to ${key}`);
   return answer.found;
 };
@@ -52,6 +53,11 @@ test('direct links, shared subjects and agency changes come without a regulation
   assert.equal(past.kind, 'changes');
   assert.equal(middles(past)[0].split(' ').length, 2);
   assert.equal((await ask('agency/marine-minerals-administration', MMS)).kind, 'changes');
+  // This one still publishes while its work moves.
+  const [ocean, minerals] = ['agency/ocean-energy-management-bureau', 'agency/marine-minerals-administration'];
+  assert.equal((await linkOf(ocean, minerals, (await connect(ocean, minerals)) as Answer))!.link, 'handing');
+  // Two of the Federal Register's older subjects meet in a library heading that no regulation is filed under.
+  assert.equal((await ask('fr-thesaurus/0195eea5-d400-7ae3-9265-20127a4349ef', 'fr-thesaurus/0195eea5-d400-7bbd-b9fb-d158861fa09a')).kind, 'shared');
 });
 
 test('a subject in another list leads through the Federal Register’s own', { skip }, async () => {

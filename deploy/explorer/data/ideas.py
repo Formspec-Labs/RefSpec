@@ -239,7 +239,7 @@ def names(held, ideas):
     for exact in (True, False):
         for n, members in enumerate(ideas):
             for i, how in members[:1] if exact else members[1:]:
-                if held.slug(i) not in FOREIGN and held.slug(i) != "wikidata" and how != "close":
+                if held.slug(i) not in FOREIGN and held.slug(i) != "wikidata" and how not in ("close", "words"):
                     for name in held.others(i):
                         english.setdefault(fold(name), n)
     english.pop("", None)
@@ -274,7 +274,7 @@ def describe(held, members, near, label):
 
 def add_ideas(out):
     """Write the ideas beside the records of a built data folder, and name them in its manifest."""
-    manifest = orjson.loads((out / "manifest.json").read_bytes())
+    manifest = orjson.loads((out / "manifest-2.json").read_bytes())
     folder = out / manifest["version"]
     held = Held(folder, manifest)
     ideas = group(held)
@@ -304,7 +304,7 @@ def add_ideas(out):
     for name, data in files.items():
         pack(folder / at / f"{name}.bin", data)
     manifest["ideas"] = {"at": at, "count": len(ideas), "perFile": IDEAS_PER_FILE, "keyFiles": KEY_FILES}
-    (out / "manifest.json").write_bytes(orjson.dumps(manifest))
+    (out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
     print(f"{len(ideas):,} ideas with {len(texts):,} names and addresses, in {at}")
 
 

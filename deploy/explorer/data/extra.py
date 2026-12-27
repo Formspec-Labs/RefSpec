@@ -253,7 +253,7 @@ def read_forms(records, sources):
             row["x"]["office"] = agency.name
         if agency.agency:
             stated = any(not r["reference"].endswith("CF") for r in requests)
-            kinds = [("stated", RUNS, HELD_ON) if stated else ("rule", STARTS, HISTORICAL_REPORT_DATE)]
+            kinds = [("stated", RUNS, HELD_ON) if stated else ("rule", STARTS, HELD_ON if requests else HISTORICAL_REPORT_DATE)]
             there = records.keys[f"agency/{agency.agency}"]
             if slug(agency.name) != slug(records.rows[there]["label"]):
                 kinds.append(("review", MATCHED, AGENCY_REPORT_DATE))
@@ -323,10 +323,14 @@ def read_other_names(records):
     The Federal Register says "Energy Department", and the eCFR and Regulations.gov say "Department of Energy". No list
     of laws gives the initials of one, but other records print them behind its name, as in "Health Insurance Portability
     and Accountability Act (HIPAA)". A name that two laws share, with or without its year, gives neither its initials.
+    An agency never gets the name that the Federal Register gives another one.
     """
+    taken = {slug(row["label"]): index for index, row in enumerate(records.rows) if row["list"] == "agency"}
     for a, b, group, *_ in records.edges:
-        for here, there in ((records.rows[a], records.rows[b]), (records.rows[b], records.rows[a])):
-            if group == "same" and here["list"] == "agency" and there["list"] in ("ecfr-agency", "regsgov"):
+        for index, other in ((a, b), (b, a)):
+            here, there = records.rows[index], records.rows[other]
+            alias = group == "same" and here["list"] == "agency" and there["list"] in ("ecfr-agency", "regsgov")
+            if alias and taken.get(slug(there["label"]), index) == index:
                 here["also"].append(there["label"])
     laws = {}
     for index, row in enumerate(records.rows):

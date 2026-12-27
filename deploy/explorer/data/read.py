@@ -446,6 +446,10 @@ def read_placements():
             yield row["law"], row["act_section"] or None, row["title"], place, state
 
 
+UNPRINTED = 10**9  # The index gives no volume or page.
+LAST_CHAPTERS = 70  # The last volume of the Statutes at Large whose laws go by chapter, from 1956.
+
+
 def law_address(key):
     return key.replace(":", "-ch").replace(" ", "")
 
@@ -454,23 +458,45 @@ def own_name(names, start, title, first):
     """The popular name of a whole law, or None where the sources do not single one out.
 
     ``names`` are (volume, page, division, name, its places in the Code). Later laws, and the inner sections of the law
-    itself, also give names, so a name counts only from the page where the law begins, or the next page if it is the
-    only one. The first section of a law gives its title, so among several the ones filed where that section went are it.
-    A name spelled out goes before its short form, such as GREAT Act. Others that share one place in the Code stay side
-    by side, as "Robinson-Patman Act / Robinson-Patman Antidiscrimination Act".
+    itself, also give names, so a name counts only from the page where the law begins. Where that page has none, a
+    table of contents may come first. Then a name counts from a few pages on if GovInfo gives it as the title too, or if
+    every other is a division's, and from the next page if it is the only one. A name given later counts if it is the
+    only one and is filed where section 1 went. Of several, these go first: the title that GovInfo gives, one filed
+    where section 1 went, and one spelled out. Those left stay side by side if they can be names for one thing, as
+    "Robinson-Patman Act / Robinson-Patman Antidiscrimination Act". Where they went to different places in the Code they
+    are parts, and the whole is the one with no place of its own.
     """
-    for one in names:
-        if title and slug(re.sub(r" of \d{4}$", "", one[3])) == slug(re.sub(r" of \d{4}$", "", title)):
-            return one[3]
+
+    def bare(name):
+        return slug(re.sub(r"(,| of) \d{4}$", "", name))
+
+    def titled(one):
+        return title and bare(one[3]) == bare(title)
+
+    def ahead(one):
+        return one[1] - start[1] if one[0] == start[0] else -1
+
+    names = [(*one[:4], {tuple(place) for place in one[4] if place[1] != "note"}) for one in names]
     whole = [one for one in names if one[2] is None]
     if start:
-        near = {start, (start[0], start[1] + 1)} if len(names) == 1 else {start}
-        whole = [one for one in whole if one[:2] in near]
+        found = [one for one in whole if one[:2] == start] or [one for one in whole if titled(one) and 0 < ahead(one) <= 6]
+        if not found and len(whole) == 1:
+            near = 0 < ahead(whole[0]) <= (1 if len(names) == 1 else 6)
+            found = whole if near or whole[0][0] == UNPRINTED or first & whole[0][4] else []
+        whole = found
     elif whole:
         whole = [one for one in whole if one[:2] == min(one[:2] for one in names)]
-    whole = [one for one in whole if first & {tuple(place) for place in one[4]}] or whole
-    whole = [one for one in whole if not re.search(r"\b[A-Z]{3,}\b", one[3])] or whole
-    if len(whole) > 1 and not (whole[0][4] and all(one[4] == whole[0][4] for one in whole)):
+
+    for better in (
+        titled,
+        lambda one: first & one[4],
+        lambda one: not re.search(r"\b[A-Z]{3,}\b", one[3]),
+        lambda one: not re.match(r"Part [IVX]+ of ", one[3]),
+    ):
+        whole = [one for one in whole if better(one)] or whole
+    if len({frozenset(one[4]) for one in whole if one[4]}) > 1:
+        whole = [one for one in whole if not one[4]]
+    if len(whole) > 1 and any("ppropriation" in one[3] for one in whole):  # Bills passed as one law, each with a name.
         return None
     return " / ".join(one[3] for one in whole) or None
 
@@ -492,16 +518,16 @@ def read_laws(db, records):
     # Two sessions of Congress in one year can each have a chapter 6. The act whose sections the table lists has the page.
     starts = {}
     for key, volume, page in db.execute(f"""SELECT table3_key, try_cast(statutes_at_large_volume AS INTEGER) AS v,
-        min(try_cast(statutes_at_large_page AS INTEGER)) FROM {in_quotes(ACTS / "usc-act-sections.parquet")}
-        WHERE act_section IN ('1', '1(a)') AND v IS NOT NULL GROUP BY ALL ORDER BY ALL""").fetchall():
-        starts[key] = None if key in starts else page and (volume, page)
+        min(try_cast(statutes_at_large_page AS INTEGER))
+        FROM {in_quotes(ACTS / "usc-act-sections.parquet")} WHERE act_section IN ('1', '1(a)') AND v IS NOT NULL GROUP BY ALL ORDER BY ALL""").fetchall():
+        starts[key] = None if key in starts or page is None else (volume, page)
     where, owners, called, loose = defaultdict(list), defaultdict(set), defaultdict(list), {}
     for name, name_key, kind, key, title, section, _, division, volume, page in names:
         if title and section and [title, section.rstrip(")")] not in where[name_key]:
             where[name_key].append([title, section.rstrip(")")])
         if key:
             owners[name_key].add(key)
-            called[key].append((volume or 10**9, page or 10**9, division, name, name_key))
+            called[key].append((volume or UNPRINTED, page or UNPRINTED, division, name, name_key))
         elif kind == "short-title-ref":
             loose[name_key] = name
     sections = defaultdict(list)
@@ -525,10 +551,14 @@ def read_laws(db, records):
         if start and not page:
             start = max((one[:2] for one in known if one[0] == start[0] and one[1] <= start[1]), default=start)
         own = (law["short_title"] or law["title"]) if law else None
-        title = None if twice else own_name([(*one[:4], where[one[4]]) for one in known], start, own, first)
+        # A name from a later volume says nothing of a chapter that the table does not list, and little beside others.
+        dated = [one for one in known if ":" not in key or one[0] <= LAST_CHAPTERS or one[0] == UNPRINTED]
+        named = [(*one[:4], where[one[4]]) for one in dated or (known if key in sections else ())]
+        title = None if twice else own_name(named, start, own, first)
         # One short title is printed whole, as 'Guiding … Act" or the "GENIUS Act'.
         title = title or (law and law["short_title"].partition('"')[0]) or law_name(key)
-        if law and title == law_name(key):
+        # For some laws GovInfo gives the title of an inner part.
+        if law and title == law_name(key) and law["title"] not in {one[3] for one in known}:
             title += f": {shorter(law['title'])}"
         local = law_address(key)
         row = records.add("law", local, title, code=law_name(key))
@@ -543,7 +573,7 @@ def read_laws(db, records):
         row["alts"] = [[n] for n in dict.fromkeys(one[3] for one in known) if n != row["label"]]
         row["also"] = [f"Pub. L. {key}", f"P.L. {key}", f"PL {key}"] if number else []
         row["x"] = {
-            "names": [[n, where[k], [v, p] if max(v, p) < 10**9 else None] for v, p, _, n, k in known],
+            "names": [[n, where[k], [v, p] if max(v, p) < UNPRINTED else None] for v, p, _, n, k in known],
             "sections": sections.get(key, []),
         }
         if law:
@@ -913,14 +943,15 @@ def read_code_sections(db, records, laws):
                 if target := find(title, section):
                     target["x"]["names"].append([name, ref[0]])
     for path in sorted(DISPOSITIONS.glob("usc-disposition-tables-2026-11-18*/*.parquet")):
-        for a, b, c, d, note in db.execute(
-            f"""SELECT former_title, former_section, new_title, new_section, bool_and(former_note IS NOT NULL)
-            FROM {in_quotes(path)} GROUP BY ALL ORDER BY ALL"""
+        for a, b, c, d, *notes in db.execute(
+            f"""SELECT former_title, former_section, new_title, new_section, bool_and(former_note IS NOT NULL),
+            coalesce(bool_and(new_text LIKE '%note%'), false) FROM {in_quotes(path)}
+            GROUP BY ALL ORDER BY ALL"""
         ).fetchall():
             old, new = find(a, b), find(c, d) if c else None
             for here, there, title, section, way in ((old, new, c, d, "to"), (new, old, a, b, "from")):
-                # Each is a title, a section, its record if there is one, and whether only a note moved.
-                move = [title, section, there and there["local"], note]
+                # Each is a title, a section, its record if there is one, and whether the text was a note there, and here.
+                move = [title, section, there and there["local"], *(notes[::-1] if way == "to" else notes)]
                 if here and title and move not in here["x"][way]:
                     here["x"][way].append(move)
     chapters = defaultdict(list)

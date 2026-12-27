@@ -87,7 +87,7 @@ uv run --with orjson --with pytest pytest --noconftest deploy/explorer/data
 
 ## Data files
 
-`manifest.json` names a version folder and describes every list. Records are
+`manifest-2.json` names a version folder and describes every list. Records are
 numbered with the best first, so a search result is a list of numbers that is
 already in order.
 

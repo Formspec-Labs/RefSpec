@@ -7447,15 +7447,21 @@ A review of the explorer on 2026-12-27 found pages that said more than their sou
 The tests hold the examples it found.
 
 - A law's name must cover the whole law. The popular-name index gives a page for each name, so a name counts only when
-  it stands where the law begins. 599 of 30,180 names changed. 286 of those have no such name and go by number.
+  it stands where the law begins, or a few pages on where a table of contents or GovInfo's title explains the distance.
+  GovInfo's title alone is not enough: for 11 laws it is a rider's. Names that can be synonyms stand side by side. 579
+  of 30,180 names changed. 198 of those have no name for the whole and go by number. Two known cases stay wrong or
+  bare: chapter 313 of 1916 goes by one of its parts, and Public Law 92-225, the Federal Election Campaign Act of 1971,
+  goes by number, because the index files two names on its first page.
 - An address is filed under two hashes, because two records shared one: a law showed a French heading on Venice as an
-  exact match. The manifest's format is 2, and the site and its data must be published together.
+  exact match. The manifest's format is 2 and its file is `manifest-2.json`, so a page that a browser kept from before
+  stops with a message instead of misreading the new files. The site and its data must be published together.
 - The finder still leaves out Code sections that many departments cite (REF-093), but now names them. A law's own count
   takes them in: the Computer Matching and Privacy Protection Act showed no regulation, and has 139.
 - An agency match shows every source it rests on. A form's agency credits OIRA for the code and one AI reader for the
   match of the code to an agency, because OIRA does not name the Federal Register's agency.
 - A record that joins an idea only because it uses the same word gives it no definition and no neighbors, and its row
-  says that the word may mean something else. MeSH and EuroVoc publish matches, so they no longer join by words.
+  says that the word may mean something else. Its other names do not lead to the idea either. MeSH and EuroVoc
+  publish matches, so they no longer join by words.
 - When the notes of two orders differ, an order's own note says whether it ended. 19 links became `ended`. Order 12773
-  stays `changed`, because the later order's note says "in part".
-- Text that moved from a Code section says whether it was the section or a note under it.
+  stays `changed`, because the later order's note says "in part". So do orders 7543, 7729, 7826, 8016 and 11182.
+- Text that moved between Code sections says at both ends whether it was the section or a note under it.

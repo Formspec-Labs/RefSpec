@@ -72,7 +72,7 @@ def join_links(records):
                 links[slot] = (group, (source,))
             else:
                 best = min(held[0], group, key=rank.get) if group in rank else group
-                links[slot] = (best, held[1] if source in held[1] else (*held[1], source))
+                links[slot] = (best, tuple(sorted({*held[1], source})))
     return found
 
 

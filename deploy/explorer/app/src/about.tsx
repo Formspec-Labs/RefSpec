@@ -19,7 +19,7 @@ export function About() {
         </ul>
       </Section>
       <Section title="How ideas are made">
-        <p>An idea, such as <a href={url.search('coffee')}>coffee</a>, gathers the records that name one thing. It starts from a Library of Congress heading and takes the records that publishers match to it. Reviewers matched the Federal Register topics. NASA, Congress and some other lists publish no such matches, so RefSpec adds their record when it uses the same words. The same word can mean another thing, so each page marks those records and takes no definition or link from them. Each idea says how every record was matched. There are {about(manifest.ideas.count)} of them.</p>
+        <p>An idea, such as <a href={url.search('coffee')}>coffee</a>, gathers the records that name one thing. It starts from a Library of Congress heading, or from a Federal Register topic that has none, and takes the records that publishers match to it. RefSpec AI reviewers matched the Federal Register topics. NASA, Congress and some other lists publish no such matches, so RefSpec adds their record when it uses the same words. The same word can mean another thing, so each page marks those records and takes no definition from them, and no link to another idea. Each idea says how every record was matched. There are {about(manifest.ideas.count)} of them.</p>
       </Section>
       {COLLECTIONS.map(([id, name]) => (
         <Section title={name}>

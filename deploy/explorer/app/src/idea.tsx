@@ -39,9 +39,9 @@ const HOW: Record<Member[3], string> = {
 /** The same word can name another thing, so this stands beside each such record. */
 const ONLY_WORDS = 'Same word, perhaps another meaning';
 
-/** Topics are the one list that reviewers matched. */
+/** Topics are the one list that AI reviewers matched. */
 const how = (member: Member) =>
-  listOfMember(member).slug === 'fr-topic' && member[3] ? `Matched by reviewers as ${member[3] === 'same' ? '' : 'nearly '}the same thing` : HOW[member[3]];
+  listOfMember(member).slug === 'fr-topic' && member[3] ? `Matched by RefSpec AI reviewers as ${member[3] === 'same' ? '' : 'nearly '}the same thing` : HOW[member[3]];
 
 const keyOf = (member: Member) => `${listOfMember(member).slug}/${member[1]}`;
 /** ELSST shouts, and MeSH numbers its shelves. */

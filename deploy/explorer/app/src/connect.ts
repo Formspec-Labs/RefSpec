@@ -2,7 +2,7 @@ import { bytes, history, listNumber, listOf, listsOfAll, manifest, record, resul
 import { ideaNamed, inList } from './ideas.ts';
 
 /** How one record leads to the next. The last four are links that records hold outside their list of links. */
-export type Link = Group | 'laws' | 'places' | 'moved' | 'before' | 'became' | 'was' | 'words';
+export type Link = Group | 'laws' | 'places' | 'moved' | 'before' | 'became' | 'handing' | 'was' | 'words';
 /** `says` is who states the link. An agency's change carries its own date and source instead. */
 export interface Near { key: string; name: string; code?: string; link: Link; sources: Source[]; event?: AgencyEvent; act?: string; old?: string; parts?: number }
 
@@ -32,7 +32,7 @@ export function nearOf(item: Item): Near[] {
   for (const event of item.x?.events ?? []) {
     const next = event.from.some(([key]) => key === own);
     for (const [key, name] of next ? results(event) : event.from)
-      if (key !== own) once.set(key, { key, name, link: next ? 'became' : 'was', sources: [], event });
+      if (key !== own) once.set(key, { key, name, link: !next ? 'was' : event.open ? 'handing' : 'became', sources: [], event });
   }
   return [...found, ...once.values()];
 }
@@ -203,6 +203,7 @@ export async function connect(first: string, second: string): Promise<Answer | n
   // An agency's code or a library heading stands for the record that holds its history and its rules.
   const items = await Promise.all([a, b].map(async (end) => (end.alias ? (await record(end.at))! : end.item)));
   const ends = items.map(nearOf);
+  for (const n of ends.flat()) if (!names.has(n.key)) names.set(n.key, n.name);
   if (ends[0].some((n) => n.key === b.at)) return answer({ kind: 'direct', ways: [{ chain: whole([a.at, b.at]) }] });
   const past = await changes(items[0], items[1]);
   if (past) {
@@ -266,11 +267,11 @@ export async function linkOf(from: string, to: string, { a, b }: Answer): Promis
   const found = here && nearOf(here).find((n) => n.key === to);
   if (found) return found;
   const back = there && nearOf(there).find((n) => n.key === from);
-  return back ? { ...back, key: to, link: BACK[back.link] ?? back.link } : undefined;
+  return back ? { ...back, key: to, link: back.link === 'was' && back.event?.open ? 'handing' : BACK[back.link] ?? back.link } : undefined;
 }
 
 const BACK: Partial<Record<Link, Link>> = {
-  places: 'laws', laws: 'places', moved: 'before', before: 'moved', became: 'was', was: 'became', parent: 'children', children: 'parent', writes: 'writtenby', writtenby: 'writes',
+  places: 'laws', laws: 'places', moved: 'before', before: 'moved', became: 'was', handing: 'was', was: 'became', parent: 'children', children: 'parent', writes: 'writtenby', writtenby: 'writes',
   authority: 'allows', allows: 'authority', spans: 'spanned', spanned: 'spans', cites: 'citedby', citedby: 'cites', subjects: 'regulations', regulations: 'subjects', broader: 'narrower', narrower: 'broader', use: 'usedfor', usedfor: 'use',
 };
 

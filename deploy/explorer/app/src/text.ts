@@ -37,11 +37,11 @@ export function citation(text: string): string[] {
     return [...(first === part[2] ? [`cfr/${part[1]}-${first}-${second.toUpperCase()}`] : []), `cfr/${part[1]}-${part[2]}`];
   }
   const title = words.match(/^(?:title )?(\d+) (usc|cfr)$|^(usc|cfr) title (\d+)$/);
-  if (title) return [`${title[2] ?? title[3]}-title/${title[1] ?? title[4]}`];
+  if (title) return [(title[2] ?? title[3]) === 'cfr' ? `cfr-title/${title[1] ?? title[4]}-cfr` : `usc-title/${title[1] ?? title[4]}`];
   const law = words.match(/^(?:pub l|public law|pl|publ)(?: no)? (\d+) (\d+)$/);
   if (law) return [`law/${law[1]}-${law[2]}`];
-  const order = text.trim().match(/^(?:e\.? ?o\.?|executive order)(?: no\.?)? ?(\d{1,2}),(\d{3})$/i);
-  return order ? [`eo/${order[1]}${order[2]}`] : [];
+  const order = text.trim().match(/^(?:e\.? ?o\.?|executive order)(?: no\.?)? ?(\d{1,2},\d{3}|\d{1,5})(-[a-z])?$/i);
+  return order ? [`eo/${order[1].replace(',', '')}${(order[2] ?? '').toUpperCase()}`] : [];
 }
 
 const singular = (word: string) =>

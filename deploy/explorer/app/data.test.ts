@@ -8,8 +8,8 @@ import { fold, place } from './src/text.ts';
 import { COLLECTIONS, GROUPS, QUESTIONS, RIGHTS } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const skip = existsSync(join(data, 'manifest.json')) ? false : 'Set EXPLORER_DATA to built data';
-const manifest = skip ? null : JSON.parse(readFileSync(join(data, 'manifest.json'), 'utf8'));
+const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
+const manifest = skip ? null : JSON.parse(readFileSync(join(data, 'manifest-2.json'), 'utf8'));
 const file = (name: string) => gunzipSync(readFileSync(join(data, manifest.version, `${name}.bin`)));
 
 function record(key: string) {

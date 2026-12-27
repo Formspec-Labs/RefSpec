@@ -29,8 +29,8 @@ export interface AgencyEvent {
   /** The registry says that the change closed no agency: the old ones still publish while their work moves. */
   open?: boolean;
 }
-/** A place that text moved from or to, its record if there is one, and whether only a note under it moved. */
-export type Move = [title: string | number, section: string, local: string | null, note: boolean];
+/** A place that text moved from or to, its record if there is one, and whether it was a note there, and on this page. */
+export type Move = [title: string | number, section: string, local: string | null, note: boolean, here: boolean];
 export interface Extra {
   fr?: number; events?: AgencyEvent[]; names?: [name: string, places: [string, string][], cite?: [volume: number, page: number] | null][]; no?: [string, string][]; codes?: [string, string][];
   lcnaf?: [string, string | null]; basis?: string; unmatched?: string;
@@ -65,8 +65,9 @@ export let manifest: Manifest;
 const numbers = new Map<string, number>();
 
 export async function start() {
-  const response = await fetch(`${BASE}manifest.json`, { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`manifest.json: ${response.status}`);
+  // The name carries the format, so that a page a browser kept from before a change of format stops instead of misreading.
+  const response = await fetch(`${BASE}manifest-2.json`, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`manifest: ${response.status}`);
   manifest = await response.json();
   manifest.lists.forEach((list, i) => numbers.set(list.slug, i));
 }

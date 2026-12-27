@@ -26,7 +26,7 @@ export default defineConfig({
           cpSync(join(dir!, 'index.html'), join(dir!, route, 'index.html'));
         }
         cpSync(join(dir!, 'index.html'), join(dir!, '404.html'));
-        if (existsSync(join(data, 'manifest.json'))) cpSync(data, join(dir!, 'data'), { recursive: true });
+        if (existsSync(join(data, 'manifest-2.json'))) cpSync(data, join(dir!, 'data'), { recursive: true });
         else this.warn(`No data at ${data}. Build it first, or set EXPLORER_DATA.`);
       },
     },

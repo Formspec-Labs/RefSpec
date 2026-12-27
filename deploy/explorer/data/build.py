@@ -231,7 +231,7 @@ def main():
         args.out / version,
         {"format": FORMAT, "version": version, "release": pins["release"], "atlas": pins["atlasDate"]},
     )
-    (args.out / "manifest.json").write_bytes(orjson.dumps(manifest))
+    (args.out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
     add_ideas(args.out)
     add_ties(args.out)
     files = [p for p in args.out.rglob("*") if p.is_file()]
