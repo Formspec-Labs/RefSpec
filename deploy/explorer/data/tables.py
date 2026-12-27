@@ -1,0 +1,227 @@
+"""The explorer's laws, Code sections, CFR parts and citation links as plain tables.
+
+The tables come from the readers that build the explorer, so a release and the site say the same thing.
+They need only this checkout. deploy/ddk publishes them.
+"""
+
+import json
+from collections import defaultdict
+
+import duckdb
+import pyarrow as pa
+from cfr import AGENCIES, GONE, PARTS, read_rows
+from extra import BY_PAGE, MISPRINT, read_authorities, read_orders
+from read import Records, official, read_code_sections, read_laws, read_moves, read_references
+from writers import load, read_agencies
+
+BASIS = {
+    ("authority", "stated"): "cited",
+    ("spans", "stated"): "inside a cited range",
+    ("authority", BY_PAGE): "cited by page",
+    ("authority", MISPRINT): "misprinted number",
+}
+REVIEW = "Two blind reviewers, both Claude models, gave the same answer."
+
+
+def text(*names):
+    return [pa.field(name, pa.string()) for name in names]
+
+
+def needed(*names):
+    return [pa.field(name, pa.string(), nullable=False) for name in names]
+
+
+def number(name, *, nullable=False):
+    return pa.field(name, pa.int32(), nullable=nullable)
+
+
+SCHEMAS = {
+    "laws": [*needed("law"), *text("table3_key"), *needed("name"), *text("citation", "official_title", "enacted_on", "statutes_page", "url")],
+    "law-code-sections": [
+        *needed("law"), *text("act_section"), number("title"), *needed("section", "link"),
+        *text("table_status", "former_citation"), number("former_section_went_to", nullable=True),
+    ],
+    "usc-section-names": [number("title"), *needed("section", "citation"), *text("heading"), *needed("state"), *text("url")],
+    "usc-section-moves": [
+        *needed("former_title", "former_section"), number("first_year", nullable=True), number("last_year"),
+        *text("now_at"), number("title", nullable=True), *text("section"),
+    ],
+    "usc-section-references": [number("title"), *needed("section"), number("cited_title"), *needed("cited_section")],
+    "cfr-parts": [
+        number("cfr_title"), *needed("cfr_part", "resource", "citation", "heading", "state", "edition"),
+        *text("subtitle", "chapter", "subchapter", "authority_note", "authority_note_covers", "source_note", "url"),
+    ],
+    "cfr-part-authorities": [
+        number("cfr_title"), *needed("cfr_part"), *text("law"), number("usc_title", nullable=True),
+        *text("usc_section", "executive_order"), *needed("basis"),
+    ],
+    "cfr-part-citations": [number("cfr_title"), *needed("cfr_part"), number("cited_title"), *needed("cited_part")],
+    "ecfr-agencies": [*needed("ecfr_agency", "name"), *text("short_name", "parent", "same_agency", "belongs_to", "match_basis")],
+    "cfr-part-agencies": [
+        number("cfr_title"), *needed("cfr_part", "ecfr_agency"), *text("agency", "agency_is", "match_basis"),
+    ],
+}  # fmt: skip
+
+
+def read_all():
+    """The explorer's records for laws, Code sections, orders and CFR parts, without the Atlas."""
+    db, records, sources = duckdb.connect(), Records(), defaultdict(lambda: len(sources))
+    laws = read_laws(db, records)
+    read_code_sections(db, records, laws)
+    read_references(db, records, sources)
+    read_orders(records)
+    read_authorities(records, sources)
+    return db, records, {number: source for source, number in sources.items()}, laws
+
+
+def code_place(row):
+    return row["local"].split("-", 1)[0], row["x"]["section"]
+
+
+def cfr_place(row):
+    title, part = row["local"].split("-", 1)
+    return int(title), part
+
+
+def law_rows(laws):
+    for key, row in laws.items():
+        enacted, page = row["x"].get("act") or (None, None)
+        # A law that the House's index names without saying which act it is has no code.
+        yield (
+            row["local"],
+            key if row["code"] else None,
+            row["label"],
+            row["code"],
+            row["about"] if enacted else None,
+            enacted,
+            page,
+            row.get("uri"),
+        )
+
+
+def law_places(sections):
+    """Every place a law has in the Code. Table III repeats some rows for the pages they stand on, so each counts once."""
+    seen = {}
+    for row in sections:
+        title, section = code_place(row)
+        for ref, _, _, act, note, state in row["x"]["laws"]:
+            seen[ref.removeprefix("law/"), act, int(title), section, note or "section", state, None, None] = None
+        for ref, _, _, act, was, ways in row["x"].get("before", ()):
+            seen[ref.removeprefix("law/"), act, int(title), section, "moved", None, was, ways] = None
+    return seen
+
+
+def section_rows(sections):
+    for row in sections:
+        title, section = code_place(row)
+        cite, _, heading = row["label"].partition(": ")
+        yield int(title), section, cite, heading or None, row["x"]["state"], row["uri"]
+
+
+def move_rows(db, sections):
+    """Where a rewritten title put each old section, for laws of the years that can have used the old number."""
+    held = {(title, section.lower()): (int(title), section) for title, section in map(code_place, sections)}
+    for (title, section), moves in read_moves(db).items():
+        for (first, last), places in moves:
+            # None among the places means that some of the text has no section now, or none that the sources name.
+            for place in places:
+                at = held.get(place, (None, None))
+                cite = place and f"{place[0]} U.S.C. § {at[1] or place[1]}".replace("App. U.S.C.", "U.S.C. App.")
+                yield title, section, first or None, last, cite, *at
+
+
+def part_rows(records):
+    for part in read_rows(PARTS):
+        row = records.at(f"cfr/{part['title']}-{part['part']}")
+        yield (
+            int(part["title"]), part["part"], f"urn:ref:cfr-part:{part['title']}:{part['part']}", row["code"], part["heading"],
+            {"": "in force", GONE: "gone"}.get(part["state"], "only in the subject index"), part["edition"],
+            *(part[k] or None for k in ("subtitle", "chapter", "subchapter", "authority", "scope", "source")),
+            official(row, None),
+        )  # fmt: skip
+
+
+def link_rows(records, sources):
+    """The links between records, sorted into the three tables that hold them."""
+    found = {"usc-section-references": [], "cfr-part-authorities": [], "cfr-part-citations": []}
+    for a, b, group, _, source in records.edges:
+        here, there = records.rows[a], records.rows[b]
+        if group == "cites" and here["list"] == "usc":
+            (title, section), (to_title, to_section) = code_place(here), code_place(there)
+            found["usc-section-references"].append((int(title), section, int(to_title), to_section))
+        elif group == "cites":
+            found["cfr-part-citations"].append((*cfr_place(here), *cfr_place(there)))
+        else:
+            kind, who, _ = sources[source]
+            target = {
+                "law": lambda row: (row["local"], None, None, None),
+                "usc": lambda row: (None, int(code_place(row)[0]), code_place(row)[1], None),
+                "eo": lambda row: (None, None, None, row["local"]),
+            }[there["list"]](there)
+            basis = BASIS[group, who if kind == "rule" else kind]
+            found["cfr-part-authorities"].append((*cfr_place(here), *target, basis))
+    return found
+
+
+def agency_rows():
+    """Every agency in the eCFR's list, with the Federal Register agencies that the reviewers matched to it."""
+    _, _, review = load()
+
+    def walk(agencies, parent=None):
+        for agency in agencies:
+            match = review.get(agency["slug"], {"same": None, "writer": None})
+            basis = REVIEW if match["same"] or match["writer"] else None
+            yield (
+                agency["slug"],
+                agency["name"],
+                agency["short_name"] or None,
+                parent,
+                match["same"],
+                match["writer"],
+                basis,
+            )
+            yield from walk(agency.get("children", []), agency["slug"])
+
+    return walk(json.loads(AGENCIES.read_text())["agencies"])
+
+
+def writer_rows():
+    """Which agency writes each part in force. The eCFR's own record holds the rules, as in writers.read_writers."""
+    parts, references, review = load()
+    for (title, part), slugs in read_agencies(parts, references).items():
+        for slug in sorted(slugs):
+            same, writer = review[slug]["same"], review[slug]["writer"]
+            is_ = (
+                "the same agency" if same and writer in (None, same) else "the agency it belongs to" if writer else None
+            )
+            yield int(title), part, slug, (writer or same) if is_ else None, is_, REVIEW if is_ else None
+
+
+def read_tables():
+    """Table name -> its rows as an Arrow table, in a fixed order."""
+    db, records, sources, laws = read_all()
+    sections = [row for row in records.rows if row["list"] == "usc"]
+    rows = {
+        "laws": law_rows(laws),
+        "law-code-sections": law_places(sections),
+        "usc-section-names": section_rows(sections),
+        "usc-section-moves": move_rows(db, sections),
+        "cfr-parts": part_rows(records),
+        "ecfr-agencies": agency_rows(),
+        "cfr-part-agencies": writer_rows(),
+        **link_rows(records, sources),
+    }
+    return {name: as_table(rows[name], schema) for name, schema in SCHEMAS.items()}
+
+
+def as_table(rows, schema):
+    ordered = sorted(rows, key=lambda row: [(value is not None, value) for value in row])
+    columns = zip(*ordered, strict=True)
+    table = pa.table(
+        [pa.array(column, field.type) for column, field in zip(columns, schema, strict=True)], schema=pa.schema(schema)
+    )
+    table.validate(full=True)
+    for field in schema:
+        if not field.nullable and table[field.name].null_count:
+            raise ValueError(f"Missing {field.name}")
+    return table

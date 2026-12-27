@@ -7,7 +7,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from catalog import CATALOG, LINKING_TABLES, ORG, PREFIX, TABLES, build, relationships, table_spec
+from catalog import CATALOG, LINKING_TABLES, ORG, PREFIX, TABLES, build, discovery_record, relationships, table_spec
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
 from sources import PEERS, digest, pinned
@@ -49,6 +49,16 @@ def test_links_have_their_own_ids_and_start_from_a_published_table():
         assert len(link["source"]["paths"]) == len(link["target"]["paths"])
 
 
+def test_tables_matched_by_models_say_so(tmp_path):
+    path = tmp_path / "table.parquet"
+    found = {}
+    for name in ("cfr-part-agencies", "cfr-part-authorities"):
+        pq.write_table(pa.table({column: ["a"] for column in TABLES[name].keys.split() or ["law"]}), path)
+        spec = table_spec(name, path, path.name)
+        found[name] = spec.origin, "cautions" in discovery_record(spec)
+    assert found == {"cfr-part-agencies": ("model", True), "cfr-part-authorities": ("rule", False)}
+
+
 def test_reject_writes_outside_prefix_or_without_precondition(tmp_path):
     store = object.__new__(R2)
     for key in ("refspec/latest.json", f"{PREFIX}/../current.json", f"{PREFIX}/current.json"):
@@ -58,6 +68,10 @@ def test_reject_writes_outside_prefix_or_without_precondition(tmp_path):
     changed.write_bytes(b"changed")
     with pytest.raises(ValueError, match="Changed table"):
         stage_data(store, {f"{PREFIX}/data/wrong/table.parquet": changed})
+
+
+def files_named(files, name):
+    return next(path for path in files.values() if path.stem == name)
 
 
 @pytest.mark.skipif(not os.environ.get("REFSPEC_DDK_CACHE"), reason="requires the selected release and checked peers")
@@ -84,6 +98,14 @@ def test_release(tmp_path):
     }
     for column in ("subject", "object"):
         assert set(edges[column].to_pylist()) <= concepts
+    parts = set(pq.read_table(tmp_path / "data/cfr-parts.parquet")["resource"].to_pylist())
+    indexed = {concept for concept in concepts if concept.startswith("urn:ref:cfr-part:")}
+    assert indexed and indexed <= parts
+    slugs = set(pq.read_table(files_named(files, ORG), columns=["slug"])["slug"].to_pylist())
+    for name, columns in {"ecfr-agencies": ("same_agency", "belongs_to"), "cfr-part-agencies": ("agency",)}.items():
+        table = pq.read_table(tmp_path / f"data/{name}.parquet")
+        for column in columns:
+            assert set(table[column].to_pylist()) - {None} <= slugs
     registration = json.loads(Path(__file__).with_name("registration.json").read_bytes())
     assert registration["catalogId"] == CATALOG
     assert registration["pointerKey"] == bundle.destination.pointer_key

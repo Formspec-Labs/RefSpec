@@ -22,6 +22,9 @@ connected datasets. A DDK client can also follow a key to matching records with
   the Act classifications use release point 119-73 and the popular names use
   119-102. A section number can recur. The reader preserves
   all matching records and keeps the release points separate.
+- [The explorer's readers](../explorer/data/tables.py) supply ten tables of laws, U.S. Code sections, CFR parts and
+  the links between them, such as the laws behind each part. They are built from this checkout on each run. AI
+  reviewers matched the agencies in `ecfr-agencies` and `cfr-part-agencies`, and both tables say so.
 - [The shared property definitions](../../src/refspec/resources/spicyentities/definitions/)
   supply identifier rules. Each row includes the complete definition and its file digest.
 
@@ -49,13 +52,14 @@ for changes, including splits. A missing match is a possible outcome.
 
 ## Build and check
 
-Use Python 3.12 in an isolated environment with [requirements.txt](requirements.txt)
-and pytest installed. Run from this directory. Keep the cache across builds
-and choose a new output directory for each run.
+Run from this directory. `uv` adds [requirements.txt](requirements.txt) to the
+repository's own environment, which the explorer's readers need. Keep the cache
+across builds and choose a new output directory for each run.
 
 ```sh
-python publish.py --cache "$CACHE" --output "$WORK/rehearsal"
-REFSPEC_DDK_CACHE="$CACHE" python -m pytest --confcutdir=. -q test_catalog.py
+alias ddk='uv run --with-requirements requirements.txt --with pytest python'
+ddk publish.py --cache "$CACHE" --output "$WORK/rehearsal"
+REFSPEC_DDK_CACHE="$CACHE" ddk -m pytest --confcutdir=. -q test_catalog.py
 ```
 
 The first build fetches missing release members and peer metadata. Reuse
@@ -74,7 +78,7 @@ Review the rehearsal receipt and the public catalog report before publishing.
 
 ```sh
 unset SPICYGOV_RAW_ROOT R2_ALLOW_SHRINK R2_MIN_SIZE_RATIO
-python publish.py --cache "$CACHE" --output "$WORK/selected" \
+ddk publish.py --cache "$CACHE" --output "$WORK/selected" \
   --prior "$SAVED_POINTER" --prior-etag "$ETAG" --publish "$REHEARSED_LOCK_SHA256"
 ```
 

@@ -7238,7 +7238,7 @@ The index is not republished often, so a part it lacks takes its subjects from t
 that lists them under that part's number. The page names the rule's date, not the index.
 
 The Atlas release, its CFR index and the pinned notes of 2026-08-24 are unchanged: they are sealed
-evidence of their dates. Only the explorer reads this file.
+evidence of their dates. Only the explorer reads this file. Since REF-100, DDK publishes it too.
 
 <a id="ref-095"></a>
 ## REF-095 — A law leads to a regulation only through text the sources tie together
@@ -7364,3 +7364,26 @@ The connection finder also drops a fault that this work brought out. When two la
 its chain left the section out on one side and set a regulation beside a law that it does not cite.
 
 SpicyDocs' scan of running text is not used. It reads "1954-1958" in a note as a document number.
+
+<a id="ref-100"></a>
+## REF-100 — The release carries the explorer's laws, Code sections, CFR parts and links
+
+On 2026-12-27 Mike adopted a split of the data: RefSpec owns names, codes, citations and the links between them, and
+no website owns data. The explorer's laws, CFR parts and citation links broke that. They were made when the site was
+built, so SpicyGov and DDK could not use them.
+
+`deploy/explorer/data/tables.py` now writes them as ten tables, and `deploy/ddk` publishes them with the catalog. The
+tables come from the explorer's own readers. There is one reading of each source, and the site and the release cannot
+drift apart. The explorer does not read the published files back, because that would only add a copy. On the day of
+the change, every link in the tables was compared with version `cdd2cf8cbde3` of the live site, and none differed.
+Headings of 7,069 CFR parts differ in capitals or punctuation: the tables have the eCFR's, the site an older list's.
+
+- `cfr-part-authorities.basis` says how each link is known: the note cites it, it lies inside a cited range, it was
+  found by its page, or a misprinted number was set right. REF-095 and REF-099 have the rules.
+- `ecfr-agencies` and `cfr-part-agencies` carry the matches of REF-091. They are tables of their own, DDK marks them as
+  made by a model, and `match_basis` names the review. They still do not enter the Agency Registry. DDK also asks for
+  the exact model versions, which that review did not record, so its report calls the origin of these two unknown.
+- `law-code-sections` differs from `usc-act-sections`, which stays as sealed. It adds the laws without sections and the
+  newest laws, spreads ranges, follows rewritten titles and leaves out sections that are younger than the law.
+
+Not in the release yet: executive orders, control numbers, and the subjects of the 72 parts that the index lacks.

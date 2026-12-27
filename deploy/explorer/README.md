@@ -41,6 +41,12 @@ connection page and the map need, in about 20 seconds.
 `--without LIST` leaves a list out, for example one whose license does not fit
 the site. ICPSR and UMTHES are CC BY-NC.
 
+## The same data as tables
+
+`data/tables.py` turns the laws, Code sections, CFR parts and the links between them into plain tables, with the
+readers that build the site. [The DDK catalog](../ddk/README.md) publishes them, so a change to a reader changes the
+next release too. The tables need only this checkout. REF-100 in `docs/decisions.md` has the reasons.
+
 ## Keep the regulations current
 
 `data/cfr/` holds every CFR part, its place, its notes on the law it rests on, and the subjects of
