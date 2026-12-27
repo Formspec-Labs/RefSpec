@@ -919,7 +919,7 @@ def build(cache: Path, out: Path, prior=None, expected=None):
         bundle_dir=out / "bundle",
         expected_prior_release_id=prior,
         expected_pointer=expected,
-        observed_at="2026-12-26T03:14:46Z",
+        observed_at="2026-12-27T13:44:55Z",
         user_agent=AGENT,
         local_parquet_paths=paths,
         imports=imports,
