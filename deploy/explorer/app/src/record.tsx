@@ -39,11 +39,17 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
   const use = inGroup(edges, 'use');
   if (use.length) return <>Its publisher says to use <Links refs={use.flatMap(([, , all]) => all).map((n) => [keyOf(n), lined(n[2])])} /> instead.</>;
   if (list.slug === 'law' && x.sections) {
-    const titles = new Set(x.sections.map(([, title]) => title));
+    // Rows with no title are places outside the Code, such as the Revised Statutes of 1874.
+    const coded = x.sections.filter(([, title]) => title);
+    const titles = new Set(coded.map(([, title]) => title));
     const congress = Number(key.match(/^law\/(\d+)-\d+$/)?.[1]);
-    const from = congress ? <>An act of Congress, passed by the {nth(congress)} Congress ({1787 + 2 * congress} to {1788 + 2 * congress}). </> : /^law\/\d{4}-ch/.test(key) ? 'An act of Congress. ' : '';
+    const [made, page] = x.act ?? [];
+    const when = made ? ` It became law on ${day(made)}${page ? ` (${page})` : ''}.` : page ? ` It is printed at ${page}.` : '';
+    const from = congress ? <>An act of Congress, passed by the {nth(congress)} Congress ({1787 + 2 * congress} to {1788 + 2 * congress}).{when} </> : /^law\/\d{4}-ch/.test(key) ? 'An act of Congress. ' : '';
     if (!from) return <>The House lists this name for part of the U.S. Code and does not say which act of Congress made it.</>;
-    return x.sections.length ? <>{from}Its text went to {many(places(x.sections), 'place')} in {many(titles.size, 'title')} of the U.S. Code.</> : <>{from}The House has not recorded where its text went in the U.S. Code.</>;
+    if (coded.length) return <>{from}Its text went to {many(places(coded), 'place')} in {many(titles.size, 'title')} of the U.S. Code.</>;
+    if (x.sections.length) return <>{from}The House’s table does not place its text in the U.S. Code of today.</>;
+    return <>{from}The House’s table does not list it, so none of its text is known to be in the U.S. Code.</>;
   }
   if (list.slug === 'usc') {
     const last = x.years?.at(-1)?.[1];
@@ -142,13 +148,13 @@ function LawPlaces({ sections, moved = [] }: { sections: NonNullable<Extra['sect
     <ul class="bars">
       {groups.map(({ title, moves, size }) => (
         <li class="bar">
-          <b>{/^\d+$/.test(title) ? <a href={url.record(`usc-title/${title}`)}>Title {title}</a> : `Title ${title.replace(/ App\.$/, ', appendix')}`}</b><span>{count(size)}</span>
+          <b>{title === 'null' ? 'Outside the Code' : /^\d+$/.test(title) ? <a href={url.record(`usc-title/${title}`)}>Title {title}</a> : `Title ${title.replace(/ App\.$/, ', appendix')}`}</b><span>{count(size)}</span>
           <i style={{ width: `${(size / most) * 100}%` }} />
           <details>
             <summary>See each part of the law</summary>
             <ul class="places">
               {moves.map(([act, , section, state]) => (
-                <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}{/^(Rev\. T|I\.R\.C)/.test(state ?? '') ? `§ ${one.replace(/ nts?$/, '')}` : <Placed title={title} place={one.replace(/ nts?$/, '')} />}{/ nts?$/.test(one) && ' as a note'}</>) : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}{today(`${title} U.S.C. § ${section}`) && <>. It is now {today(`${title} U.S.C. § ${section}`)!.map(([local], n) => <>{n > 0 && ', '}<a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></>)}</>}</li>
+                <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}{/^(Rev\. T|I\.R\.C)/.test(state ?? '') ? `§ ${one.replace(/ nts?$/, '')}` : <Placed title={title} place={one.replace(/ nts?$/, '')} />}{/ nts?$/.test(one) && ' as a note'}</>) : title === 'null' ? 'no title of the Code' : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}{today(`${title} U.S.C. § ${section}`) && <>. It is now {today(`${title} U.S.C. § ${section}`)!.map(([local], n) => <>{n > 0 && ', '}<a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></>)}</>}</li>
               ))}
             </ul>
           </details>
@@ -224,6 +230,7 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}
+      {list.slug === 'law' && x.act && item.d && <Section title="Its title in full"><p>{item.d}</p><Says>GovInfo lists it under this title</Says></Section>}
       {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text went"><LawPlaces sections={x.sections!} moved={x.moved} /></Section>}
       {list.slug === 'law' && <Section title="Regulations that lead back to it"><Rests item={item} /></Section>}
       {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}

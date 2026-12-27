@@ -28,6 +28,7 @@ from ideas import add_ideas
 from read import (
     DEFINITIONS,
     HERE,
+    LAWS,
     NAMES,
     ROOT,
     SCHEME,
@@ -140,7 +141,7 @@ def main():
         db.execute("ALTER TABLE kept RENAME TO resources")
     dates = dict(db.execute("SELECT scheme, max(issued) FROM releases WHERE scheme IS NOT NULL GROUP BY 1").fetchall())
     extra = {
-        "law": "2026-08-22",
+        "law": "2026-12-27",
         "congress-glossary": "2026-08-04",
         "budget-glossary": "2026-08-04",
         "eo": "2026-08-31",
@@ -192,6 +193,8 @@ def main():
         NAMES / "former-sections.tsv",
         NAMES / "headings.parquet",
         NAMES / "standing.tsv",
+        LAWS / "laws.tsv.xz",
+        LAWS / "placements.tsv",
     ]:
         stamp.update(path.read_bytes())
     stamp.update(" ".join(sorted(args.without)).encode())

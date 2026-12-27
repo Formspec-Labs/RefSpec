@@ -1,7 +1,7 @@
 import duckdb
 import pytest
 from extra import closed_up, code_lists, in_run
-from read import Records, moved, read_code_sections, read_laws, read_moves
+from read import Records, moved, passed_before, read_code_sections, read_enacted, read_laws, read_moves
 
 from refspec.registry.cfr_authority_notes import Citation
 
@@ -44,7 +44,13 @@ def moves():
         # Named where section 1 went. Another name shares the page.
         ("109-171", "Deficit Reduction Act of 2005"),
         # Every name on file belongs to one division.
-        ("111-31", "Public Law 111-31"),
+        (
+            "111-31",
+            (
+                "Public Law 111-31: An act to protect the public health by providing the Food and Drug Administration "
+                "with certain authority to regulate …"
+            ),
+        ),
         # Two acts of 1917 are chapter 53.
         ("1917-ch53", "Act of 1917, chapter 53"),
     ],
@@ -64,6 +70,53 @@ def test_a_law_wrote_the_sections_that_are_still_its_own(records):
     assert "19-1202" not in wrote("91-65")
     # Its section 2 went to 33 U.S.C. 1231, since repealed.
     assert "33-1231" not in wrote("95-474")
+
+
+def test_every_public_law_since_1957_has_a_record(records):
+    enacted = read_enacted()
+    for congress, last in ((85, 936), (99, 664), (111, 383), (118, 274)):
+        numbers = {law for law in enacted if law.startswith(f"{congress}-")}
+        assert numbers == {f"{congress}-{n}" for n in range(1, last + 1)}
+    held = {row["local"] for row in records.rows if row["list"] == "law"}
+    # GovInfo lacks these two so far, but the House has placed their text.
+    assert not {"119-144", "119-155"} & set(enacted) and set(enacted) | {"119-144", "119-155"} <= held
+
+
+def test_a_law_without_sections_still_leads_to_the_code(records):
+    # The House's table names no section of these short laws, and RefSpec's index sets such rows aside.
+    flag = records.at("law/100-14")["x"]
+    assert flag["sections"] == [[None, "12", "1721", None]]
+    assert [local for local, *_ in flag["wrote"]] == ["12-1721"]
+    # The House's table does not have this one.
+    week = records.at("law/93-2")
+    assert week["x"]["sections"] == [] and week["x"]["act"] == ["1973-01-26", "87 Stat. 4"]
+
+
+def test_the_newest_laws_come_from_the_houses_first_table(records):
+    law = records.at("law/119-75")["x"]["sections"]
+    assert ['7070(c) "38"', "22", "285ii", None] in law
+    assert [None, "26", "9501 nt", None] in law
+
+
+def test_a_law_did_not_write_a_section_that_is_younger(records):
+    def wrote(law):
+        return {local for local, *_ in records.at(f"law/{law}")["x"]["wrote"]}
+
+    # The table gives all of title 26 to the tax code of 1954. The child tax credit is from 1997.
+    assert "26-61" in wrote("1954-ch736") and "26-24" not in wrote("1954-ch736")
+    # The act of 1956 is title 10 as a whole. Section 1074a came in 1983.
+    assert "10-101" in wrote("1956-ch1041") and "10-1074a" not in wrote("1956-ch1041")
+    # Two sections share 40 U.S.C. 3318, and this law wrote the older one. Title 51 is from 2010, so the table's
+    # number for a law of 1990 can only be the number of today.
+    assert "40-3318" in wrote("116-30") and "51-70901" in wrote("101-611")
+
+
+@pytest.mark.parametrize(
+    ("law", "other", "before"),
+    [("95-1", "95-2", True), ("95-2", "95-1", False), ("1956-ch3", "85-1", True), ("1956-ch3", "1956-ch9", False)],
+)
+def test_laws_are_ordered_by_congress_and_number(law, other, before):
+    assert passed_before(law, other) is before
 
 
 def test_a_law_follows_its_text_through_a_rewritten_title(records, moves):
