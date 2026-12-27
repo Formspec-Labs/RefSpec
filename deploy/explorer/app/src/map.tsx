@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { common, nearOf, slugOf, ties, type Link, type Near, type Ties } from './connect.ts';
 import { listOf, record, type Item } from './data.ts';
 import { lined, url } from './ui.tsx';
-import { count, CROSS, KINDS, many, MAP_GROUPS, said } from './words.ts';
+import { CITING, count, CROSS, KINDS, many, MAP_GROUPS, said } from './words.ts';
 
-const ORDER: Link[] = ['use', 'was', 'became', 'parent', 'writtenby', 'authority', 'laws', 'before', 'places', 'moved', 'spans', 'writes', 'subjects', 'allows', 'spanned', 'regulations', 'children'];
+const ORDER: Link[] = ['use', 'was', 'became', 'parent', 'writtenby', 'authority', 'laws', 'before', 'places', 'moved', 'spans', 'cites', 'citedby', 'writes', 'subjects', 'allows', 'spanned', 'regulations', 'children'];
 const FIRST = 5;
 const MORE = 10;
 
@@ -35,7 +35,7 @@ function columns(path: string[], near: Map<string, Near[]>, all: Ties, wide: Rec
       const shown = found.slice(0, wide[at] ?? FIRST);
       const picked = found.find(({ key }) => key === next);
       if (picked && !shown.includes(picked)) shown.push(picked);
-      return { title, at, shown, left: found.length - shown.length, by: [...new Set(shown.flatMap(({ sources }) => sources.map(said)))].join('. ') };
+      return { title, at, shown, left: found.length - shown.length, by: [...(found.some(({ link }) => link === 'cites' || link === 'citedby') ? [CITING[slugOf(from)].replace(/\.$/, '')] : []), ...new Set(shown.flatMap(({ sources }) => sources.map(said)))].join('. ') };
     });
     const again = new Set(links.filter(({ key }) => seen.has(key) && key !== path[n - 1] && key !== next).map(({ key }) => key)).size;
     made.push({ groups, again });
@@ -117,7 +117,9 @@ export function LinkMap({ item, start }: { item: Item; start: string }) {
   const box = (key: string, name: string, column: number, code?: string) => {
     const shared = column > 1 ? common(all, start, key) : 0;
     const kind = CROSS.some((g) => near.get(path[column - 1])?.some((n) => n.key === key && n.link === g)) ? listOf(key).name : '';
-    const under = [!kind && code !== name && code, kind, shared > 0 && `${many(shared, 'link')} in common with the start`].filter(Boolean).join('. ');
+    // One line under the group names every source in it, so a link that nobody states says so itself.
+    const ruled = near.get(path[column - 1])?.find((n) => n.key === key && (n.link === 'authority' || n.link === 'allows'))?.sources.every(([how]) => how === 'rule');
+    const under = [!kind && code !== name && code, kind, ruled && 'Worked out by a rule', shared > 0 && `${many(shared, 'link')} in common with the start`].filter(Boolean).join('. ');
     return (
       <button type="button" class="dot" data-key={key} key={key} aria-pressed={path[column] === key} onClick={() => tap(key, name, column)}>
         {lined(name)}{under && <small>{under}</small>}

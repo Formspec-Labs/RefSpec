@@ -7,7 +7,9 @@ import sys
 from csv import DictReader
 
 from cfr import INDEX, PARTS, SUBJECTS, read_rows
-from read import HERE, ROOT, section_order, slug
+from pages import Pages
+from read import HERE, ROOT, law_address, section_order, slug
+from spicy_docs_citations.executive_orders import find_executive_order_citations
 
 sys.path.insert(0, str(ROOT / "src"))
 from refspec.atlas.county_succession import read_county_view
@@ -19,8 +21,6 @@ ORDERS = ROOT / "research/evidence/eo-roster-2026-08-31/derived"
 COUNTIES = ROOT / "research/evidence/county-succession-2026-12-20/sources.json"
 HISTORY = ROOT / "src/refspec/resources/agency_history"
 PACKAGE = ROOT / "src/refspec"
-# "E.O. 13026", "Executive Order. 12,600" and "Executive Orders No. 11478".
-ORDER = re.compile(r"\b(?:E\.\s?O\.?|Executive Orders?\.?|EO)\s*(?:Nos?\.\s*)?(\d{1,2},\d{3}|\d{4,5})(?!\d)")
 
 
 def read_orders(records):
@@ -71,10 +71,21 @@ def code_lists(text):
     return runs
 
 
+def cited_orders(text):
+    """The numbers of the executive orders that a note cites. 29 CFR 70 prints "Executive Order. 12,600"."""
+    text = text.replace("Executive Order.", "Executive Order")
+    return {order.number for order in find_executive_order_citations(text, authority_field=True)}
+
+
 def in_run(citation, runs):
     title, _, section = citation.identity.partition(":")
     word = re.compile(rf"(?<![\w.-]){re.escape(section)}(?!\w)", re.IGNORECASE)
     return any(word.search(run) for run in runs.get(title.rstrip("A"), ()))
+
+
+# How a law came to be linked when its number is not in the note, or not right there.
+BY_PAGE = "The note cites a page of the Statutes at Large that this law is printed on."
+MISPRINT = "The note misprints this law's number. The page it cites is where this law begins."
 
 
 def read_authorities(records, sources):
@@ -89,12 +100,14 @@ def read_authorities(records, sources):
             title, section = row["local"].split("-", 1)
             in_force.setdefault(title, []).append((section_order(section), index))
     oracle = UscSectionOracle.from_repository(ROOT)
+    pages = Pages.read()
     acts = {}
     for index, row in enumerate(records.rows):
         if row["list"] == "law":
             for name in [row["label"], *(a[0] for a in row["alts"])]:
                 acts.setdefault(slug(name), set()).add(index)
     found = lost = stray = 0
+    others, paged, misprints = [], 0, 0
     for part in read_rows(PARTS):
         key = f"{part['title']}-{part['part']}"
         row = records.at(f"cfr/{key}")
@@ -115,8 +128,13 @@ def read_authorities(records, sources):
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
         targets, within, runs = set(), set(), code_lists(text)
+        on_page, meant = pages.cited(text)
         for citation in read_note_citations(text, oracle=oracle):
             if citation.family == "cfr":
+                others.append((here, citation.identity.replace(":", "-"), source))
+                continue
+            if citation.family == "public_law" and citation.identity in meant:
+                misprints += 1
                 continue
             if citation.family == "usc" and not in_run(citation, runs):
                 stray += 1
@@ -135,14 +153,25 @@ def read_authorities(records, sources):
                 hit = records.keys.get(f"{prefix}/{citation.identity.replace(':', '-')}")
             found, lost = found + (hit is not None), lost + (hit is None)
             targets.add(hit)
-        for match in ORDER.finditer(text):
-            targets.add(records.keys.get(f"eo/{match[1].replace(',', '')}"))
+        targets |= {records.keys.get(f"eo/{number}") for number in cited_orders(text)}
         for target in targets - {None}:
             records.edges.append((here, target, "authority", "allows", source))
+        for laws, how in ((on_page, BY_PAGE), (meant.values(), MISPRINT)):
+            for law in {records.keys[f"law/{law_address(key)}"] for key in laws} - targets:
+                records.edges.append((here, law, "authority", "allows", sources[("rule", how, date)]))
+                paged += 1
         # The note names the ends of a range and not the sections between them, so those links say so.
         for target in within - targets:
             records.edges.append((here, target, "spans", "spanned", source))
+    # A part can cite one that comes later in the list, so these wait until every part has its record. Title 3 is
+    # cited by page, as in "3 CFR 142", and never by part.
+    held = {(here, records.keys.get(f"cfr/{key}"), source) for here, key, source in others if not key.startswith("3-")}
+    held = sorted(link for link in held if link[1] not in (None, link[0]))
+    records.edges += [(here, there, "cites", "citedby", source) for here, there, source in held]
     print(f"  {found:,} cited laws and sections found, {lost:,} not held, {stray:,} stray numbers left out")
+    print(
+        f"  {paged:,} laws found by page, {misprints} misprinted law numbers set right, {len(held):,} other parts cited"
+    )
 
 
 def read_rule_subjects(records, sources):

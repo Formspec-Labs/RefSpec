@@ -19,6 +19,9 @@ ACTS = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
 DISPOSITIONS = ROOT / "research/evidence"
 NAMES = ROOT / "research/evidence/usc-names-and-rewrites-2026-12-26"
 LAWS = ROOT / "research/evidence/public-laws-2026-12-27"
+REFERENCES = ROOT / "research/evidence/usc-section-references-2026-12-27/references.parquet"
+# The day of the House's files, which run through Public Law 119-102.
+CODE_DATE = "2026-08-24"
 DEFINITIONS = ROOT / "src/refspec/resources/spicyentities/definitions"
 SCHEME = "urn:ref:atlas-resource-scheme:"
 
@@ -432,6 +435,10 @@ def read_placements():
             yield row["law"], row["act_section"] or None, row["title"], place, state
 
 
+def law_address(key):
+    return key.replace(":", "-ch").replace(" ", "")
+
+
 def read_laws(db, records):
     """Every public law since 1957, older laws from the popular names index and Table III, and the U.S. Code they fill.
 
@@ -480,7 +487,7 @@ def read_laws(db, records):
         law = enacted.get(key)
         if law and title == law_name(key):
             title = law["short_title"] or f"{title}: {shorter(law['title'])}"
-        local = key.replace(":", "-ch").replace(" ", "")
+        local = law_address(key)
         row = records.add("law", local, title, code=law_name(key))
         # One act of 1956 is "1956:78-80", a chapter and not a public law.
         congress, _, number = key.partition("-") if ":" not in key else ("", "", "")
@@ -670,6 +677,26 @@ def span(place):
         if first[:1].isdigit() and last[:1].isdigit() and section_order(first) < section_order(last):
             return first, last
     return None
+
+
+def read_references(db, records, sources):
+    """The other sections that a section's own text cites, where the House marked the citation.
+
+    Only the text of the Code counts, not the editors' notes under it. The House leaves many citations unmarked, most
+    of all in title 26, so a section without links here may still cite others.
+    """
+    held = {row["local"].lower(): index for index, row in enumerate(records.rows) if row["list"] == "usc"}
+    source = sources[("stated", "Office of the Law Revision Counsel, U.S. House", CODE_DATE)]
+    linked = lost = 0
+    for title, section, to_title, to_section in db.execute(f"""SELECT title, section, to_title, to_section
+        FROM {in_quotes(REFERENCES)}""").fetchall():
+        here, there = held.get(f"{title}-{section}"), held.get(f"{to_title}-{to_section}")
+        if here is None or there is None:
+            lost += 1
+            continue
+        records.edges.append((here, there, "cites", "citedby", source))
+        linked += 1
+    print(f"  {linked:,} references between Code sections, {lost:,} to sections not held")
 
 
 def read_code_sections(db, records, laws):

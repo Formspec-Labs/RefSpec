@@ -19,7 +19,7 @@ BROWSE_ROWS = 500
 
 GROUP_ORDER = [
     "use", "usedfor", "parent", "children", "same", "close", "wider", "tighter", "nearby", "group",
-    "broader", "narrower", "related", "members", "subjects", "regulations", "writes", "writtenby", "authority", "allows", "spans", "spanned", "cfrtitles", "writers",
+    "broader", "narrower", "related", "members", "subjects", "regulations", "writes", "writtenby", "authority", "allows", "spans", "spanned", "cites", "citedby", "cfrtitles", "writers",
     "accounts", "holders",
 ]  # fmt: skip
 # When two lists are linked twice, only the strongest wording is shown.

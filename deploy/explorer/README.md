@@ -101,6 +101,8 @@ shortest chain, because length alone says little. These are shares of random pai
 - `read_laws` and `read_authorities` decide what a law is called and which regulations rest on it. REF-095 in `docs/decisions.md` has the rules. "Et seq." and ranges are never read as more than they say.
 - `read_enacted` lists every public law since 1957. To add the newest laws, follow `research/evidence/public-laws-2026-12-27/README.md`, and fetch `standing.tsv`'s source again too. REF-098 says why a law can have no link to the Code.
 - `read_moves` follows a law through a title that Congress rewrote. REF-096 and REF-097 have the rules. To cover another rewrite, add its table to `research/evidence` and its years to `REWRITES`. After Congress renumbers sections, rebuild `standing.tsv` there first, or a law can lead to a number that now belongs to another section.
+- `read_references` links a Code section to the sections its text cites, and `read_authorities` links a regulation to the others in its note. Neither counts as resting on the same law, so the finder uses such a link only between the two records themselves. REF-099 has the rules.
+- `data/pages.py` finds the law on a page of the Statutes at Large, for notes that cite a law only by its page. It gives no law when its two sources disagree or put two laws on the page.
 - `data/ties.py` marks what is too common to count between two records, such as the Freedom of Information Act. Without that, 26% of random pairs of regulations share something. With it, 2.5% do.
 
 ## Rules for pages
