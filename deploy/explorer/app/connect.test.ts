@@ -85,6 +85,21 @@ test('a law goes by its own first name, and leads only through text that is stil
   assert.deepEqual(await cites((await record('law/1789-ch1'))!), [0, 0]);
 });
 
+test('a law’s own count takes in the sections that many departments cite', { skip }, async () => {
+  // This one amended 5 U.S.C. 552a on privacy, which the finder leaves out as too common, and says so.
+  const [named] = await cites((await record('law/100-503'))!);
+  assert.ok(named > 100, String(named));
+  const none = await ask('law/85-619', 'law/100-503');
+  assert.ok(none.kind === 'none');
+  assert.deepEqual(none.common, [['usc/5-301'], ['usc/5-552a']]);
+});
+
+test('an office inside a department, and an agency’s code, lead to each other', { skip }, async () => {
+  const office = await ask('agency/commerce-department', 'agency/first-responder-network-authority');
+  assert.ok(office.kind === 'inside' && office.outer === 'agency/commerce-department');
+  assert.equal((await ask('regsgov/MMS', 'agency/marine-minerals-administration')).kind, 'changes');
+});
+
 test('a law leads on through a title that was rewritten', { skip }, async () => {
   // 49 U.S.C. 1680 became 49 U.S.C. 60108 in one piece.
   const safety = (await record('law/96-129'))!;
@@ -112,7 +127,7 @@ test('what to pick next really connects, and the surprises come from elsewhere',
 });
 
 test('typing finds the record people mean first', { skip }, async () => {
-  const want = { EPA, obamacare: 'law/111-148', 'health insurance': HEALTH, '40 cfr 112': 'cfr/40-112', '42 usc 18001': 'usc/42-18001', jazz: 'lcsh/sh85069833' };
+  const want = { 'Department of Energy': 'agency/energy-department', HIPAA: 'law/104-191', EPA, obamacare: 'law/111-148', 'health insurance': HEALTH, '40 cfr 112': 'cfr/40-112', '42 usc 18001': 'usc/42-18001', jazz: 'lcsh/sh85069833' };
   for (const [text, key] of Object.entries(want)) {
     const [first] = await suggest(text);
     assert.equal(`${manifest.lists[first.list].slug}/${first.local}`, key, text);

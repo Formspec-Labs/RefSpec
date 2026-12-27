@@ -1,3 +1,5 @@
+import re
+
 import duckdb
 import pytest
 from extra import closed_up, code_lists, in_run
@@ -53,9 +55,18 @@ def moves():
         ),
         # Two acts of 1917 are chapter 53.
         ("1917-ch53", "Act of 1917, chapter 53"),
+        # Two acts of 1913 are chapter 6. The other is the Newlands Act, and the table lists the sections of this one.
+        ("1913-ch6", "Federal Reserve Act"),
+        # Its parts share the page where it begins. GovInfo gives the name of the whole.
+        ("100-203", "Omnibus Budget Reconciliation Act of 1987"),
+        # Its only popular name, the Trade Secrets Act, is one section 108 pages in.
+        ("1948-ch645", "Act of 1948, chapter 645"),
+        # The index puts the short form, GREAT Act, first.
+        ("116-103", "Grant Reporting Efficiency and Agreements Transparency Act of 2019"),
+        ("1936-ch638", "Randolph-Sheppard Act / Randolph-Sheppard Vending Stand Act"),
     ],
 )
-def test_a_law_goes_by_the_first_name_of_the_whole_law(records, law, name):
+def test_a_law_goes_by_the_name_of_the_whole_law(records, law, name):
     assert records.at(f"law/{law}")["label"] == name
 
 
@@ -70,6 +81,23 @@ def test_a_law_wrote_the_sections_that_are_still_its_own(records):
     assert "19-1202" not in wrote("91-65")
     # Its section 2 went to 33 U.S.C. 1231, since repealed.
     assert "33-1231" not in wrote("95-474")
+
+
+def test_the_page_links_only_to_places_that_have_a_record(records):
+    for row in records.rows:
+        for _, title, places, state in row["x"].get("sections", ()) if row["list"] == "law" else ():
+            for place in (places or "").split(", ") if title else ():
+                key = f"{title}-{re.sub(r' nts?$', '', place).lower()}"
+                old = (state or "").startswith(("Rev. T.", "I.R.C."))
+                if not old and "prec." not in place and key not in row["x"].get("unheld", ()):
+                    assert records.at(f"usc/{key}"), (row["local"], key)
+
+
+def test_text_that_left_a_number_says_whether_it_was_a_note(records):
+    # The Gun Control Act's section is in force. Only notes under it went to title 34.
+    guns = records.at("usc/18-922")["x"]
+    assert guns["state"] == "current" and guns["to"] and all(note for *_, note in guns["to"])
+    assert [31, "5112", "31-5112", False] in records.at("usc/31-321")["x"]["to"]
 
 
 def test_every_public_law_since_1957_has_a_record(records):

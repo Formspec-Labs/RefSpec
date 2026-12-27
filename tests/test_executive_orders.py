@@ -43,8 +43,12 @@ def test_a_change_joins_two_different_orders_once():
         ("Revokes in part: EO 7000, EO 7001", [("revokes in part", "7000"), ("revokes in part", "7001")]),
         # A remark about another order's fate is not about this one.
         ("Amended by: EO 5 (which was revoked by EO 6)", [("amended by", "5")]),
-        # The committees end, and the order that set them up does not.
-        ("Revokes advisory committees established by: EO 11145", [("revokes in part", "11145")]),
+        # The committees end. Whether the order that set them up does is for its own note to say.
+        ("Revokes advisory committees established by: EO 11145", [("amends", "11145")]),
+        (
+            "Revoked in part by: EO 12135, May 9, 1979; EO 12336, December 21, 1981 (together revokes all parts)",
+            [("revoked by in part", "12135"), ("revoked by together", "12336")],
+        ),
         ("Committee terminated by: EO 12258", []),
         ("Signed: May 1, 1953", []),
         ("See: EO 9630", [("see", "9630")]),

@@ -128,7 +128,7 @@ shortest chain, because length alone says little. These are shares of random pai
 
 - Lead with the answer to the question, then what it connects to, then where it came from.
 - Every link says who states it. On a record page, a match between lists that only a rule supports stays closed until someone opens it.
-- An idea gathers the records that name one thing, including matches that RefSpec made because two lists use the same words. The page says how each record was matched.
+- An idea gathers the records that name one thing, including matches that RefSpec made because two lists use the same words. The page says how each record was matched. A record matched only by its words gives the idea no definition and no links.
 - Federal Register topics join by reviewed matches only, from `research/evidence/fr-topic-lcsh-review-2026-12-26`. If the build says a record was renamed, review that match again.
 - The links under "Ask in their words" lead to other sites' search pages. Open each one after a change, because those sites move them.
 - A regulation's writer is the agency the eCFR names. `research/evidence/ecfr-agency-parts-2026-12-26/` holds that list and the review that matched its agencies to the Federal Register's.

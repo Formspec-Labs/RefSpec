@@ -8,7 +8,8 @@ folder that is already built.
 An idea starts from a Library of Congress heading, because most published matches lead
 there. It takes the records its publishers match to it, and the Federal Register topics
 that reviewers matched to it. Lists that publish no matches join when they use the same
-words, and the site says so. An idea is kept when four lists hold it or when regulations
+words, and the site says so. The same word can mean another thing, as "Mints" and "MINT" do,
+so such a record gives an idea no definition and no links to other ideas. An idea is kept when four lists hold it or when regulations
 are filed under it.
 
 Under the version folder, in a folder of its own so that a new grouping never meets an old cache:
@@ -22,14 +23,13 @@ import gzip
 import random
 import re
 import sys
-import zlib
 from collections import defaultdict, deque
 from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
 import orjson
-from text import fold
+from text import fold, place
 from write import pack
 
 IDEAS_PER_FILE = 64
@@ -39,7 +39,7 @@ LISTS_NEEDED = 4
 CENTER = "lcsh"
 TOPIC = "fr-topic"
 # These publish no match to the library headings, so the same words must do.
-BY_WORDS = ["crs-subject", "gao-topic", "nasa", "osti", "gcmd", "icpsr", "elsst", "eurovoc", "gemet", "mesh"]
+BY_WORDS = ["crs-subject", "gao-topic", "nasa", "osti", "gcmd", "icpsr", "elsst", "gemet"]
 ENGLISH = [CENTER, "mesh", "eurovoc", "gemet", "nasa", "osti", "icpsr", "elsst", TOPIC, "crs-subject", "gao-topic",
            "nalt", "agrovoc", "homosaurus", "gcmd", "aat", "wikidata"]  # fmt: skip
 FOREIGN = ["ndl", "gnd", "rameau", "bne", "bncf", "yso"]
@@ -168,7 +168,8 @@ def group(held):
 
 
 def neighbors(held, ideas):
-    """The ideas one step away from each, by the links inside any of its lists."""
+    """The ideas one step away from each, by the links inside any of its lists that a publisher or a reviewer matched."""
+    ideas = [[(i, how) for i, how in members if how != "words"] for members in ideas]
     owner = {members[0][0]: n for n, members in enumerate(ideas)}
     # A record that several ideas share belongs to the one that uses its own words.
     for exact in (True, False):
@@ -253,16 +254,18 @@ def describe(held, members, near, label):
     words = fold(top)
     for i, how in members:
         row = held.rows[i]
-        if len(row.get("d", "")) > 20 and held.slug(i) != "wikidata" and (how == "same" or fold(row["n"]) == words):
+        if how == "words" or held.slug(i) == "wikidata":
+            continue
+        if len(row.get("d", "")) > 20 and (how == "same" or fold(row["n"]) == words):
             idea["d"] = [row["d"], row["l"]]
             break
     shelves = []
-    for i, _ in members:
+    for i, how in members:
         if held.slug(i) in SHELVES:
             above = held.links(i, "broader") or held.links(i, "group")
             above = [clean(held.name(j)) for j in above if "--" not in held.name(j)]
             if above:
-                shelves.append([held.rows[i]["l"], above[:4]])
+                shelves.append([held.rows[i]["l"], above[:4], *(["words"] if how == "words" else [])])
     idea["f"] = shelves
     idea["r"] = sum(held.regulations(i) for i, _ in members if held.slug(i) == TOPIC)
     idea |= {letter: [label(n) for n in found] for letter, found in near.items()}
@@ -290,10 +293,7 @@ def add_ideas(out):
     files["paths"] = orjson.dumps([[label(n) for n in path] for path in puzzles(near, english)])
     texts = {held.key(members[0][0]): n for n, members in enumerate(ideas)}
     texts |= {f"={name}": n for name, n in english.items()} | {f"~{name}": n for name, n in foreign.items()}
-    hashes = {}
-    for text, n in texts.items():
-        hashes.setdefault(zlib.crc32(text.encode()), n)
-    table = np.array(sorted(hashes.items()), dtype="<u4")
+    table = np.array(sorted((*place(text), n) for text, n in texts.items()), dtype="<u4")
     for shard in range(KEY_FILES):
         files[f"k/{shard}"] = table[table[:, 0] % KEY_FILES == shard].tobytes()
 

@@ -128,16 +128,24 @@ const does = ({ at }: End, name: string) => {
 };
 const isAgency = ({ at }: End) => /agency$/.test(slugOf(at));
 
+/** The records of a chain that are neither of the two, nor another list's name for one. */
+const between = ({ chain }: Way, { a, b }: Answer) => [...new Set(chain)].filter((key) => ![a.key, a.at, b.key, b.at].includes(key));
+
 /** The answer in a sentence. */
 const sentence = (answer: Answer) => capital(told(answer));
 
-function told({ a, b, found, names }: Answer): string {
+function told(answer: Answer): string {
+  const { a, b, found, names } = answer;
   const [x, y] = isAgency(b) && !isAgency(a) ? [b, a] : [a, b];
   const [one, other] = [nameOf(x), nameOf(y)];
   switch (found.kind) {
     case 'direct': return 'Directly.';
-    case 'changes': return found.ways[0].chain.length === 2 ? 'One became the other.' : `One led to the other in ${found.ways[0].chain.length - 1} steps.`;
-    case 'shared': return found.ways.length === 1 ? `They share one thing: ${lined(names.get(found.ways[0].chain.at(-2 - Number(Boolean(b.alias)))!)!)}.` : `They share ${count(found.ways.length)} things.`;
+    case 'changes': {
+      const steps = found.ways[0].chain.length - 1 - Number(Boolean(a.alias)) - Number(Boolean(b.alias));
+      return steps === 1 ? 'One became the other.' : `One led to the other in ${steps} steps.`;
+    }
+    case 'inside': return `${lined(names.get(found.inner)!)} is part of ${lined(names.get(found.outer)!)}.`;
+    case 'shared': return found.ways.length === 1 ? `They share one thing: ${lined(names.get(between(found.ways[0], answer)[0])!)}.` : `They share ${count(found.ways.length)} things.`;
     case 'range': return 'Only loosely.';
     case 'none': return 'No link found.';
   }
@@ -155,7 +163,7 @@ function told({ a, b, found, names }: Answer): string {
 
 /** What the sentence leaves out: offices and Code sections on the way. */
 function Fine({ answer: { a, b, found } }: { answer: Answer }) {
-  if (found.kind === 'range') return <p class="lead below">{many(new Set(found.ways.map((way) => way.part)).size, 'regulation')} may rest on {nameOf(slugOf(b.at) === 'law' ? b : a)}, but the sources do not settle it. The regulation cites a range of U.S. Code sections without naming each one, or the law’s old section was split up or partly repealed when its title was rewritten.</p>;
+  if (found.kind === 'range') return <p class="lead below">{many(new Set(found.ways.map((way) => way.part)).size, 'regulation')} may rest on {[a, b].filter((end) => ['law', 'usc', 'eo'].includes(slugOf(end.at))).map(nameOf).join(' and ')}, but the sources do not settle it. The regulation cites a range of U.S. Code sections without naming each one, or the law’s old section was split up or partly repealed when its title was rewritten.</p>;
   if (found.kind !== 'regulations' || [a, b].some((end) => slugOf(end.at) === 'cfr')) return null;
   const { ways, cited } = found;
   const through = ways.length - cited;
@@ -172,12 +180,11 @@ function Fine({ answer: { a, b, found } }: { answer: Answer }) {
 
 /** Each other way as a row: the regulation or record in the middle, and what it goes through. */
 function Others({ ways, answer }: { ways: Way[]; answer: Answer }) {
-  const { names, found, a, b } = answer;
-  const ends = new Set([a.key, a.at, b.key, b.at]);
-  const rows = ways.map(({ chain, part }): Line => {
-    const between = [...new Set(chain)].filter((key) => !ends.has(key));
-    const main = part && !ends.has(part) ? part : between[0];
-    const rest = between.filter((key) => key !== main);
+  const { names, found } = answer;
+  const rows = ways.map((way): Line => {
+    const middle = between(way, answer);
+    const main = way.part && middle.includes(way.part) ? way.part : middle[0];
+    const rest = middle.filter((key) => key !== main);
     const cfr = slugOf(main) === 'cfr' && main.slice(4).split(/-(.*)/);
     return {
       key: main, label: names.get(main) ?? main, code: cfr ? `${cfr[0]} CFR ${cfr[1]}` : null,
@@ -187,15 +194,22 @@ function Others({ ways, answer }: { ways: Way[]; answer: Answer }) {
   return <Rows rows={rows} start={10} />;
 }
 
-const plain = (end: End) => (slugOf(end.at) === 'law' ? `No regulation here cites ${nameOf(end)} or a U.S. Code section that it wrote or changed.`
+const plain = (end: End, common: string[]) => (slugOf(end.at) === 'law' ? `No regulation here cites ${nameOf(end)} or ${common.length ? 'another' : 'a'} U.S. Code section that it wrote or changed.`
   : slugOf(end.at) === 'agency' ? `${capital(nameOf(end))} writes no regulation today.` : `No regulation here leads to ${nameOf(end)}.`);
+
+/** Many departments cite these sections, so the finder leaves them out, and has to say so. */
+function Common({ end, places }: { end: End; places: string[] }) {
+  if (!places.length) return null;
+  return <p>{capital(lined(places.length === 1 ? 'a U.S. Code section' : many(places.length, 'U.S. Code section')))} that {nameOf(end)} wrote or changed {places.length === 1 ? 'is' : 'are'} left out, because so many departments cite {places.length === 1 ? 'it' : 'them'} that sharing one says little: {places.map((key, i) => <>{i > 0 && ', '}<a href={url.record(key)}>{key.slice(4).replace('-', ' U.S.C. § ')}</a></>)}.</p>;
+}
 
 function Nothing({ answer: { a, b, found } }: { answer: Answer }) {
   if (found.kind !== 'none') return null;
-  const empty = [a, b].filter((_, n) => !found.counts[n]);
+  const empty = [a, b].flatMap((end, n) => (found.counts[n] ? [] : [plain(end, found.common[n])]));
   return (
     <div class="note stop">
-      {empty.length ? empty.map((end) => <p>{plain(end)}</p>)
+      {[a, b].map((end, n) => <Common end={end} places={found.common[n]} />)}
+      {empty.length ? empty.map((line) => <p>{line}</p>)
         : <p>{count(found.counts[0])} {found.counts[0] === 1 ? 'regulation leads' : 'regulations lead'} to {nameOf(a)}, and {count(found.counts[1])} to {nameOf(b)}. None of them leads to both.</p>}
       {found.latest.map((all, n) => all.length > 0 && (
         <p>It gave way to a later agency. Ask about that one instead: {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>

@@ -2,14 +2,13 @@
 
 import gzip
 import re
-import zlib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import orjson
 from read import official
-from text import tokens
+from text import place, tokens
 
 NAMES_PER_FILE = 256
 RECORD_BYTES = 160_000
@@ -189,8 +188,8 @@ def write(records, lists, sources, out, meta):
             split = tokens(text)
             words.update(split)
             if split:
-                hashes.append((zlib.crc32(("=" + " ".join(split)).encode()), n))
-        hashes.append((zlib.crc32(f"{row['list']}/{row['local']}".encode()), n))
+                hashes.append((*place("=" + " ".join(split)), n))
+        hashes.append((*place(f"{row['list']}/{row['local']}"), n))
         for word in words:
             postings[word].append(n)
     table = np.unique(np.array(hashes, dtype=np.uint32), axis=0)

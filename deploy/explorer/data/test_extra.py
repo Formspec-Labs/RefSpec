@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 import pytest
-from extra import read_forms, read_orders
+from extra import STARTS, read_forms, read_orders, read_other_names
 from read import Records
 
 from refspec.registry.omb_inventory import agency_codes
@@ -40,15 +40,61 @@ def test_an_order_from_before_the_title_tables_is_only_a_number(linked):
     assert records.at("eo/7523")["label"] == "Executive Order 7523" and not records.at("eo/7523")["x"]
 
 
+@pytest.mark.parametrize(
+    ("order", "status"),
+    [
+        # Order 12534 says that it revokes the committee this one set up. This order's own note says it was revoked.
+        ("12332", "Revoked or replaced"),
+        # Two orders each revoked a part, "together" all of it.
+        ("12050", "Revoked or replaced"),
+        # Both notes say superseded, next to an earlier line that says in part.
+        ("11671", "Revoked or replaced"),
+        # The later order says in part, so this stays open.
+        ("12773", None),
+    ],
+)
+def test_an_order_is_revoked_when_its_own_note_says_so(linked, order, status):
+    assert linked[0].at(f"eo/{order}").get("status") == status
+
+
+def test_the_latest_request_comes_first(linked):
+    records, found = linked
+    request = records.at("omb-form/1615-0126")["x"]["requests"][0]
+    assert request == ["202302-1615-004", "Active", "2023-10-25", "2026-11-30"]
+    # Every request held for this one is another agency's to use the credit union regulator's form.
+    assert found["3133-0196"]["runby"] == {
+        "national-credit-union-administration": ("rule", STARTS),
+    }
+
+
+def test_the_search_box_knows_the_names_that_other_lists_use():
+    records = Records()
+    agency = records.keys[f"agency/{records.add('agency', 'energy-department', 'Energy Department')['local']}"]
+    records.add("ecfr-agency", "energy-department", "Department of Energy")
+    records.edges.append((records.keys["ecfr-agency/energy-department"], agency, "same", "same", 0))
+    records.add("law", "104-191", "Health Insurance Portability and Accountability Act of 1996")
+    for year in (1946, 1980):
+        records.add("law", str(year), f"Foreign Service Act of {year}")
+    about = "The Health Insurance Portability and Accountability Act (HIPAA) and the Foreign Service Act (FSA)"
+    records.add("omb-form", "0938-1", "Privacy", about=about)
+    read_other_names(records)
+    assert records.rows[agency]["also"] == ["Department of Energy"]
+    assert records.at("law/104-191")["also"] == ["HIPAA"]
+    assert not records.at("law/1946")["also"] and not records.at("law/1980")["also"]
+
+
 def test_a_form_leads_to_its_agency_and_says_how(linked):
     records, found = linked
-    assert found["1615-0047"]["runby"] == {
-        "u-s-citizenship-and-immigration-services": ("stated", "Office of Information and Regulatory Affairs")
-    }
-    # The latest request decides, not the digits that start the number.
+
+    def sources(local):
+        form = records.keys[f"omb-form/{local}"]
+        return {source for a, _, group, _, source in records.edges if a == form and group == "runby"}
+
+    old = next(row["local"] for row in records.rows if row["list"] == "omb-form" and row["status"])
+    # OIRA states the first form's code. The second number has only its digits. One reader matched both codes to agencies.
+    assert len(sources("1615-0047")) == len(sources(old)) == 2
+    assert len(sources("1615-0047") & sources(old)) == 1
     assert found["0693-0103"]["runby"].keys() == {agency_codes()["0693"].agency}
-    old = next(row for row in records.rows if row["list"] == "omb-form" and row["status"])
-    assert {kind for kind, _ in found[old["local"]]["runby"].values()} <= {"rule"}
 
 
 def test_an_office_that_the_federal_register_lacks_is_named_on_the_form(linked):

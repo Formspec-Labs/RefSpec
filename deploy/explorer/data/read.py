@@ -256,6 +256,10 @@ def read_atlas_links(db, records, lists, sources):
             records.edges.append((records.ids[subject], records.ids[object_], out, back, sources[source]))
 
 
+# The registry says of this change that it closed neither agency: both still publish while their work moves.
+STILL_OPEN = {"event:fr575+fr576"}
+
+
 def read_registry(db, folder, records, sources):
     """Agency Registry View: the current agency list, its history and its reviewed links."""
 
@@ -344,8 +348,9 @@ def read_registry(db, folder, records, sources):
     events = defaultdict(list)
     for event in table("agency-registry-events"):
         events[(event["event_id"], event["effective_date"])].append(event)
-    for (_, date), group in events.items():
+    for (id_, date), group in events.items():
         story = {
+            **({"open": True} if id_ in STILL_OPEN else {}),
             "date": date,
             "from": [ref(i) for i in dict.fromkeys(i for e in group for i in e["originals"])],
             "to": [[*ref(i), f] for i, f in dict.fromkeys((e["result"], e["functions_taken"]) for e in group)],
@@ -379,7 +384,7 @@ def read_registry(db, folder, records, sources):
     for row in rows.values():
         row["x"]["events"].sort(key=lambda e: e["date"])
         successors = [
-            s for e in row["x"]["events"] for s in e["to"] if any(f[0] == f"agency/{row['local']}" for f in e["from"])
+            s for e in row["x"]["events"] if not e.get("open") for s in e["to"] if any(f[0] == f"agency/{row['local']}" for f in e["from"])
         ]
         row["status"] = "Replaced by another agency" if successors else None
 
@@ -445,11 +450,35 @@ def law_address(key):
     return key.replace(":", "-ch").replace(" ", "")
 
 
+def own_name(names, start, title, first):
+    """The popular name of a whole law, or None where the sources do not single one out.
+
+    ``names`` are (volume, page, division, name, its places in the Code). Later laws, and the inner sections of the law
+    itself, also give names, so a name counts only from the page where the law begins, or the next page if it is the
+    only one. The first section of a law gives its title, so among several the ones filed where that section went are it.
+    A name spelled out goes before its short form, such as GREAT Act. Others that share one place in the Code stay side
+    by side, as "Robinson-Patman Act / Robinson-Patman Antidiscrimination Act".
+    """
+    for one in names:
+        if title and slug(re.sub(r" of \d{4}$", "", one[3])) == slug(re.sub(r" of \d{4}$", "", title)):
+            return one[3]
+    whole = [one for one in names if one[2] is None]
+    if start:
+        near = {start, (start[0], start[1] + 1)} if len(names) == 1 else {start}
+        whole = [one for one in whole if one[:2] in near]
+    elif whole:
+        whole = [one for one in whole if one[:2] == min(one[:2] for one in names)]
+    whole = [one for one in whole if first & {tuple(place) for place in one[4]}] or whole
+    whole = [one for one in whole if not re.search(r"\b[A-Z]{3,}\b", one[3])] or whole
+    if len(whole) > 1 and not (whole[0][4] and all(one[4] == whole[0][4] for one in whole)):
+        return None
+    return " / ".join(one[3] for one in whole) or None
+
+
 def read_laws(db, records):
     """Every public law since 1957, older laws from the popular names index and Table III, and the U.S. Code they fill.
 
-    The index files names given by later laws under the law they renamed or added to, so a law is titled by
-    the name with the earliest Statutes at Large citation. A name for one division of a law is not its title.
+    The index files names given by later laws, and names of one part, under the same law. own_name() finds the law's own.
     """
     names = db.execute(f"""SELECT name, name_key, content_type, table3_key, usc_title, usc_section, see_also_key,
         division, try_cast(statutes_at_large_volume AS INTEGER), try_cast(statutes_at_large_page AS INTEGER) FROM {in_quotes(ACTS / "usc-popular-names.parquet")} ORDER BY name""").fetchall()
@@ -460,6 +489,12 @@ def read_laws(db, records):
         WHERE reason = 'record_without_act_section' ORDER BY ALL""").fetchall():
         row = json.loads(row)
         placed.append((key, None, row["usc_title"], row["usc_section"], row["status"]))
+    # Two sessions of Congress in one year can each have a chapter 6. The act whose sections the table lists has the page.
+    starts = {}
+    for key, volume, page in db.execute(f"""SELECT table3_key, try_cast(statutes_at_large_volume AS INTEGER) AS v,
+        min(try_cast(statutes_at_large_page AS INTEGER)) FROM {in_quotes(ACTS / "usc-act-sections.parquet")}
+        WHERE act_section IN ('1', '1(a)') AND v IS NOT NULL GROUP BY ALL ORDER BY ALL""").fetchall():
+        starts[key] = None if key in starts else page and (volume, page)
     where, owners, called, loose = defaultdict(list), defaultdict(set), defaultdict(list), {}
     for name, name_key, kind, key, title, section, _, division, volume, page in names:
         if title and section and [title, section.rstrip(")")] not in where[name_key]:
@@ -479,20 +514,22 @@ def read_laws(db, records):
     enacted = read_enacted()
     row_of = {}
     for key in sorted(set(sections) | set(called) | set(enacted)):
-        # The first section of a law gives its title, so a name filed where that section went is the law's own.
         first = {(t, base) for act, t, s, _ in sections.get(key, []) if act in ("1", "1(a)") for base in bases(s)}
-
-        def rank(one, first=first):
-            volume, page, division, name, name_key = one
-            return volume, page, division is not None, not any((t, s) in first for t, s in where[name_key]), name
-
-        known = sorted(called.get(key, []), key=rank)
+        known = sorted(called.get(key, []), key=lambda one: (*one[:2], one[2] is not None, one[3]))
         # Two sessions of Congress in one year can each have a chapter 53, and the index files both under one key.
         twice = ":" in key and any(one[0] == known[0][0] + 1 for one in known)
-        title = known[0][3] if known and known[0][2] is None and not twice else law_name(key)
         law = enacted.get(key)
+        page = re.match(r"(\d+) Stat\. (\d+)$", (law and law["page"]) or "")
+        start = (int(page[1]), int(page[2])) if page else starts.get(key)
+        # An act that goes by its chapter begins at its enacting words, a page or more ahead of section 1.
+        if start and not page:
+            start = max((one[:2] for one in known if one[0] == start[0] and one[1] <= start[1]), default=start)
+        own = (law["short_title"] or law["title"]) if law else None
+        title = None if twice else own_name([(*one[:4], where[one[4]]) for one in known], start, own, first)
+        # One short title is printed whole, as 'Guiding … Act" or the "GENIUS Act'.
+        title = title or (law and law["short_title"].partition('"')[0]) or law_name(key)
         if law and title == law_name(key):
-            title = law["short_title"] or f"{title}: {shorter(law['title'])}"
+            title += f": {shorter(law['title'])}"
         local = law_address(key)
         row = records.add("law", local, title, code=law_name(key))
         # One act of 1956 is "1956:78-80", a chapter and not a public law.
@@ -834,7 +871,7 @@ def read_code_sections(db, records, laws):
     acts = read_title5_acts()
     for key, row in laws.items():
         ref = [f"law/{row['local']}", row["label"], row["code"]]
-        wrote, went = {}, {}
+        wrote, went, unheld = {}, {}, set()
         for act, old, parts, section in acts.get(key, ()):
             now = find("5", section)
             went.setdefault(now["local"], ((0,), [now["local"], act, old, parts, now["label"]]))
@@ -854,6 +891,9 @@ def read_code_sections(db, records, laws):
                 # Those numbers are from before the rewrite. The section that has the number now is another one.
                 if (state or "").startswith(("Rev. T.", "I.R.C.")):
                     continue
+                name = f"{title}-{re.sub(r' nts?$', '', place).lower()}"
+                if title and "prec." not in place and not records.at(f"usc/{name}"):
+                    unheld.add(name)
                 for target in filled(title, place):
                     if not could_write(row["local"], target):
                         continue
@@ -863,6 +903,8 @@ def read_code_sections(db, records, laws):
                     if not note and not state:
                         wrote.setdefault(target["local"], [target["local"], act, target["label"]])
         row["x"]["wrote"] = list(wrote.values())
+        if unheld:  # Ranges, and sections that no edition here holds. The page links to every other place.
+            row["x"]["unheld"] = sorted(unheld)
         row["x"]["moved"] = [how for local, (_, how) in went.items() if local not in wrote]
         for local, *how, _ in row["x"]["moved"]:
             records.at(f"usc/{local}")["x"].setdefault("before", []).append([*ref, *how])
@@ -871,14 +913,16 @@ def read_code_sections(db, records, laws):
                 if target := find(title, section):
                     target["x"]["names"].append([name, ref[0]])
     for path in sorted(DISPOSITIONS.glob("usc-disposition-tables-2026-11-18*/*.parquet")):
-        for a, b, c, d in db.execute(
-            f"SELECT DISTINCT former_title, former_section, new_title, new_section FROM {in_quotes(path)}"
+        for a, b, c, d, note in db.execute(
+            f"""SELECT former_title, former_section, new_title, new_section, bool_and(former_note IS NOT NULL)
+            FROM {in_quotes(path)} GROUP BY ALL ORDER BY ALL"""
         ).fetchall():
             old, new = find(a, b), find(c, d) if c else None
-            if old and c and [c, d] not in old["x"]["to"]:
-                old["x"]["to"].append([c, d])
-            if new and [a, b] not in new["x"]["from"]:
-                new["x"]["from"].append([a, b])
+            for here, there, title, section, way in ((old, new, c, d, "to"), (new, old, a, b, "from")):
+                # Each is a title, a section, its record if there is one, and whether only a note moved.
+                move = [title, section, there and there["local"], note]
+                if here and title and move not in here["x"][way]:
+                    here["x"][way].append(move)
     chapters = defaultdict(list)
     for title, chapter in db.execute(
         f"SELECT title, chapter FROM {in_quotes(USC / 'usc-oracle-chapters.parquet')}"

@@ -1,4 +1,4 @@
-import { citation, crc32, tokens } from './text.ts';
+import { citation, place as filed, tokens } from './text.ts';
 
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
@@ -26,15 +26,19 @@ export type Neighbor = [list: number, local: string, label: string, code: string
 export type Ref = [key: string, label: string];
 export interface AgencyEvent {
   date: string; from: Ref[]; to: [string, string, string | null][]; why: string[]; basis: string | null; records: [string, string][];
+  /** The registry says that the change closed no agency: the old ones still publish while their work moves. */
+  open?: boolean;
 }
+/** A place that text moved from or to, its record if there is one, and whether only a note under it moved. */
+export type Move = [title: string | number, section: string, local: string | null, note: boolean];
 export interface Extra {
   fr?: number; events?: AgencyEvent[]; names?: [name: string, places: [string, string][], cite?: [volume: number, page: number] | null][]; no?: [string, string][]; codes?: [string, string][];
   lcnaf?: [string, string | null]; basis?: string; unmatched?: string;
   /** The day a public law was made and its page in the Statutes at Large. Either can be missing. */
   act?: [date: string, page: string];
-  sections?: any[]; wrote?: [section: string, act: string | null, name: string][]; moved?: [section: string, act: string | null, old: string, parts: number, name: string][];
-  before?: [key: string, name: string, code: string | null, act: string | null, old: string, parts: number][]; state?: string; subs?: string[]; years?: [number, number][]; laws?: any[]; from?: [string, string][];
-  to?: [string, string][]; prev?: string; next?: string; section?: string; title?: number; chapters?: string[];
+  sections?: any[]; unheld?: string[]; wrote?: [section: string, act: string | null, name: string][]; moved?: [section: string, act: string | null, old: string, parts: number, name: string][];
+  before?: [key: string, name: string, code: string | null, act: string | null, old: string, parts: number][]; state?: string; subs?: string[]; years?: [number, number][]; laws?: any[]; from?: Move[];
+  to?: Move[]; prev?: string; next?: string; section?: string; title?: number; chapters?: string[];
   pattern?: string; examples?: string[]; usage?: string; sources?: string[];
   /** The last edition with a CFR part that is not in force, or the date of the index that alone names it. */
   gone?: string; indexed?: boolean;
@@ -42,7 +46,7 @@ export interface Extra {
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
   behind?: [key: string, label: string, parts: number][];
-  requests?: [reference: string, status: string, concluded: string | null, expires: string | null][]; in2001?: boolean;
+  requests?: [reference: string, status: string | null, concluded: string | null, expires: string | null][]; in2001?: boolean;
   /** The office a form's agency code names, when the Federal Register lists only the department around it. */
   office?: string;
 }
@@ -111,25 +115,25 @@ export async function titles(numbers: number[]): Promise<Title[]> {
   });
 }
 
-/** Every number that a file of sorted (hash, number) pairs holds for one hash. */
-export function under(hash: number, file: ArrayBuffer): number[] {
+/** Every number that a file of sorted (hash, check, number) rows holds for one text. */
+export function under([hash, check]: [number, number], file: ArrayBuffer): number[] {
   const table = new Uint32Array(file);
   let low = 0;
-  let high = table.length / 2;
+  let high = table.length / 3;
   while (low < high) {
     const middle = (low + high) >> 1;
-    if (table[middle * 2] < hash) low = middle + 1;
+    if (table[middle * 3] < hash) low = middle + 1;
     else high = middle;
   }
   const found = [];
-  for (; table[low * 2] === hash && low * 2 < table.length; low++) found.push(table[low * 2 + 1]);
+  for (; low * 3 < table.length && table[low * 3] === hash; low++) if (table[low * 3 + 1] === check) found.push(table[low * 3 + 2]);
   return found;
 }
 
-/** Record numbers under one hash. Two texts can share a hash, so callers check the record itself. */
+/** The numbers of the records with exactly this address, name or code. */
 async function hashed(text: string): Promise<number[]> {
-  const hash = crc32(text);
-  return under(hash, await bytes(`k/${hash % KEY_FILES}`));
+  const at = filed(text);
+  return under(at, await bytes(`k/${at[0] % KEY_FILES}`));
 }
 
 export async function record(key: string): Promise<Item | null> {

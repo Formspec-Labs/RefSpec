@@ -111,7 +111,7 @@ export const capital = (text: string) => text.charAt(0).toUpperCase() + text.sli
 export const about = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : count(n));
 
 export function said([kind, text, date]: Source): string {
-  if (kind === 'review') return `${text.endsWith('blind') ? 'Matched by RefSpec AI reviewers who worked apart' : 'Checked by RefSpec reviewers'}, ${day(date)}`;
+  if (kind === 'review') return `${text.endsWith('blind') ? 'Matched by RefSpec AI reviewers who worked apart' : text.endsWith('one reader') ? 'Matched by one RefSpec AI reader' : 'Checked by RefSpec reviewers'}, ${day(date)}`;
   if (kind === 'rule') return `Worked out by a rule: ${text[0].toLowerCase()}${text.slice(1).replace(/\.$/, '')}`;
   return `${text} says so, ${day(date)}`;
 }

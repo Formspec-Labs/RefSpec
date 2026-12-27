@@ -13,26 +13,35 @@ const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   return n;
 });
 
-export function crc32(text: string): number {
+export function crc32(text: string | Uint8Array): number {
   let crc = ~0;
-  for (const byte of new TextEncoder().encode(text)) crc = (crc >>> 8) ^ TABLE[(crc ^ byte) & 255];
+  for (const byte of typeof text === 'string' ? new TextEncoder().encode(text) : text) crc = (crc >>> 8) ^ TABLE[(crc ^ byte) & 255];
   return ~crc >>> 0;
 }
+
+/** Where a text is filed: its hash, and the hash of its bytes in reverse. Two of the six million texts often share one, never both. */
+export const place = (text: string): [hash: number, check: number] => [crc32(text), crc32(new TextEncoder().encode(text).reverse())];
 
 /** Record keys that a written legal citation points at, such as "42 U.S.C. 18001". */
 export function citation(text: string): string[] {
   const words = tokens(text).join(' ');
   const code = words.match(/^(\d+) (?:usc|us code)(?: (?:sec|section|s))? (\d+[a-z]*(?: \d+[a-z]*)?)/);
   if (code) {
-    const written = text.match(/\d+[A-Za-z]*(?:[-–]\d+[A-Za-z]*)*(?=\D*$|\s*\()/)?.[0].replace('–', '-');
+    const written = text.match(/\d+[A-Za-z]*(?:[-–]\d+[A-Za-z]*)*(?=\D*$|\s*\()/)?.[0].replaceAll('–', '-').toLowerCase();
     return [...new Set([written, code[2].split(' ')[0]])].filter(Boolean).map((s) => `usc/${code[1]}-${s}`);
   }
   const part = words.match(/^(\d+) (?:cfr|code of federal regulations)(?: (?:part|pt|section|sec))? (\d+)/);
-  if (part) return [`cfr/${part[1]}-${part[2]}`];
+  if (part) {
+    // Title 41 numbers its parts 60-1 and 201-1.
+    const [, first, second] = text.match(/(\d+)[-–](\d+[A-Za-z]?)/) ?? [];
+    return [...(first === part[2] ? [`cfr/${part[1]}-${first}-${second.toUpperCase()}`] : []), `cfr/${part[1]}-${part[2]}`];
+  }
   const title = words.match(/^(?:title )?(\d+) (usc|cfr)$|^(usc|cfr) title (\d+)$/);
   if (title) return [`${title[2] ?? title[3]}-title/${title[1] ?? title[4]}`];
-  const law = words.match(/^(?:pub l|public law|pl|publ) (\d+) (\d+)$/);
-  return law ? [`law/${law[1]}-${law[2]}`] : [];
+  const law = words.match(/^(?:pub l|public law|pl|publ)(?: no)? (\d+) (\d+)$/);
+  if (law) return [`law/${law[1]}-${law[2]}`];
+  const order = text.trim().match(/^(?:e\.? ?o\.?|executive order)(?: no\.?)? ?(\d{1,2}),(\d{3})$/i);
+  return order ? [`eo/${order[1]}${order[2]}`] : [];
 }
 
 const singular = (word: string) =>

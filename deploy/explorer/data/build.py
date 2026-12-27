@@ -31,6 +31,7 @@ from extra import (
     read_counties,
     read_forms,
     read_orders,
+    read_other_names,
     read_rule_subjects,
 )
 from ideas import add_ideas
@@ -61,7 +62,7 @@ from writers import EVIDENCE, read_writers
 
 from refspec.registry import executive_orders, omb_inventory
 
-FORMAT = 1
+FORMAT = 2
 SOURCES = {
     "eo": "https://www.federalregister.gov/presidential-documents/executive-orders",
     "omb-form": "https://www.reginfo.gov/public/do/PRAXML?type=inventory",
@@ -194,6 +195,7 @@ def main():
     read_subjects(records, sources)
     read_rule_subjects(records, sources)
     read_atlas_links(db, records, lists, sources)
+    read_other_names(records)
     stamp = sha256(json.dumps(pins, sort_keys=True).encode())
     for path in [
         *sorted(HERE.glob("*.py")),

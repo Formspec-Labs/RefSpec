@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { split } from './src/ideas.ts';
-import { citation, crc32, fold, tokens } from './src/text.ts';
+import { citation, fold, place, tokens } from './src/text.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../text-cases.json', import.meta.url), 'utf8'));
 
@@ -14,8 +14,11 @@ test('folded names match the shared cases', () => {
   for (const [text, want] of cases.fold) assert.equal(fold(text), want, text);
 });
 
-test('hashes match the shared cases', () => {
-  for (const [text, want] of cases.crc32) assert.equal(crc32(text), want, text);
+test('each text is filed where the shared cases say', () => {
+  for (const [text, want] of cases.place) assert.deepEqual(place(text), want, text);
+  // These two share a hash, which once put a French heading on Venice under a law's exact matches.
+  const [law, venice] = [place('law/89-808'), place('rameau/cb160855576')];
+  assert.ok(law[0] === venice[0] && law[1] !== venice[1]);
 });
 
 test('legal citations find their record', () => {
@@ -27,6 +30,11 @@ test('legal citations find their record', () => {
     'Pub. L. 111-148': ['law/111-148'],
     'Public Law 111–148': ['law/111-148'],
     'P.L. 111-148': ['law/111-148'],
+    'Public Law No. 111-148': ['law/111-148'],
+    '42 USC 1395W-4': ['usc/42-1395w-4', 'usc/42-1395w'],
+    '41 CFR 201-1': ['cfr/41-201-1', 'cfr/41-201'],
+    'E.O. 12,866': ['eo/12866'],
+    'Executive Order No. 12,866': ['eo/12866'],
     'title 42 usc': ['usc-title/42'],
     '01001': [],
     'clean water': [],

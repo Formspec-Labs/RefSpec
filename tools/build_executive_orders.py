@@ -81,7 +81,8 @@ def relations(item):
 
     "In part" can stand before the colon for the whole line, or after one order for that order alone. Other remarks in
     brackets, such as "(which was revoked by EO 2)", are about something else. "Revokes advisory committees established
-    by" an order ends the committees and not the order. Two orders can each revoke a part and "together" the whole.
+    by" an order only changes that order, whose own note can still say that it was revoked. Two orders can each revoke a
+    part and "together" the whole, so the last of them ended it.
     """
     whole = "together revokes all" in item
     some = re.match(r"[A-Za-z ]+\((?!continued)[^)]*\):", item)  # "Supersedes (export control provisions):"
@@ -98,10 +99,13 @@ def relations(item):
     own = re.sub(r"\b\w+ established by\b", "", head)
     passive = bool(re.search(r"\bby\b|^\w+ed\b", own, re.IGNORECASE))
     verb = SAID[CANONICAL.get(stem, stem)][passive] if stem else "see"
-    limited = some or re.search(r"\bpar(?:t|y|tially)\b|\bcommittees\b|\bestablished\b|\bextent\b", head, re.IGNORECASE)
+    if re.search(r"\bcommittees\b|\bestablished\b", head, re.IGNORECASE):
+        verb, stem = SAID["amend"][passive], None
+    limited = some or re.search(r"\bpar(?:t|y|tially)\b|\bextent\b", head, re.IGNORECASE)
     for one, after in zip(named, [*(n.start() for n in named[1:]), len(item)], strict=False):
-        part = stem and not whole and (limited or re.search(r"\bin part\)", item[one.end() : after]))
-        yield verb + (" in part" if part else ""), re.sub(r"(?<=\d)[ -]?(?=[A-Z])", "-", one[1].upper())
+        part = stem and (limited or whole or re.search(r"\bin part\)", item[one.end() : after]))
+        last = whole and one is named[-1]
+        yield verb + (" together" if last else " in part" if part else ""), re.sub(r"(?<=\d)[ -]?(?=[A-Z])", "-", one[1].upper())
 
 
 def text(markup):
@@ -214,26 +218,29 @@ def read_changes(found):
     """(later, earlier) -> "ended", "restored" or "changed", from (order, its notes).
 
     A change can be noted under one order or both. Where one note says "in part" and the other does not, the fuller
-    note stands. Where the later order is said to end the earlier one, which itself is only said to be amended, the
+    note stands, unless both orders also say it of the whole. Where the later order is said to end the earlier one, which itself is only said to be amended, the
     earlier order's own note stands. A note that has an order act on a later one is a misprint and says nothing.
     """
     ends, others = defaultdict(set), defaultdict(set)
     for number, items in found:
         for item in items:
             for words, other in relations(item):
-                verb = words.removesuffix(" in part")
+                verb = words.removesuffix(" in part").removesuffix(" together")
                 own = verb.endswith(" by")
                 later, earlier = (other, number) if own else (number, other)
                 if verb == "see" or sort_key(later) <= sort_key(earlier):
                     continue
                 if verb.startswith(("revoke", "supersede")):
-                    ends[later, earlier].add("part" if verb != words else "own" if own else "whole")
+                    ends[later, earlier].add(
+                        "all" if words.endswith(" together") else "part" if verb != words else "own" if own else "whole"
+                    )
                 else:
                     others[later, earlier].add("restored" if verb.startswith("reinstate") else "own" if own else "changed")
     changes = {}
     for pair in ends.keys() | others.keys():
         ended, other = ends[pair], others[pair]
-        over = ended and "part" not in ended and ("own" in ended or "own" not in other)
+        over = "all" in ended or {"own", "whole"} <= ended
+        over = over or (ended and "part" not in ended and ("own" in ended or "own" not in other))
         changes[pair] = "ended" if over else "restored" if "restored" in other else "changed"
     return changes
 

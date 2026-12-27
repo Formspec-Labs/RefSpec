@@ -13,12 +13,13 @@ export function About() {
         <ul class="rows">
           <li class="flat"><b>A publisher says so</b><small>The list’s own publisher states the link. The page names it.</small></li>
           <li class="flat"><b>Checked by RefSpec reviewers</b><small>Neither publisher states it. A reviewer compared the records and wrote down why they match.</small></li>
+          <li class="flat"><b>Matched by one RefSpec AI reader</b><small>One AI reader chose, by name, the Federal Register agency behind the agency code on a government form. Nobody checked each one.</small></li>
           <li class="flat"><b>Matched by RefSpec AI reviewers who worked apart</b><small>Federal Register topics with Library of Congress headings, and eCFR agencies with Federal Register agencies. Two AI reviewers chose without seeing each other’s answers. For topics, a third settled what they disagreed on. Records with no good match were left without one.</small></li>
           <li class="flat"><b>Worked out by a rule</b><small>A fixed rule made the link, such as a code that starts with another code. The page gives the rule. Links between lists that rest only on a rule stay closed until you open them.</small></li>
         </ul>
       </Section>
       <Section title="How ideas are made">
-        <p>An idea, such as <a href={url.search('coffee')}>coffee</a>, gathers the records that name one thing. It starts from a Library of Congress heading and takes the records that publishers match to it. Reviewers matched the Federal Register topics. NASA, Congress and some other lists publish no such matches, so RefSpec adds their record when it uses the same words. Each idea says how every record was matched. There are {about(manifest.ideas.count)} of them.</p>
+        <p>An idea, such as <a href={url.search('coffee')}>coffee</a>, gathers the records that name one thing. It starts from a Library of Congress heading and takes the records that publishers match to it. Reviewers matched the Federal Register topics. NASA, Congress and some other lists publish no such matches, so RefSpec adds their record when it uses the same words. The same word can mean another thing, so each page marks those records and takes no definition or link from them. Each idea says how every record was matched. There are {about(manifest.ideas.count)} of them.</p>
       </Section>
       {COLLECTIONS.map(([id, name]) => (
         <Section title={name}>

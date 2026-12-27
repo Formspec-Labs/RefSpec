@@ -16,6 +16,7 @@ from refspec.atlas.county_succession import read_county_view
 from refspec.registry.cfr_authority_notes import read_note_citations
 from refspec.registry.executive_orders import executive_orders, order_changes, orders_ended
 from refspec.registry.omb_inventory import (
+    AGENCY_REPORT_DATE,
     HISTORICAL_REPORT_DATE,
     HISTORICAL_RESOURCE,
     RESOURCE,
@@ -28,6 +29,7 @@ ORDERS = ROOT / "research/evidence/eo-roster-2026-08-31/derived"
 ARCHIVES_DATE = "2026-12-27"
 RUNS = "Office of Information and Regulatory Affairs"
 STARTS = "The number starts with this agency's code. Another agency may have taken the form over before or since."
+MATCHED = "RefSpec, one reader"
 COUNTIES = ROOT / "research/evidence/county-succession-2026-12-20/sources.json"
 HISTORY = ROOT / "src/refspec/resources/agency_history"
 PACKAGE = ROOT / "src/refspec"
@@ -106,6 +108,7 @@ def in_run(citation, runs):
 
 # How a law came to be linked when its number is not in the note, or not right there.
 BY_PAGE = "The note cites a page of the Statutes at Large that this law is printed on."
+BETWEEN = "The note cites a range of sections, and this one is between its ends."
 MISPRINT = "The note misprints this law's number. The page it cites is where this law begins."
 
 
@@ -183,7 +186,7 @@ def read_authorities(records, sources):
                 paged += 1
         # The note names the ends of a range and not the sections between them, so those links say so.
         for target in within - targets:
-            records.edges.append((here, target, "spans", "spanned", source))
+            records.edges.append((here, target, "spans", "spanned", sources[("rule", BETWEEN, date)]))
     # A part can cite one that comes later in the list, so these wait until every part has its record. Title 3 is
     # cited by page, as in "3 CFR 142", and never by part.
     held = {(here, records.keys.get(f"cfr/{key}"), source) for here, key, source in others if not key.startswith("3-")}
@@ -214,21 +217,25 @@ def read_control_numbers():
     """(control number, its requests with the latest first, agency code, whether the 2001 inventory has it).
 
     The code is the latest request's. A number from the 2001 inventory alone has no request here, so the code that
-    starts it has to do.
+    starts it has to do. So it does where each request, with a reference ending in CF, is another agency's to use a
+    common form: OIRA gives those no status, and none is from the agency whose form it is.
     """
     held = json.loads(bz2.decompress((PACKAGE / RESOURCE).read_bytes()))["numbers"]
     before = set((PACKAGE / HISTORICAL_RESOURCE).read_text().split())
     for number in sorted(held.keys() | before):
         requests = [r["request"] | {"collections": r["collections"]} for r in held.get(number, [])]
-        requests.sort(key=lambda r: (r["status"] != "Active", r["reference"]))
-        yield number, requests, requests[0]["agency_code"] if requests else number[:4], number in before
+        requests.sort(key=lambda r: r["reference"], reverse=True)
+        requests.sort(key=lambda r: r["status"] != "Active")
+        own = [r for r in requests if not r["reference"].endswith("CF")]
+        yield number, requests, own[0]["agency_code"] if own else number[:4], number in before
 
 
 def read_forms(records, sources):
     """Every control number, and its agency.
 
     A code can name an office that the Federal Register does not list. The form then goes to the department, and its
-    page names the office.
+    page names the office. OIRA states the code and its name. Which agency of the Federal Register that is, one reader
+    matched, so the link names both unless the two names are the same.
     """
     agencies, linked, total = agency_codes(), 0, 0
     for number, requests, code, before in read_control_numbers():
@@ -245,9 +252,13 @@ def read_forms(records, sources):
         if agency.match != "same":
             row["x"]["office"] = agency.name
         if agency.agency:
-            kind = ("stated", RUNS, HELD_ON) if requests else ("rule", STARTS, HISTORICAL_REPORT_DATE)
+            stated = any(not r["reference"].endswith("CF") for r in requests)
+            kinds = [("stated", RUNS, HELD_ON) if stated else ("rule", STARTS, HISTORICAL_REPORT_DATE)]
             there = records.keys[f"agency/{agency.agency}"]
-            records.edges.append((records.keys[f"omb-form/{number}"], there, "runby", "forms", sources[kind]))
+            if slug(agency.name) != slug(records.rows[there]["label"]):
+                kinds.append(("review", MATCHED, AGENCY_REPORT_DATE))
+            for kind in kinds:
+                records.edges.append((records.keys[f"omb-form/{number}"], there, "runby", "forms", sources[kind]))
             linked += 1
     print(f"  {linked:,} of {total:,} forms lead to an agency")
 
@@ -299,3 +310,34 @@ def read_closures(records):
                 row = agencies[fact["agency"]]
                 row["x"]["closed"] = [fact["effective"], fact["scope"], fact["source"]["url"]]
                 row["status"] = row["status"] or "Closed"
+
+
+INITIALS = re.compile(
+    r"((?:[A-Z][\w’'-]*,? |of |and |the |for |in |to |with |or )+(?:Act|Amendments)(?: of \d{4})?),? \([“\"]?([A-Z]{3,})[”\"]?\)"
+)
+
+
+def read_other_names(records):
+    """Names that a record's own list lacks, for the search box only.
+
+    The Federal Register says "Energy Department", and the eCFR and Regulations.gov say "Department of Energy". No list
+    of laws gives the initials of one, but other records print them behind its name, as in "Health Insurance Portability
+    and Accountability Act (HIPAA)". A name that two laws share, with or without its year, gives neither its initials.
+    """
+    for a, b, group, *_ in records.edges:
+        for here, there in ((records.rows[a], records.rows[b]), (records.rows[b], records.rows[a])):
+            if group == "same" and here["list"] == "agency" and there["list"] in ("ecfr-agency", "regsgov"):
+                here["also"].append(there["label"])
+    laws = {}
+    for index, row in enumerate(records.rows):
+        for name in [row["label"], *(a[0] for a in row["alts"])] if row["list"] == "law" else ():
+            for one in (name, re.sub(r"(,| of) \d{4}$", "", name)):
+                laws.setdefault(slug(one), set()).add(index)
+    for row in records.rows:
+        for text in (row["label"], row.get("about"), *(a[0] for a in row["alts"])):
+            for found in INITIALS.finditer(text or ""):
+                named = laws.get(slug(re.sub(r"^(?:(?:the|of|and|for|in|to|with|or) )+", "", found[1], flags=re.IGNORECASE)), ())
+                if len(named) == 1:
+                    also = records.rows[next(iter(named))]["also"]
+                    if found[2] not in also:
+                        also.append(found[2])
