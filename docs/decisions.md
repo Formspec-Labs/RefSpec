@@ -7462,6 +7462,7 @@ The tests hold the examples it found.
 - A record that joins an idea only because it uses the same word gives it no definition and no neighbors, and its row
   says that the word may mean something else. Its other names do not lead to the idea either. MeSH and EuroVoc
   publish matches, so they no longer join by words.
-- When the notes of two orders differ, an order's own note says whether it ended. 19 links became `ended`. Order 12773
-  stays `changed`, because the later order's note says "in part". So do orders 7543, 7729, 7826, 8016 and 11182.
+- When the notes of two orders differ, an order's own note says whether it ended. 20 links became `ended`. Order 12773
+  is one: the later order's note says "in part", but its own note says both "revoked in part" and "superseded" (Mike,
+  2026-12-27). Orders 7543, 7729, 7826, 8016 and 11182 stay `changed`, because the later order's note says "in part".
 - Text that moved between Code sections says at both ends whether it was the section or a note under it.

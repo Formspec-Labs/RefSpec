@@ -218,8 +218,10 @@ def read_changes(found):
     """(later, earlier) -> "ended", "restored" or "changed", from (order, its notes).
 
     A change can be noted under one order or both. Where one note says "in part" and the other does not, the fuller
-    note stands, unless both orders also say it of the whole. Where the later order is said to end the earlier one, which itself is only said to be amended, the
-    earlier order's own note stands. A note that has an order act on a later one is a misprint and says nothing.
+    note stands, unless both orders also say it of the whole, or the earlier order's own note says both: that a part was
+    revoked and that the later order superseded it. Where the later order is said to end the earlier one, which itself
+    is only said to be amended, the earlier order's own note stands. A note that has an order act on a later one is a
+    misprint and says nothing.
     """
     ends, others = defaultdict(set), defaultdict(set)
     for number, items in found:
@@ -234,12 +236,14 @@ def read_changes(found):
                     ends[later, earlier].add(
                         "all" if words.endswith(" together") else "part" if verb != words else "own" if own else "whole"
                     )
+                    if own and words.endswith(" in part"):
+                        ends[later, earlier].add("own part")
                 else:
                     others[later, earlier].add("restored" if verb.startswith("reinstate") else "own" if own else "changed")
     changes = {}
     for pair in ends.keys() | others.keys():
         ended, other = ends[pair], others[pair]
-        over = "all" in ended or {"own", "whole"} <= ended
+        over = "all" in ended or {"own", "whole"} <= ended or {"own", "own part"} <= ended
         over = over or (ended and "part" not in ended and ("own" in ended or "own" not in other))
         changes[pair] = "ended" if over else "restored" if "restored" in other else "changed"
     return changes
