@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/assets/reference-dictionary.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to official list map</a>
 <div class="release-shell">
   <div>
     <header class="site-header">
@@ -44,7 +45,7 @@
     </div>
   </div>
 
-  <main class="release-stage">
+  <main id="main-content" class="release-stage">
     <canvas id="map" tabindex="0" role="img" aria-label="Entries in this official list"></canvas>
     <div class="release-notice" id="notice"><div><b>Loading official list…</b>Large lists may take a moment.</div></div>
     <aside class="release-inspector" id="inspector" hidden aria-label="Entry details">
@@ -151,7 +152,7 @@
     const resource = resourceCache.get(state.nodes[index].id);
     if (!resource) return;
     const groups = connectionGroups(resource), aliases = (resource.labels || []).filter(row => row.role !== "preferred");
-    const entryMeta = { id: resource.id, label: labelOf(resource), labels: resource.labels, release: resource.release, ring: resource.ring, profile: resource.profile };
+    const entryMeta = { id: resource.id, label: labelOf(resource), labels: resource.labels, release: resource.release, releaseIdentifier: releaseNames.get(resource.release) || "", scheme: resource.scheme || "", ring: resource.ring, profile: resource.profile };
     $("#inspector-heading").textContent = "Entry details";
     detail.innerHTML = `
       <div class="kicker">${esc(sourceName(resource.release))} · ${esc(Links.plainKindLabel(resource.ring))}</div>

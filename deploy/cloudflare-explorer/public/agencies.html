@@ -151,6 +151,8 @@
     }
   }
 
+  const parentLabels = new Map();
+
   function renderResolved(rows) {
     resolvedBody.innerHTML = rows.length
       ? rows.map(row => {
@@ -162,10 +164,12 @@
           });
           const dictHref = row.org_known
             ? `/?open=${encodeURIComponent(row.org)}`
-            : `/?q=${encodeURIComponent(row.pref_label)}`;
+            : `/?q=${encodeURIComponent(row.pref_label ?? "")}`;
+          const parentLabel = row.parent_org ? parentLabels.get(row.parent_org) || "" : "";
           const tech = {
             source_value: row.source_value,
             org: row.org,
+            parent_org: row.parent_org || undefined,
             basis: row.basis,
             evidence_tier: row.evidence_tier,
             warrant: row.warrant,
@@ -188,11 +192,12 @@
                 <code>${esc(humanize(row.basis))} · ${esc(row.evidence_tier)} · ${esc(humanize(row.warrant))}</code>
                 <small>Record identifier</small>
                 <code>${esc(row.org)}</code>
+                ${row.parent_org ? `<small>Parent organization identifier</small><code>${esc(row.parent_org)}</code>` : ""}
                 <small>Provenance record (JSON)</small>
                 <code>${esc(JSON.stringify(tech, null, 2))}</code>
               </details>
             </td>
-            <td data-label="Parent organization">${row.parent_org ? esc(row.parent_org) : "—"}</td>
+            <td data-label="Parent organization">${parentLabel ? esc(parentLabel) : "—"}</td>
             <td data-label="Also known as"><div class="tag-list">${aliases.length ? aliases.map(value => `<span class="tag">${esc(value)}</span>`).join("") : "—"}</div></td>
           </tr>`;
         }).join("")
@@ -219,10 +224,10 @@
               <div class="primary">${esc(row.pref_label)}</div>
               <div class="cell-links">
                 <a href="${esc(links.spicyRegs.href)}" target="_blank" rel="noopener">${esc(links.spicyRegs.label)}</a>
-                <a href="/?q=${encodeURIComponent(row.pref_label)}">Search dictionary →</a>
+                <a href="/?q=${encodeURIComponent(row.pref_label ?? "")}">Search dictionary →</a>
               </div>
             </td>
-            <td data-label="Status & reason">
+            <td data-label="Status &amp; reason">
               <div class="badge-row">${badges.map(text => `<span class="exception-badge">${esc(text)}</span>`).join("")}</div>
               <div>${esc(row.reasoning || humanize(row.reason))}</div>
               <details class="technical">
@@ -264,6 +269,10 @@
       notice.hidden = false; searchArea.hidden = true;
       agencySummary.textContent = "Agency code mappings are not available in this release.";
       return;
+    }
+    parentLabels.clear();
+    for (const row of initial.resolved) {
+      if (row.org && row.pref_label) parentLabels.set(row.org, row.pref_label);
     }
     searchArea.hidden = false;
     agencySummary.textContent = `${format(initial.resolved.length)} matched agency codes · ${format(initial.unresolved.length)} unmatched`;

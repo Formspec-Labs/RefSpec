@@ -55,6 +55,10 @@ test("warm-paper stylesheet enforces archival tokens, 44px touch targets, and 39
   assert.match(css, /--ink:\s*#1c1917;/i);
   assert.match(css, /overflow-x:\s*clip;/);
   assert.match(css, /min-height:\s*44px;/);
+  assert.match(css, /\.agency-strip-head a\s*\{[^}]*min-height:\s*44px;/);
+  assert.match(css, /\.evidence-row a\s*\{[^}]*min-height:\s*44px;/);
+  assert.match(css, /#render-limit-range\s*\{[^}]*min-height:\s*44px;/);
+  assert.match(css, /table\.dict-table tbody td\s*\{[^}]*overflow-wrap:\s*anywhere;/);
   assert.match(css, /@media\s*\(max-width:\s*820px\)/);
   assert.match(css, /@media\s*\(max-width:\s*680px\)/);
   assert.match(css, /details\.technical/);
@@ -71,6 +75,14 @@ test("index.html opens to search-first Reference Dictionary with hidden graph to
   assert.match(html, /\/api\/agency-projection\?q=/);
   assert.match(html, /\/api\/search\?/);
   assert.match(html, /<details class="technical">\s*<summary>Technical details<\/summary>/);
+  // P1 #4: ?iri= and ?view=graph deep links
+  assert.match(html, /params\.get\("open"\)\s*\|\|\s*params\.get\("iri"\)/);
+  assert.match(html, /params\.get\("view"\)\s*===\s*"graph"/);
+  assert.match(html, /if\s*\(wantGraph\)\s*await\s+addGraph\(openTarget\)/);
+  // P2 #6: retryable overview failure preserves structured #graph-empty markup
+  assert.match(html, /app\.overviewLoaded\s*=\s*false;/);
+  assert.match(html, /Could not load overview map/);
+  assert.match(html, /releaseIdentifier:\s*releaseNames\.get\(resource\.release\)/);
 
   // Strip scripts and the hidden graph drawer to verify zero ontologist jargon leaks into default view.
   const withoutScripts = stripScriptsAndStyles(html);
@@ -87,6 +99,8 @@ test("agencies.html and release.html tuck technical internals under Technical de
     const html = readPublic(page);
     assert.match(html, /<details class="technical">\s*<summary>Technical details<\/summary>/, `${page} must tuck technical details`);
     assert.match(html, /Links\.buildOutboundLinks\(/, `${page} must render shared outbound links`);
+    assert.match(html, /<a class="skip-link" href="#main-content">/, `${page} must include skip link`);
+    assert.match(html, /id="main-content"/, `${page} must define main-content landmark`);
     const visibleDefault = stripScriptsAndStyles(html);
     assert.doesNotMatch(visibleDefault, /NativeRelationAssertion/);
     assert.doesNotMatch(visibleDefault, /CrossRingRelationAssertion/);
@@ -95,7 +109,15 @@ test("agencies.html and release.html tuck technical internals under Technical de
   const agencies = readPublic("agencies.html");
   assert.match(agencies, /data-label="Code"/);
   assert.match(agencies, /data-label="Agency &amp; links"/);
+  assert.match(agencies, /data-label="Status &amp; reason"/);
+  assert.match(agencies, /encodeURIComponent\(row\.pref_label \?\? ""\)/);
+  assert.match(agencies, /const parentLabels = new Map\(\);/);
+  assert.match(agencies, /parentLabel \? esc\(parentLabel\) : "—"/);
+  assert.doesNotMatch(agencies, /data-label="Parent organization">\$\{row\.parent_org/);
+  assert.match(agencies, /Parent organization identifier/);
   assert.match(agencies, /\/api\/agency-projection\?q=/);
+  const release = readPublic("release.html");
+  assert.match(release, /releaseIdentifier:\s*releaseNames\.get\(resource\.release\)/);
 });
 
 test("inline scripts and shared JS files have valid syntax", () => {
@@ -114,41 +136,116 @@ test("inline scripts and shared JS files have valid syntax", () => {
 test("reference-links.js routes concepts, agencies, and popular acts to canonical sister-site URLs", () => {
   assert.equal(Links.toTopicSlug("Health & Human Services"), "health-and-human-services");
   assert.equal(Links.toTopicSlug("  Science, Technology, Communications! "), "science-technology-communications");
+  assert.equal(Links.isExcludedPolicyAreaLabel("Commemorations"), true);
+  assert.equal(Links.isExcludedPolicyAreaLabel(" Private Legislation "), true);
+  assert.equal(Links.isExcludedPolicyAreaLabel("Health"), false);
 
-  const concept = Links.buildOutboundLinks({
-    id: "urn:ref:crs-policy-areas:health",
-    label: "Health",
-    release: "crs-policy-areas-2026",
-    ring: "concept",
-  });
-  assert.equal(concept.kind, "concept");
-  assert.equal(concept.spicyGov.href, "https://spicygov.ai/#/topic/health");
-  assert.equal(concept.spicyGov.label, "See live bills, rules & audits on SpicyGov →");
-  assert.equal(concept.spicyRegs.href, "https://app.spicy-regs.dev/search?q=Health");
-  assert.equal(concept.spicyRegs.label, "See open dockets on SpicyRegs →");
-  assert.doesNotMatch(concept.spicyGov.href, /atlas-concept/);
+  // All 6 SpicyGov-backed topic schemes route to #/topic/<slug>.
+  for (const [release, id, label, slug] of [
+    ["crs-policy-areas-2026", "urn:ref:crs-policy-areas:health", "Health", "health"],
+    ["crs-legislative-subject-terms-2026", "urn:ref:crs-subject:1", "Air quality", "air-quality"],
+    ["federal-register-api-topics-2026", "urn:ref:fr-topic:1", "Water supply", "water-supply"],
+    ["urn:ref:federal-register-thesaurus:2025-04-01:reference-resource-release:v1", "urn:ref:frt:1", "Food labeling", "food-labeling"],
+    ["gao-topics-2026", "urn:ref:gao-topic:1", "Energy", "energy"],
+    ["lda-general-issue-codes-2026", "urn:ref:lda:1", "Taxes", "taxes"],
+  ]) {
+    const out = Links.buildOutboundLinks({ id, label, release, ring: "subject" });
+    assert.equal(out.kind, "concept", `${release} should classify as concept`);
+    assert.equal(out.spicyGov.href, `https://spicygov.ai/#/topic/${slug}`);
+    assert.equal(out.spicyGov.label, "See live bills, rules & audits on SpicyGov →");
+    assert.equal(out.spicyRegs.href, `https://app.spicy-regs.dev/search?q=${encodeURIComponent(label)}`);
+    assert.equal(out.spicyRegs.label, "See open dockets on SpicyRegs →");
+    assert.doesNotMatch(out.spicyGov.href, /atlas-concept/);
+  }
 
-  const nonLatin = Links.buildOutboundLinks({
-    id: "urn:ref:ndl:coffee",
-    label: "コーヒー",
-    release: "ndl-2026",
-    ring: "concept",
-  });
-  assert.equal(nonLatin.spicyGov.href, "https://spicygov.ai/#/search?q=" + encodeURIComponent("コーヒー"));
-  assert.doesNotMatch(nonLatin.spicyGov.href, /#\/topic\/$/);
+  // Excluded non-scheme CRS policy areas fall back to #/search?q=.
+  for (const excluded of ["Commemorations", "Private Legislation"]) {
+    const out = Links.buildOutboundLinks({
+      id: "urn:ref:crs-policy-areas:" + Links.toTopicSlug(excluded),
+      label: excluded,
+      release: "crs-policy-areas-2026",
+      ring: "subject",
+    });
+    assert.equal(out.spicyGov.href, `https://spicygov.ai/#/search?q=${encodeURIComponent(excluded)}`);
+    assert.doesNotMatch(out.spicyGov.href, /#\/topic\//);
+  }
 
-  const agency = Links.buildOutboundLinks({
-    kind: "agency",
+  // International and non-US-topic vocabularies fall back to #/search?q=.
+  for (const [release, label] of [
+    ["mesh-descriptors-2026", "Asthma"],
+    ["elsst-2026", "Housing"],
+    ["eurovoc-2026", "Agriculture"],
+    ["fast-topical-2026", "Railroads"],
+    ["lcsh-subjects-2026", "Bridges"],
+    ["gemet-2026", "Ozone"],
+    ["gcmd-2026", "Glaciers"],
+    ["nasa-thesaurus-2026", "Propulsion"],
+    ["doe-osti-2026", "Reactors"],
+    ["ndl-2026", "コーヒー"],
+  ]) {
+    const out = Links.buildOutboundLinks({
+      id: `urn:ref:${release}:1`,
+      label,
+      release,
+      ring: "subject",
+    });
+    assert.equal(out.spicyGov.href, `https://spicygov.ai/#/search?q=${encodeURIComponent(label)}`);
+    assert.doesNotMatch(out.spicyGov.href, /#\/topic\//);
+  }
+
+  // Non-agency entity / value rings stay OFF #/topic/<slug>.
+  for (const [release, ring, label] of [
+    ["courtlistener-jurisdictions-2026", "entity", "Supreme Court"],
+    ["naics-2022", "value", "Software Publishers"],
+    ["psc-2026", "value", "IT Support"],
+    ["opm-ehri-workforce-codes-2026", "value", "General Schedule"],
+  ]) {
+    const out = Links.buildOutboundLinks({
+      id: `urn:ref:${release}:1`,
+      label,
+      release,
+      ring,
+    });
+    assert.notEqual(out.kind, "concept");
+    assert.equal(out.spicyGov.href, `https://spicygov.ai/#/search?q=${encodeURIComponent(label)}`);
+    assert.doesNotMatch(out.spicyGov.href, /#\/topic\//);
+  }
+
+  // All 6 real RefSpec agency URN prefixes classify as agency even under ring: "entity".
+  const frAgency = Links.buildOutboundLinks({
     id: "urn:ref:federal-register-agency:environmental-protection-agency",
     sourceCode: "EPA",
     label: "Environmental Protection Agency",
+    ring: "entity",
   });
+  assert.equal(frAgency.kind, "agency");
   assert.equal(
-    agency.spicyGov.href,
+    frAgency.spicyGov.href,
     "https://spicygov.ai/#/entity/federal-agency/" +
       encodeURIComponent("urn:ref:federal-register-agency:environmental-protection-agency")
   );
-  assert.equal(agency.spicyRegs.href, "https://app.spicy-regs.dev/feed?agency=EPA");
+  assert.equal(frAgency.spicyRegs.href, "https://app.spicy-regs.dev/feed?agency=EPA");
+
+  const regsAgency = Links.buildOutboundLinks({
+    id: "urn:ref:regulations-gov-agency:epa",
+    label: "Environmental Protection Agency",
+    ring: "entity",
+  });
+  assert.equal(regsAgency.kind, "agency");
+  assert.equal(regsAgency.spicyGov.href, "https://spicygov.ai/#/entity/federal-agency/EPA");
+  assert.equal(regsAgency.spicyRegs.href, "https://app.spicy-regs.dev/feed?agency=EPA");
+
+  for (const [id, label] of [
+    ["urn:ref:ecfr-agency:environmental-protection-agency", "Environmental Protection Agency"],
+    ["urn:ref:federal-hierarchy-org:100004455", "Department of Energy"],
+    ["urn:ref:fcc-organizational-unit:wireless-bureau", "Wireless Bureau"],
+    ["urn:ref:opm-ehri-agency-subelement:EP00", "EPA Sub-office"],
+  ]) {
+    const out = Links.buildOutboundLinks({ id, label, ring: "entity" });
+    assert.equal(out.kind, "agency", `${id} should classify as agency`);
+    assert.equal(out.spicyGov.href, `https://spicygov.ai/#/search?q=${encodeURIComponent(label)}`);
+    assert.equal(out.spicyRegs.href, `https://app.spicy-regs.dev/search?q=${encodeURIComponent(label)}`);
+  }
 
   const agencyCodeOnly = Links.buildOutboundLinks({
     kind: "agency",
@@ -168,6 +265,12 @@ test("reference-links.js routes concepts, agencies, and popular acts to canonica
   assert.equal(act.kind, "popular-act");
   assert.equal(act.spicyGov.href, "https://spicygov.ai/#/entity/popular-act/Clean%20Water%20Act");
   assert.equal(act.spicyRegs.href, "https://app.spicy-regs.dev/search?q=Clean%20Water%20Act");
+
+  // SEMANTIC_RINGS plain-English labels.
+  assert.equal(Links.plainKindLabel("subject"), "Policy topic");
+  assert.equal(Links.plainKindLabel("entity"), "Organization / entity");
+  assert.equal(Links.plainKindLabel("value"), "Code / value");
+  assert.equal(Links.plainKindLabel("legalIdentity"), "Legal identity");
 });
 
 test("reference-links.js enforces Silence = Healthy Default, plain-English labels, and safe URLs", () => {

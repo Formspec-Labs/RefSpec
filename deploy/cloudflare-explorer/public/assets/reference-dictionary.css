@@ -453,6 +453,12 @@ tr:focus-visible {
   margin-bottom: 10px;
 }
 
+.agency-strip-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .agency-strip h2 {
   margin: 0;
   font: 600 1rem/1.25 var(--serif);
@@ -826,6 +832,12 @@ tr:focus-visible {
   color: var(--ink);
 }
 
+.evidence-row a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .evidence-row p {
   margin: 4px 0 0;
   color: var(--muted);
@@ -991,6 +1003,10 @@ details.technical code {
   gap: 8px;
   color: var(--ink-soft);
   font-size: 0.85rem;
+}
+
+#render-limit-range {
+  min-height: 44px;
 }
 
 .stage {
@@ -1213,6 +1229,7 @@ table.dict-table tbody td {
   border-bottom: 1px solid var(--rule);
   vertical-align: top;
   color: var(--ink-soft);
+  overflow-wrap: anywhere;
 }
 
 table.dict-table tbody tr:last-child td {

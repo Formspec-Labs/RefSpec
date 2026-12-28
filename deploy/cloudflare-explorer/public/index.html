@@ -344,7 +344,7 @@
     syncSearchStates();
     const groups = connectionGroups(resource);
     const aliases = (resource.labels || []).filter(row => row.role !== "preferred");
-    const entryMeta = { id: resource.id, label: labelOf(resource), labels: resource.labels, release: resource.release, ring: resource.ring, profile: resource.profile };
+    const entryMeta = { id: resource.id, label: labelOf(resource), labels: resource.labels, release: resource.release, releaseIdentifier: releaseNames.get(resource.release) || "", scheme: resource.scheme || "", ring: resource.ring, profile: resource.profile };
     detail.className = "inspector-content";
     detail.innerHTML = `
       <div class="kicker">${esc(sourceName(resource.release))} · ${esc(Links.plainKindLabel(resource.ring))}</div>
@@ -953,7 +953,14 @@
     toggleGraphBtn.textContent = open ? "Hide graph view" : "Explore graph view";
     if (open && !app.overviewLoaded) {
       app.overviewLoaded = true;
-      await loadOverview().catch(error => { $("#graph-empty").textContent = error.message; });
+      await loadOverview().catch(error => {
+        app.overviewLoaded = false;
+        const empty = $("#graph-empty");
+        if (empty) {
+          empty.hidden = false;
+          empty.innerHTML = `<div><b>Could not load overview map</b>${esc(error.message)}<p class="hint">Close and reopen graph view to retry.</p></div>`;
+        }
+      });
     }
     if (open) {
       overview?.resize();
@@ -1208,8 +1215,15 @@
     const qTarget = params.get("q");
     if (qTarget) search.value = qTarget;
     await runSearch(true);
-    const openTarget = params.get("open");
-    if (openTarget) await openDictionaryEntry(openTarget);
+    const openTarget = params.get("open") || params.get("iri");
+    const wantGraph = params.get("view") === "graph";
+    if (wantGraph) {
+      await setGraphOpen(true);
+    }
+    if (openTarget) {
+      await openDictionaryEntry(openTarget);
+      if (wantGraph) await addGraph(openTarget);
+    }
   })().catch(error => {
     corpusSummary.textContent = "Catalog temporarily unavailable.";
     searchResults.innerHTML = `<p class="hint error" style="padding:16px">${esc(error.message)}</p>`;
