@@ -52,7 +52,7 @@ code	name	acronym	agency	match
 0580	Grain Inspection, Packers and Stockyards Administration	GIPSA	grain-inspection-packers-and-stockyards-administration	same
 0581	Agricultural Marketing Service	AMS	agricultural-marketing-service	same
 0583	Food Safety and Inspection Service	FSIS	food-safety-and-inspection-service	same
-0584	Food and Nutrition Service	FNS	food-and-nutrition-service	same
+0584	Food and Nutrition Service	FNS	food-and-nutrition-administration	same
 0586	Human Nutrition Information Service	HNIS		
 0590	Packers and Stockyards Administration	P&SA		
 0596	Forest Service	FS	forest-service	same
@@ -61,7 +61,7 @@ code	name	acronym	agency	match
 0600	Department of Commerce	DOC		
 0605	General Administration	ADMIN	commerce-department	same
 0607	Bureau of the Census	CENSUS	census-bureau	same
-0608	Economic and Statistical Analysis	EASA	commerce-department	part
+0608	Economic and Statistical Analysis	EASA	economic-analysis-bureau	same
 0610	Economic Development Administration	EDA	economic-development-administration	same
 0625	International Trade Administration	ITA	international-trade-administration	same
 0640	Minority Business Development Agency	MBDA	minority-business-development-agency	same
@@ -82,7 +82,7 @@ code	name	acronym	agency	match
 0704	Departmental and Others	DODDEP	defense-department	same
 0705	Office of the Under Secretary of Defense for Intelligence	OUSDI	defense-department	part
 0710	U.S. Army Corps of Engineers	COE	engineers-corps	same
-0712	US Marine Corps	USMC	defense-department	part
+0712	US Marine Corps	USMC	navy-department	part
 0715	Space Force	USSF		
 0720	Office of Assistant Secretary for Health Affairs	DODOASHA	defense-department	part
 0730	Defense Finance and Accounting Service	DFAS	defense-department	part
@@ -94,7 +94,7 @@ code	name	acronym	agency	match
 0907	Program Support Center	PSC		
 0908	Administration for Strategic Preparedness and Response	ASPR		
 0910	Food and Drug Administration	FDA	food-and-drug-administration	same
-0915	Health Services Administration	HSA	health-and-human-services-department	part
+0915	Health Services Administration	HSA	health-resources-and-services-administration	same
 0917	Indian Health Service	IHS	indian-health-service	same
 0919	Agency for Healthcare Research and Quality	AHRQ		
 0920	Centers for Disease Control and Prevention	CDC	centers-for-disease-control-and-prevention	same
@@ -175,7 +175,7 @@ code	name	acronym	agency	match
 1290	Office of the Secretary	OS	labor-department	part
 1291	Office of the Assistant Secretary for Administration and Management	OASAM	labor-department	part
 1292	Office of the Inspector General	OIG		
-1293	Office of the Assistant Secretary for Veterans' Employment and Training	ASVET	labor-department	part
+1293	Office of the Assistant Secretary for Veterans' Employment and Training	ASVET	veterans-employment-and-training-service	same
 1294	Office of the American Workplace	OAW		
 1400	Department of State	STATE	state-department	same
 1405	Administration of Foreign Affairs	AFA	state-department	same
@@ -187,7 +187,7 @@ code	name	acronym	agency	match
 1510	Financial Management Service	FMS	treasury-department	part
 1512	Bureau of Alcohol, Tobacco and Firearms	BATF	treasury-department	part
 1513	Alcohol and Tobacco Tax and Trade Bureau	TTB	alcohol-and-tobacco-tax-and-trade-bureau	same
-1515	Customs Revenue Function	CUSTOMS	treasury-department	part
+1515	Customs Revenue Function	CUSTOMS	customs-service	same
 1520	Bureau of Engraving and Printing	BEP	engraving-and-printing-bureau	same
 1525	United States Mint	MINT	united-states-mint	same
 1530	Bureau of the Fiscal Service	FISCAL	bureau-of-the-fiscal-service	same

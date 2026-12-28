@@ -19,3 +19,15 @@ list. 3200 and 3312 stand for "Other Independent Agencies" and "Other Temporary 
 A code is not always the agency of today. OIRA renames a code when an agency is renamed, and a form can move: 53
 control numbers have requests under two codes. A reader should take the latest request's code, and the number's own
 prefix only where no request is held.
+
+Specific-office overrides reviewed on 2026-12-28 (RefSpec#44):
+
+- `0584` (`Food and Nutrition Service`) maps to `food-and-nutrition-administration` (`same`), matching the 50 active
+  requests after the 2026 rename (`event:fr200`). Forty-one of the 91 numbers under `0584` appear only in the 2001
+  inventory, before that rename.
+- `0608` (`Economic and Statistical Analysis`) maps to `economic-analysis-bureau` (`same`), `0712` (`US Marine Corps`)
+  to `navy-department` (`part`), `0915` (`Health Services Administration`) to
+  `health-resources-and-services-administration` (`same`), and `1293` (`Veterans' Employment and Training`) to
+  `veterans-employment-and-training-service` (`same`).
+- `1515` (`Customs Revenue Function`) maps to `customs-service` (`same`); all 98 numbers under `1515` in this inventory
+  appear only in the 2001 list, prior to the 2003 transfer into Homeland Security / CBP (`1651`).

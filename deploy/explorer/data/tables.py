@@ -21,7 +21,7 @@ from extra import (
     read_orders,
 )
 from read import Records, official, read_code_sections, read_laws, read_moves, read_references
-from writers import load, read_agencies
+from writers import CHAPTER_BASIS, CHAPTER_IS, chapter_agency, load, read_agencies
 
 BASIS = {
     ("authority", "stated"): "cited",
@@ -214,8 +214,12 @@ def agency_rows():
 def writer_rows():
     """Which agency writes each part in force. The eCFR's own record holds the rules, as in writers.read_writers."""
     parts, references, review = load()
+    chapters = {(row["title"], row["part"]): row["chapter"] for row in parts}
     for (title, part), slugs in read_agencies(parts, references).items():
         for slug in sorted(slugs):
+            if dept := chapter_agency(title, chapters[(title, part)], slug):
+                yield int(title), part, slug, dept, CHAPTER_IS, CHAPTER_BASIS
+                continue
             same, writer = review[slug]["same"], review[slug]["writer"]
             is_ = (
                 "the same agency" if same and writer in (None, same) else "the agency it belongs to" if writer else None

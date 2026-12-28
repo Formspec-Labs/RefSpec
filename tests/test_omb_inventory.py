@@ -100,6 +100,15 @@ def test_agency_codes_are_what_the_evidence_gives():
     codes = inventory.agency_codes()
     assert inventory.control_number_codes() <= codes.keys()
     assert (codes["1615"].agency, codes["1615"].match) == ("u-s-citizenship-and-immigration-services", "same")
+    for code, expected in (
+        ("0584", ("food-and-nutrition-administration", "same")),
+        ("0608", ("economic-analysis-bureau", "same")),
+        ("0712", ("navy-department", "part")),
+        ("0915", ("health-resources-and-services-administration", "same")),
+        ("1293", ("veterans-employment-and-training-service", "same")),
+        ("1515", ("customs-service", "same")),
+    ):
+        assert (codes[code].agency, codes[code].match) == expected, code
     assert {code for code in inventory.control_number_codes() if not codes[code].agency} == agencies.UNLISTED
 
 

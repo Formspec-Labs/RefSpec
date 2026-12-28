@@ -23,6 +23,15 @@ PART = re.compile(
 )
 # GovInfo prints this page of 2009 as Public Law 110-78, a law of 2007. The same entry's own law tag says 111-78.
 MISPRINTS = {"STATUTE-123-Pg2085": "111-78"}
+# GovInfo's MODS metadata mis-indexes the starting page of these laws (swapped granule ID, mis-segmented neighbor,
+# or last page recorded as start). Each value is (printed first page, GovInfo granule) verified against the PDF.
+FIRST_PAGE_FIXES = {
+    "90-347": ("82 Stat. 184", "STATUTE-82-Pg184"),
+    "94-284": ("90 Stat. 503", "STATUTE-90-Pg508"),
+    "99-551": ("100 Stat. 3071", "STATUTE-100-Pg3074"),
+    "99-602": ("100 Stat. 3358", "STATUTE-100-Pg3359"),
+    "99-603": ("100 Stat. 3359", "STATUTE-100-Pg3445"),
+}
 
 
 def first(pattern, text):
@@ -76,6 +85,11 @@ for path in sorted(folder.glob("PLAW-*.mods.xml")):
     if first(r'type="preferred citation">Public Law (.*?)<', text) != law:
         raise SystemExit(f"{path.name} is not the page of that law")
     add(law, first(r"<dateIssued[^>]*>(.*?)<", text), "", title.rstrip("."), short, path.name.split(".")[0])
+
+for law, (page, granule) in FIRST_PAGE_FIXES.items():
+    if law in laws:
+        date, _, title, short, _ = laws[law]
+        laws[law] = (date, page, title, short, granule)
 
 misdated = []
 for congress in {law.split("-")[0] for law in laws}:

@@ -308,3 +308,22 @@ def test_the_three_acts_of_the_old_title_5_appendix_lead_to_the_code_of_today(re
     )
     # A later law that only amended the first act leads to the section that it wrote.
     assert any(row[2].startswith("Inspector General Act") for row in went("110-409"))
+
+
+def test_govinfo_first_page_fixes_match_printed_statutes():
+    enacted = read_enacted()
+    for law, page, granule in (
+        ("90-347", "82 Stat. 184", "STATUTE-82-Pg184"),
+        ("90-348", "82 Stat. 184", "STATUTE-82-Pg184"),
+        ("94-284", "90 Stat. 503", "STATUTE-90-Pg508"),
+        ("99-551", "100 Stat. 3071", "STATUTE-100-Pg3074"),
+        ("99-602", "100 Stat. 3358", "STATUTE-100-Pg3359"),
+        ("99-603", "100 Stat. 3359", "STATUTE-100-Pg3445"),
+    ):
+        assert (enacted[law]["page"], enacted[law]["govinfo"]) == (page, granule), law
+    pages = Pages.read()
+    assert pages.around(82, 184) == (["90-347", "90-348"], ["90-346"], True)
+    assert pages.around(90, 503) == (["94-284"], ["94-283"], True)
+    assert pages.around(100, 3071) == (["99-551"], ["99-550"], True)
+    assert pages.around(100, 3358) == (["99-602"], ["99-601"], True)
+    assert pages.around(100, 3359) == (["99-603"], ["99-602"], True)

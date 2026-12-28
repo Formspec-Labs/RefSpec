@@ -33,6 +33,14 @@ Sources, fetched on 2026-12-27:
 ## Mistakes in the source
 
 - GovInfo's entry for 123 Stat. 2085 prints "Public Law 110-78". The law is 111-78, as that entry's own law tag says.
+- GovInfo's MODS metadata mis-indexes the starting page of five laws verified against the Statutes at Large PDFs on
+  2026-12-28 (fixed via `FIRST_PAGE_FIXES` in `scripts/laws.py`, RefSpec#46):
+  - `90-347`: `82 Stat. 184` (`STATUTE-82-Pg184.pdf` p. 1 prints `Public Law 90-347`, not `STATUTE-82-Pg187`). `90-348`
+    shares `82 Stat. 184` (already right; continues through p. 188).
+  - `94-284`: `90 Stat. 503` (starts on `STATUTE-90-Pg475.pdf` p. 29; `STATUTE-90-Pg508.pdf` begins mid-act at Sec. 12).
+  - `99-551`: `100 Stat. 3071` (starts on `STATUTE-100-Pg3067.pdf` p. 5; `STATUTE-100-Pg3074.pdf` begins mid-act).
+  - `99-602`: `100 Stat. 3358` (`STATUTE-100-Pg3359.pdf`, 1 page, prints `100 STAT. 3358`).
+  - `99-603`: `100 Stat. 3359` (`STATUTE-100-Pg3445.pdf`, 87 pages, starts at `100 STAT. 3359` and ends at `3445`).
 - 59 dates do not fit the order of the law numbers, such as 1941 for a law of 2008. They are left empty. A few
   may be right.
 - The titles of older laws were read by machine from print, so a few have misread letters ("flve-year").

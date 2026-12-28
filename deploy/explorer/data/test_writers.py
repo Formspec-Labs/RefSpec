@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from writers import EVIDENCE, covers, load, read_agencies
+from writers import EVIDENCE, chapter_agency, covers, load, normalize_review, read_agencies
 
 PART = {"title": "7", "part": "210", "subtitle": "B", "chapter": "II", "subchapter": "A"}
 
@@ -69,3 +69,49 @@ def test_both_reviewers_answered_every_row_and_differed_once():
         assert [a["row"] for a in one] == [b["row"] for b in two] == list(range(1, rows + 1))
         fields = ("same",) if part == "round-1" else ("same", "writer")
         assert [a["row"] for a, b in zip(one, two, strict=True) if any(a[f] != b[f] for f in fields)] == differ
+
+
+def test_chapter_heading_corrections_and_umbrella_scoping():
+    in_force, references, _ = load()
+    parts = read_agencies(in_force, references)
+    by_key = {(p["title"], p["part"]): p for p in in_force}
+    # 5 CFR 2420–2430 (subchapter C, 11 parts) go to FLRA, not Federal Service Impasses Panel.
+    cfr5_subch_c = [p for (t, p), info in by_key.items() if t == "5" and info["chapter"] == "XIV" and info["subchapter"] == "C"]
+    assert len(cfr5_subch_c) == 11
+    assert all(parts[("5", p)] == {"federal-labor-relations-authority"} for p in cfr5_subch_c)
+    assert "federal-service-impasses-panel" in parts[("5", "2470")]
+    # 41 CFR chapters 109, 114, 115, 128 go only to their owning agencies, not also GSA's subtitle C umbrella.
+    for chapter, owner in (
+        ("109", "energy-department"),
+        ("114", "interior-department"),
+        ("115", "environmental-protection-agency"),
+        ("128", "justice-department"),
+    ):
+        ch_parts = [p for (t, p), info in by_key.items() if t == "41" and info["chapter"] == chapter]
+        assert ch_parts and all(parts[("41", p)] == {owner} for p in ch_parts), chapter
+    # Chapters 101 and 102 have no dedicated agency and retain the GSA umbrella.
+    assert parts[("41", "101-1")] == {"federal-property-management-regulations-system"}
+    assert parts[("41", "102-2")] == {"federal-property-management-regulations-system"}
+    # 7 CFR chapter XLII belongs to Rural Business-Cooperative Service, not Rural Utilities Service.
+    cfr7_xlii = [p for (t, p), info in by_key.items() if t == "7" and info["chapter"] == "XLII"]
+    assert cfr7_xlii and all(parts[("7", p)] == {"rural-business-cooperative-service"} for p in cfr7_xlii)
+    assert "rural-utilities-service" in parts[("7", "1710")]
+    # Title 32 subtitle A chapters V, VI, VII map to Army, Navy, Air Force; chapter I stays with Defense.
+    assert chapter_agency("32", "V", "defense-department") == "army-department"
+    assert chapter_agency("32", "VI", "defense-department") == "navy-department"
+    assert chapter_agency("32", "VII", "defense-department") == "air-force-department"
+    assert chapter_agency("32", "I", "defense-department") is None
+
+
+def test_review_normalization_clears_self_parenting_and_renames():
+    review = load()[2]
+    assert not any(v["same"] is not None and v["same"] == v["writer"] for v in review.values())
+    assert review["federal-highway-administration"]["writer"] is None
+    assert review["rural-utilities-service"]["writer"] is None
+    assert (review["food-and-nutrition-service"]["same"], review["food-and-nutrition-service"]["writer"]) == (
+        "food-and-nutrition-administration",
+        None,
+    )
+    # Generic guard drops any synthetic self-parenting entry.
+    norm = normalize_review({"x": {"ecfr": "x", "same": "a", "writer": "a"}, "y": {"ecfr": "y", "same": None, "writer": "b"}})
+    assert norm["x"]["writer"] is None and norm["y"]["writer"] == "b"

@@ -448,8 +448,9 @@ TABLES = {
         row="One part and one agency that writes it. A shared part has several rows.",
         technical_notes=(
             "`ecfr_agency` follows from the CFR chapters that the eCFR gives each agency. `agency` is a Federal Register "
-            "slug from the review in ecfr-agencies, and `agency_is` says whether it is the same agency or the one that "
-            "the office belongs to. It is empty when the reviewers found no match."
+            "slug from the review in ecfr-agencies or the Title 32 chapter heading, and `agency_is` says whether it is "
+            "the same agency, the office's parent agency, or the department that writes the chapter. It is empty when "
+            "the reviewers found no match."
         ),
         keys="cfr_title cfr_part ecfr_agency",
     ),

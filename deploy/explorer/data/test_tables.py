@@ -4,7 +4,7 @@ import pyarrow as pa
 import pytest
 from read import Records
 from tables import SCHEMAS, as_table, cfr_place, read_tables
-from writers import load, read_writers
+from writers import CHAPTER_AGENCIES, CHAPTER_IS, load, read_writers
 
 
 @pytest.fixture(scope="module")
@@ -93,6 +93,9 @@ def test_part_agencies_say_what_the_explorer_says(tables):
         for agency in {found["same"], found["writer"]} - {None}:
             if records.at(f"agency/{agency}") is None:
                 records.add("agency", agency, agency)
+    for agency in CHAPTER_AGENCIES.values():
+        if records.at(f"agency/{agency}") is None:
+            records.add("agency", agency, agency)
     for row in tables["cfr-parts"]:
         records.add("cfr", f"{row['cfr_title']}-{row['cfr_part']}", row["heading"])
     read_writers(records, numbers)
@@ -106,10 +109,29 @@ def test_part_agencies_say_what_the_explorer_says(tables):
         part = row["cfr_title"], row["cfr_part"]
         if row["agency"]:
             got.add((*part, "agency", row["agency"]))
-        if row["agency_is"] != "the same agency":
+        if row["agency_is"] not in ("the same agency", CHAPTER_IS):
             got.add((*part, "ecfr-agency", row["ecfr_agency"]))
         assert bool(row["agency"]) == bool(row["match_basis"])
     assert got == want
+    # Spot-check RefSpec#44 attribution and hierarchy fixes in published tables.
+    ecfr = {r["ecfr_agency"]: r for r in tables["ecfr-agencies"]}
+    assert ecfr["federal-highway-administration"]["belongs_to"] is None
+    assert ecfr["rural-utilities-service"]["belongs_to"] is None
+    assert ecfr["food-and-nutrition-service"]["same_agency"] == "food-and-nutrition-administration"
+    assert ecfr["food-and-nutrition-service"]["belongs_to"] is None
+    by_part = defaultdict(set)
+    for r in tables["cfr-part-agencies"]:
+        by_part[(r["cfr_title"], r["cfr_part"])].add((r["agency"], r["agency_is"]))
+    assert by_part[(5, "2420")] == {("federal-labor-relations-authority", "the same agency")}
+    assert by_part[(41, "109-1")] == {("energy-department", "the same agency")}
+    assert by_part[(41, "114-51")] == {("interior-department", "the same agency")}
+    assert by_part[(41, "115-1")] == {("environmental-protection-agency", "the same agency")}
+    assert by_part[(41, "128-1")] == {("justice-department", "the same agency")}
+    assert by_part[(7, "4270")] == {("rural-business-cooperative-service", "the same agency")}
+    assert by_part[(32, "507")] == {("army-department", CHAPTER_IS)}
+    assert by_part[(32, "705")] == {("navy-department", CHAPTER_IS)}
+    assert by_part[(32, "809a")] == {("air-force-department", CHAPTER_IS)}
+    assert any(a == "defense-department" for a, _ in by_part[(32, "2")])
 
 
 def test_orders_and_forms_say_what_is_known_of_each(tables):

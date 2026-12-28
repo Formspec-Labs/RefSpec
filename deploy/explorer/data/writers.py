@@ -14,6 +14,34 @@ EVIDENCE = ROOT / "research/evidence/ecfr-agency-parts-2026-12-26"
 REVIEWED = "2026-12-26"
 LAWS_SHOWN = 12
 
+# Corrections where the eCFR's agency list is broader than or disagrees with the chapter headings in structure.tsv.
+# 5 CFR ch. XIV subch. C (parts 2420–2430) is headed FLRA and General Counsel, not Federal Service Impasses Panel.
+# 7 CFR ch. XLII is headed Rural Business-Cooperative Service, not Rural Utilities Service.
+DROP_REFERENCES = {
+    ("5", "XIV", "C"): frozenset({"federal-service-impasses-panel"}),
+    ("7", "XLII", None): frozenset({"rural-utilities-service"}),
+}
+ADD_REFERENCES = {
+    ("5", "XIV", "C"): frozenset({"federal-labor-relations-authority"}),
+}
+# 41 CFR subtitle C chapters with a dedicated agency reference (105, 109, 114, 115, 128) should not also inherit
+# the subtitle-wide GSA umbrella. Chapters 101 and 102 have no chapter-level agency and keep it.
+SUBTITLE_UMBRELLAS = {
+    ("41", "C"): frozenset({"federal-property-management-regulations-system"}),
+}
+# 32 CFR subtitle A assigns only the umbrella to Defense; chapters V, VI, and VII name Army, Navy, and Air Force.
+CHAPTER_AGENCIES = {
+    ("32", "V"): "army-department",
+    ("32", "VI"): "navy-department",
+    ("32", "VII"): "air-force-department",
+}
+CHAPTER_IS = "the department that writes this chapter"
+CHAPTER_BASIS = "The eCFR chapter heading names this department; the eCFR's agency list covers only Subtitle A as Defense."
+# Food and Nutrition Service was renamed to Food and Nutrition Administration (event:fr200), not placed under it.
+RENAMED_AGENCIES = {
+    "food-and-nutrition-service": "food-and-nutrition-administration",
+}
+
 
 def read_references(roster):
     """CFR title -> [(eCFR agency, reference)]."""
@@ -37,18 +65,45 @@ def covers(reference, part):
 
 def read_agencies(parts, references):
     """(CFR title, part) -> the eCFR agencies that write it."""
-    return {
-        (part["title"], part["part"]): {
-            slug for slug, reference in references[int(part["title"])] if covers(reference, part)
-        }
-        for part in parts
-    }
+    found = {}
+    for part in parts:
+        title = part["title"]
+        hits = [(slug, ref) for slug, ref in references[int(title)] if covers(ref, part)]
+        slugs = {slug for slug, _ in hits}
+        umbrellas = SUBTITLE_UMBRELLAS.get((title, part["subtitle"]))
+        if umbrellas and any(slug not in umbrellas and ref.get("chapter") for slug, ref in hits):
+            slugs -= umbrellas
+        for key in ((title, part["chapter"], part["subchapter"]), (title, part["chapter"], None)):
+            slugs -= DROP_REFERENCES.get(key, frozenset())
+            slugs |= ADD_REFERENCES.get(key, frozenset())
+        found[(title, part["part"])] = slugs
+    return found
+
+
+def normalize_review(review):
+    """Drop self-parenting entries and treat renamed agencies as the same agency rather than parent/child."""
+    out = {}
+    for slug, entry in review.items():
+        same, writer = entry["same"], entry["writer"]
+        if (renamed := RENAMED_AGENCIES.get(slug)) and same is not None and writer == renamed:
+            same, writer = renamed, None
+        elif same is not None and writer == same:
+            writer = None
+        out[slug] = {**entry, "same": same, "writer": writer}
+    return out
+
+
+def chapter_agency(title, chapter, slug):
+    """Return the Federal Register department named by a Title 32 chapter heading, or None if not overridden."""
+    if slug == "defense-department":
+        return CHAPTER_AGENCIES.get((title, chapter))
+    return None
 
 
 def load():
     """The parts in force, the eCFR agencies' references to them, and the review."""
     review = {r["ecfr"]: r for r in map(json.loads, (EVIDENCE / "review.jsonl").read_text().splitlines())}
-    return in_force(), read_references(json.loads(AGENCIES.read_text())), review
+    return in_force(), read_references(json.loads(AGENCIES.read_text())), normalize_review(review)
 
 
 def read_writers(records, sources):
@@ -62,6 +117,7 @@ def read_writers(records, sources):
     stated = sources[("stated", "Electronic Code of Federal Regulations", max(part["edition"] for part in in_force))]
     checked = sources[("review", "RefSpec, blind", REVIEWED)]
     joined = {frozenset(edge[:2]) for edge in records.edges if edge[2] == "same"}
+    chapters = {(part["title"], part["part"]): part["chapter"] for part in in_force}
     homes = {}
     for slug, found in review.items():
         here = records.keys.get(f"ecfr-agency/{slug}")
@@ -77,7 +133,13 @@ def read_writers(records, sources):
     written = defaultdict(set)
     for (title, part), slugs in read_agencies(in_force, references).items():
         target = records.keys[f"cfr/{title}-{part}"]
-        for home, source in sorted({h for slug in slugs for h in homes.get(slug, ())}):
+        links = set()
+        for slug in slugs:
+            if dept := chapter_agency(title, chapters[(title, part)], slug):
+                links.add((records.keys[f"agency/{dept}"], stated))
+            else:
+                links.update(homes.get(slug, ()))
+        for home, source in sorted(links):
             records.edges.append((home, target, "writes", "writtenby", source))
             written[home].add(target)
     behind = defaultdict(set)
