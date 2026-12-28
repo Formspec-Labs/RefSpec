@@ -1,11 +1,14 @@
 """Materialize public RefSpec tables from exact release inputs and from the readers that build the explorer."""
 
 import json
+import re
 import sqlite3
 import sys
 import urllib.request
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import date
 from hashlib import sha256
 from pathlib import Path
 
@@ -96,12 +99,127 @@ QUERIES = {
         """
         SELECT u.prefix || e.stmt_suffix AS statement_id, a.id AS subject, p.uri AS predicate,
                b.id AS object, p.stmt_type AS assertion_kind, nullif(dr.uri,'') AS derivation_rule,
-               e.effective_period_start, e.effective_period_end
+               e.effective_period_start, e.effective_period_end,
+               ra.uri AS source_release
         FROM edges e JOIN resources a ON a.rid=e.src_rid JOIN resources b ON b.rid=e.dst_rid
+        JOIN releases ra ON ra.rel_id=a.rel_id
         JOIN predicates p USING(pid) JOIN uri_prefixes u ON u.pfx_id=e.stmt_pfx
         JOIN derivation_rules dr USING(rule_id) ORDER BY statement_id""",
     ),
 }
+
+_ISO_DATE_RE = re.compile(r"(?<!\d)(19\d{2}|20\d{2})-(\d{2})-(\d{2})(?!\d)")
+
+
+def extract_iso_period_start(*candidates):
+    """Return canonical UTC midnight timestamp only when a real calendar date appears in source metadata."""
+    for text in candidates:
+        if not text:
+            continue
+        for match in _ISO_DATE_RE.finditer(str(text)):
+            y, m, d = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+            try:
+                parsed = date(y, m, d)
+            except ValueError:
+                continue
+            return f"{parsed.isoformat()}T00:00:00+00:00"
+    return None
+
+
+def backfill_atlas_relation_effective_periods(columns, rows):
+    """Backfill missing effective_period_start strictly from real dates in source_release/statement_id."""
+    col_idx = {name: i for i, name in enumerate(columns)}
+    s_idx = col_idx["effective_period_start"]
+    e_idx = col_idx["effective_period_end"]
+    rel_idx = col_idx.get("source_release")
+    id_idx = col_idx["statement_id"]
+    out_cols = [c for c in columns if c != "source_release"]
+    out_rows = []
+    for row in rows:
+        vals = list(row)
+        start = vals[s_idx]
+        end = vals[e_idx]
+        if start is None and end is not None:
+            raise ValueError(f"atlas-relations row {vals[id_idx]!r} has effective_period_end without start")
+        if start is None:
+            rel_uri = vals[rel_idx] if rel_idx is not None else None
+            start = extract_iso_period_start(rel_uri, vals[id_idx])
+        if start is not None and end is not None and end < start:
+            raise ValueError(
+                f"atlas-relations row {vals[id_idx]!r} has effective_period_end {end!r} < start {start!r}"
+            )
+        vals[s_idx] = start
+        vals[e_idx] = end
+        if rel_idx is not None:
+            del vals[rel_idx]
+        out_rows.append(tuple(vals))
+    return out_cols, out_rows
+
+
+def validate_agency_registry_events(rows):
+    """Fail-closed check: original ∩ resulting == empty and 0 Tarjan SCC cycles."""
+    adjacency = defaultdict(list)
+    for row in rows:
+        event_id = row.get("event_id")
+        originals = list(row.get("originals") or ())
+        result = row.get("result")
+        if not result or not originals:
+            raise ValueError(f"agency-registry-events row {event_id!r} missing originals or result")
+        if result in originals:
+            raise ValueError(
+                f"agency-registry-events row {event_id!r} violates original ∩ resulting == empty: {result!r}"
+            )
+        for orig in originals:
+            adjacency[orig].append(result)
+
+    # Pure-Python iterative Tarjan SCC (zero recursion).
+    nodes = sorted(set(adjacency) | {dst for dsts in adjacency.values() for dst in dsts})
+    adj = {n: sorted(set(adjacency.get(n, ()))) for n in nodes}
+    index_counter = 0
+    indices = {}
+    lowlink = {}
+    on_stack = set()
+    stack = []
+    cycles = []
+    for root in nodes:
+        if root in indices:
+            continue
+        call_stack = [(root, 0)]
+        indices[root] = lowlink[root] = index_counter
+        index_counter += 1
+        stack.append(root)
+        on_stack.add(root)
+        while call_stack:
+            node, nbr_i = call_stack[-1]
+            nbrs = adj[node]
+            if nbr_i < len(nbrs):
+                call_stack[-1] = (node, nbr_i + 1)
+                nbr = nbrs[nbr_i]
+                if nbr not in indices:
+                    indices[nbr] = lowlink[nbr] = index_counter
+                    index_counter += 1
+                    stack.append(nbr)
+                    on_stack.add(nbr)
+                    call_stack.append((nbr, 0))
+                elif nbr in on_stack:
+                    lowlink[node] = min(lowlink[node], indices[nbr])
+            else:
+                call_stack.pop()
+                if call_stack:
+                    parent = call_stack[-1][0]
+                    lowlink[parent] = min(lowlink[parent], lowlink[node])
+                if lowlink[node] == indices[node]:
+                    comp = []
+                    while True:
+                        member = stack.pop()
+                        on_stack.remove(member)
+                        comp.append(member)
+                        if member == node:
+                            break
+                    if len(comp) > 1 or node in adj[node]:
+                        cycles.append(sorted(comp))
+    if cycles:
+        raise ValueError(f"agency-registry-events contains cycle(s): {cycles}")
 
 
 def vocabulary(pack):
@@ -122,6 +240,8 @@ def vocabulary(pack):
             rows = cursor.fetchall()
             if len(rows) != db.execute(f"SELECT count(*) FROM {source}").fetchone()[0]:
                 raise ValueError(f"Unresolved dictionary keys in {source}")
+            if name == "atlas-relations":
+                columns, rows = backfill_atlas_relation_effective_periods(columns, rows)
             yield (
                 name,
                 pa.table(
@@ -152,6 +272,8 @@ def inputs(cache, out):
     files = registry(cache)
     pack = files.pop("vocabulary-pack")
     for name, path in files.items():
+        if name == "agency-registry-events":
+            validate_agency_registry_events(pq.read_table(path).to_pylist())
         yield name, path, f"{RELEASE_KEY}/{path.relative_to(cache)}"
     # Publish the reviewed distributions only. Quarantine rows and native inputs stay out.
     for folder, pattern in (

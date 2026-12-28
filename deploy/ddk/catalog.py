@@ -577,14 +577,54 @@ CONCEPT = {
     ("agency-projection-unresolved", "source_value"): AGENCY_CODE,
     (ORG, "slug"): FR_AGENCY,
     ("agency-anchors", "anchor"): ANCHOR,
+    # Statutory, legislative, regulatory, executive-order, OMB, entity, and atlas concepts (dd-5kt6)
+    ("laws", "law"): "urn:refspec:concept:public-law",
+    ("laws", "enacted_on"): "urn:ddk:common:concept:publisher-date-text",
+    ("law-code-sections", "law"): "urn:refspec:concept:public-law",
+    ("usc-oracle-chapters", "chapter"): "urn:refspec:concept:usc-chapter",
+    ("usc-oracle-sections", "section"): "urn:refspec:concept:usc-section",
+    ("usc-oracle-subsections", "sub"): "urn:refspec:concept:usc-subsection",
+    ("usc-section-names", "citation"): "urn:refspec:concept:usc-citation",
+    ("usc-section-moves", "former_section"): "urn:refspec:concept:usc-former-section",
+    ("usc-section-references", "cited_section"): "urn:refspec:concept:usc-cited-section",
+    ("usc-popular-names", "table3_key"): "urn:refspec:concept:table3-act-key",
+    ("usc-act-sections", "table3_key"): "urn:refspec:concept:table3-act-key",
+    ("cfr-parts", "citation"): "urn:ddk:regulatory:concept:cfr-reference",
+    ("cfr-parts", "resource"): "urn:refspec:concept:cfr-part-resource",
+    ("cfr-part-authorities", "law"): "urn:refspec:concept:public-law",
+    ("cfr-part-authorities", "executive_order"): "urn:refspec:concept:executive-order",
+    ("cfr-part-agencies", "agency"): FR_AGENCY,
+    ("ecfr-agencies", "ecfr_agency"): "urn:refspec:concept:ecfr-agency",
+    ("ecfr-agencies", "same_agency"): FR_AGENCY,
+    ("executive-orders", "executive_order"): "urn:refspec:concept:executive-order",
+    ("executive-orders", "signed_on"): "urn:ddk:common:concept:publisher-date-text",
+    ("omb-control-numbers", "control_number"): "urn:refspec:concept:omb-control-number",
+    ("omb-control-numbers", "agency_code"): "urn:ddk:fiscal:concept:omb-agency-code",
+    ("omb-agency-codes", "agency_code"): "urn:ddk:fiscal:concept:omb-agency-code",
+    ("omb-agency-codes", "agency"): FR_AGENCY,
+    ("agency-registry-lcnaf-links", "lcnaf_id"): "urn:ddk:entity:concept:lcnaf-id",
+    ("agency-registry-fiscal-codes", "value"): "urn:ddk:fiscal:concept:treasury-agency-code",
+    ("atlas-concepts", "resource"): "urn:refspec:concept:atlas-resource",
+    ("atlas-concepts", "scheme"): "urn:refspec:concept:atlas-scheme",
+    ("atlas-schemes", "scheme"): "urn:refspec:concept:atlas-scheme",
+    ("atlas-labels", "resource"): "urn:refspec:concept:atlas-resource",
+    ("identifier-definitions", "concept"): "urn:refspec:concept:identifier-concept",
+}
+ATTRIBUTE_CONCEPTS = {
+    FR_AGENCY,
+    "urn:ddk:common:concept:publisher-date-text",
+    "urn:ddk:fiscal:concept:omb-agency-code",
+    "urn:ddk:fiscal:concept:treasury-agency-code",
 }
 
 
-def relationship(source, field, target, key, meaning, peer=None, cardinality="many_to_one"):
+def relationship(source, field, target, key, meaning, peer=None, cardinality="many_to_one", target_when=None):
     def endpoint(name, fields):
         return {"dataset": name, "paths": [[{"field": f}] for f in fields.split()]}
 
     dest = endpoint(target, key)
+    if target_when:
+        dest["when"] = dict(target_when)
     if peer:
         dest["catalog"] = peer
     return {
@@ -725,11 +765,12 @@ def relationships():
     yield relationship(
         ORG,
         "slug",
-        "organization-crosswalk",
-        "agency_id",
+        "entity-identifiers",
+        "identifier_value",
         "Look up the organization by Federal Register slug in SpicyEntities.",
         "spicyentities",
         "many_to_many",
+        target_when={"field": "scheme", "equals": "federal_agencies"},
     )
     yield relationship(
         "agency-anchors",
@@ -776,7 +817,7 @@ def table_spec(name, path, key):
                 {
                     "vendor": "ddk",
                     "property": "conceptKind",
-                    "value": "attribute" if iri == FR_AGENCY else "identifier",
+                    "value": "attribute" if iri in ATTRIBUTE_CONCEPTS else "identifier",
                 },
             ]
     contract = {

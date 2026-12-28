@@ -191,3 +191,82 @@ def test_every_agency_and_atlas_table_names_its_own_sources_with_addresses():
     for sources in [*AGENCY_SOURCES.values(), VOCABULARY_SOURCES]:
         assert all(source["name"] and source["url"].startswith("https://") for source in sources)
         assert len({source["name"] for source in sources}) == len(sources)
+
+
+def test_se2_relationship_uses_entity_identifiers_with_scheme_filter():
+    se2 = [
+        link for link in relationships() if link["target"].get("catalog") == "spicyentities"
+    ]
+    assert len(se2) == 1
+    rel = se2[0]
+    assert rel["source"]["dataset"] == ORG
+    assert rel["source"]["paths"] == [[{"field": "slug"}]]
+    assert rel["target"]["dataset"] == "entity-identifiers"
+    assert rel["target"]["paths"] == [[{"field": "identifier_value"}]]
+    assert rel["target"]["when"] == {"field": "scheme", "equals": "federal_agencies"}
+
+
+def test_ontology_concepts_cover_at_least_20_canonical_concepts():
+    from catalog import CONCEPT
+
+    assert len(set(CONCEPT.values())) >= 20
+    for (table_name, column), iri in CONCEPT.items():
+        assert table_name in TABLES, f"Unknown concept table: {table_name}"
+        assert column and iri.startswith("urn:")
+
+
+def test_atlas_relation_effective_period_backfill_and_guards():
+    from sources import backfill_atlas_relation_effective_periods
+
+    cols = [
+        "statement_id",
+        "subject",
+        "predicate",
+        "object",
+        "assertion_kind",
+        "derivation_rule",
+        "effective_period_start",
+        "effective_period_end",
+        "source_release",
+    ]
+    rows = [
+        ("s1", "a", "p", "b", "NativeRelationAssertion", None, "2024-01-01T00:00:00+00:00", "2024-12-31T00:00:00+00:00", "urn:rel:2026-01-01"),
+        ("s2", "a", "p", "c", "NativeRelationAssertion", None, None, None, "urn:rel:fr-topics:2025-06-15"),
+        ("s3", "a", "p", "d", "NativeRelationAssertion", None, None, None, "urn:rel:undated"),
+    ]
+    out_cols, out_rows = backfill_atlas_relation_effective_periods(cols, rows)
+    assert "source_release" not in out_cols
+    assert out_rows[0][6:] == ("2024-01-01T00:00:00+00:00", "2024-12-31T00:00:00+00:00")
+    assert out_rows[1][6:] == ("2025-06-15T00:00:00+00:00", None)
+    assert out_rows[2][6:] == (None, None)
+
+    with pytest.raises(ValueError, match="without start"):
+        backfill_atlas_relation_effective_periods(
+            cols,
+            [("s4", "a", "p", "b", "NativeRelationAssertion", None, None, "2025-01-01T00:00:00+00:00", None)],
+        )
+    with pytest.raises(ValueError, match="< start"):
+        backfill_atlas_relation_effective_periods(
+            cols,
+            [("s5", "a", "p", "b", "NativeRelationAssertion", None, "2025-05-01T00:00:00+00:00", "2025-01-01T00:00:00+00:00", None)],
+        )
+
+
+def test_agency_registry_events_acyclicity_and_disjoint_check():
+    from sources import validate_agency_registry_events
+
+    validate_agency_registry_events(
+        [
+            {"event_id": "e1", "originals": ["a"], "result": "b"},
+            {"event_id": "e2", "originals": ["b"], "result": "c"},
+        ]
+    )
+    with pytest.raises(ValueError, match="original ∩ resulting"):
+        validate_agency_registry_events([{"event_id": "e-self", "originals": ["a", "b"], "result": "b"}])
+    with pytest.raises(ValueError, match="cycle"):
+        validate_agency_registry_events(
+            [
+                {"event_id": "e1", "originals": ["a"], "result": "b"},
+                {"event_id": "e2", "originals": ["b"], "result": "a"},
+            ]
+        )

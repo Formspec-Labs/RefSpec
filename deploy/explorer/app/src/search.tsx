@@ -77,6 +77,9 @@ export function Search({ q, only }: { q: string; only: string }) {
   useTitle(q ? `${q}: search` : 'Search');
   const found = useLoad(() => find(q, only), [q, only]);
   const [hasLive, setHasLive] = useState(false);
+  useEffect(() => {
+    setHasLive(false);
+  }, [q, only]);
   const list = manifest.lists[listNumber(only)];
   return (
     <>
