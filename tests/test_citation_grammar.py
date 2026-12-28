@@ -1140,7 +1140,7 @@ def test_a_range_separator_is_a_word_and_its_space_may_be_lost() -> None:
     spaced = parse_authority_citation("44 USC 3308 - 3314")[0]
     assert (spaced.usc_section, spaced.usc_section_end) == ("3308", "3314")
     compound = parse_authority_citation("12 USC 1702-1715z-21")[0]
-    assert (compound.usc_section, compound.usc_section_end) == ("1702", "1715z")
+    assert (compound.usc_section, compound.usc_section_end) == ("1702", "1715z-21")
     # A range endpoint is never the number that leads the NEXT citation.
     two = parse_authority_citation("7 U.S.C. 6501 - 7 U.S.C. 6524")
     assert [(c.usc_section, c.usc_section_end) for c in two] == [("6501", None), ("6524", None)]
@@ -1732,7 +1732,12 @@ def test_a_normalized_name_is_a_fixed_point() -> None:
 
 
 def test_straightening_before_stripping_changes_only_those_four() -> None:
-    """The blast radius, against the pre-fix order copied in as an oracle."""
+    """The blast radius, against the pre-fix order copied in as an oracle.
+
+    In addition to the four TeX-quoted names whose straightening order changed,
+    SpicyDocs 2026-12-28.3 (`ss-kew8`, commit `168d8eec`) intentionally
+    normalizes the `Act: ` subtitle separator to `Act, `, adding SAFETEA-LU.
+    """
 
     import re
 
@@ -1751,6 +1756,7 @@ def test_straightening_before_stripping_changes_only_those_four() -> None:
     values = [v for column in ("name", "see_also") for v in table[column].to_pylist() if v]
     changed = sorted({v for v in values if strip_then_straighten(v) != normalize_popular_name(v)})
     assert changed == [
+        "Safe, Accountable, Flexible, Efficient Transportation Equity Act: A Legacy for Users",
         "``Kick-Back'' Racket Act",
         "``SPARS'' Act",
         "``Seeing-Eye'' Dogs on Railroads Act",
@@ -3834,16 +3840,21 @@ def test_the_cfr_section_population_is_one_number_recomputed() -> None:
             sections_under.setdefault((citation.cfr_title, citation.cfr_part), set()).add(citation.cfr_section)
 
     # Whole-token reading newly retains 41 CFR 101-5.2 in two source rows
-    # (RIN 3090-AH37, editions 200204 and 200210). Historical subtotal is
-    # still 309 values / 312 citations / 4,126 source rows.
-    assert (values, citations, rows) == (310, 313, 4_128)
+    # (RIN 3090-AH37, editions 200204 and 200210). Historical subtotal was
+    # 309 values / 312 citations / 4,126 source rows (310 / 313 / 4,128 with
+    # 41 CFR 101-5.2). SpicyDocs 2026-12-28.3 recovers 22 additional genuine
+    # CFR section citations across 90 source rows (e.g. "49 CFR 1.45 and 1.53",
+    # "7 CFR 2.7, 2.18, 2.53", "28 CFR 0.95 to 0.99, 0.172, 14.1-11"), separates
+    # 26 CFR 1.163(j)-{1,2,3,7,8} (lifting collapsed parts 22 -> 23), and
+    # cleans bogus range tokens such as 48 CFR 1.301-1.304 -> 301 (4 -> 3).
+    assert (values, citations, rows) == (310, 335, 4_218)
     assert source_rows['41 CFR 101-5.2'] == {('3090-AH37', '200204', 0), ('3090-AH37', '200210', 0)}
     assert len(sections_under) == 91, "(title, part) pairs that name a section at all"
     collapsed = {part: sections for part, sections in sections_under.items() if len(sections) > 1}
-    assert len(collapsed) == 22, "parts that collapsed more than one section into one citation"
-    assert len(collapsed[(49, "1")]) == 22, "the DOT delegation sections under 49 CFR part 1"
+    assert len(collapsed) == 23, "parts that collapsed more than one section into one citation"
+    assert len(collapsed[(49, "1")]) == 23, "the DOT delegation sections under 49 CFR part 1"
     assert [len(collapsed[part]) for part in ((5, "2635"), (33, "6"), (7, "2"), (28, "0"), (48, "1"))] == [
-        11, 7, 6, 5, 4
+        11, 7, 8, 5, 3
     ], "the runners-up the docstring names, in its order"
 
 

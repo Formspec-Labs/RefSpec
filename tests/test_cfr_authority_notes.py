@@ -299,13 +299,16 @@ def test_the_section_order_is_the_oracles_over_every_section_the_notes_name() ->
     ``usc_section_oracle._section_key`` is private, so the three-line rule is
     written out again rather than imported -- the same arrangement that module
     makes with the grammar's dash table -- and run over every section the
-    8,240 notes name, in both directions: 5,755 of them. It moved three times:
+    8,240 notes name, in both directions: 5,762 of them. It moved four times:
     the #46 list-tail fences removed 45 non-sections (compilation years and
     pages, the bare part of a dotted CFR reference, treaty/reporter volumes),
-    the range reader added 18 span endpoints, and the Statutes-at-Large gate
+    the range reader added 18 span endpoints, the Statutes-at-Large gate
     (2026-09-01, mined ledger item 4) refused 266 citations across 107 notes,
     0 added anywhere -- 35,043 to 34,777, net rather than one-directional
-    because the gate admits a genuine resumed list such as 14 CFR 121's. See
+    because the gate admits a genuine resumed list such as 14 CFR 121's, and
+    the 2026-12-28.3 SpicyDocs citation bump replaced 9 mangled/truncated
+    tokens (e.g. duplicate-prefix ranges and clipped compound endpoints) with
+    16 genuine sections/endpoints (net 5,755 -> 5,762). See
     ``test_the_statutes_at_large_gate_stops_a_pinpoint_page_from_reading_as_a_section``
     below and ``research/evidence/stat-page-gate-2026-09-01/``.
     """
@@ -319,7 +322,7 @@ def test_the_section_order_is_the_oracles_over_every_section_the_notes_name() ->
         for citation in note.citations
         if citation.family == "usc"
     } | {citation.span_end for note in notes.records for citation in note.citations if citation.span_end}
-    assert len(sections) == 5_755
+    assert len(sections) == 5_762
     assert all(_section_order(section) == _section_key(section) for section in sections)
 
 
@@ -747,14 +750,18 @@ def test_the_oracle_gate_is_pinned_by_the_count_it_moves(notes: CfrAuthorityNote
     proves the other families did not change.
     """
 
+    # SpicyDocs 2026-12-28.3 recovered 3 genuine U.S.C. citations (31 CFR 13:
+    # 3 U.S.C. 202 and 208; 5 CFR 576: 5 U.S.C. 3521-3525), lifting both gated
+    # (30,236 -> 30,239) and ungated (30,125 -> 30,128) totals by 3 while
+    # keeping the oracle delta at 111.
     gated = sum(citation.family == "usc" for note in notes.records for citation in note.citations)
-    assert gated == 30_236
+    assert gated == 30_239
 
     notes_path = _repository_carrying_only_the_notes_cache(tmp_path)
     assert _default_oracle(notes_path) is None
     ungated_notes = CfrAuthorityNotes.from_file(notes_path)
     ungated = sum(citation.family == "usc" for note in ungated_notes.records for citation in note.citations)
-    assert ungated == 30_125
+    assert ungated == 30_128
     assert gated - ungated == 111
 
     faa = ungated_notes.note(14, "121")

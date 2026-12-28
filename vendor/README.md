@@ -1,25 +1,31 @@
 # Vendored dependencies
 
-`spicy_docs-0.85.0+readers.20261203.5-py3-none-any.whl` and
-`spicy_docs_citations-1.2.3-py3-none-any.whl` supply shared source readers,
+`spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl` and
+`spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl` supply shared source readers,
 shared citation grammar / identifier shapes / URN minting, executive-order
 field parsing, and bounded U.S. Code acquisition with validated archive member
 delivery.
 
-- `spicy_docs-0.85.0+readers.20261203.5-py3-none-any.whl`
-  SHA-256: `f8521e9bd57b89fcc086eac779483d818cabc141eba7ee709c9cf9098b5f6f43`.
-- `spicy_docs_citations-1.2.3-py3-none-any.whl`
-  SHA-256: `c43bff00d97ca80940691be91ecbb8d8bdb1db16f07c65f4a45d9e0b14e36ed9`.
-- `spicy_docs_persons-0.1.0-py3-none-any.whl`
-  SHA-256: `c5c6735d504dc026cdcb160c8e6ac87749f542d60c603316f272ef83cec983b8`
-  (zero-dependency pure-stdlib person name normalization, canonical nickname table, and closed-roster mention/speaker linker with `NIL`/`AMBIGUOUS` abstention; SpicyDocs commit `38d87f6a7da284dfe7555f3962f97d477b34f2c1`, ticket `ss-oiux`).
-- Provider source: SpicyDocs commit `223f0999f043ba7ed6ccc0e6548cba545f4ca8df`
-  (`#103` GPO BGsddV01 bold minus and body-text derivation `007` + `#99` `ss-h2fh` 1.2.3 citation false-positive tightening + `#100` `ss-paxv` volatile raw archive + `#101` `ss-balb` CourtListener/SCDB readers + `#102` `ss-3u95` FARA bulk readers),
-  with Rulespec Artifacts 1.1.3. The Agenda producer reads executive orders
+- `spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl`
+  SHA-256: `3bc0a65d4efb113a24470d752ec426bbffed5dab9edb327ab2316f5521d18969`.
+- `spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl`
+  SHA-256: `d60fb0c0760ac1da84d1284437ed867b3b62dfccfc341a74a01887ba7a1bc9b0`.
+- `spicy_docs_persons-0.1.3-py3-none-any.whl`
+  SHA-256: `edfd752a569c642afefd73ef749f652a1ddde93a1fd2b0d19c9b6e080347b5f7`
+  (zero-dependency pure-stdlib person name normalization, canonical nickname table, and closed-roster mention/speaker linker with `NIL`/`AMBIGUOUS` abstention; SpicyDocs commit `b671cf418cd8c8755cd030ac0910392a79b5b15f`).
+- Provider source: SpicyDocs commit `55acf82d9a2f99acc50804ffa2f2927b858ea538`
+  (2026-12-28.3 release: fixes CFR reverse-title U.S.C. misclassification, restores unclaimed reverse CFR title-only fallback and plural CFR range-end refusals, restores `_parse_authority_citation` compatibility shim, plus 2027/120th Congress bounds),
+  with `rulespec-artifacts==1.1.4` and `spicy-docs-citations==1.2.3+ss.kew8.20261228.3` selected via `[tool.uv] override-dependencies`. The Agenda producer reads executive orders
   through the shared field API, and the eCFR authority-note reader preserves
   the distinction between a U.S. Code title and its historical Appendix.
 
-Superseded SpicyDocs `0.85.0+readers.20261127.1` (SHA-256
+Superseded SpicyDocs `0.85.0+readers.20261203.5` (SHA-256
+`f8521e9bd57b89fcc086eac779483d818cabc141eba7ee709c9cf9098b5f6f43`, SpicyDocs
+`223f0999f043ba7ed6ccc0e6548cba545f4ca8df`, with SpicyDocs Citations `1.2.3`
+SHA-256 `c43bff00d97ca80940691be91ecbb8d8bdb1db16f07c65f4a45d9e0b14e36ed9` and
+SpicyDocs Persons `0.1.0` SHA-256
+`c5c6735d504dc026cdcb160c8e6ac87749f542d60c603316f272ef83cec983b8`, SpicyDocs
+`38d87f6a7da284dfe7555f3962f97d477b34f2c1`), `0.85.0+readers.20261127.1` (SHA-256
 `e9b90612537f0bf9c2277c1d6c5656e063d1609df1ea9c6153de319ae8ee737c`, SpicyDocs
 `32941222503d5e46a50433656276967369ed8802`), intermediate `20261129.2` /
 `20261130.3` / `20261201.2.1` (with SpicyDocs Citations `0.2.1`) / `20261202.10.0`
@@ -36,15 +42,15 @@ Citations `1.2.2` SHA-256
 `c42b3123846121836f3a38bab7e8593fd5885369`) / `20261203.4` (SHA-256
 `7f1792cef787e0f38686bc73dd64f4bebb6b3d8077f25845a744230266705484`, SpicyDocs
 `28d74f90ed281c80d5e01d7a565ad4cb37dd8275`) wheels were removed when
-`0.85.0+readers.20261203.5` was pinned.
+`0.85.0+readers.20261228.3` was pinned.
 RefSpec 0.1.0.dev10 retains snapshot acceptance, normalization and interpretation.
 Its title cache records original HTTP facts; its corpus and annual tools process
 validated members without reopening ZIPs. See [U.S. Code inputs](../docs/uscode-acquisition.md).
 
 Python 3.12, PyArrow 25.0.1 and DuckDB 1.5.5 or later remain unchanged. Existing
 sealed artifacts are unchanged; comparing a new writer to older Parquet bytes
-requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261203.5,
-SpicyDocs Citations 1.2.3, and Rulespec Artifacts 1.1.3. Sibling pins move on their own schedule, so read
+requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261228.3,
+SpicyDocs Citations 1.2.3+ss.kew8.20261228.3, SpicyDocs Persons 0.1.3, and Rulespec Artifacts 1.1.4. Sibling pins move on their own schedule, so read
 each repository's `pyproject.toml` rather than a list here; SpicySearch vendors
 RefSpec in optional groups only, and its runtime does not depend on RefSpec.
 

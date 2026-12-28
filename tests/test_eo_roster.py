@@ -442,9 +442,10 @@ def test_the_grammar_ceiling_cannot_hand_this_oracle_absence_authority() -> None
         f"the oracle must not read the grammar's ceiling, but its namespace carries {sorted(leaked)}; "
         f"the two values coincide today by measurement, and nothing may assert that they must"
     )
-    assert FR_API_DENSE_MAX == citation_grammar.EO_HIGHEST_KNOWN, (
-        "not a requirement -- a note that today's coincidence is real, so a future divergence is "
-        "read here first"
+    assert citation_grammar.EO_HIGHEST_KNOWN > FR_API_DENSE_MAX, (
+        "the grammar ceiling now carries 2027 headroom past the pinned FR API dense window "
+        "(EO 14444 signed 2026-12-11, FR Doc. 2026-25792; ceiling 14,700), while this oracle "
+        "stays bounded by its own measured dense max"
     )
     verdict = oracle().verdict(FR_API_DENSE_MAX + 1)
     assert verdict.verdict == "unknown"

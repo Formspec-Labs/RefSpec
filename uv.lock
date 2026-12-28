@@ -3,7 +3,10 @@ revision = 1
 requires-python = "==3.12.*"
 
 [manifest]
-overrides = [{ name = "rulespec-artifacts", path = "vendor/rulespec_artifacts-1.1.4-py3-none-any.whl" }]
+overrides = [
+    { name = "rulespec-artifacts", path = "vendor/rulespec_artifacts-1.1.4-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl" },
+]
 
 [[package]]
 name = "anyio"
@@ -578,7 +581,7 @@ requires-dist = [
     { name = "referencing", specifier = ">=0.37,<1" },
     { name = "rulespec-artifacts", path = "vendor/rulespec_artifacts-1.1.4-py3-none-any.whl" },
     { name = "rulespec-conformance", path = "vendor/rulespec_conformance-0.2.0rc20-py3-none-any.whl" },
-    { name = "spicy-docs", extras = ["acquisition", "pdf-pypdf"], path = "vendor/spicy_docs-0.85.0+readers.20261203.5-py3-none-any.whl" },
+    { name = "spicy-docs", extras = ["acquisition", "pdf-pypdf"], path = "vendor/spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl" },
     { name = "typing-extensions", specifier = ">=4.12,<5" },
 ]
 provides-extras = ["vectors"]
@@ -706,8 +709,8 @@ wheels = [
 
 [[package]]
 name = "spicy-docs"
-version = "0.85.0+readers.20261203.5"
-source = { path = "vendor/spicy_docs-0.85.0+readers.20261203.5-py3-none-any.whl" }
+version = "0.85.0+readers.20261228.3"
+source = { path = "vendor/spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl" }
 dependencies = [
     { name = "inflate64" },
     { name = "jsonschema" },
@@ -715,7 +718,7 @@ dependencies = [
     { name = "spicy-docs-citations" },
 ]
 wheels = [
-    { filename = "spicy_docs-0.85.0+readers.20261203.5-py3-none-any.whl", hash = "sha256:f8521e9bd57b89fcc086eac779483d818cabc141eba7ee709c9cf9098b5f6f43" },
+    { filename = "spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl", hash = "sha256:3bc0a65d4efb113a24470d752ec426bbffed5dab9edb327ab2316f5521d18969" },
 ]
 
 [package.optional-dependencies]
@@ -748,8 +751,10 @@ requires-dist = [
     { name = "loguru", marker = "extra == 'acquisition'" },
     { name = "lxml", marker = "extra == 'courtlistener-local'", specifier = ">=6,<7" },
     { name = "lxml", marker = "extra == 'reconstruct'", specifier = ">=6,<7" },
+    { name = "lxml", marker = "extra == 'word'", specifier = ">=6,<7" },
     { name = "mlx-vlm", marker = "platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'pdf-mlx'", specifier = "==0.7.0" },
     { name = "ocrmac", marker = "sys_platform == 'darwin' and extra == 'pdf-apple'", specifier = ">=1.0.1,<2" },
+    { name = "olefile", marker = "extra == 'word'", specifier = "==0.47" },
     { name = "pillow", marker = "extra == 'pdf'", specifier = ">=12,<13" },
     { name = "polars", marker = "extra == 'public-table'" },
     { name = "pyarrow", marker = "extra == 'courtlistener-local'" },
@@ -760,17 +765,18 @@ requires-dist = [
     { name = "rapidocr-onnxruntime", marker = "extra == 'pdf-rapidocr'", specifier = ">=1.4.4,<2" },
     { name = "rulespec-artifacts", specifier = "==1.1.3" },
     { name = "spicy-docs-citations", specifier = "==1.2.3" },
+    { name = "striprtf", marker = "extra == 'word'", specifier = ">=0.0.28,<0.1" },
     { name = "tqdm", marker = "extra == 'acquisition'" },
     { name = "warcio", marker = "extra == 'acquisition'", specifier = "==1.7.5" },
 ]
-provides-extras = ["acquisition", "bill-diff", "courtlistener-local", "html", "pdf", "pdf-apple", "pdf-docling", "pdf-gemini", "pdf-mlx", "pdf-openai", "pdf-pypdf", "pdf-rapidocr", "public-table", "reconstruct", "record-speeches", "yaml"]
+provides-extras = ["acquisition", "bill-diff", "courtlistener-local", "html", "pdf", "pdf-apple", "pdf-docling", "pdf-gemini", "pdf-mlx", "pdf-openai", "pdf-pypdf", "pdf-rapidocr", "public-table", "reconstruct", "record-speeches", "word", "yaml"]
 
 [[package]]
 name = "spicy-docs-citations"
-version = "1.2.3"
-source = { registry = "vendor" }
+version = "1.2.3+ss.kew8.20261228.3"
+source = { path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl" }
 wheels = [
-    { path = "spicy_docs_citations-1.2.3-py3-none-any.whl" },
+    { filename = "spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl", hash = "sha256:d60fb0c0760ac1da84d1284437ed867b3b62dfccfc341a74a01887ba7a1bc9b0" },
 ]
 
 [[package]]
