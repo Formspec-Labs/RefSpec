@@ -110,9 +110,9 @@ def law_rows(laws):
             key if row["code"] else None,
             row["label"],
             row["code"],
-            row["about"] if enacted else None,
-            enacted,
-            page,
+            row.get("about") or None,
+            enacted or None,
+            page or None,
             row.get("uri"),
         )
 
@@ -228,7 +228,7 @@ def order_rows(records):
         if row["list"] == "eo":
             signed, president, cite = (row["x"].get(k) or None for k in ("signed", "president", "cite"))
             title = row["label"] if president else None
-            state = "revoked or replaced" if row.get("status") else "not noted as revoked"
+            state = "revoked or replaced" if row.get("status") else "not noted as revoked by another executive order"
             yield row["local"], row["also"][0], title, signed, president, cite, state, row.get("uri")
 
 

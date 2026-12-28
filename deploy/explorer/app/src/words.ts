@@ -84,6 +84,26 @@ export const KINDS: Record<string, string> = { agency: 'Agency', 'ecfr-agency': 
 /** Why the House no longer counts a law's text at a Code section. The rest name the Revised Statutes or the 1939 tax code. */
 const STATES: [RegExp, string][] = [[/^Rep/, 'since repealed'], [/^Elim/, 'since left out of the Code'], [/^Rev\. T/, 'numbered before the title was rewritten'], [/^I\.R\.C/, 'in the tax code of 1939']];
 export const placeState = (state: string) => STATES.find(([mark]) => mark.test(state))?.[1] ?? state;
+export const uscStateText = (state?: string) => {
+  switch (state) {
+    case 'current': return 'It is in the current U.S. Code.';
+    case 'repealed': return 'It was repealed and is no longer in the current U.S. Code.';
+    case 'transferred': return 'It was transferred to another place in the U.S. Code.';
+    case 'omitted': return 'It was omitted from the current U.S. Code.';
+    case 'renumbered': return 'It was renumbered in the U.S. Code.';
+    case 'vacant': return 'This section number is vacant in the current U.S. Code.';
+    case 'reserved': return 'This section number is reserved in the current U.S. Code.';
+    default: return 'It is not in force in the current U.S. Code.';
+  }
+};
+/** Label a cross-list match direction only for RefSpec's reviewed matches (LoC publishes some reversed). */
+export const matchDirection = (group: Group, sources: Source[]): string | null => {
+  if (group === 'close' || group === 'nearby') return GROUPS[group].toLowerCase();
+  if ((group === 'wider' || group === 'tighter') && sources.length > 0 && sources.every(([kind]) => kind === 'review')) {
+    return group === 'wider' ? 'broader' : 'narrower';
+  }
+  return null;
+};
 export const CROSS: Group[] = ['same', 'close', 'wider', 'tighter', 'nearby'];
 
 export const RIGHTS: Record<string, [string, string]> = {

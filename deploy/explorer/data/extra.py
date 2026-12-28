@@ -13,7 +13,8 @@ from spicy_docs_citations.executive_orders import find_executive_order_citations
 
 sys.path.insert(0, str(ROOT / "src"))
 from refspec.atlas.county_succession import read_county_view
-from refspec.registry.cfr_authority_notes import read_note_citations
+from refspec.registry.cfr_authority_notes import note_body, read_note_citations
+from refspec.registry.citation_grammar import parse_authority_citation
 from refspec.registry.executive_orders import executive_orders, order_changes, orders_ended
 from refspec.registry.omb_inventory import (
     AGENCY_REPORT_DATE,
@@ -23,7 +24,7 @@ from refspec.registry.omb_inventory import (
     agency_codes,
 )
 from refspec.registry.omb_inventory import REPORT_DATE as HELD_ON
-from refspec.registry.usc_section_oracle import UscSectionOracle
+from refspec.registry.usc_section_oracle import UscSectionOracle, normalize_section
 
 ORDERS = ROOT / "research/evidence/eo-roster-2026-08-31/derived"
 ARCHIVES_DATE = "2026-12-27"
@@ -71,10 +72,34 @@ ELSEWHERE = re.compile(
     r"\bPub\b|Public|\bStat\.|\bFR\b|\bF\.\s?R|\bCFR|Order|\bE\.\s?O|\bL\.|\bsecs?\.|\bsections?\b|\bAct\b|Plan|Title|\bparts?\b|D\.C|Appendix",
     re.IGNORECASE,
 )
+LEADING_SEC = re.compile(r"\.?\s*(?:secs?\.|sections?)\s+", re.IGNORECASE)
+ACT_SECTION_CLAUSE = re.compile(r"\bsecs?\.", re.IGNORECASE)
+TRAILING_ACT_SEC = re.compile(r"(^\.?\s*\d+[A-Za-z0-9-]*\s*),\s*(?:and\s+)?\d+[A-Za-z]*\s*,\s*$")
+HYPHEN_RANGE = re.compile(r"\b(\d+[A-Za-z]+)-(\d+[A-Za-z]+-\d+[A-Za-z]*)\b")
+PAREN_NOTE = re.compile(r"\(\s*notes?\s*\)", re.IGNORECASE)
 
 
 def closed_up(text):
     return APART.sub(lambda m: m[1] + ("-" if "-" in m[0] else ""), text)
+
+
+def normalize_authority_text(text):
+    return HYPHEN_RANGE.sub(r"\1 to \2", closed_up(text))
+
+
+def note_only_usc(text):
+    """U.S.C. identities cited only as a note (e.g. "28 U.S.C. 2461 note", "42 U.S.C. 1320d-2(note)")."""
+    body = PAREN_NOTE.sub(" note", note_body(text))
+    cited, noted = set(), set()
+    for parsed in parse_authority_citation(body):
+        if parsed.authority_type != "usc" or parsed.usc_title is None:
+            continue
+        section = normalize_section(parsed.usc_section)
+        if not section:
+            continue
+        ident = f"{int(parsed.usc_title)}{'A' if parsed.usc_appendix else ''}:{section}"
+        (noted if parsed.usc_note else cited).add(ident)
+    return noted - cited
 
 
 def code_lists(text):
@@ -89,8 +114,16 @@ def code_lists(text):
     runs = {}
     for head, end in zip(heads, ends, strict=False):
         run = text[head.end() : end]
-        turn = ELSEWHERE.search(run)
-        runs.setdefault(head[1], []).append(run[: turn.start()] if turn else run)
+        # Allow a leading section keyword immediately after "U.S.C." (e.g. "31 U.S.C. Sec. 1111" in 5 CFR 1320).
+        lead = LEADING_SEC.match(run)
+        turn = ELSEWHERE.search(run, lead.end() if lead else 0)
+        piece = run[: turn.start()] if turn else run
+        # Drop interleaved act section numbers before the next U.S.C. head or Pub. L. inside a "secs." clause (17 CFR 240).
+        clause_start = max(text.rfind(";", 0, head.start()) + 1, text.rfind("Section ", 0, head.start()), 0)
+        at_next = (not turn and end < len(text)) or (turn is not None and bool(re.match(r"Pub(?:lic|\b)", run[turn.start() :], re.IGNORECASE)))
+        if at_next and ACT_SECTION_CLAUSE.search(text[clause_start : head.start()]):
+            piece = TRAILING_ACT_SEC.sub(r"\1", piece)
+        runs.setdefault(head[1], []).append(piece)
     return runs
 
 
@@ -148,10 +181,13 @@ def read_authorities(records, sources):
             continue
         text = part["authority"]
         row["x"]["authority"] = [text, part["scope"] or None, part["source"] or None, date]
-        text = closed_up(text)
+        if row["x"].get("gone"):
+            continue
+        text = normalize_authority_text(text)
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
         targets, within, runs = set(), set(), code_lists(text)
+        notes_only = note_only_usc(text)
         on_page, meant = pages.cited(text)
         for citation in read_note_citations(text, oracle=oracle):
             if citation.family == "cfr":
@@ -160,7 +196,7 @@ def read_authorities(records, sources):
             if citation.family == "public_law" and citation.identity in meant:
                 misprints += 1
                 continue
-            if citation.family == "usc" and not in_run(citation, runs):
+            if citation.family == "usc" and (citation.identity in notes_only or not in_run(citation, runs)):
                 stray += 1
                 continue
             title, _, start = citation.identity.partition(":")
@@ -169,6 +205,8 @@ def read_authorities(records, sources):
             if citation.span_end and not misprint:
                 first, last = section_order(start), section_order(citation.span_end)
                 within.update(index for at, index in in_force.get(title, ()) if first <= at <= last)
+                if citation.family == "usc" and (end_hit := records.keys.get(f"usc/{title}-{citation.span_end}")):
+                    targets.add(end_hit)
             if citation.family == "act":
                 named = acts.get(slug(citation.identity), ())
                 hit = next(iter(named)) if len(named) == 1 else None

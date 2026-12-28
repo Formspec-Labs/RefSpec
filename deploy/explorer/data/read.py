@@ -711,12 +711,25 @@ def read_moves(db):
         if later:
             year, name = min(later)
             return {end for one in tables[name][place] for end in (today(one, year) if one else [None])}
+        # A section number can be emptied and used again. Prefer standing.tsv when it already tracks this section
+        # directly (e.g. title 38 sections renumbered separately from Table I's later rewrite map).
+        if place[0] in rewritten:
+            y = year + year % 2
+            if found := {(place[0], now) for first, until, now in standing[place] if first <= y < until}:
+                return found
+        # Otherwise chain into a subsequent rewrite table starting the year after this rewrite ended
+        # (e.g. 17-1 ending 1947 -> 17-2 starting 1948, 39-1 ending 1960 -> 39-2 starting 1961).
+        next_tables = [
+            (REWRITES[n][1], n)
+            for n in REWRITES
+            if REWRITES[n][0] == year + 1 < REWRITES[n][1] and place in tables[n]
+        ]
+        if next_tables:
+            next_year, name = min(next_tables)
+            return {end for one in tables[name][place] for end in (today(one, next_year) if one else [None])}
         if place[0] not in rewritten:
             return {place, None}  # Nothing here says whether that section still holds the text.
-        # A section number can be emptied and used again. The Code's own source credits say which act each section
-        # stands on, and which number that act gave it.
-        year += year % 2
-        return {(place[0], now) for first, until, now in standing[place] if first <= year < until} or {None}
+        return {None}
 
     moves = defaultdict(list)
     for name, years in REWRITES.items():

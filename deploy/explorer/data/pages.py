@@ -53,7 +53,12 @@ class Pages:
     def law(self, volume, page):
         """The one law on a page, or None when the lists disagree or two laws could share it."""
         acts = self.acts.get(volume, {})
-        inside = {key for key, pages in acts.items() if min(pages) < page < max(pages)}
+        # Guard against sparse Table III outlier typos (e.g. 1947:161 pages {190, 4403} spanning 61 Stat. 1180).
+        def sane_span(pages):
+            span = max(pages) - min(pages)
+            return span <= 500 or len(pages) >= span / 20
+
+        inside = {key for key, pages in acts.items() if sane_span(pages) and min(pages) < page < max(pages)}
         listed = inside | {key for key, pages in acts.items() if page in pages}
         if self.starts.get(volume):
             here, _, _ = self.around(volume, page)

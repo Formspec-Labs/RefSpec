@@ -234,16 +234,30 @@ function distance(a: string, b: string, limit: number): number {
   return row[b.length];
 }
 
+/** Choose up to `cap` word-index files for spelling suggestions, skipping numeric-coded ID buckets (e.g. LCSH `sh00...`/`sh85...`). */
+export function pickWordFiles(wordStarts: string[], word: string, cap = 12): number[] {
+  if (!wordStarts.length || word.length < 2) return [];
+  const stem = word.slice(0, 2);
+  const first = Math.max(0, place(wordStarts, stem));
+  const last = Math.max(0, place(wordStarts, `${stem}\uffff`));
+  // For ASCII two-letter stems, jump past digit-coded identifier buckets like "sh00..." / "sh85...".
+  const alphaFirst = /^[a-z]{2}$/.test(stem) ? Math.max(first, place(wordStarts, `${stem}a`)) : first;
+  const start = alphaFirst <= last ? alphaFirst : first;
+  const total = last - start + 1;
+  if (total <= cap) return Array.from({ length: total }, (_, i) => start + i);
+  const mid = Math.max(start, Math.min(last, place(wordStarts, word.slice(0, 3))));
+  const windowStart = Math.max(start, Math.min(mid - Math.floor(cap / 2), last - cap + 1));
+  return Array.from({ length: cap }, (_, i) => windowStart + i);
+}
+
 /** The most used word that is spelled almost like this one and starts the same way. */
 async function nearest(word: string): Promise<string | null> {
   if (word.length < 4 || /\d/.test(word)) return null;
-  const stem = word.slice(0, 2);
-  const first = Math.max(0, place(manifest.words, stem));
-  const last = Math.max(0, place(manifest.words, `${stem}\uffff`));
   let best: [number, number, string] | null = null;
-  const files = await Promise.all(Array.from({ length: Math.min(last - first + 1, 12) }, (_, i) => words(first + i)));
+  const files = await Promise.all(pickWordFiles(manifest.words, word).map((i) => words(i)));
   for (const { head } of files) {
     for (const [other, uses] of head) {
+      if (/\d/.test(other)) continue;
       const far = distance(word, other, 2);
       if (far && far <= 2 && uses > 2) {
         const score = far * 4 - Math.log2(uses);

@@ -2,7 +2,8 @@ import re
 
 import duckdb
 import pytest
-from extra import closed_up, code_lists, in_run
+from extra import closed_up, code_lists, in_run, normalize_authority_text, note_only_usc
+from pages import Pages
 from read import Records, moved, passed_before, read_code_sections, read_enacted, read_laws, read_moves
 
 from refspec.registry.cfr_authority_notes import Citation
@@ -19,6 +20,52 @@ from refspec.registry.cfr_authority_notes import Citation
         ("10 U.S.C. 113, and Public Laws 106-65, 108-375, 109-163", "10:108", False),
         ("42 U.S.C. 2021; Energy Reorganization Act of 1974, secs. 201, 202 (42 U.S.C. 5841, 5842)", "42:202", False),
         ("42 U.S.C. 2021; Energy Reorganization Act of 1974, secs. 201, 202 (42 U.S.C. 5841, 5842)", "42:5842", True),
+        # 5 CFR 1320: leading "Sec." immediately after "U.S.C." keeps 1111 while rejecting chapter numbers from 44 U.S.C.
+        ("31 U.S.C. Sec. 1111 and 44 U.S.C. Chs. 21, 25, 27, 29, 31, 35.", "31:1111", True),
+        # 17 CFR 240: interleaved act sections inside a "secs." clause are not title 15 U.S.C. sections.
+        (
+            (
+                "Section 240.12a-7 also issued under 15 U.S.C. 78a et seq., particularly secs. 3(a)(12), "
+                "15 U.S.C. 78c(a)(12), 6, 15 U.S.C. 78(f), 11A, 15 U.S.C. 78k, 12, 15 U.S.C. 78(l), and 23(a)(1), "
+                "15 U.S.C. 78(w)(a)(1)."
+            ),
+            "15:6",
+            False,
+        ),
+        (
+            (
+                "Section 240.12a-7 also issued under 15 U.S.C. 78a et seq., particularly secs. 3(a)(12), "
+                "15 U.S.C. 78c(a)(12), 6, 15 U.S.C. 78(f), 11A, 15 U.S.C. 78k, 12, 15 U.S.C. 78(l), and 23(a)(1), "
+                "15 U.S.C. 78(w)(a)(1)."
+            ),
+            "15:12",
+            False,
+        ),
+        (
+            (
+                "Section 240.12a-7 also issued under 15 U.S.C. 78a et seq., particularly secs. 3(a)(12), "
+                "15 U.S.C. 78c(a)(12), 6, 15 U.S.C. 78(f), 11A, 15 U.S.C. 78k, 12, 15 U.S.C. 78(l), and 23(a)(1), "
+                "15 U.S.C. 78(w)(a)(1)."
+            ),
+            "15:23",
+            False,
+        ),
+        (
+            (
+                "Section 240.12a-7 also issued under 15 U.S.C. 78a et seq., particularly secs. 3(a)(12), "
+                "15 U.S.C. 78c(a)(12), 6, 15 U.S.C. 78(f), 11A, 15 U.S.C. 78k, 12, 15 U.S.C. 78(l), and 23(a)(1), "
+                "15 U.S.C. 78(w)(a)(1)."
+            ),
+            "15:78k",
+            True,
+        ),
+        (
+            "Sections 240.14a-1 also issued under secs. 12, 15 U.S.C. 781, and 14, Pub. L. 99-222, 99 Stat. 1737, 15 U.S.C. 78n;",
+            "15:14",
+            False,
+        ),
+        # 40 CFR 9: genuine section before the next U.S.C. title without a "secs." clause stays.
+        ("21 U.S.C. 331j, 346a, 31 U.S.C. 9701", "21:346a", True),
     ],
 )
 def test_a_number_is_a_section_only_in_a_list_that_a_title_starts(note, section, stated):
@@ -212,6 +259,28 @@ def test_an_italic_letter_joins_its_section_number(printed, meant):
 )
 def test_a_rewrite_leads_to_the_section_that_holds_the_text_now(moves, law, title, old, new):
     assert moved(moves, law, title, old, "Rev. T.") == new
+
+
+def test_double_rewrites_chain_without_breaking_title_38(moves):
+    # Old title 17 (1947) chains through 17-2 (1948-1976); old title 39 (1960) chains through 39-2 (1961-1970).
+    assert ("17", "106") in moved(moves, "1947-ch391", "17", "1", "Rev. T.")
+    assert moved(moves, "1947-ch391", "17", "2", "Rev. T.") == {("17", "301")}
+    assert moved(moves, "1960-ch1", "39", "255", "Rev. T.") == {("39", "3003")}
+    # Title 38 sections already tracked directly in standing.tsv keep their 1958 identity.
+    assert moved(moves, "85-56", "38", "3306", "Rev. T.") == {("38", "7107")}
+    assert moved(moves, "85-56", "38", "695", "Rev. T.") == {("38", "4101")}
+
+
+def test_authority_text_normalization_notes_and_statute_span_guard():
+    assert normalize_authority_text("42 U.S.C. 1320d-1320d-9;") == "42 U.S.C. 1320d to 1320d-9;"
+    assert "28:2461" in note_only_usc("28 U.S.C. 2461 note")
+    assert "49:44703" in note_only_usc("Pub. L. 114-190 (49 U.S.C. 44703 note)")
+    assert "42:1320d-2" in note_only_usc("sec. 264 (42 U.S.C. 1320d-2(note))")
+    assert "28:2461" not in note_only_usc("28 U.S.C. 2461, 2461 note")
+    pages = Pages.read()
+    assert pages.law(61, 1180) is None
+    assert Pages({}, {61: {"1947:161": {190, 4403}}}).law(61, 190) == "1947:161"
+    assert Pages({}, {61: {"1947:161": {190, 4403}}}).law(61, 1180) is None
 
 
 def test_a_section_goes_by_its_number_and_heading(records):

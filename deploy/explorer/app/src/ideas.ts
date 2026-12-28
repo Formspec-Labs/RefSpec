@@ -60,14 +60,14 @@ export const inList = (idea: Idea, slug: string) => idea.m.filter((m) => listOfM
 
 // These words name an idea in some list, but in ordinary writing they rarely mean it.
 const COMMON = new Set(`
-  about act action activity affect age ages air all analysis answer area art ask back bar base being board body book both business call can capital case
-  cause center chair change changes chapter check cities city class close code company control counter countries country cover current cut data day
+  about act action activity affect agencies agency age ages air all analysis answer area art ask back bar bars base being board body book both business call can capital case
+  cause center chair change changes chapter check cities city class close code company control counter countries country cover current cut data date dates day
   different do does doing down drive drop early effect end even evil eye face fact fall felt figure file first foot force form found front general go
   good ground group hand he head help high history hold home hour idea in interest is issue it large last late law laws leads left leg less letter level
   life light line list live long look low major making man many march mark match matter may mean measure meet member men method might minor minute model
   money month more most mother move must name nation nations need new note notes novel number object office old on one open order other others out over
   page paper part parties party pass people person persons place plan play point policy post power press problem process program project question raise
-  rate reason record records report require requiring research rest result return right run same saw science second secretary section sentence service
+  rate reason record records relies report require requiring research rest result return right run same saw science second secretary section sentence service
   set shall share she side sign single small source space spot spring standard start state states stay still stop study style subject support system
   table talk test thing things three time title today top track turn two type unit united up us use used using value view walk way week well who will
   word work world worry year
@@ -100,6 +100,12 @@ export function split(text: string, find: (folded: string) => number | undefined
   if (done < text.length) runs.push({ text: text.slice(done) });
   return runs;
 }
+
+const NAMED_COLLECTIONS = new Set(['agencies', 'laws', 'regulations']);
+
+/** Show exact agency, law, or regulation matches (e.g. DOT) ahead of a foreign-word subject idea (French "dot"). */
+export const shouldShowIdeaFirst = (hasIdea: boolean, exactCollections: string[]) =>
+  hasIdea && !exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
 
 /** Whether two names share a word, so that a rule on eggs comes before one that only mentions them. */
 export const shares = (a: string, b: string) => {

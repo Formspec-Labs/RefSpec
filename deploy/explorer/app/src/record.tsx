@@ -6,7 +6,7 @@ import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Icon, lined, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { cites } from './connect.ts';
-import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, nth, placeState, said } from './words.ts';
+import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, nth, placeState, said, uscStateText } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
 const Links = ({ refs }: { refs: Ref[] }) => (
@@ -21,8 +21,9 @@ const total = (edges: Edge[]) => new Set(edges.flatMap(([, , all]) => all.map((n
 
 const places = (sections: NonNullable<Extra['sections']>) => new Set(sections.map(([, title, section]) => `${title} ${section}`)).size;
 
-/** What each kind of record is asked about most, answered in a sentence at the top. */
-function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }) {
+/** Whether a record page's top answer sentence already displayed `item.d`. */
+export const answerFor = ({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }): { content: ComponentChildren; usesDescription: boolean } => {
+  const plain = (content: ComponentChildren) => ({ content, usesDescription: false });
   const x = item.x ?? {};
   const key = `${list.slug}/${item.k}`;
   const written = inGroup(edges, 'writes').flatMap(([, , all]) => all);
@@ -30,15 +31,15 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
   const next = past?.events.filter((e) => e.from.some(([k]) => k === key)).at(-1);
   if (next && past) {
     const to = results(next);
-    if (next.open) return <>Its work began to move to <Links refs={to} /> on {day(next.date)}, but it is still in place. {writes}</>;
+    if (next.open) return plain(<>Its work began to move to <Links refs={to} /> on {day(next.date)}, but it is still in place. {writes}</>);
     const latest = past.latest.filter(([k]) => k !== key && !to.some(([t]) => t === k));
-    return <>It became <Links refs={to} /> on {day(next.date)}.{latest.length > 0 && latest.length < 4 && <> That line now leads to <Links refs={latest} />.</>}</>;
+    return plain(<>It became <Links refs={to} /> on {day(next.date)}.{latest.length > 0 && latest.length < 4 && <> That line now leads to <Links refs={latest} />.</>}</>);
   }
-  if (x.closed) return <>It ended on {day(x.closed[0])}, and no other agency took its place.</>;
-  if (past?.events.length) return <>It is still in place after the changes below. {writes}</>;
-  if (writes) return writes;
+  if (x.closed) return plain(<>It ended on {day(x.closed[0])}, and no other agency took its place.</>);
+  if (past?.events.length) return plain(<>It is still in place after the changes below. {writes}</>);
+  if (writes) return plain(writes);
   const use = inGroup(edges, 'use');
-  if (use.length) return <>Its publisher says to use <Links refs={use.flatMap(([, , all]) => all).map((n) => [keyOf(n), lined(n[2])])} /> instead.</>;
+  if (use.length) return plain(<>Its publisher says to use <Links refs={use.flatMap(([, , all]) => all).map((n) => [keyOf(n), lined(n[2])])} /> instead.</>);
   if (list.slug === 'law' && x.sections) {
     // Rows with no title are places outside the Code, such as the Revised Statutes of 1874.
     const coded = x.sections.filter(([, title]) => title);
@@ -46,42 +47,47 @@ function Answer({ item, list, edges, past }: { item: Item; list: List; edges: Ed
     const congress = Number(key.match(/^law\/(\d+)-\d+$/)?.[1]);
     const [made, page] = x.act ?? [];
     const when = made ? ` It became law on ${day(made)}${page ? ` (${page})` : ''}.` : page ? ` It is printed at ${page}.` : '';
-    const from = congress ? <>An act of Congress, passed by the {nth(congress)} Congress ({1787 + 2 * congress} to {1788 + 2 * congress}).{when} </> : /^law\/\d{4}-ch/.test(key) ? 'An act of Congress. ' : '';
-    if (!from) return <>The House lists this name for part of the U.S. Code and does not say which act of Congress made it.</>;
-    if (coded.length) return <>{from}Its text went to {many(places(coded), 'place')} in {many(titles.size, 'title')} of the U.S. Code.</>;
-    if (x.sections.length) return <>{from}The House’s table does not place its text in the U.S. Code of today.</>;
-    return <>{from}The House’s table does not list it, so none of its text is known to be in the U.S. Code.</>;
+    const from = congress ? <>An act of Congress, passed by the {nth(congress)} Congress ({1787 + 2 * congress} to {1789 + 2 * congress}).{when} </> : /^law\/\d{4}-ch/.test(key) ? 'An act of Congress. ' : '';
+    if (!from) {
+      const named = [...new Map((x.names ?? []).flatMap(([, ps]) => ps).map(([t, s]) => [`${t}-${s}`, [t, s] as const])).values()];
+      const linked = named.filter(([, s]) => /^\d/.test(s)).map(([t, s]): Ref => [`usc/${t}-${s.replace(/\([^)]*\).*$/, '').toLowerCase()}`, `${t} U.S.C. § ${s}`]);
+      if (linked.length) return plain(<>The House lists this name for <Links refs={linked} /> and does not say which act of Congress made it.</>);
+      return plain(<>The House lists this name for part of the U.S. Code and does not say which act of Congress made it.</>);
+    }
+    if (coded.length) return plain(<>{from}Its text went to {many(places(coded), 'place')} in {many(titles.size, 'title')} of the U.S. Code.</>);
+    if (x.sections.length) return plain(<>{from}The House’s table does not place its text in the U.S. Code of today.</>);
+    return plain(<>{from}The House’s table does not list it, so none of its text is known to be in the U.S. Code.</>);
   }
   if (list.slug === 'usc') {
     const last = x.years?.at(-1)?.[1];
-    return x.state === 'current' ? <>It is in the current U.S. Code.</> : <>It is not in force in the current U.S. Code.{last && <> It last appeared in {last}.</>}</>;
+    return plain(<>{uscStateText(x.state)}{x.state !== 'current' && last && <> It last appeared in {last}.</>}</>);
   }
   if (list.slug === 'cfr') {
-    if (x.gone) return <>It is not in the Code of Federal Regulations now. {x.indexed ? <>Only the Office of the Federal Register's index of {day(x.gone)} names it.</> : <>RefSpec last has it from {day(x.gone)}.</>}</>;
+    if (x.gone) return plain(<>It is not in the Code of Federal Regulations now. {x.indexed ? <>Only the Office of the Federal Register's index of {day(x.gone)} names it.</> : <>RefSpec last has it from {day(x.gone)}.</>}</>);
     const laws = inGroup(edges, 'authority').flatMap(([, , all]) => all);
     const agencies = inGroup(edges, 'writtenby').flatMap(([, , all]) => all);
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
     const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
     const writer = agencies.length > 0 && <><Links refs={(known.length ? known : agencies).map((n) => [keyOf(n), n[2]])} /> {(known.length || agencies.length) === 1 ? 'writes' : 'write'} it. </>;
-    if (laws.length && laws.length < 4) return <>{writer}It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.</>;
-    if (x.authority) return laws.length ? <>{writer}It cites {count(laws.length)} laws, orders and Code sections as its authority.</> : <>{writer}Its authority note is below.</>;
-    if (writer) return writer;
+    if (laws.length && laws.length < 4) return plain(<>{writer}It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.</>);
+    if (x.authority) return plain(laws.length ? <>{writer}It cites {count(laws.length)} laws, orders and Code sections as its authority.</> : <>{writer}Its authority note is below.</>);
+    if (writer) return plain(writer);
   }
   if (list.slug === 'omb-form') {
     const now = x.requests?.[0];
     const agency = inGroup(edges, 'runby').flatMap(([, , all]) => all).map((n): Ref => [keyOf(n), n[2]]);
     const whose = x.office ? <>{x.office}{agency.length > 0 && <>, part of <Links refs={agency} /></>}</> : agency.length > 0 && <Links refs={agency} />;
-    return now ? <>{whose && (now[1] ? <>{whose} runs it. </> : <>Its number starts with the code of {whose}. </>)}{now[1] ? <>Its latest request is {now[1].toLowerCase()}{now[3] ? <>, with approval through {day(now[3])}</> : ''}.</> : <>RefSpec holds only other agencies’ requests to use it{now[3] ? <>, the latest approved through {day(now[3])}</> : ''}.</>}</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {whose}.</>}</>;
+    return plain(now ? <>{whose && (now[1] ? <>{whose} runs it. </> : <>Its number starts with the code of {whose}. </>)}{now[1] ? <>Its latest request is {now[1].toLowerCase()}{now[3] ? <>, with approval through {day(now[3])}</> : ''}.</> : <>RefSpec holds only other agencies’ requests to use it{now[3] ? <>, the latest approved through {day(now[3])}</> : ''}.</>}</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {whose}.</>}</>);
   }
   if (list.slug === 'eo') {
     const [ended, back] = (['endedby', 'restoredby'] as const).map((group) => inGroup(edges, group).flatMap(([, , all]) => all));
-    return <>{x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : <>RefSpec has its number, but not its title or date. The National Archives’ tables of titles start in 1937.</>}{ended.length > 0 && <> <Links refs={ended.map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</>;
+    return plain(<>{x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : x.president ? <>President {x.president} signed it. The National Archives’ table gives no day for its signing.</> : <>RefSpec has its number, but not its title or date. The National Archives’ tables of titles start in 1937.</>}{ended.length > 0 && <> <Links refs={ended.map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</>);
   }
   const rules = total(inGroup(edges, 'regulations'));
-  if (rules) return <>{many(rules, 'part')} of the Code of Federal Regulations {rules === 1 ? 'is' : 'are'} filed under this subject.</>;
+  if (rules) return plain(<>{many(rules, 'part')} of the Code of Federal Regulations {rules === 1 ? 'is' : 'are'} filed under this subject.</>);
   const about = item.d ?? x.basis ?? x.unmatched;
-  return about ? <>{about}</> : null;
-}
+  return { content: about ? <>{about}</> : null, usesDescription: Boolean(item.d) };
+};
 
 function Timeline({ events }: { events: AgencyEvent[] }) {
   return (
@@ -301,7 +307,10 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
       {byTitle(some, ({ n }) => String(n[0])).map(([list, found]) => (
         <li class="flat">
           <small>{manifest.lists[Number(list)].name}</small>
-          {found.slice(0, 12).map(({ group, n }) => <div><a href={url.record(keyOf(n))}><b>{lined(n[2])}</b></a> {(group === 'close' || group === 'nearby') && <span class="quiet">{GROUPS[group].toLowerCase()}</span>}</div>)}
+          {found.slice(0, 12).map(({ group, source, n }) => {
+            const label = matchDirection(group, source);
+            return <div><a href={url.record(keyOf(n))}><b>{lined(n[2])}</b></a> {label && <span class="quiet">{label}</span>}</div>;
+          })}
           {found.length > 12 && <small>And {count(found.length - 12)} more</small>}
           <small>{[...new Set(found.flatMap(({ source }) => source.map(said)))].join('. ')}</small>
         </li>
@@ -312,10 +321,16 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   const stated = across.filter((m) => !ruled(m.source) && !sided(m));
   const uneven = across.filter((m) => !ruled(m.source) && sided(m));
   const guessed = across.filter(({ source }) => ruled(source));
+  const allReviewedUneven = uneven.length > 0 && uneven.every(({ source }) => source.every(([kind]) => kind === 'review'));
+  const hasWider = uneven.some(({ group }) => group === 'wider');
+  const hasTighter = uneven.some(({ group }) => group === 'tighter');
+  const unevenLabel = allReviewedUneven
+    ? (hasWider && !hasTighter ? many(uneven.length, 'broader match', 'broader matches') : !hasWider && hasTighter ? many(uneven.length, 'narrower match', 'narrower matches') : many(uneven.length, 'broader or narrower match', 'broader or narrower matches'))
+    : many(uneven.length, 'broader or narrower match', 'broader or narrower matches');
   return (
     <Section title="What other lists call it">
       {stated.length > 0 && show(stated)}
-      {uneven.length > 0 && <details><summary>Show {many(uneven.length, 'broader or narrower match', 'broader or narrower matches')}</summary>{show(uneven)}</details>}
+      {uneven.length > 0 && <details><summary>Show {unevenLabel}</summary>{show(uneven)}</details>}
       {guessed.length > 0 && <details><summary>Show {many(guessed.length, 'likely match', 'likely matches')}, not stated by either publisher</summary>{show(guessed)}</details>}
     </Section>
   );
@@ -392,8 +407,8 @@ export function Record({ id }: { id: string }) {
         const list = manifest.lists[item.l];
         const edges = edgesOf(item);
         const name = lined(item.n);
-        const answer = Answer({ item, list, edges, past });
-        const told = !past && answer && item.d && total(inGroup(edges, 'use', 'regulations')) === 0;
+        const { content: answer, usesDescription } = answerFor({ item, list, edges, past });
+        const told = usesDescription || Boolean(list.slug === 'law' && item.x?.act && item.d);
         return (
           <>
             <div class="rec">

@@ -57,7 +57,7 @@ HEADING = re.compile(r"(?:Executive Order )?(\d{4,5})(?: ?-([A-Ca-c])\b|([A-C])\
 ITEM = re.compile(r"<li[^>]*>(.*?)(?=</li>|<li[^>]*>|</ul>|$)", re.DOTALL | re.IGNORECASE)
 CITE = re.compile(r"\d+ FR \d+")
 FAR = 100  # Days. The widest real gap from an order to the middle of its eight neighbors is smaller.
-SIGNED = re.compile(r"([A-Z][a-z]+)\.? (\d{1,2})(?:[.,] ?| )(\d{3,5})\b")
+SIGNED = re.compile(r"([A-Z][a-z]+)\.? (\d{1,2})(?:[.,] ?| )(\d{3,5})(?!\d)")
 NAMED = re.compile(r"\b(?:E[OP]|E\.O\.|Executive Order(?: No\.)?) ?(\d+(?:-?[A-Z]| [A-Z](?=,))?)(?![\w-]| ?1/2)", re.IGNORECASE)
 # What a line can say: the verb, or a board or council "continued by" a later order. "Committee terminated by" says
 # nothing about the order itself.
@@ -65,7 +65,7 @@ VERB = re.compile(r"^(?:partially )?(?:(amend|revok|sus?persed|suspend|continu|m
                   r"(?:[a-z']+ ){1,10}(?:continued|extended)|extended|see)\b(.*)", re.IGNORECASE)
 CANONICAL = {"rescind": "revok", "terminat": "revok", "suspersed": "supersed"}
 # Where the Federal Register's notes start on another subject, with or without a mark in between.
-SUBJECT = re.compile(r";\s*(?=[A-Za-z][A-Za-z ()]{1,45}:)|\s(?=(?:Amend|Revok|See)[a-z]*(?: by)?:)")
+SUBJECT = re.compile(r";\s*(?=[A-Za-z][A-Za-z ()]{1,45}:|Executive Order \d+(?:-[A-Z])?\s*;)|\s(?=(?:Amend|Revok|See)[a-z]*(?: by)?:)")
 SAID = {"amend": ("amends", "amended by"), "revok": ("revokes", "revoked by"), "supersed": ("supersedes", "superseded by"),
         "suspend": ("suspends", "suspended by"), "continu": ("continues", "continued by"),
         "modif": ("modifies", "modified by"), "supplement": ("supplements", "supplemented by"),
@@ -88,10 +88,13 @@ def relations(item):
     some = re.match(r"[A-Za-z ]+\((?!continued)[^)]*\):", item)  # "Supersedes (export control provisions):"
     item = re.sub(r",? read in conjunction with .*", "", item)  # The order named there is untouched.
     item = re.sub(r"\((?!in part\))[^()]*\)|\[[^\]]*\]", " ", item)
+    colon = item.find(":")
+    lead_bare = re.match(r"([A-Za-z ()]+:\s*)(\d+(?:-?[A-Z])?)(?=\s*[,;]|$)", item) if colon >= 0 else None
+    if lead_bare and not NAMED.search(item[: lead_bare.end()]):
+        item = f"{lead_bare[1]}EO {lead_bare[2]}{item[lead_bare.end():]}"
     named = list(NAMED.finditer(item))
     if not named:
         return
-    colon = item.find(":")
     head = item[: colon if 0 <= colon < named[0].start() else named[0].start()].strip(" ;")
     if not (found := VERB.match(head)) or len(head) > 60:
         return
@@ -152,7 +155,7 @@ def read_pages():
                     continue
                 if number in found and found[number][:3] != (title, signed, cite[0] if cite else ""):
                     raise SystemExit(f"{name} lists {number} again, with other words")
-                found[number] = (title, signed, cite[0] if cite else "", name, anchor, items)
+                found[number] = (title, signed, cite[0] if cite else "", name, anchor, items, member.name.removesuffix(".html"))
     return found
 
 
@@ -255,8 +258,8 @@ def build():
     orders = {}
     with SOURCES.open() as file:
         links = {row["page"]: row["link"] for row in csv.DictReader(file, delimiter="\t")}
-    for number, (title, _, cite, page, anchor, _) in found.items():
-        url = f"{links[page]}#{anchor}"
+    for number, (title, _, cite, page, anchor, _, source_page) in found.items():
+        url = f"{links[source_page]}#{anchor}"
         orders[number] = (number, title, dates[number], president(dates[number], page), cite, url)
     for number, row in register.items():
         there = f"https://www.federalregister.gov/executive-order/{number}"
@@ -265,7 +268,7 @@ def build():
             raise SystemExit(f"The two sources date order {number} differently")
         orders[number] = held
     changes = read_changes([
-        *((number, items) for number, (*_, items) in found.items()),
+        *((number, items) for number, (*_, items, _) in found.items()),
         *((number, SUBJECT.split(row["notes"])) for number, row in register.items()),
     ])
     print(f"{len(orders):,} orders, {len(changes):,} links between orders", file=sys.stderr)

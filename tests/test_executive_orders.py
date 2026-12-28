@@ -27,6 +27,9 @@ def test_every_order_has_a_title_and_a_president():
     assert [order.order for order in orders.values() if not order.signed] == ["11292"]
     assert orders["9066"].title.startswith("Authorizing the Secretary of War")
     assert (orders["9066"].signed, orders["9066"].president) == ("1942-02-19", "Franklin D. Roosevelt")
+    assert orders["8596"].signed == "1940-11-18"
+    for older in ("12287", "12400", "12498", "12543", "12623", "12663"):
+        assert orders[older].url.startswith("https://web.archive.org/web/"), older
 
 
 def test_a_change_joins_two_different_orders_once():
@@ -52,6 +55,7 @@ def test_a_change_joins_two_different_orders_once():
         ("Committee terminated by: EO 12258", []),
         ("Signed: May 1, 1953", []),
         ("See: EO 9630", [("see", "9630")]),
+        ("Supersedes: 4601, March 1, 1927; EO 9260, October 29, 1942", [("supersedes", "4601"), ("supersedes", "9260")]),
     ],
 )
 def test_a_note_is_read_as_the_archives_mean_it(line, said):
@@ -82,6 +86,16 @@ def test_the_registers_notes_split_where_the_subject_changes():
     assert [list(builder.relations(line)) for line in builder.SUBJECT.split(said)] == [
         [("revokes", "1"), ("revokes", "2")], [("amended by in part", "5")], [("see", "6")], [("revoked by", "7")],
     ]
+    pasted = "Superseded by: EO 12984 of December 28, 1995; Executive Order 12945;  Amendment to Executive Order No. 12640"
+    assert [list(builder.relations(line)) for line in builder.SUBJECT.split(pasted)] == [
+        [("superseded by", "12984")], [],
+    ]
+
+
+def test_false_revocation_removed_and_bare_supersession_recorded():
+    pairs = {(link.later, link.earlier): link.change for link in order_changes()}
+    assert ("12945", "12944") not in pairs
+    assert pairs[("13830", "4601")] == "ended"
 
 
 def test_an_order_that_was_put_back_is_not_over():

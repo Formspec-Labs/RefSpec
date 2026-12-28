@@ -225,7 +225,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7949-8bf1-1e80b7fe022c	Disability benefits	closeMatch	sh85066881	Disability insurance	both
 019fc4eb-9000-76ad-9259-96212b35d0f1	Disaster assistance	exactMatch	sh85038299	Disaster relief	both
 019fc4eb-9000-7e53-94df-fc88cdf643bc	Diseases	exactMatch	sh85038411	Diseases	both
-019fc4eb-9000-7f90-9d86-74c6c75b4df9	Diving	closeMatch	sh85038594	Diving	both
+019fc4eb-9000-7f90-9d86-74c6c75b4df9	Diving	closeMatch	sh85038599	Deep diving	both
 019fc4eb-9000-7701-9a3d-ceaf02b343aa	Domestic violence	exactMatch	sh85047071	Family violence	both
 019fc4eb-9000-7848-b92a-3ce6062a4793	Drug abuse	exactMatch	sh85039675	Drug abuse	both
 019fc4eb-9000-7573-a432-67f99a8a453b	Drug testing	exactMatch	sh87002832	Drug testing	both
@@ -453,7 +453,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7592-a927-023785c57376	Indemnity payments	closeMatch	sh85064823	Indemnity	both
 019fc4eb-9000-7a04-a452-41c78bc0bd1c	Independent Counsel Office	closeMatch	sh85126382	Special prosecutors	settled
 019fc4eb-9000-7a17-a87c-657481d2d3e1	Indians	closeMatch	sh85065184	Indians of North America	both
-019fc4eb-9000-77de-be44-f4f15cd93d69	Indians-arts and crafts	closeMatch	sh85064972	Indian craft	settled
+019fc4eb-9000-77de-be44-f4f15cd93d69	Indians-arts and crafts	closeMatch	sh85065027	Indian art	settled
 019fc4eb-9000-766e-8d93-310b33213be2	Indians-business and finance	broadMatch	sh2002011369	Indigenous peoples--Finance	settled
 019fc4eb-9000-766e-8d93-310b33213be2	Indians-business and finance	closeMatch	sh85065265	Indians of North America--Finance	settled
 019fc4eb-9000-7a28-b785-0debfda53bf2	Indians-claims	closeMatch	sh85065228	Indians of North America--Claims	both
@@ -496,7 +496,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-764c-977b-63443fb1ff9a	Kingman Reef	exactMatch	sh2009005117	Kingman Reef (Line Islands)	both
 019fc4eb-9000-7ce2-abc5-2121a294b046	Kiwifruit	exactMatch	sh85072601	Kiwifruit	both
 019fc4eb-9000-79da-9b0b-2aaef982b884	Korea, Democratic Peoples Republic of	broadMatch	sh85073008	Korea	settled
-019fc4eb-9000-7f53-9cbe-c0e28ca7f259	Labeling	closeMatch	sh00006378	Labeling	both
+019fc4eb-9000-7f53-9cbe-c0e28ca7f259	Labeling	closeMatch	sh85073623	Labels	both
 019fc4eb-9000-7f24-a936-a7cafaa4abaf	Labor	exactMatch	sh90004091	Labor	both
 019fc4eb-9000-710c-ae47-add480ab584a	Labor management relations	closeMatch	sh85065928	Industrial relations	both
 019fc4eb-9000-74d1-984f-8a5c4e1b56de	Labor unions	exactMatch	sh85136516	Labor unions	both
@@ -675,7 +675,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7b94-ae67-8c95b6e423be	Paleontological resources	closeMatch	sh89005492	Fossils	both
 019fc4eb-9000-731a-87f5-1cdf1554ef07	Paper and paper products industry	narrowMatch	sh85097623	Paper industry	both
 019fc4eb-9000-731a-87f5-1cdf1554ef07	Paper and paper products industry	narrowMatch	sh95006592	Paper products industry	both
-019fc4eb-9000-7e21-85ea-94dad5da45ac	Parking	closeMatch	sh00006920	Parking	both
+019fc4eb-9000-7e21-85ea-94dad5da45ac	Parking	closeMatch	sh85010172	Automobile parking	both
 019fc4eb-9000-7b2b-9487-c521194ae243	Particulate matter	exactMatch	sh2020011605	Particulate matter	both
 019fc4eb-9000-7dd3-a696-4b10bcf0be0c	Passenger vessels	closeMatch	sh85098503	Passenger ships	both
 019fc4eb-9000-76fa-8ffe-91a8dc1ddbc6	Passports and visas	narrowMatch	sh85098541	Passports	both
@@ -801,7 +801,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-70a7-8188-e79ff69d2f9d	Safety	closeMatch	sh85000371	Accidents--Prevention	settled
 019fc4eb-9000-786d-a786-f147f1183fda	Satellites	closeMatch	sh85008203	Artificial satellites	both
 019fc4eb-9000-77bf-a8f9-a73cf4eef206	Savings associations	closeMatch	sh85017722	Savings and loan associations	both
-019fc4eb-9000-79aa-b67f-1fc664be1c35	Scholarships and fellowships	closeMatch	sh00007932	Scholarships, fellowships, etc.	both
+019fc4eb-9000-79aa-b67f-1fc664be1c35	Scholarships and fellowships	closeMatch	sh85118243	Scholarships	both
 019fc4eb-9000-78da-8192-3479664f5724	School breakfast and lunch programs	narrowMatch	sh85090119	National school lunch program	both
 019fc4eb-9000-78da-8192-3479664f5724	School breakfast and lunch programs	narrowMatch	sh85118276	School breakfast programs	both
 019fc4eb-9000-78da-8192-3479664f5724	School breakfast and lunch programs	closeMatch	sh85118299	School children--Food	settled
@@ -890,7 +890,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7855-a496-0d6f2604c32a	Terrorism	exactMatch	sh85134112	Terrorism	both
 019fc4eb-9000-7802-970b-3ffc1163a269	Textiles	closeMatch	sh85134321	Textile fabrics	both
 019fc4eb-9000-74df-8c4c-3184b2780300	Thorium	exactMatch	sh85134957	Thorium	both
-019fc4eb-9000-7a6b-87d2-d5840e277817	Time	closeMatch	sh85135395	Time	both
+019fc4eb-9000-7a6b-87d2-d5840e277817	Time	closeMatch	sh85135397	Time--Systems and standards	both
 019fc4eb-9000-730b-9993-d929fcd79213	Tires	exactMatch	sh85135565	Tires	both
 019fc4eb-9000-731d-9cd3-fc3d12f86554	Tobacco	exactMatch	sh85135709	Tobacco	both
 019fc4eb-9000-794b-be73-0d846714eb8e	Tomatoes	exactMatch	sh85135924	Tomatoes	both
@@ -951,10 +951,9 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7175-a84d-e8cbd361a393	Walnuts	closeMatch	sh85144968	Walnut	both
 019fc4eb-9000-7f39-9dde-cfd1b75a66a7	War claims	broadMatch	sh85026530	Claims	both
 019fc4eb-9000-7142-a2a5-d9e08f05952a	War risk insurance	exactMatch	sh85066826	Insurance--War risks	settled
-019fc4eb-9000-7142-a2a5-d9e08f05952a	War risk insurance	closeMatch	sh85067046	War risk insurance	settled
 019fc4eb-9000-7661-92e5-d27c1d6ee92b	Warehouses	exactMatch	sh85145251	Warehouses	both
 019fc4eb-9000-7b35-bb4f-f8549a866ee7	Warranties	exactMatch	sh85145282	Warranty	both
-019fc4eb-9000-7d4c-8f05-1207b49d4742	Waste treatment and disposal	closeMatch	sh00005688	Waste disposal	both
+019fc4eb-9000-7d4c-8f05-1207b49d4742	Waste treatment and disposal	closeMatch	sh85112316	Refuse and refuse disposal	both
 019fc4eb-9000-7b16-9445-c5c8bfc8e334	Watches and jewelry	narrowMatch	sh85027100	Clocks and watches	both
 019fc4eb-9000-7b16-9445-c5c8bfc8e334	Watches and jewelry	narrowMatch	sh85070195	Jewelry	both
 019fc4eb-9000-7bc6-a0d1-1ec5da477025	Water bank program	broadMatch	sh85146325	Wetland conservation	settled

@@ -60,6 +60,23 @@ def test_each_authority_names_one_source_and_how_it_is_known(tables):
     }
     assert found["93-502"] == "misprinted number"
     assert "98-502" not in found
+    gone = {(r["cfr_title"], r["cfr_part"]) for r in tables["cfr-parts"] if r["state"] != "in force"}
+    assert not any((r["cfr_title"], r["cfr_part"]) in gone for r in rows)
+
+    def part_rows(title, part):
+        return [r for r in rows if (r["cfr_title"], r["cfr_part"]) == (title, part)]
+
+    assert any(r["usc_title"] == 31 and r["usc_section"] == "1111" and r["basis"] == "cited" for r in part_rows(5, "1320"))
+    assert not any(
+        r["usc_title"] == 15 and r["usc_section"] in {"6", "12", "14", "23"} for r in part_rows(17, "240")
+    )
+    hipaa = {(r["usc_title"], r["usc_section"]): r["basis"] for r in part_rows(45, "164") if r["usc_title"] == 42}
+    assert hipaa[42, "1320d"] == "cited" and hipaa[42, "1320d-9"] == "cited"
+    assert hipaa[42, "1320d-2"] == "inside a cited range"
+    cfr1_301 = {(r["usc_title"], r["usc_section"]): r["basis"] for r in part_rows(1, "301") if r["usc_title"] == 5}
+    assert cfr1_301[5, "591"] == "cited" and cfr1_301[5, "596"] == "cited"
+    assert not any(r["law"] == "1947:161" for r in part_rows(14, "91"))
+    assert not any(r["usc_title"] == 49 and r["usc_section"] == "44703" for r in part_rows(14, "91"))
 
 
 def test_a_law_from_before_a_rewrite_leads_to_the_section_of_today(tables):
@@ -99,6 +116,10 @@ def test_orders_and_forms_say_what_is_known_of_each(tables):
     orders = {row["executive_order"]: row for row in tables["executive-orders"]}
     assert orders["10340"]["title"] and orders["10340"]["president"] == "Harry S. Truman"
     assert orders["7523"]["title"] is None and orders["7523"]["name"] == "Executive Order 7523"
+    assert orders["7532"]["state"] == "not noted as revoked by another executive order"
+    laws = tables["laws"]
+    assert all(row["enacted_on"] != "" and row["statutes_page"] != "" for row in laws)
+    assert any(row["enacted_on"] is None and row["official_title"] for row in laws)
     ended = {row["earlier_order"] for row in tables["executive-order-changes"] if row["change"] == "ended"}
     over = {number for number, row in orders.items() if row["state"] == "revoked or replaced"}
     # Later orders put these back in force.
