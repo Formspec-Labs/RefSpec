@@ -3,106 +3,284 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>RefSpec Atlas agency projection</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='7' fill='%23e7ad55'/></svg>">
-  <style>
-    :root {
-      --ink:#edf4f0; --muted:#9caaa4; --faint:#66756f; --paper:#09100e;
-      --rule:#263530; --rule-strong:#3b4f48; --native:#70d29b; --raised:#101a17;
-      --serif:ui-serif,Georgia,Cambria,"Times New Roman",serif;
-      --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      --mono:ui-monospace,"SF Mono",Menlo,monospace;
-    }
-    *{box-sizing:border-box}
-    [hidden]{display:none!important}
-    body{display:grid;grid-template-rows:64px minmax(0,1fr);height:100vh;margin:0;color:var(--ink);background:var(--paper);font:14px/1.5 var(--sans)}
-    button,input{font:inherit;color:inherit}
-    button:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--native);outline-offset:2px}
-    header{display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:.6rem 1.1rem;border-bottom:1px solid var(--rule);background:#0b1310}
-    header .back{color:var(--muted);text-decoration:none;font-size:.78rem}header .back:hover{color:var(--ink)}
-    header h1{margin:0;font:600 1.05rem/1.2 var(--serif)}
-    header .eyebrow{display:block;color:var(--native);font:11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase}
-    header .metrics{display:flex;gap:1.2rem}header .metric{text-align:right}header .metric b{display:block;font:600 .95rem/1 var(--mono)}header .metric span{color:var(--faint);font-size:.65rem;letter-spacing:.08em;text-transform:uppercase}
-    main{min-height:0;overflow:auto;padding:1.1rem 1.4rem 2rem;scrollbar-color:var(--rule-strong) transparent}
-    .search-wrap{position:relative;max-width:26rem;margin-bottom:1.1rem}
-    .search-wrap input{width:100%;min-height:40px;padding:.6rem .7rem;color:var(--ink);border:1px solid var(--rule-strong);border-radius:4px;background:#080e0c}
-    section.table-section{margin-bottom:1.6rem}
-    section.table-section h2{display:flex;gap:.6rem;align-items:baseline;margin:0 0 .55rem;color:var(--ink);font:500 1.05rem/1.2 var(--serif)}
-    section.table-section h2 small{color:var(--faint);font:11px/1.4 var(--mono);letter-spacing:.04em;text-transform:none}
-    .table-wrap{overflow:auto;border:1px solid var(--rule);border-radius:6px;background:var(--raised)}
-    table{width:100%;border-collapse:collapse;font-size:.8rem}
-    thead th{position:sticky;top:0;padding:.55rem .7rem;color:var(--faint);border-bottom:1px solid var(--rule-strong);background:#0d1613;text-align:left;font:600 10px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
-    tbody td{padding:.55rem .7rem;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--muted)}
-    tbody tr{cursor:pointer}
-    tbody tr:hover,tbody tr:focus-visible{background:rgba(112,210,155,.07)}
-    tbody tr:last-child td{border-bottom:0}
-    td.primary{color:var(--ink);font-weight:500}
-    td.mono{font:11px/1.4 var(--mono);color:var(--faint)}
-    .tag-list{display:flex;flex-wrap:wrap;gap:.28rem}
-    .tag{padding:.16rem .4rem;color:var(--muted);border:1px solid var(--rule-strong);border-radius:999px;font-size:.66rem;white-space:nowrap}
-    .pill{display:inline-block;padding:.16rem .45rem;border-radius:999px;border:1px solid var(--rule-strong);font:10px/1.3 var(--mono);color:var(--muted);white-space:nowrap}
-    .pill.known{border-color:var(--native);color:var(--native)}
-    .empty-row td{color:var(--faint);text-align:center;padding:1.4rem}
-    .hint{margin:.4rem 0 1.1rem;color:var(--faint);font-size:.75rem}
-    .notice{display:grid;place-items:center;padding:3rem 1rem;color:var(--faint);text-align:center}
-    .notice b{display:block;margin-bottom:.3rem;color:var(--ink);font:500 1.2rem/1.2 var(--serif)}
-    #open-status{margin:.3rem 0 0;color:var(--faint);font-size:.72rem}
-  </style>
+  <meta name="color-scheme" content="light">
+  <title>Federal Agency Lookup — RefSpec Reference Dictionary</title>
+  <meta name="description" content="Match Regulations.gov agency codes to official federal agency records, with direct links to SpicyGov and SpicyRegs.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><circle cx='10' cy='10' r='7' fill='%238f5812'/></svg>">
+  <link rel="stylesheet" href="/assets/reference-dictionary.css">
 </head>
 <body>
-<header>
-  <div><a class="back" href="/">← Atlas explorer</a><span class="eyebrow">RefSpec vocabulary Atlas</span><h1>Agency projection</h1></div>
-  <div class="metrics" aria-label="Agency projection totals"><div class="metric"><b id="metric-resolved">—</b><span>resolved</span></div><div class="metric"><b id="metric-unresolved">—</b><span>unresolved</span></div></div>
+<a class="skip-link" href="#main-content">Skip to agency lookup</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">R</span>
+      <span class="brand-text">
+        <span class="brand-eyebrow">RefSpec</span>
+        <span class="brand-name">Reference Dictionary</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="/">Dictionary</a>
+      <a href="/agencies" aria-current="page">Agencies</a>
+      <a href="https://spicygov.ai/" target="_blank" rel="noopener">SpicyGov ↗</a>
+      <a href="https://app.spicy-regs.dev/feed" target="_blank" rel="noopener">SpicyRegs ↗</a>
+    </nav>
+  </div>
 </header>
-<main id="main">
+
+<main id="main-content" class="page-main">
+  <section class="dict-hero" aria-labelledby="agencies-heading">
+    <p class="eyebrow">Federal agency directory</p>
+    <h1 id="agencies-heading">Look up a federal agency code or name</h1>
+    <p class="hero-lead">Matches Regulations.gov docket prefixes (such as EPA, FDA, or DOT) to official federal agency records and links straight to live bills, rules, audits, and open dockets.</p>
+    <form class="search-form" id="search-form" role="search">
+      <label class="sr-only" for="search">Search federal agency code or name</label>
+      <input id="search" type="search" autocomplete="off" placeholder="Docket prefix or agency name, e.g. EPA">
+      <button type="submit">Filter</button>
+    </form>
+    <p class="hero-summary" id="agency-summary">Loading agency directory…</p>
+  </section>
+
   <div id="search-area" hidden>
-    <div class="search-wrap"><input id="search" type="search" autocomplete="off" placeholder="Docket prefix or agency name, e.g. EPA" aria-label="Search the agency projection"></div>
-    <p class="hint">Looks up REF-038's agency projection: every regulations.gov agency id mapped to a held Atlas org, and every id REF-038 abstained on.</p>
-    <section class="table-section" aria-label="Resolved agency values">
-      <h2>Resolved <small id="resolved-count"></small></h2>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Source value</th><th>Resolved org</th><th>Basis</th><th>Evidence</th><th>Parent org</th><th>Aliases</th></tr></thead>
-        <tbody id="resolved-body"></tbody>
-      </table></div>
+    <section class="table-section" aria-label="Matched federal agencies">
+      <h2>Matched agencies <small id="resolved-count"></small></h2>
+      <div class="table-wrap">
+        <table class="dict-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Agency &amp; links</th>
+              <th>Parent organization</th>
+              <th>Also known as</th>
+            </tr>
+          </thead>
+          <tbody id="resolved-body"></tbody>
+        </table>
+      </div>
     </section>
-    <section class="table-section" aria-label="Unresolved agency values">
-      <h2>Unresolved <small id="unresolved-count"></small></h2>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Source value</th><th>Name on file</th><th>Abstention reason</th><th>Reasoning</th></tr></thead>
-        <tbody id="unresolved-body"></tbody>
-      </table></div>
+
+    <section class="table-section" id="unresolved-section" aria-label="Unmatched agency codes">
+      <h2>Unmatched codes <small id="unresolved-count"></small></h2>
+      <p class="hint">These codes appear in rulemaking records but do not yet have a confirmed match to a single federal agency record.</p>
+      <div class="table-wrap">
+        <table class="dict-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Name on file</th>
+              <th>Status &amp; reason</th>
+            </tr>
+          </thead>
+          <tbody id="unresolved-body"></tbody>
+        </table>
+      </div>
     </section>
   </div>
-  <div class="notice" id="notice" hidden><div><b>No agency projection here</b><span id="notice-detail">This view has no agency projection.</span></div></div>
+
+  <div class="notice" id="notice" hidden>
+    <div>
+      <b>Agency directory unavailable</b>
+      <span id="notice-detail">This dataset release does not include agency code mappings.</span>
+    </div>
+  </div>
+  <p id="open-status" class="hint" role="status" aria-live="polite"></p>
 </main>
-<p id="open-status" role="status" aria-live="polite" style="position:fixed;left:1.4rem;bottom:.8rem"></p>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span>RefSpec Reference Dictionary · Federal agency codes and cross-references</span>
+    <div class="footer-links">
+      <a href="/">Dictionary home</a>
+      <a href="https://spicygov.ai/" target="_blank" rel="noopener">SpicyGov ↗</a>
+      <a href="https://app.spicy-regs.dev/feed" target="_blank" rel="noopener">SpicyRegs ↗</a>
+    </div>
+  </div>
+</footer>
+
+<script src="/assets/reference-links.js"></script>
 <script src="/assets/data-layer.js"></script>
 <script>
 (() => {
   "use strict";
-  const $=selector=>document.querySelector(selector),format=value=>new Intl.NumberFormat("en-US").format(value);
-  const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-  const humanize=value=>String(value??"").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/[-_]/g," ").replace(/^./,char=>char.toUpperCase());
-  const search=$("#search"),searchArea=$("#search-area"),notice=$("#notice"),resolvedBody=$("#resolved-body"),unresolvedBody=$("#unresolved-body"),openStatus=$("#open-status");
-  async function get(path){return await window.AtlasData.get(path)}
-  const channel="BroadcastChannel"in window?new BroadcastChannel("refspec-atlas-open"):null;let pendingAck=null;
-  if(channel)channel.addEventListener("message",event=>{const data=event.data;if(data?.type==="opened"&&data.id===pendingAck){pendingAck=null;openStatus.textContent="Opened in your Atlas explorer tab — switch tabs to see it."}});
-  function openResource(id){const url=`/?open=${encodeURIComponent(id)}`;if(channel){pendingAck=id;channel.postMessage({type:"open",id});openStatus.textContent="Sending to your explorer tab…";setTimeout(()=>{if(pendingAck===id){pendingAck=null;openStatus.textContent="Opened in a new tab.";window.open(url,"_blank","noopener")}},400)}else window.open(url,"_blank","noopener")}
-  function openSearch(term){window.open(`/?q=${encodeURIComponent(term)}`,"_blank","noopener")}
-  function renderResolved(rows){
-    resolvedBody.innerHTML=rows.length
-      ?rows.map(row=>`<tr tabindex="0" data-org="${esc(row.org)}" data-org-known="${row.org_known?1:0}" data-pref-label="${esc(row.pref_label)}"><td class="primary">${esc(row.source_value)}</td><td>${esc(row.pref_label)} <span class="pill${row.org_known?" known":""}">${row.org_known?"open in explorer":"search explorer"}</span></td><td class="mono">${esc(humanize(row.basis))}</td><td class="mono">${esc(row.evidence_tier)} · ${esc(humanize(row.warrant))}</td><td>${row.parent_org?esc(row.parent_org):"—"}</td><td><div class="tag-list">${[...row.abbreviations,...row.aliases].map(value=>`<span class="tag">${esc(value)}</span>`).join("")||"—"}</div></td></tr>`).join("")
-      :'<tr class="empty-row"><td colspan="6">No resolved agency values match.</td></tr>';
-    resolvedBody.querySelectorAll("tr[data-org]").forEach(row=>{const activate=()=>row.dataset.orgKnown==="1"?openResource(row.dataset.org):openSearch(row.dataset.prefLabel);row.addEventListener("click",activate);row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();activate()}})})
+  const Links = window.RefSpecLinks;
+  const $ = selector => document.querySelector(selector);
+  const format = value => new Intl.NumberFormat("en-US").format(value);
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  const humanize = value => String(value ?? "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").replace(/^./, char => char.toUpperCase());
+
+  const searchForm = $("#search-form");
+  const search = $("#search");
+  const searchArea = $("#search-area");
+  const notice = $("#notice");
+  const resolvedBody = $("#resolved-body");
+  const unresolvedBody = $("#unresolved-body");
+  const unresolvedSection = $("#unresolved-section");
+  const agencySummary = $("#agency-summary");
+  const openStatus = $("#open-status");
+
+  async function get(path) { return await window.AtlasData.get(path); }
+
+  const channel = "BroadcastChannel" in window ? new BroadcastChannel("refspec-atlas-open") : null;
+  let pendingAck = null;
+  if (channel) {
+    channel.addEventListener("message", event => {
+      const data = event.data;
+      if (data?.type === "opened" && data.id === pendingAck) {
+        pendingAck = null;
+        openStatus.textContent = "Opened in your dictionary tab.";
+      }
+    });
   }
-  function renderUnresolved(rows){unresolvedBody.innerHTML=rows.length?rows.map(row=>`<tr tabindex="0" data-pref-label="${esc(row.pref_label)}"><td class="primary">${esc(row.source_value)}</td><td>${esc(row.pref_label)}</td><td class="mono">${esc(humanize(row.reason))}</td><td>${esc(row.reasoning)}</td></tr>`).join("")
-    :'<tr class="empty-row"><td colspan="4">No unresolved agency values match.</td></tr>';
-    unresolvedBody.querySelectorAll("tr[data-pref-label]").forEach(row=>{const activate=()=>openSearch(row.dataset.prefLabel);row.addEventListener("click",activate);row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();activate()}})})}
-  let timer=null,serial=0;
-  async function runSearch(){const mySerial=++serial,query=search.value.trim();let data;try{data=await get(`/api/agency-projection?q=${encodeURIComponent(query)}`)}catch(error){if(mySerial!==serial)return;notice.hidden=false;searchArea.hidden=true;$("#notice-detail").textContent=error.message;return}if(mySerial!==serial)return;renderResolved(data.resolved);renderUnresolved(data.unresolved);$("#resolved-count").textContent=`${format(data.resolved.length)} shown`;$("#unresolved-count").textContent=`${format(data.unresolved.length)} shown`}
-  search.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(runSearch,180)});
-  (async()=>{const data=await get("/api/agency-projection");if(!data.available){notice.hidden=false;searchArea.hidden=true;$("#notice-detail").textContent="This view has no agency projection.";$("#metric-resolved").textContent="0";$("#metric-unresolved").textContent="0";return}searchArea.hidden=false;$("#metric-resolved").textContent=format(data.resolved.length);$("#metric-unresolved").textContent=format(data.unresolved.length);renderResolved(data.resolved);renderUnresolved(data.unresolved);$("#resolved-count").textContent=`${format(data.resolved.length)} shown`;$("#unresolved-count").textContent=`${format(data.unresolved.length)} shown`})().catch(error=>{notice.hidden=false;searchArea.hidden=true;$("#notice-detail").textContent=error.message});
+
+  function openResource(id) {
+    const url = `/?open=${encodeURIComponent(id)}`;
+    if (channel) {
+      pendingAck = id;
+      channel.postMessage({ type: "open", id });
+      openStatus.textContent = "Opening in dictionary…";
+      setTimeout(() => {
+        if (pendingAck === id) {
+          pendingAck = null;
+          openStatus.textContent = "Opened in a new tab.";
+          window.open(url, "_blank", "noopener");
+        }
+      }, 400);
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
+  }
+
+  function renderResolved(rows) {
+    resolvedBody.innerHTML = rows.length
+      ? rows.map(row => {
+          const links = Links.buildOutboundLinks({
+            kind: "agency",
+            id: row.org,
+            sourceCode: row.source_value,
+            label: row.pref_label,
+          });
+          const dictHref = row.org_known
+            ? `/?open=${encodeURIComponent(row.org)}`
+            : `/?q=${encodeURIComponent(row.pref_label)}`;
+          const tech = {
+            source_value: row.source_value,
+            org: row.org,
+            basis: row.basis,
+            evidence_tier: row.evidence_tier,
+            warrant: row.warrant,
+          };
+          const aliases = [...(row.abbreviations || []), ...(row.aliases || [])];
+          return `<tr>
+            <td class="primary" data-label="Code"><span class="agency-code">${esc(row.source_value)}</span></td>
+            <td data-label="Agency &amp; links">
+              <div class="primary">${esc(row.pref_label)}</div>
+              <div class="cell-links">
+                <a href="${esc(links.spicyGov.href)}" target="_blank" rel="noopener">${esc(links.spicyGov.label)}</a>
+                <a href="${esc(links.spicyRegs.href)}" target="_blank" rel="noopener">${esc(links.spicyRegs.label)}</a>
+                ${row.org_known
+                  ? `<button type="button" class="action" data-open-org="${esc(row.org)}">Open in dictionary</button>`
+                  : `<a href="${esc(dictHref)}">Search dictionary →</a>`}
+              </div>
+              <details class="technical">
+                <summary>Technical details</summary>
+                <small>Mapping basis</small>
+                <code>${esc(humanize(row.basis))} · ${esc(row.evidence_tier)} · ${esc(humanize(row.warrant))}</code>
+                <small>Record identifier</small>
+                <code>${esc(row.org)}</code>
+                <small>Provenance record (JSON)</small>
+                <code>${esc(JSON.stringify(tech, null, 2))}</code>
+              </details>
+            </td>
+            <td data-label="Parent organization">${row.parent_org ? esc(row.parent_org) : "—"}</td>
+            <td data-label="Also known as"><div class="tag-list">${aliases.length ? aliases.map(value => `<span class="tag">${esc(value)}</span>`).join("") : "—"}</div></td>
+          </tr>`;
+        }).join("")
+      : '<tr class="empty-row"><td colspan="4">No matched agencies fit this filter.</td></tr>';
+
+    resolvedBody.querySelectorAll("button[data-open-org]").forEach(btn => {
+      btn.addEventListener("click", () => openResource(btn.dataset.openOrg));
+    });
+  }
+
+  function renderUnresolved(rows) {
+    unresolvedSection.hidden = rows.length === 0 && !search.value.trim();
+    unresolvedBody.innerHTML = rows.length
+      ? rows.map(row => {
+          const links = Links.buildOutboundLinks({
+            kind: "agency",
+            sourceCode: row.source_value,
+            label: row.pref_label,
+          });
+          const badges = Links.exceptionBadges({ unresolved: true });
+          return `<tr>
+            <td class="primary" data-label="Code"><span class="agency-code">${esc(row.source_value)}</span></td>
+            <td data-label="Name on file">
+              <div class="primary">${esc(row.pref_label)}</div>
+              <div class="cell-links">
+                <a href="${esc(links.spicyRegs.href)}" target="_blank" rel="noopener">${esc(links.spicyRegs.label)}</a>
+                <a href="/?q=${encodeURIComponent(row.pref_label)}">Search dictionary →</a>
+              </div>
+            </td>
+            <td data-label="Status & reason">
+              <div class="badge-row">${badges.map(text => `<span class="exception-badge">${esc(text)}</span>`).join("")}</div>
+              <div>${esc(row.reasoning || humanize(row.reason))}</div>
+              <details class="technical">
+                <summary>Technical details</summary>
+                <small>Abstention reason code</small>
+                <code>${esc(row.reason)}</code>
+              </details>
+            </td>
+          </tr>`;
+        }).join("")
+      : '<tr class="empty-row"><td colspan="3">No unmatched codes fit this filter.</td></tr>';
+  }
+
+  let timer = null, serial = 0;
+  async function runSearch() {
+    const mySerial = ++serial, query = search.value.trim();
+    let data;
+    try {
+      data = await get(`/api/agency-projection?q=${encodeURIComponent(query)}`);
+    } catch (error) {
+      if (mySerial !== serial) return;
+      notice.hidden = false; searchArea.hidden = true;
+      $("#notice-detail").textContent = error.message;
+      return;
+    }
+    if (mySerial !== serial) return;
+    renderResolved(data.resolved);
+    renderUnresolved(data.unresolved);
+    $("#resolved-count").textContent = `${format(data.resolved.length)} shown`;
+    $("#unresolved-count").textContent = `${format(data.unresolved.length)} shown`;
+  }
+
+  searchForm.addEventListener("submit", event => { event.preventDefault(); clearTimeout(timer); runSearch(); });
+  search.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(runSearch, 180); });
+
+  (async () => {
+    const initial = await get("/api/agency-projection");
+    if (!initial.available) {
+      notice.hidden = false; searchArea.hidden = true;
+      agencySummary.textContent = "Agency code mappings are not available in this release.";
+      return;
+    }
+    searchArea.hidden = false;
+    agencySummary.textContent = `${format(initial.resolved.length)} matched agency codes · ${format(initial.unresolved.length)} unmatched`;
+    const q = new URLSearchParams(location.search).get("q");
+    if (q) {
+      search.value = q;
+      await runSearch();
+    } else {
+      renderResolved(initial.resolved);
+      renderUnresolved(initial.unresolved);
+      $("#resolved-count").textContent = `${format(initial.resolved.length)} shown`;
+      $("#unresolved-count").textContent = `${format(initial.unresolved.length)} shown`;
+    }
+  })().catch(error => {
+    notice.hidden = false; searchArea.hidden = true;
+    $("#notice-detail").textContent = error.message;
+  });
 })();
 </script>
 </body>
