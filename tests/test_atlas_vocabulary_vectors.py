@@ -2050,6 +2050,7 @@ def test_rfvp_canonical_extension_legacy_vpack_read_and_foreign_vpack_fail_close
     assert canonical_sidecar_path("out/vocab") == Path("out/vocab.rfvp")
     assert canonical_sidecar_path("out/vocab.vpack") == Path("out/vocab.rfvp")
     assert canonical_sidecar_path("out/vocab.rfvp") == Path("out/vocab.rfvp")
+    assert canonical_sidecar_path("out/foo.v2") == Path("out/foo.v2.rfvp")
 
     pack_path = _make_minimal_pack(tmp_path / "rfvp.sqlite")
     rng = np.random.default_rng(7)

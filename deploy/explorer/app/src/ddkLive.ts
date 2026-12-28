@@ -3,19 +3,33 @@
  *
  * Calls `POST /api/search`, `POST /api/resolve`, and `POST /api/graph` on
  * `https://ddk.spicygov.ai` for the `refspec` catalog and returns `null` on any
- * timeout, offline error, redirect, or invalid response so callers fall back
- * instantly to the bundled ~330 KB gzip static search and ties graph.
+ * timeout, offline error, redirect, oversized payload, or invalid response so
+ * callers fall back instantly to the bundled ~330 KB gzip static search and ties graph.
  */
 
 export const DDK_LIVE_BASE_URL = 'https://ddk.spicygov.ai';
 export const DDK_REFSPEC_CATALOG_ID = 'refspec';
 export const DEFAULT_DDK_LIVE_TIMEOUT_MS = 2_000;
+const MAX_LIVE_RESPONSE_BYTES = 1 * 1024 * 1024;
+const ALLOWED_LIVE_HOSTS: ReadonlySet<string> = new Set(['ddk.spicygov.ai']);
+
+/** Explorer slug -> canonical DDK `refspec` dataset name (`deploy/ddk/catalog.py`). */
+export const SLUG_TO_DDK_DATASET: Readonly<Record<string, string>> = {
+  agency: 'agency-registry-organizations',
+  regsgov: 'agency-projection',
+  law: 'laws',
+  usc: 'usc-section-names',
+  cfr: 'cfr-parts',
+  eo: 'executive-orders',
+  omb: 'omb-control-numbers',
+};
 
 export interface DdkLiveConfig {
   baseUrl?: string;
   catalogId?: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
   enabled?: boolean;
 }
 
@@ -46,7 +60,7 @@ export interface LiveGraphNeighbor {
   externalCatalog?: string;
 }
 
-let activeConfig: Required<Omit<DdkLiveConfig, 'fetchImpl'>> & { fetchImpl?: typeof fetch } = {
+let activeConfig: Required<Omit<DdkLiveConfig, 'fetchImpl' | 'signal'>> & { fetchImpl?: typeof fetch } = {
   baseUrl: DDK_LIVE_BASE_URL,
   catalogId: DDK_REFSPEC_CATALOG_ID,
   timeoutMs: DEFAULT_DDK_LIVE_TIMEOUT_MS,
@@ -70,18 +84,53 @@ function isAllowedEndpoint(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.username || parsed.password) return false;
-    return (
-      parsed.protocol === 'https:' ||
-      (parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost'))
-    );
+    if (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')
+    ) {
+      return true;
+    }
+    return parsed.protocol === 'https:' && ALLOWED_LIVE_HOSTS.has(parsed.hostname);
   } catch {
     return false;
   }
 }
 
+async function readBoundedJson(response: Response, maxBytes: number): Promise<unknown | null> {
+  if (!response.body) {
+    const ab = await response.arrayBuffer();
+    if (ab.byteLength > maxBytes) return null;
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(ab)) as unknown;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const joined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(joined)) as unknown;
+}
+
 async function postLiveJson(path: string, body: Record<string, unknown>, config?: DdkLiveConfig): Promise<unknown | null> {
   const enabled = config?.enabled ?? activeConfig.enabled;
-  if (!enabled) return null;
+  if (!enabled || config?.signal?.aborted) return null;
   const baseUrl = (config?.baseUrl ?? activeConfig.baseUrl).replace(/\/+$/, '');
   const endpoint = `${baseUrl}${path}`;
   if (!isAllowedEndpoint(endpoint)) return null;
@@ -89,46 +138,88 @@ async function postLiveJson(path: string, body: Record<string, unknown>, config?
   const fetchFn = config?.fetchImpl ?? activeConfig.fetchImpl ?? globalThis.fetch;
   if (typeof fetchFn !== 'function') return null;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onOuterAbort = () => controller.abort(config?.signal?.reason);
+  config?.signal?.addEventListener('abort', onOuterAbort, { once: true });
+
   try {
     const response = await fetchFn(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(body),
       redirect: 'error',
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: controller.signal,
     });
     if (response.redirected || !response.ok) return null;
-    return (await response.json()) as unknown;
+    return await readBoundedJson(response, MAX_LIVE_RESPONSE_BYTES);
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
+    config?.signal?.removeEventListener('abort', onOuterAbort);
   }
 }
 
-const DATASET_TO_LIST: Readonly<Record<string, string>> = {
-  'agency-registry-organizations': 'agency',
-  'agency-projection': 'agency',
-  'agency-anchors': 'agency',
-  'usc-popular-names': 'law',
-  'usc-sections': 'usc',
-  'ecfr-agencies': 'ecfr-agency',
-  'cfr-part-agencies': 'cfr',
-  'omb-agency-codes': 'omb',
-};
+const cleanPart = (value: unknown): string =>
+  typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
 
-function keyFromRow(row: Record<string, unknown>, dataset: string): string {
-  const listSlug = DATASET_TO_LIST[dataset] ?? dataset;
+/** Maps a canonical `deploy/ddk/catalog.py` dataset + key fields to an explorer record key, or `null` if unmapped. */
+function explorerKeyForDataset(
+  dataset: string,
+  row: Record<string, unknown>,
+  primaryKey: Record<string, unknown> | null,
+): { key: string; listSlug: string } | null {
   const rawKey = row.key;
-  if (typeof rawKey === 'string' && rawKey.trim()) {
-    return rawKey.includes('/') ? rawKey.trim() : `${listSlug}/${rawKey.trim()}`;
+  const arr = Array.isArray(rawKey) ? rawKey.map(cleanPart) : [];
+  const str = typeof rawKey === 'string' ? rawKey.trim() : '';
+
+  switch (dataset) {
+    case 'agency-registry-organizations': {
+      const slug = cleanPart(primaryKey?.slug) || cleanPart(row.slug) || (str && !str.includes(':') && !str.includes('/') ? str : '');
+      if (!slug || slug.includes(':') || slug.includes('/')) return null;
+      return { key: `agency/${slug}`, listSlug: 'agency' };
+    }
+    case 'agency-projection': {
+      const code = cleanPart(primaryKey?.source_value) || str || arr[0] || '';
+      if (!code || code.includes('/')) return null;
+      return { key: `regsgov/${code}`, listSlug: 'regsgov' };
+    }
+    case 'laws': {
+      const law = cleanPart(primaryKey?.law) || str || arr[0] || '';
+      if (!law) return null;
+      return { key: law.startsWith('law/') ? law : `law/${law}`, listSlug: 'law' };
+    }
+    case 'usc-section-names': {
+      const title = cleanPart(primaryKey?.title) || arr[0] || '';
+      const section = cleanPart(primaryKey?.section) || arr[1] || '';
+      if (title && section) return { key: `usc/${title}-${section}`, listSlug: 'usc' };
+      return null;
+    }
+    case 'cfr-parts':
+    case 'cfr-part-agencies': {
+      // `cfr-part-agencies` has a 3-part PK `(cfr_title, cfr_part, ecfr_agency)`; explorer keys use only `(cfr_title, cfr_part)`.
+      const cfrTitle = cleanPart(primaryKey?.cfr_title) || arr[0] || '';
+      const cfrPart = cleanPart(primaryKey?.cfr_part) || arr[1] || '';
+      if (cfrTitle && cfrPart) return { key: `cfr/${cfrTitle}-${cfrPart}`, listSlug: 'cfr' };
+      return null;
+    }
+    case 'executive-orders': {
+      const eo = cleanPart(primaryKey?.executive_order) || str || arr[0] || '';
+      if (!eo || eo.includes('/')) return null;
+      return { key: `eo/${eo}`, listSlug: 'eo' };
+    }
+    case 'omb-control-numbers': {
+      const ctrl = cleanPart(primaryKey?.control_number) || str || arr[0] || '';
+      if (!ctrl || ctrl.includes('/')) return null;
+      return { key: `omb/${ctrl}`, listSlug: 'omb' };
+    }
+    default:
+      return null;
   }
-  if (Array.isArray(rawKey) && rawKey.length > 0) {
-    const joined = rawKey.map((part) => String(part).trim()).filter(Boolean).join('/');
-    if (joined) return joined.includes('/') && rawKey.length > 1 ? `${listSlug}/${joined}` : `${listSlug}/${joined}`;
-  }
-  return '';
 }
 
-/** Optional live `POST /api/search` for the `refspec` catalog; returns `null` when offline. */
+/** Optional live `POST /api/search` for the `refspec` catalog; parses Viewer `results[]` and worker `rows[]`. */
 export async function liveSearchRefSpec(
   query: string,
   options: DdkLiveConfig & { limit?: number; dataset?: string } = {},
@@ -148,28 +239,49 @@ export async function liveSearchRefSpec(
     options,
   );
   if (!isRecord(data)) return null;
-  const rows = Array.isArray(data.rows) ? data.rows : Array.isArray(data.results) ? data.results : null;
+  const rows = Array.isArray(data.results) ? data.results : Array.isArray(data.rows) ? data.rows : null;
   if (!rows) return null;
 
   const hits: LiveSearchHit[] = [];
   const seen = new Set<string>();
   for (const row of rows) {
     if (!isRecord(row)) continue;
-    const dataset = typeof row.dataset === 'string' ? row.dataset : '';
-    const key = keyFromRow(row, dataset);
+    const locator = isRecord(row.locator) ? row.locator : null;
+    const dataset = typeof locator?.dataset === 'string'
+      ? locator.dataset
+      : typeof row.dataset === 'string'
+        ? row.dataset
+        : '';
+    const primaryKey = locator && isRecord(locator.primaryKey) ? locator.primaryKey : null;
+    const resolved = explorerKeyForDataset(dataset, row, primaryKey);
+    if (!resolved || seen.has(resolved.key)) continue;
     const label = typeof row.title === 'string' ? row.title.trim() : typeof row.name === 'string' ? row.name.trim() : '';
-    if (!key || !label || seen.has(key)) continue;
-    seen.add(key);
-    const listSlug = DATASET_TO_LIST[dataset] ?? key.split('/')[0] ?? dataset;
+    if (!label) continue;
+    seen.add(resolved.key);
     const snippet = isRecord(row.snippet) && typeof row.snippet.text === 'string'
       ? row.snippet.text.trim()
       : typeof row.snippet === 'string'
         ? row.snippet.trim()
         : '';
     const code = typeof row.code === 'string' && row.code.trim() ? row.code.trim() : null;
-    hits.push({ key, label, code, listSlug, snippet, source: 'ddk-search-graph-v2' });
+    hits.push({
+      key: resolved.key,
+      label,
+      code,
+      listSlug: resolved.listSlug,
+      snippet,
+      source: 'ddk-search-graph-v2',
+    });
   }
   return hits;
+}
+
+function toKeyArray(value: unknown): string[] | null {
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === 'string' || (typeof value === 'number' && Number.isSafeInteger(value))) {
+    return [String(value)];
+  }
+  return null;
 }
 
 /** Optional live `POST /api/resolve` exact-key lookup for the `refspec` catalog. */
@@ -183,14 +295,18 @@ export async function liveResolveRefSpecKey(
     limit?: number;
   } = {},
 ): Promise<LiveResolveMatch[] | null> {
+  const hasIndex = typeof options.indexName === 'string' && options.indexName.trim().length > 0;
+  const hasFields = Array.isArray(options.fields) && options.fields.length > 0;
+  if (!hasIndex && !hasFields) return null;
+
   const catalogId = options.catalogId ?? activeConfig.catalogId;
   const data = await postLiveJson(
     '/api/resolve',
     {
       catalogId,
       dataset,
-      ...(options.indexName ? { indexName: options.indexName } : {}),
-      ...(options.fields ? { fields: options.fields } : {}),
+      ...(hasIndex ? { indexName: options.indexName } : {}),
+      ...(hasFields ? { fields: options.fields } : {}),
       key,
       ...(options.keyEncoding ? { keyEncoding: options.keyEncoding } : {}),
       limit: options.limit ?? 10,
@@ -202,10 +318,10 @@ export async function liveResolveRefSpecKey(
     .filter(isRecord)
     .map((m) => ({
       dataset: typeof m.dataset === 'string' ? m.dataset : dataset,
-      matchedKey: Array.isArray(m.matchedKey) ? m.matchedKey.map(String) : [],
+      matchedKey: toKeyArray(m.matchedKey) ?? [],
       keyKind: typeof m.keyKind === 'string' ? m.keyKind : 'exact',
       recordStatus: typeof m.recordStatus === 'string' ? m.recordStatus : null,
-      successorKey: Array.isArray(m.successorKey) ? m.successorKey.map(String) : null,
+      successorKey: toKeyArray(m.successorKey),
       payload: isRecord(m.payload) ? m.payload : {},
     }));
 }
@@ -235,11 +351,11 @@ export async function liveGraphNeighborsRefSpec(
     if (!isRecord(nb) || !isRecord(nb.target) || typeof nb.target.dataset !== 'string' || !Array.isArray(nb.target.key)) {
       continue;
     }
-    const targetKey = keyFromRow({ key: nb.target.key }, nb.target.dataset);
-    if (!targetKey) continue;
-    const label = typeof nb.target.label === 'string' && nb.target.label.trim() ? nb.target.label.trim() : targetKey;
+    const resolved = explorerKeyForDataset(nb.target.dataset, { key: nb.target.key }, null);
+    if (!resolved) continue;
+    const label = typeof nb.target.label === 'string' && nb.target.label.trim() ? nb.target.label.trim() : resolved.key;
     out.push({
-      key: targetKey,
+      key: resolved.key,
       name: label,
       edgeId: typeof nb.edgeId === 'string' ? nb.edgeId : '',
       direction: nb.direction === 'in' ? 'in' : 'out',

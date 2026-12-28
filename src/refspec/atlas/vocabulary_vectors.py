@@ -431,7 +431,7 @@ def canonical_sidecar_path(path: Path | str) -> Path:
         return raw
     if raw.suffix.lower() == LEGACY_SIDECAR_EXTENSION:
         return raw.with_suffix(SIDECAR_EXTENSION)
-    return raw.with_name(f"{raw.name}{SIDECAR_EXTENSION}") if not raw.suffix else raw.with_suffix(SIDECAR_EXTENSION)
+    return raw.with_name(f"{raw.name}{SIDECAR_EXTENSION}")
 
 
 def _validate_output_path(raw_output: Path | str) -> Path:

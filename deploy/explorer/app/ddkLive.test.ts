@@ -4,36 +4,69 @@ import {
   liveGraphNeighborsRefSpec,
   liveResolveRefSpecKey,
   liveSearchRefSpec,
+  SLUG_TO_DDK_DATASET,
 } from './src/ddkLive.ts';
 
-test('liveSearchRefSpec posts to /api/search for refspec and normalizes hits', async () => {
-  const hits = await liveSearchRefSpec('epa', {
+test('liveSearchRefSpec parses Viewer results[] + locator.primaryKey and skips unmapped/IRI-only rows', async () => {
+  const hits = await liveSearchRefSpec('water', {
     baseUrl: 'https://ddk.spicygov.ai',
     fetchImpl: (async (url, init) => {
       assert.equal(String(url), 'https://ddk.spicygov.ai/api/search');
       assert.equal(init?.method, 'POST');
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
       assert.equal(body.catalogId, 'refspec');
-      assert.equal(body.query, 'epa');
+      assert.equal(body.query, 'water');
       return Response.json({
-        schema_version: 'ddk-search-graph-v2',
-        rows: [
+        results: [
           {
-            dataset: 'agency-registry-organizations',
-            key: ['environmental-protection-agency'],
-            title: 'Environmental Protection Agency',
-            snippet: { text: 'Federal agency regulating pollution.' },
+            title: '33 U.S.C. 1251',
+            snippet: { text: 'Congressional declaration of goals and policy.' },
+            locator: {
+              catalogId: 'refspec',
+              dataset: 'usc-section-names',
+              primaryKey: { title: '33', section: '1251' },
+            },
+          },
+          {
+            title: '40 CFR 112',
+            locator: {
+              catalogId: 'refspec',
+              dataset: 'cfr-part-agencies',
+              primaryKey: { cfr_title: '40', cfr_part: '112', ecfr_agency: 'epa' },
+            },
+          },
+          {
+            title: 'EPA (IRI only)',
+            locator: {
+              catalogId: 'refspec',
+              dataset: 'agency-registry-organizations',
+              primaryKey: { resource_iri: 'urn:ref:federal-register-agency:145' },
+            },
+          },
+          {
+            title: 'Unmapped table',
+            locator: {
+              catalogId: 'refspec',
+              dataset: 'usc-popular-names',
+              primaryKey: { row: 1 },
+            },
           },
         ],
       });
     }) as typeof fetch,
   });
-  assert.equal(hits?.length, 1);
-  assert.equal(hits?.[0]?.key, 'agency/environmental-protection-agency');
-  assert.equal(hits?.[0]?.source, 'ddk-search-graph-v2');
+  assert.deepEqual(
+    hits?.map((h) => h.key),
+    ['usc/33-1251', 'cfr/40-112'],
+  );
+  assert.equal(SLUG_TO_DDK_DATASET.usc, 'usc-section-names');
+  assert.equal(SLUG_TO_DDK_DATASET.cfr, 'cfr-parts');
+  assert.equal(SLUG_TO_DDK_DATASET.law, 'laws');
 });
 
-test('liveResolveRefSpecKey and liveGraphNeighborsRefSpec return normalized payloads', async () => {
+test('liveResolveRefSpecKey requires indexName/fields, normalizes scalar keys, and neighbors map catalog datasets', async () => {
+  assert.equal(await liveResolveRefSpecKey('agency-projection', 'EPA'), null);
+
   const resolved = await liveResolveRefSpecKey('agency-projection', 'EPA', {
     fields: ['source_value'],
     keyEncoding: 'raw',
@@ -43,11 +76,18 @@ test('liveResolveRefSpecKey and liveGraphNeighborsRefSpec return normalized payl
       assert.equal(body.catalogId, 'refspec');
       assert.equal(body.key, 'EPA');
       return Response.json({
-        matches: [{ dataset: 'agency-projection', matchedKey: ['EPA'], keyKind: 'alias', payload: { slug: 'environmental-protection-agency' } }],
+        matches: [{
+          dataset: 'agency-projection',
+          matchedKey: 'EPA',
+          successorKey: 'environmental-protection-agency',
+          keyKind: 'alias',
+          payload: { slug: 'environmental-protection-agency' },
+        }],
       });
     }) as typeof fetch,
   });
-  assert.equal(resolved?.[0]?.payload.slug, 'environmental-protection-agency');
+  assert.deepEqual(resolved?.[0]?.matchedKey, ['EPA']);
+  assert.deepEqual(resolved?.[0]?.successorKey, ['environmental-protection-agency']);
 
   const neighbors = await liveGraphNeighborsRefSpec('agency-registry-organizations', ['environmental-protection-agency'], {
     direction: 'out',
@@ -60,7 +100,7 @@ test('liveResolveRefSpecKey and liveGraphNeighborsRefSpec return normalized payl
           {
             edgeId: 'urn:refspec:rel:agency-cfr',
             direction: 'out',
-            target: { dataset: 'cfr-part-agencies', key: ['40-112'], label: '40 CFR Part 112', external: false },
+            target: { dataset: 'cfr-part-agencies', key: ['40', '112', 'epa'], label: '40 CFR Part 112', external: false },
           },
         ],
       });
@@ -70,7 +110,7 @@ test('liveResolveRefSpecKey and liveGraphNeighborsRefSpec return normalized payl
   assert.equal(neighbors?.[0]?.name, '40 CFR Part 112');
 });
 
-test('live DDK helpers return null on offline, HTTP 503, redirect, or invalid JSON for instant static fallback', async () => {
+test('live DDK helpers enforce host allowlist, abort signal, byte cap, and instant null fallback', async () => {
   for (const fetchImpl of [
     (async () => {
       throw new TypeError('offline');
@@ -80,8 +120,11 @@ test('live DDK helpers return null on offline, HTTP 503, redirect, or invalid JS
     (async () => new Response('not-json', { status: 200 })) as typeof fetch,
   ]) {
     assert.equal(await liveSearchRefSpec('water', { fetchImpl }), null);
-    assert.equal(await liveResolveRefSpecKey('agency-projection', 'EPA', { fetchImpl }), null);
+    assert.equal(await liveResolveRefSpecKey('agency-projection', 'EPA', { fields: ['source_value'], fetchImpl }), null);
     assert.equal(await liveGraphNeighborsRefSpec('agency-registry-organizations', ['epa'], { fetchImpl }), null);
   }
-  assert.equal(await liveSearchRefSpec('water', { baseUrl: 'http://evil.example' }), null);
+  assert.equal(await liveSearchRefSpec('water', { baseUrl: 'https://evil.example' }), null);
+  const controller = new AbortController();
+  controller.abort();
+  assert.equal(await liveSearchRefSpec('water', { signal: controller.signal }), null);
 });
