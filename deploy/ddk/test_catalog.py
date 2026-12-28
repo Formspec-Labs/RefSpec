@@ -200,12 +200,25 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
     pq.write_table(pa.table({"resource_iri": ["urn:ref:fr:1"], "slug": ["epa"]}), org_path)
     org_spec = table_spec(ORG, org_path, "refspec/org.parquet")
 
-    # Build a minimal v1 peer stub and SE2 peer stub and verify BOTH compile via build_external_generation_bundle.
+    # Build a realistic v1 peer stub (BOTH organization-crosswalk AND v1 entity-identifiers)
+    # and an SE2 peer stub, verifying BOTH compile cleanly via build_external_generation_bundle.
     cases = [
         (
             "v1",
             tmp_path / "v1_peer",
-            pa.table({"agency_id": ["epa"]}),
+            [
+                ("organization-crosswalk", pa.table({"agency_id": ["epa"]})),
+                (
+                    "entity-identifiers",
+                    pa.table(
+                        {
+                            "entity_id": ["org:1"],
+                            "source_system": ["federal_agencies"],
+                            "source_identifier": ["epa"],
+                        }
+                    ),
+                ),
+            ],
             "organization-crosswalk",
             "agency_id",
             None,
@@ -213,40 +226,57 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
         (
             "se2",
             tmp_path / "se2_peer",
-            pa.table({"entity_id": ["org:1"], "scheme": ["federal_agencies"], "identifier_value": ["epa"]}),
+            [
+                (
+                    "entity-identifiers",
+                    pa.table(
+                        {
+                            "entity_id": ["org:1"],
+                            "scheme": ["federal_agencies"],
+                            "identifier_value": ["epa"],
+                        }
+                    ),
+                ),
+            ],
             "entity-identifiers",
             "identifier_value",
             {"field": "scheme", "equals": "federal_agencies"},
         ),
     ]
-    for label, pdir, tbl, expected_ds, expected_col, expected_when in cases:
-        pq_file = pdir / f"{expected_ds}.parquet"
-        pdir.mkdir(parents=True, exist_ok=True)
-        pq.write_table(tbl, pq_file)
-        from ddk.docspec_recipe_gate import pyarrow_schema_to_odcs
+    from ddk.docspec_recipe_gate import pyarrow_schema_to_odcs
 
-        props = pyarrow_schema_to_odcs(tbl.schema, pa)
-        contract = {
-            "apiVersion": "v3.2.0",
-            "kind": "DataContract",
-            "id": f"urn:se:odcs:{expected_ds}",
-            "name": expected_ds,
-            "version": "1.0.0",
-            "status": "active",
-            "schema": [{"id": expected_ds, "name": expected_ds, "logicalType": "object", "properties": props}],
-        }
+    for label, pdir, table_defs, expected_ds, expected_col, expected_when in cases:
+        pdir.mkdir(parents=True, exist_ok=True)
+        peer_specs = []
+        local_peer_paths = {}
+        for ds_name, tbl in table_defs:
+            pq_file = pdir / f"{ds_name}.parquet"
+            pq.write_table(tbl, pq_file)
+            props = pyarrow_schema_to_odcs(tbl.schema, pa)
+            contract = {
+                "apiVersion": "v3.2.0",
+                "kind": "DataContract",
+                "id": f"urn:se:odcs:{ds_name}",
+                "name": ds_name,
+                "version": "1.0.0",
+                "status": "active",
+                "schema": [{"id": ds_name, "name": ds_name, "logicalType": "object", "properties": props}],
+            }
+            rel_key = f"se/{ds_name}.parquet"
+            local_peer_paths[rel_key] = pq_file
+            peer_specs.append(
+                dp.ExternalTableSpec(
+                    ds_name,
+                    contract,
+                    (dp.ExternalParquetObjectSpec(ds_name, rel_key, digest(pq_file), pq_file.stat().st_size, tbl.num_rows, url=f"https://data.spicygov.ai/{rel_key}"),),
+                )
+            )
         peer_bundle = dp.build_external_generation_bundle(
             dataset="spicyentities",
             catalog_id="urn:spicyentities:catalog:public",
             project_id="urn:spicyentities:project:public",
             authority="urn:spicyentities",
-            tables=[
-                dp.ExternalTableSpec(
-                    expected_ds,
-                    contract,
-                    (dp.ExternalParquetObjectSpec(expected_ds, f"se/{expected_ds}.parquet", digest(pq_file), pq_file.stat().st_size, tbl.num_rows, url=f"https://data.spicygov.ai/se/{expected_ds}.parquet"),),
-                )
-            ],
+            tables=peer_specs,
             destination=dp.RemoteDestination(
                 owned_prefix="s3://spicy-regs",
                 release_prefix=f"se-{label}/releases",
@@ -256,7 +286,7 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
             output_dir=pdir / "catalog",
             bundle_dir=pdir / "bundle",
             observed_at="2026-12-28T00:00:00Z",
-            local_parquet_paths={f"se/{expected_ds}.parquet": pq_file},
+            local_parquet_paths=local_peer_paths,
             synthesize_iceberg=False,
         )
         loaded_peer = load_catalog_artifacts(peer_bundle.catalog_dir, expected_lock_sha256=peer_bundle.lock_sha256, audience="public")
@@ -268,7 +298,7 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
         assert rel["target"]["paths"] == [[{"field": expected_col}]]
         assert rel["target"].get("when") == expected_when
 
-        # Verify bundle compilation accepts the emitted relationship against the bound peer catalog!
+        # Verify bundle compilation preserves the relationship and passes every check!
         ref_bundle = dp.build_external_generation_bundle(
             dataset="refspec",
             catalog_id=CATALOG,
@@ -292,6 +322,8 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
         )
         ref_loaded = load_catalog_artifacts(ref_bundle.catalog_dir, expected_lock_sha256=ref_bundle.lock_sha256, audience="public")
         assert ref_loaded.report["decision"] == "passed"
+        assert len(ref_loaded.catalog["relationships"]) == 1
+        assert all(c["status"] == "passed" for c in ref_loaded.report["checks"])
 
 
 def test_ontology_concepts_cover_at_least_20_canonical_concepts():

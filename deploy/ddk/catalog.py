@@ -629,16 +629,41 @@ def _peer_dataset_aliases(peer_catalog) -> set[str]:
     }
 
 
+def _peer_dataset_columns(doc: dict, alias: str) -> set[str]:
+    props = (
+        doc.get("extensions", {})
+        .get("urn:ddk:catalog:assembly", {})
+        .get("datasetDefinitions", {})
+        .get(alias, {})
+        .get("properties", ())
+    )
+    if isinstance(props, dict):
+        return {str(name) for name in props}
+    return {
+        str(item["name"])
+        for item in props
+        if isinstance(item, dict) and item.get("name")
+    }
+
+
 def spicyentities_target(peer_catalog=None):
     """Select SE2 ``entity-identifiers`` or legacy v1 ``organization-crosswalk`` from the bound peer."""
+    if peer_catalog is None:
+        return (
+            "entity-identifiers",
+            "identifier_value",
+            {"field": "scheme", "equals": "federal_agencies"},
+        )
+    doc = getattr(peer_catalog, "catalog", peer_catalog)
     aliases = _peer_dataset_aliases(peer_catalog)
-    if "organization-crosswalk" in aliases and "entity-identifiers" not in aliases:
-        return ("organization-crosswalk", "agency_id", None)
-    return (
-        "entity-identifiers",
-        "identifier_value",
-        {"field": "scheme", "equals": "federal_agencies"},
-    )
+    ei_cols = _peer_dataset_columns(doc, "entity-identifiers") if isinstance(doc, dict) else set()
+    if {"identifier_value", "scheme"} <= ei_cols or "organization-crosswalk" not in aliases:
+        return (
+            "entity-identifiers",
+            "identifier_value",
+            {"field": "scheme", "equals": "federal_agencies"},
+        )
+    return ("organization-crosswalk", "agency_id", None)
 
 
 def relationship(source, field, target, key, meaning, peer=None, cardinality="many_to_one", target_when=None):
