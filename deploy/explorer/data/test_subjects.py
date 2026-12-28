@@ -1,4 +1,8 @@
+import json
+
 import pytest
+import subjects
+from cfr import read_rows
 from read import Records
 from subjects import read_matches, read_subjects
 
@@ -37,3 +41,83 @@ def test_a_site_without_the_headings_still_builds():
     records = Records()
     read_subjects(records, {})
     assert records.edges == []
+
+
+@pytest.mark.parametrize(
+    ("code", "label"),
+    [
+        ("sh99004967", "Charitable contributions"),  # 180
+        ("sh99005236", "Employment"),
+        ("sh00005654", "Fees"),
+        ("sh99005297", "Security measures"),
+        ("sh00000015-781", "Oregon--Trail Creek Watershed (Jackson County)"),  # 181
+        ("sh2001008862", "500-1400"),  # 182
+        ("sh00006088", "Conversation and phrase books (for caregivers)"),  # 185
+        ("sh85000820", "Additives"),  # Untraced references can have the usual 150 tag.
+        ("sh85127314", "Standards"),
+        ("sh85022654", "Charitable contributions"),
+    ],
+)
+def test_a_non_heading_stops_the_build_even_when_its_name_matches(tmp_path, monkeypatch, code, label):
+    planted = tmp_path / "matches.tsv"
+    planted.write_text(
+        "topic\ttopic_name\trelation\theading\theading_name\tagreed\n"
+        f"topic\t{label}\texactMatch\t{code}\t{label}\tboth\n"
+    )
+    monkeypatch.setattr(subjects, "MATCHES", planted)
+    records = Records()
+    records.add("fr-topic", "topic", label)
+    records.add("lcsh", code, label)
+    with pytest.raises(SystemExit, match=f"Unverified LCSH heading {code}"):
+        read_subjects(records, {("review", "RefSpec, blind", "2026-12-26"): 0})
+    assert not records.edges
+
+
+def test_every_real_topic_is_accounted_for_once():
+    root = subjects.MATCHES.parent
+    topics = json.loads((root / "key.json").read_bytes())["topics"]
+    real = {v["topic"] for v in topics.values() if v["kind"] == "real"}
+    matched = {r["topic"] for r in MATCHES}
+    unmatched = [r["topic"] for r in read_rows(root / "unmatched.tsv")]
+    assert (len(MATCHES), len(matched), len(unmatched)) == (1004, 900, 144)
+    assert real - matched == set(unmatched)
+    assert matched <= real and len(real) == len(matched) + len(unmatched) == 1044
+
+
+def test_weaker_matches_follow_both_rounds_and_never_reverse_direction():
+    root = subjects.MATCHES.parent
+    key = json.loads((root / "key.json").read_bytes())
+    real = {v["topic"]: (int(i), v["headings"]) for i, v in key["topics"].items() if v["kind"] == "real"}
+
+    def answers(name):
+        lines = (root / "answers" / f"{name}.jsonl").read_text().splitlines()
+        return {row["row"]: row for row in map(json.loads, lines)}
+
+    first = [answers("first-round-a"), answers("first-round-b")]
+    settling = answers("settling-round")
+    matches = {(m["topic"], m["heading"]): m for m in MATCHES}
+    weaker, related = set(), set()
+    for number, pair in key["pairs"].items():
+        if pair["kind"] != "disputed":
+            continue
+        i = int(number)
+        topic, heading = pair["topic"], pair["heading"]
+        match = matches.get((topic, heading))
+        verdict = settling[i]["verdict"]
+        if verdict == "related":
+            related.add(i)
+        if verdict in {"related", "unrelated", "insufficient_evidence"} or i in {37, 43, 210, 220}:
+            assert match is None
+        if not match or match["agreed"] != "weaker":
+            continue
+        row, headings = real[topic]
+        votes = set()
+        for reviewer in first:
+            votes.update(v for letter, v in reviewer[row]["picks"] if headings[ord(letter) - ord("a")] == heading)
+            votes.update(v for label, v in reviewer[row]["missing"] if label == match["heading_name"])
+        direction = {"broadMatch": "broader", "narrowMatch": "narrower"}[match["relation"]]
+        assert len(votes) == 1 and votes | {verdict} == {"near_same", direction}
+        weaker.add(i)
+    assert len(related) == 26
+    assert weaker == {1, 8, 28, 60, 74, 77, 79, 81, 86, 97, 104, 114, 124, 129, 139, 150, 168, 169, 176, 181, 188, 199, 213, 223}
+    assert len(weaker) == sum(m["agreed"] == "weaker" for m in MATCHES)

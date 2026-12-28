@@ -46,7 +46,7 @@ def verdicts(name):
 
 
 def review():
-    """What both blind reviewers said of each eCFR agency. Where they differ, the answer is null."""
+    """Keep the blind decisions and identify the subsequent FAR attribution separately."""
     first = json.loads((HERE / "key/round-1.json").read_text())
     second = json.loads((HERE / "key/round-2.json").read_text())
     one = [verdicts(f"round-1-reviewer-{n}.jsonl") for n in (1, 2)]
@@ -61,7 +61,12 @@ def review():
             writer = {agency[v[row]["writer"] or 0] for v in two}
             same |= {agency[v[row]["same"] or 0] for v in two}
         agreed = [found.pop() if len(found) == 1 else None for found in (same, writer)]
-        out.append({"ecfr": item["ecfr"], "same": agreed[0], "writer": agreed[1]})
+        entry = {"ecfr": item["ecfr"], "same": agreed[0], "writer": agreed[1]}
+        if item["ecfr"] == "federal-acquisition-regulation":
+            # The Council and the System are distinct. Attribute the chapter without equating them.
+            entry["writer"] = "federal-acquisition-regulation-system"
+            entry["basis"] = "RefSpec matched 48 CFR chapter 1 to the Federal Register's FAR entry and OMB code 9000."
+        out.append(entry)
     out.sort(key=lambda r: r["ecfr"])
     (HERE / "review.jsonl").write_text("".join(json.dumps(r) + "\n" for r in out))
 

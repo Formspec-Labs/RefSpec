@@ -112,6 +112,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-79f0-b1be-a85f52f5086f	Cable television	exactMatch	sh85018575	Cable television	both
 019fc4eb-9000-7380-a299-48d21adb6127	Cacao products	narrowMatch	sh85024603	Chocolate	settled
 019fc4eb-9000-7380-a299-48d21adb6127	Cacao products	narrowMatch	sh87004066	Cocoa butter	settled
+019fc4eb-9000-7380-a299-48d21adb6127	Cacao products	narrowMatch	sh85027619	Cocoa	weaker
 019fc4eb-9000-7b54-bae0-722643bc2537	Campaign funds	exactMatch	sh85019187	Campaign funds	both
 019fc4eb-9000-73ad-a928-f0c7a33c9c90	Cancer	exactMatch	sh85019492	Cancer	both
 019fc4eb-9000-7a26-aef3-f6dcb4ec412d	Carbon dioxide	exactMatch	sh85020108	Carbon dioxide	both
@@ -130,7 +131,6 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7e9b-94b1-07896b454744	Cereals (food)	closeMatch	sh85022073	Cereals as food	both
 019fc4eb-9000-7a30-9a78-723d76e70c86	Cervids	exactMatch	sh85022182	Cervidae	both
 019fc4eb-9000-7407-9023-b7aee900b168	Chaplains	exactMatch	sh85022584	Chaplains	both
-019fc4eb-9000-735a-a207-4a64469dae04	Charitable contributions	closeMatch	sh99004967	Charitable contributions	both
 019fc4eb-9000-76c7-b349-8907d05b807e	Charter flights	closeMatch	sh85001361	Aeronautics, Commercial--Chartering	both
 019fc4eb-9000-71c1-b2b4-d1cdb3173d43	Cheese	exactMatch	sh85022845	Cheese	both
 019fc4eb-9000-74e3-b7cf-e71099123e4e	Chemicals	exactMatch	sh85022963	Chemicals	both
@@ -157,17 +157,18 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7167-b218-b2b4ce47dc6c	Coffee	exactMatch	sh85027699	Coffee	both
 019fc4eb-9000-787d-b85e-1101fb069a94	Coil coating industry	broadMatch	sh85027506	Coatings industry	settled
 019fc4eb-9000-7b10-8386-38440aa86646	Colleges and universities	closeMatch	sh85141086	Universities and colleges	both
-019fc4eb-9000-7b7a-a0d3-359bb6ec5e0f	Color additives	broadMatch	sh85000820	Additives	both
 019fc4eb-9000-7b7a-a0d3-359bb6ec5e0f	Color additives	narrowMatch	sh85028698	Coloring matter in food	both
 019fc4eb-9000-7b8e-a1bb-1e27d6ddec0f	Commodity futures	exactMatch	sh88001652	Commodity futures	both
 019fc4eb-9000-77d7-bd45-fab135e724a4	Common carriers	exactMatch	sh85020473	Carriers	both
 019fc4eb-9000-7224-8a03-3d2849a56c7a	Communicable diseases	exactMatch	sh85029015	Communicable diseases	both
 019fc4eb-9000-7afe-b4e3-c10a0ff2e57a	Communications	closeMatch	sh85029027	Communication	settled
+019fc4eb-9000-7afe-b4e3-c10a0ff2e57a	Communications	narrowMatch	sh85133270	Telecommunication	weaker
 019fc4eb-9000-789a-a6f1-ec4da4250dd3	Communications common carriers	narrowMatch	sh88007934	Telephone companies	settled
 019fc4eb-9000-7ce6-bd82-3c9ee316cc04	Communications equipment	narrowMatch	sh85005511	Antennas (Electronics)	both
 019fc4eb-9000-7ce6-bd82-3c9ee316cc04	Communications equipment	closeMatch	sh85133271	Telecommunication--Equipment and supplies	both
 019fc4eb-9000-7403-b167-cd1fb6648f7b	Community development	exactMatch	sh85029215	Community development	both
 019fc4eb-9000-7e05-8e7c-86b68cbed0e5	Community development block grants	broadMatch	sh85014912	Block grants	both
+019fc4eb-9000-7e05-8e7c-86b68cbed0e5	Community development block grants	broadMatch	sh85047560	Federal aid to community development	weaker
 019fc4eb-9000-7386-8662-19e679fe4b26	Community facilities	closeMatch	sh85108858	Public works	both
 019fc4eb-9000-7680-a4f8-beea5b2ccc70	Compilation of Presidential Documents	broadMatch	sh85056095	Government publications	settled
 019fc4eb-9000-7390-851d-9d33d1f2e678	Computer technology	closeMatch	sh85042288	Electronic data processing	both
@@ -211,6 +212,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7887-ac9e-1fbb94425e67	Day care	closeMatch	sh85023355	Child care services	both
 019fc4eb-9000-7bf2-931a-14f751d0247a	Decorations, medals, awards	narrowMatch	sh85082807	Medals	both
 019fc4eb-9000-7bf2-931a-14f751d0247a	Decorations, medals, awards	narrowMatch	sh85113526	Awards	both
+019fc4eb-9000-7bf2-931a-14f751d0247a	Decorations, medals, awards	narrowMatch	sh85036303	Decorations of honor	weaker
 019fc4eb-9000-7152-893b-32880405880f	Defense communications	closeMatch	sh85029110	Communications, Military	both
 019fc4eb-9000-77bd-a3ab-e192373e03f1	Dental health	closeMatch	sh85036920	Dental public health	settled
 019fc4eb-9000-77bd-a3ab-e192373e03f1	Dental health	closeMatch	sh85133209	Teeth--Care and hygiene	settled
@@ -233,6 +235,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-777f-a760-7ef5480e1c9e	Drugs	exactMatch	sh85039719	Drugs	both
 019fc4eb-9000-7c81-898f-f1b7d4e239d0	Dry cleaners	closeMatch	sh94005464	Dry cleaning industry	both
 019fc4eb-9000-7ffa-a866-3cad48a92912	Early learning and development	closeMatch	sh87007854	Early childhood education	settled
+019fc4eb-9000-7ffa-a866-3cad48a92912	Early learning and development	narrowMatch	sh85023357	Child development	weaker
 019fc4eb-9000-776d-85cb-799538716d8f	Economic statistics	exactMatch	sh85040845	Economic statistics	both
 019fc4eb-9000-76f5-82ad-67e66cb36042	Education	exactMatch	sh85040989	Education	both
 019fc4eb-9000-7dd5-86f0-9ab50e33d3cd	Education of disadvantaged	closeMatch	sh85124157	People with social disabilities--Education	both
@@ -255,7 +258,6 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7f11-b8b6-20f228b90d7c	Emergency powers	closeMatch	sh85145150	War and emergency powers	both
 019fc4eb-9000-7698-bfa5-34d6508aee4c	Emergency preparedness	closeMatch	sh91000441	Emergency management	both
 019fc4eb-9000-74a2-afce-e435cdcad1bb	Employee benefit plans	closeMatch	sh85042858	Employee fringe benefits	both
-019fc4eb-9000-7228-bf4e-b27b434e2518	Employment	closeMatch	sh99005236	Employment	both
 019fc4eb-9000-72a3-9346-a0c03230d593	Employment taxes	closeMatch	sh85098909	Payroll tax	both
 019fc4eb-9000-7a37-8547-30321f116710	Endangered and threatened species	closeMatch	sh85043044	Endangered species	both
 019fc4eb-9000-77a2-b457-f65b18e9a7fe	Energy	exactMatch	sh85105992	Power resources	both
@@ -280,12 +282,12 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7966-8192-2110867e8b94	Family planning	closeMatch	sh85014367	Birth control	both
 019fc4eb-9000-72ac-9278-e3e86ebc2480	Family planning, miscellaneous regulations	closeMatch	sh2009005770	Family planning	settled
 019fc4eb-9000-7c26-9835-95d4f2332f04	Federal Prison Industries, Inc.	broadMatch	sh85106932	Prison industries	settled
+019fc4eb-9000-7c26-9835-95d4f2332f04	Federal Prison Industries, Inc.	broadMatch	sh2010108325	Prison industries--United States	weaker
 019fc4eb-9000-76d4-8e08-494da20c70ef	Federal Register	broadMatch	sh85053597	Gazettes	settled
 019fc4eb-9000-7fa6-8fcc-1483d12ab6b0	Federal buildings and facilities	closeMatch	sh85108620	Public buildings	both
 019fc4eb-9000-75c7-8023-af1553d88b41	Federal home loan banks	exactMatch	sh85047614	Federal home loan banks	both
 019fc4eb-9000-707f-bc22-8c27600f1fde	Feed grains	closeMatch	sh85056227	Grain as feed	both
 019fc4eb-9000-7ae4-8e1b-aef517f66ad1	Feedlots	exactMatch	sh85047657	Feedlots	both
-019fc4eb-9000-7700-9664-a6b47145c388	Fees	closeMatch	sh00005654	Fees	both
 019fc4eb-9000-70f2-9a4e-fcf160172d7b	Fertilizers	exactMatch	sh85047919	Fertilizers	both
 019fc4eb-9000-7ca7-8996-c6202efafb31	Fiduciaries	closeMatch	sh85138271	Trusts and trustees	both
 019fc4eb-9000-7dbe-bf9d-80e353ee8dcf	Filberts	exactMatch	sh96002269	Hazelnuts	both
@@ -354,12 +356,14 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-787a-addb-c5f28246c34a	Ginseng	closeMatch	sh85054988	Ginseng	both
 019fc4eb-9000-78af-9d9b-3b518223582a	Glass and glass products	closeMatch	sh85055102	Glass	settled
 019fc4eb-9000-78af-9d9b-3b518223582a	Glass and glass products	narrowMatch	sh85055188	Glassware	settled
+019fc4eb-9000-78af-9d9b-3b518223582a	Glass and glass products	broadMatch	sh85055157	Glass manufacture	weaker
 019fc4eb-9000-7bfa-90a4-79275e282675	Goats	exactMatch	sh85055494	Goats	both
 019fc4eb-9000-7e6f-817e-99b630aa0c4b	Gold	exactMatch	sh85055692	Gold	both
 019fc4eb-9000-7d14-947a-8f78f23b6442	Government contracts	exactMatch	sh85108628	Public contracts	both
 019fc4eb-9000-7cff-b6c4-ad0e6d15b4fb	Government employees	exactMatch	sh85056061	Government employees	both
 019fc4eb-9000-7adf-a139-c676027df93a	Government procurement	exactMatch	sh85056099	Government purchasing	both
 019fc4eb-9000-76fe-9c33-3bf2fcc38d20	Government property	exactMatch	sh85056093	Government property	both
+019fc4eb-9000-7ee7-8ff0-c0c647669fec	Government property management	broadMatch	sh85056093	Government property	weaker
 019fc4eb-9000-7bad-8b50-4a23d490a0dc	Government publications	exactMatch	sh85056095	Government publications	both
 019fc4eb-9000-7c02-804a-75d7f5371679	Government securities	exactMatch	sh85056106	Government securities	both
 019fc4eb-9000-7db8-854f-780d9f92e825	Government transparency	exactMatch	sh2001008962	Transparency (Ethics) in government	both
@@ -388,6 +392,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7b4d-be27-e28f8deef48a	Grant programs-transportation	closeMatch	sh85047600	Federal aid to transportation	settled
 019fc4eb-9000-7b4d-be27-e28f8deef48a	Grant programs-transportation	broadMatch	sh85056428	Grants-in-aid	settled
 019fc4eb-9000-7c5e-adb0-1c9ec415f9b2	Grant programs-veterans	broadMatch	sh85056428	Grants-in-aid	both
+019fc4eb-9000-73ec-aef5-16a43d4433d4	Grants administration	broadMatch	sh85056428	Grants-in-aid	weaker
 019fc4eb-9000-7422-82dc-7c45a6d31a45	Grapefruit	exactMatch	sh85056457	Grapefruit	both
 019fc4eb-9000-7310-8251-bb026771983d	Grapes	exactMatch	sh85056460	Grapes	both
 019fc4eb-9000-7be6-ac5b-62f1f0d48f90	Graphic arts industry	closeMatch	sh85106802	Printing industry	settled
@@ -415,6 +420,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7238-8505-2cb07344ccf2	Heart diseases	exactMatch	sh85059651	Heart--Diseases	both
 019fc4eb-9000-7fa6-a23f-70bf087ef9af	Heaters	narrowMatch	sh85125937	Space heaters	settled
 019fc4eb-9000-7fa6-a23f-70bf087ef9af	Heaters	narrowMatch	sh85145565	Water heaters	settled
+019fc4eb-9000-7fa6-a23f-70bf087ef9af	Heaters	broadMatch	sh85059825	Heating--Equipment and supplies	weaker
 019fc4eb-9000-7f7e-b4bb-04623023bfe3	Helium	exactMatch	sh85060043	Helium	both
 019fc4eb-9000-719d-a882-eb7889dc3262	Highway safety	exactMatch	sh85136774	Traffic safety	both
 019fc4eb-9000-7721-84a8-951efd29923f	Highways and roads	exactMatch	sh85114487	Roads	both
@@ -454,6 +460,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7a04-a452-41c78bc0bd1c	Independent Counsel Office	closeMatch	sh85126382	Special prosecutors	settled
 019fc4eb-9000-7a17-a87c-657481d2d3e1	Indians	closeMatch	sh85065184	Indians of North America	both
 019fc4eb-9000-77de-be44-f4f15cd93d69	Indians-arts and crafts	closeMatch	sh85065027	Indian art	settled
+019fc4eb-9000-77de-be44-f4f15cd93d69	Indians-arts and crafts	narrowMatch	sh85065204	Indian art--North America	weaker
 019fc4eb-9000-766e-8d93-310b33213be2	Indians-business and finance	broadMatch	sh2002011369	Indigenous peoples--Finance	settled
 019fc4eb-9000-766e-8d93-310b33213be2	Indians-business and finance	closeMatch	sh85065265	Indians of North America--Finance	settled
 019fc4eb-9000-7a28-b785-0debfda53bf2	Indians-claims	closeMatch	sh85065228	Indians of North America--Claims	both
@@ -468,6 +475,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7ab6-9122-7df0b99165a3	Industrial facilities	closeMatch	sh85046823	Factories	both
 019fc4eb-9000-7f9b-a724-b041a234029b	Infants and children	closeMatch	sh85023418	Children	settled
 019fc4eb-9000-7f9b-a724-b041a234029b	Infants and children	narrowMatch	sh85066022	Infants	both
+019fc4eb-9000-7a76-b9b6-03d86a9358ce	Information	narrowMatch	sh85056072	Government information	weaker
 019fc4eb-9000-75ec-8384-5503984d5c99	Ink industry	exactMatch	sh94003201	Ink industry	both
 019fc4eb-9000-7e9a-a971-92a8674cae0f	Insulation	closeMatch	sh85066793	Insulation (Heat)	both
 019fc4eb-9000-7474-87d4-26feffdff6ad	Insurance	exactMatch	sh85066802	Insurance	both
@@ -502,6 +510,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-74d1-984f-8a5c4e1b56de	Labor unions	exactMatch	sh85136516	Labor unions	both
 019fc4eb-9000-7afb-8fec-172d36d66d2e	Laboratories	exactMatch	sh85073739	Laboratories	both
 019fc4eb-9000-738e-ace6-27b0345b9bfc	Land sales	narrowMatch	sh85067521	Interstate land sales	settled
+019fc4eb-9000-738e-ace6-27b0345b9bfc	Land sales	narrowMatch	sh85108693	Public land sales	weaker
 019fc4eb-9000-7753-8f4c-04eb5f2a25dd	Lasers	exactMatch	sh85074788	Lasers	both
 019fc4eb-9000-7739-b266-e513090baf43	Law	exactMatch	sh85075119	Law	both
 019fc4eb-9000-70c6-a600-dfd0592b4ad1	Law enforcement	exactMatch	sh85075302	Law enforcement	both
@@ -524,6 +533,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-718b-86bd-48cf5b6a33cb	Livestock	exactMatch	sh85077784	Livestock	both
 019fc4eb-9000-7246-aacf-857c3692fb96	Loan programs	closeMatch	sh85056074	Government lending	settled
 019fc4eb-9000-7246-aacf-857c3692fb96	Loan programs	narrowMatch	sh85077864	Loans--Government guaranty	settled
+019fc4eb-9000-7246-aacf-857c3692fb96	Loan programs	broadMatch	sh85077863	Loans	weaker
 019fc4eb-9000-7daa-9ddd-30c45282de88	Loan programs-Indians	broadMatch	sh85056074	Government lending	both
 019fc4eb-9000-7322-8f1a-cc02229beae5	Loan programs-agriculture	closeMatch	sh85002302	Agricultural credit	both
 019fc4eb-9000-784a-8c07-80f8873af728	Loan programs-business	broadMatch	sh85077863	Loans	both
@@ -616,6 +626,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-78ef-bfa4-8a657557cade	Mushrooms	exactMatch	sh85088751	Mushrooms	both
 019fc4eb-9000-75f5-a544-cc11d4d67538	Music	exactMatch	sh85088762	Music	both
 019fc4eb-9000-7ffe-8f19-2c6b28903cad	National Arboretum	broadMatch	sh85006465	Arboretums	settled
+019fc4eb-9000-7ffe-8f19-2c6b28903cad	National Arboretum	broadMatch	sh85006469	Arboretums--Washington (D.C.)	weaker
 019fc4eb-9000-702d-baeb-156e1c8398d6	National Zoological Park	broadMatch	sh85150003	Zoos	settled
 019fc4eb-9000-7531-a351-f7a5fc942023	National banks	closeMatch	sh85089939	National banks (United States)	both
 019fc4eb-9000-7d31-80a9-a7f2c548fef9	National defense	closeMatch	sh85007238	Military readiness	both
@@ -656,6 +667,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-720c-8471-01b72b5a8692	Oil and gas reserves	narrowMatch	sh85100389	Petroleum reserves	both
 019fc4eb-9000-7f40-82d2-a2945cccd1e4	Oil imports	broadMatch	sh87004893	Imports	settled
 019fc4eb-9000-7eaf-aab4-a008922ac327	Oil pollution	closeMatch	sh85094349	Oil pollution of water	settled
+019fc4eb-9000-7eaf-aab4-a008922ac327	Oil pollution	narrowMatch	sh85094365	Oil spills	weaker
 019fc4eb-9000-70e3-8935-e554316ca175	Oils and fats	exactMatch	sh85094407	Oils and fats	both
 019fc4eb-9000-7a72-bbc6-c4b787820132	Oilseeds	exactMatch	sh85094421	Oilseeds	both
 019fc4eb-9000-78ad-9148-294628a1ec40	Old-age, Survivors and Disability Insurance	exactMatch	sh2008111200	Social security--United States	both
@@ -669,6 +681,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-75e1-b7e9-7990c4770933	Organization and functions (Government agencies)	broadMatch	sh85000901	Administrative agencies	both
 019fc4eb-9000-7305-9607-2294d1cd7899	Over-the-counter drugs	exactMatch	sh85039761	Drugs, Nonprescription	both
 019fc4eb-9000-7ca3-880a-ec2364e24fbc	Ozone	exactMatch	sh85096391	Ozone	both
+019fc4eb-9000-78ae-86dc-709138f78586	Pacific Islands Trust Territory	broadMatch	sh85084871	Micronesia	weaker
 019fc4eb-9000-7ab6-8586-1a2599069b2a	Packaging and containers	narrowMatch	sh85031520	Containers	both
 019fc4eb-9000-7ab6-8586-1a2599069b2a	Packaging and containers	narrowMatch	sh85096514	Packaging	both
 019fc4eb-9000-7cae-8ff9-a2c5436b5e05	Paint industry	exactMatch	sh85096629	Paint industry and trade	both
@@ -695,6 +708,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7640-a952-d97ea3b4a37d	Pesticides and pests	narrowMatch	sh85100293	Pests	both
 019fc4eb-9000-739a-afe7-3fd05debfa5c	Petroleum	exactMatch	sh85100361	Petroleum	both
 019fc4eb-9000-7bde-88bf-eda6fbfa8364	Petroleum price regulations	broadMatch	sh85106618	Price regulation	settled
+019fc4eb-9000-7bde-88bf-eda6fbfa8364	Petroleum price regulations	broadMatch	sh85100451	Petroleum products--Prices	weaker
 019fc4eb-9000-78c4-ad35-56c9c28ff95c	Pets	exactMatch	sh85100482	Pets	both
 019fc4eb-9000-7b96-86bd-4d7bf00bafbf	Pewter	exactMatch	sh85100507	Pewter	both
 019fc4eb-9000-7e34-b3be-4ac9d232e59a	Phosphate	closeMatch	sh85101098	Phosphates	both
@@ -706,6 +720,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7687-8115-8a01ee1354cf	Plant diseases and pests	narrowMatch	sh85102732	Plant diseases	both
 019fc4eb-9000-7287-8846-d8e169314b84	Plants	exactMatch	sh85102839	Plants	both
 019fc4eb-9000-7405-9aa3-9af3ac1f27be	Plastics materials and synthetics	narrowMatch	sh85103153	Plastics	both
+019fc4eb-9000-7405-9aa3-9af3ac1f27be	Plastics materials and synthetics	narrowMatch	sh85131669	Synthetic products	weaker
 019fc4eb-9000-78e8-ba0b-ceaa95cc16af	Plums	exactMatch	sh85103540	Plum	both
 019fc4eb-9000-77b2-aeec-8316243a0857	Plutonium	exactMatch	sh85103582	Plutonium	both
 019fc4eb-9000-73c3-b631-48de2e97ce43	Political activities (Government employees)	closeMatch	sh85026392	Civil service--Political activity	both
@@ -816,8 +831,8 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7ec8-88bb-85ba4ebe0028	Seamen	closeMatch	sh85083770	Merchant mariners	both
 019fc4eb-9000-7da6-a393-fbff876bbeff	Search warrants	closeMatch	sh85145281	Warrants (Law)	both
 019fc4eb-9000-7fa8-8ab8-dc6a2ace2575	Seashores	closeMatch	sh85119367	Seashore	settled
+019fc4eb-9000-7fa8-8ab8-dc6a2ace2575	Seashores	narrowMatch	sh85012606	Beaches	weaker
 019fc4eb-9000-7e0b-8a7a-e2435689c038	Securities	exactMatch	sh85119463	Securities	both
-019fc4eb-9000-7086-85bd-d91543e1333e	Security measures	closeMatch	sh99005297	Security measures	both
 019fc4eb-9000-7d44-a2bc-7bbc52590762	Seeds	exactMatch	sh85119543	Seeds	both
 019fc4eb-9000-7b39-8bb8-2bd687173363	Seismic safety	closeMatch	sh85040493	Earthquake resistant design	settled
 019fc4eb-9000-7c5d-b5f5-bd54cb750450	Seizures and forfeitures	narrowMatch	sh85050749	Forfeiture	both
@@ -867,6 +882,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7a30-ad5f-055890047ff5	Sulfur oxides	exactMatch	sh85130388	Sulfur oxides	both
 019fc4eb-9000-742f-90b6-539b888e9c76	Sulfuric acid plants	closeMatch	sh85130393	Sulfuric acid industry	settled
 019fc4eb-9000-7440-83b7-cf5e3228131d	Sunshine Act	closeMatch	sh85108732	Public meetings	both
+019fc4eb-9000-7675-b45a-50547ae15cfa	Superfund	broadMatch	sh94006194	Hazardous waste site remediation	weaker
 019fc4eb-9000-79d6-a059-5e154f8685c6	Supplemental Nutrition Assistance Program	closeMatch	sh85050334	Food stamps	both
 019fc4eb-9000-7b92-a336-15bf81b12150	Supplemental Security Income (SSI)	exactMatch	sh85130683	Supplemental security income program	both
 019fc4eb-9000-7f61-9dbe-fd4e9378506f	Surety bonds	closeMatch	sh85067033	Surety and fidelity insurance	both
@@ -901,6 +917,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7386-bfc9-84516dc459a0	Trade agreements	exactMatch	sh85028962	Commercial treaties	both
 019fc4eb-9000-75d4-ba7e-d9065820b7d2	Trade names	closeMatch	sh85018315	Business names	both
 019fc4eb-9000-7c0f-ba0b-7fa601b306b5	Trade practices	closeMatch	sh85029340	Competition, Unfair	settled
+019fc4eb-9000-7c0f-ba0b-7fa601b306b5	Trade practices	narrowMatch	sh85113277	Restraint of trade	weaker
 019fc4eb-9000-78a0-8c74-a6d4e2e21fa2	Trademarks	exactMatch	sh85136742	Trademarks	both
 019fc4eb-9000-74e3-bf31-d3e69886822a	Traffic regulation	exactMatch	sh85136773	Traffic regulations	both
 019fc4eb-9000-7946-a58c-2f56a7a4c8df	Traffic regulations	exactMatch	sh85136773	Traffic regulations	both
@@ -919,6 +936,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7f9f-8cd3-b1305c7dfa1a	Underground mining	broadMatch	sh85085712	Mining engineering	both
 019fc4eb-9000-73e5-9bc9-79d3c85c752b	Unemployment compensation	exactMatch	sh85067038	Unemployment insurance	both
 019fc4eb-9000-79cc-a5d1-407c31a647ac	Uniform System of Accounts	broadMatch	sh85000411	Accounting	settled
+019fc4eb-9000-7efe-bb71-a9d507cf4556	Uniformed Services	narrowMatch	sh85007241	Armed Forces	weaker
 019fc4eb-9000-7ba2-a8af-063bb7cfb824	United States Government Manual	broadMatch	sh85140478	United States--Politics and government--Handbooks, manuals, etc.	both
 019fc4eb-9000-7319-96b2-d018cc8d4428	United States investments abroad	exactMatch	sh85067722	Investments, American	both
 019fc4eb-9000-7bbb-8af0-18f4e475f977	Uranium	exactMatch	sh85141276	Uranium	both
@@ -942,7 +960,6 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7012-b493-7aa8e59679bc	Vocational education	exactMatch	sh85144178	Vocational education	both
 019fc4eb-9000-76db-8b57-c23e3e64175e	Vocational rehabilitation	exactMatch	sh85144196	Vocational rehabilitation	both
 019fc4eb-9000-71b8-bf84-c88524cf6017	Volatile organic compounds	exactMatch	sh93000972	Volatile organic compounds	both
-019fc4eb-9000-7064-8120-9dbdcca2a7a5	Voluntary standards	broadMatch	sh85127314	Standards	both
 019fc4eb-9000-7469-be83-bc108f7c0854	Volunteers	exactMatch	sh85144372	Volunteers	both
 019fc4eb-9000-7d01-b459-b7ac22d3f8b0	Voting rights	exactMatch	sh85129645	Suffrage	both
 019fc4eb-9000-763a-88d7-24820a1af0c7	Wages	exactMatch	sh85144526	Wages	both
@@ -975,6 +992,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-799b-bf1e-9543a02627be	Wine	closeMatch	sh85146975	Wine and wine making	settled
 019fc4eb-9000-7406-b0ca-e1ead1a54edd	Wiretapping and electronic surveillance	narrowMatch	sh85147077	Wiretapping	both
 019fc4eb-9000-7406-b0ca-e1ead1a54edd	Wiretapping and electronic surveillance	closeMatch	sh86006641	Electronic surveillance	settled
+019fc4eb-9000-7406-b0ca-e1ead1a54edd	Wiretapping and electronic surveillance	narrowMatch	sh85040643	Eavesdropping	weaker
 019fc4eb-9000-7926-8538-1fa072c4429e	Women	exactMatch	sh85147274	Women	both
 019fc4eb-9000-7326-a1de-40a23d949a39	Wool	exactMatch	sh85148044	Wool	both
 019fc4eb-9000-7ba8-8a75-208b95612cbe	Work Incentive Programs (WIN)	broadMatch	sh85146032	Welfare recipients--Employment	settled
