@@ -8,7 +8,7 @@ import urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import date
+from datetime import UTC, date, datetime
 from hashlib import sha256
 from pathlib import Path
 
@@ -126,6 +126,34 @@ def extract_iso_period_start(*candidates):
     return None
 
 
+def _normalize_optional_text(value):
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        return value
+    stripped = value.strip()
+    return stripped or None
+
+
+def _parse_utc_instant(value, label):
+    raw = _normalize_optional_text(value)
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise ValueError(f"{label} must be an ISO date/timestamp string, got {value!r}")
+    candidate = raw[:-1] + "+00:00" if raw.endswith("Z") else raw
+    try:
+        if "T" in candidate:
+            parsed = datetime.fromisoformat(candidate)
+            if parsed.tzinfo is None:
+                raise ValueError("timestamp must include timezone")
+            return parsed.astimezone(UTC)
+        d = date.fromisoformat(candidate)
+        return datetime(d.year, d.month, d.day, tzinfo=UTC)
+    except ValueError as exc:
+        raise ValueError(f"{label} is not a valid ISO date/timestamp: {value!r}") from exc
+
+
 def backfill_atlas_relation_effective_periods(columns, rows):
     """Backfill missing effective_period_start strictly from real dates in source_release/statement_id."""
     col_idx = {name: i for i, name in enumerate(columns)}
@@ -137,19 +165,22 @@ def backfill_atlas_relation_effective_periods(columns, rows):
     out_rows = []
     for row in rows:
         vals = list(row)
-        start = vals[s_idx]
-        end = vals[e_idx]
-        if start is None and end is not None:
-            raise ValueError(f"atlas-relations row {vals[id_idx]!r} has effective_period_end without start")
-        if start is None:
+        stmt_id = vals[id_idx]
+        start_raw = _normalize_optional_text(vals[s_idx])
+        end_raw = _normalize_optional_text(vals[e_idx])
+        if start_raw is None and end_raw is not None:
+            raise ValueError(f"atlas-relations row {stmt_id!r} has effective_period_end without start")
+        if start_raw is None:
             rel_uri = vals[rel_idx] if rel_idx is not None else None
-            start = extract_iso_period_start(rel_uri, vals[id_idx])
-        if start is not None and end is not None and end < start:
+            start_raw = extract_iso_period_start(rel_uri, stmt_id)
+        start_dt = _parse_utc_instant(start_raw, f"atlas-relations[{stmt_id!r}].effective_period_start")
+        end_dt = _parse_utc_instant(end_raw, f"atlas-relations[{stmt_id!r}].effective_period_end")
+        if start_dt is not None and end_dt is not None and end_dt < start_dt:
             raise ValueError(
-                f"atlas-relations row {vals[id_idx]!r} has effective_period_end {end!r} < start {start!r}"
+                f"atlas-relations row {stmt_id!r} has effective_period_end {end_raw!r} < start {start_raw!r}"
             )
-        vals[s_idx] = start
-        vals[e_idx] = end
+        vals[s_idx] = start_raw
+        vals[e_idx] = end_raw
         if rel_idx is not None:
             del vals[rel_idx]
         out_rows.append(tuple(vals))
@@ -161,16 +192,26 @@ def validate_agency_registry_events(rows):
     adjacency = defaultdict(list)
     for row in rows:
         event_id = row.get("event_id")
-        originals = list(row.get("originals") or ())
+        raw_originals = row.get("originals")
         result = row.get("result")
-        if not result or not originals:
-            raise ValueError(f"agency-registry-events row {event_id!r} missing originals or result")
-        if result in originals:
+        if not isinstance(result, str) or not result.strip():
+            raise ValueError(f"agency-registry-events row {event_id!r} has invalid/empty result: {result!r}")
+        if isinstance(raw_originals, (str, bytes)) or not isinstance(raw_originals, (list, tuple)) or not raw_originals:
+            raise ValueError(f"agency-registry-events row {event_id!r} missing originals sequence")
+        norm_originals = []
+        for orig in raw_originals:
+            if not isinstance(orig, str) or not orig.strip():
+                raise ValueError(
+                    f"agency-registry-events row {event_id!r} contains invalid/empty original: {orig!r}"
+                )
+            norm_originals.append(orig.strip())
+        norm_result = result.strip()
+        if norm_result in norm_originals:
             raise ValueError(
-                f"agency-registry-events row {event_id!r} violates original ∩ resulting == empty: {result!r}"
+                f"agency-registry-events row {event_id!r} violates original ∩ resulting == empty: {norm_result!r}"
             )
-        for orig in originals:
-            adjacency[orig].append(result)
+        for orig in norm_originals:
+            adjacency[orig].append(norm_result)
 
     # Pure-Python iterative Tarjan SCC (zero recursion).
     nodes = sorted(set(adjacency) | {dst for dsts in adjacency.values() for dst in dsts})

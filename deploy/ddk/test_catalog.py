@@ -193,23 +193,115 @@ def test_every_agency_and_atlas_table_names_its_own_sources_with_addresses():
         assert len({source["name"] for source in sources}) == len(sources)
 
 
-def test_se2_relationship_uses_entity_identifiers_with_scheme_filter():
-    se2 = [
-        link for link in relationships() if link["target"].get("catalog") == "spicyentities"
+def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
+    from ddk import publication as dp
+
+    org_path = tmp_path / "org.parquet"
+    pq.write_table(pa.table({"resource_iri": ["urn:ref:fr:1"], "slug": ["epa"]}), org_path)
+    org_spec = table_spec(ORG, org_path, "refspec/org.parquet")
+
+    # Build a minimal v1 peer stub and SE2 peer stub and verify BOTH compile via build_external_generation_bundle.
+    cases = [
+        (
+            "v1",
+            tmp_path / "v1_peer",
+            pa.table({"agency_id": ["epa"]}),
+            "organization-crosswalk",
+            "agency_id",
+            None,
+        ),
+        (
+            "se2",
+            tmp_path / "se2_peer",
+            pa.table({"entity_id": ["org:1"], "scheme": ["federal_agencies"], "identifier_value": ["epa"]}),
+            "entity-identifiers",
+            "identifier_value",
+            {"field": "scheme", "equals": "federal_agencies"},
+        ),
     ]
-    assert len(se2) == 1
-    rel = se2[0]
-    assert rel["source"]["dataset"] == ORG
-    assert rel["source"]["paths"] == [[{"field": "slug"}]]
-    assert rel["target"]["dataset"] == "entity-identifiers"
-    assert rel["target"]["paths"] == [[{"field": "identifier_value"}]]
-    assert rel["target"]["when"] == {"field": "scheme", "equals": "federal_agencies"}
+    for label, pdir, tbl, expected_ds, expected_col, expected_when in cases:
+        pq_file = pdir / f"{expected_ds}.parquet"
+        pdir.mkdir(parents=True, exist_ok=True)
+        pq.write_table(tbl, pq_file)
+        from ddk.docspec_recipe_gate import pyarrow_schema_to_odcs
+
+        props = pyarrow_schema_to_odcs(tbl.schema, pa)
+        contract = {
+            "apiVersion": "v3.2.0",
+            "kind": "DataContract",
+            "id": f"urn:se:odcs:{expected_ds}",
+            "name": expected_ds,
+            "version": "1.0.0",
+            "status": "active",
+            "schema": [{"id": expected_ds, "name": expected_ds, "logicalType": "object", "properties": props}],
+        }
+        peer_bundle = dp.build_external_generation_bundle(
+            dataset="spicyentities",
+            catalog_id="urn:spicyentities:catalog:public",
+            project_id="urn:spicyentities:project:public",
+            authority="urn:spicyentities",
+            tables=[
+                dp.ExternalTableSpec(
+                    expected_ds,
+                    contract,
+                    (dp.ExternalParquetObjectSpec(expected_ds, f"se/{expected_ds}.parquet", digest(pq_file), pq_file.stat().st_size, tbl.num_rows, url=f"https://data.spicygov.ai/se/{expected_ds}.parquet"),),
+                )
+            ],
+            destination=dp.RemoteDestination(
+                owned_prefix="s3://spicy-regs",
+                release_prefix=f"se-{label}/releases",
+                pointer_key=f"se-{label}/current.json",
+                properties={"public_base_url": "https://data.spicygov.ai"},
+            ),
+            output_dir=pdir / "catalog",
+            bundle_dir=pdir / "bundle",
+            observed_at="2026-12-28T00:00:00Z",
+            local_parquet_paths={f"se/{expected_ds}.parquet": pq_file},
+            synthesize_iceberg=False,
+        )
+        loaded_peer = load_catalog_artifacts(peer_bundle.catalog_dir, expected_lock_sha256=peer_bundle.lock_sha256, audience="public")
+        se2_rels = [r for r in relationships(peer_catalogs={"spicyentities": loaded_peer}) if r["target"].get("catalog") == "spicyentities"]
+        assert len(se2_rels) == 1
+        rel = se2_rels[0]
+        assert rel["source"]["dataset"] == ORG
+        assert rel["target"]["dataset"] == expected_ds
+        assert rel["target"]["paths"] == [[{"field": expected_col}]]
+        assert rel["target"].get("when") == expected_when
+
+        # Verify bundle compilation accepts the emitted relationship against the bound peer catalog!
+        ref_bundle = dp.build_external_generation_bundle(
+            dataset="refspec",
+            catalog_id=CATALOG,
+            project_id="urn:refspec:project:public",
+            authority="urn:refspec",
+            tables=[org_spec],
+            destination=dp.RemoteDestination(
+                owned_prefix="s3://spicy-regs",
+                release_prefix=f"ref-{label}/releases",
+                pointer_key=f"ref-{label}/current.json",
+                properties={"public_base_url": "https://data.spicygov.ai"},
+            ),
+            output_dir=pdir / "ref_catalog",
+            bundle_dir=pdir / "ref_bundle",
+            observed_at="2026-12-28T00:00:00Z",
+            local_parquet_paths={"refspec/org.parquet": org_path},
+            imports={"spicyentities": {"id": loaded_peer.catalog["id"], "audience": "public", "lockSha256": peer_bundle.lock_sha256}},
+            peer_catalogs={"spicyentities": loaded_peer},
+            relationships=[rel],
+            synthesize_iceberg=False,
+        )
+        ref_loaded = load_catalog_artifacts(ref_bundle.catalog_dir, expected_lock_sha256=ref_bundle.lock_sha256, audience="public")
+        assert ref_loaded.report["decision"] == "passed"
 
 
 def test_ontology_concepts_cover_at_least_20_canonical_concepts():
     from catalog import CONCEPT
 
-    assert len(set(CONCEPT.values())) >= 20
+    uniq = set(CONCEPT.values())
+    assert len(uniq) >= 20
+    assert CONCEPT[("laws", "law")] == "urn:ddk:legislative:concept:public-law"
+    assert CONCEPT[("executive-orders", "executive_order")] == "urn:ddk:regulatory:concept:executive-order-number"
+    assert ("agency-registry-fiscal-codes", "value") not in CONCEPT
     for (table_name, column), iri in CONCEPT.items():
         assert table_name in TABLES, f"Unknown concept table: {table_name}"
         assert column and iri.startswith("urn:")
@@ -231,7 +323,7 @@ def test_atlas_relation_effective_period_backfill_and_guards():
     ]
     rows = [
         ("s1", "a", "p", "b", "NativeRelationAssertion", None, "2024-01-01T00:00:00+00:00", "2024-12-31T00:00:00+00:00", "urn:rel:2026-01-01"),
-        ("s2", "a", "p", "c", "NativeRelationAssertion", None, None, None, "urn:rel:fr-topics:2025-06-15"),
+        ("s2", "a", "p", "c", "NativeRelationAssertion", None, "   ", "", "urn:rel:fr-topics:2025-06-15"),
         ("s3", "a", "p", "d", "NativeRelationAssertion", None, None, None, "urn:rel:undated"),
     ]
     out_cols, out_rows = backfill_atlas_relation_effective_periods(cols, rows)
@@ -243,12 +335,19 @@ def test_atlas_relation_effective_period_backfill_and_guards():
     with pytest.raises(ValueError, match="without start"):
         backfill_atlas_relation_effective_periods(
             cols,
-            [("s4", "a", "p", "b", "NativeRelationAssertion", None, None, "2025-01-01T00:00:00+00:00", None)],
+            [("s4", "a", "p", "b", "NativeRelationAssertion", None, " ", "2025-01-01T00:00:00+00:00", None)],
         )
+    # Z vs +00:00 instant comparison must detect end < start accurately.
     with pytest.raises(ValueError, match="< start"):
         backfill_atlas_relation_effective_periods(
             cols,
-            [("s5", "a", "p", "b", "NativeRelationAssertion", None, "2025-05-01T00:00:00+00:00", "2025-01-01T00:00:00+00:00", None)],
+            [("s5", "a", "p", "b", "NativeRelationAssertion", None, "2025-05-01T01:00:00+00:00", "2025-05-01T00:30:00Z", None)],
+        )
+    # Invalid calendar dates must be rejected even on pre-existing strings.
+    with pytest.raises(ValueError, match="valid ISO"):
+        backfill_atlas_relation_effective_periods(
+            cols,
+            [("s6", "a", "p", "b", "NativeRelationAssertion", None, "2024-02-30T00:00:00+00:00", None, None)],
         )
 
 
@@ -261,8 +360,15 @@ def test_agency_registry_events_acyclicity_and_disjoint_check():
             {"event_id": "e2", "originals": ["b"], "result": "c"},
         ]
     )
-    with pytest.raises(ValueError, match="original ∩ resulting"):
-        validate_agency_registry_events([{"event_id": "e-self", "originals": ["a", "b"], "result": "b"}])
+    for bad_rows in (
+        [{"event_id": "e-self", "originals": ["a", "b"], "result": "b"}],
+        [{"event_id": "e-ws", "originals": ["a"], "result": "   "}],
+        [{"event_id": "e-nonstr", "originals": [123], "result": "b"}],
+        [{"event_id": "e-str", "originals": "abc", "result": "d"}],
+        [{"event_id": "e-none", "originals": ["a"], "result": None}],
+    ):
+        with pytest.raises(ValueError):
+            validate_agency_registry_events(bad_rows)
     with pytest.raises(ValueError, match="cycle"):
         validate_agency_registry_events(
             [

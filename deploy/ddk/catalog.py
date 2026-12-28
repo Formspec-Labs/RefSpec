@@ -578,9 +578,9 @@ CONCEPT = {
     (ORG, "slug"): FR_AGENCY,
     ("agency-anchors", "anchor"): ANCHOR,
     # Statutory, legislative, regulatory, executive-order, OMB, entity, and atlas concepts (dd-5kt6)
-    ("laws", "law"): "urn:refspec:concept:public-law",
+    ("laws", "law"): "urn:ddk:legislative:concept:public-law",
     ("laws", "enacted_on"): "urn:ddk:common:concept:publisher-date-text",
-    ("law-code-sections", "law"): "urn:refspec:concept:public-law",
+    ("law-code-sections", "law"): "urn:ddk:legislative:concept:public-law",
     ("usc-oracle-chapters", "chapter"): "urn:refspec:concept:usc-chapter",
     ("usc-oracle-sections", "section"): "urn:refspec:concept:usc-section",
     ("usc-oracle-subsections", "sub"): "urn:refspec:concept:usc-subsection",
@@ -591,19 +591,18 @@ CONCEPT = {
     ("usc-act-sections", "table3_key"): "urn:refspec:concept:table3-act-key",
     ("cfr-parts", "citation"): "urn:ddk:regulatory:concept:cfr-reference",
     ("cfr-parts", "resource"): "urn:refspec:concept:cfr-part-resource",
-    ("cfr-part-authorities", "law"): "urn:refspec:concept:public-law",
-    ("cfr-part-authorities", "executive_order"): "urn:refspec:concept:executive-order",
+    ("cfr-part-authorities", "law"): "urn:ddk:legislative:concept:public-law",
+    ("cfr-part-authorities", "executive_order"): "urn:ddk:regulatory:concept:executive-order-number",
     ("cfr-part-agencies", "agency"): FR_AGENCY,
     ("ecfr-agencies", "ecfr_agency"): "urn:refspec:concept:ecfr-agency",
     ("ecfr-agencies", "same_agency"): FR_AGENCY,
-    ("executive-orders", "executive_order"): "urn:refspec:concept:executive-order",
+    ("executive-orders", "executive_order"): "urn:ddk:regulatory:concept:executive-order-number",
     ("executive-orders", "signed_on"): "urn:ddk:common:concept:publisher-date-text",
     ("omb-control-numbers", "control_number"): "urn:refspec:concept:omb-control-number",
     ("omb-control-numbers", "agency_code"): "urn:ddk:fiscal:concept:omb-agency-code",
     ("omb-agency-codes", "agency_code"): "urn:ddk:fiscal:concept:omb-agency-code",
     ("omb-agency-codes", "agency"): FR_AGENCY,
     ("agency-registry-lcnaf-links", "lcnaf_id"): "urn:ddk:entity:concept:lcnaf-id",
-    ("agency-registry-fiscal-codes", "value"): "urn:ddk:fiscal:concept:treasury-agency-code",
     ("atlas-concepts", "resource"): "urn:refspec:concept:atlas-resource",
     ("atlas-concepts", "scheme"): "urn:refspec:concept:atlas-scheme",
     ("atlas-schemes", "scheme"): "urn:refspec:concept:atlas-scheme",
@@ -614,8 +613,32 @@ ATTRIBUTE_CONCEPTS = {
     FR_AGENCY,
     "urn:ddk:common:concept:publisher-date-text",
     "urn:ddk:fiscal:concept:omb-agency-code",
-    "urn:ddk:fiscal:concept:treasury-agency-code",
 }
+
+
+def _peer_dataset_aliases(peer_catalog) -> set[str]:
+    if peer_catalog is None:
+        return set()
+    doc = getattr(peer_catalog, "catalog", peer_catalog)
+    if not isinstance(doc, dict):
+        return set()
+    return {
+        str(ds.get("alias"))
+        for ds in (doc.get("datasets") or ())
+        if isinstance(ds, dict) and ds.get("alias")
+    }
+
+
+def spicyentities_target(peer_catalog=None):
+    """Select SE2 ``entity-identifiers`` or legacy v1 ``organization-crosswalk`` from the bound peer."""
+    aliases = _peer_dataset_aliases(peer_catalog)
+    if "organization-crosswalk" in aliases and "entity-identifiers" not in aliases:
+        return ("organization-crosswalk", "agency_id", None)
+    return (
+        "entity-identifiers",
+        "identifier_value",
+        {"field": "scheme", "equals": "federal_agencies"},
+    )
 
 
 def relationship(source, field, target, key, meaning, peer=None, cardinality="many_to_one", target_when=None):
@@ -641,7 +664,7 @@ def relationship(source, field, target, key, meaning, peer=None, cardinality="ma
     }
 
 
-def relationships():
+def relationships(peer_catalogs=None):
     for table, field in [
         (ORG, "parent"),
         (PROJECTION, "org"),
@@ -762,15 +785,18 @@ def relationships():
             "Inspect docket, comment and document counts by Regulations.gov code.",
             peer,
         )
+    se_target, se_key, se_when = spicyentities_target(
+        peer_catalogs.get("spicyentities") if peer_catalogs else None
+    )
     yield relationship(
         ORG,
         "slug",
-        "entity-identifiers",
-        "identifier_value",
+        se_target,
+        se_key,
         "Look up the organization by Federal Register slug in SpicyEntities.",
         "spicyentities",
         "many_to_many",
-        target_when={"field": "scheme", "equals": "federal_agencies"},
+        target_when=se_when,
     )
     yield relationship(
         "agency-anchors",
@@ -1095,7 +1121,7 @@ def build(cache: Path, out: Path, prior=None, expected=None):
         local_parquet_paths=paths,
         imports=imports,
         peer_catalogs=bound,
-        relationships=list(relationships()),
+        relationships=list(relationships(peer_catalogs=bound)),
         extensions={
             dp.LOOKUP_KEYS_EXT: LOOKUPS,
             PUBLISHER_DISCOVERY_EXT: discovery_extension(tables),
