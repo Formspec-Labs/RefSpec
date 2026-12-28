@@ -1,3 +1,4 @@
+import { liveResolveRefSpecKey, type LiveResolveMatch } from './ddkLive.ts';
 import { citation, place as filed, tokens } from './text.ts';
 
 export type Group =
@@ -144,6 +145,15 @@ export async function record(key: string): Promise<Item | null> {
     if (item && `${manifest.lists[item.l].slug}/${item.k}` === key) return item;
   }
   return null;
+}
+
+/** Optional live exact-key lookup via `POST /api/resolve`; returns `null` when offline so callers fall back to static hashes. */
+export async function resolveKeyLive(
+  dataset: string,
+  key: string | number | (string | number)[],
+  options: { indexName?: string; fields?: string[]; keyEncoding?: 'raw' | 'at' | 'hex' | 'colon' } = {},
+): Promise<LiveResolveMatch[] | null> {
+  return liveResolveRefSpecKey(dataset, key, options);
 }
 
 interface Words { head: [string, number, number][]; starts: number[]; body: Uint8Array }

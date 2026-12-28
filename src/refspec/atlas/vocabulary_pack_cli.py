@@ -44,7 +44,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--no-quarantine-cycles", action="store_true")
     p_build.add_argument("--verify-all", action="store_true")
 
-    p_vec = sub.add_parser("build-vectors", help="Compile a Tier-1 .vpack semantic sidecar for a pack")
+    p_vec = sub.add_parser(
+        "build-vectors",
+        help="Compile a Tier-1 .rfvp semantic sidecar for a pack (legacy .vpack RFVP0001 stays readable)",
+    )
     p_vec.add_argument("--pack", type=Path, required=True)
     p_vec.add_argument("--embeddings-dir", type=Path, required=True)
     p_vec.add_argument("--output", type=Path, required=True)
@@ -55,7 +58,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--recommended-min-cosine",
         type=float,
         default=None,
-        help="Optional calibrated cosine abstention floor persisted in the .vpack header",
+        help="Optional calibrated cosine abstention floor persisted in the .rfvp header",
     )
     p_vec.add_argument(
         "--calibration-mode",
@@ -72,7 +75,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_cal = sub.add_parser(
         "calibrate-vectors",
-        help="Attach unsupervised centered-covariance EVT OOD calibration to an existing .vpack sidecar",
+        help="Attach unsupervised centered-covariance EVT OOD calibration to an existing .rfvp (or legacy RFVP0001 .vpack) sidecar",
     )
     p_cal.add_argument("--sidecar", type=Path, required=True)
     p_cal.add_argument("--output", type=Path, required=True)
@@ -86,7 +89,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--recommended-min-cosine",
         type=float,
         default=None,
-        help="Optional explicit abstention floor override persisted in the calibrated .vpack header",
+        help="Optional explicit abstention floor override persisted in the calibrated .rfvp header",
     )
 
     p_verify = sub.add_parser("verify", help="Verify a compiled pack (and optional sidecar) and print stats")

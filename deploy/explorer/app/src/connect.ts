@@ -1,4 +1,5 @@
 import { bytes, history, listNumber, listOf, listsOfAll, manifest, record, results, search, titles, type AgencyEvent, type Group, type Item, type Source, type Title } from './data.ts';
+import { liveGraphNeighborsRefSpec, type LiveGraphNeighbor } from './ddkLive.ts';
 import { ideaNamed, inList } from './ideas.ts';
 
 /** How one record leads to the next. The last four are links that records hold outside their list of links. */
@@ -76,6 +77,33 @@ export function ties(): Promise<Ties> {
 export function common({ near }: Ties, a: string, b: string): number {
   const other = near.get(b);
   return other ? [...(near.get(a) ?? [])].filter((key) => other.has(key)).length : 0;
+}
+
+const SLUG_TO_DDK_DATASET: Readonly<Record<string, string>> = {
+  agency: 'agency-registry-organizations',
+  law: 'usc-popular-names',
+  usc: 'usc-sections',
+  cfr: 'cfr-part-agencies',
+};
+
+/**
+ * Optional live `POST /api/graph` neighbor lookup for `refspec` records, falling back
+ * immediately to the static ~330 KB gzip `ties()` graph when offline or unavailable.
+ */
+export async function neighborsWithFallback(key: string): Promise<{ source: 'live' | 'static'; neighbors: { key: string; name: string }[] }> {
+  const slash = key.indexOf('/');
+  const slug = slash > 0 ? key.slice(0, slash) : '';
+  const local = slash > 0 ? key.slice(slash + 1) : key;
+  const dataset = SLUG_TO_DDK_DATASET[slug];
+  if (dataset && local) {
+    const live: LiveGraphNeighbor[] | null = await liveGraphNeighborsRefSpec(dataset, [local]);
+    if (live && live.length > 0) {
+      return { source: 'live', neighbors: live.map(({ key: k, name }) => ({ key: k, name })) };
+    }
+  }
+  const all = await ties();
+  const near = [...(all.near.get(key) ?? [])].map((k) => ({ key: k, name: all.names.get(k) ?? k }));
+  return { source: 'static', neighbors: near };
 }
 
 /** An agency with every office inside it, the nearest first, each with the way down to it. */

@@ -2035,5 +2035,61 @@ def test_write_sidecar_hashes_in_flight_without_rereading_output(
     assert manifest.size_bytes == out_path.stat().st_size
 
 
+def test_rfvp_canonical_extension_legacy_vpack_read_and_foreign_vpack_fail_closed(
+    tmp_path: Path,
+) -> None:
+    """Canonical .rfvp output, legacy RFVP0001 .vpack reads, calibration parity, and foreign .vpack refusal."""
+    from refspec.atlas.vocabulary_vectors import (
+        LEGACY_SIDECAR_EXTENSION,
+        SIDECAR_EXTENSION,
+        canonical_sidecar_path,
+    )
+
+    assert SIDECAR_EXTENSION == ".rfvp"
+    assert LEGACY_SIDECAR_EXTENSION == ".vpack"
+    assert canonical_sidecar_path("out/vocab") == Path("out/vocab.rfvp")
+    assert canonical_sidecar_path("out/vocab.vpack") == Path("out/vocab.rfvp")
+    assert canonical_sidecar_path("out/vocab.rfvp") == Path("out/vocab.rfvp")
+
+    pack_path = _make_minimal_pack(tmp_path / "rfvp.sqlite")
+    rng = np.random.default_rng(7)
+    base_dir = np.array([1.0, 0.25, 0.0, 0.0], dtype=np.float32)
+    vecs = (base_dir + 0.15 * rng.standard_normal((64, 4)).astype(np.float32)).astype(np.float16)
+    rids = [[i + 1] for i in range(64)]
+
+    # Extensionless output emits canonical .rfvp with centered-covariance EVT OOD calibration intact.
+    rfvp_manifest = build_semantic_sidecar_from_arrays(
+        pack_path,
+        tmp_path / "canonical_out",
+        vectors_f16=vecs.copy(),
+        rids_per_vector=rids,
+        model_id="test/rfvp",
+        mode="flat_f16",
+        calibration_mode="centered_covariance",
+    )
+    assert rfvp_manifest.sidecar_path == (tmp_path / "canonical_out.rfvp").resolve()
+    assert rfvp_manifest.sidecar_path.is_file()
+    assert rfvp_manifest.calibration_mode == "centered_covariance"
+    assert rfvp_manifest.recommended_min_cosine is not None
+    with AtlasSemanticSidecar.open(rfvp_manifest.sidecar_path) as sc:
+        assert sc.calibration_active is True
+        assert sc.recommended_min_cosine == pytest.approx(rfvp_manifest.recommended_min_cosine)
+
+    # Legacy .vpack file with RFVP0001 magic remains 100% readable.
+    legacy_path = tmp_path / "legacy_rfvp.vpack"
+    legacy_path.write_bytes(rfvp_manifest.sidecar_path.read_bytes())
+    with AtlasSemanticSidecar.open(legacy_path) as sc_legacy:
+        assert sc_legacy.calibration_active is True
+        assert sc_legacy.unique_vector_count == 64
+
+    # Foreign (non-RFVP0001) .vpack file fails closed with an explicit collision diagnostic.
+    foreign_vpack = tmp_path / "foreign_fast_search.vpack"
+    foreign_vpack.write_bytes(b"FSVPACK1" + b"\x00" * 64)
+    with pytest.raises(VocabularyPackError, match=r"RFVP0001.*\.rfvp.*fast-search") as exc_info:
+        AtlasSemanticSidecar.open(foreign_vpack)
+    assert exc_info.value.code == "corrupt_sidecar"
+
+
+
 
 

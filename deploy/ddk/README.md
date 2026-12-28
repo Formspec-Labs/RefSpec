@@ -33,8 +33,12 @@ The public [DDK pointer](https://data.spicygov.ai/ddk-catalogs/refspec/current.j
 selects a catalog independently of the upstream RefSpec release. The catalog
 lists immutable Parquet versions and their SHA-256 digests. Supporting files
 and derived tables have content-addressed paths under `ddk-catalogs/refspec/`.
-The viewer supports structured reads and filters. This release does not add a
-full-text search index.
+The viewer supports structured reads, filters, and live `ddk-search-graph-v2`
+full-text search (`POST /api/search`), exact-key resolution (`POST /api/resolve`),
+and graph neighbor lookups (`POST /api/graph`) for the `refspec` catalog. The
+static explorer in `deploy/explorer/` calls these endpoints when reachable and
+falls back immediately to its bundled ~330 KB gzip search and ties graph when
+offline.
 
 ## How records connect
 

@@ -3,7 +3,8 @@
 Implements ``refspec.atlas.vocabulary_protocols.SemanticIndex`` with zero database
 coupling at query time, ``O(1)`` ``vector_for_rid`` reverse lookups, fast ``pack_id``
 binding, pre-filtered low-selectivity search, and three storage layouts inside one
-sealed binary container (``.vpack``):
+sealed binary container (``.rfvp``; legacy ``.vpack`` files carrying the
+``RFVP0001`` magic header remain readable for backward compatibility):
 
 * ``flat_f16`` (default for ``N <= 50,000`` unique vectors, e.g. OP-1 EuroVoc +
   Federal Register = 16.05 MiB): zero-copy ``np.memmap`` float16 matrix scanned
@@ -56,6 +57,8 @@ from refspec.atlas.vocabulary_protocols import (
 )
 
 SIDECAR_MAGIC = b"RFVP0001"
+SIDECAR_EXTENSION = ".rfvp"
+LEGACY_SIDECAR_EXTENSION = ".vpack"
 SIDECAR_SCHEMA_VERSION = "2"
 _SIDECAR_RECORD_TYPE = "AtlasSemanticSidecar"
 _MAX_SIDECAR_HEADER_BYTES = 16 * 1024 * 1024
@@ -418,8 +421,23 @@ def _validate_regular_input_dir(
     return resolved
 
 
+def canonical_sidecar_path(path: Path | str) -> Path:
+    """Return ``path`` with RefSpec's canonical ``.rfvp`` vector-pack extension."""
+
+    raw = Path(path)
+    if not raw.name:
+        raise VocabularyInputError("invalid_sidecar", "semantic sidecar path must include a filename")
+    if raw.suffix.lower() == SIDECAR_EXTENSION:
+        return raw
+    if raw.suffix.lower() == LEGACY_SIDECAR_EXTENSION:
+        return raw.with_suffix(SIDECAR_EXTENSION)
+    return raw.with_name(f"{raw.name}{SIDECAR_EXTENSION}") if not raw.suffix else raw.with_suffix(SIDECAR_EXTENSION)
+
+
 def _validate_output_path(raw_output: Path | str) -> Path:
     raw = Path(raw_output)
+    if not raw.suffix:
+        raw = canonical_sidecar_path(raw)
     _reject_symlink_path(raw, "semantic sidecar output", error_code="invalid_sidecar")
     return raw.resolve()
 
@@ -1805,7 +1823,20 @@ class AtlasSemanticSidecar:
                 if _sha256_mmap(mm) != norm:
                     raise VocabularyPackError("invalid_digest", "semantic sidecar digest differs from external pin")
             if len(mm) < len(SIDECAR_MAGIC) + 8 or mm[: len(SIDECAR_MAGIC)] != SIDECAR_MAGIC:
-                raise VocabularyPackError("corrupt_sidecar", "invalid semantic sidecar magic header")
+                actual_magic = bytes(mm[: len(SIDECAR_MAGIC)])
+                if resolved.suffix.lower() == LEGACY_SIDECAR_EXTENSION:
+                    raise VocabularyPackError(
+                        "corrupt_sidecar",
+                        f"invalid semantic sidecar magic header for {resolved.name}: expected RefSpec "
+                        f"{SIDECAR_MAGIC.decode('ascii')} (canonical extension {SIDECAR_EXTENSION}), "
+                        f"got {actual_magic!r}; non-RFVP0001 {LEGACY_SIDECAR_EXTENSION} files "
+                        "(such as fast-search vector packs) are incompatible with AtlasSemanticSidecar",
+                    )
+                raise VocabularyPackError(
+                    "corrupt_sidecar",
+                    f"invalid semantic sidecar magic header: expected {SIDECAR_MAGIC.decode('ascii')} "
+                    f"({SIDECAR_EXTENSION}), got {actual_magic!r}",
+                )
             header_len = struct.unpack("<Q", mm[len(SIDECAR_MAGIC) : len(SIDECAR_MAGIC) + 8])[0]
             if header_len == 0:
                 raise VocabularyPackError("corrupt_sidecar", "semantic sidecar header length must be positive")
@@ -2620,6 +2651,8 @@ class AtlasSemanticSidecar:
 
 
 __all__ = [
+    "LEGACY_SIDECAR_EXTENSION",
+    "SIDECAR_EXTENSION",
     "SIDECAR_MAGIC",
     "SIDECAR_SCHEMA_VERSION",
     "AtlasSemanticSidecar",
@@ -2627,4 +2660,5 @@ __all__ = [
     "build_semantic_sidecar",
     "build_semantic_sidecar_from_arrays",
     "calibrate_semantic_sidecar",
+    "canonical_sidecar_path",
 ]
