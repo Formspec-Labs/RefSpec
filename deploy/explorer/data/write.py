@@ -15,6 +15,9 @@ RECORD_BYTES = 160_000
 WORD_BYTES = 48_000
 KEY_FILES = 2048
 BROWSE_ROWS = 500
+# A long popular-name index mostly names parts of a law (REF-104).
+LAW_ALIAS_LIMIT = 12
+LCSH_CODE = re.compile(r"sh\d+")
 
 GROUP_ORDER = [
     "use", "usedfor", "parent", "children", "same", "close", "wider", "tighter", "nearby", "group",
@@ -52,7 +55,7 @@ WEIGHT = {
     "cfr": 5,
     "usc": 3,
     "fast": 2,
-    "lcsh": 4,
+    "lcsh": 6,
 }
 COLLECTION_WEIGHT = {"agencies": 5, "laws": 7, "regulations": 6, "subjects": 6, "codes": 6, "world": 0, "ids": 9}
 
@@ -103,8 +106,12 @@ def write(records, lists, sources, out, meta):
     repeats = Counter((r["list"], r["label"]) for r in rows)
     for i, row in enumerate(rows):
         if repeats[row["list"], row["label"]] > 1 and not row.get("part"):
-            above = [rows[other]["label"] for (other, _), (group, _) in (links[i] or {}).items() if group == "broader"]
-            row["part"] = f"under {min(above)}" if above else None
+            above = [
+                (group != "broader", rows[other]["label"])
+                for (other, _), (group, _) in (links[i] or {}).items()
+                if group in ("broader", "parent", "runby")
+            ]
+            row["part"] = f"under {min(above)[1]}" if above else None
 
     def score(i):
         row = rows[i]
@@ -182,13 +189,20 @@ def write(records, lists, sources, out, meta):
     postings, hashes = defaultdict(list), []
     for n, i in enumerate(order):
         row = rows[i]
-        texts = {row["label"], row["code"] or "", *(a[0] for a in row["alts"]), *row["also"]}
+        primary = {row["label"], row["code"] or "", *row["also"]}
+        omnibus = row["list"] == "law" and len(row["alts"]) > LAW_ALIAS_LIMIT
         words = set()
-        for text in texts:
+        for text in primary.union(a[0] for a in row["alts"]):
             split = tokens(text)
-            words.update(split)
             if split:
                 hashes.append((*place("=" + " ".join(split)), n))
+            # Keep exact lookups for every code and rider, without filling the
+            # prefix index with half a million sh numbers or unrelated laws.
+            if row["list"] == "lcsh":
+                if text != row["code"]:
+                    words.update(word for word in split if not LCSH_CODE.match(word))
+            elif not omnibus or text in primary:
+                words.update(split)
         hashes.append((*place(f"{row['list']}/{row['local']}"), n))
         for word in words:
             postings[word].append(n)
