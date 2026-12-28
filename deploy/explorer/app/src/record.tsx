@@ -6,7 +6,7 @@ import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Icon, lined, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { cites } from './connect.ts';
-import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, nth, placeState, said, uscStateText } from './words.ts';
+import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
 const Links = ({ refs }: { refs: Ref[] }) => (
@@ -49,8 +49,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     const when = made ? ` It became law on ${day(made)}${page ? ` (${page})` : ''}.` : page ? ` It is printed at ${page}.` : '';
     const from = congress ? <>An act of Congress, passed by the {nth(congress)} Congress ({1787 + 2 * congress} to {1789 + 2 * congress}).{when} </> : /^law\/\d{4}-ch/.test(key) ? 'An act of Congress. ' : '';
     if (!from) {
-      const named = [...new Map((x.names ?? []).flatMap(([, ps]) => ps).map(([t, s]) => [`${t}-${s}`, [t, s] as const])).values()];
-      const linked = named.filter(([, s]) => /^\d/.test(s)).map(([t, s]): Ref => [`usc/${t}-${s.replace(/\([^)]*\).*$/, '').toLowerCase()}`, `${t} U.S.C. § ${s}`]);
+      const linked = namedLawLinks(x.names ?? []);
       if (linked.length) return plain(<>The House lists this name for <Links refs={linked} /> and does not say which act of Congress made it.</>);
       return plain(<>The House lists this name for part of the U.S. Code and does not say which act of Congress made it.</>);
     }
@@ -321,7 +320,7 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   const stated = across.filter((m) => !ruled(m.source) && !sided(m));
   const uneven = across.filter((m) => !ruled(m.source) && sided(m));
   const guessed = across.filter(({ source }) => ruled(source));
-  const allReviewedUneven = uneven.length > 0 && uneven.every(({ source }) => source.every(([kind]) => kind === 'review'));
+  const allReviewedUneven = uneven.length > 0 && uneven.every(({ source }) => source.length > 0 && source.every(([kind]) => kind === 'review'));
   const hasWider = uneven.some(({ group }) => group === 'wider');
   const hasTighter = uneven.some(({ group }) => group === 'tighter');
   const unevenLabel = allReviewedUneven

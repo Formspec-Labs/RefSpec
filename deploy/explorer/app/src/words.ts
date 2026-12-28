@@ -104,6 +104,27 @@ export const matchDirection = (group: Group, sources: Source[]): string | null =
   }
   return null;
 };
+/** Clean House popular-name section refs into balanced labels and `usc/` links (skipping non-numeric entries like `note`). */
+export const namedLawLinks = (names: [string, [string, string][], ...unknown[]][]): [string, string][] => {
+  const seen = new Map<string, [string, string]>();
+  for (const [, places] of names) {
+    for (const [title, raw] of places) {
+      if (!/^\d/.test(raw)) continue;
+      let label = raw;
+      while (label.endsWith(')') && (label.match(/\)/g)?.length ?? 0) > (label.match(/\(/g)?.length ?? 0)) {
+        label = label.slice(0, -1);
+      }
+      // Guard against unclosed "(" produced by older rstrip(")") reads such as "220501(a" -> key "usc/36-220501".
+      const base = label.replace(/\(.*$/, '');
+      while ((label.match(/\(/g)?.length ?? 0) > (label.match(/\)/g)?.length ?? 0)) {
+        label += ')';
+      }
+      const key = `usc/${title}-${base.toLowerCase()}`;
+      if (!seen.has(key)) seen.set(key, [key, `${title} U.S.C. § ${label}`]);
+    }
+  }
+  return [...seen.values()];
+};
 export const CROSS: Group[] = ['same', 'close', 'wider', 'tighter', 'nearby'];
 
 export const RIGHTS: Record<string, [string, string]> = {

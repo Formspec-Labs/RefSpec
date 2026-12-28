@@ -501,6 +501,13 @@ def own_name(names, start, title, first):
     return " / ".join(one[3] for one in whole) or None
 
 
+def clean_popular_section(section):
+    """Strip only unmatched trailing closing parentheses (e.g. '2201)' -> '2201', keeping '220501(a)')."""
+    while section.endswith(")") and section.count(")") > section.count("("):
+        section = section[:-1]
+    return section
+
+
 def read_laws(db, records):
     """Every public law since 1957, older laws from the popular names index and Table III, and the U.S. Code they fill.
 
@@ -523,8 +530,9 @@ def read_laws(db, records):
         starts[key] = None if key in starts or page is None else (volume, page)
     where, owners, called, loose = defaultdict(list), defaultdict(set), defaultdict(list), {}
     for name, name_key, kind, key, title, section, _, division, volume, page in names:
-        if title and section and [title, section.rstrip(")")] not in where[name_key]:
-            where[name_key].append([title, section.rstrip(")")])
+        cleaned = clean_popular_section(section) if section else section
+        if title and cleaned and [title, cleaned] not in where[name_key]:
+            where[name_key].append([title, cleaned])
         if key:
             owners[name_key].add(key)
             called[key].append((volume or UNPRINTED, page or UNPRINTED, division, name, name_key))

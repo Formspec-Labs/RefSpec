@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pickWordFiles } from './src/data.ts';
 import { shouldShowIdeaFirst, split } from './src/ideas.ts';
-import { matchDirection, uscStateText } from './src/words.ts';
+import { fold } from './src/text.ts';
+import { matchDirection, namedLawLinks, uscStateText } from './src/words.ts';
 
 test('pickWordFiles skips LCSH numeric sh buckets for alphabetic words', () => {
   const words = [
@@ -61,9 +62,34 @@ test('matchDirection names broader/narrower only for RefSpec-reviewed matches', 
 });
 
 test('Read page ignores Federal Register boilerplate words like dates, agency, relies, and bars', () => {
-  const ideas = ['dates', 'agency', 'relies', 'bars', 'food labeling'];
-  const find = (name: string) => (ideas.includes(name) ? ideas.indexOf(name) : undefined);
-  const runs = split('DATES: The Agency relies on Pub. L. 101-535 regarding bars and food labeling.', find);
-  const matched = runs.filter((r) => r.idea !== undefined).map((r) => ideas[r.idea!]);
+  // Mirror the real idea index, which stores folded (singularized) keys.
+  const rawIdeas = ['dates', 'agency', 'relies', 'bars', 'food labeling'];
+  const index = new Map(rawIdeas.map((label, i) => [fold(label), i]));
+  assert.equal(fold('relies'), 'rely');
+  assert.equal(fold('dates'), 'date');
+  assert.equal(fold('bars'), 'bar');
+  assert.equal(fold('agency'), 'agency');
+  const runs = split('DATES: The Agency relies on Pub. L. 101-535 regarding bars and food labeling.', (name) => index.get(name));
+  const matched = runs.filter((r) => r.idea !== undefined).map((r) => rawIdeas[r.idea!]);
   assert.deepEqual(matched, ['food labeling']);
+});
+
+test('namedLawLinks normalizes unbalanced and balanced subsection refs into valid usc links', () => {
+  assert.deepEqual(
+    namedLawLinks([
+      ['Ted Stevens Olympic and Amateur Sports Act', [['36', '220501(a']]],
+      ['Department of Agriculture Organic Act', [['7', '2201)'], ['7', '2201']]],
+      ['Anti-Deficiency Act', [['31', 'note']]],
+      ['Freedom of Information Act', [['5', '552']]],
+    ]),
+    [
+      ['usc/36-220501', '36 U.S.C. § 220501(a)'],
+      ['usc/7-2201', '7 U.S.C. § 2201'],
+      ['usc/5-552', '5 U.S.C. § 552'],
+    ],
+  );
+  assert.deepEqual(
+    namedLawLinks([['Ted Stevens Olympic and Amateur Sports Act', [['36', '220501(a)']]]]),
+    [['usc/36-220501', '36 U.S.C. § 220501(a)']],
+  );
 });

@@ -463,7 +463,7 @@ TABLES = {
         technical_notes=(
             "The National Archives' disposition tables through 1993 and the Federal Register since. `state` is `revoked "
             "or replaced` when their notes say that a later order ended the whole order and none has put it back. "
-            "Otherwise it is `not noted as revoked`. A proclamation or a law can also end an order, and that is not "
+            "Otherwise it is `not noted as revoked by another executive order`. A proclamation or a law can also end an order, and that is not "
             "covered. `signed_on` is empty for order 11292, which the source prints without a day."
         ),
         keys="executive_order",

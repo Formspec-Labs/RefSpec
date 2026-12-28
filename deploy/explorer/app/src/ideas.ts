@@ -67,7 +67,7 @@ const COMMON = new Set(`
   life light line list live long look low major making man many march mark match matter may mean measure meet member men method might minor minute model
   money month more most mother move must name nation nations need new note notes novel number object office old on one open order other others out over
   page paper part parties party pass people person persons place plan play point policy post power press problem process program project question raise
-  rate reason record records relies report require requiring research rest result return right run same saw science second secretary section sentence service
+  rate reason record records rely report require requiring research rest result return right run same saw science second secretary section sentence service
   set shall share she side sign single small source space spot spring standard start state states stay still stop study style subject support system
   table talk test thing things three time title today top track turn two type unit united up us use used using value view walk way week well who will
   word work world worry year
