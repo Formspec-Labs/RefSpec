@@ -1,5 +1,5 @@
 import { browse, listNumber, manifest, roots, type List } from './data.ts';
-import { Collections, Icon, Rows, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { Collections, Icon, Preview, Rows, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { COLLECTIONS, count, day, many, QUESTIONS, RIGHTS } from './words.ts';
 
 const ListRow = ({ list }: { list: List }) => (
@@ -27,12 +27,12 @@ function Linked({ list }: { list: List }) {
   if (!pairs.length) return null;
   return (
     <Section title="Lists it links to">
-      <ul class="rows">
-        {pairs.slice(0, 12).map(([a, b, n]) => {
+      <div class="rows">
+        <Preview items={pairs} label="lists">{([a, b, n]) => {
           const other = manifest.lists[a === at ? b : a];
-          return <li><a class="row" href={url.list(other.slug)}><b>{other.name}</b><small>{many(n, 'link')}</small></a></li>;
-        })}
-      </ul>
+          return <a class="row" href={url.list(other.slug)}><b>{other.name}</b><small>{many(n, 'link')}</small></a>;
+        }}</Preview>
+      </div>
     </Section>
   );
 }
@@ -53,8 +53,13 @@ export function ListPage({ slug, page }: { slug: string; page: number }) {
         <p class="kind"><Icon name={list.collection} /><a href={`/lists/?in=${group[0]}`}>{group[1]}</a></p>
         <h1>{list.name}</h1>
         <p class="state">{list.about}</p>
+        <p class="quiet">{[many(list.count, 'record'), list.defined > 0 && `${count(list.defined)} with descriptions`, list.parts > 0 && many(list.parts, 'group')].filter(Boolean).join(' · ')}</p>
       </div>
       <Section title={`Find one of ${many(list.count, 'record')}`}><SearchBox label={`Search ${list.name}`} list={slug} /></Section>
+      {page === 0 && list.best.length > 0 && <details class="below">
+        <summary>Examples from this list</summary>
+        <Rows rows={list.best.map(([local, label, code]) => ({ key: `${slug}/${local}`, label, code }))} />
+      </details>}
       {page === 0 && (
         <Wait on={tops}>
           {(found) => found.length > 0 && (

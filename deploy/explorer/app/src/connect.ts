@@ -1,11 +1,11 @@
-import { bytes, history, listNumber, listOf, listsOfAll, manifest, record, results, search, titles, type AgencyEvent, type Group, type Item, type Source, type Title } from './data.ts';
-import { liveGraphNeighborsRefSpec, SLUG_TO_DDK_DATASET, type LiveGraphNeighbor } from './ddkLive.ts';
-import { ideaNamed, inList } from './ideas.ts';
+import { bytes, history, listNumber, listOf, listsOfAll, manifest, record, results, samBridge, search, titles, type AgencyEvent, type Group, type Item, type Ref, type Source, type Title } from './data.ts';
+export { ddkNodeKey } from './ddkLive.ts';
+import { ideaNamed, ideasFor, memberKey, topicMembers } from './ideas.ts';
 
 /** How one record leads to the next. The last four are links that records hold outside their list of links. */
-export type Link = Group | 'laws' | 'places' | 'moved' | 'before' | 'became' | 'handing' | 'was' | 'words';
+export type Link = Group | 'laws' | 'places' | 'moved' | 'before' | 'became' | 'handing' | 'was';
 /** `says` is who states the link. An agency's change carries its own date and source instead. */
-export interface Near { key: string; name: string; code?: string; link: Link; sources: Source[]; event?: AgencyEvent; act?: string; old?: string; parts?: number }
+export interface Near { key: string; name: string; code?: string; link: Link; sources: Source[]; viaSam?: boolean; event?: AgencyEvent; act?: string; old?: string; parts?: number }
 
 export const slugOf = (key: string) => key.slice(0, key.indexOf('/'));
 export const keyOf = (item: Item) => `${manifest.lists[item.l].slug}/${item.k}`;
@@ -21,8 +21,13 @@ const FOLLOWED = (): Source[] => [['rule', 'The House’s tables of old and new 
 /** Everything one record leads to, including what its page shows in a section of its own. */
 export function nearOf(item: Item): Near[] {
   const own = keyOf(item);
-  const found: Near[] = (item.e ?? []).flatMap(([link, sources, all]) =>
-    all.map(([list, local, name, code]) => ({ key: `${manifest.lists[list].slug}/${local}`, name, code: code || undefined, link, sources: sources.map((s) => manifest.sources[s]) })));
+  const viaSam = samBridge(item);
+  const found: Near[] = (item.e ?? []).flatMap(([link, ids, all]) => {
+    const sources = ids.map((s) => manifest.sources[s]);
+    return all.map(([list, local, name, code]) => ({
+      key: `${manifest.lists[list].slug}/${local}`, name, code: code || undefined, link, sources, viaSam: viaSam(link, sources, local),
+    }));
+  });
   const once = new Map<string, Near>();
   for (const [place, act, name] of item.x?.wrote ?? []) once.set(`usc/${place}`, { key: `usc/${place}`, name, link: 'places', sources: HOUSE(), act: act ?? undefined });
   for (const [place, act, old, parts, name] of item.x?.moved ?? []) once.set(`usc/${place}`, { key: `usc/${place}`, name, link: 'moved', sources: FOLLOWED(), act: act ?? undefined, old, parts });
@@ -40,6 +45,7 @@ export function nearOf(item: Item): Near[] {
 
 interface File { things: [key: string, name: string][]; parts: [local: string, name: string, things: number[], inside: number[]][]; up: [number, number][]; wide: number[] }
 export interface Ties {
+  partCount: number;
   /** Part or thing -> what it connects to. */
   near: Map<string, Set<string>>;
   /** Code section -> regulations that cite a range around it without naming it. */
@@ -67,7 +73,7 @@ export function ties(): Promise<Ties> {
     }
     const inside = new Map<string, string[]>();
     for (const [child, parent] of up) inside.set(things[parent][0], [...(inside.get(things[parent][0]) ?? []), things[child][0]]);
-    return { near, spans, names, inside, wide: new Set(wide.map((n) => things[n][0])) };
+    return { partCount: parts.length, near, spans, names, inside, wide: new Set(wide.map((n) => things[n][0])) };
   });
   held.catch(() => (held = null));
   return held;
@@ -77,35 +83,6 @@ export function ties(): Promise<Ties> {
 export function common({ near }: Ties, a: string, b: string): number {
   const other = near.get(b);
   return other ? [...(near.get(a) ?? [])].filter((key) => other.has(key)).length : 0;
-}
-
-function ddkNodeKey(slug: string, local: string): (string | number)[] {
-  if (slug === 'usc' || slug === 'cfr') {
-    const dash = local.indexOf('-');
-    if (dash > 0) return [local.slice(0, dash), local.slice(dash + 1)];
-  }
-  if (slug === 'law') return [`law/${local}`];
-  return [local];
-}
-
-/**
- * Optional live `POST /api/graph` neighbor lookup for `refspec` records, falling back
- * immediately to the static ~330 KB gzip `ties()` graph when offline or unavailable.
- */
-export async function neighborsWithFallback(key: string): Promise<{ source: 'live' | 'static'; neighbors: { key: string; name: string }[] }> {
-  const slash = key.indexOf('/');
-  const slug = slash > 0 ? key.slice(0, slash) : '';
-  const local = slash > 0 ? key.slice(slash + 1) : key;
-  const dataset = SLUG_TO_DDK_DATASET[slug];
-  if (dataset && local) {
-    const live: LiveGraphNeighbor[] | null = await liveGraphNeighborsRefSpec(dataset, ddkNodeKey(slug, local));
-    if (live && live.length > 0) {
-      return { source: 'live', neighbors: live.map(({ key: k, name }) => ({ key: k, name })) };
-    }
-  }
-  const all = await ties();
-  const near = [...(all.near.get(key) ?? [])].map((k) => ({ key: k, name: all.names.get(k) ?? k }));
-  return { source: 'static', neighbors: near };
 }
 
 /** An agency with every office inside it, the nearest first, each with the way down to it. */
@@ -144,7 +121,7 @@ export async function cites(item: Item): Promise<[named: number, all: number]> {
 }
 
 /** What a person picked, and the record that regulations know it by: MeSH's Coffee leads through the Federal Register's. */
-export interface End { key: string; item: Item; near: Near[]; at: string; alias?: Near }
+export interface End { key: string; item: Item; near: Near[]; at: string; alias?: Near; via?: Ref[] }
 const CIVIC = new Set(['agency', 'cfr', 'fr-topic', 'law', 'usc', 'eo']);
 
 async function endOf(key: string): Promise<End | null> {
@@ -156,12 +133,30 @@ async function endOf(key: string): Promise<End | null> {
   // A heading can match two topics. The one with the most regulations says the most.
   const [alias] = near.filter((n) => ['agency', 'fr-topic'].includes(slugOf(n.key)) && (n.link === 'same' || n.link === 'close')).sort((x, y) => degree(all, y.key) - degree(all, x.key));
   if (alias) return { ...end, at: alias.key, alias };
-  if (listOf(key).collection !== 'subjects') return end;
-  const idea = await ideaNamed(item.n);
-  const topic = idea && inList(idea, 'fr-topic').find(([, , , how]) => how !== 'close');
-  if (!topic) return end;
-  const at = `fr-topic/${topic[1]}`;
-  return { ...end, at, alias: { key: at, name: topic[2], link: 'words', sources: [] } };
+  // Keep each published or reviewed hop in the chain. A close match is not
+  // transitive, and an identical spelling alone gives us no path (REF-104).
+  const candidates: End[] = [];
+  for (const { idea, member, bridge } of await ideasFor(item)) {
+    if (member[3] === 'words') continue;
+    const topics = topicMembers(idea);
+    if (!topics.length) continue;
+    const via: Ref[] = [];
+    if (member[3] === 'derived_2hop') {
+      if (!bridge) continue;
+      via.push(bridge);
+    } else if (idea.k !== key && !near.some((n) => n.key === idea.k && (n.link === 'same' || n.link === 'close'))) continue;
+    if (idea.k !== key) via.push([idea.k, idea.n]);
+    // A reviewed topic can exist without any rule currently filed under it.
+    const heading = idea.k === key ? item : await record(idea.k);
+    if (!heading) continue;
+    const root = heading === item ? near : nearOf(heading);
+    for (const topic of topics) {
+      const at = memberKey(topic);
+      const edge = root.find((n) => n.key === at && (n.link === 'same' || n.link === 'close'));
+      if (edge) candidates.push({ ...end, at, alias: edge, via });
+    }
+  }
+  return candidates.sort((a, b) => degree(all, b.at) - degree(all, a.at))[0] ?? end;
 }
 
 /** One chain between the two, as addresses from the first to the second. */
@@ -219,17 +214,25 @@ export async function connect(first: string, second: string): Promise<Answer | n
   const [a, b, all] = await Promise.all([endOf(first), endOf(second), ties()]);
   if (!a || !b) return null;
   const names = new Map(all.names);
-  for (const { near, item, key, alias } of [a, b]) {
+  for (const { near, item, key, alias, via } of [a, b]) {
+    for (const [k, label] of via ?? []) names.set(k, label);
     for (const n of near) names.set(n.key, n.name);
     if (alias) names.set(alias.key, alias.name);
     names.set(key, item.n);
   }
-  const whole = (chain: string[]) => [...(a.alias ? [a.key] : []), ...chain, ...(b.alias ? [b.key] : [])];
+  const lead = (end: End) => end.alias ? [end.key, ...(end.via ?? []).map(([k]) => k)] : [];
+  const whole = (chain: string[]) => [...lead(a), ...chain, ...lead(b).reverse()];
   const answer = (found: Found): Answer => ({ a, b, found, names });
 
   if (a.near.some((n) => n.key === b.key) || b.near.some((n) => n.key === a.key)) return answer({ kind: 'direct', ways: [{ chain: [a.key, b.key] }] });
   // The same subject in two lists, or one list's name for the other.
-  if (a.at === b.at) return answer({ kind: 'direct', ways: [{ chain: [...new Set([a.key, a.at, b.key])] }] });
+  if (a.at === b.at) {
+    const left = [...lead(a), a.at];
+    const right = [...lead(b), b.at];
+    const meet = left.find((k) => right.includes(k))!;
+    const chain = [...left.slice(0, left.indexOf(meet)), meet, ...right.slice(0, right.indexOf(meet)).reverse()];
+    return answer({ kind: 'direct', ways: [{ chain }] });
+  }
   // An agency's code or a library heading stands for the record that holds its history and its rules.
   const items = await Promise.all([a, b].map(async (end) => (end.alias ? (await record(end.at))! : end.item)));
   const ends = items.map(nearOf);
@@ -291,8 +294,7 @@ export async function connect(first: string, second: string): Promise<Answer | n
 }
 
 /** The link between two neighbors in a chain, read from the records themselves, with who states it. */
-export async function linkOf(from: string, to: string, { a, b }: Answer): Promise<Near | undefined> {
-  for (const { key, alias } of [a, b]) if (alias?.link === 'words' && [from, to].includes(key) && [from, to].includes(alias.key)) return { ...alias, key: to };
+export async function linkOf(from: string, to: string): Promise<Near | undefined> {
   const [here, there] = await Promise.all([record(from), record(to)]);
   const found = here && nearOf(here).find((n) => n.key === to);
   if (found) return found;
@@ -347,7 +349,6 @@ function homesOf(all: Ties) {
   return (homes = found);
 }
 
-const PARTS = 8486;
 const STRONG: Record<string, number> = { 'fr-topic': 3, law: 2, agency: 1 };
 const SURPRISES = 4;
 
@@ -364,7 +365,7 @@ export async function offers(key: string): Promise<Offers> {
   // Next to one regulation, what it cites and who writes it are the ties worth showing.
   const linked = new Set(slugOf(end.at) === 'cfr' ? [] : near.map((n) => n.key));
   const uses = new Map<string, number>();
-  for (const part of mine) for (const writer of [...all.near.get(part)!].filter((k) => of.has(k) && isAgency(k))) uses.set(of.get(writer)![0], (uses.get(of.get(writer)![0]) ?? 0) + 1);
+  for (const part of mine) for (const writer of [...(all.near.get(part) ?? [])].filter((k) => of.has(k) && isAgency(k))) uses.set(of.get(writer)![0], (uses.get(of.get(writer)![0]) ?? 0) + 1);
   const home = of.get(end.at)?.[0] ?? [...uses].sort((x, y) => y[1] - x[1])[0]?.[0];
 
   const strong: (Offer & { score: number })[] = [];
@@ -376,7 +377,7 @@ export async function offers(key: string): Promise<Offers> {
     if (!both.length || !department) continue;
     const offer = { key: other, name: all.names.get(other)!, count: both.length };
     // An agency's own offices and the departments above it are no news.
-    if (share >= 0.3 && (both.length > 1 || mine.size < 10) && !(isAgency(end.at) && isAgency(other) && department === home)) strong.push({ ...offer, score: both.length * Math.log2((both.length * PARTS) / (mine.size * parts.size)) });
+    if (share >= 0.3 && (both.length > 1 || mine.size < 10) && !(isAgency(end.at) && isAgency(other) && department === home)) strong.push({ ...offer, score: both.length * Math.log2((both.length * all.partCount) / (mine.size * parts.size)) });
     if (slugOf(other) === 'law' || both.length > 3 || parts.size < 8 || both.length / parts.size > 0.2 || share < 0.5 || department === home) continue;
     // A part that names a dozen things ties them only loosely, and a one-word name says nothing.
     const [through] = both.filter((part) => degree(all, part) < 14 && !routine.has(part) && all.names.get(part)!.includes(' ')).sort((x, y) => degree(all, x) - degree(all, y));
@@ -423,8 +424,8 @@ export async function suggest(text: string): Promise<Title[]> {
   const kinds = new Set([...CIVIC].map(listNumber));
   const numbers = all.filter((n) => kinds.has(lists[n])).slice(0, 60);
   const found = await titles(numbers);
-  const topic = idea && inList(idea, 'fr-topic')[0];
-  if (idea) {
+  const topic = idea && topicMembers(idea)[0];
+  if (idea && !(idea.foreign && all.length)) {
     const [list, local, label] = topic ?? [listNumber(slugOf(idea.k)), idea.k.slice(idea.k.indexOf('/') + 1), idea.n];
     const same = found.findIndex((t) => t.list === list && t.local === local);
     if (same >= 0) numbers.splice(same, 1), found.splice(same, 1);

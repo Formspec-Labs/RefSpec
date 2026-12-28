@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { before, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { under } from './src/data.ts';
+import { additionalHits, search, start, titles, under } from './src/data.ts';
 import { fold, place } from './src/text.ts';
 import { COLLECTIONS, GROUPS, QUESTIONS, RIGHTS } from './src/words.ts';
 
@@ -11,6 +11,12 @@ const data = process.env.EXPLORER_DATA ?? 'site-data';
 const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
 const manifest = skip ? null : JSON.parse(readFileSync(join(data, 'manifest-2.json'), 'utf8'));
 const file = (name: string) => gunzipSync(readFileSync(join(data, manifest.version, `${name}.bin`)));
+
+before(async () => {
+  if (skip) return;
+  globalThis.fetch = async (path) => new Response(readFileSync(join(data, String(path).replace('/data/', ''))));
+  await start();
+});
 
 function record(key: string) {
   const at = place(key);
@@ -37,7 +43,8 @@ test('the words cover every list, license and kind of link', { skip }, () => {
 
 const pairs = (text: string) => {
   const at = place(text);
-  return under(at, Uint8Array.from(file(`${manifest.ideas.at}/k/${at[0] % manifest.ideas.keyFiles}`)).buffer)[0];
+  const foreign = text.startsWith('~') && manifest.ideas.foreignKeyFiles;
+  return under(at, Uint8Array.from(file(`${manifest.ideas.at}/${foreign ? 'kf' : 'k'}/${at[0] % (foreign || manifest.ideas.keyFiles)}`)).buffer)[0];
 };
 const idea = (n: number) => JSON.parse(file(`${manifest.ideas.at}/${Math.floor(n / manifest.ideas.perFile)}`).toString())[n % manifest.ideas.perFile];
 const named = (name: string) => pairs(`=${fold(name)}`) ?? pairs(`~${fold(name)}`);
@@ -68,4 +75,94 @@ test('every step of every path is a link', { skip }, () => {
       const from = idea(pairs(path[i][0])!);
       assert.ok([...(from.w ?? []), ...(from.v ?? []), ...(from.s ?? [])].some(([key]) => key === to), `${from.n} to ${to}`);
     });
+});
+
+// Decode just the literal posting from the published word file, independently of search().
+function literal(word: string) {
+  const block = file(`w/${manifest.words.findLastIndex((head: string) => head <= word)}`);
+  let at = 4 + block.readUInt32LE(0);
+  for (const [name, , size] of JSON.parse(block.subarray(4, at).toString())) {
+    if (name === word) {
+      const out = [];
+      let n = 0;
+      const end = at + size;
+      while (at < end) {
+        let scale = 1;
+        do {
+          n += (block[at] % 128) * scale;
+          scale *= 128;
+        } while (block[at++] >= 128);
+        out.push(n);
+      }
+      return out;
+    }
+    at += size;
+  }
+  throw new Error(`Missing posting for ${word}`);
+}
+
+test('all literal postings precede expansions, including hits below the first 200', { skip }, async () => {
+  for (const word of ['art', 'cat', 'bee', 'water', 'tax']) {
+    const { exact, all } = await search(word);
+    const first = new Set(exact);
+    const pinned = literal(word).filter((n) => !first.has(n));
+    assert.ok(pinned.length && all.length > exact.length + pinned.length);
+    assert.deepEqual(all.slice(exact.length, exact.length + pinned.length), pinned, word);
+    assert.equal(new Set(all).size, all.length);
+  }
+  const { all } = await search('water');
+  const [late] = await titles([all[300]]);
+  const duplicate = { key: `${manifest.lists[late.list].slug}/${late.local}` };
+  const other = { key: 'omb-form/0579-0146' };
+  assert.deepEqual(await additionalHits([duplicate, other], all), [other]);
+  const found = await search('sh85027699');
+  assert.equal((await titles(found.exact))[0].local, 'sh85027699');
+  assert.ok((await titles((await search('volcano')).exact)).some((t) => t.label === 'Volcanoes'));
+  assert.deepEqual((await search('42 U.S.C. (1988)')).all, []);
+});
+
+test('foreign labels retain their source and an English name takes precedence', { skip }, async () => {
+  const { ideaNamed } = await import('./src/ideas.ts');
+  for (const [word, slug] of [['kind', 'gnd'], ['rind', 'gnd'], ['pr', 'ndl'], ['lait', 'yso']]) {
+    const hit = await ideaNamed(word);
+    if (pairs(`=${fold(word)}`) === undefined) assert.equal(hit?.foreign, slug, word);
+    else assert.equal(hit?.foreign, undefined, word);
+  }
+  assert.equal((await ideaNamed('Coffee'))?.foreign, undefined);
+});
+
+test('the reader preserves the passage and resolves citations before ideas with bounded shard requests', { skip }, async (t) => {
+  const { readPassage } = await import('./src/passage.ts');
+  const { englishNames } = await import('./src/ideas.ts');
+  const requests: string[] = [];
+  const fetchFile = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    requests.push(path);
+    return fetchFile(path);
+  });
+  const text = 'EPA and the Department of Energy cite Pub. L. 111-148, § 1301, 124 Stat. 119, OMB Control No. 0579-0146, 40 CFR 112 and 42 U.S.C. 18001. Drinking water.';
+  const { pieces, limited } = await readPassage(text);
+  assert.equal(limited, false);
+  assert.equal(pieces.map((p) => p.text).join(''), text);
+  assert.deepEqual(pieces.flatMap((p) => p.key ?? []), [
+    'agency/environmental-protection-agency', 'agency/energy-department', 'law/111-148', 'law/111-148',
+    'omb-form/0579-0146', 'cfr/40-112', 'usc/42-18001',
+  ]);
+  assert.deepEqual(pieces.flatMap((p) => p.idea?.n ?? []), ['Drinking water']);
+  requests.length = 0;
+  const shared = await readPassage('71 Stat. 4');
+  assert.ok(shared.pieces[0].ambiguous && !shared.pieces[0].key);
+  assert.equal(requests.length, 0);
+  const many = Array.from({ length: 100 }, (_, i) => `Pub. L. 111-${i + 1}`).join('; ');
+  assert.equal((await readPassage(many)).limited, true);
+  assert.ok(requests.length <= 32 && !requests.some((name) => /\/(kf|d)\//.test(name)));
+  requests.length = 0;
+  await englishNames();
+  assert.equal(requests.length, 0);
+});
+
+test('agency addresses agree with the registry and the OMB list exists', { skip }, async () => {
+  const { default: agencies } = await import('./agencies.ts');
+  for (const [id, slug] of Object.entries(agencies)) assert.equal(record(`agency/${slug}`)?.x.fr, Number(id), slug);
+  assert.equal(record('omb-form/0579-0146')?.k, '0579-0146');
 });

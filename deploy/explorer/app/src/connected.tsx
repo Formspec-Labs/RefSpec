@@ -91,7 +91,7 @@ function Picked({ id, change }: { id: string; change: string }) {
 /** The chain itself, each link with the words of whoever states it. */
 function Chain({ way, answer }: { way: Way; answer: Answer }) {
   const { chain } = way;
-  const links = useLoad(() => Promise.all(chain.slice(1).map((key, n) => linkOf(chain[n], key, answer))), [chain.join()]);
+  const links = useLoad(() => Promise.all(chain.slice(1).map((key, n) => linkOf(chain[n], key))), [chain.join()]);
   const node = (key: string, n: number) => (
     <li class={`node ${n && n < chain.length - 1 ? '' : 'here'}`}><small>{kindOf(key)}</small><a href={url.record(key)}>{lined(answer.names.get(key) ?? key)}</a></li>
   );
@@ -106,9 +106,8 @@ function Chain({ way, answer }: { way: Way; answer: Answer }) {
   );
 }
 
-function source({ link, sources, event, act, old, parts }: Near) {
+function source({ sources, event, act, old, parts }: Near) {
   if (event) return <>{day(event.date)}{event.records.slice(0, 1).map(([cite, href]) => <>. <a href={href}>{cite.length > 50 ? cite.split(/, | \(/)[0] : cite}</a></>)}</>;
-  if (link === 'words') return 'RefSpec matched the words';
   return <>{act && `Section ${act} of the law. `}{old && `It was ${parts === 1 ? '' : 'part of '}${old} until the title was rewritten. `}{sources.map(said).join('. ')}</>;
 }
 
@@ -129,7 +128,11 @@ const does = ({ at }: End, name: string) => {
 const isAgency = ({ at }: End) => /agency$/.test(slugOf(at));
 
 /** The records of a chain that are neither of the two, nor another list's name for one. */
-const between = ({ chain }: Way, { a, b }: Answer) => [...new Set(chain)].filter((key) => ![a.key, a.at, b.key, b.at].includes(key));
+function between({ chain }: Way, { a, b }: Answer) {
+  const start = Math.max(0, chain.indexOf(a.at));
+  const end = chain.lastIndexOf(b.at);
+  return [...new Set(chain.slice(start + 1, end < 0 ? -1 : end))];
+}
 
 /** The answer in a sentence. */
 const sentence = (answer: Answer) => capital(told(answer));
@@ -137,9 +140,9 @@ const sentence = (answer: Answer) => capital(told(answer));
 function told(answer: Answer): string {
   const { a, b, found, names } = answer;
   const [x, y] = isAgency(b) && !isAgency(a) ? [b, a] : [a, b];
-  const [one, other] = [nameOf(x), nameOf(y)];
+  const [one, other] = [x, y].map((end) => slugOf(end.at) === 'fr-topic' && end.alias ? end.alias.name : nameOf(end));
   switch (found.kind) {
-    case 'direct': return 'Directly.';
+    case 'direct': return found.ways[0].chain.length > 2 ? 'Through the matches shown below.' : 'Directly.';
     case 'changes': {
       const steps = found.ways[0].chain.length - 1 - Number(Boolean(a.alias)) - Number(Boolean(b.alias));
       return steps === 1 ? 'One came from the other.' : `One led to the other in ${steps} steps.`;

@@ -7,6 +7,11 @@
  * callers fall back instantly to the bundled ~330 KB gzip static search and ties graph.
  */
 
+import agencies from '../agencies.ts';
+
+const FR = 'urn:ref:federal-register-agency:';
+const agencyNumbers = new Map(Object.entries(agencies).map(([id, slug]) => [slug, id]));
+
 export const DDK_LIVE_BASE_URL = 'https://ddk.spicygov.ai';
 export const DDK_REFSPEC_CATALOG_ID = 'refspec';
 export const DEFAULT_DDK_LIVE_TIMEOUT_MS = 2_000;
@@ -21,7 +26,7 @@ export const SLUG_TO_DDK_DATASET: Readonly<Record<string, string>> = {
   usc: 'usc-section-names',
   cfr: 'cfr-parts',
   eo: 'executive-orders',
-  omb: 'omb-control-numbers',
+  'omb-form': 'omb-control-numbers',
 };
 
 export interface DdkLiveConfig {
@@ -164,8 +169,21 @@ async function postLiveJson(path: string, body: Record<string, unknown>, config?
 const cleanPart = (value: unknown): string =>
   typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
 
+export function ddkNodeKey(slug: string, local: string): (string | number)[] | null {
+  if (!local) return null;
+  if (slug === 'agency') {
+    const id = agencyNumbers.get(local);
+    return id ? [FR + id] : null;
+  }
+  if (slug === 'usc' || slug === 'cfr') {
+    const pair = /^(\d+)-(.+)$/.exec(local);
+    return pair ? [Number(pair[1]), slug === 'usc' ? pair[2].replaceAll('_', ' ') : pair[2]] : null;
+  }
+  return [local];
+}
+
 /** Maps a canonical `deploy/ddk/catalog.py` dataset + key fields to an explorer record key, or `null` if unmapped. */
-function explorerKeyForDataset(
+export function explorerKeyForDataset(
   dataset: string,
   row: Record<string, unknown>,
   primaryKey: Record<string, unknown> | null,
@@ -176,7 +194,9 @@ function explorerKeyForDataset(
 
   switch (dataset) {
     case 'agency-registry-organizations': {
-      const slug = cleanPart(primaryKey?.slug) || cleanPart(row.slug) || (str && !str.includes(':') && !str.includes('/') ? str : '');
+      const iri = cleanPart(primaryKey?.resource_iri) || cleanPart(row.resource_iri) || arr[0] || str;
+      const slug = cleanPart(primaryKey?.slug) || cleanPart(row.slug) ||
+        (iri.startsWith(FR) ? cleanPart(agencies[iri.slice(FR.length)]) : iri);
       if (!slug || slug.includes(':') || slug.includes('/')) return null;
       return { key: `agency/${slug}`, listSlug: 'agency' };
     }
@@ -193,7 +213,7 @@ function explorerKeyForDataset(
     case 'usc-section-names': {
       const title = cleanPart(primaryKey?.title) || arr[0] || '';
       const section = cleanPart(primaryKey?.section) || arr[1] || '';
-      if (title && section) return { key: `usc/${title}-${section}`, listSlug: 'usc' };
+      if (title && section) return { key: `usc/${title}-${section.replaceAll(' ', '_')}`, listSlug: 'usc' };
       return null;
     }
     case 'cfr-parts':
@@ -212,7 +232,7 @@ function explorerKeyForDataset(
     case 'omb-control-numbers': {
       const ctrl = cleanPart(primaryKey?.control_number) || str || arr[0] || '';
       if (!ctrl || ctrl.includes('/')) return null;
-      return { key: `omb/${ctrl}`, listSlug: 'omb' };
+      return { key: `omb-form/${ctrl}`, listSlug: 'omb-form' };
     }
     default:
       return null;

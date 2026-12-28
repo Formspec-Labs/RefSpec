@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pickWordFiles } from './src/data.ts';
-import { shouldShowIdeaFirst, split } from './src/ideas.ts';
-import { fold } from './src/text.ts';
+import { gzipSync } from 'node:zlib';
+import { namesFor, pickWordFiles, samBridge, start, type Extra } from './src/data.ts';
+import { englishNames, ideaNamed, shouldShowIdeaFirst, solution, split, type Idea } from './src/ideas.ts';
+import { fold, place } from './src/text.ts';
 import { matchDirection, namedLawLinks, uscStateText } from './src/words.ts';
 
 test('pickWordFiles skips LCSH numeric sh buckets for alphabetic words', () => {
@@ -40,6 +41,7 @@ test('shouldShowIdeaFirst puts exact agency, law, or regulation matches ahead of
   assert.equal(shouldShowIdeaFirst(true, ['subjects']), true);
   assert.equal(shouldShowIdeaFirst(true, []), true);
   assert.equal(shouldShowIdeaFirst(false, ['subjects']), false);
+  assert.equal(shouldShowIdeaFirst(true, ['subjects'], 'gnd'), false);
 });
 
 test('uscStateText distinguishes repealed, transferred, omitted, and renumbered sections', () => {
@@ -92,4 +94,59 @@ test('namedLawLinks normalizes unbalanced and balanced subsection refs into vali
     namedLawLinks([['Ted Stevens Olympic and Amateur Sports Act', [['36', '220501(a)']]]]),
     [['usc/36-220501', '36 U.S.C. § 220501(a)']],
   );
+});
+
+test('split Idea keys keep translations out of the reader and preserve upgraded tuples', async (t) => {
+  const coffee: Idea = {
+    k: 'lcsh/sh85027699', n: 'Coffee',
+    m: [[0, 'sh85027699', 'Coffee', ''], [1, '4029189-3', 'Kaffee', 'close'], [2, 'drink', 'Coffee drink', 'derived_2hop']],
+    d: ['The prepared beverage.', 2, 'Coffee drink'], w: [['lcsh/beverages', 'Beverages', 'Hot drinks']],
+  };
+  function shard(...names: string[]) {
+    const rows = names.map((name) => [...place(name), 0]).sort((a, b) => a[0] - b[0]);
+    return new Uint32Array(rows.flat()).buffer;
+  }
+  const files = new Map([
+    ['k/0', shard('=coffee', coffee.k)], ['kf/0', shard('~kaffee')],
+    ['0', new TextEncoder().encode(JSON.stringify([coffee])).buffer],
+  ]);
+  const requests: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    if (path === '/data/manifest-2.json') return Response.json({
+      version: 'fixture', ideas: { at: 'ideas', keyFiles: 1, foreignKeyFiles: 1, perFile: 64 },
+      lists: [{ slug: 'lcsh', collection: 'subjects' }, { slug: 'gnd', collection: 'world' }, { slug: 'gemet', collection: 'subjects' }],
+    });
+    const file = path.slice('/data/fixture/ideas/'.length, -4);
+    requests.push(file);
+    return new Response(gzipSync(new Uint8Array(files.get(file)!)));
+  });
+  await start();
+  const find = await englishNames();
+  assert.equal(find('coffee'), 0);
+  assert.equal(find('kaffee'), undefined);
+  assert.deepEqual(requests, ['k/0']);
+  assert.deepEqual(await ideaNamed('coffee'), coffee);
+  assert.deepEqual(await solution([[coffee.k, coffee.n], ['lcsh/beverages', 'Beverages']]), [[coffee.k, coffee.n], ...coffee.w!]);
+  assert.deepEqual(requests, ['k/0', '0']);
+  assert.equal((await ideaNamed('Kaffee'))?.foreign, 'gnd');
+  assert.deepEqual(requests, ['k/0', '0', 'kf/0']);
+});
+
+test('only accounts bridged through SAM.gov get the attribution', () => {
+  const via = samBridge({ l: 0, k: 'agency', n: 'Agency', x: { samAccounts: ['001'] } });
+  assert.equal(via('accounts', [], '001'), true);
+  assert.equal(via('accounts', [], '002'), false);
+  assert.equal(via('holders', [['rule', 'Accounts via SAM.gov', '2026-12-05']], 'agency'), true);
+  assert.equal(via('forms', [], '001'), false);
+});
+
+test('agency review text cannot be read as a Statutes page or a Code section', () => {
+  const names: NonNullable<Extra['names']> = [
+    ['africa command', 'partOf', 'The command is part of Defense.', [['Source', 'https://example.gov/']]],
+    ['Patient Protection and Affordable Care Act', [['42', '18001']], [124, 119]],
+    ['Patient Protection and Affordable Care Act', 'law/111-148'],
+  ];
+  assert.deepEqual(namesFor('agency', names), { agency: [names[0]], section: [], laws: [] });
+  assert.deepEqual(namesFor('law', names), { agency: [], section: [], laws: [names[1]] });
+  assert.deepEqual(namesFor('usc', names), { agency: [], section: [names[2]], laws: [] });
 });

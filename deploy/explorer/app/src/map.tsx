@@ -114,12 +114,12 @@ export function LinkMap({ item, start }: { item: Item; start: string }) {
   if (failed && !all) return <p class="note stop" role="alert">The map did not load. Check your connection, or use the list.</p>;
   if (!all) return <p class="quiet" role="status">Loading</p>;
   const at = path[path.length - 1];
-  const box = (key: string, name: string, column: number, code?: string) => {
+  const box = (key: string, name: string, column: number, code?: string, viaSam?: boolean) => {
     const shared = column > 1 ? common(all, start, key) : 0;
     const kind = CROSS.some((g) => near.get(path[column - 1])?.some((n) => n.key === key && n.link === g)) ? listOf(key).name : '';
     // One line under the group names every source in it, so a link that nobody states says so itself.
     const ruled = near.get(path[column - 1])?.find((n) => n.key === key && (n.link === 'authority' || n.link === 'allows'))?.sources.every(([how]) => how === 'rule');
-    const under = [!kind && code !== name && code, kind, ruled && 'Worked out by a rule', shared > 0 && `${many(shared, 'link')} in common with the start`].filter(Boolean).join('. ');
+    const under = [!kind && code !== name && code, kind, viaSam && 'via SAM.gov', ruled && 'Worked out by a rule', shared > 0 && `${many(shared, 'link')} in common with the start`].filter(Boolean).join('. ');
     return (
       <button type="button" class="dot" data-key={key} key={key} aria-pressed={path[column] === key} onClick={() => tap(key, name, column)}>
         {lined(name)}{under && <small>{under}</small>}
@@ -138,7 +138,7 @@ export function LinkMap({ item, start }: { item: Item; start: string }) {
               {groups.map(({ title, at: group, shown, left, by }) => (
                 <>
                   <h3>{title}</h3>
-                  {shown.map((one) => box(one.key, one.name, n + 1, one.code))}
+                  {shown.map((one) => box(one.key, one.name, n + 1, one.code, one.viaSam))}
                   {left > 0 && <button type="button" class="more" onClick={() => setWide({ ...wide, [group]: (wide[group] ?? FIRST) + MORE })}>Show {left > MORE ? `${MORE} more of ${count(left)}` : `${left} more`}</button>}
                   {by && <small class="by">{by}</small>}
                 </>

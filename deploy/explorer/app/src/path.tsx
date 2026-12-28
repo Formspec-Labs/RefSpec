@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { ideaOf, paths, type Near } from './ideas.ts';
+import { ideaOf, paths, solution, type Near } from './ideas.ts';
+import { StepName, Tags } from './idea.tsx';
 import { useLoad, useTitle, Wait } from './ui.tsx';
 import { many } from './words.ts';
 
@@ -15,13 +16,26 @@ function Choices({ at, been, go }: { at: Near; been: Near[]; go: (to: Near) => v
     <Wait on={idea}>
       {(here) => {
         const ways: [string, Near[] | undefined][] = [['Go wider', here?.w], ['Go narrower', here?.v], ['Go sideways', here?.s]];
-        return ways.map(([name, all]) => {
-          const left = (all ?? []).filter(([key]) => !been.some(([k]) => k === key)).sort(byName);
-          return left.length > 0 && <><h3 class="sub">{name}</h3><p class="tags">{left.map((to) => <button type="button" class="tag" onClick={() => go(to)}>{to[1]}</button>)}</p></>;
-        });
+        const visited = new Set(been.map(([key]) => key));
+        const groups = ways.map(([name, all]) => ({
+          name, left: (all ?? []).filter(([key]) => !visited.has(key)).sort(byName),
+        })).filter(({ left }) => left.length);
+        if (!groups.length) return <p class="note" role="status">Dead end — step back or try another route.</p>;
+        return groups.map(({ name, left }) => (
+          <><h3 class="sub">{name}</h3><Tags key={at[0] + name} to={left} label={name.slice(3)} go={go} /></>
+        ));
       }}
     </Wait>
   );
+}
+
+function Trail({ steps }: { steps: Near[] }) {
+  return <ol class="trail">{steps.map((step, i) => <li key={step[0]} aria-current={i === steps.length - 1 ? 'step' : undefined}><StepName to={step} /></li>)}</ol>;
+}
+
+function Solution({ best }: { best: Near[] }) {
+  const path = useLoad(() => solution(best), [best]);
+  return <Wait on={path}>{(steps) => <Trail steps={steps} />}</Wait>;
 }
 
 function Game({ best, next }: { best: Near[]; next: () => void }) {
@@ -32,9 +46,8 @@ function Game({ best, next }: { best: Near[]; next: () => void }) {
   const steps = walk.length - 1;
   const least = best.length - 1;
   const won = here[0] === best[least][0];
-  const trail = shown ? best : walk;
   const copy = () => {
-    const text = walk.map(([, name]) => name).join(' > ');
+    const text = walk.map(([, name, via]) => via ? `${name} (via ${via})` : name).join(' > ');
     navigator.clipboard.writeText(text).then(() => setCopied('Copied.'), () => setCopied(text));
   };
   const again = () => {
@@ -45,7 +58,7 @@ function Game({ best, next }: { best: Near[]; next: () => void }) {
   return (
     <>
       <Goal from={best[0][1]} to={best[least][1]} />
-      <ol class="trail">{trail.map(([key, name], i) => <li key={key} aria-current={i === trail.length - 1 ? 'step' : undefined}>{name}</li>)}</ol>
+      {shown ? <Solution best={best} /> : <Trail steps={walk} />}
       <div role="status">
         {won || shown ? (
           <h2>{shown ? `The short way takes ${least} steps.` : steps <= least ? `${steps} steps. Nobody can beat that.` : `You made it in ${steps} steps. The shortest way takes ${least}.`}</h2>
@@ -85,7 +98,7 @@ export function Path() {
   return (
     <>
       <h1>Get from here to there</h1>
-      <p class="lead">Each tap follows a real link in an official subject list.</p>
+      <p class="lead">Follow links between subjects. A step marked “via” passes through the named subject along the way.</p>
       <Wait on={all}>{(pairs) => <Game best={pairs[at % pairs.length]} next={() => setAt((turn = at + 1))} key={at} />}</Wait>
     </>
   );

@@ -1,6 +1,12 @@
 import { cpSync, createReadStream, existsSync, mkdirSync } from 'node:fs';
-import { join, normalize } from 'node:path';
+import { join, normalize, resolve } from 'node:path';
 import { defineConfig } from 'vite';
+
+// Node tests read the original sources. Send just their lookup tables to browsers.
+const lookups = new Map<string, () => Promise<{ default: unknown }>>([
+  [resolve('agencies.ts'), () => import('./agencies.ts')],
+  [resolve('statutes.ts'), () => import('./statutes.ts')],
+]);
 
 const ROUTES = ['search', 'record', 'lists', 'list', 'about', 'agency', 'writes', 'rules', 'why', 'code', 'law', 'names', 'idea', 'read', 'path', 'connect'];
 const data = process.env.EXPLORER_DATA ?? 'site-data';
@@ -11,6 +17,9 @@ export default defineConfig({
   plugins: [
     {
       name: 'explorer-files',
+      load(id) {
+        return lookups.get(id)?.().then((table) => `export default ${JSON.stringify(table.default)}`);
+      },
       // The dev server reads the data where the builder left it.
       configureServer(server) {
         server.middlewares.use('/data', (request, response, next) => {
