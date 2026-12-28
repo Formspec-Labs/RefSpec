@@ -5,6 +5,7 @@ import json
 import lzma
 import re
 import sqlite3
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
@@ -96,6 +97,9 @@ class Records:
 
     def __init__(self):
         self.rows, self.ids, self.keys, self.edges = [], {}, {}, []
+        # The published tables have no fields for title citations or ranges between Code sections.
+        # Keep those out of the CFR tables until the explorer assembles its graph.
+        self.explorer_edges = []
 
     def add(self, list_, local, label, *, ids=(), code=None, **more):
         key = f"{list_}/{local}"
@@ -231,6 +235,8 @@ def rows_of(cursor):
 
 
 def read_atlas_links(db, records, lists, sources):
+    records.edges.extend(records.explorer_edges)
+    records.explorer_edges.clear()
     slugs = {SCHEME + row["scheme"]: row["slug"] for row in lists.values()}
     # Two queries, because DuckDB 1.5.5 never answers when they are one UNION ALL.
     for query in (
@@ -246,6 +252,8 @@ def read_atlas_links(db, records, lists, sources):
             if a == b == "agency":
                 continue
             out, back = GROUPS[predicate.rsplit("/", 1)[1]]
+            if out == "subjects" and records.rows[records.ids[subject]]["x"].get("gone"):
+                continue
             if kind == "Derived":
                 source = ("rule", RULES[rule.rsplit(":", 1)[1]], date)
             elif predicate.endswith(("sameEntityAs", "equivalentValue")):
@@ -254,6 +262,64 @@ def read_atlas_links(db, records, lists, sources):
                 who = SPEAKERS.get((a, b)) or (SPEAKERS.get((a, None)) if a != b else None) or lists[a]["publisher"]
                 source = ("stated", who, date)
             records.edges.append((records.ids[subject], records.ids[object_], out, back, sources[source]))
+    link_agencies(records, sources, lists)
+
+
+def link_agencies(records, sources, lists):
+    """Join the registry, eCFR review and Atlas only after all three have supplied their matches."""
+    rows = records.rows
+    same, accounts = defaultdict(set), defaultdict(set)
+    identities = {"agency", "regsgov", "ecfr-agency", "sam-org"}
+    for a, b, group, _, _ in records.edges:
+        if group == "accounts" and rows[b]["list"] == "treasury-account":
+            accounts[a].add(b)
+        elif group == "same" and rows[a]["list"] in identities and rows[b]["list"] in identities:
+            same[a].add(b)
+            same[b].add(a)
+
+    def agencies(index):
+        return {i for i in same[index] if rows[i]["list"] == "agency"}
+
+    def rule(why, via):
+        return sources[("rule", why, lists[via]["date"])]
+
+    for index in sorted(same, key=lambda i: rows[i]["local"]):
+        kind = rows[index]["list"]
+        if kind == "sam-org" and len(matches := agencies(index)) == 1:
+            (agency,) = matches
+            why = "These Treasury accounts are listed via SAM.gov for the same organization."
+            for account in sorted(accounts[index] - accounts[agency]):
+                records.edges.append((agency, account, "accounts", "holders", rule(why, kind)))
+                accounts[agency].add(account)
+        if kind != "regsgov":
+            continue
+        matches = agencies(index)
+        if not matches:
+            # A direct decision wins. Otherwise all reviewed two-step paths must agree.
+            via = {i for i in same[index] if rows[i]["list"] in ("ecfr-agency", "sam-org")}
+            matches = {agency for i in via for agency in agencies(i)}
+            if len(matches) != 1:
+                continue
+            (agency,) = matches
+            publisher = min(rows[i]["list"] for i in via if agency in same[i])
+            why = f"Both records match the same organization in {lists[publisher]['publisher']}."
+            records.edges.append((index, agency, "same", "same", rule(why, publisher)))
+        for agency in matches:
+            pairs = rows[agency]["x"].setdefault("codes", [])
+            if (pair := ["Regulations.gov", rows[index]["local"]]) not in pairs:
+                pairs.append(pair)
+
+    fcc = records.keys.get("agency/federal-communications-commission")
+    for index, row in enumerate(rows):
+        kind = row["list"]
+        if kind == "fcc-office" and fcc is not None:
+            source = sources[("stated", lists[kind]["publisher"], lists[kind]["date"])]
+            records.edges.append((index, fcc, "parent", "children", source))
+        elif kind == "opm-agency" and len(row["local"]) == 4:
+            parent = records.keys.get(f"opm-agency/{row['local'][:2]}00")
+            if parent is not None and parent != index:
+                why = "The OPM subelement shares its first two characters with this department's code ending in 00."
+                records.edges.append((index, parent, "parent", "children", rule(why, kind)))
 
 
 # The registry says of this change that it closed neither agency: both still publish while their work moves.
@@ -318,8 +384,6 @@ def read_registry(db, folder, records, sources):
     for match in table("agency-projection"):
         code = records.at(f"regsgov/{match['source_value']}")
         code["x"]["basis"] = basis.get(match["basis"])
-        if match["org"] in rows:
-            rows[match["org"]]["x"]["codes"].append(["Regulations.gov", match["source_value"]])
     for item in table("agency-projection-unresolved"):
         code = records.at(f"regsgov/{item['source_value']}")
         code["x"]["unmatched"] = item["reasoning"]
@@ -334,10 +398,11 @@ def read_registry(db, folder, records, sources):
         if id_ in records.ids:
             records.rows[records.ids[id_]]["x"]["codes"] = pairs
     for bridge in table("agency-registry-bridges"):
+        if not bridge["relation"].endswith("#sameEntityAs"):
+            continue
         if bridge["object"] not in records.ids:  # A code that Regulations.gov added after the Atlas was built.
             code = bridge["object"].rsplit(":", 1)[1]
             records.add("regsgov", code, bridge["object_publisher_name"], ids=[bridge["object"]], code=code)
-            rows[bridge["subject"]]["x"]["codes"].append(["Regulations.gov", code])
         source = sources[("review", "RefSpec", decided(bridge))]
         records.edges.append((records.ids[bridge["subject"]], records.ids[bridge["object"]], "same", "same", source))
         for pair in holders.get(bridge["object"], []):
@@ -631,7 +696,7 @@ REWRITES = {
     "17-2": (1948, 1976),
     "18-1": (0, 1948),
     "23-1": (0, 1958),
-    "26-1": (1939, 1954),  # Only the code of 1939 used these numbers.
+    "26-1": (1939, 1954),  # Date of the rewrite. Later retroactive amendments are handled in moved().
     "28-1": (0, 1948),
     "32-1": (0, 1956),
     "35-1": (0, 1952),
@@ -778,6 +843,10 @@ def moved(moves, key, title, place, state):
         return ()
     left, _, _ = key.partition("-")
     year = int(left) if len(left) == 4 else 1787 + 2 * int(left)
+    # Table III explicitly marks amendments to the 1939 Code after the 1954 rewrite
+    # (1955 ch. 663 and Public Laws 85-319 and 85-866). Never reinterpret ordinary placements.
+    if title == "26" and state == "Rev. T." and 1954 < year <= 1958:
+        year = 1954
     into = state.removeprefix("Rev. T.").strip()
     old = next((t for t in (title, title.removesuffix(" App.")) if (t, place.lower()) in moves), title)
     fits = [
@@ -801,6 +870,13 @@ def span(place):
     return None
 
 
+def sections_between(ordered, first, last):
+    """Indices between two printed ends, inclusive, in a title sorted by section number."""
+    lo = bisect_left(ordered, section_order(first), key=lambda item: item[0])
+    hi = bisect_right(ordered, section_order(last), key=lambda item: item[0])
+    return (index for _, index in ordered[lo:hi])
+
+
 def read_references(db, records, sources):
     """The other sections that a section's own text cites, where the House marked the citation.
 
@@ -809,16 +885,29 @@ def read_references(db, records, sources):
     """
     held = {row["local"].lower(): index for index, row in enumerate(records.rows) if row["list"] == "usc"}
     source = sources[("stated", "Office of the Law Revision Counsel, U.S. House", CODE_DATE)]
-    linked = lost = 0
+    linked, ranges, lost = set(), set(), 0
+    by_title = defaultdict(list)
+    for local, index in held.items():
+        title, section = local.split("-", 1)
+        by_title[title].append((section_order(section), index))
+    for sections in by_title.values():
+        sections.sort()
     for title, section, to_title, to_section in db.execute(f"""SELECT title, section, to_title, to_section
         FROM {in_quotes(REFERENCES)}""").fetchall():
         here, there = held.get(f"{title}-{section}"), held.get(f"{to_title}-{to_section}")
-        if here is None or there is None:
+        if here is not None and there is not None:
+            linked.add((here, there))
+            records.edges.append((here, there, "cites", "citedby", source))
+        elif here is not None and (ends := span(to_section)) and all(f"{to_title}-{s}" in held for s in ends):
+            # A complete hyphenated section wins above. Never complete a clipped href such as 12112-121.
+            ranges.update((here, i) for i in sections_between(by_title[str(to_title)], *ends) if i != here)
+        else:
             lost += 1
-            continue
-        records.edges.append((here, there, "cites", "citedby", source))
-        linked += 1
-    print(f"  {linked:,} references between Code sections, {lost:,} to sections not held")
+    ranges -= linked
+    how = sources[("rule", "The House marked a range of Code sections that includes this one.", CODE_DATE)]
+    # The reverse group "spanned" is reserved for regulations and renders its members as CFR parts.
+    records.explorer_edges.extend((a, b, "spans", "citedby", how) for a, b in sorted(ranges))
+    print(f"  {len(linked):,} direct Code references, {len(ranges):,} by range, {lost:,} unresolved")
 
 
 def read_code_sections(db, records, laws):

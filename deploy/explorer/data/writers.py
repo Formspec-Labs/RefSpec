@@ -22,6 +22,8 @@ DROP_REFERENCES = {
     ("7", "XLII", None): frozenset({"rural-utilities-service"}),
 }
 ADD_REFERENCES = {
+    # Chapter XIX names USAGM (2 CFR 1900, 89 FR 99696). Its roster entry omits title 2.
+    ("2", "XIX", None): frozenset({"united-states-agency-for-global-media"}),
     ("5", "XIV", "C"): frozenset({"federal-labor-relations-authority"}),
 }
 # 41 CFR subtitle C chapters with a dedicated agency reference (105, 109, 114, 115, 128) should not also inherit
@@ -100,10 +102,14 @@ def chapter_agency(title, chapter, slug):
     return None
 
 
+def read_review():
+    review = {r["ecfr"]: r for r in map(json.loads, (EVIDENCE / "review.jsonl").read_text().splitlines())}
+    return normalize_review(review)
+
+
 def load():
     """The parts in force, the eCFR agencies' references to them, and the review."""
-    review = {r["ecfr"]: r for r in map(json.loads, (EVIDENCE / "review.jsonl").read_text().splitlines())}
-    return in_force(), read_references(json.loads(AGENCIES.read_text())), normalize_review(review)
+    return in_force(), read_references(json.loads(AGENCIES.read_text())), read_review()
 
 
 def read_writers(records, sources):

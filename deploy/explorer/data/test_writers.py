@@ -26,11 +26,12 @@ def test_a_part_outside_every_reference_has_no_writer():
     assert read_agencies([PART], {7: [("someone", {"title": 7, "chapter": "I"})]}) == {("7", "210"): set()}
 
 
-def test_every_part_in_force_has_a_writer_but_one():
+def test_every_part_in_force_has_a_writer():
     in_force, references, review = load()
     parts = read_agencies(in_force, references)
-    # 2 CFR chapter XIX is the Agency for Global Media's, and the eCFR's agency list leaves it out.
-    assert [part for part, slugs in parts.items() if not slugs] == [("2", "1900")]
+    assert len(parts) == 8299 and all(parts.values())
+    assert parts["2", "1900"] == {"united-states-agency-for-global-media"}
+    assert review["united-states-agency-for-global-media"]["same"] == "united-states-agency-for-global-media"
     assert {slug for slugs in parts.values() for slug in slugs} <= set(review)
 
 
