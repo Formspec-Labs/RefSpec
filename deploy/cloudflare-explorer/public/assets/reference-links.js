@@ -99,7 +99,7 @@
 
   function hasSchemeToken(haystack, token) {
     const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`(?:^|[:/_-])${escaped}(?:$|[:/_-])`).test(haystack);
+    return new RegExp(`(?:^|[\\s:/_-])${escaped}(?:$|[\\s:/_-])`).test(haystack);
   }
 
   function entrySourceHaystack(entry) {

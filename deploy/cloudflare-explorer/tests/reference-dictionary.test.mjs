@@ -266,6 +266,30 @@ test("reference-links.js routes concepts, agencies, and popular acts to canonica
   assert.equal(act.spicyGov.href, "https://spicygov.ai/#/entity/popular-act/Clean%20Water%20Act");
   assert.equal(act.spicyRegs.href, "https://app.spicy-regs.dev/search?q=Clean%20Water%20Act");
 
+  // Scheme boundary check when opaque release/id values follow space-joined entry.scheme.
+  const schemeTopic = Links.buildOutboundLinks({
+    scheme: "urn:ref:atlas-resource-scheme:crs-policy-areas",
+    releaseIdentifier: "rel-opaque",
+    release: "urn:ref:atlas-release:3:opaque:1",
+    id: "urn:ref:opaque:001",
+    label: "Health",
+    ring: "subject",
+  });
+  assert.equal(schemeTopic.kind, "concept");
+  assert.equal(schemeTopic.spicyGov.href, "https://spicygov.ai/#/topic/health");
+
+  const schemeNaics = Links.buildOutboundLinks({
+    scheme: "urn:ref:atlas-resource-scheme:naics",
+    releaseIdentifier: "rel-opaque",
+    release: "urn:ref:atlas-release:3:opaque:2",
+    id: "urn:ref:opaque:002",
+    label: "Software Publishers",
+    ring: "subject",
+  });
+  assert.equal(schemeNaics.kind, "value");
+  assert.equal(schemeNaics.spicyGov.href, "https://spicygov.ai/#/search?q=Software%20Publishers");
+  assert.doesNotMatch(schemeNaics.spicyGov.href, /#\/topic\//);
+
   // SEMANTIC_RINGS plain-English labels.
   assert.equal(Links.plainKindLabel("subject"), "Policy topic");
   assert.equal(Links.plainKindLabel("entity"), "Organization / entity");
