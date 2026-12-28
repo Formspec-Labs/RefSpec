@@ -211,6 +211,50 @@ def test_parser_keeps_source_native_term_identifiers_as_metadata_literals() -> N
     assert set(METADATA_LITERAL_PREDICATE_IRIS).issuperset(item.property_iri for item in parsed.metadata_literals)
 
 
+def test_term_id_join_keeps_the_annotation_iri_and_distinguishes_definition_source() -> None:
+    parsed = parse_nasa_thesaurus_xml(_fixture_bytes(), source_url=FIXTURE_SOURCE_URL)
+    concepts = {row.concept_iri: row for row in parsed.concepts}
+    definition = concepts[MARS_ODYSSEY].definition
+    assert definition.subject_iri == "https://sti.nasa.gov/docs/thesaurus/Definition-64538"
+    assert definition.value.lexical_form.startswith("Mars orbiter mission")
+    assert concepts[MARS_ODYSSEY].scope_note is None
+    assert concepts[TILDE_ABSORBERS].definition is None
+    assert concepts[TILDE_ABSORBERS].scope_note.value.lexical_form.startswith("USE OF A MORE SPECIFIC TERM")
+    assert parsed.note_join_counts == {
+        "DefinitionJoined": 1,
+        "DefinitionRefused": 0,
+        "ScopeNoteJoined": 1,
+        "ScopeNoteRefused": 0,
+    }
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "refused"),
+    [
+        ('about="Definition-64538"', 'about="Definition-99999"', 1),
+        ('about="Definition-64538"', 'about="Definition-64538x"', 1),
+        ('about="Definition-64538"', 'about="https://other.test/Definition-64538"', 1),
+        ('about="Definition-64538"', 'about="#Definition-64538"', 1),
+        ('rdf:ID="Definition-64538"', 'rdf:ID="Definition-37801"', 1),
+        (">64538</zthes:termID>", ">64539</zthes:termID>", 1),
+        (">37801</zthes:termID>", ">64538</zthes:termID>", 1),
+        (">64538</zthes:termID>", ">64538</zthes:termID><zthes:termID>123</zthes:termID>", 1),
+        ("<zthes:label>Mars", "<zthes:label>Other</zthes:label><zthes:label>Mars", 2),
+        ("<zthes:label>Mars", '<zthes:label xml:lang="es">Mars', 1),
+    ],
+)
+def test_term_id_join_refuses_untrusted_or_ambiguous_labels(before, after, refused) -> None:
+    source = _fixture_bytes().decode().replace(before, after, 1)
+    parsed = parse_nasa_thesaurus_xml(source, source_url=FIXTURE_SOURCE_URL)
+    assert not any(concept.definition for concept in parsed.concepts)
+    assert parsed.note_join_counts == {
+        "DefinitionJoined": 0,
+        "DefinitionRefused": refused,
+        "ScopeNoteJoined": 1,
+        "ScopeNoteRefused": 0,
+    }
+
+
 def test_counts_reflect_the_fixture_exactly() -> None:
     """Every NasaThesaurusImportCounts field for the fixture is pinned."""
     parsed = parse_nasa_thesaurus_xml(_fixture_bytes(), source_url=FIXTURE_SOURCE_URL)
@@ -407,3 +451,9 @@ def test_opt_in_pinned_real_distribution_counts() -> None:
     )
 
     assert parsed.counts == PINNED_REAL_SKOS_COUNTS
+    assert parsed.note_join_counts == {
+        "DefinitionJoined": 4_351,
+        "DefinitionRefused": 0,
+        "ScopeNoteJoined": 957,
+        "ScopeNoteRefused": 0,
+    }

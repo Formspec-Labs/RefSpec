@@ -7,10 +7,10 @@ the publisher supplies no externally minted concept IRI and no
 reifies every ``rdf:ID`` property (the ``skos:broader``/``narrower``/``related``
 and ``skm:UF``/``skm:Use`` edges and the ``zthes:termNote``) into an
 ``rdf:Statement`` whose detached ``zthes:label``/``weight`` annotations reuse
-the same local string without the leading ``#``; the two id spaces never
-collide on the published distribution, both assertion sets are preserved
-exactly, and no link between them is synthesized by string-matching because
-the source RDF asserts none. Importing never opens a network connection: a
+the same local string without the leading ``#``. Keep both RDF subjects intact.
+A separate, counted join attaches only definition and scope text whose
+numeric termID, unique concept and reified note marker agree. It never
+turns those two subjects into one RDF identity. Importing never opens a network connection: a
 caller supplies a local distribution or sets ``allow_network=True``, and both
 paths verify the exact published byte length and SHA-256 digest before the
 object enters the content-addressed store, while the publisher's citation
@@ -23,8 +23,8 @@ import argparse
 import hashlib
 import re
 import urllib.parse
-from collections import Counter
-from collections.abc import Sequence
+from collections import Counter, defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal as LiteralType
@@ -41,6 +41,7 @@ from refspec.registry.infrastructure.pinned_acquisition import (
     acquire_pinned_source,
     expected_digest_hex,
 )
+from refspec.vocabulary import is_english_language_tag
 
 SKOS_PREF_LABEL_PREDICATE_IRI = str(SKOS.prefLabel)
 SKOS_ALT_LABEL_PREDICATE_IRI = str(SKOS.altLabel)
@@ -156,6 +157,8 @@ class NasaThesaurusConcept:
     """One ``skos:Concept`` from the source. No scheme is asserted or minted."""
 
     concept_iri: str
+    definition: NasaThesaurusAnnotationLiteral | None = None
+    scope_note: NasaThesaurusAnnotationLiteral | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,11 +200,7 @@ class NasaThesaurusMetadataLiteral:
 
 @dataclass(frozen=True, slots=True)
 class NasaThesaurusAnnotationLiteral:
-    """One detached ``zthes:label``/``zthes:weight`` literal whose subject is its own resolved IRI.
-
-    RefSpec never asserts it is the same as, or linked to, any concept or
-    relation edge, because the source RDF makes no such assertion.
-    """
+    """One detached literal, retaining its own resolved IRI even after a termID join."""
 
     subject_iri: str
     property_iri: str
@@ -256,6 +255,7 @@ class NasaThesaurusVocabulary:
     use_reference_relations: tuple[NasaThesaurusIriRelation, ...]
     metadata_literals: tuple[NasaThesaurusMetadataLiteral, ...]
     annotation_literals: tuple[NasaThesaurusAnnotationLiteral, ...]
+    note_join_counts: Mapping[str, int]
 
     @property
     def counts(self) -> NasaThesaurusImportCounts:
@@ -401,6 +401,63 @@ def _annotation_literals(graph: Graph) -> tuple[NasaThesaurusAnnotationLiteral, 
     )
 
 
+def _join_term_notes(
+    graph: Graph,
+    source_url: str,
+    concepts: tuple[NasaThesaurusConcept, ...],
+    annotations: tuple[NasaThesaurusAnnotationLiteral, ...],
+) -> tuple[tuple[NasaThesaurusConcept, ...], dict[str, int]]:
+    """Validate Synaptica's detached labels against this document alone.
+
+    For #64538, the statement is #Definition-64538 but the text is at
+    ./Definition-64538. DefinitionSource-64538 and edge weights are unrelated.
+    Count refusals per candidate label, including every ambiguous alternative.
+    """
+    owners: dict[str, list[str]] = defaultdict(list)
+    id_counts: Counter[str] = Counter()
+    for subject, term_id in graph.subject_objects(URIRef(TERM_ID_PREDICATE_IRI)):
+        owners[str(term_id)].append(str(subject))
+        id_counts[str(subject)] += 1
+    members = {concept.concept_iri for concept in concepts}
+    base = urllib.parse.urljoin(source_url, "./")
+    candidates: dict[str, list[NasaThesaurusAnnotationLiteral]] = defaultdict(list)
+    for row in annotations:
+        if row.property_iri == LABEL_ANNOTATION_PREDICATE_IRI:
+            candidates[row.subject_iri].append(row)
+    counts = {"DefinitionJoined": 0, "DefinitionRefused": 0, "ScopeNoteJoined": 0, "ScopeNoteRefused": 0}
+    joined = {}
+    for iri, rows in candidates.items():
+        name = iri.rsplit("/", 1)[-1].rsplit("#", 1)[-1]
+        kind, _, term_id = name.partition("-")
+        if kind not in {"Definition", "ScopeNote"}:
+            continue
+        concept = f"{source_url}#{term_id}"
+        statement = URIRef(f"{source_url}#{name}")
+        marker = "Definition" if kind == "Definition" else "Scope Note"
+        value = rows[0].value
+        if (
+            iri != base + name
+            or not re.fullmatch(r"[0-9]+", term_id)
+            or concept not in members
+            or owners.get(term_id) != [concept]
+            or id_counts[concept] != 1
+            or len(rows) != 1
+            or not value.lexical_form.strip()
+            or not is_english_language_tag(value.language_tag, untagged_is_english=True)
+            or set(graph.objects(statement, RDF.subject)) != {URIRef(concept)}
+            or set(graph.objects(statement, RDF.predicate)) != {URIRef(TERM_NOTE_PREDICATE_IRI)}
+            or set(graph.objects(statement, RDF.object)) != {Literal(marker)}
+        ):
+            counts[kind + "Refused"] += len(rows)
+            continue
+        joined[concept, kind] = rows[0]
+        counts[kind + "Joined"] += 1
+    return tuple(
+        NasaThesaurusConcept(iri, joined.get((iri, "Definition")), joined.get((iri, "ScopeNote")))
+        for iri in (concept.concept_iri for concept in concepts)
+    ), counts
+
+
 def parse_nasa_thesaurus_xml(
     source: str | bytes,
     *,
@@ -445,6 +502,8 @@ def parse_nasa_thesaurus_xml(
     predicate_counts = Counter(str(predicate) for predicate in graph.predicates())
 
     labels = _label_expressions(graph)
+    annotations = _annotation_literals(graph)
+    concepts, join_counts = _join_term_notes(graph, source_url, _concepts(graph, labels), annotations)
     return NasaThesaurusVocabulary(
         source_url=source_url,
         source_sha256=source_sha256,
@@ -455,13 +514,14 @@ def parse_nasa_thesaurus_xml(
             NasaThesaurusPredicateCount(predicate_iri=predicate, assertion_count=count)
             for predicate, count in sorted(predicate_counts.items())
         ),
-        concepts=_concepts(graph, labels),
+        concepts=concepts,
         labels=labels,
         notes=_notes(graph),
         semantic_relations=_iri_relations(graph, HIERARCHY_PREDICATE_IRIS, label="SKOS semantic relation"),
         use_reference_relations=_iri_relations(graph, USE_REFERENCE_PREDICATE_IRIS, label="USE cross-reference"),
         metadata_literals=_metadata_literals(graph),
-        annotation_literals=_annotation_literals(graph),
+        annotation_literals=annotations,
+        note_join_counts=join_counts,
     )
 
 

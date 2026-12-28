@@ -4,9 +4,8 @@ The Library of Congress publishes every LCSH authority class as one MADS/SKOS
 JSON-LD graph per line in one bulk ndjson.gz distribution
 (id.loc.gov/download/authorities/subjects.madsrdf.jsonld.gz, linked from
 https://id.loc.gov/authorities/subjects.html); the catalog marks LCSH mapping
-only, so this module never assembles a RefSpec concept scheme and only retains
-either a bounded topical subset or an explicit set of publisher IRIs in one
-bounded-memory scan. The topical reader requires an LCCN and skips non-topical
+only. Readers retain a bounded topical subset, selected publisher IRIs or
+the consolidated Atlas selection. The topical reader requires an LCCN and skips non-topical
 lines; the URI-selected reader requires only the source fields common to every
 aligned authority and never mints a replacement identifier when an LCCN is
 absent, and every retained record keeps the publisher concept IRI and exact
@@ -19,6 +18,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import sys
 import urllib.parse
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -47,6 +47,10 @@ _TOPIC_TYPE_TERM = "madsrdf:Topic"
 _LCCN_FIELD = "identifiers:lccn"
 _AUTHORITATIVE_LABEL_FIELD = "madsrdf:authoritativeLabel"
 _BROADER_FIELD = "madsrdf:hasBroaderAuthority"
+_NARROWER_FIELD = "madsrdf:hasNarrowerAuthority"
+_RECIPROCAL_FIELD = "madsrdf:hasReciprocalAuthority"
+_COLLECTION_FIELD = "madsrdf:isMemberOfMADSCollection"
+_NOTE_FIELD = "madsrdf:note"
 _VARIANT_FIELD = "madsrdf:hasVariant"
 _VARIANT_LABEL_FIELD = "madsrdf:variantLabel"
 _USE_INSTEAD_FIELD = "madsrdf:useInstead"
@@ -154,6 +158,11 @@ class LcshTopicalRecord:
     raw_line: bytes
     use_instead_iris: tuple[str, ...] = ()
     deletion_note: LcshTopicalLabel | None = None
+    collection_iris: tuple[str, ...] = ()
+    narrower_iris: tuple[str, ...] = ()
+    reciprocal_iris: tuple[str, ...] = ()
+    blank_reciprocal_count: int = 0
+    notes: tuple[str, ...] = ()
 
     @property
     def source_sha256(self) -> str:
@@ -170,6 +179,26 @@ class LcshTopicalRecord:
         """True for a record LC itself marks ``madsrdf:DeprecatedAuthority``."""
 
         return _DEPRECATED_AUTHORITY_TYPE_TERM in self.authority_types
+
+    @property
+    def cataloging_notes(self) -> tuple[str, ...]:
+        """LC publishes subdivision instructions under the same field as scope notes."""
+        if LCSH_SUBJECTS_SCHEME_IRI + "/collection_Subdivisions" in self.collection_iris:
+            return self.notes
+        return tuple(note for note in self.notes if note.lstrip().casefold().startswith(("use as a", "use under")))
+
+
+def _authority_targets(authority: Mapping[str, Any], field: str) -> tuple[tuple[str, ...], int]:
+    """Read named endpoints without converting LC's local blank nodes to IRIs."""
+    targets = set()
+    blanks = 0
+    for ref in _as_ref_list(authority.get(field), label=field):
+        target = ref.get("@id")
+        if isinstance(target, str) and target.startswith("_:"):
+            blanks += 1
+        else:
+            targets.add(_require_absolute_iri(target, field))
+    return tuple(sorted(targets)), blanks
 
 
 def _parse_lcsh_authority_ndjson_line(
@@ -332,6 +361,17 @@ def _parse_lcsh_authority_ndjson_line(
         if note_value is not None:
             deletion_note = _require_label(note_value, label=f"{concept_iri} {_DELETION_NOTE_FIELD}")
 
+    collections, blank_collections = _authority_targets(authority, _COLLECTION_FIELD)
+    if blank_collections:
+        raise LcshTopicalError(f"{concept_iri} has an unnamed MADS collection")
+    narrower, _ = _authority_targets(authority, _NARROWER_FIELD)
+    reciprocal, blank_reciprocal = _authority_targets(authority, _RECIPROCAL_FIELD)
+    notes = authority.get(_NOTE_FIELD, [])
+    if isinstance(notes, str):
+        notes = [notes]
+    if not isinstance(notes, list) or any(not isinstance(note, str) or not note.strip() for note in notes):
+        raise LcshTopicalError(f"{concept_iri} has an invalid {_NOTE_FIELD}")
+
     return LcshTopicalRecord(
         concept_iri=concept_iri,
         lccn=lccn,
@@ -344,6 +384,12 @@ def _parse_lcsh_authority_ndjson_line(
         raw_line=raw,
         use_instead_iris=use_instead_iris,
         deletion_note=deletion_note,
+        # The bulk file repeats the same few dozen collection IRIs over a million times.
+        collection_iris=tuple(map(sys.intern, collections)),
+        narrower_iris=narrower,
+        reciprocal_iris=reciprocal,
+        blank_reciprocal_count=blank_reciprocal,
+        notes=tuple(notes),
     )
 
 
@@ -533,10 +579,8 @@ class LcshConsolidatedCapture:
     """One complete bounded-memory scan of the whole LCSH bulk file.
 
     Retains every current (non-deprecated) authority of every authority
-    class, plus only the deprecated authorities named in ``referenced_iris``.
-    A deprecated heading nothing in that set names is read, counted toward
-    ``total_deprecated_seen``, and discarded: this reader never assembles
-    the complete deprecated roster.
+    class, plus the selected deprecated authorities. The publisher's full
+    deprecated count includes records excluded from this capture.
     """
 
     source_url: str
@@ -566,16 +610,18 @@ def capture_lcsh_current_and_referenced_deprecated(
     *,
     source_url: str,
     referenced_iris: Iterable[str],
+    include_native_evidence: bool = False,
 ) -> LcshConsolidatedCapture:
     """Stream the complete LCSH bulk file once, retaining the consolidated set.
 
     ``referenced_iris`` is the union of every LCSH-side IRI a held mapping
     candidate names; most of it names current headings that this reader
-    already retains unconditionally. It only changes behavior for a
-    deprecated authority: retained only when it is in that set.
+    already retains unconditionally. Atlas additionally requests deprecated
+    records with notes and both ends of LC's explicit useInstead references.
     """
 
     referenced = frozenset(referenced_iris)
+    native: set[str] = set()
     current: list[LcshTopicalRecord] = []
     deprecated: list[LcshTopicalRecord] = []
     total_deprecated_seen = 0
@@ -591,7 +637,12 @@ def capture_lcsh_current_and_referenced_deprecated(
         seen.add(record.concept_iri)
         if record.is_deprecated:
             total_deprecated_seen += 1
-            if record.concept_iri in referenced:
+            if include_native_evidence:
+                # A successor may itself be deprecated and precede its source in the file.
+                if record.notes or record.use_instead_iris:
+                    native.add(record.concept_iri)
+                native.update(record.use_instead_iris)
+            if include_native_evidence or record.concept_iri in referenced:
                 deprecated.append(record)
         else:
             current.append(record)
@@ -599,7 +650,9 @@ def capture_lcsh_current_and_referenced_deprecated(
         source_url=source_url,
         lines_scanned=lines_scanned,
         current_records=tuple(current),
-        deprecated_records=tuple(deprecated),
+        deprecated_records=tuple(
+            row for row in deprecated if row.concept_iri in referenced or row.concept_iri in native
+        ),
         referenced_iris=referenced,
         total_deprecated_seen=total_deprecated_seen,
     )
@@ -610,6 +663,7 @@ def capture_lcsh_current_and_referenced_deprecated_from_gzip_path(
     *,
     source_url: str,
     referenced_iris: Iterable[str],
+    include_native_evidence: bool = False,
 ) -> LcshConsolidatedCapture:
     """Stream a local gzip NDJSON source into the consolidated capture."""
 
@@ -618,7 +672,10 @@ def capture_lcsh_current_and_referenced_deprecated_from_gzip_path(
         raise LcshTopicalError(f"LCSH ndjson source is not a regular file: {source_path}")
     with gzip.open(source_path, "rb") as handle:
         return capture_lcsh_current_and_referenced_deprecated(
-            handle, source_url=source_url, referenced_iris=referenced_iris
+            handle,
+            source_url=source_url,
+            referenced_iris=referenced_iris,
+            include_native_evidence=include_native_evidence,
         )
 
 

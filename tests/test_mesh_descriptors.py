@@ -48,6 +48,11 @@ def test_real_full_distribution_shape_count_and_boundary_samples() -> None:
     }
     assert sum(len(descriptor.tree_numbers) for descriptor in snapshot.descriptors) == 65_360
     assert sum(not descriptor.tree_numbers for descriptor in snapshot.descriptors) == 2
+    assert sum(bool(row.definition) for row in snapshot.descriptors) == 30_960
+    assert sum(len(row.see_related_uis) for row in snapshot.descriptors) == 9_213
+    assert sum(len(row.pharmacological_action_uis) for row in snapshot.descriptors) == 5_084
+    # D009728 has a ScopeNote under Nurses' Aides, a nonpreferred concept.
+    assert next(row for row in snapshot.descriptors if row.descriptor_ui == "D009728").definition is None
     # NLM publishes 134,904 non-permuted Term elements. One per descriptor is
     # the preferred heading, leaving these source-authored alternate labels.
     assert sum(len(descriptor.entry_terms) for descriptor in snapshot.descriptors) == 103_794
@@ -87,6 +92,9 @@ def test_streaming_parser_extracts_the_descriptor_table_fields() -> None:
     assert "A23187, Antibiotic" not in calcimycin.entry_terms
     assert calcimycin.heading not in calcimycin.entry_terms
     assert calcimycin.concept_iri == "https://id.nlm.nih.gov/mesh/D000001"
+    assert calcimycin.definition.startswith("An ionophorous, polyether antibiotic")
+    assert calcimycin.pharmacological_action_uis == ("D000900", "D061207")
+    assert calcimycin.see_related_uis == ()
 
     temefos = by_ui["D000002"]
     assert temefos.heading == "Temefos"
@@ -98,6 +106,26 @@ def test_streaming_parser_extracts_the_descriptor_table_fields() -> None:
     assert "Slaughter House" in abattoirs.entry_terms
     assert "Slaughterhouse" not in abattoirs.entry_terms
     assert abattoirs.tree_numbers == ("J01.576.423.200.700.100", "J03.540.020")
+
+
+def test_nonpreferred_scope_note_is_never_a_descriptor_definition() -> None:
+    source = _fixture_bytes().replace(b'PreferredConceptYN="Y"', b'PreferredConceptYN="N"', 1)
+    row = mesh.parse_mesh_descriptor_bytes(source, source_url=SOURCE_URL).descriptors[0]
+    assert row.definition is None
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "message"),
+    [
+        (b'PreferredConceptYN="N"', b'PreferredConceptYN="Y"', "multiple preferred concepts"),
+        (b"<ScopeNote>", b"<ScopeNote>Other</ScopeNote><ScopeNote>", "multiple preferred ScopeNotes"),
+        (b"<DescriptorUI>D000900</DescriptorUI>", b"", "DescriptorUI is missing"),
+        (b"<DescriptorUI>D000900</DescriptorUI>", b"<DescriptorUI>C000900</DescriptorUI>", "malformed DescriptorUI"),
+    ],
+)
+def test_ambiguous_definition_or_malformed_action_fails_closed(before, after, message) -> None:
+    with pytest.raises(mesh.MeshDescriptorError, match=message):
+        mesh.parse_mesh_descriptor_bytes(_fixture_bytes().replace(before, after, 1), source_url=SOURCE_URL)
 
 
 def test_descriptor_ui_is_the_real_publisher_identifier_not_a_minted_one() -> None:
@@ -332,6 +360,9 @@ def test_package_build_and_reopen_round_trip(tmp_path: Path) -> None:
     assert "A-23187" in [label["value"] for label in calcimycin["labels"] if label["role"] == "alternate"]
     assert calcimycin["treeNumbers"][0] == "D02.355.291.933.125"
     assert calcimycin["descriptorClass"] == "1"
+    assert calcimycin["definition"].startswith("An ionophorous")
+    assert calcimycin["pharmacologicalActionUis"] == ("D000900", "D061207")
+    assert calcimycin["attribution"] == mesh.MESH_ATTRIBUTION_NOTICE
     assert calcimycin["conceptIdentityClaimed"] is False
     assert calcimycin["uses"] == ("searchExpansion", "sourceAssignedEvidence")
     assert view.lookup("D999999") is None

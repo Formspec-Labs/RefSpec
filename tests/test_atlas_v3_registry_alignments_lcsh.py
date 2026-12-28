@@ -8,21 +8,29 @@ to one fixture because this release's own full-corpus scan takes tens of seconds
 
 from __future__ import annotations
 
+import gzip
 import importlib
+import json
+import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
+from rdflib import URIRef
+from rdflib.namespace import SKOS
 
 from conftest import LCSH_RELEASE_GROUP, missing_pinned_input
 from refspec.atlas.v3_registry_alignments_lcsh import (
-    DEFAULT_SOURCE_ROOT,
     LCSH_BULK_FILENAME,
     LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI,
     LCSH_CONSOLIDATED_RELEASE_KEY,
     LCSH_CONSOLIDATED_RELEASE_KEYS,
     RETIRED_LCSH_ENDPOINT_RELEASE_KEYS,
+    _relations,
+    _resource,
     _resource_labels,
+    gather_referenced_lcsh_iris,
     load_lcsh_consolidated_release,
 )
 from refspec.registry import fast_topical
@@ -47,7 +55,7 @@ def _generator_module():
         sys.path.remove(str(ROOT / "tools"))
 
 
-SOURCE_ROOT = DEFAULT_SOURCE_ROOT
+SOURCE_ROOT = Path(os.environ.get("REFSPEC_REAL_DATA_ROOT", ROOT)) / "output" / "registry-real-data-sources"
 REQUIRED_FILES = (
     SOURCE_ROOT / "lcsh-subjects-madsrdf-2026-08-06.jsonld.gz",
     SOURCE_ROOT / "eurovoc-lcsh-alignment-20240711.rdf",
@@ -77,16 +85,16 @@ def release():
 
 
 def test_release_identity_and_shape(release) -> None:
-    """Pins the release key, IRI, ring/profile/scope, and the 514,837 unique resources and 301,442 relations."""
+    """Pins the release key, IRI, ring/profile/scope, and the preserved native assertions."""
 
     assert release.key == LCSH_CONSOLIDATED_RELEASE_KEY
     assert release.atlas_release_iri == LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI
     assert release.ring == "subject"
     assert release.profile == "conceptScheme"
     assert release.scope == "captureSubset"
-    assert len(release.resources) == 514_837
-    assert len(release.relations) == 301_442
-    assert len({resource.iri for resource in release.resources}) == 514_837
+    assert len(release.resources) == 518_125
+    assert len(release.relations) == 326_183
+    assert len({resource.iri for resource in release.resources}) == 518_125
 
 
 def test_release_metadata_states_the_scope_honestly(release) -> None:
@@ -96,14 +104,36 @@ def test_release_metadata_states_the_scope_honestly(release) -> None:
 
     metadata = release.metadata
     assert metadata["currentHeadingCount"] == 513_210
-    assert metadata["deprecatedHeadingsRetainedCount"] == 1_627
+    assert metadata["deprecatedHeadingsRetainedCount"] == 4_915
     assert metadata["deprecatedTotalInPublisherFile"] == 7_845
-    assert metadata["deprecatedHeadingsExcludedCount"] == 7_845 - 1_627
+    assert metadata["deprecatedHeadingsExcludedCount"] == 7_845 - 4_915
     assert metadata["linesScanned"] == 521_055
     assert metadata["completePublisherRelease"] is False
     assert metadata["consolidatesRetiredReleases"] == list(RETIRED_LCSH_ENDPOINT_RELEASE_KEYS)
     assert "mapping-only" in metadata["scopeStatement"]
     assert "deprecated" in metadata["scopeStatement"]
+    # REF-040's prior selection is still a subset. Every additional deprecated
+    # record is a note source or an endpoint of an explicit LC successor link.
+    old = gather_referenced_lcsh_iris(SOURCE_ROOT)
+    deprecated = [r for r in release.resources if r.status == "deprecated"]
+    assert sum(r.iri in old for r in deprecated) == 1_627
+    targets = {iri for r in deprecated for iri in r.native_payload["deprecation"]["useInsteadIris"]}
+    assert all(
+        r.iri in old or r.notes or r.iri in targets or r.native_payload["deprecation"]["useInsteadIris"]
+        for r in deprecated
+    )
+    assert metadata["relationCounts"] == {
+        "madsrdf:hasBroaderAuthority": 301_442,
+        "madsrdf:hasNarrowerAuthority": 288,
+        "madsrdf:hasReciprocalAuthority": 23_104,
+        "madsrdf:useInstead": 1_349,
+        "narrowerMirrored": 301_438,
+        "reciprocalBlank": 28,
+        "reciprocalInactive": 2,
+        "reciprocalSelf": 1,
+        "useInsteadSelf": 4,
+        "useInsteadUnavailable": 3_261,
+    }
 
 
 def test_retains_the_known_deprecated_member_with_lc_status_verbatim(release) -> None:
@@ -273,3 +303,130 @@ def test_resource_labels_uses_variant_label_field_for_a_deprecated_record() -> N
     assert labels[0].role == "preferred"
     assert labels[0].value == "Old heading"
     assert labels[0].source_path == "line-1:madsrdf:variantLabel"
+
+
+def test_lcsh_release_preserves_every_note_and_collection_code(release) -> None:
+    codes = Counter(code for row in release.resources for code in row.notations if code.startswith("collection_"))
+    assert codes["collection_Subdivisions"] == 49_007
+    assert codes["collection_LCSHAuthorizedHeadings"] == 463_434
+    assert codes["collection_UntracedReference"] == 628
+    noted = [row for row in release.resources if row.notes]
+    assert len(noted) == 13_308
+    assert sum(len(row.notes) for row in noted) == 13_769
+    assert sum(len(row.native_payload["catalogingNotes"]) for row in noted) == 3_871
+    assert all(row.definition is None for row in noted)
+    assert all(list(row.notes) == row.native_payload["notes"] for row in noted)
+
+
+def test_lcsh_release_checks_hierarchy_and_preserves_only_authored_directions(release) -> None:
+    generator = _generator_module()
+    remap = str(generator.ATLAS.thesaurusRelated)
+    triples = {(URIRef(r.subject), URIRef(r.predicate), URIRef(r.object)): () for r in release.relations}
+    assert len(triples) == len(release.relations)
+    generator.ATLAS_VALIDATE._check_skos_integrity(triples)
+    moved = {(r.subject, r.object) for r in release.relations if r.predicate == remap}
+    assert len(moved) == 385
+    assert len({frozenset(pair) for pair in moved}) == 205
+    assert (
+        sum(
+            (URIRef(a), SKOS.broader, URIRef(b)) in triples or (URIRef(b), SKOS.broader, URIRef(a)) in triples
+            for a, b in moved
+        )
+        == 23
+    )
+    del triples
+
+    # Read just the two source fields independently, ignoring embedded graph stubs.
+    active = {r.iri for r in release.resources if r.status == "current"}
+    members = active.union(r.iri for r in release.resources if r.status == "deprecated")
+    associations, successors = set(), set()
+    with gzip.open(SOURCE_ROOT / LCSH_BULK_FILENAME, "rb") as raw:
+        for line in raw:
+            if b'"madsrdf:hasReciprocalAuthority"' not in line and b'"madsrdf:useInstead"' not in line:
+                continue
+            document = json.loads(line)
+            subject = "http://id.loc.gov" + document["@id"]
+            authority = next(node for node in document["@graph"] if node["@id"] == subject)
+            for key, pairs in (("madsrdf:hasReciprocalAuthority", associations), ("madsrdf:useInstead", successors)):
+                refs = authority.get(key, [])
+                pairs.update((subject, ref["@id"]) for ref in (refs if isinstance(refs, list) else [refs]))
+    assert len(associations) == 23_135
+    assert len(successors) == 4_614
+    emitted = {(r.subject, r.object) for r in release.relations if r.predicate in {str(SKOS.related), remap}}
+    assert emitted == {(s, o) for s, o in associations if s != o and o in active}
+    assert sum((o, s) not in emitted for s, o in emitted) == 328
+    assert {(r.subject, r.object) for r in release.relations if r.predicate == str(generator.ATLAS.thesaurusUse)} == {
+        (s, o) for s, o in successors if s != o and o in members
+    }
+    assert successors == {
+        (r.iri, target) for r in release.resources for target in r.native_payload["deprecation"]["useInsteadIris"]
+    }
+
+
+def _heading(key, **fields):
+    return LcshTopicalRecord(
+        concept_iri=f"https://example.test/{key}",
+        preferred_label=LcshTopicalLabel(key, "en"),
+        variant_labels=(),
+        source_url="https://example.test/subjects",
+        line_number=1,
+        raw_line=b"{}",
+        **{"broader_iris": (), "authority_types": ("madsrdf:Authority",), "lccn": None, **fields},
+    )
+
+
+def test_lcsh_no_fabricated_reverse_no_duplicate_parent_and_no_new_cycle() -> None:
+    a, b, c, d, old, missing = (f"https://example.test/{key}" for key in ("a", "b", "c", "d", "old", "missing"))
+    rows = [
+        _heading("a", narrower_iris=(b,), reciprocal_iris=(a, c, d, old, missing), blank_reciprocal_count=1),
+        _heading("b", broader_iris=(a,), narrower_iris=(c,)),
+        _heading("c", narrower_iris=(a, c, missing)),
+        _heading("d"),
+        _heading("old", authority_types=("madsrdf:DeprecatedAuthority",), use_instead_iris=(d, d, missing, old)),
+    ]
+    relations, counts = _relations(rows)
+    assert len(relations) == 5
+    assert {(r.subject, r.predicate, r.object) for r in relations} == {
+        (a, "https://refspec.org/ns/atlas/v3#thesaurusRelated", c),
+        (a, str(SKOS.related), d),
+        (b, str(SKOS.broader), a),
+        (b, str(SKOS.narrower), c),
+        (old, "https://refspec.org/ns/atlas/v3#thesaurusUse", d),
+    }
+    assert counts["narrowerCycle"] == 2
+    assert counts["narrowerMirrored"] == counts["narrowerUnavailable"] == 1
+    assert counts["reciprocalSelf"] == counts["reciprocalBlank"] == 1
+    assert counts["reciprocalInactive"] == 2
+    assert counts["useInsteadSelf"] == counts["useInsteadUnavailable"] == 1
+    moved = next(r for r in relations if r.object == c and r.subject == a)
+    assert moved.source_payload["publisherRelation"]["publisherField"] == "madsrdf:hasReciprocalAuthority"
+    _generator_module()._transformed_relation_evidence(moved)
+
+
+def test_lcsh_collection_is_available_in_the_parquet_resource_row() -> None:
+    from refspec.atlas.compact_pack import CompactRecordRole
+    from refspec.atlas.parquet_tables import parquet_row
+
+    collection = "http://id.loc.gov/authorities/subjects/collection_Subdivisions"
+    note = "Use under individual plants."
+    record = _heading("subdivision", lccn="sh 123", collection_iris=(collection,), notes=(note,))
+    resource = _resource(record)
+    assert resource.native_payload["collectionIris"] == [collection]
+    assert resource.native_payload["catalogingNotes"] == [note]
+    projected = parquet_row(
+        CompactRecordRole.RESOURCE,
+        {
+            "id": resource.iri,
+            "sourceRecord": "urn:source",
+            "scheme": "urn:scheme",
+            "release": LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI,
+            "semanticRing": "subject",
+            "resourceProfile": "conceptScheme",
+            "notations": list(resource.notations),
+            "definition": resource.definition,
+            "notes": list(resource.notes),
+        },
+    )
+    assert projected["notations"] == ["sh 123", "collection_Subdivisions"]
+    assert projected["definition"] is None
+    assert projected["notes"] == [note]

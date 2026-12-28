@@ -17,6 +17,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, cast
 
+from refspec.atlas.derived_graph.mesh_tree_numbers import resolve_tree_number_edges_from_notations
 from refspec.atlas.registry_claim_input import (
     AtlasRegistryClaimInput,
     RegistryClaimResourceRules,
@@ -112,6 +113,8 @@ from refspec.registry.infrastructure.registry_claim_release import (
 from refspec.registry.infrastructure.source_identity import derive_uuid7
 from refspec.registry.mesh_descriptors import (
     MESH_2026_DESCRIPTOR_COUNT,
+    MESH_ATTRIBUTION_NOTICE,
+    MESH_DESCRIPTOR_AUTHORITY_URI,
     MeshDescriptorSnapshot,
     parse_mesh_descriptor_file,
 )
@@ -160,7 +163,8 @@ EXPECTED_RELATION_COUNTS = {
     "federal-register-thesaurus-2025": 1_451,
     "gcmd-science-keywords-24-4": 0,
     "gemet-4.2.3": 30_906,
-    "mesh-descriptors-2026": 0,
+    # Six directed pairs occur under both NLM fields. Keep both types on one assertion.
+    "mesh-descriptors-2026": 9_213 + 5_084 - 6,
     "nasa-thesaurus-skos": 160_370,
 }
 EXPECTED_LABEL_COUNTS = {
@@ -177,8 +181,9 @@ EXPECTED_LABEL_COUNTS = {
 }
 
 _ROLE_ORDER = {"preferred": 0, "alternate": 1, "hidden": 2}
+_ATLAS_THESAURUS_USE = "https://refspec.org/ns/atlas/v3#thesaurusUse"
 _NASA_RELATION_PREDICATES = {
-    NASA_USE: "https://refspec.org/ns/atlas/v3#thesaurusUse",
+    NASA_USE: _ATLAS_THESAURUS_USE,
     NASA_USED_FOR: "https://refspec.org/ns/atlas/v3#thesaurusUsedFor",
 }
 _ATLAS_HAS_SCHEME_MEMBER = "https://refspec.org/ns/atlas/v3#hasSchemeMember"
@@ -399,10 +404,14 @@ def _direct_relations(
 
 def _preserve_s27_conflicts(
     relations: Sequence[RegistryRelation],
+    *,
+    derived_hierarchy: Iterable[tuple[str, str]] = (),
 ) -> tuple[RegistryRelation, ...]:
     """Move hierarchy-connected authored associations to Atlas' native predicate."""
 
     hierarchy: dict[str, set[str]] = defaultdict(set)
+    for child, parent in derived_hierarchy:
+        hierarchy[child].add(parent)
     targets_by_source: dict[str, dict[str, frozenset[str]]] = defaultdict(dict)
     for relation in relations:
         if relation.predicate == _SKOS_BROADER:
@@ -503,6 +512,7 @@ def _release(
     source_release_digest: str | None = None,
     resources: Sequence[RegistryResource],
     relations: Sequence[RegistryRelation] = (),
+    derived_hierarchy: Iterable[tuple[str, str]] = (),
     dropped_label_count: int = 0,
     metadata: Mapping[str, Any] | None = None,
 ) -> RegistryRelease:
@@ -523,7 +533,7 @@ def _release(
         scheme_iri=scheme_iri,
         inputs=tuple(inputs or (source,)),
         resources=tuple(resources),
-        relations=_preserve_s27_conflicts(tuple(relations)),
+        relations=_preserve_s27_conflicts(relations, derived_hierarchy=derived_hierarchy),
         dropped_label_count=dropped_label_count,
         metadata=dict(metadata or {}),
     )
@@ -1803,10 +1813,16 @@ def _normalize_nasa(parsed: NasaThesaurusVocabulary, source: RegistryInputPin) -
             native_payload={
                 "publisherConceptIri": concept.concept_iri,
                 "metadata": metadata.get(concept.concept_iri, []),
-                "detachedAnnotationsNotJoined": True,
+                "termIdNoteJoins": {
+                    kind: {"annotationIri": note.subject_iri, **_literal_payload(note.value)}
+                    for kind, note in (("Definition", concept.definition), ("ScopeNote", concept.scope_note))
+                    if note is not None
+                },
             },
             source_locator=concept.concept_iri,
             source_digest=source.sha256,
+            definition=concept.definition.value.lexical_form if concept.definition else None,
+            notes=(concept.scope_note.value.lexical_form,) if concept.scope_note else (),
         )
         for concept in parsed.concepts
     )
@@ -1828,6 +1844,11 @@ def _normalize_nasa(parsed: NasaThesaurusVocabulary, source: RegistryInputPin) -
             predicate_map=_NASA_RELATION_PREDICATES,
         ),
         dropped_label_count=dropped,
+        metadata={
+            "noteJoinCounts": dict(parsed.note_join_counts),
+            "noteJoinRule": "same-file unique numeric termID, concept fragment and reified termNote marker",
+            "attribution": NASA_THESAURUS_SKOS.attribution_requirement,
+        },
     )
 
 
@@ -1884,7 +1905,12 @@ def _normalize_mesh(parsed: MeshDescriptorSnapshot, source: RegistryInputPin) ->
                 "descriptorUi": descriptor.descriptor_ui,
                 "descriptorClass": descriptor.descriptor_class,
                 "treeNumbers": list(descriptor.tree_numbers),
+                "attribution": MESH_ATTRIBUTION_NOTICE,
+                "scopeNote": descriptor.definition,
+                "seeRelatedUis": list(descriptor.see_related_uis),
+                "pharmacologicalActionUis": list(descriptor.pharmacological_action_uis),
             },
+            definition=descriptor.definition,
             source_locator=descriptor.concept_iri,
             source_digest=source.sha256,
             notations=descriptor.tree_numbers,
@@ -1902,6 +1928,34 @@ def _normalize_mesh(parsed: MeshDescriptorSnapshot, source: RegistryInputPin) ->
         )
         for descriptor in parsed.descriptors
     )
+    # Tree-number parents are emitted later as derived facts. Consult the
+    # same resolver here for S27 without ever asserting a hierarchy edge.
+    notations = {resource.iri: resource.notations for resource in resources}
+    hierarchy, _ = resolve_tree_number_edges_from_notations(notations)
+    relations = []
+    for descriptor in parsed.descriptors:
+        fields: dict[str, list[str]] = defaultdict(list)
+        for ui in descriptor.see_related_uis:
+            fields[ui].append("SeeRelatedDescriptor")
+        for ui in descriptor.pharmacological_action_uis:
+            fields[ui].append("PharmacologicalAction")
+        for ui, kinds in fields.items():
+            target = MESH_DESCRIPTOR_AUTHORITY_URI + ui
+            if target not in notations or target == descriptor.concept_iri:
+                raise ValueError(f"invalid MeSH association {descriptor.descriptor_ui} -> {ui}")
+            relations.append(
+                RegistryRelation(
+                    subject=descriptor.concept_iri,
+                    predicate=_SKOS_RELATED,
+                    object=target,
+                    source_payload={
+                        "subjectIri": descriptor.concept_iri,
+                        "predicateIri": _SKOS_RELATED,
+                        "objectIri": target,
+                        "publisherFields": kinds,
+                    },
+                )
+            )
     return _release(
         key="mesh-descriptors-2026",
         resource_id="mesh-descriptors",
@@ -1913,6 +1967,9 @@ def _normalize_mesh(parsed: MeshDescriptorSnapshot, source: RegistryInputPin) ->
         scheme_iri="urn:ref:atlas-resource-scheme:mesh-descriptors",
         source=source,
         resources=resources,
+        relations=relations,
+        derived_hierarchy=hierarchy,
+        metadata={"attribution": MESH_ATTRIBUTION_NOTICE},
     )
 
 

@@ -7,17 +7,9 @@ and ``lcsh-mesh-mapping-endpoints-2026-08-15`` (v3_registry_alignments_subject.p
 -- and replaces them with one release minted from the single pinned LCSH bulk
 file via ``refspec.registry.lcsh_topical``.
 
-**Scope.** This release emits every CURRENT LCSH authority of every authority
-class the file carries (Topic, Geographic, ComplexSubject, CorporateName, and
-the rest -- mapping targets are not limited to topical headings), plus only the
-deprecated authorities that a held FAST, LC external-links, MeSH-LCSH, or
-EuroVoc-LCSH mapping candidate actually names as an LCSH-side IRI. A deprecated
-heading nothing points at is never emitted. Every emitted deprecated member
-keeps LC's own ``madsrdf:DeprecatedAuthority`` status,
-``madsrdf:useInstead`` successor IRIs, and ``madsrdf:deletionNote`` verbatim in
-its native payload; nothing here infers, resolves, or hides a successor. This
-release never assembles a general-purpose LCSH concept scheme: RefSpec's LCSH
-scope remains mapping-only (see ``refspec.registry.lcsh_topical``).
+The consolidated release includes all current headings, deprecated mapping
+endpoints, and deprecated records needed to preserve LC notes and explicit
+useInstead links. A successor never replaces the original heading in a mapping.
 
 Every resource keeps the exact ``id.loc.gov`` IRI the retired releases used, so
 every existing mapping assertion that names one still resolves; only the owning
@@ -27,11 +19,18 @@ release changes.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from pathlib import Path
 
 from refspec.atlas.v3_registry_large import load_fast_topical_release
+from refspec.atlas.v3_registry_vocabularies import (
+    _ATLAS_THESAURUS_USE,
+    _SKOS_BROADER,
+    _SKOS_NARROWER,
+    _SKOS_RELATED,
+    _preserve_s27_conflicts,
+)
 from refspec.atlas.v3_source_data import (
     RegistryInputPin,
     RegistryLabel,
@@ -84,14 +83,9 @@ RETIRED_LCSH_ENDPOINT_RELEASE_KEYS = (
 )
 
 LCSH_CONSOLIDATED_SCOPE_STATEMENT = (
-    "Every current LCSH authority of every authority class in the pinned "
-    "2026-08-06 bulk file (Topic, Geographic, ComplexSubject, CorporateName, "
-    "and the rest), plus only the deprecated authorities a held FAST, LC "
-    "external-links, MeSH-LCSH, or EuroVoc-LCSH mapping candidate names as an "
-    "LCSH-side IRI. A deprecated heading nothing points at is excluded. "
-    "Deprecated members keep LC's own status, useInstead successor IRIs, "
-    "and deletion note verbatim. This is not a general-purpose LCSH concept "
-    "scheme: RefSpec's LCSH scope remains mapping-only."
+    "All current LCSH authorities plus deprecated mapping endpoints, records with notes "
+    "and both ends of explicit useInstead links. Deprecated headings retain their status, "
+    "successor IRIs and deletion notes. LCSH remains mapping-only."
 )
 
 
@@ -267,11 +261,18 @@ def _resource_labels(record: lcsh.LcshTopicalRecord) -> tuple[RegistryLabel, ...
     return tuple(labels)
 
 
+@lru_cache(maxsize=256)
+def _collection_code(iri: str) -> str:
+    return iri.removeprefix(lcsh.LCSH_SUBJECTS_SCHEME_IRI + "/")
+
+
 def _resource(record: lcsh.LcshTopicalRecord) -> RegistryResource:
     """Project one captured LCSH record, keeping LC's deprecation facts verbatim."""
+    digest = record.source_sha256
     native_payload: dict[str, object] = {
         "authorityTypes": list(record.authority_types),
         "broaderIris": list(record.broader_iris),
+        "collectionIris": list(record.collection_iris),
         "deprecation": {
             "deletionNote": (record.deletion_note.value if record.deletion_note is not None else None),
             "deprecated": record.is_deprecated,
@@ -280,24 +281,111 @@ def _resource(record: lcsh.LcshTopicalRecord) -> RegistryResource:
         "lccn": record.lccn,
         "lineNumber": record.line_number,
         "recordByteLength": record.source_byte_length,
-        "recordDigest": record.source_sha256,
+        "recordDigest": digest,
     }
+    if record.narrower_iris:
+        native_payload["narrowerIris"] = list(record.narrower_iris)
+    if record.reciprocal_iris:
+        native_payload["reciprocalIris"] = list(record.reciprocal_iris)
+    if record.notes:
+        native_payload["notes"] = list(record.notes)
+        native_payload["catalogingNotes"] = list(record.cataloging_notes)
     return RegistryResource(
         iri=record.concept_iri,
         labels=_resource_labels(record),
         native_payload=native_payload,
         source_locator=f"{record.source_url}#line-{record.line_number}",
-        source_digest=record.source_sha256,
-        notations=(() if record.lccn is None else (record.lccn,)),
+        source_digest=digest,
+        notes=tuple(dict.fromkeys(record.notes)) if record.notes else (),
+        # resources.parquet carries these LC collection codes alongside the LCCN.
+        notations=(() if record.lccn is None else (record.lccn,))
+        + tuple(_collection_code(iri) for iri in record.collection_iris),
         status="deprecated" if record.is_deprecated else "current",
     )
+
+
+def _reaches(parents: Mapping[str, set[str]], start: str, target: str) -> bool:
+    """Check only unmatched narrower links, including previously accepted additions."""
+    pending = [start]
+    seen = set()
+    while pending:
+        node = pending.pop()
+        if node == target:
+            return True
+        if node not in seen:
+            seen.add(node)
+            pending.extend(parents.get(node, ()))
+    return False
+
+
+def _relations(
+    records: Sequence[lcsh.LcshTopicalRecord],
+) -> tuple[tuple[RegistryRelation, ...], Counter[str]]:
+    """Keep LC's directions. Check S27 after admitting all safe narrower-only edges."""
+    members = {row.concept_iri: row for row in records}
+    parents = {
+        row.concept_iri: {iri for iri in row.broader_iris if iri in members} for row in records if row.broader_iris
+    }
+    counts: Counter[str] = Counter()
+    relations = []
+
+    def emit(row: lcsh.LcshTopicalRecord, field: str, predicate: str, target: str) -> None:
+        relations.append(
+            RegistryRelation(
+                subject=row.concept_iri,
+                predicate=predicate,
+                object=target,
+                source_payload={
+                    "lineNumber": row.line_number,
+                    "subjectIri": row.concept_iri,
+                    "predicateIri": predicate,
+                    "objectIri": target,
+                    "publisherField": field,
+                },
+            )
+        )
+        counts[field] += 1
+
+    for row in records:
+        subject = row.concept_iri
+        for broader in row.broader_iris:
+            if broader in members:
+                emit(row, "madsrdf:hasBroaderAuthority", _SKOS_BROADER, broader)
+        for child in row.narrower_iris:
+            if child not in members or members[child].is_deprecated:
+                counts["narrowerUnavailable"] += 1
+            elif subject in parents.get(child, ()):
+                counts["narrowerMirrored"] += 1
+            elif _reaches(parents, subject, child):
+                counts["narrowerCycle"] += 1
+            else:
+                parents.setdefault(child, set()).add(subject)
+                emit(row, "madsrdf:hasNarrowerAuthority", _SKOS_NARROWER, child)
+        if row.blank_reciprocal_count:
+            counts["reciprocalBlank"] += row.blank_reciprocal_count
+        for target in row.reciprocal_iris:
+            if subject == target:
+                counts["reciprocalSelf"] += 1
+            elif target not in members or members[target].is_deprecated:
+                counts["reciprocalInactive"] += 1
+            else:
+                emit(row, "madsrdf:hasReciprocalAuthority", _SKOS_RELATED, target)
+        for target in dict.fromkeys(row.use_instead_iris):
+            if subject == target:
+                counts["useInsteadSelf"] += 1
+            elif target not in members:
+                counts["useInsteadUnavailable"] += 1
+            else:
+                emit(row, "madsrdf:useInstead", _ATLAS_THESAURUS_USE, target)
+    del parents, members
+    return _preserve_s27_conflicts(relations), counts
 
 
 @lru_cache(maxsize=8)
 def load_lcsh_consolidated_release(
     source_root: Path = DEFAULT_SOURCE_ROOT,
 ) -> RegistryRelease:
-    """Load every current LCSH heading plus only the referenced deprecated ones.
+    """Load current LCSH headings and the deprecated evidence in scope.
 
     Cached: this is the one release the FAST-LCSH, LC external-links, and
     MeSH-LCSH mapping loaders all depend on, and every caller in one process
@@ -313,26 +401,11 @@ def load_lcsh_consolidated_release(
         bulk_pin.path,
         source_url=bulk_pin.source_iri,
         referenced_iris=referenced_iris,
+        include_native_evidence=True,
     )
-    all_records = (*capture.current_records, *capture.deprecated_records)
-    record_iris = frozenset(record.concept_iri for record in all_records)
-    resources = tuple(_resource(record) for record in sorted(all_records, key=lambda item: item.concept_iri))
-    relations = tuple(
-        RegistryRelation(
-            subject=record.concept_iri,
-            predicate="http://www.w3.org/2004/02/skos/core#broader",
-            object=broader,
-            source_payload={
-                "lineNumber": record.line_number,
-                "objectIri": broader,
-                "predicateIri": "http://www.w3.org/2004/02/skos/core#broader",
-                "subjectIri": record.concept_iri,
-            },
-        )
-        for record in sorted(all_records, key=lambda item: item.concept_iri)
-        for broader in record.broader_iris
-        if broader in record_iris
-    )
+    all_records = sorted((*capture.current_records, *capture.deprecated_records), key=lambda row: row.concept_iri)
+    relations, counts = _relations(all_records)
+    resources = tuple(_resource(record) for record in all_records)
     type_counts = Counter(
         authority_type
         for record in all_records
@@ -346,6 +419,7 @@ def load_lcsh_consolidated_release(
         {
             "publisherBulkDigest": bulk_pin.sha256,
             "referencedIris": sorted(referenced_iris),
+            "retainedDeprecatedIris": sorted(row.concept_iri for row in capture.deprecated_records),
         }
     )
     # This release does not only emit members from the bulk file: it reads
@@ -357,6 +431,7 @@ def load_lcsh_consolidated_release(
     # the retired load_lcsh_external_links_endpoint_release's
     # ``(bulk_pin, external_pin, selection_pin, *fast_release.inputs)`` shape.
     inputs = (bulk_pin, *_lcsh_referenced_selection_pins(source_root))
+    missing = sorted(capture.missing_referenced_iris)
     return RegistryRelease(
         key=LCSH_CONSOLIDATED_RELEASE_KEY,
         resource_id="lcsh-subjects",
@@ -382,12 +457,13 @@ def load_lcsh_consolidated_release(
             "deprecatedHeadingsRetainedCount": len(capture.deprecated_records),
             "deprecatedTotalInPublisherFile": capture.total_deprecated_seen,
             "linesScanned": capture.lines_scanned,
-            "missingReferencedIriCount": len(capture.missing_referenced_iris),
-            "missingReferencedIris": sorted(capture.missing_referenced_iris),
+            "missingReferencedIriCount": len(missing),
+            "missingReferencedIris": missing,
             "publisherBulkDigest": bulk_pin.sha256,
             "referencedIriCount": len(referenced_iris),
             "scopeStatement": LCSH_CONSOLIDATED_SCOPE_STATEMENT,
-            "selectionRule": "all-current-headings-plus-referenced-deprecated-headings",
+            "selectionRule": "current-plus-mapping-endpoints-notes-and-useInstead-endpoints",
+            "relationCounts": dict(sorted(counts.items())),
             "sourceIdentifierCount": 0,
         },
     )

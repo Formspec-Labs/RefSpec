@@ -27,7 +27,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import IO, Any
+from typing import IO, Any, NamedTuple
 from xml.etree import ElementTree
 
 from refspec.registry.infrastructure.controlled_identifier import (
@@ -149,6 +149,9 @@ class MeshDescriptor:
     tree_numbers: tuple[str, ...]
     entry_terms: tuple[str, ...]
     identifiers: tuple[ControlledIdentifier, ...]
+    definition: str | None = None
+    see_related_uis: tuple[str, ...] = ()
+    pharmacological_action_uis: tuple[str, ...] = ()
 
     @property
     def descriptor_ui(self) -> str:
@@ -178,7 +181,30 @@ class MeshDescriptorSnapshot:
     descriptors: tuple[MeshDescriptor, ...]
 
 
-def _read_descriptor_record(elem: ElementTree.Element) -> tuple[str, str, str, tuple[str, ...], tuple[str, ...]]:
+class _DescriptorRecord(NamedTuple):
+    """Fields available before the stream digest can be attached to the identifier."""
+
+    ui: str
+    heading: str
+    descriptor_class: str
+    tree_numbers: tuple[str, ...]
+    entry_terms: tuple[str, ...]
+    definition: str | None
+    see_related_uis: tuple[str, ...]
+    pharmacological_action_uis: tuple[str, ...]
+
+
+def _referred_uis(elem: ElementTree.Element, path: str) -> tuple[str, ...]:
+    targets = {}
+    for item in elem.findall(path):
+        ui = _require_nonempty_text(item.findtext("DescriptorReferredTo/DescriptorUI"), f"{path} DescriptorUI")
+        if _DESCRIPTOR_UI.fullmatch(ui) is None:
+            raise MeshDescriptorError(f"{path} has a malformed DescriptorUI {ui!r}")
+        targets[ui] = None
+    return tuple(targets)
+
+
+def _read_descriptor_record(elem: ElementTree.Element) -> _DescriptorRecord:
     descriptor_class = elem.get("DescriptorClass")
     if descriptor_class not in _KNOWN_DESCRIPTOR_CLASSES:
         raise MeshDescriptorError(f"DescriptorRecord has an unsupported DescriptorClass {descriptor_class!r}")
@@ -210,7 +236,22 @@ def _read_descriptor_record(elem: ElementTree.Element) -> tuple[str, str, str, t
         if text not in seen:
             seen.add(text)
             entry_terms.append(text)
-    return descriptor_ui, heading, descriptor_class, tree_numbers, tuple(entry_terms)
+    preferred = elem.findall("ConceptList/Concept[@PreferredConceptYN='Y']")
+    if len(preferred) > 1:
+        raise MeshDescriptorError(f"{descriptor_ui} has multiple preferred concepts")
+    notes = preferred[0].findall("ScopeNote") if preferred else []
+    if len(notes) > 1:
+        raise MeshDescriptorError(f"{descriptor_ui} has multiple preferred ScopeNotes")
+    return _DescriptorRecord(
+        descriptor_ui,
+        heading,
+        descriptor_class,
+        tree_numbers,
+        tuple(entry_terms),
+        _require_nonempty_text(notes[0].text, f"{descriptor_ui} ScopeNote") if notes else None,
+        _referred_uis(elem, "SeeRelatedList/SeeRelatedDescriptor"),
+        _referred_uis(elem, "PharmacologicalActionList/PharmacologicalAction"),
+    )
 
 
 def parse_mesh_descriptor_stream(
@@ -251,14 +292,14 @@ def parse_mesh_descriptor_stream(
     if language_code != _EXPECTED_LANGUAGE_CODE:
         raise MeshDescriptorError(f"MeSH descriptor XML declared unsupported LanguageCode {language_code!r}")
 
-    raw_records: list[tuple[str, str, str, tuple[str, ...], tuple[str, ...]]] = []
+    raw_records: list[_DescriptorRecord] = []
     seen_uis: set[str] = set()
     try:
         for event, elem in context:
             if event != "end" or elem.tag != _DESCRIPTOR_RECORD_TAG:
                 continue
             record = _read_descriptor_record(elem)
-            descriptor_ui = record[0]
+            descriptor_ui = record.ui
             if descriptor_ui in seen_uis:
                 raise MeshDescriptorError(f"MeSH XML repeats DescriptorUI {descriptor_ui}")
             seen_uis.add(descriptor_ui)
@@ -274,13 +315,16 @@ def parse_mesh_descriptor_stream(
     source_sha256 = reader.sha256()
     descriptors = tuple(
         MeshDescriptor(
-            heading=heading,
-            descriptor_class=descriptor_class,
-            tree_numbers=tree_numbers,
-            entry_terms=entry_terms,
+            heading=row.heading,
+            descriptor_class=row.descriptor_class,
+            tree_numbers=row.tree_numbers,
+            entry_terms=row.entry_terms,
+            definition=row.definition,
+            see_related_uis=row.see_related_uis,
+            pharmacological_action_uis=row.pharmacological_action_uis,
             identifiers=(
                 ControlledIdentifier(
-                    value=descriptor_ui,
+                    value=row.ui,
                     kind=MESH_DESCRIPTOR_UI_KIND,
                     authority_uri=MESH_DESCRIPTOR_AUTHORITY_URI,
                     source_uri=source_url,
@@ -290,7 +334,7 @@ def parse_mesh_descriptor_stream(
                 ),
             ),
         )
-        for descriptor_ui, heading, descriptor_class, tree_numbers, entry_terms in raw_records
+        for row in raw_records
     )
     return MeshDescriptorSnapshot(
         source_url=source_url,
@@ -361,6 +405,10 @@ def _descriptor_observation(
         # Extra, source-faithful fields beyond the shared observation shape.
         "treeNumbers": list(descriptor.tree_numbers),
         "descriptorClass": descriptor.descriptor_class,
+        "seeRelatedUis": list(descriptor.see_related_uis),
+        "pharmacologicalActionUis": list(descriptor.pharmacological_action_uis),
+        "attribution": MESH_ATTRIBUTION_NOTICE,
+        **({"definition": descriptor.definition} if descriptor.definition else {}),
     }
 
 

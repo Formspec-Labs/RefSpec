@@ -10,6 +10,7 @@ import gzip
 import hashlib
 import itertools
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -553,7 +554,7 @@ def test_capture_current_and_referenced_deprecated_rejects_a_repeated_concept() 
 
 
 PINNED_LCSH_BULK_PATH = (
-    Path(__file__).resolve().parents[1]
+    Path(os.environ.get("REFSPEC_REAL_DATA_ROOT", Path(__file__).resolve().parents[1]))
     / "output"
     / "registry-real-data-sources"
     / "lcsh-subjects-madsrdf-2026-08-06.jsonld.gz"
@@ -704,3 +705,75 @@ def test_build_lcsh_topical_snapshot_rejects_mixed_source_urls() -> None:
             captured_at=CAPTURED_AT,
             source_observed_count=6,
         )
+
+
+def _with_authority_fields(**fields: object) -> bytes:
+    document = json.loads(_line(0))
+    document["@graph"][0].update({f"madsrdf:{key}": value for key, value in fields.items()})
+    return json.dumps(document).encode()
+
+
+def test_collection_and_notes_stay_on_their_own_authority() -> None:
+    line = _with_authority_fields(
+        note=["Here are entered works on a topic.", "Use under individual names."],
+        hasReciprocalAuthority=[{"@id": "_:b1"}, {"@id": SAKI}, {"@id": SAKI}],
+        hasNarrowerAuthority={"@id": TACOS},
+    )
+    record = parse_lcsh_authority_or_deprecated_ndjson_line(line, source_url=SOURCE_URL, line_number=2)
+    assert record.collection_iris == (
+        f"{LCSH_SUBJECTS_SCHEME_IRI}/collection_LCSHAuthorizedHeadings",
+        f"{LCSH_SUBJECTS_SCHEME_IRI}/collection_LCSH_General",
+    )
+    assert record.notes == ("Here are entered works on a topic.", "Use under individual names.")
+    assert record.cataloging_notes == ("Use under individual names.",)
+    assert record.reciprocal_iris == (SAKI,)
+    assert record.blank_reciprocal_count == 1
+    assert record.narrower_iris == (TACOS,)
+    assert record.raw_line == line
+
+
+@pytest.mark.parametrize(
+    ("collection", "note"),
+    [
+        ("collection_Subdivisions", "Further instructions for this subdivision."),
+        ("collection_UntracedReference", "Use as a topical subdivision under animals."),
+        ("collection_LCSHAuthorizedHeadings", "  USE UNDER geographic names."),
+    ],
+)
+def test_cataloging_instructions_are_explicit(collection, note) -> None:
+    line = _with_authority_fields(
+        isMemberOfMADSCollection={"@id": f"{LCSH_SUBJECTS_SCHEME_IRI}/{collection}"}, note=note
+    )
+    record = parse_lcsh_topical_ndjson_line(line, source_url=SOURCE_URL, line_number=1)
+    assert record.notes == record.cataloging_notes == (note,)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"note": ["A note", 2]},
+        {"note": "  "},
+        {"hasReciprocalAuthority": {"@id": "bad"}},
+        {"hasNarrowerAuthority": {"value": "missing"}},
+        {"isMemberOfMADSCollection": {"@id": "_:b1"}},
+    ],
+)
+def test_refuses_malformed_mads_fields(fields) -> None:
+    with pytest.raises(LcshTopicalError):
+        parse_lcsh_topical_ndjson_line(_with_authority_fields(**fields), source_url=SOURCE_URL, line_number=1)
+
+
+def test_consolidated_selection_preserves_old_successor_and_notes_in_either_order() -> None:
+    # A deprecated target without its own successor comes first in this stream.
+    target = _deprecated_line(use_instead=False).replace(b"sh00000273", b"sh2021004026")
+    noted = _deprecated_document(use_instead=False)
+    noted["@graph"][0]["madsrdf:note"] = "Historical usage."
+    note_only = json.dumps(noted).encode().replace(b"sh00000273", b"sh00000274")
+    unused = target.replace(b"sh2021004026", b"sh00000275")
+    lines = [target, _deprecated_line(), note_only, unused]
+    for ordered in (lines, reversed(lines)):
+        capture = capture_lcsh_current_and_referenced_deprecated(
+            ordered, source_url=SOURCE_URL, referenced_iris=(), include_native_evidence=True
+        )
+        assert capture.total_deprecated_seen == 4
+        assert capture.retained_iris == {USE_INSTEAD_IRI_1, DEPRECATED_IRI, f"{LCSH_SUBJECTS_SCHEME_IRI}/sh00000274"}

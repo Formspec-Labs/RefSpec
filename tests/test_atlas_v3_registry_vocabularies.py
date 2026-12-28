@@ -3,12 +3,14 @@
 Covers GEMET label roles and Theme handling, S27 conflicts, EuroVoc claim vs
 parser equivalence, and the large pinned vocabularies (GCMD, Federal Register
 2025, DOE OSTI, ELSST R6, MeSH 2026, NASA) whose resource/relation/label counts
-come from the module's own ``EXPECTED_*`` tables; the cached real sources are
-gitignored, so their tests skip when absent.
+come from the module's own ``EXPECTED_*`` tables. Set ``REFSPEC_REAL_DATA_ROOT``
+to use the pinned files in a separate checkout.
 """
+
 from __future__ import annotations
 
 import hashlib
+import os
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,12 +21,9 @@ from refspec.atlas import v3_registry_vocabularies as vocabularies
 from refspec.atlas.registry_claim_input import AtlasRegistryClaimInput
 from refspec.registry.infrastructure.source_identity import validate_uuid7
 
-EUROVOC_CLAIM_ROOT = (
-    Path(__file__).parents[1]
-    / "output"
-    / "registry-claim-releases"
-    / "eurovoc-4.24"
-)
+OUTPUT = Path(os.environ.get("REFSPEC_REAL_DATA_ROOT", Path(__file__).parents[1])) / "output"
+SOURCE_ROOT = OUTPUT / "registry-real-data-sources"
+EUROVOC_CLAIM_ROOT = OUTPUT / "registry-claim-releases" / "eurovoc-4.24"
 
 
 def _assert_native_payload_is_english(value: object) -> None:
@@ -395,7 +394,7 @@ def test_eurovoc_claim_views_match_parser_compatibility_releases() -> None:
             "sha256:" + hashlib.sha256(manifest.read_bytes()).hexdigest()
         ),
     )
-    parser_releases = vocabularies.load_eurovoc_4_24_releases()
+    parser_releases = vocabularies.load_eurovoc_4_24_releases(SOURCE_ROOT)
     claim_releases = vocabularies.load_eurovoc_4_24_releases_from_claims(
         claim_input
     )
@@ -444,13 +443,13 @@ def test_s27_conflict_keeps_publisher_relation_as_transformation_evidence() -> N
 
 
 @pytest.mark.pinned_input(
-    not (vocabularies.DEFAULT_SOURCE_ROOT / "gcmd-science-keywords-24.4.csv").is_file(),
+    not (SOURCE_ROOT / "gcmd-science-keywords-24.4.csv").is_file(),
     reason="exact cached GCMD 24.4 publisher source is not available",
 )
 def test_gcmd_cache_normalizes_complete_source_without_inferred_hierarchy() -> None:
     """Pins the cached GCMD 24.4 release: expected count, English labels, no relations, no inferred hierarchy."""
 
-    release = vocabularies.load_gcmd_24_4_release()
+    release = vocabularies.load_gcmd_24_4_release(SOURCE_ROOT)
 
     assert release.resource_id == "gcmd-science-keywords"
     assert release.scheme_iri == "urn:ref:atlas-resource-scheme:gcmd-science-keywords"
@@ -464,13 +463,13 @@ def test_gcmd_cache_normalizes_complete_source_without_inferred_hierarchy() -> N
 
 
 @pytest.mark.pinned_input(
-    not (vocabularies.DEFAULT_SOURCE_ROOT / "federal-register-thesaurus-2025.pdf").is_file(),
+    not (SOURCE_ROOT / "federal-register-thesaurus-2025.pdf").is_file(),
     reason="exact cached Federal Register 2025 PDF is not available",
 )
 def test_federal_register_cache_reads_pdf_without_managed_release_dependency() -> None:
     """Pins the cached Federal Register 2025 PDF at 705 resources and 1,451 relations with no release dependency."""
 
-    release = vocabularies.load_federal_register_2025_release()
+    release = vocabularies.load_federal_register_2025_release(SOURCE_ROOT)
 
     assert release.resource_id == "federal-register-thesaurus-2025"
     assert release.scheme_iri == ("urn:ref:atlas-resource-scheme:federal-register-thesaurus-2025")
@@ -487,7 +486,7 @@ def _skip_unless_source_present(filename: str) -> pytest.MarkDecorator:
     """Return a skipif mark for a test that needs one exact cached publisher source."""
 
     return pytest.mark.pinned_input(
-        not (vocabularies.DEFAULT_SOURCE_ROOT / filename).is_file(),
+        not (SOURCE_ROOT / filename).is_file(),
         reason=f"exact cached large-vocabulary publisher source is not available: {filename}",
     )
 
@@ -521,7 +520,7 @@ def _skip_unless_source_present(filename: str) -> pytest.MarkDecorator:
 def test_large_pinned_vocabulary_normalizes_complete_source(loader: object) -> None:
     """Pins each large loader to its expected counts, English labels, and no SKOS Match predicate."""
 
-    release = loader(Path(vocabularies.DEFAULT_SOURCE_ROOT))  # type: ignore[operator]
+    release = loader(SOURCE_ROOT)  # type: ignore[operator]
 
     assert len(release.resources) == vocabularies.EXPECTED_RESOURCE_COUNTS[release.key]
     assert len(release.relations) == vocabularies.EXPECTED_RELATION_COUNTS[release.key]
@@ -536,3 +535,172 @@ def test_large_pinned_vocabulary_normalizes_complete_source(loader: object) -> N
     )
     for resource in release.resources:
         _assert_native_payload_is_english(resource.native_payload)
+    if release.key == "mesh-descriptors-2026":
+        _check_real_mesh(release)
+    elif release.key == "nasa-thesaurus-skos":
+        _check_real_nasa(release)
+
+
+def _mesh_fixture(monkeypatch, *, target="D000003"):
+    from refspec.registry.mesh_descriptors import parse_mesh_descriptor_bytes
+
+    # The first link climbs two tree levels. The other two point outside that path.
+    xml = f"""<DescriptorRecordSet LanguageCode="eng">
+      <DescriptorRecord DescriptorClass="1"><DescriptorUI>D000001</DescriptorUI>
+        <DescriptorName><String>One</String></DescriptorName>
+        <TreeNumberList><TreeNumber>A.1.2</TreeNumber></TreeNumberList>
+        <ConceptList><Concept PreferredConceptYN="N"><ScopeNote>Do not use</ScopeNote></Concept>
+          <Concept PreferredConceptYN="Y"><ScopeNote>Preferred text</ScopeNote></Concept></ConceptList>
+        <SeeRelatedList><SeeRelatedDescriptor><DescriptorReferredTo>
+          <DescriptorUI>{target}</DescriptorUI></DescriptorReferredTo></SeeRelatedDescriptor>
+          <SeeRelatedDescriptor><DescriptorReferredTo><DescriptorUI>D000004</DescriptorUI>
+          </DescriptorReferredTo></SeeRelatedDescriptor></SeeRelatedList>
+        <PharmacologicalActionList><PharmacologicalAction><DescriptorReferredTo>
+          <DescriptorUI>D000004</DescriptorUI></DescriptorReferredTo></PharmacologicalAction>
+        </PharmacologicalActionList>
+      </DescriptorRecord>
+      <DescriptorRecord DescriptorClass="1"><DescriptorUI>D000002</DescriptorUI>
+        <DescriptorName><String>Two</String></DescriptorName>
+        <TreeNumberList><TreeNumber>A.1</TreeNumber></TreeNumberList></DescriptorRecord>
+      <DescriptorRecord DescriptorClass="1"><DescriptorUI>D000003</DescriptorUI>
+        <DescriptorName><String>Three</String></DescriptorName>
+        <TreeNumberList><TreeNumber>A</TreeNumber></TreeNumberList></DescriptorRecord>
+      <DescriptorRecord DescriptorClass="1"><DescriptorUI>D000004</DescriptorUI>
+        <DescriptorName><String>Four</String></DescriptorName></DescriptorRecord>
+    </DescriptorRecordSet>""".encode()
+    parsed = parse_mesh_descriptor_bytes(xml, source_url=vocabularies.MESH_2026_SOURCE_URL)
+    key = "mesh-descriptors-2026"
+    monkeypatch.setattr(vocabularies, "MESH_2026_DESCRIPTOR_COUNT", 4)
+    monkeypatch.setitem(vocabularies.EXPECTED_RESOURCE_COUNTS, key, 4)
+    monkeypatch.setitem(vocabularies.EXPECTED_LABEL_COUNTS, key, 4)
+    monkeypatch.setitem(vocabularies.EXPECTED_RELATION_COUNTS, key, 2)
+    pin = vocabularies.RegistryInputPin(Path("mesh.xml"), "mesh.xml", parsed.source_sha256, len(xml), parsed.source_url)
+    return vocabularies._normalize_mesh(parsed, pin)
+
+
+def test_mesh_one_way_associations_never_assert_a_reverse_or_a_tree_parent(monkeypatch) -> None:
+    release = _mesh_fixture(monkeypatch)
+    one, _, three, four = release.resources
+    assert one.definition == "Preferred text"
+    assert one.native_payload["attribution"] == vocabularies.MESH_ATTRIBUTION_NOTICE
+    assert [(r.subject, r.predicate, r.object) for r in release.relations] == [
+        (one.iri, vocabularies._ATLAS_THESAURUS_RELATED, three.iri),
+        (one.iri, vocabularies._SKOS_RELATED, four.iri),
+    ]
+    remapped, overlap = release.relations
+    assert remapped.source_payload["publisherRelation"]["publisherFields"] == ["SeeRelatedDescriptor"]
+    assert overlap.source_payload["publisherFields"] == ["SeeRelatedDescriptor", "PharmacologicalAction"]
+    assert one.native_payload["pharmacologicalActionUis"] == ["D000004"]
+
+
+def test_mesh_validator_rejects_restoring_a_transitive_conflict(monkeypatch) -> None:
+    from rdflib import URIRef
+    from rdflib.namespace import SKOS
+
+    from tools.generate_atlas_v3_full import ATLAS_VALIDATE
+
+    release = _mesh_fixture(monkeypatch)
+    one, two, three, _ = (URIRef(row.iri) for row in release.resources)
+    triples = {(URIRef(row.subject), URIRef(row.predicate), URIRef(row.object)): () for row in release.relations}
+    triples[one, SKOS.broader, two] = ()
+    triples[two, SKOS.broader, three] = ()
+    ATLAS_VALIDATE._check_skos_integrity(triples)
+    del triples[one, URIRef(vocabularies._ATLAS_THESAURUS_RELATED), three]
+    triples[one, SKOS.related, three] = ()
+    with pytest.raises(ATLAS_VALIDATE.AtlasValidationError, match="SKOS S27 transitive hierarchy conflict"):
+        ATLAS_VALIDATE._check_skos_integrity(triples)
+
+
+@pytest.mark.parametrize("target", ["D000001", "D999999"])
+def test_mesh_refuses_self_and_unresolved_associations(monkeypatch, target) -> None:
+    with pytest.raises(ValueError, match="invalid MeSH association"):
+        _mesh_fixture(monkeypatch, target=target)
+
+
+def _check_real_mesh(release) -> None:
+    from rdflib import URIRef
+    from rdflib.namespace import SKOS
+
+    from tools.generate_atlas_v3_full import ATLAS_VALIDATE
+
+    hierarchy, _ = vocabularies.resolve_tree_number_edges_from_notations(
+        {r.iri: r.notations for r in release.resources}
+    )
+    assert len(hierarchy) == 42_519
+    assert sum(bool(r.definition) for r in release.resources) == 30_960
+    asserted = {(URIRef(r.subject), URIRef(r.predicate), URIRef(r.object)): () for r in release.relations}
+    assert len(asserted) == len(release.relations) == 14_291
+    # S27 requires the actual tree-number graph, which is available only after derivation.
+    ATLAS_VALIDATE._check_skos_integrity(
+        {**asserted, **{(URIRef(s), SKOS.broader, URIRef(o)): () for s, o in hierarchy}}
+    )
+    assert {r.predicate for r in release.relations} == {
+        vocabularies._ATLAS_THESAURUS_RELATED,
+        vocabularies._SKOS_RELATED,
+    }
+    for kind, field, expected, remaps in (
+        ("SeeRelatedDescriptor", "seeRelatedUis", 9_213, 595),
+        ("PharmacologicalAction", "pharmacologicalActionUis", 5_084, 37),
+    ):
+        source = {
+            (r.iri, vocabularies.MESH_DESCRIPTOR_AUTHORITY_URI + ui)
+            for r in release.resources
+            for ui in r.native_payload[field]
+        }
+        emitted = {
+            (r.subject, r.object): r.predicate
+            for r in release.relations
+            if kind in r.source_payload.get("publisherRelation", r.source_payload)["publisherFields"]
+        }
+        assert len(source) == expected
+        assert emitted.keys() == source
+        moved = {pair for pair, predicate in emitted.items() if predicate == vocabularies._ATLAS_THESAURUS_RELATED}
+        assert len(moved) == remaps
+        if kind == "SeeRelatedDescriptor":
+            assert sum((o, s) not in source for s, o in source) == 4_315
+            assert len({frozenset(pair) for pair in moved}) == 491
+            direct = {frozenset(pair) for pair in hierarchy}
+            assert sum(frozenset(pair) in direct for pair in moved) == 472
+
+
+def test_nasa_orphan_refusal_survives_normalization_alongside_a_valid_scope_note(monkeypatch) -> None:
+    from refspec.registry.nasa_thesaurus import parse_nasa_thesaurus_xml
+
+    path = Path(__file__).parent / "fixtures/nasa_thesaurus/nasa-thesaurus-mini.xml"
+    xml = path.read_bytes().replace(b'about="Definition-64538"', b'about="Definition-99999"')
+    parsed = parse_nasa_thesaurus_xml(xml, source_url=vocabularies.NASA_THESAURUS_SKOS.source_url)
+    pin = vocabularies.RegistryInputPin(path, path.name, parsed.source_sha256, len(xml), parsed.source_url)
+    key = "nasa-thesaurus-skos"
+    monkeypatch.setitem(vocabularies.EXPECTED_RESOURCE_COUNTS, key, 5)
+    monkeypatch.setitem(vocabularies.EXPECTED_LABEL_COUNTS, key, 8)
+    monkeypatch.setitem(vocabularies.EXPECTED_RELATION_COUNTS, key, 2)
+    release = vocabularies._normalize_nasa(parsed, pin)
+    assert release.metadata["noteJoinCounts"] == {
+        "DefinitionJoined": 0,
+        "DefinitionRefused": 1,
+        "ScopeNoteJoined": 1,
+        "ScopeNoteRefused": 0,
+    }
+    assert all(row.definition is None for row in release.resources)
+    mars = next(row for row in release.resources if row.iri.endswith("#64538"))
+    assert mars.native_payload["termIdNoteJoins"] == {}
+    (scope,) = (row for row in release.resources if row.notes)
+    assert scope.iri.endswith("#37841")
+    assert scope.native_payload["termIdNoteJoins"]["ScopeNote"]["annotationIri"].endswith("/ScopeNote-37841")
+
+
+def _check_real_nasa(release) -> None:
+    assert release.metadata["noteJoinCounts"] == {
+        "DefinitionJoined": 4_351,
+        "DefinitionRefused": 0,
+        "ScopeNoteJoined": 957,
+        "ScopeNoteRefused": 0,
+    }
+    assert sum(bool(r.definition) for r in release.resources) == 4_351
+    assert sum(len(r.notes) for r in release.resources) == 957
+    mars = next(r for r in release.resources if r.iri.endswith("#64538"))
+    assert mars.definition.startswith("Mars orbiter mission")
+    assert mars.native_payload["termIdNoteJoins"]["Definition"]["annotationIri"].endswith("/Definition-64538")
+    scope = next(r for r in release.resources if r.iri.endswith("#37841"))
+    assert scope.notes[0].startswith("USE OF A MORE SPECIFIC TERM")
+    assert scope.definition is None
