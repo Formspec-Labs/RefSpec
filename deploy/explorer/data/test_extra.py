@@ -49,8 +49,10 @@ def test_an_order_from_before_the_title_tables_is_only_a_number(linked):
         ("12050", "Revoked or replaced"),
         # Both notes say superseded, next to an earlier line that says in part.
         ("11671", "Revoked or replaced"),
-        # The later order says in part, so this stays open.
-        ("12773", None),
+        # The later order says in part. This order's own note says revoked in part, and superseded.
+        ("12773", "Revoked or replaced"),
+        # The later order says in part, and nothing in this order's own note does. It stays open.
+        ("8016", None),
     ],
 )
 def test_an_order_is_revoked_when_its_own_note_says_so(linked, order, status):
