@@ -12,7 +12,7 @@ interface Group { title: string; at: string; shown: Near[]; left: number; by: st
 interface Column { groups: Group[]; again: number }
 
 /** What each record on the path leads to, without the ones already on the map. */
-function columns(path: string[], near: Map<string, Near[]>, all: Ties, wide: Record<string, number>): Column[] {
+export function columns(path: string[], near: Map<string, Near[]>, all: Ties, wide: Record<string, number>): Column[] {
   const seen = new Set(path);
   const made: Column[] = [];
   path.forEach((from, n) => {
@@ -35,7 +35,11 @@ function columns(path: string[], near: Map<string, Near[]>, all: Ties, wide: Rec
       const shown = found.slice(0, wide[at] ?? FIRST);
       const picked = found.find(({ key }) => key === next);
       if (picked && !shown.includes(picked)) shown.push(picked);
-      return { title, at, shown, left: found.length - shown.length, by: [...(found.some(({ link }) => link === 'cites' || link === 'citedby') ? [CITING[slugOf(from)].replace(/\.$/, '')] : []), ...new Set(shown.flatMap(({ sources }) => sources.map(said)))].join('. ') };
+      const cites = shown.some(({ link }) => link === 'cites' || link === 'citedby');
+      const note = cites ? CITING[slugOf(from)]?.replace(/\.$/, '') : undefined;
+      const sources = new Set(shown.flatMap(({ sources }) => sources.map(said)));
+      const by = [note, ...sources].filter(Boolean).join('. ');
+      return { title, at, shown, left: found.length - shown.length, by };
     });
     const again = new Set(links.filter(({ key }) => seen.has(key) && key !== path[n - 1] && key !== next).map(({ key }) => key)).size;
     made.push({ groups, again });

@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
+import { build, createServer } from 'vite';
+import type { Near, Ties } from './src/connect.ts';
+import { CITING, said } from './src/words.ts';
 
 // Freeze both the dated source and the complete first-page lookup made by c7db82ca5.
 // Regenerate the two-column extract if GovInfo's table changes.
@@ -34,4 +36,26 @@ test('Vite bundles both lookups from the repository root without external progra
     .flatMap((entry) => entry.type === 'chunk' ? [entry.code] : []);
   assert.ok(chunks.some((js) => js.includes('denali-commission')));
   assert.ok(chunks.some((js) => js.includes('law/111-148') && js.includes('124-119')));
+});
+
+test('LinkMap handles citations to Code titles and lists without a citation note', async (t) => {
+  const server = await createServer({
+    root: fileURLToPath(new URL('./', import.meta.url)),
+    server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  const { columns } = await server.ssrLoadModule('/src/map.tsx') as typeof import('./src/map.tsx');
+  const ties: Ties = { partCount: 0, near: new Map(), spans: new Map(), names: new Map(), inside: new Map(), wide: new Set() };
+  // 14 CFR 200 cites “49 U.S.C. Chapters 401, 411, 413, 415, 417, 461.”
+  const edge: Near = { key: 'cfr/14-200', name: 'Definitions and Instructions', link: 'citedby',
+    sources: [['rule', 'The note cites a chapter of this title.', '2026-12-11']] };
+  const group = (from: string, link: Near) => columns([from], new Map([[from, [link]]]), ties, {})[0].groups[0];
+  const title = group('usc-title/49', edge);
+  assert.deepEqual(title.shown, [edge]);
+  assert.match(title.by, /chapter.*appendix/i);
+  assert.equal(title.by, `${CITING['usc-title']} ${said(edge.sources[0])}`);
+  const forward: Near = { ...edge, key: 'usc-title/49', name: 'Transportation', link: 'cites' };
+  assert.match(group('cfr/14-200', forward).by, /CFR parts.*U\.S\. Code/i);
+  assert.equal(group('future/1', edge).by, said(edge.sources[0]));
+  assert.equal(group('future/2', { ...forward, sources: [] }).by, '');
 });

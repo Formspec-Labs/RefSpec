@@ -72,10 +72,11 @@ export const TIES: Record<Link, string> = {
   writers: 'has rules written by', accounts: 'has the account', holders: 'is held by', authority: 'rests on', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', cites: 'cites', citedby: 'is cited by', writes: 'writes',
   writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'became', handing: 'began to hand over to', was: 'came from',
 };
-/** What a citation between two records of one list rests on, and what it leaves out. */
-export const CITING: Record<string, string> = {
+/** Where the citations on each kind of record come from. */
+export const CITING: Partial<Record<string, string>> = {
   usc: 'These are citations in the text of the law that the House turned into links. It leaves many out, most of all in title 26, so this list can be short of some.',
-  cfr: 'These are the parts named in a regulation’s note on the law it rests on. Citations in the text of the rules are not here.',
+  'usc-title': 'These regulations cite a chapter or appendix of this U.S. Code title in their authority notes.',
+  cfr: 'These links cover other CFR parts and U.S. Code chapters or appendices cited in regulations’ authority notes. They exclude citations in the rule text.',
 };
 /** The kinds of link that a record page shows in a section of its own, as headings on the map. */
 export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What it became', handing: 'What is taking over its work', was: 'What it came from' };
