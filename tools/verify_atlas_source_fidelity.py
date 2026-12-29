@@ -672,6 +672,8 @@ class PublisherView:
     resource_locators: Mapping[str, str] = field(default_factory=dict)
     expected_native_payloads: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     expected_relation_payloads: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    # ICPSR publishes label pairs. Preserve the independent XML-to-IRI join by payload digest.
+    expected_relation_endpoints: Mapping[str, tuple[str, str]] = field(default_factory=dict)
     expected_mapping_evidence: Mapping[tuple[str, str, str], tuple[ExpectedMappingEvidence, ...]] = field(
         default_factory=dict
     )
@@ -738,6 +740,7 @@ class AtlasView:
     checked_packs: tuple[str, ...]
     checked_pack_transports: Mapping[str, tuple[str, int]]
     record_statuses: frozenset[tuple[str, LiteralValue]] = frozenset()
+    s27_assertions: Mapping[str, tuple[str, str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -1400,6 +1403,50 @@ class SourcePair:
     spec: SourceSpec
     publisher: PublisherView
     atlas: AtlasView
+
+    @cached_property
+    def bound_s27_relations(self) -> tuple[frozenset[tuple[str, str, str]], tuple[str, ...]]:
+        """Credit a transformed publisher claim only through its own assertion and evidence binding."""
+        assertions = self.atlas.s27_assertions
+        bindings: dict[tuple[str, str], set[str]] = {ends: set() for ends in assertions.values()}
+        if assertions:
+            binds_assertion = f"{RKAF}bindsAssertion"
+            for binding, predicate, assertion in self.atlas.all_raw_iri_claims:
+                if predicate != binds_assertion or assertion not in assertions:
+                    continue
+                if f"{RKAF}EvidenceBinding" in self.atlas.rdf_types.get(binding, ()):
+                    bindings[assertions[assertion]].add(binding)
+
+        verified: set[tuple[str, str, str]] = set()
+        failures: list[str] = []
+        for record, payload in self.atlas.native_payloads.items():
+            if "publisherRelation" not in payload:
+                continue
+            relation = _payload_relation(payload["publisherRelation"])
+            if relation is None:
+                digest = payload.get("publisherRelationDigest")
+                ends = self.publisher.expected_relation_endpoints.get(digest) if isinstance(digest, str) else None
+                if ends is None:
+                    failures.append(
+                        f"{self.spec.name}: source record <{record}> has unresolved publisherRelation endpoints"
+                    )
+                    continue
+                relation = (ends[0], f"{SKOS}related", ends[1])
+            subject, _, obj = relation
+            if (subject, obj) not in bindings or (subject, f"{ATLAS}thesaurusRelated", obj) not in self.atlas.relations:
+                failures.append(
+                    f"{self.spec.name}: source record <{record}> lacks its atlas:thesaurusRelated assertion"
+                )
+            elif not any(
+                (binding, f"{ATLAS}evidenceSourceRecord", record) in self.atlas.all_raw_iri_claims
+                for binding in bindings[subject, obj]
+            ):
+                failures.append(
+                    f"{self.spec.name}: source record <{record}> lacks an EvidenceBinding to its atlas:thesaurusRelated assertion"
+                )
+            else:
+                verified.add(relation)
+        return frozenset(verified), tuple(sorted(failures))
 
 
 @dataclass(frozen=True)
@@ -2319,6 +2366,7 @@ def _select_publisher_view(view: PublisherView, subset: str) -> PublisherView:
             resource: payload for resource, payload in view.expected_native_payloads.items() if resource in resources
         },
         expected_relation_payloads=view.expected_relation_payloads,
+        expected_relation_endpoints=view.expected_relation_endpoints,
         expected_mapping_evidence=view.expected_mapping_evidence,
         expected_native_payload_digests={
             resource: digest
@@ -2405,6 +2453,7 @@ def _select_publisher_concepts(
             resource: payload for resource, payload in view.expected_native_payloads.items() if resource in resources
         },
         expected_relation_payloads=view.expected_relation_payloads,
+        expected_relation_endpoints=view.expected_relation_endpoints,
         expected_mapping_evidence=view.expected_mapping_evidence,
         expected_native_payload_digests={
             resource: digest
@@ -8569,8 +8618,6 @@ def read_atlas_source(
                                     f"{pack}: source record <{quad.subject}> has invalid "
                                     "nativePayload.publisherRelation"
                                 )
-                            elif relation is not None:
-                                native_relations.add(relation)
         except Exception as error:  # noqa: BLE001 - inspect every other pack in the comparison
             structural_failures.append(f"{pack}: could not be read: {type(error).__name__}: {error}")
 
@@ -8647,6 +8694,7 @@ def read_atlas_source(
             role_targets[role][target].add(literal)
 
     relation_rows: set[tuple[str, str, str]] = set()
+    s27_assertions: dict[str, tuple[str, str]] = {}
     for assertion, parts in sorted(reified.items()):
         missing_parts = [
             _short(predicate) for predicate in (RDF_SUBJECT, RDF_PREDICATE, RDF_OBJECT) if predicate not in parts
@@ -8655,6 +8703,11 @@ def read_atlas_source(
             structural_failures.append(f"relation assertion <{assertion}> is incomplete; missing {missing_parts}")
             continue
         relation_rows.add((parts[RDF_SUBJECT], parts[RDF_PREDICATE], parts[RDF_OBJECT]))
+        if parts[RDF_PREDICATE] == f"{ATLAS}thesaurusRelated" and {
+            f"{ATLAS}RelationAssertion",
+            f"{ATLAS}NativeRelationAssertion",
+        }.issubset(rdf_types.get(assertion, ())):
+            s27_assertions[assertion] = (parts[RDF_SUBJECT], parts[RDF_OBJECT])
     relations = frozenset(relation_rows)
 
     # A comparison pack must not silently collapse multiple source records onto one resource.
@@ -8795,6 +8848,7 @@ def read_atlas_source(
         all_raw_literal_claims=frozenset(all_raw_literal_claims),
         label_links=label_links,
         relation_assertions=relation_assertions,
+        s27_assertions=s27_assertions,
         structural_failures=tuple(structural_failures),
         checked_packs=tuple(packs),
         checked_pack_transports=dict(sorted(checked_pack_transports.items())),
@@ -9007,6 +9061,7 @@ def _stock_vocabulary_view(
     retain_expected_native_payloads: bool = True,
     compact_resource_digests: bool = False,
     expected_relation_payloads: Mapping[str, Mapping[str, Any]] | None = None,
+    expected_relation_endpoints: Mapping[str, tuple[str, str]] | None = None,
     additional_literal_claims: Collection[tuple[str, str, LiteralValue]] = (),
 ) -> PublisherView:
     """Build the comparison view shared by stock XML, RDF, MARC, and JSON readers."""
@@ -9113,6 +9168,7 @@ def _stock_vocabulary_view(
         resource_locators=resource_locators,
         expected_native_payloads=expected_native_payloads,
         expected_relation_payloads=dict(expected_relation_payloads or {}),
+        expected_relation_endpoints=dict(expected_relation_endpoints or {}),
         expected_native_payload_digests=expected_native_payload_digests,
     )
 
@@ -9135,7 +9191,7 @@ _MESH_USED_XML_PATHS = frozenset(
         "DescriptorRecord/TreeNumberList/TreeNumber",
         "DescriptorRecord/ConceptList",
         "DescriptorRecord/ConceptList/Concept",
-        "DescriptorRecord/ConceptList/Concept/ScopeNote",
+        "DescriptorRecord/ConceptList/Concept[@PreferredConceptYN='Y']/ScopeNote",
         *(
             f"DescriptorRecord/{name}List{suffix}"
             for name, item in (
@@ -9387,7 +9443,10 @@ def _read_mesh_descriptor_xml(
                         if attribute not in allowed_attributes:
                             ignored_attributes[f"{path}@{attribute}"] += 1
                     for child in node:
-                        account_xml(child, f"{path}/{child.tag}")
+                        parent = path
+                        if node.tag == "Concept" and child.tag == "ScopeNote":
+                            parent += f"[@PreferredConceptYN={node.get('PreferredConceptYN')!r}]"
+                        account_xml(child, f"{parent}/{child.tag}")
 
                 account_xml(element, _MESH_DESCRIPTOR_RECORD)
                 for number in tree_numbers:
@@ -10348,7 +10407,7 @@ def _read_fast_lcsh_mapping(
                         continue
                     subject, predicate, raw_object = match.groups()
                     numeric_id = subject.removeprefix(_FAST_IRI_BASE)
-                    if not numeric_id.isdigit():
+                    if not (numeric_id.isascii() and numeric_id.isdigit()):
                         continue
                     if predicate == _FAST_PREF_LABEL:
                         active_ids.add(numeric_id)
@@ -10531,7 +10590,7 @@ def _fast_active_iris_from_pins(
                         continue
                     subject, predicate, obj = match.groups()
                     numeric_id = subject.removeprefix(_FAST_IRI_BASE)
-                    if not numeric_id.isdigit():
+                    if not (numeric_id.isascii() and numeric_id.isdigit()):
                         continue
                     if predicate == _FAST_PREF_LABEL:
                         active.add(numeric_id)
@@ -10774,6 +10833,7 @@ def _read_fast_bulk_delta_mapping(
     )
     targets, _ = _held_lc_targets(payloads[_LC_LINKS_PIN])
     evidence: dict[tuple[str, str, str], tuple[ExpectedMappingEvidence, ...]] = {}
+    seen: set[tuple[str, str, str]] = set()
     inactive = 0
     with zipfile.ZipFile(io.BytesIO(payload)) as archive, archive.open("FASTTopical.nt") as stream:
         for number, raw in enumerate(stream, 1):
@@ -10783,10 +10843,14 @@ def _read_fast_bulk_delta_mapping(
             match = _FAST_SUBJECT_PREDICATE.fullmatch(line)
             if not match or not (obj := _FAST_IRI_OBJECT.fullmatch(match[3])):
                 raise ValueError(f"Malformed FAST mapping line {number}")
-            subject, original, published = match[1], match[2], obj[1]
-            if published.startswith(_LCSH_SUBJECT_BASE):
-                if (subject, original, published) not in _FAST_BULK_DELTA_CLAIMS:
-                    continue
+            claim = match[1], match[2], obj[1]
+            subject, original, published = claim
+            lcsh = published.startswith(_LCSH_SUBJECT_BASE)
+            if (lcsh and claim not in _FAST_BULK_DELTA_CLAIMS) or claim in seen:
+                continue
+            # Keep the first publisher line. Distinct claims resolving to one triple still fail below.
+            seen.add(claim)
+            if lcsh:
                 target, method = published, None
             else:
                 resolution = _resolve_held_iri(published, targets)
@@ -10826,6 +10890,7 @@ def _read_fast_bulk_delta_mapping(
                     native_payload=native,
                 ),
             )
+    del seen
     if not _FAST_BULK_DELTA_CLAIMS <= evidence.keys() or (len(evidence), inactive) != (96_297 + 9, 90):
         raise ValueError(f"FAST bulk census differs: {len(evidence)} candidates, {inactive} inactive")
     connected = _same_exact_component(
@@ -11835,7 +11900,19 @@ def _read_gemet_mapping(spec: SourceSpec, payloads: Mapping[SourcePin, bytes]) -
     if target == "eurovoc":
         held = _eurovoc_members(payloads[_EUROVOC_CORE_PIN])
         connected = _gemet_eurovoc_component(payloads)
-        selected = {(s, p, o) for s, p, o in rows if o in held and (p == f"{SKOS}exactMatch" or not connected(s, o))}
+        candidates = {row for row in rows if row[2] in held}
+        refused = {(s, p, o) for s, p, o in candidates if p != f"{SKOS}exactMatch" and connected(s, o)}
+        expected_refusals = {
+            (
+                f"http://www.eionet.europa.eu/gemet/concept/{subject}",
+                f"{SKOS}broadMatch",
+                f"http://eurovoc.europa.eu/{target_id}",
+            )
+            for subject, target_id in (("6827", "1756"), ("8179", "4803"))
+        }
+        if refused != expected_refusals:
+            raise ValueError(f"GEMET to EuroVoc S46 refusals differ: {sorted(refused ^ expected_refusals)}")
+        selected = candidates - refused
     elif target == "agrovoc":
         held, _ = _held_lc_targets(payloads[_LC_LINKS_PIN])
         selected = {(s, p, o) for s, p, o in rows if o.startswith(_LC_TARGET_PREFIXES["agrovoc"]) and o in held}
@@ -12275,7 +12352,7 @@ def _lcsh_referenced_iris_independent(
                         continue
                     subject, predicate, raw_object = match.groups()
                     numeric_id = subject.removeprefix(_FAST_IRI_BASE)
-                    if not numeric_id.isdigit():
+                    if not (numeric_id.isascii() and numeric_id.isdigit()):
                         continue
                     if predicate == _FAST_PREF_LABEL:
                         active_ids.add(numeric_id)
@@ -12528,8 +12605,10 @@ def _read_lcsh_consolidated(
             if parent in records:
                 relations.add((subject, f"{SKOS}broader", parent))
                 parents[subject].add(parent)
-    for subject, record in records.items():
-        native = record.native_payload
+    # Admitting a narrower edge affects later cycle checks. Use publisher IRI order on both ends.
+    ordered = sorted(records)
+    for subject in ordered:
+        native = records[subject].native_payload
         for child in native.get("narrowerIris", ()):
             if child not in records or child in deprecated_iris or subject in parents.get(child, ()):
                 continue
@@ -12559,7 +12638,7 @@ def _read_lcsh_consolidated(
         },
     )
     return _stock_vocabulary_view(
-        (records[iri] for iri in sorted(records)),
+        (records[iri] for iri in ordered),
         relations,
         (),
         spec.inputs,
@@ -13977,6 +14056,7 @@ def _read_icpsr_managed_release(
     }
     relations: set[tuple[str, str, str]] = set()
     relation_payloads: dict[str, Mapping[str, Any]] = {}
+    relation_endpoints: dict[str, tuple[str, str]] = {}
     for subject, relation_name, target, source_payload in raw_relations:
         predicate = relation_predicates.get(relation_name)
         if predicate is None:
@@ -13984,6 +14064,7 @@ def _read_icpsr_managed_release(
         relations.add((subject, predicate, target))
         if relation_name == "related" and ((subject, target) in reachable or (target, subject) in reachable):
             relation_digest = _canonical_json_digest(source_payload)
+            relation_endpoints[relation_digest] = (subject, target)
             relation_payloads[relation_digest] = {
                 "editorialTransformation": dict(_S27_TRANSFORMATION),
                 "publisherRelation": source_payload,
@@ -14124,6 +14205,7 @@ def _read_icpsr_managed_release(
         (),
         spec.inputs,
         expected_relation_payloads=relation_payloads,
+        expected_relation_endpoints=relation_endpoints,
     )
 
 
@@ -21718,7 +21800,8 @@ def _rdf_provenance_failures(pair: SourcePair) -> list[str]:
     if policy is None:
         return [f"{source}: RDF comparison has no independent provenance policy"]
 
-    failures: list[str] = []
+    _, binding_failures = pair.bound_s27_relations
+    failures = list(binding_failures)
     for record, (_, observed_digest) in sorted(pair.atlas.native_payload_digest_differences.items()):
         failures.append(
             f"{source}: source record <{record}> native payload digest differs: sourceDigest fails nativePayload format self-consistency; observed {observed_digest!r}"
@@ -23456,6 +23539,8 @@ def _atlas_source_relations(pair: SourcePair) -> frozenset[tuple[str, str, str]]
         for subject, predicate, obj in pair.atlas.raw_source_iri_claims
         if predicate in source_predicates or predicate in predicate_inverse
     )
+    bound_relations, _ = pair.bound_s27_relations
+    asserted_source_relations.update(bound_relations)
     return frozenset(asserted_source_relations) | pair.atlas.native_relations
 
 
@@ -24279,6 +24364,8 @@ def check_relation_fidelity(ctx: Context) -> CheckResult:
     failures = _incomplete_evaluation_failure(ctx, "relation fidelity")
     verified = 0
     for pair in ctx.pairs:
+        _, binding_failures = pair.bound_s27_relations
+        failures.extend(binding_failures)
         publisher = _publisher_source_relations(pair)
         by_pair: dict[tuple[str, str], set[str]] = defaultdict(set)
         for subject, predicate, obj in publisher:

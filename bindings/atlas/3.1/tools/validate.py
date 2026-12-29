@@ -7519,6 +7519,31 @@ def _replay_exact_match_transitivity(
             )
 
 
+def _mesh_tree_number_parents(asserted: Graph) -> set[NodePair]:
+    """Derive MeSH hierarchy for S27 even when the optional derived graph is absent."""
+    owners: dict[str, set[URIRef]] = {}
+    for resource in asserted.subjects(ATLAS.inScheme, MESH_TREE_NUMBER_SCHEME):
+        if isinstance(resource, URIRef):
+            for notation in asserted.objects(resource, ATLAS.notation):
+                owners.setdefault(str(notation), set()).add(resource)
+
+    parents: set[NodePair] = set()
+    for notation, children in owners.items():
+        if "." not in notation:
+            continue
+        parent_owners = owners.get(notation.rsplit(".", 1)[0])
+        if not parent_owners or len(parent_owners) > 1:
+            continue
+        (parent,) = parent_owners
+        if parent in children:
+            _fail(
+                "reasoning.authority",
+                f"tree number {notation!r} on {parent} resolves its own parent to itself",
+            )
+        parents.update((child, parent) for child in children)
+    return parents
+
+
 def _replay_mesh_tree_number_broader(
     nodes: AbstractSet[URIRef],
     *,
@@ -7539,34 +7564,7 @@ def _replay_mesh_tree_number_broader(
     approximation of one.
     """
 
-    # The producer scopes this rule to one release's scheme
-    # (mesh_tree_numbers.MESH_SCHEME_IRI). The validator must agree, or the
-    # rule admits dot-structured notations from any vocabulary and -- worse --
-    # demands edges the producer will never emit. Scope both sides the same.
-    notation_pairs = [
-        (resource, str(notation))
-        for resource, notation in asserted.subject_objects(ATLAS.notation)
-        if isinstance(resource, URIRef) and (resource, ATLAS.inScheme, MESH_TREE_NUMBER_SCHEME) in asserted
-    ]
-    owners: dict[str, set[URIRef]] = {}
-    for resource, notation in notation_pairs:
-        owners.setdefault(notation, set()).add(resource)
-
-    expected: set[tuple[URIRef, URIRef]] = set()
-    for resource, notation in notation_pairs:
-        if "." not in notation:
-            continue
-        parent_owners = owners.get(notation.rsplit(".", 1)[0])
-        if not parent_owners or len(parent_owners) > 1:
-            continue
-        (parent,) = parent_owners
-        if parent == resource:
-            _fail(
-                "reasoning.authority",
-                f"tree number {notation!r} on {resource} resolves its own parent to itself",
-            )
-        expected.add((resource, parent))
-
+    expected = _mesh_tree_number_parents(asserted)
     actual: set[tuple[URIRef, URIRef]] = set()
     for node in nodes:
         subject = _iri(
@@ -8500,13 +8498,11 @@ def _check_derived(
     *,
     node_digests: _AssertedNodeDigests | None = None,
     inventory: SemanticInventory | None = None,
-) -> list[NodePair]:
-    """Validate every derived row and return admitted MeSH tree-number edges for S27."""
-    mesh_parents: list[NodePair] = []
+) -> None:
     if derived_nodes is None:
         derived_nodes = set(derived.subjects(RDF.type, ATLAS.DerivedRelation))
     if not derived_nodes:
-        return mesh_parents
+        return
     relation_policies = _relation_policies()
     active_assertions = {assertion for assertions in current.values() for assertion in assertions}
     active_source_records = _carrier_nodes(asserted, ATLAS.SourceRecord, inventory)
@@ -8647,9 +8643,6 @@ def _check_derived(
                 "dataset.derived-authority",
                 f"{node} is redundant with a stronger directly asserted projection relation",
             )
-        if rule == MESH_TREE_NUMBER_BROADER_RULE and predicate == SKOS.broader:
-            mesh_parents.append((subject, obj))
-    return mesh_parents
 
 
 def _check_reasoning_isolation(
@@ -10467,7 +10460,7 @@ def _validate_semantic_graphs(
         node_digests=node_digests,
     )
     _STATUS.phase("check-derived-graph")
-    mesh_parents = _check_derived(
+    _check_derived(
         graphs["asserted"],
         graphs["projection"],
         graphs["derived"],
@@ -10477,7 +10470,7 @@ def _validate_semantic_graphs(
         inventory=inventory,
     )
     _STATUS.phase("check-skos-semantics")
-    exact_index = _check_skos_integrity(current_assertions, mesh_parents=mesh_parents)
+    exact_index = _check_skos_integrity(current_assertions, mesh_parents=_mesh_tree_number_parents(graphs["asserted"]))
     projection_quad_count = next(row["quadCount"] for row in manifest["graphs"] if row["role"] == "projection")
     if projection_quad_count:
         _STATUS.phase("check-projection")

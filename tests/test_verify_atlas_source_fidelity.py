@@ -8015,10 +8015,9 @@ def test_noncanonical_native_payload_is_rejected_with_valid_self_hash(suite: Fix
     assert any("nativePayload is not canonical JSON" in failure for failure in graph.failures)
 
 
-def test_mesh_audit_uses_only_preferred_scope_note_and_preserves_both_association_fields() -> None:
-    import tools.verify_atlas_source_fidelity as verifier
-
-    xml = b"""<DescriptorRecordSet LanguageCode="eng">
+@pytest.fixture
+def mesh_association_xml() -> bytes:
+    return b"""<DescriptorRecordSet LanguageCode="eng">
       <DescriptorRecord DescriptorClass="1">
         <DescriptorUI>D000001</DescriptorUI><DescriptorName><String>Child</String></DescriptorName>
         <ConceptList><Concept PreferredConceptYN="N"><ScopeNote>Other</ScopeNote></Concept>
@@ -8034,11 +8033,23 @@ def test_mesh_audit_uses_only_preferred_scope_note_and_preserves_both_associatio
         <TreeNumberList><TreeNumber>A01</TreeNumber></TreeNumberList>
       </DescriptorRecord>
     </DescriptorRecordSet>"""
+
+
+def test_mesh_audit_uses_only_preferred_scope_note_and_preserves_both_association_fields(
+    mesh_association_xml: bytes,
+) -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
+    xml = mesh_association_xml
     spec = next(spec for spec in verifier.SOURCES if spec.name == "mesh-descriptors-2026")
     view = verifier._read_mesh_descriptor_xml(spec, {spec.inputs[0]: xml})
     child, parent = sorted(view.concepts)
     assert view.relations == {(child, SKOS + "related", parent)}
     assert view.expected_native_payloads[child]["scopeNote"] == "Definition"
+    ignored_notes = [claim for claim in view.unevaluated_claims if "ScopeNote" in claim]
+    assert len(ignored_notes) == 1
+    assert "Concept[@PreferredConceptYN='N']/ScopeNote" in ignored_notes[0]
+    assert "has 1 values" in ignored_notes[0]
     (payload,) = view.expected_relation_payloads.values()
     assert payload["publisherRelation"]["publisherFields"] == ["SeeRelatedDescriptor", "PharmacologicalAction"]
     no_parent = xml.replace(b"A01.100", b"A02.100")
@@ -8102,3 +8113,114 @@ def test_audit_keeps_mapping_evidence_separate_from_held_endpoint_selection() ->
     connected = verifier._same_exact_component([("A", current), ("B", current)])
     assert connected("A", "B")
     assert not connected("A", legacy)
+
+
+@pytest.mark.parametrize("compact", [False, True])
+@pytest.mark.parametrize(
+    "fault", ["none", "missing-assertion", "reversed", "missing-binding", "wrong-assertion", "wrong-record", "split"]
+)
+def test_mesh_remap_requires_the_directed_assertion_bound_to_its_source_record(
+    suite: Fixture, mesh_association_xml: bytes, compact: bool, fault: str
+) -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
+    spec = next(spec for spec in verifier.SOURCES if spec.name == "mesh-descriptors-2026")
+    publisher = verifier._read_mesh_descriptor_xml(spec, {spec.inputs[0]: mesh_association_xml})
+    ((digest, payload),) = publisher.expected_relation_payloads.items()
+    ((child, _, parent),) = publisher.relations
+    record, assertion, binding = "urn:mesh:record", "urn:mesh:assertion", "urn:mesh:binding"
+    lines = [
+        _quad(record, f"{RDF}type", f"{ATLAS}SourceRecord"),
+        _quad(record, f"{ATLAS}sourceLocator", "urn:ref:publisher-relation:" + digest.removeprefix("sha256:")),
+        _plain_literal_quad(record, f"{ATLAS}sourceDigest", _payload_digest(payload)),
+        _quad(record, f"{ATLAS}nativePayload", json.dumps(payload), literal=True),
+    ]
+    if fault != "missing-assertion":
+        if fault == "reversed":
+            child, parent = parent, child
+        lines.extend(
+            [
+                _quad(assertion, f"{RDF}type", f"{ATLAS}RelationAssertion"),
+                _quad(assertion, f"{RDF}type", f"{ATLAS}NativeRelationAssertion"),
+                _quad(assertion, f"{RDF}subject", child),
+                _quad(assertion, f"{RDF}predicate", f"{ATLAS}thesaurusRelated"),
+                _quad(assertion, f"{RDF}object", parent),
+            ]
+        )
+    if fault != "missing-binding":
+        lines.extend(
+            [
+                _quad(binding, f"{RDF}type", f"{RKAF}EvidenceBinding"),
+                _quad(
+                    binding,
+                    f"{RKAF}bindsAssertion",
+                    assertion if fault != "wrong-assertion" else "urn:mesh:other-assertion",
+                ),
+                _quad(
+                    binding if fault != "split" else "urn:mesh:other-binding",
+                    f"{ATLAS}evidenceSourceRecord",
+                    record if fault != "wrong-record" else "urn:mesh:other-record",
+                ),
+            ]
+        )
+    suite.write_pack_lines(lines)
+    atlas = read_atlas_source(suite.distribution, ("sources/example/all.nq.zst",), compact_normalized_claims=compact)
+    assert not atlas.structural_failures
+    pair = verifier.SourcePair(spec, publisher, atlas)
+    ctx = replace(verifier.build_context(suite.distribution, suite.source_root, specs=()), specs=(spec,), pairs=(pair,))
+    relations = verifier.check_relation_fidelity(ctx)
+    provenance = verifier.check_rdf_provenance_fidelity(ctx)
+    if fault == "none":
+        assert relations.passed, relations.failures
+        assert provenance.passed, provenance.failures
+    else:
+        expected = "thesaurusRelated assertion" if fault in {"missing-assertion", "reversed"} else "EvidenceBinding"
+        for check in (relations, provenance):
+            assert any(expected in error and record in error for error in check.failures), check.failures
+
+
+@pytest.mark.parametrize("alias", [False, True])
+def test_fast_bulk_deduplicates_only_identical_publisher_triples(monkeypatch, alias: bool) -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
+    spec = next(spec for spec in verifier.SOURCES if spec.reader == verifier.FAST_BULK_DELTA_MAPPING_READER)
+    subject = "http://id.worldcat.org/fast/1"
+    target = "https://d-nb.info/gnd/123"
+    monkeypatch.setattr(verifier, "_fast_active_iris_from_pins", lambda *args, **kwargs: {subject})
+    monkeypatch.setattr(verifier, "_held_lc_targets", lambda _: ({target}, {}))
+    published = "http://d-nb.info/gnd/123" if alias else target
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr(
+            "FASTTopical.nt", "".join(f"<{subject}> <{SKOS}relatedMatch> <{obj}> .\n" for obj in (target, published))
+        )
+    # A single candidate reaches the independent production census. Only distinct aliases collide.
+    expected = "FAST publisher claims collapse" if alias else "FAST bulk census differs: 1 candidates, 0 inactive"
+    with pytest.raises(ValueError, match=expected):
+        verifier._read_fast_bulk_delta_mapping(
+            spec, {verifier._FAST_BULK_PIN: archive.getvalue(), verifier._LC_LINKS_PIN: b""}
+        )
+
+
+def test_gemet_eurovoc_rejects_changed_s46_refusal_with_unchanged_counts(monkeypatch) -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
+    spec = next(spec for spec in verifier.SOURCES if spec.name == "gemet-eurovoc-alignments-4.2.3")
+    gemet = "http://www.eionet.europa.eu/gemet/concept/"
+    eurovoc = "http://eurovoc.europa.eu/"
+    rows = {(gemet + str(i), SKOS + "exactMatch", eurovoc + str(i)) for i in range(1936)}
+    rows.update(
+        {
+            (gemet + "6827", SKOS + "broadMatch", eurovoc + "1756"),
+            (gemet + "8179", SKOS + "broadMatch", eurovoc + "4803"),
+        }
+    )
+    monkeypatch.setattr(verifier, "_gemet_rows", lambda _: rows)
+    monkeypatch.setattr(verifier, "_eurovoc_members", lambda _: {obj for _, _, obj in rows})
+    monkeypatch.setattr(verifier, "_gemet_eurovoc_component", lambda _: lambda s, o: True)
+    payloads = {verifier._GEMET_MAPPING_PIN: b"", verifier._EUROVOC_CORE_PIN: b""}
+    assert len(verifier._read_gemet_mapping(spec, payloads).relations) == 1936
+    rows.remove((gemet + "6827", SKOS + "broadMatch", eurovoc + "1756"))
+    rows.add((gemet + "6828", SKOS + "broadMatch", eurovoc + "1756"))
+    with pytest.raises(ValueError, match="S46 refusals differ"):
+        verifier._read_gemet_mapping(spec, payloads)

@@ -3790,7 +3790,7 @@ def test_the_binding_and_the_package_reject_the_same_credentialed_iris() -> None
 
 
 @pytest.mark.parametrize("case", ["mesh-tree-number-broader", "fr-compound-head-broader"])
-def test_only_validated_mesh_tree_edges_support_s27_remaps(case: str) -> None:
+def test_only_mesh_tree_notations_support_s27_remaps(case: str) -> None:
     root = VALID_DISTRIBUTION.parent / case
     manifest = json.loads((root / "atlas-manifest.json").read_bytes())
     dataset, graphs = atlas_validate._parse_packed_dataset(
@@ -3800,12 +3800,14 @@ def test_only_validated_mesh_tree_edges_support_s27_remaps(case: str) -> None:
         asserted, derived = graphs["asserted"], graphs["derived"]
         inventory = atlas_validate._check_graph_roles(graphs)
         current = atlas_validate._validate_assertions(asserted, inventory)
-        parents = atlas_validate._check_derived(asserted, graphs["projection"], derived, current)
+        atlas_validate._check_derived(asserted, graphs["projection"], derived, current)
+        parents = atlas_validate._mesh_tree_number_parents(asserted)
         node = next(derived.subjects(ATLAS.relationPredicate, SKOS.broader))
         child = derived.value(node, ATLAS.relationSubject)
         parent = derived.value(node, ATLAS.relationObject)
         mesh = case == "mesh-tree-number-broader"
-        assert parents == ([(child, parent)] if mesh else [])
+        # Both cases include the base MeSH descriptors. Only the MeSH case ships their derived edge.
+        assert ((child, parent) in parents) is mesh
         assert (child, SKOS.broader, parent) not in current
         admitted, refused = (ATLAS.thesaurusRelated, SKOS.related) if mesh else (SKOS.related, ATLAS.thesaurusRelated)
         atlas_validate._check_skos_integrity({(parent, admitted, child): ()}, mesh_parents=parents)
@@ -3813,3 +3815,51 @@ def test_only_validated_mesh_tree_edges_support_s27_remaps(case: str) -> None:
             atlas_validate._check_skos_integrity({(parent, refused, child): ()}, mesh_parents=parents)
     finally:
         dataset.close()
+
+
+@pytest.mark.parametrize("predicate", [SKOS.related, ATLAS.thesaurusRelated])
+def test_mesh_s27_uses_asserted_notations_even_without_derived_rows(tmp_path: Path, predicate: URIRef) -> None:
+    fixture = atlas_fixtures._base_fixture()
+    fixture.derived.remove((None, None, None))
+    parent = URIRef("urn:ref:atlas-fixture:resource:mesh-parent")
+    release = next(fixture.asserted.objects(parent, ATLAS.inRelease))
+    atlas_fixtures._add_assertion(
+        fixture.asserted,
+        assertion_type=ATLAS.NativeRelationAssertion,
+        ring=ATLAS.subject,
+        subject=parent,
+        predicate=predicate,
+        obj=URIRef("urn:ref:atlas-fixture:resource:mesh-child"),
+        source_release=release,
+        target_release=release,
+        evidence_record=URIRef("urn:ref:atlas-fixture:source-record:mesh-parent"),
+        evidence_name="mesh-parent-related-child",
+        review_warrant="publisherAssertion",
+    )
+    fixture.projection = atlas_validate._expected_projection(fixture.asserted)
+    atlas_fixtures._account_assertions(fixture)
+    atlas_fixtures._write_case(
+        tmp_path,
+        fixture,
+        baseline_asserted=atlas_fixtures._base_fixture().asserted,
+        binding_digests=atlas_validate._binding_digests(),
+        corpus_digest=atlas_validate.corpus_digest(),
+        distribution_id="urn:ref:atlas-fixture:distribution:mesh-s27-without-derived",
+    )
+    if predicate == SKOS.related:
+        with pytest.raises(atlas_validate.AtlasValidationError, match="SKOS S27"):
+            atlas_validate.validate_distribution(tmp_path)
+    else:
+        atlas_validate.validate_distribution(tmp_path)
+
+
+def test_mesh_tree_parent_must_be_unique_within_the_mesh_scheme() -> None:
+    asserted = Graph()
+    child, parent, other = map(URIRef, ("urn:child", "urn:parent", "urn:other"))
+    scheme = atlas_validate.MESH_TREE_NUMBER_SCHEME
+    for resource, number in ((child, "C14.280.647"), (parent, "C14.280"), (other, "C14.280")):
+        asserted.add((resource, ATLAS.notation, Literal(number)))
+        asserted.add((resource, ATLAS.inScheme, scheme if resource != other else URIRef("urn:other-scheme")))
+    assert atlas_validate._mesh_tree_number_parents(asserted) == {(child, parent)}
+    asserted.add((other, ATLAS.inScheme, scheme))
+    assert not atlas_validate._mesh_tree_number_parents(asserted)
