@@ -251,7 +251,10 @@ test('a cited range is one piece, and the acts named are not called the only one
     'Federal Prison Industries, Inc. writes it. It rests on Executive Order 7523.',
   );
   // A note can cite whole chapters. An appendix cited beside sections is not a chapter.
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }, { slug: 'usc-title' }], sources: [] }));
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    assert.equal(path, `${DATA_BASE}${MANIFEST_FILE}`);
+    return Response.json({ format: 3, avgLength: 1, version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }, { slug: 'usc-title' }], sources: [] });
+  });
   await start();
   const citing = (text: string, titles: string[], ...local: string[]) => {
     const item: Item = { l: 3, k: '1-4', n: 'A rule', x: { authority: [text, '', '', '2026-12-21'] } };

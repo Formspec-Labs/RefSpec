@@ -362,6 +362,18 @@ def test_a_cited_range_says_whether_one_act_holds_all_of_it(records):
         ("7 U.S.C. 136a, d, and w.", "136a", "some"),
         ("16 U.S.C. 2103(d) & 2109(e).", "2103", None),
         ("21 U.S.C. 802, 871(b) 890.", "802 871", None),
+        # Unlinked hyphenated sections and ranges must not pass just because their prefix is linked.
+        ("42 U.S.C. 300gg through 300gg-63, 300gg-11 300gg-91, and 300-gg92, as amended.", "300gg 300gg-63 300gg-11 300gg-92", None),
+        ("16 U.S.C. 825s, 832-8321, 838-838k, 839-839h.", "825s 832 838 838k 839 839h", None),
+        ("Sec. 402, Pub. L. 89-80; 79 Stat. 244, as amended (42 U.S.C. 1962-1962d-5), unless otherwise noted.", "1962", None),
+        ("Sec. 402, Pub. L. 89-80; 79 Stat. 244, as amended (42 U.S.C. 1962-1962d-5), unless otherwise noted.", "1962 1962d-5", "all"),
+        ("12 U.S.C. 1702-1715z-21; 42 U.S.C. 3535(d).", "1702 3535", None),
+        ("12 U.S.C. 1702-1715z-21; 42 U.S.C. 3535(d).", "1702 1715z-21 3535", "all"),
+        ("21 U.S.C. 321-393; 42 U.S.C. 241, 262, 263b-263n, 264.", "321 393 241 262 263b 264", None),
+        ("20 U.S.C. 1071—1087-2, 1078-6(a)(5).", "1071 1087 1078-6", None),
+        # Abbreviated numeric ranges still pass when both expanded endpoints are linked.
+        ("5 U.S.C. 552, 591-96.", "552 591 596", "all"),
+        ("5 U.S.C. 552, 591-96.", "552 591", None),
         # Words and pages that may or may not mean another law.
         ("Sec. 5, 23 Stat. 101; 43 U.S.C. 1464.", "1464", None),
         ("31 U.S.C. 321, Treasury Order 170-09.", "321", None),
@@ -381,7 +393,17 @@ def test_a_note_is_wholly_linked_only_when_nothing_else_is_left_in_it(note, sect
         ("15 U.S.C. § 272(b)(1) and (c)(3) and § 2781.", "15 U.S.C. § 272(b)(1) and (c)(3) and 2781."),
         ("16 U.S.C. 470aa-mm; 470aaa-aaa-11", "16 U.S.C. 470aa to 470mm; 470aaa to 470aaa-11"),
         ("16 U.S.C. 742j-l; 42 U.S.C. 1973aa-la", "16 U.S.C. 742j-1; 42 U.S.C. 1973aa-1a"),
+        ("16 U.S.C. 742a-j-l", "16 U.S.C. 742a to 742j-1"),
         ("5 U.S.C. 301; Pub. L. 101-1, and § 5.", "5 U.S.C. 301; Pub. L. 101-1, and § 5."),
+        # 45 CFR 96 repeats "§ " across a list; 29 CFR 102 cites dotted CFR section "§ 102.119".
+        (
+            "42 U.S.C. 300w et seq., § 300x et seq., § 300y et seq., § 701 et seq., § 8621 et seq., § 9901 et seq., § 1397 et seq., 5 U.S.C. § 301.",
+            "42 U.S.C. 300w et seq., 300x et seq., 300y et seq., 701 et seq., 8621 et seq., 9901 et seq., 1397 et seq., 5 U.S.C. § 301.",
+        ),
+        (
+            "5 U.S.C. 552(a)(4)(A), and § 102.119 also issued under 5 U.S.C. 552a(j).",
+            "5 U.S.C. 552(a)(4)(A), and § 102.119 also issued under 5 U.S.C. 552a(j).",
+        ),
         # 17 CFR 240. Section 781 is on energy planning, and 78l is section 12 of the Securities Exchange Act.
         ("also issued under secs. 12, 15 U.S.C. 781, and 14", "also issued under secs. 12, 15 U.S.C. 78l, and 14"),
         ("15 U.S.C. 764, 781.", "15 U.S.C. 764, 781."),

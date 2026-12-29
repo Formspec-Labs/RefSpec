@@ -84,14 +84,14 @@ HYPHEN_RANGE = re.compile(r"\b(\d+[A-Za-z]+)-(\d+[A-Za-z]+-\d+[A-Za-z]*)\b")
 MOVED_HYPHEN = re.compile(r"\b(\d+)-([a-z]{1,2})-?(\d+)\b")
 # 26 CFR 1 prints "42 U.S.C.4332".
 GLUED_CODE = re.compile(r"(\bU\.\s?S\.\s?C\.)(?=\d)")
-# 15 CFR 291 prints "15 U.S.C. § 272(b)(1) and (c)(3) and § 2781".
-SECOND_SIGN = re.compile(r"(\bU\.S\.C\.[^;A-Z]*?(?:,| and) )§+\s*(?=\d)")
+# 15 CFR 291 prints "15 U.S.C. § 272(b)(1) and (c)(3) and § 2781". Guard dotted CFR sections like "§ 102.119".
+SECOND_SIGN = re.compile(r"(\bU\.S\.C\.[^;A-Z]*?(?:,| and) )§+\s*(?=\d+(?!\d|\.\d))")
 # 36 CFR 79 prints "16 U.S.C. 470aa-mm", for sections 470aa to 470mm.
 LETTER_RANGE = re.compile(r"\b(\d+)([a-z]{1,3})-([a-z]{1,3}(?:-\d+)?)\b")
-# 50 CFR 12 prints 16 U.S.C. 742j-1 as "742j-l", with a letter l. So do all seven notes that print one this way.
+# 50 CFR 12 prints 16 U.S.C. 742j-1 as "742j-l", with a letter l, and 50 CFR 10 prints "742a-j-l".
 # 17 CFR 240 prints "secs. 12, 15 U.S.C. 781", with a digit 1, for section 12 of the Securities Exchange Act, 78l.
 DIGIT_ONE = re.compile(r"(?<=\bsecs\. 12, 15 U\.S\.C\. )781\b")
-LETTER_L = re.compile(r"\b(\d+[a-z]{1,3})-l([a-z]?)\b")
+LETTER_L = re.compile(r"\b(\d+[a-z]{1,3}(?:-[a-z]{1,3})?)-l([a-z]?)\b")
 PAREN_NOTE = re.compile(r"\(\s*notes?\s*\)", re.IGNORECASE)
 GLUED_NOTE = re.compile(r"(?<=\d)nt\b", re.IGNORECASE)
 # 14 CFR 121 cites the note preceding 42301, then resumes the list at 44101.
@@ -108,7 +108,9 @@ def closed_up(text):
 def normalize_authority_text(text):
     text = LETTER_L.sub(r"\1-1\2", DIGIT_ONE.sub("78l", text))
     text = LETTER_RANGE.sub(r"\1\2 to \1\3", text)
-    text = SECOND_SIGN.sub(r"\1", GLUED_CODE.sub(r"\1 ", text))
+    text = GLUED_CODE.sub(r"\1 ", text)
+    while (cleaned := SECOND_SIGN.sub(r"\1", text)) != text:
+        text = cleaned
     return HYPHEN_RANGE.sub(r"\1 to \2", closed_up(MOVED_HYPHEN.sub(r"\1\2-\3", text)))
 
 
@@ -258,6 +260,23 @@ LETTERS = re.compile(r"\bU\.S\.C\.[^;.]*?\d[a-z]*(?:-\d+)?(?:, and |, | and )(?!
 SECTION_NUMBER = re.compile(r"(?<![\w.-])\d+[a-z]*(?:-\d+[a-z]*)*(?![\w-]|\.\d)")
 
 
+def _section_token_linked(number, sections):
+    """True when a section number, or both endpoints of a hyphenated range, is in `sections`."""
+    if number in sections:
+        return True
+    parts = number.split("-")
+    for i in range(1, len(parts)):
+        start, end = "-".join(parts[:i]), "-".join(parts[i:])
+        if start.isdigit() and end.isdigit():
+            # Expand abbreviated numeric range ends such as "591-96" -> ("591", "596").
+            full_end = f"{start[: -len(end)]}{end}" if len(end) < len(start) else end
+            if start in sections and full_end in sections and int(full_end) > int(start):
+                return True
+        elif not end.isdigit() and start in sections and end in sections:
+            return True
+    return False
+
+
 def what_is_linked(text, names, pages, sections):
     """"all" when a note cites nothing besides the linked laws, sections and orders, "some" when it does, else None.
 
@@ -279,7 +298,7 @@ def what_is_linked(text, names, pages, sections):
     text = AMENDMENT_LINK.sub(" ", text)
     # 36 CFR 230 prints "2103(d) & 2109(e)", and the reader stops at the "&".
     printed = " ".join(run for runs in code_lists(STATUTE.sub("Stat.", text)).values() for run in runs)
-    if any(sections.isdisjoint({number, *number.split("-")}) for number in SECTION_NUMBER.findall(printed.lower())):
+    if any(not _section_token_linked(number, sections) for number in SECTION_NUMBER.findall(printed.lower())):
         return None
     for name in sorted({re.sub(r",? (?:of )?\d{4}$", "", name) for name in names}, key=len, reverse=True):
         text = re.sub(rf"\b{re.escape(name)}\b", " ", text, flags=re.IGNORECASE)

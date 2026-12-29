@@ -133,7 +133,7 @@ export const answerFor = ({ item, list, edges, past, ended }: { item: Item; list
     if (laws.length && laws.length < 4 && plainRanges) {
       const refs = [
         ...chapters,
-        ...acts.map((act) => {
+        ...inOrder(acts, note).map((act) => {
           const only = act[3].length === 1 && onward(note, act[3][0]);
           return <><Act act={act} />, {only ? 'starting at' : 'at'} <Cited sections={act[3]} ranges={ranges} note={only ? '' : note} /></>;
         }),
