@@ -409,3 +409,23 @@ test('only the words of the house, in a row and in either number, lead to its li
   assert.equal(lineOn('16-1750')?.says, 'A refrigerator door has to open from the inside.');
   assert.equal(lineOn('16-1751'), undefined);
 });
+
+test('FromHouse links directly to the Federal Register topic without looping through /rules/', async (t) => {
+  const server = await uiServer(t);
+  const { FromHouse } = await server.ssrLoadModule('/src/question.tsx') as typeof import('./src/question.tsx');
+  const cases: [string, string, string][] = [
+    ['medicine cabinet', '/record/?id=cfr/16-1700', '/record/?id=fr-topic/019fc4eb-9000-7257-a969-cfa1d441ed6d'],
+    ['lead paint', '/record/?id=cfr/40-745', '/record/?id=fr-topic/019fc4eb-9000-783d-8224-ce4769eac44f'],
+    ['refrigerator door', '/record/?id=cfr/16-1750', '/record/?id=fr-topic/019fc4eb-9000-7fb8-ab82-89a027d3e47a'],
+    ['is popcorn regulated', '/record/?id=cfr/7-1215', '/record/?id=fr-topic/019fc4eb-9000-7c0d-92e3-cf2d931ddfd1'],
+  ];
+  for (const [q, ruleHref, topicHref] of cases) {
+    const node = FromHouse({ q });
+    assert.ok(node, q);
+    const hrefs = findNodes(node, (v) => v.type === 'a').map((v) => v.props.href);
+    assert.deepEqual(hrefs, [ruleHref, topicHref], q);
+    assert.ok(!hrefs.some((href) => String(href).startsWith('/rules/')), q);
+    assert.match(textOf(node), /every regulation under that subject/);
+  }
+  assert.equal(FromHouse({ q: 'petting zoo rules' }), null);
+});

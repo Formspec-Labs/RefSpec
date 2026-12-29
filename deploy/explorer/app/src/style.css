@@ -77,7 +77,7 @@ form+.note{margin-top:24px}.row code,.flat code{display:inline-block}code{color:
 .shelf{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:2px 24px;padding:13px 0}.shelf span{color:var(--quiet)}.shelf b{font-size:1.375rem;line-height:1.2}@media(max-width:560px){.shelf{grid-template-columns:1fr}}
 @media(min-width:821px){.two{display:grid;grid-template-columns:1fr 1fr;gap:0 64px}}
 /* The house. Its ink and paper follow the page. */
-.house{width:100%;max-width:560px;height:auto;margin-inline:auto}.house *{vector-effect:non-scaling-stroke}.house .o,.house .got{stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.house{display:block;width:100%;max-width:560px;height:auto;margin-inline:auto}.house *{vector-effect:non-scaling-stroke}.house .o,.house .got{stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
 .house .w{fill:light-dark(#fff,#2a261e)}.house .s{fill:light-dark(#f1ead9,#383226)}.house .y{fill:#ffc83d}.house .r{fill:light-dark(#d9502e,#ea6d49)}.house .k{fill:var(--ink)}.house path.got{stroke:#1d1a14}
 .house g{cursor:pointer;outline:0}.hit{fill:transparent}.house g:hover .hit,.house g[aria-pressed=true] .hit{fill:var(--picked)}.house g:focus-visible .hit{stroke:var(--mark);stroke-width:3}
 .tell{min-height:250px}.tell h2{margin:0 0 8px}

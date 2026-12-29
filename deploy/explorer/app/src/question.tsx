@@ -79,9 +79,9 @@ export const Tries = ({ tries, path = '/search/' }: { tries: string[]; path?: st
 export function FromHouse({ q }: { q: string }) {
   const thing = thingIn(q);
   if (!thing) return null;
-  const { name, lead, says, rule } = thing;
+  const { name, topic, lead, says, rule } = thing;
   const word = name === 'Christmas tree' ? name : name.toLowerCase();
-  return <p class="note">One regulation on “{word}”: {says} See <a href={url.record(`cfr/${lead}`)}>{rule}</a>, or <a href={`/rules/?q=${encodeURIComponent(word)}`}>every regulation on “{word}”</a>.</p>;
+  return <p class="note">One regulation on “{word}”: {says} See <a href={url.record(`cfr/${lead}`)}>{rule}</a>, or <a href={url.record(`fr-topic/${topic}`)}>every regulation under that subject</a>.</p>;
 }
 
 /** For a question that finds nothing. Both examples find regulations. */
