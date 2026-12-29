@@ -128,7 +128,7 @@ test("inline scripts and shared JS files have valid syntax", () => {
       assert.doesNotThrow(() => new vm.Script(code, { filename: `${page}#script-${idx}` }));
     }
   }
-  for (const asset of ["assets/reference-links.js", "assets/data-layer.js"]) {
+  for (const asset of ["assets/reference-links.js", "assets/data-layer.js", "assets/graph.js"]) {
     assert.doesNotThrow(() => new vm.Script(readPublic(asset), { filename: asset }));
   }
 });
@@ -309,4 +309,65 @@ test("reference-links.js enforces Silence = Healthy Default, plain-English label
   assert.equal(Links.safeHttpUrl("javascript:alert(1)"), "");
   assert.equal(Links.safeHttpUrl("data:text/html,hi"), "");
   assert.equal(Links.safeHttpUrl("https://www.federalregister.gov/d/123"), "https://www.federalregister.gov/d/123");
+});
+
+test("both map pages use the same motion policy for canvas and scrolling", () => {
+  for (const name of ["index.html", "release.html"]) {
+    const html = readPublic(name);
+    assert.match(html, /src="\/assets\/graph\.js"/);
+    assert.doesNotMatch(html, /requestAnimationFrame|behavior:\s*["']smooth/);
+  }
+  const css = readPublic("assets/reference-dictionary.css");
+  const reduced = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([^}]+)/)?.[1];
+  assert.match(reduced, /transition:\s*none/);
+  assert.match(reduced, /animation:\s*none/);
+});
+
+test("reduced motion finishes layout and camera movement without scheduling a frame", () => {
+  const media = { matches: true };
+  const frames = new Map();
+  let id = 0;
+  const window = {};
+  vm.runInNewContext(readPublic("assets/graph.js"), {
+    window,
+    matchMedia(query) {
+      assert.equal(query, "(prefers-reduced-motion: reduce)");
+      return media;
+    },
+    performance: { now: () => 0 },
+    requestAnimationFrame(callback) { frames.set(++id, callback); return id; },
+    cancelAnimationFrame(key) { frames.delete(key); },
+  });
+  const graph = window.RefSpecGraph;
+  const map = { view: { x: 10, y: 20, k: 1 } };
+  const target = { x: 20, y: 40, k: 2 };
+  const updates = [];
+  const scroll = [];
+  const element = { scrollIntoView: options => scroll.push(options.behavior) };
+  graph.animate(280, value => updates.push(value));
+  graph.move(map, target, () => updates.push(map.view.k), 220);
+  graph.reveal(element);
+  assert.deepEqual(updates, [1, 2]);
+  assert.deepEqual({ ...map.view }, target);
+  assert.equal(id, 0);
+
+  // Positive motion is the control. A replacement animation cancels the old
+  // one, and switching the preference mid-frame must finish the new one.
+  media.matches = false;
+  graph.reveal(element);
+  assert.deepEqual(scroll, ["instant", "smooth"]);
+  graph.move(map, { ...target, k: 3 }, () => assert.fail("superseded frame"), 200);
+  graph.move(map, { ...target, k: 4 }, () => updates.push(map.view.k), 200);
+  function step(now) {
+    assert.equal(frames.size, 1);
+    const [[key, callback]] = frames;
+    frames.delete(key);
+    callback(now);
+  }
+  step(100);
+  assert.ok(map.view.k > 2 && map.view.k < 4);
+  media.matches = true;
+  step(110);
+  assert.equal(updates.at(-1), 4);
+  assert.equal(frames.size, 0);
 });

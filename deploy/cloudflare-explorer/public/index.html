@@ -36,7 +36,7 @@
     <p class="hero-lead">Plain-English definitions, official cross-references, and direct links to live bills, rules, audits, and open comment dockets.</p>
     <form class="search-form" id="search-form" role="search">
       <label class="sr-only" for="search">Search federal agencies, laws, or policy topics</label>
-      <input id="search" type="search" autocomplete="off" placeholder="Try EPA, Clean Water Act, Health, or a code">
+      <input id="search" type="search" aria-keyshortcuts="Control+/" autocomplete="off" placeholder="Try EPA, Clean Water Act, Health, or a code">
       <button type="submit">Look up</button>
     </form>
     <div class="hero-actions-row">
@@ -91,7 +91,7 @@
     </section>
 
     <article class="entry-card" id="inspector" aria-label="Dictionary entry details">
-      <div id="detail" class="entry-placeholder">
+      <div id="detail" tabindex="-1" class="entry-placeholder">
         <h2>Start with any name, law, or topic</h2>
         <p>Select an entry from the list to read its plain-English summary, connected official terms, and direct links to live bills, rules, audits, and public comments.</p>
         <ul class="starter-list">
@@ -162,13 +162,14 @@
 
 <script src="/assets/reference-links.js"></script>
 <script src="/assets/data-layer.js"></script>
+<script src="/assets/graph.js"></script>
 <script>
 (() => {
   "use strict";
   const Links = window.RefSpecLinks;
+  const Graph = window.RefSpecGraph;
   const $ = selector => document.querySelector(selector);
   const format = value => new Intl.NumberFormat("en-US").format(value);
-  const plural = (count, word) => (count === 1 ? word : `${word}s`);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   const short = value => String(value ?? "").split(/[#/:]/).filter(Boolean).pop() || String(value ?? "");
   const humanize = value => String(value ?? "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").replace(/^./, char => char.toUpperCase());
@@ -386,12 +387,15 @@
       mapBtn.onclick = async () => {
         await setGraphOpen(true);
         await addGraph(resource.id);
-        graphDrawer.scrollIntoView({ behavior: "smooth", block: "start" });
+        Graph.reveal(graphDrawer);
       };
     }
 
     detail.querySelectorAll("[data-group]").forEach(button => {
-      button.onclick = () => showRelationCard(resource, groups[Number(button.dataset.group)], view);
+      button.onclick = () => {
+        showRelationCard(resource, groups[Number(button.dataset.group)], view);
+        detail.focus();
+      };
     });
 
     if (view) view.draw();
@@ -458,7 +462,7 @@
       </details>
     `;
 
-    $("#relation-back").onclick = () => showEntryCard(resource, view);
+    $("#relation-back").onclick = () => { showEntryCard(resource, view); detail.focus(); };
     $("#relation-open-other").onclick = () => openDictionaryEntry(group.otherId);
     announce(`${edge.label} relationship opened.`);
   }
@@ -468,6 +472,7 @@
     const serial = ++app.detailSerial;
     app.activeResourceId = id;
     syncSearchStates();
+    if (detail.contains(document.activeElement)) detail.focus();
     detail.className = "entry-placeholder";
     detail.innerHTML = `<p class="hint">Loading entry details…</p>`;
     try {
@@ -475,7 +480,7 @@
       if (serial !== app.detailSerial) return;
       showEntryCard(resource, graphs.get(id) || null);
       if (innerWidth <= 820) {
-        $("#inspector").scrollIntoView({ behavior: "smooth", block: "start" });
+        Graph.reveal($("#inspector"));
       }
     } catch (error) {
       if (serial !== app.detailSerial) return;
@@ -540,11 +545,24 @@
       this.element = document.createElement("article");
       this.element.className = "graph-pane";
       this.element.dataset.graph = this.root.id;
-      this.element.innerHTML = `<div class="graph-head"><div class="graph-title"><b>${esc(labelOf(this.root))}</b><small>${esc(sourceName(this.root.release))}</small></div><div class="graph-tools"><button type="button" data-action="zoom-in" aria-label="Zoom in ${esc(labelOf(this.root))}">+</button><button type="button" data-action="zoom-out" aria-label="Zoom out ${esc(labelOf(this.root))}">−</button><button type="button" data-action="fit" aria-label="Fit ${esc(labelOf(this.root))}">⌂</button><button type="button" data-action="remove" aria-label="Close ${esc(labelOf(this.root))} map">×</button></div></div><canvas tabindex="0" role="img" aria-label="${esc(labelOf(this.root))} relationship map"></canvas><div class="graph-status"></div>`;
+      this.element.innerHTML = `<div class="graph-head"><div class="graph-title"><b>${esc(labelOf(this.root))}</b><small>${esc(sourceName(this.root.release))}</small></div><div class="graph-tools"><button type="button" data-action="zoom-in" aria-label="Zoom in ${esc(labelOf(this.root))}">+</button><button type="button" data-action="zoom-out" aria-label="Zoom out ${esc(labelOf(this.root))}">−</button><button type="button" data-action="fit" aria-label="Fit ${esc(labelOf(this.root))}">⌂</button><button type="button" data-action="remove" aria-label="Close ${esc(labelOf(this.root))} map">×</button></div></div><canvas role="img" aria-label="${esc(labelOf(this.root))} relationship map"></canvas><span class="graph-status"></span>`;
       workspace.append(this.element);
       this.canvas = this.element.querySelector("canvas");
       this.ctx = this.canvas.getContext("2d");
       this.status = this.element.querySelector(".graph-status");
+      this.picker = Graph.picker(this.status, "Map entry or connection", () => [
+        ...this.visibleNodes,
+        ...this.visibleEdges.map(edge => ({
+          edge, label: `${this.nodes.get(edge.subject).label} → ${edge.label} → ${this.nodes.get(edge.object).label}`,
+        })),
+      ], async item => {
+        if (item.edge) this.openEdge(item.edge);
+        else {
+          await this.expand(item.id);
+          if (this.current.id !== item.id) return;
+        }
+        detail.focus();
+      });
       this.element.querySelector('[data-action="zoom-in"]').onclick = () => this.zoom(1.2);
       this.element.querySelector('[data-action="zoom-out"]').onclick = () => this.zoom(0.82);
       this.element.querySelector('[data-action="fit"]').onclick = () => this.fit(true);
@@ -574,9 +592,11 @@
     async expand(id) {
       if (this.cache.has(id)) { this.current = this.cache.get(id); this.refresh(false); showEntryCard(this.current, this); return; }
       this.status.textContent = "Loading connections…";
-      try { this.add(await get(resourcePath(id))); } catch (error) { this.status.textContent = error.message; }
+      try { this.add(await get(resourcePath(id))); }
+      catch (error) { this.status.textContent = error.message; announce(error.message); }
     }
     refresh(fit = false) {
+      this.picker.open = false;
       const graphVisible = selectedGraphs().has("asserted");
       const types = selectedTypes();
       const release = releaseFilter.value;
@@ -594,12 +614,12 @@
       this.visibleNodes = [...this.nodes.values()].filter(allowed).sort((a, b) => (a.id === this.root.id ? -1 : b.id === this.root.id ? 1 : 0) || (connected.has(b.id) ? 1 : 0) - (connected.has(a.id) ? 1 : 0) || b.degree - a.degree || a.label.localeCompare(b.label)).slice(0, app.renderLimit);
       const ids = new Set(this.visibleNodes.map(node => node.id));
       this.visibleEdges = eligible.filter(edge => ids.has(edge.subject) && ids.has(edge.object));
-      this.layout();
-      this.status.textContent = `${format(this.visibleNodes.length)} ${plural(this.visibleNodes.length, "entry")} · ${format(this.visibleEdges.length)} ${plural(this.visibleEdges.length, "link")}`;
-      if (fit) setTimeout(() => this.fit(true), 340); else this.draw();
+      this.layout(fit);
+      this.status.textContent = `${format(this.visibleNodes.length)} ${Graph.plural(this.visibleNodes.length, "entry")} · ${format(this.visibleEdges.length)} ${Graph.plural(this.visibleEdges.length, "link")}`;
       this.element.querySelector(".graph-title small").textContent = `${sourceName(this.root.release)} · ${format(this.visibleNodes.length)} shown`;
     }
-    layout() {
+    layout(fit) {
+      this.cancelLayout?.();
       const ordered = [...this.visibleNodes].sort((a, b) => (a.id === this.root.id ? -1 : b.id === this.root.id ? 1 : 0) || b.degree - a.degree || a.id.localeCompare(b.id));
       const golden = 2.399963229728653;
       ordered.forEach((node, index) => {
@@ -607,15 +627,14 @@
         const theta = index * golden + (hash(node.id) % 628) / 100, radius = 24 * Math.sqrt(index);
         node.tx = Math.cos(theta) * radius; node.ty = Math.sin(theta) * radius;
       });
-      const start = performance.now();
-      const tick = now => {
-        const t = Math.min(1, (now - start) / 280), ease = 1 - Math.pow(1 - t, 3);
-        for (const node of ordered) { node.x = node.sx + (node.tx - node.sx) * ease; node.y = node.sy + (node.ty - node.sy) * ease; }
-        this.draw();
-        if (t < 1) this.animation = requestAnimationFrame(tick);
-      };
-      if (this.animation) cancelAnimationFrame(this.animation);
-      this.animation = requestAnimationFrame(tick);
+      this.cancelLayout = Graph.animate(280, ease => {
+        for (const node of ordered) {
+          node.x = node.sx + (node.tx - node.sx) * ease;
+          node.y = node.sy + (node.ty - node.sy) * ease;
+        }
+        if (fit && ease === 1 && ordered.length) this.fit();
+        else this.draw();
+      });
     }
     resize() {
       const box = this.canvas.getBoundingClientRect();
@@ -642,7 +661,7 @@
     drawEdge(edge) {
       const source = this.nodes.get(edge.subject), target = this.nodes.get(edge.object);
       if (!source || !target) return;
-      const from = this.screen(source), to = this.screen(target), active = this.edgeActive(edge), color = relationColor(edge), alpha = active ? 0.9 : 0.28;
+      const from = this.screen(source), to = this.screen(target), active = this.edgeActive(edge), color = relationColor(edge), alpha = active ? 0.9 : Graph.mutedAlpha;
       this.ctx.beginPath(); this.ctx.moveTo(from.x, from.y); this.ctx.lineTo(to.x, to.y);
       this.ctx.strokeStyle = color; this.ctx.globalAlpha = alpha; this.ctx.lineWidth = active ? 1.8 : 1;
       this.ctx.setLineDash(edge.statement_type === "MappingAssertion" ? [7, 5] : edge.statement_type === "CrossRingRelationAssertion" ? [2, 4] : edge.statement_type === "DerivedRelation" ? [1, 3] : []);
@@ -652,7 +671,7 @@
     drawNode(node, neighbors) {
       const point = this.screen(node), selected = node.id === this.current?.id, rooted = node.id === this.root.id, hovered = node === this.hoverNode;
       const connected = neighbors.has(node.id), dim = this.current && !selected && !connected && !rooted, radius = selected ? 8 : rooted ? 7 : node.degree > 8 ? 6.5 : 5;
-      this.ctx.globalAlpha = dim ? 0.4 : 1;
+      this.ctx.globalAlpha = dim ? Graph.mutedAlpha : 1;
       if (selected || hovered || rooted) {
         this.ctx.beginPath(); this.ctx.arc(point.x, point.y, radius + 4, 0, Math.PI * 2);
         this.ctx.fillStyle = selected ? "rgba(31,92,58,0.18)" : "rgba(28,25,23,0.1)"; this.ctx.fill();
@@ -662,10 +681,7 @@
       this.ctx.strokeStyle = selected ? "#1c1917" : "#fbf8f3"; this.ctx.lineWidth = selected ? 2 : 1.25; this.ctx.stroke();
       this.ctx.globalAlpha = 1;
       if (selected || rooted || hovered || app.matches.has(node.id)) {
-        this.ctx.font = "11px Inter, system-ui, sans-serif"; this.ctx.textBaseline = "middle";
-        const x = point.x + radius + 5, width = this.ctx.measureText(node.label).width;
-        this.ctx.fillStyle = "rgba(255,255,255,0.92)"; this.ctx.fillRect(x - 3, point.y - 8, width + 6, 16);
-        this.ctx.fillStyle = "#1c1917"; this.ctx.fillText(node.label, x, point.y);
+        Graph.drawLabel(this.ctx, node, point, radius);
       }
     }
     draw() {
@@ -687,19 +703,20 @@
       const minX = Math.min(...this.visibleNodes.map(n => n.tx)), maxX = Math.max(...this.visibleNodes.map(n => n.tx));
       const minY = Math.min(...this.visibleNodes.map(n => n.ty)), maxY = Math.max(...this.visibleNodes.map(n => n.ty));
       const k = Math.min(1.8, Math.max(0.25, Math.min((box.width - 90) / (maxX - minX + 70), (box.height - 100) / (maxY - minY + 70))));
-      const target = { x: -(minX + maxX) / 2 * k, y: -(minY + maxY) / 2 * k, k }, from = { ...this.view }, started = performance.now();
-      const tick = now => {
-        const t = animate ? Math.min(1, (now - started) / 200) : 1, ease = 1 - Math.pow(1 - t, 3);
-        this.view = { x: from.x + (target.x - from.x) * ease, y: from.y + (target.y - from.y) * ease, k: from.k + (target.k - from.k) * ease };
-        this.draw();
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+      const target = { x: -(minX + maxX) / 2 * k, y: -(minY + maxY) / 2 * k, k };
+      Graph.move(this, target, () => this.draw(), animate ? 200 : 0);
     }
     zoom(factor) { this.view.k = Math.max(0.05, Math.min(400, this.view.k * factor)); this.draw(); }
     hitNode(x, y) { return [...this.visibleNodes].reverse().find(node => { const p = this.screen(node); return Math.hypot(x - p.x, y - p.y) < 30; }) || null; }
     distance(px, py, a, b) { const dx = b.x - a.x, dy = b.y - a.y, len = dx * dx + dy * dy; if (!len) return Infinity; const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len)); return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy)); }
     hitEdge(x, y) { return this.drawnEdges().find(edge => { const s = this.nodes.get(edge.subject), t = this.nodes.get(edge.object); return s && t && this.distance(x, y, this.screen(s), this.screen(t)) < 18; }) || null; }
+    openEdge(edge) {
+      const other = edge.subject === this.current.id ? "object" : "subject";
+      showRelationCard(this.current, {
+        edge, label: edge.label, otherId: edge[other], otherLabel: this.nodes.get(edge[other]).label,
+        edges: this.equivalentEdges(edge),
+      }, this);
+    }
     bindCanvas() {
       this.canvas.addEventListener("pointerdown", event => { this.canvas.setPointerCapture(event.pointerId); this.drag = { x: event.clientX, y: event.clientY, vx: this.view.x, vy: this.view.y, moved: false }; this.canvas.classList.add("panning"); });
       this.canvas.addEventListener("pointermove", event => {
@@ -723,7 +740,7 @@
         if (this.drag && !this.drag.moved) {
           const node = this.hitNode(x, y), edge = node ? null : this.hitEdge(x, y);
           if (node) this.expand(node.id);
-          else if (edge && this.current) showRelationCard(this.current, { edge, otherId: edge.subject === this.current.id ? edge.object : edge.subject, label: edge.label, otherLabel: (edge.subject === this.current.id ? edge.object_label : edge.subject_label) || short(edge.subject === this.current.id ? edge.object : edge.subject), edges: this.equivalentEdges(edge) }, this);
+          else if (edge && this.current) this.openEdge(edge);
         }
         this.drag = null; this.canvas.classList.remove("panning");
       });
@@ -737,7 +754,7 @@
         this.draw();
       }, { passive: false });
     }
-    destroy() { if (this.animation) cancelAnimationFrame(this.animation); this.observer.disconnect(); this.element.remove(); }
+    destroy() { this.cancelLayout?.(); this.cancelMove?.(); this.observer.disconnect(); this.element.remove(); }
   }
 
   class OverviewView {
@@ -761,9 +778,14 @@
       this.element = document.createElement("article");
       this.element.className = "graph-pane";
       this.element.dataset.graph = "atlas-overview";
-      this.element.innerHTML = `<div class="graph-head"><div class="graph-title"><b>Official lists map</b><small>Every connected reference list</small></div><div class="graph-tools"><button type="button" data-action="zoom-in" aria-label="Zoom in overview">+</button><button type="button" data-action="zoom-out" aria-label="Zoom out overview">−</button><button type="button" data-action="fit" aria-label="Fit overview">⌂</button></div></div><canvas tabindex="0" role="img" aria-label="Overview map of reference lists"></canvas><div class="graph-status"></div>`;
+      this.element.innerHTML = `<div class="graph-head"><div class="graph-title"><b>Official lists map</b><small>Every connected reference list</small></div><div class="graph-tools"><button type="button" data-action="zoom-in" aria-label="Zoom in overview">+</button><button type="button" data-action="zoom-out" aria-label="Zoom out overview">−</button><button type="button" data-action="fit" aria-label="Fit overview">⌂</button></div></div><canvas role="img" aria-label="Overview map of reference lists"></canvas><span class="graph-status"></span>`;
       workspace.prepend(this.element);
-      this.canvas = this.element.querySelector("canvas"); this.ctx = this.canvas.getContext("2d"); this.status = this.element.querySelector(".graph-status");
+      this.canvas = this.element.querySelector("canvas"); this.ctx = this.canvas.getContext("2d");
+      this.status = this.element.querySelector(".graph-status");
+      this.picker = Graph.picker(this.status, "Official list", () => this.visibleNodes, node => {
+        this.select(node);
+        detail.focus();
+      });
       this.element.querySelector('[data-action="zoom-in"]').onclick = () => this.zoom(1.2);
       this.element.querySelector('[data-action="zoom-out"]').onclick = () => this.zoom(0.82);
       this.element.querySelector('[data-action="fit"]').onclick = () => this.fit(true);
@@ -778,6 +800,7 @@
       return { total, dominant };
     }
     refresh(fit = false) {
+      this.picker.open = false;
       const graphVisible = selectedGraphs().has("asserted"), ring = ringFilter.value;
       this.visibleNodes = graphVisible ? [...this.nodes.values()].filter(node => !ring || node.ring === ring) : [];
       const ids = new Set(this.visibleNodes.map(node => node.id));
@@ -785,8 +808,8 @@
       this.maxTotal = Math.max(1, ...this.visibleEdges.map(edge => edge.total));
       this.simulate();
       const crossTotal = this.visibleEdges.reduce((sum, edge) => sum + edge.total, 0);
-      this.status.textContent = graphVisible ? `${format(this.visibleNodes.length)} lists · ${format(crossTotal)} cross-list links` : "Catalog layer hidden.";
-      if (fit) setTimeout(() => this.fit(true), 320); else this.draw();
+      this.status.textContent = graphVisible ? `${format(this.visibleNodes.length)} ${Graph.plural(this.visibleNodes.length, "list")} · ${format(crossTotal)} cross-list ${Graph.plural(crossTotal, "link")}` : "Catalog layer hidden.";
+      if (fit && this.visibleNodes.length) this.fit(); else this.draw();
     }
     simulate() {
       const nodes = this.visibleNodes, index = new Map(nodes.map(node => [node.id, node])), golden = 2.399963229728653;
@@ -839,20 +862,17 @@
         if (!s || !t) continue;
         const from = this.screen(s), to = this.screen(t), active = this.hoverEdge === edge || (this.selected && (edge.source === this.selected || edge.target === this.selected));
         this.ctx.beginPath(); this.ctx.moveTo(from.x, from.y); this.ctx.lineTo(to.x, to.y);
-        this.ctx.strokeStyle = relationColor({ statement_type: edge.dominant }); this.ctx.globalAlpha = active ? 0.88 : 0.3;
+        this.ctx.strokeStyle = relationColor({ statement_type: edge.dominant }); this.ctx.globalAlpha = active ? 0.88 : Graph.mutedAlpha;
         this.ctx.lineWidth = (1 + 2.8 * Math.log(1 + edge.total) / Math.log(1 + this.maxTotal)) + (active ? 0.6 : 0);
         this.ctx.stroke(); this.ctx.globalAlpha = 1;
       }
       for (const node of [...this.visibleNodes].sort((a, b) => b.r - a.r)) {
         const point = this.screen(node), radius = Math.max(3.5, node.r * this.view.k), selected = node.id === this.selected, hovered = node === this.hoverNode;
         this.ctx.beginPath(); this.ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
-        this.ctx.fillStyle = sourceColor(node.id); this.ctx.globalAlpha = node.satellite ? 0.65 : 0.92; this.ctx.fill(); this.ctx.globalAlpha = 1;
+        this.ctx.fillStyle = sourceColor(node.id); this.ctx.globalAlpha = node.satellite ? Graph.mutedAlpha : 0.92; this.ctx.fill(); this.ctx.globalAlpha = 1;
         this.ctx.strokeStyle = selected ? "#1c1917" : "#fbf8f3"; this.ctx.lineWidth = selected ? 2 : 1; this.ctx.stroke();
         if (radius >= 11 || hovered || selected) {
-          this.ctx.font = "11px Inter, system-ui, sans-serif"; this.ctx.textBaseline = "middle";
-          const x = point.x + radius + 5, width = this.ctx.measureText(node.label).width;
-          this.ctx.fillStyle = "rgba(255,255,255,0.92)"; this.ctx.fillRect(x - 3, point.y - 8, width + 6, 16);
-          this.ctx.fillStyle = "#1c1917"; this.ctx.fillText(node.label, x, point.y);
+          Graph.drawLabel(this.ctx, node, point, radius);
         }
       }
     }
@@ -863,14 +883,8 @@
       const minX = Math.min(...this.visibleNodes.map(n => n.tx - n.r)), maxX = Math.max(...this.visibleNodes.map(n => n.tx + n.r));
       const minY = Math.min(...this.visibleNodes.map(n => n.ty - n.r)), maxY = Math.max(...this.visibleNodes.map(n => n.ty + n.r));
       const k = Math.min(1.6, Math.max(0.1, Math.min((box.width - 110) / (maxX - minX + 80), (box.height - 110) / (maxY - minY + 80))));
-      const target = { x: -(minX + maxX) / 2 * k, y: -(minY + maxY) / 2 * k, k }, from = { ...this.view }, started = performance.now();
-      const tick = now => {
-        const t = animate ? Math.min(1, (now - started) / 200) : 1, ease = 1 - Math.pow(1 - t, 3);
-        this.view = { x: from.x + (target.x - from.x) * ease, y: from.y + (target.y - from.y) * ease, k: from.k + (target.k - from.k) * ease };
-        this.draw();
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+      const target = { x: -(minX + maxX) / 2 * k, y: -(minY + maxY) / 2 * k, k };
+      Graph.move(this, target, () => this.draw(), animate ? 200 : 0);
     }
     zoom(factor) { this.view.k = Math.max(0.05, Math.min(400, this.view.k * factor)); this.draw(); }
     hitNode(x, y) { return [...this.visibleNodes].sort((a, b) => a.r - b.r).find(node => { const p = this.screen(node); return Math.hypot(x - p.x, y - p.y) < Math.max(22, node.r * this.view.k) + 12; }) || null; }
@@ -914,7 +928,7 @@
         this.draw();
       }, { passive: false });
     }
-    destroy() { if (this.animation) cancelAnimationFrame(this.animation); this.observer.disconnect(); this.element.remove(); }
+    destroy() { this.cancelMove?.(); this.observer.disconnect(); this.element.remove(); }
   }
 
   function showOverviewNodeCard(node) {
@@ -942,7 +956,7 @@
   function updateWorkspace() {
     const count = graphs.size + (overview ? 1 : 0);
     workspace.dataset.count = String(count);
-    metricViewsNote.textContent = `${format(graphs.size)} entry ${plural(graphs.size, "map")} open`;
+    metricViewsNote.textContent = `${format(graphs.size)} entry ${Graph.plural(graphs.size, "map")} open`;
     $("#graph-empty").hidden = count > 0;
   }
 
@@ -972,7 +986,7 @@
   async function addGraph(id) {
     if (graphs.has(id)) {
       const existing = graphs.get(id);
-      existing.element.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      Graph.reveal(existing.element, "nearest");
       existing.fit(true);
       showEntryCard(existing.current, existing);
       return;
@@ -997,6 +1011,7 @@
   function removeGraph(id) {
     const view = graphs.get(id);
     if (!view) return;
+    if (view.element.contains(document.activeElement)) $("#fit-all").focus();
     graphs.delete(id);
     view.destroy();
     updateWorkspace();
@@ -1113,7 +1128,10 @@
   }
 
   toggleGraphBtn.addEventListener("click", () => setGraphOpen(!app.graphOpen));
-  hideGraphBtn.addEventListener("click", () => setGraphOpen(false));
+  hideGraphBtn.addEventListener("click", () => {
+    setGraphOpen(false);
+    toggleGraphBtn.focus();
+  });
 
   searchForm.addEventListener("submit", event => {
     event.preventDefault();
@@ -1173,7 +1191,8 @@
   };
 
   window.addEventListener("keydown", event => {
-    if (event.key === "/" && document.activeElement !== search && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")) {
+    if (event.key === "Escape") tooltip.classList.remove("visible");
+    if (event.ctrlKey && event.key === "/" && document.activeElement !== search && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")) {
       event.preventDefault();
       search.focus();
     }
