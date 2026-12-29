@@ -318,6 +318,8 @@ def test_a_cited_range_says_whether_one_act_holds_all_of_it(records):
     assert not whole("7481", "7491", "7401")  # a section of the 1996 law that is not in that act
     assert not whole("7481", "8301")  # and the Animal Health Protection Act
     assert not whole("7481", "74910")  # no such section
+    # Positive-law title (title 49) where every section lacks "of" still counts as one act.
+    assert in_one_act(records, ["49-101", "49-105"], [records.keys["usc/49-102"], records.keys["usc/49-103"]])
 
 
 def test_the_three_acts_of_the_old_title_5_appendix_lead_to_the_code_of_today(records):

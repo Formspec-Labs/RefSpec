@@ -296,7 +296,7 @@ def read_authorities(records, sources):
         if part_acts := cited_acts([records.rows[target] for target in sorted(targets - {None})]):
             row["x"]["acts"] = part_acts
         if ranges:
-            row["x"]["ranges"] = sorted(ranges)
+            row["x"]["ranges"] = [list(r) for r in sorted({tuple(r) for r in ranges})]
         for laws, how in ((on_page, BY_PAGE), (meant.values(), MISPRINT)):
             for law in {records.keys[f"law/{law_address(key)}"] for key in laws} - targets:
                 records.edges.append((here, law, "authority", "allows", sources[("rule", how, date)]))
