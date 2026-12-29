@@ -1,7 +1,7 @@
 import { fits, listNumber, listsOfAll, manifest, nearest, record, search, titles, type Title } from './data.ts';
 import { ideaOf, ideaSuggest, type Idea, type Topic } from './ideas.ts';
 import { fold, titled, tokens } from './text.ts';
-import { meanings, titleRules, tries } from './tries.ts';
+import { asks, meanings, titleRules, tries } from './tries.ts';
 import { Kind, Rows, SearchBox, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { many, type Question } from './words.ts';
 
@@ -62,6 +62,11 @@ async function answers(question: Question, text: string) {
 /** Other words to search for, when these find nothing. */
 export const Tries = ({ tries, path = '/search/' }: { tries: string[]; path?: string }) => tries.length > 0 && (
   <>Try {tries.map((word, i) => <>{i > 0 && ' or '}<a href={`${path}?q=${encodeURIComponent(word)}`}>{word}</a></>)}.</>
+);
+
+/** For a question that finds nothing. Both examples find regulations. */
+export const OneThing = ({ path = '/search/' }: { path?: string }) => (
+  <>Search for one thing at a time, such as {['popcorn', 'toys'].map((word, i) => <>{i > 0 && ' or '}<a href={`${path}?q=${word}`}>{word}</a></>)}.</>
 );
 
 /** The regulations whose title has the words, then those whose title has another name for the same thing. */
@@ -130,7 +135,7 @@ function Covering({ question, q }: { question: Question; q: string }) {
         <>
           {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={lines(subjects)} /></>}
           {!subjects.length && !said.length && !renamed.length && (
-            <p class="note stop">No regulation title or subject here has “{q}”. {words.length ? <Tries tries={words} path={question.path} /> : !others.length && 'Try another word.'} {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
+            <p class="note stop">No regulation title or subject here has “{q}”. {words.length ? <Tries tries={words} path={question.path} /> : asks(q) ? <OneThing path={question.path} /> : !others.length && 'Try another word.'} {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
           )}
           <Titled q={q} said={said} renamed={renamed} />
           {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={lines(others.map((topic) => ({ topic })))} /></>}

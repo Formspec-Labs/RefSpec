@@ -7497,8 +7497,9 @@ split of REF-100. Two facts behind the subject question lived only in the site.
 a link: the Federal Register files no regulation under its topic "Mattresses and mattress pads", and RefSpec does not say
 that it does.
 
-The page takes words out of a question ("is honey regulated") by a stricter rule than a search has. A word is offered when it
-names a subject, or has regulations or at least two leads to them. A title alone proves little: "yard" is in "play yards".
+The page does not pick a word out of a question. Several rules for it passed the questions they were made for and failed new
+ones: "feed the deer behind my house" offered Housing. A question offers only a longer name in it, such as "food stamps", or
+asks for one thing at a time.
 
 <a id="ref-106"></a>
 ## REF-106 — A Code section names the act it is part of
