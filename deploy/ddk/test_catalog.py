@@ -98,8 +98,8 @@ def test_section_laws_and_laws_carry_model_check_cautions(tmp_path):
     for name in ("usc-section-laws", "laws"):
         pq.write_table(pa.table({column: ["a"] for column in TABLES[name].keys.split()}), path)
         records[name] = discovery_record(table_spec(name, path, path.name))
-    assert "79" in records["usc-section-laws"]["cautions"][0]["details"]
-    assert "50" in records["usc-section-laws"]["cautions"][0]["details"]
+    assert "82" in records["usc-section-laws"]["cautions"][0]["details"]
+    assert "51" in records["usc-section-laws"]["cautions"][0]["details"]
     assert "13" in records["laws"]["cautions"][0]["summary"]
 
 

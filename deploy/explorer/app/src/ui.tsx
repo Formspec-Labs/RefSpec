@@ -66,8 +66,8 @@ const ICONS: Record<string, string> = {
 export const Icon = ({ name }: { name: string }) => <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 /** Some names take no article, such as "Public Law 115-232", "Billy's Law", and "Kristen's Act". */
 export const actArticle = (name: string) => (/^Public Law|['’]s (?:Act|Law)\b/.test(name) ? '' : 'the ');
-export const Act = ({ act: [key, name, also] }: { act: [string, string, string, ...unknown[]] }) => (
-  <>{actArticle(name)}<a href={url.record(key)}>{name}</a>{also && <>, also called {/^Title |^[A-Z]+$|['’]s (?:Act|Law)\b/.test(also) ? '' : 'the '}{also}</>}</>
+export const Act = ({ act: [key, name, also, , within] }: { act: [string, string, string, unknown?, string?] }) => (
+  <>{actArticle(name)}<a href={url.record(key)}>{name}</a>{also && <>, also called {/^Title |^[A-Z]+$|['’]s (?:Act|Law)\b/.test(also) ? '' : 'the '}{also}</>}{within && <> (part of {actArticle(within)}{within})</>}</>
 );
 
 export const Says = ({ children }: { children: ComponentChildren }) => <span class="ok"><Icon name="ok" /><span>{children}</span></span>;

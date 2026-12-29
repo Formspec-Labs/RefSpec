@@ -593,6 +593,11 @@ def shorter(title, most=120):
     return title if len(title) <= most else title[:most].rpartition(" ")[0].rstrip(",;") + " …"
 
 
+def quoted(text):
+    """GovInfo and the House print a quotation mark as "" or as in ``Buck''."""
+    return re.sub(r'""|``|\'\'', '"', text)
+
+
 def read_enacted():
     """Every public law since 1957 that GovInfo lists, by number. The newest have only their bill's page so far."""
     laws = {}
@@ -601,7 +606,9 @@ def read_enacted():
         lzma.open(LAWS / "laws.tsv.xz", "rt", encoding="utf8") as old,
     ):
         for file in (new, old):
-            laws |= {row["law"]: row for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)}
+            for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE):
+                row |= {field: quoted(row[field]) for field in ("title", "short_title")}
+                laws[row["law"]] = row
     return laws
 
 
@@ -706,6 +713,7 @@ def read_laws(db, records):
         FROM {in_quotes(ACTS / "usc-act-sections.parquet")} WHERE act_section IN ('1', '1(a)') AND v IS NOT NULL GROUP BY ALL ORDER BY ALL""").fetchall():
         starts[key] = None if key in starts or page is None else (volume, page)
     where, owners, called, loose = defaultdict(list), defaultdict(set), defaultdict(list), {}
+    names = [(quoted(name), *rest) for name, *rest in names]
     for name, name_key, kind, key, title, section, _, division, volume, page in names:
         cleaned = clean_popular_section(section) if section else section
         if title and cleaned and [title, cleaned] not in where[name_key]:
@@ -1033,7 +1041,7 @@ def read_section_laws(records, laws):
         row, law = records.at(f"usc/{title}-{section.replace(' ', '_')}"), laws.get(found.law)
         if not row or not law:
             continue
-        row["x"]["of"] = [f"law/{law['local']}", found.name or law_name(found.law), found.also, found.act_section]
+        row["x"]["of"] = [f"law/{law['local']}", found.name or law_name(found.law), found.also, found.act_section, found.within]
         # The Communications Decency Act added § 230 to the Communications Act of 1934.
         # The Education Amendments give eight sections the same title. Start at § 901.
         if (found.law, found.act_section) == ("1934:652", "230"):
