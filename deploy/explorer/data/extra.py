@@ -369,7 +369,7 @@ def read_authorities(records, sources):
         if ranges:
             row["x"]["ranges"] = [list(r) for r in sorted({tuple(r) for r in ranges})]
         linked = {records.keys[f"law/{law_address(key)}"] for key in [*on_page, *meant.values()]} | targets - {None}
-        names = {name for _, *both, _ in part_acts for name in both if name}
+        names = {name for act in part_acts for name in (*act[1:3], *act[4:]) if name}  # act[3] is the list of sections.
         sections = {one["local"].split("-", 1)[1].lower() for one in map(records.rows.__getitem__, linked) if one["list"] == "usc"}
         for law in map(records.rows.__getitem__, linked):
             if law["list"] == "law":
