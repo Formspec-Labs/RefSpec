@@ -130,7 +130,7 @@ function Covering({ question, q }: { question: Question; q: string }) {
         <>
           {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={lines(subjects)} /></>}
           {!subjects.length && !said.length && !renamed.length && (
-            <p class="note stop">No regulation here matches “{q}”. The rules may use another word. <Tries tries={words} path={question.path} /> {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
+            <p class="note stop">No regulation title or subject here has “{q}”. {words.length ? <Tries tries={words} path={question.path} /> : !others.length && 'Try another word.'} {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
           )}
           <Titled q={q} said={said} renamed={renamed} />
           {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={lines(others.map((topic) => ({ topic })))} /></>}

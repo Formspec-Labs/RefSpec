@@ -614,9 +614,11 @@ def test_a_regulation_is_found_by_another_name_in_its_title(tmp_path):
             "cfr/14-2": ("Drone aircraft", {}, {"c": "14 CFR Part 2", "s": "Removed"}),
         },
     )
-    assert list(titled(held, group(held), held.parts)) == [
-        [["14-107", "Small unmanned aircraft systems", "14 CFR Part 107", "Unmanned aircraft"]]
-    ]
+    named = ["14-107", "Small unmanned aircraft systems", "14 CFR Part 107", "Unmanned aircraft"]
+    ideas = group(held)
+    assert list(titled(held, ideas, held.parts, [[]])) == [[named]]
+    # With a subject of its own, one list's word for it is not enough.
+    assert list(titled(held, ideas, held.parts, [["drone"]])) == [[]]
 
 
 def test_a_bare_name_leads_to_the_heading_that_claims_it_when_regulations_are_filed_there(tmp_path):

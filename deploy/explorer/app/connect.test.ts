@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
-import { manifest, record, start } from './src/data.ts';
+import { manifest, nearest, record, start } from './src/data.ts';
 import type { Topic } from './src/ideas.ts';
 import { meanings, tries } from './src/tries.ts';
 import { TIES } from './src/words.ts';
@@ -254,7 +254,7 @@ test('everyday words lead to subjects and to regulations that use another word',
 
 test('a question that finds nothing offers only words that do', { skip }, async () => {
   assert.deepEqual(await tries('is it illegal to rip the tag off my mattress', true), ['mattress']);
-  assert.deepEqual(await tries('can my landlord evict me', true), ['evict']);
+  assert.deepEqual(await tries('can my landlord evict me', true), ['eviction']);
   assert.deepEqual(await tries('evicted', true), ['eviction']);
   assert.deepEqual(await tries('do food stamps cover pizza', true), ['food stamps']);
   assert.deepEqual(await tries('how much sugar can be in cereal', true), ['sugar', 'cereal']);
@@ -268,5 +268,17 @@ test('a question that finds nothing offers only words that do', { skip }, async 
   assert.deepEqual(await tries('can my boss fire me', true), []);
   assert.deepEqual(await tries('who checks my elevator', true), []);
   assert.deepEqual(await tries('can I bring my dog on a plane', true), ['dog', 'plane']);
+  // Only a title has these words, or one far subject.
+  for (const text of ['who do I call about bees in my yard', 'can they turn off my heat', 'can the bank charge me', 'can they raise my bill', 'how do I know a restaurant is clean']) {
+    for (const word of ['yard', 'heat', 'charge', 'bill', 'clean']) assert.ok(!(await tries(text, true)).includes(word), text);
+  }
+  for (const [text, word] of [['is popcorn regulated', 'popcorn'], ['is honey regulated', 'honey'], ['are eggs safe', 'eggs'], ['are my kids toys safe', 'toys'],
+    ['what do I do with my old batteries', 'batteries'], ['can I buy cigarettes', 'cigarettes'], ['are background checks legal', 'background checks']]) {
+    assert.deepEqual(await tries(text, true), [word]);
+  }
+  // Not the same word again, which would lead back here.
+  for (const word of ['perfume', 'perfumes', 'email']) assert.deepEqual(await tries(word, true), []);
+  assert.equal(await nearest('restaraunt'), 'restaurant');
+  assert.ok(!(await meanings('household appliances')).idea!.p);
   assert.deepEqual(await tries('zzqx', false), []);
 });

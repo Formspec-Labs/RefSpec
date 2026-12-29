@@ -1,12 +1,12 @@
 import { abroad, known, listNumber, listsOfAll, nearest, related, search, titles, type Title } from './data.ts';
 import { ideaNamed, secondIdea, type Idea } from './ideas.ts';
-import { titled, tokens } from './text.ts';
+import { forms, titled, tokens } from './text.ts';
 
 const MOST = 60;
 const LONGEST = 3;
 const SMALL = new Set(('a about against all allowed also am an and any anyone are as at be because been before being but by can could cover covers did do does doing down for from get gets give go had has have '
   + 'he her him his how i if illegal in into is it its just keep know law laws legal legally let like make many may me more most much must my need no not of off on one or our out over own '
-  + 'please put regulation regulations rule rules she should so some someone something take tell than that the their them then there these they thing things this those to too up us use very '
+  + 'old new used safe unsafe regulated banned buy sell eat please put regulation regulations rule rules she should so some someone something take tell than that the their them then there these they thing things this those to too up us use very '
   + 'want was we were what when where which while who why will with without would you your').split(' '));
 
 /** Whether a search finds at least one English (non-foreign-list) record. */
@@ -32,18 +32,30 @@ export async function meanings(text: string): Promise<{ idea: Idea | null; secon
   return { idea, second: idea?.t || second?.k === idea?.k ? null : second };
 }
 
-/** How well a search would do: 3 for a subject with regulations or one to try, 2 for a title, 1 for a thing or record with this name. */
-async function worth(text: string): Promise<{ value: number; named: boolean }> {
-  const { idea, second } = await meanings(text);
+/** Whether a Federal Register subject starts with the word: "Mattresses and mattress pads", but not "Fire prevention" for "fire". */
+const heads = (word: string, label: string) => {
+  const [first, next] = tokens(label);
+  return forms(word).includes(first) && (!next || next === 'and');
+};
+
+/** How well a search would do: 3 for a subject with regulations or one to try, 2 for a title, 1 for a thing or record with this name.
+ * `sure` is stricter, for a word taken out of a question. A title that has it proves little: "yard" is in "play yards". Neither does
+ * one other subject to try with nothing beside it, as MeSH puts heat under Weather. */
+async function worth(text: string): Promise<{ value: number; named: boolean; sure: boolean }> {
+  const [{ idea, second }, { exact, all }, lists] = await Promise.all([meanings(text), search(text), listsOfAll()]);
   const named = Boolean(idea ?? second);
-  if (idea?.t || idea?.o || second) return { value: 3, named };
-  const { exact, all } = await search(text);
-  if (idea?.p || (await titleRules(text, all, await listsOfAll())).length) return { value: 2, named };
-  return { value: idea || (exact.length && text.includes(' ')) ? 1 : 0, named };
+  const topic = listNumber('fr-topic');
+  const subject = (await titles(all.filter((n) => lists[n] === topic).slice(0, MOST))).some(({ label }) => heads(text, label));
+  const sure = Boolean(subject || idea?.t || second || (idea?.o && (idea.o.length > 1 || idea.p)));
+  if (idea?.t || idea?.o || second) return { value: 3, named, sure };
+  if (idea?.p || (await titleRules(text, all, lists)).length) return { value: 2, named, sure };
+  return { value: idea || (exact.length && text.includes(' ')) ? 1 : 0, named, sure };
 }
 
 // Before a thing: "my dog", "on a plane". After "who" or "I" the next word is what someone does, as in "who checks".
-const BEFORE = new Set(('a about an and any are at by can could do does for from her his in into is many more much my no of off on or our out over some that the their these this those what with without your').split(' '));
+const BEFORE = new Set(('a about an and any are at buy by can could do does eat for from her his in into is many more much my new no of off old on or our out over sell some that the their these this those used what with without your').split(' '));
+/** Whose thing it is: "my kids toys" asks about toys. */
+const OWNERS = new Set('kid kids child childs childrens baby babys babies'.split(' '));
 const AFTER = new Set('me my you your us our him his her it its them their the a an this that these those'.split(' '));
 
 /** Parts of a question to search for instead. With `rules`, only those that lead to a regulation. A wrong word is worse than none,
@@ -64,7 +76,7 @@ export async function tries(text: string, rules: boolean): Promise<string[]> {
   }
   for (const [at, word] of words.entries()) {
     if (small(at) || !free(at, at + 1)) continue;
-    const alone = small(at - 1) && small(at + 1) && (at === 0 || BEFORE.has(words[at - 1]));
+    const alone = small(at + 1) && (at === 0 || BEFORE.has(words[at - 1]) || OWNERS.has(words[at - 1]));
     // What someone does, as in "my landlord evict me". It counts only when it isn't also the name of a thing, as "fire" is.
     const done = at > 0 && !small(at - 1) && AFTER.has(words[at + 1]);
     if (!alone && (!done || (await worth(word)).named)) continue;
@@ -73,9 +85,12 @@ export async function tries(text: string, rules: boolean): Promise<string[]> {
     const others = [...(words.length > 1 ? [word] : []), await related(word), spell && spell !== word ? spell : null];
     for (const other of others) {
       if (!other) continue;
-      if (!rules && other === spell) {
+      if (words.length > 1) {
+        const { named, sure } = await worth(other);
+        if (!sure && (rules || !named)) continue;
+      } else if (!rules && other === spell) {
         if (!(await hasEnglishHit(other)) && (await worth(other)).value < 1) continue;
-      } else if ((await worth(other)).value < (other === word ? least : 2)) {
+      } else if ((await worth(other)).value < 2) {
         continue;
       }
       found.push({ at, to: at + 1, word: other });
