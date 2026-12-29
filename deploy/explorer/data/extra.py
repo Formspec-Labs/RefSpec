@@ -133,7 +133,9 @@ def code_lists(text):
         piece = run[: turn.start()] if turn else run
         # Drop interleaved act section numbers before the next U.S.C. head or Pub. L. inside a "secs." clause (17 CFR 240).
         clause_start = max(text.rfind(";", 0, head.start()) + 1, text.rfind("Section ", 0, head.start()), 0)
-        at_next = (not turn and end < len(text)) or (turn is not None and bool(re.match(r"Pub(?:lic|\b)", run[turn.start() :], re.IGNORECASE)))
+        at_next = (not turn and end < len(text)) or (
+            turn is not None and bool(re.match(r"Pub(?:lic|\b)", run[turn.start() :], re.IGNORECASE))
+        )
         if at_next and ACT_SECTION_CLAUSE.search(text[clause_start : head.start()]):
             piece = TRAILING_ACT_SEC.sub(r"\1", piece)
         runs.setdefault(title, []).append(piece)
@@ -370,11 +372,15 @@ def read_forms(records, sources):
         if requests and (expires := requests[0]["expiration_date"]) and expires < HELD_ON:
             row["x"]["pastApprovalDate"] = True
         agency, total = agencies[code], total + 1
-        if agency.match != "same":
+        if agency.match != "same" or "agency" not in records.lists:
             row["x"]["office"] = agency.name
-        if agency.agency:
+        if agency.agency and "agency" in records.lists:
             stated = any(not r["reference"].endswith("CF") for r in requests)
-            kinds = [("stated", RUNS, HELD_ON) if stated else ("rule", STARTS, HELD_ON if requests else HISTORICAL_REPORT_DATE)]
+            kinds = [
+                ("stated", RUNS, HELD_ON)
+                if stated
+                else ("rule", STARTS, HELD_ON if requests else HISTORICAL_REPORT_DATE)
+            ]
             there = records.keys[f"agency/{agency.agency}"]
             if slug(agency.name) != slug(records.rows[there]["label"]):
                 kinds.append(("review", MATCHED, AGENCY_REPORT_DATE))
@@ -424,6 +430,8 @@ def read_counties(path, pin, records):
 
 def read_closures(records):
     """Agencies that ended with no successor."""
+    if "agency" not in records.lists:
+        return
     agencies = {row["x"]["fr"]: row for row in records.rows if row["list"] == "agency"}
     for path in sorted(HISTORY.glob("*.json")):
         for fact in json.loads(path.read_text())["facts"]:
@@ -461,7 +469,9 @@ def read_other_names(records):
     for row in records.rows:
         for text in (row["label"], row.get("about"), *(a[0] for a in row["alts"])):
             for found in INITIALS.finditer(text or ""):
-                named = laws.get(slug(re.sub(r"^(?:(?:the|of|and|for|in|to|with|or) )+", "", found[1], flags=re.IGNORECASE)), ())
+                named = laws.get(
+                    slug(re.sub(r"^(?:(?:the|of|and|for|in|to|with|or) )+", "", found[1], flags=re.IGNORECASE)), ()
+                )
                 if len(named) == 1:
                     also = records.rows[next(iter(named))]["also"]
                     if found[2] not in also:

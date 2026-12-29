@@ -5,7 +5,7 @@ import { namesFor, pickWordFiles, samBridge, start, type Extra } from './src/dat
 import { englishNames, goalDistances, ideaGraph, ideaNamed, solveIdeaPath, ideasFor, shouldShowIdeaFirst, solution, split, type Idea } from './src/ideas.ts';
 import { agencyMatcher } from './src/passage.ts';
 import { fold, place } from './src/text.ts';
-import { matchDirection, namedLawLinks, uscStateText } from './src/words.ts';
+import { GROUPS, MAP_GROUPS, matchDirection, namedLawLinks, TIES, uscStateText } from './src/words.ts';
 
 test('pickWordFiles skips LCSH numeric sh buckets for alphabetic words', () => {
   const words = [
@@ -147,6 +147,14 @@ test('split Idea keys keep translations out of the reader and preserve EuroVoc a
     ['same', [], [[3, 'drink', 'Beverage', 0]]],
   ] });
   assert.deepEqual(matches, [{ idea: coffee, member: coffee.m[2], bridge: ['eurovoc/drink', 'Beverage'] }]);
+});
+
+test('Treasury links describe a shared fiscal code in both directions', () => {
+  for (const group of ['accounts', 'holders'] as const) {
+    assert.match(GROUPS[group], /same fiscal code/);
+    assert.equal(MAP_GROUPS[group], GROUPS[group]);
+    assert.equal(TIES[group], 'shares a Treasury fiscal code with');
+  }
 });
 
 test('only accounts bridged through SAM.gov get the attribution', () => {

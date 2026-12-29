@@ -11,6 +11,7 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+from agency_crosswalks import SHARED_CGAC, account_matches, account_symbol, opm_parent, read_agency_crosswalks
 from text import tokens
 
 HERE = Path(__file__).resolve().parent
@@ -97,6 +98,9 @@ class Records:
 
     def __init__(self):
         self.rows, self.ids, self.keys, self.edges = [], {}, {}, []
+        self.lists = set()
+        self.blocked_pairs, self.blocked_agencies, self.blocked_sources = set(), set(), set()
+        self.blocked_alias_names = set()
         # The published tables have no fields for title citations or ranges between Code sections.
         # Keep those out of the CFR tables until the explorer assembles its graph.
         self.explorer_edges = []
@@ -105,6 +109,7 @@ class Records:
         key = f"{list_}/{local}"
         if key in self.keys:
             raise SystemExit(f"Two records share the key {key}")
+        self.lists.add(list_)
         row = {"list": list_, "local": local, "label": label, "code": code, "alts": [], "also": [], "x": {}, **more}
         self.keys[key] = len(self.rows)
         for item in ids:
@@ -114,6 +119,10 @@ class Records:
 
     def at(self, key):
         return self.rows[self.keys[key]] if key in self.keys else None
+
+    def key(self, index):
+        row = self.rows[index]
+        return f"{row['list']}/{row['local']}"
 
 
 def read_code(list_, id_, notations):
@@ -262,6 +271,7 @@ def read_atlas_links(db, records, lists, sources):
                 who = SPEAKERS.get((a, b)) or (SPEAKERS.get((a, None)) if a != b else None) or lists[a]["publisher"]
                 source = ("stated", who, date)
             records.edges.append((records.ids[subject], records.ids[object_], out, back, sources[source]))
+    read_agency_crosswalks(records, sources)
     link_agencies(records, sources, lists)
 
 
@@ -269,13 +279,26 @@ def link_agencies(records, sources, lists):
     """Join the registry, eCFR review and Atlas only after all three have supplied their matches."""
     rows = records.rows
     same, accounts = defaultdict(set), defaultdict(set)
+    parents = defaultdict(set)
     identities = {"agency", "regsgov", "ecfr-agency", "sam-org"}
     for a, b, group, _, _ in records.edges:
-        if group == "accounts" and rows[b]["list"] == "treasury-account":
+        if group in ("parent", "children"):
+            child, parent = (a, b) if group == "parent" else (b, a)
+            if rows[child]["list"] in ("agency", "sam-org"):
+                parents[child].add(parent)
+        elif group == "accounts" and rows[b]["list"] == "treasury-account":
             accounts[a].add(b)
         elif group == "same" and rows[a]["list"] in identities and rows[b]["list"] in identities:
             same[a].add(b)
             same[b].add(a)
+
+    # Atlas gives every SAM sub-tier a parent. Count each root once per
+    # fiscal code, including roots without a registry match.
+    codes = {i: {account_symbol(rows[j])[:3] for j in held} for i, held in accounts.items()}
+    claims = Counter()
+    for index, cgacs in codes.items():
+        if index not in parents and rows[index]["list"] == "sam-org":
+            claims.update(cgacs)
 
     def agencies(index):
         return {i for i in same[index] if rows[i]["list"] == "agency"}
@@ -285,10 +308,23 @@ def link_agencies(records, sources, lists):
 
     for index in sorted(same, key=lambda i: rows[i]["local"]):
         kind = rows[index]["list"]
-        if kind == "sam-org" and len(matches := agencies(index)) == 1:
+        if kind == "sam-org" and index not in parents and len(matches := agencies(index)) == 1:
             (agency,) = matches
-            why = "These Treasury accounts are listed via SAM.gov for the same organization."
+            # A registry umbrella can contain independent SAM roots. Only a
+            # dedicated code absent from the parent can cross that boundary.
+            parent_codes = set()
+            for parent in parents.get(agency, ()):
+                parent_codes.update(codes.get(parent, ()))
+                for source in same.get(parent, ()):
+                    parent_codes.update(codes.get(source, ()))
+            why = "The Treasury account shares a fiscal code via SAM.gov. The code alone cannot establish who administers it."
             for account in sorted(accounts[index] - accounts[agency]):
+                cgac = account_symbol(rows[account])[:3]
+                shared = claims[cgac] > 1
+                if agency in parents and (shared or cgac in SHARED_CGAC or cgac in parent_codes):
+                    continue
+                if not account_matches(rows[index], rows[agency], rows[account], shared=shared):
+                    continue
                 records.edges.append((agency, account, "accounts", "holders", rule(why, kind)))
                 accounts[agency].add(account)
         if kind != "regsgov":
@@ -316,11 +352,7 @@ def link_agencies(records, sources, lists):
             source = sources[("stated", lists[kind]["publisher"], lists[kind]["date"])]
             records.edges.append((index, fcc, "parent", "children", source))
         elif kind == "opm-agency":
-            code = row["local"]
-            if len(code) != 4 or code.endswith("00"):
-                continue  # DN and DN00 both name the Department of Energy.
-            prefix = f"opm-agency/{code[:2]}"
-            parent = records.keys.get(prefix + "00", records.keys.get(prefix))
+            parent = opm_parent(records, row["local"])
             if parent is not None:
                 why = "The first two characters of this OPM subelement code identify its parent agency."
                 records.edges.append((index, parent, "parent", "children", rule(why, kind)))
@@ -341,12 +373,9 @@ def read_registry(db, folder, records, sources):
     def decided(row):
         return (row["decision"]["decided_on"] or "")[:10]
 
-    old = {}
-    for id_, index in list(records.ids.items()):
-        if id_.startswith("urn:ref:federal-register-agency:"):
-            old[id_] = records.rows[index]
+    old = {id_: records.rows[i] for id_, i in records.ids.items() if id_.startswith("urn:ref:federal-register-agency:")}
     rows = {}
-    for org in table("agency-registry-organizations"):
+    for org in table("agency-registry-organizations") if "agency" in records.lists else ():
         id_ = org["resource_iri"]
         before = old.get(id_)
         if before:
@@ -401,17 +430,58 @@ def read_registry(db, folder, records, sources):
     for id_, pairs in holders.items():
         if id_ in records.ids:
             records.rows[records.ids[id_]]["x"]["codes"] = pairs
+    withheld_codes = set()
+    for item in table("agency-registry-non-emissions"):
+        subject, target = item["subject"], item["object"]
+        if subject in rows:
+            rows[subject]["x"]["no"].append([item["subject_value"] or item["item_id"], item["reasoning"]])
+            agency = records.key(records.ids[subject])
+            if not target:
+                records.blocked_agencies.add(agency)
+            elif target in records.ids:
+                records.blocked_pairs.add((agency, records.key(records.ids[target])))
+        elif item["item_id"].startswith("no-fr-bridge:regs:"):
+            withheld_codes.add(item["subject_value"])
+    for item in table("agency-registry-components"):
+        # Components such as CISA live on their SAM record, even without the agency list.
+        if "sam-org" not in records.lists:
+            continue
+        index = records.ids[item["resource_iri"]]
+        row = records.rows[index]
+        row["label"], row["code"] = item["name"], item["regulations_gov_code"]
+        row["also"].append(item["former_name"])
+        row["about"] = f"Called the {item['former_name']} until {item['renamed_on']}."
+        if row["code"] in withheld_codes:
+            records.blocked_sources.add(records.key(index))
+        if rows:
+            records.edges.append((index, records.ids[item["parent"]], "parent", "children", listed))
+    bridge_lists = {
+        "federal-hierarchy-org": "sam-org",
+        "opm-ehri-agency-subelement": "opm-agency",
+        "ecfr-agency": "ecfr-agency",
+        "regulations-gov-agency": "regsgov",
+    }
     for bridge in table("agency-registry-bridges"):
         if not bridge["relation"].endswith("#sameEntityAs"):
             continue
-        if bridge["object"] not in records.ids:  # A code that Regulations.gov added after the Atlas was built.
-            code = bridge["object"].rsplit(":", 1)[1]
-            records.add("regsgov", code, bridge["object_publisher_name"], ids=[bridge["object"]], code=code)
+        target = bridge["object"]
+        kind = bridge_lists[target.split(":")[2]]
+        if kind not in records.lists:
+            continue
+        if kind == "regsgov" and target not in records.ids:  # New code since the Atlas release.
+            code = target.rsplit(":", 1)[1]
+            records.add(kind, code, bridge["object_publisher_name"], ids=[target], code=code)
+        if not rows:
+            continue
+        if target not in records.ids:
+            raise SystemExit(f"Missing registry bridge target {target}")
         source = sources[("review", "RefSpec", decided(bridge))]
-        records.edges.append((records.ids[bridge["subject"]], records.ids[bridge["object"]], "same", "same", source))
-        for pair in holders.get(bridge["object"], []):
+        records.edges.append((records.ids[bridge["subject"]], records.ids[target], "same", "same", source))
+        for pair in holders.get(target, []):
             if pair not in rows[bridge["subject"]]["x"]["codes"]:
                 rows[bridge["subject"]]["x"]["codes"].append(pair)
+    if not rows:
+        return  # --without agency
     for link in table("agency-registry-lcnaf-links"):
         rows[link["fr_resource"]]["x"]["lcnaf"] = [link["lcnaf_id"], link["wikidata_item"]]
     events = defaultdict(list)
@@ -434,26 +504,26 @@ def read_registry(db, folder, records, sources):
     for item in table("agency-registry-aliases"):
         if item["fr_resource"] not in rows:
             continue
+        if item["fr_relation"] == "partOf":
+            agency = records.key(records.ids[item["fr_resource"]])
+            target = item["target"]
+            if target is None:
+                records.blocked_alias_names.add((agency, item["name_key"]))
+            elif target in records.ids:
+                records.blocked_pairs.add((agency, records.key(records.ids[target])))
         name = item["alias_id"].removeprefix("alias:")
         cite = [[r["citation"], r["url"]] for r in item["records"] or []]
         row = rows[item["fr_resource"]]
         row["x"]["names"].append([item["name_key"], item["fr_relation"], item["reasoning"], cite])
         row["also"] += [item["name_key"], name.replace("-", " ")]
-    for item in table("agency-registry-non-emissions"):
-        if item["subject"] in rows:
-            rows[item["subject"]]["x"]["no"].append([item["subject_value"] or item["item_id"], item["reasoning"]])
-    for item in table("agency-registry-components"):
-        row = records.rows[records.ids[item["resource_iri"]]]
-        row["label"], row["code"] = item["name"], item["regulations_gov_code"]
-        row["also"].append(item["former_name"])
-        row["about"] = f"Called the {item['former_name']} until {item['renamed_on']}."
-        records.edges.append(
-            (records.ids[item["resource_iri"]], records.ids[item["parent"]], "parent", "children", listed)
-        )
     for row in rows.values():
         row["x"]["events"].sort(key=lambda e: e["date"])
         successors = [
-            s for e in row["x"]["events"] if not e.get("open") for s in e["to"] if any(f[0] == f"agency/{row['local']}" for f in e["from"])
+            s
+            for e in row["x"]["events"]
+            if not e.get("open")
+            for s in e["to"]
+            if any(f[0] == f"agency/{row['local']}" for f in e["from"])
         ]
         row["status"] = "Replaced by another agency" if successors else None
 
@@ -548,7 +618,7 @@ def own_name(names, start, title, first):
     names = [(*one[:4], {tuple(place) for place in one[4] if place[1] != "note"}) for one in names]
     whole = [one for one in names if one[2] is None]
     if start:
-        found = [one for one in whole if one[:2] == start] or [one for one in whole if titled(one) and 0 < ahead(one) <= 6]
+        found = [one for one in whole if one[:2] == start] or [one for one in whole if titled(one) and 0 < ahead(one) <= 6]  # fmt: skip
         if not found and len(whole) == 1:
             near = 0 < ahead(whole[0]) <= (1 if len(names) == 1 else 6)
             found = whole if near or whole[0][0] == UNPRINTED or first & whole[0][4] else []
@@ -800,7 +870,7 @@ def read_moves(db):
             (REWRITES[n][1], n)
             for n in REWRITES
             if REWRITES[n][0] == year + 1 < REWRITES[n][1] and place in tables[n]
-        ]
+        ]  # fmt: skip
         if next_tables:
             next_year, name = min(next_tables)
             return {end for one in tables[name][place] for end in (today(one, next_year) if one else [None])}
