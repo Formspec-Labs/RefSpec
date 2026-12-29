@@ -150,6 +150,12 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
   const uscItem: Item = { l: 0, k: '33-1251', n: '33 U.S.C. § 1251', x: { state: 'current' } };
   const cfrItem: Item = { l: 1, k: '7-1214', n: 'Christmas Tree Order', x: { authority: ['7 U.S.C. 7411', null, null, '2026-12-21'] } };
   assert.equal(textOf(answerFor({ item: uscItem, list: uscList, edges: [], past: null }).content), 'It is in the current U.S. Code.');
+  // A repealed number still prints in every edition, so its last edition says nothing. Where the text went does.
+  const old = (x: Item['x']) => textOf(answerFor({ item: { ...uscItem, x }, list: uscList, edges: [], past: null }).content);
+  assert.equal(old({ state: 'repealed', years: [['1994', '2024']], to: [['54', '100904', '54-100904', false, false]] } as never), 'It was repealed and is no longer in the current U.S. Code. Its text went to 54 U.S.C. § 100904.');
+  assert.equal(old({ state: 'transferred', years: [], to: [['34', '30101', '34-30101', false, false], ['34', '30102', '34-30102', false, false]] } as never), 'It was transferred to 34 U.S.C. § 30101 and 34 U.S.C. § 30102.');
+  assert.equal(old({ state: 'omitted', years: [['1994', '2024']], to: [['5', '1', '5-1', false, true]] } as never), 'It was omitted from the current U.S. Code.');
+  assert.equal(old({ state: 'gone', years: [['1994', '1997']] } as never), 'It is not in force in the current U.S. Code. It last appeared in 1997.');
   assert.equal(textOf(answerFor({ item: cfrItem, list: cfrList, edges: [], past: null }).content), 'Its authority note is below.');
   t.mock.method(globalThis, 'fetch', async (path: string) => {
     assert.equal(path, `${DATA_BASE}${MANIFEST_FILE}`);
@@ -282,4 +288,89 @@ test('an act that is one part of a larger law names that law too', async (t) => 
     ], 'law/111-203', 1),
     '. It includes the Consumer Financial Protection Act of 2010',
   );
+});
+
+test('connect does not report an included common section as left out, and onlyCommon rejects empty places', async (t) => {
+  const { gzipSync } = await import('node:zlib');
+  const server = await uiServer(t);
+  const { connect, isAct, onlyCommon } = await server.ssrLoadModule('/src/connect.ts') as typeof import('./src/connect.ts');
+  const { MANIFEST_FILE, start } = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
+  const { place } = await server.ssrLoadModule('/src/text.ts') as typeof import('./src/text.ts');
+  const gz = (bytes: Uint8Array) => new Uint8Array(gzipSync(bytes));
+  // Doc 0: law/93-579 (Privacy Act, wrote only wide section usc/5-552a)
+  // Doc 1: agency/other (writes cfr/99-1, which does not cite usc/5-552a)
+  // Doc 2: law/85-619 (another law that also wrote only wide section usc/5-552a)
+  // Doc 3: law/99-999 (an act with zero places in the Code)
+  const items: Item[] = [
+    { l: 0, k: '93-579', n: 'Privacy Act', x: { wrote: [['5-552a', '3', '5 U.S.C. § 552a']] } },
+    { l: 1, k: 'other', n: 'Other Agency' },
+    { l: 0, k: '85-619', n: 'Housekeeping Statute', x: { wrote: [['5-552a', '1', '5 U.S.C. § 552a']] } },
+    { l: 0, k: '99-999', n: 'Unplaced Act', x: { wrote: [] } },
+  ];
+  const keys = ['law/93-579', 'agency/other', 'law/85-619', 'law/99-999'];
+  const keyBuckets = new Map<number, [string, number][]>();
+  keys.forEach((key, doc) => {
+    const bucket = place(key)[0] % 2048;
+    keyBuckets.set(bucket, [...(keyBuckets.get(bucket) ?? []), [key, doc]]);
+  });
+  const tiesDoc = {
+    things: [
+      ['usc/5-552a', '5 U.S.C. § 552a'],
+      ['agency/other', 'Other Agency'],
+      ['agency/citing', 'Citing Agency'],
+    ],
+    parts: [
+      ['99-1', 'Other Rule', [1], []],
+      ['1-1', 'Privacy Rule', [0, 2], []],
+    ],
+    up: [],
+    wide: [0],
+  };
+  t.mock.method(globalThis, 'fetch', async (input: string) => {
+    const path = String(input);
+    if (path === `${DATA_BASE}${MANIFEST_FILE}`) {
+      return Response.json({
+        format: 3,
+        avgLength: 1,
+        version: 'connect-fixture',
+        firsts: [0],
+        ties: 'ties',
+        lists: [
+          { slug: 'law', publisher: 'House', date: '2026-08-24' },
+          { slug: 'agency', publisher: 'Federal Register', date: '2026-08-24' },
+        ],
+        sources: [],
+      });
+    }
+    if (path.endsWith('/ties.bin')) return new Response(gz(new TextEncoder().encode(JSON.stringify(tiesDoc))));
+    if (path.endsWith('/d/0.bin')) return new Response(gz(new TextEncoder().encode(JSON.stringify(items))));
+    const keyMatch = path.match(/\/k\/(\d+)\.bin$/);
+    if (keyMatch) {
+      const rows = (keyBuckets.get(Number(keyMatch[1])) ?? [])
+        .map(([key, doc]) => [...place(key), doc])
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+      return new Response(gz(new Uint8Array(new Uint32Array(rows.flat()).buffer)));
+    }
+    throw new Error(`Unexpected fetch: ${path}`);
+  });
+  await start();
+  // Tighten isAct to numbered/chaptered acts only.
+  assert.equal(isAct('law/93-579'), true);
+  assert.equal(isAct('law/1948-ch758'), true);
+  assert.equal(isAct('law/2020-named-only'), false);
+  // Empty placesOf must not satisfy onlyCommon.
+  assert.equal(onlyCommon({ partCount: 0, near: new Map(), spans: new Map(), names: new Map(), inside: new Map(), wide: new Set(['usc/5-552a']) }, 'law/99-999', []), false);
+  // Privacy Act vs non-citing agency: meets[0] is true, so common[0] must NOT claim usc/5-552a was left out.
+  const lawVsAgency = await connect('law/93-579', 'agency/other');
+  assert.equal(lawVsAgency?.found.kind, 'none');
+  if (lawVsAgency?.found.kind === 'none') {
+    assert.deepEqual(lawVsAgency.found.common, [[], []]);
+    assert.deepEqual(lawVsAgency.found.counts, [1, 1]);
+  }
+  // Law vs law: meets is false for both, so usc/5-552a IS reported as left out.
+  const lawVsLaw = await connect('law/93-579', 'law/85-619');
+  assert.equal(lawVsLaw?.found.kind, 'none');
+  if (lawVsLaw?.found.kind === 'none') {
+    assert.deepEqual(lawVsLaw.found.common, [['usc/5-552a'], ['usc/5-552a']]);
+  }
 });

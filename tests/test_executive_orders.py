@@ -32,6 +32,12 @@ def test_every_order_has_a_title_and_a_president():
         assert orders[older].url.startswith("https://web.archive.org/web/"), older
 
 
+def test_a_title_does_not_start_with_an_order_that_has_no_number():
+    orders = executive_orders()
+    assert not [order for order in orders.values() if order.title.startswith("Executive Order No. ")]
+    assert orders["9808"].title == "Establishing the President's Committee on Civil Rights"
+
+
 def test_a_change_joins_two_different_orders_once():
     pairs = [(link.later, link.earlier) for link in order_changes()]
     assert len(pairs) == len(set(pairs)) and all(builder.sort_key(later) > builder.sort_key(earlier) for later, earlier in pairs)

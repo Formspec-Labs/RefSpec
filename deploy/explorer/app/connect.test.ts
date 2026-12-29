@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { VNode } from 'preact';
 import { createServer } from 'vite';
-import { CIVIC, CONNECTABLE_ROSTERS, cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
+import { CIVIC, CONNECTABLE_ROSTERS, cites, citesName, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { MANIFEST_FILE, listNumber, manifest, nearest, record, start, type Item } from './src/data.ts';
 import { ideaOf, memberKey, solveIdeaPath, type Idea, type Topic } from './src/ideas.ts';
 import { asks, meanings, tries } from './src/tries.ts';
@@ -124,6 +124,23 @@ test('a law’s own count takes in the sections that many departments cite', { s
   const none = await ask('law/85-619', 'law/100-503');
   assert.ok(none.kind === 'none');
   assert.deepEqual(none.common, [['usc/5-301'], ['usc/5-552a']]);
+});
+
+test('a law known only by name counts the regulations that cite the name apart from those that cite its section', { skip }, async () => {
+  const counts = async (law: string) => citesName((await record(`law/${law}`))!);
+  const [name, section] = await counts('freedom-of-information-act');
+  assert.ok(name > 0 && name < 20 && section > 200, `${name} and ${section}`);
+  assert.equal((await counts('privacy-act'))[0], 1);
+  for (const law of ['paperwork-reduction-act', 'national-aeronautics-and-space-act', 'department-of-agriculture-organic-act', 'presidential-primary-matching-payment-account-act']) {
+    const [none, some] = await counts(law);
+    assert.ok(none === 0 && some > 0, `${law}: ${none} and ${some}`);
+  }
+});
+
+test('a law’s name alone, and a law that wrote only a common section, lead to an agency’s rules', { skip }, async () => {
+  // The House lists the Freedom of Information Act only as a name for 5 U.S.C. 552.
+  assert.equal((await linkOf('law/freedom-of-information-act', 'usc/5-552'))!.link, 'named');
+  for (const law of ['law/freedom-of-information-act', 'law/93-579']) assert.equal((await ask(law, 'agency/justice-department')).kind, 'regulations', law);
 });
 
 test('an office inside a department, and an agency’s code, lead to each other', { skip }, async () => {

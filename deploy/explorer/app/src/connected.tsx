@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { connect, linkOf, namedAuthorities, offers, openers, shares, slugOf, suggest, watchLivePaths, type Answer, type End, type Near, type Offer, type Way } from './connect.ts';
+import { connect, isAct, linkOf, namedAuthorities, offers, openers, shares, slugOf, suggest, watchLivePaths, type Answer, type End, type Near, type Offer, type Way } from './connect.ts';
 import { listOf, manifest, record } from './data.ts';
 import { explorerKeyForDataset } from './ddkLive.ts';
 import type { LiveGraphHop, LiveGraphPath } from './fastGraph.ts';
@@ -11,7 +11,7 @@ const TRY: [a: string, b: string, name: string, why: string][] = [
   ['agency/national-aeronautics-and-space-administration', 'fr-topic/019fc4eb-9000-7cae-bbe0-06f1e190bee5', 'NASA and animal welfare', 'Not only people have flown'],
   ['agency/food-and-drug-administration', 'fr-topic/019fc4eb-9000-7ef8-9928-1063404b7ccf', 'The FDA and airlines', 'Someone has to check the water on board'],
   ['law/111-148', 'fr-topic/019fc4eb-9000-78b8-ab06-2462919a72c4', 'Obamacare and health insurance', 'The close tie you would expect'],
-  ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act', '106 regulations; 30 cite it directly'],
+  ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act of 1977', '106 regulations; 30 cite it directly'],
   ['agency/minerals-management-service', 'agency/marine-minerals-administration', 'An agency that closed and one open today', 'Three changes apart'],
 ];
 
@@ -149,6 +149,9 @@ function between({ chain }: Way, { a, b }: Answer) {
   return [...new Set(chain.slice(start + 1, end < 0 ? -1 : end))];
 }
 
+/** How a law ties to a Code section. A name that the House lists for a section did not write it. */
+const tied = (laws: End[], who: string) => (laws.every(({ at }) => isAct(at)) ? `that ${who} wrote or changed` : 'that the name stands for');
+
 /** The answer in a sentence. */
 function told(answer: Answer, named: Set<string>): string {
   const { a, b, found, names } = answer;
@@ -157,7 +160,7 @@ function told(answer: Answer, named: Set<string>): string {
   const usesAssociatedAgency = Boolean(associatedAgency(a) || associatedAgency(b));
   if (named.size) {
     if (slugOf(a.key) === 'law' || slugOf(b.key) === 'law') {
-      return `The regulation cites ${many(named.size, 'U.S. Code section')} that the law wrote or changed.`;
+      return `The regulation cites ${many(named.size, 'U.S. Code section')} ${tied([a, b].filter((end) => slugOf(end.key) === 'law'), 'the law')}.`;
     }
     return `The regulations share ${many(named.size, 'named authority', 'named authorities')}.`;
   }
@@ -204,7 +207,7 @@ function Fine({ answer }: { answer: Answer }) {
   const law = laws.length > 1 ? 'one of the laws' : 'the law';
   return (
     <p class="lead below">
-      {through > 0 && laws.length > 0 && (cited ? `${count(cited)} ${cited === 1 ? 'cites' : 'cite'} ${laws.length > 1 ? 'both laws' : 'the law'} itself. ${through === 1 ? 'The other cites' : `The other ${count(through)} cite`} a U.S. Code section that ${law} wrote or changed.` : `${through === 1 ? 'It cites a U.S. Code section' : 'They cite U.S. Code sections'} that ${law} wrote or changed.`)}
+      {through > 0 && laws.length > 0 && (cited ? `${count(cited)} ${cited === 1 ? 'cites' : 'cite'} ${laws.length > 1 ? 'both laws' : 'the law'} itself. ${through === 1 ? 'The other cites' : `The other ${count(through)} cite`} a U.S. Code section ${tied(laws, law)}.` : `${through === 1 ? 'It cites a U.S. Code section' : 'They cite U.S. Code sections'} ${tied(laws, law)}.`)}
       {offices && ' This counts the offices inside the agency.'}
     </p>
   );
@@ -231,7 +234,7 @@ function Others({ ways, answer, named }: { ways: Way[]; answer: Answer; named: S
   return <Rows rows={rows} start={10} />;
 }
 
-const plain = (end: End, common: string[]) => (slugOf(end.at) === 'law' ? `No regulation here cites ${nameOf(end)} or ${common.length ? 'another' : 'a'} U.S. Code section that it wrote or changed.`
+const plain = (end: End, common: string[]) => (slugOf(end.at) === 'law' ? `No regulation here cites ${nameOf(end)} or ${common.length ? 'another' : 'a'} U.S. Code section ${isAct(end.at) ? 'that it wrote or changed' : 'that it names'}.`
   : slugOf(end.at) === 'agency' ? `${capital(nameOf(end))} writes no regulation today.` : `No regulation here leads to ${nameOf(end)}.`);
 
 /** Many departments cite these sections, so the finder leaves them out, and has to say so. */

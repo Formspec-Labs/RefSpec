@@ -3,6 +3,7 @@
 import bz2
 import json
 import re
+from collections import Counter
 from csv import DictReader
 from urllib.parse import urlsplit
 
@@ -50,14 +51,20 @@ def read_orders(records, sources):
             row["uri"] = order.url
             row["x"] = {"signed": order.signed, "president": order.president, "cite": order.cite}
     source = sources[("stated", "Office of the Federal Register", ARCHIVES_DATE)]
+    enders = Counter()
     for link in order_changes():
         new, old = (records.keys.get(f"eo/{number}") for number in (link.later, link.earlier))
         if new is None or old is None:
             continue
         records.edges.append((new, old, link.change, f"{link.change}by", source))
+        if link.change == "ended":
+            enders[link.earlier] += 1
     for number in orders_ended():
         if row := records.at(f"eo/{number}"):
-            row["status"] = "Revoked or replaced"
+            # Four later orders each replaced order 6910 for one place. An order this old has no note of its own to say
+            # when the last of it went.
+            part = enders[number] > 1 and not row.get("uri")
+            row["status"] = "Revoked or replaced, at least in part" if part else "Revoked or replaced"
 
 
 # The eCFR sets the letters l, o and i of a section number in italics, which leaves "78 o -4" for 78o-4.
