@@ -2,15 +2,16 @@
 
     python tools/build_section_laws.py [--check]
 
-``credits.tsv.xz`` holds the first law of every source credit, and ``names.tsv`` the names that a reader checked, for
-acts that go by a name for one title of a law or that the House's index files under another. A row with no name there
-drops one that the index gives for a whole law and that names only a title of it. Every other name is the one that the
-explorer's reader finds for the whole law (REF-095).
+``credits.tsv.xz`` holds the first law of every source credit. The name of an act comes from one of three places. The
+narrowest wins, so a name for one title of a law beats the name of the whole law, and then the first of these:
+
+1. ``names.tsv``, the names that a reader checked. A row with no name drops one that the index gives for a whole law and
+   that names only a title of it.
+2. ``short-titles.tsv.xz``, the words of the Code itself: "This title may be cited as ...".
+3. The name that the explorer's reader finds for the whole law (REF-095), mostly in the House's index.
 """
 
 import argparse
-import csv
-import lzma
 import re
 import sys
 from pathlib import Path
@@ -24,28 +25,10 @@ EVIDENCE = ROOT / "research/evidence/law-names-and-house-rules-2026-12-29"
 INDEX = ROOT / "portfolio/distributions/usc-act-index-2026-08-22/usc-popular-names.parquet"
 sys.path.insert(0, str(ROOT / "deploy/explorer/data"))
 from read import Records, law_name, read_act_names, read_laws
+from short_titles import CREDITS, number_of, read_credit, read_short_titles, rows
 
 # Titles that Congress enacted as law. Their first credit is the law that rewrote the title, which nobody cites.
 ENACTED = {1, 3, 4, 5, 9, 10, 11, 13, 14, 17, 18, 23, 26, 28, 31, 32, 35, 36, 37, 38, 39, 40, 41, 44, 46, 49, 51, 54}
-CREDIT = re.compile(
-    r"(?:Added )?(?:Pub\. L\. (?P<public>\d+-\d+)|\w+\.? \d+, (?P<year>\d{4}), ch\. ?(?P<chapter>\d+))"
-    r"(?P<part>[^§]*)(?:§§? ?(?P<section>[\w-]+))?"
-)
-# A law that passed other bills by reference prints the bill's own place in brackets: "§ 1(a) [title IX, § 902]".
-BILL = re.compile(r"\[(?P<part>[^\]§]*)§§? ?(?P<section>[\w-]+)")
-PART = re.compile(r"(?:div\. \w+, )?title [IVXL]+\b|div\. \w+")
-
-
-def read_credit(credit):
-    """(law, the title of the law, the section of the law), or None for the Revised Statutes and treaties."""
-    # An act that went by its section number before says "formerly", and one renamed says "Formerly act July 1, 1944".
-    own = re.split(r", as added |, formerly |, (?:\w+\.? \d+, \d{4}, )?\d+[A-Z]? Stat\. ", credit)[0]
-    found = CREDIT.match(own)
-    if not found:
-        return None
-    place = BILL.search(own) or found
-    part = PART.search(place["part"])
-    return found["public"] or f"{found['year']}:{found['chapter']}", part[0] if part else "", place["section"] or ""
 
 
 def read_names():
@@ -83,30 +66,54 @@ def whole_names(db):
     return names
 
 
+def told_names(whole):
+    """law -> [(title of the law, first and last section or None, name, "")] in the Code's own words.
+
+    A name that the index has too keeps the index's spelling and its second name. Two names for one whole law are left out.
+    """
+    names = {}
+    for law, found in read_short_titles().items():
+        known, whole_ones = whole.get(law, ("", "")), set()
+        for part, span, name, _, words in found:
+            if part or span:
+                names.setdefault(law, []).append((part, span, name, ""))
+            elif not (known[0] and known[0].casefold() in words.casefold()):
+                whole_ones.add(name)
+        if len(whole_ones) == 1:
+            names.setdefault(law, []).append(("", None, whole_ones.pop(), ""))
+    return names
+
+
 def build() -> bytes:
     db = duckdb.connect()
     checked, whole = read_names(), whole_names(db)
-    lines, seen, used = ["title\tsection\tlaw\tact_section\tname\talso"], set(), set()
-    with lzma.open(EVIDENCE / "credits.tsv.xz", "rt", encoding="utf8") as file:
-        for row in csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE):
-            place = row["title"], row["section"].lower()
-            credit = read_credit(row["first"])
-            if int(row["title"]) in ENACTED or not credit:
-                continue
-            if place in seen:
-                raise SystemExit(f"Two source credits for {place}")
-            seen.add(place)
-            law, part, section = credit
-            number = int(re.match(r"\d*", section)[0] or 0)
-            name = whole.get(law, ("", ""))
-            for its_part, span, *found in checked.get(law, ()):
+    told = told_names(whole)
+    lines, seen, used = ["title\tsection\tlaw\tact_section\tname\talso\twithin"], set(), set()
+    for row in rows(CREDITS):
+        place = row["title"], row["section"].lower()
+        credit = read_credit(row["first"])
+        if int(row["title"]) in ENACTED or not credit:
+            continue
+        if place in seen:
+            raise SystemExit(f"Two source credits for {place}")
+        seen.add(place)
+        law, part, section = credit
+        number, fits = number_of(section), []
+        for rank, names in enumerate((checked.get(law, ()), told.get(law, ()))):
+            for its_part, span, *name in names:
                 if (its_part in ("", part) or (its_part and part.startswith(f"{its_part}, "))) and (
                     not span or span[0] <= number <= span[1]
                 ):
-                    name = found
-                    used.add((law, its_part, span))
-                    break
-            lines.append("\t".join((*place, law, section, *name)))
+                    width = span[1] - span[0] if span else 10**6
+                    fits.append((not span and not its_part, width, -len(its_part), rank, name, (law, its_part, span)))
+        used |= {fit[5] for fit in fits if fit[3] == 0}
+        dropped = any(fit[3] == 0 and not fit[4][0] for fit in fits)
+        name = min((fit for fit in fits if fit[4][0]), default=None)
+        # The law's own name: a checked one, one that the Code tells, or the index's.
+        own = min((fit for fit in fits if fit[0] and fit[4][0]), default=None)
+        own = own[4] if own else ("", "") if dropped else whole.get(law, ("", ""))
+        name = name[4] if name else own
+        lines.append("\t".join((*place, law, section, *name, own[0] if own[0] != name[0] else "")))
     if idle := {(law, part, span) for law, rows in checked.items() for part, span, *_ in rows} - used:
         raise SystemExit(f"No section of the Code is in these parts: {sorted(idle, key=str)}")
     return ("\n".join(lines) + "\n").encode("utf8")

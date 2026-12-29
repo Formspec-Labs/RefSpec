@@ -1097,7 +1097,7 @@ def read_code_sections(db, records, laws):
     for (title, section), found in section_laws().items():
         row, law = records.at(f"usc/{title}-{section.replace(' ', '_')}"), laws.get(found.law)
         if row and law:
-            row["x"]["of"] = [f"law/{law['local']}", found.name or law_name(found.law), found.also, found.act_section]
+            row["x"]["of"] = [f"law/{law['local']}", found.name or law_name(found.law), found.also, found.act_section, found.within]
 
     acts = read_title5_acts()
     for key, row in laws.items():

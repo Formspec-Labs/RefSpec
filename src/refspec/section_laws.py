@@ -24,7 +24,11 @@ AS_OF = "2026-08-24"  # The day of the House's files, which run through Public L
 
 @dataclass(frozen=True, slots=True)
 class SectionLaw:
-    """``law`` is Table III's key, "92-573" or, before 1957, year and chapter as in "1948:758"."""
+    """``law`` is Table III's key, "92-573" or, before 1957, year and chapter as in "1948:758".
+
+    ``within`` is the name of the whole law when ``name`` is that of one title of it, as the Consumer Financial Protection
+    Act of 2010 is title X of the Dodd-Frank Wall Street Reform and Consumer Protection Act.
+    """
 
     title: str
     section: str
@@ -32,6 +36,7 @@ class SectionLaw:
     act_section: str
     name: str
     also: str
+    within: str
 
 
 @cache

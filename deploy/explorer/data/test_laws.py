@@ -136,12 +136,15 @@ def test_a_law_goes_by_the_name_of_the_whole_law(records, law, name):
 def test_a_section_names_the_act_that_it_is_part_of(records):
     section = records.at("usc/33-1251")
     act = ["law/1948-ch758", "Federal Water Pollution Control Act", "Clean Water Act"]
-    assert section["x"]["of"] == [*act, "101"]
+    assert section["x"]["of"] == [*act, "101", ""]
     # A rewritten title is itself the law. A law without a name goes by its number.
     assert "of" not in records.at("usc/49-101")["x"]
-    assert records.at("usc/33-3002")["x"]["of"][1] == "Public Law 107-372"
+    assert records.at("usc/21-695")["x"]["of"][1] == "Act of 1948, chapter 423"
     cited = [records.at(f"usc/{one}") for one in ("42-7401", "33-1251", "49-101", "33-1321")]
-    assert cited_acts(cited) == [[*act, ["33-1251", "33-1321"]], ["law/1955-ch360", "Clean Air Act", "", ["42-7401"]]]
+    assert cited_acts(cited) == [[*act, ["33-1251", "33-1321"], ""], ["law/1955-ch360", "Clean Air Act", "", ["42-7401"], ""]]
+    # One title of a law that has a name of its own keeps the name of the whole.
+    lending = records.at("usc/15-1601")["x"]["of"]
+    assert (lending[1], lending[4]) == ("Truth in Lending Act", "Consumer Credit Protection Act")
 
 
 def test_a_law_wrote_the_sections_that_are_still_its_own(records):

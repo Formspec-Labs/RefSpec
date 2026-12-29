@@ -24,6 +24,8 @@ const codeCite = (local: string) => local.replace('-', ' U.S.C. § ').replaceAll
 /** Whether a note cites a section "et seq.", so that the rule rests on more than that section. */
 const onward = (note = '', local: string) => note.replaceAll(/[()]/g, ' ').split(/\bet\.? seq/i).slice(0, -1).some((before) => before.trimEnd().replace(/,$/, '').endsWith(` ${local.split('-').slice(1).join('-')}`));
 export const sameLawNote = (all: NonNullable<Extra['acts']>, key: string, index: number) => {
+  const within = all[index][4];
+  if (within) return `. It is part of ${actArticle(within)}${within}`;
   const first = all.findIndex(([other]) => other === key);
   return first < index ? `. Congress passed it in the same law as ${actArticle(all[first][1])}${all[first][1]}` : '';
 };

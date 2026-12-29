@@ -359,9 +359,9 @@ TABLES = {
         row="One section and the act it is part of.",
         technical_notes=(
             "The first law in the section's source credit, from the Code of release point 119-102. `act_section` is the "
-            "section's number in that act. `name` is the act's name in the House's index of popular names, or a "
-            "name that a Claude model checked against the Code's short title notes, where an act is one title of a "
-            "larger law. It is empty where neither gives one. Titles that Congress enacted as law, such as title 49, "
+            "section's number in that act. `name` is the act's name in the Code's own short titles or the "
+            "House's index of popular names, or a name that a Claude model checked. Where an act is one title of a larger "
+            "law, `name` is that title's and `whole_law` is the larger law's. Both are empty where no source gives a name. Titles that Congress enacted as law, such as title 49, "
             "and sections from the Revised Statutes are left out."
         ),
         keys="title section",
@@ -1156,10 +1156,11 @@ CAUTIONS = {
     "usc-section-laws": {
         "summary": "Some act names in this table were checked or dropped by a Claude model, not verified one by one by a person.",
         "details": (
-            "79 act names in research/evidence/law-names-and-house-rules-2026-12-29/names.tsv "
-            "(13 whole-law names and 66 part- or section-range names) were checked by a Claude model against "
+            "81 act names in research/evidence/law-names-and-house-rules-2026-12-29/names.tsv "
+            "(13 whole-law names and 68 part- or section-range names) were checked by a Claude model against "
             "short-title notes, and 50 whole-law index names that appear to name only one title were dropped "
-            "without individual verification. All other names come from the House's index of popular names."
+            "without individual verification. All other names come from the "
+            "Code's own short titles or the House's index of popular names."
         ),
     },
     "laws": {

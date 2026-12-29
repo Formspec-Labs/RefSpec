@@ -55,7 +55,7 @@ def main():
                 if re.search(r"usc\d+\.xml$", name):
                     rows += places(files.read(name).decode())
     (OUT / "short-titles.tsv.xz").write_bytes(lzma.compress("".join("\t".join(row) + "\n" for row in rows).encode(), preset=9))
-    print(len(rows) - 1, "places,", len({row[:2] for row in rows}), "sections")
+    print(len(rows) - 1, "places,", len({row[:2] for row in rows[1:]}), "sections")
 
 
 if __name__ == "__main__":

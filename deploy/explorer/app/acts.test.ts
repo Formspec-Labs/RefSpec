@@ -224,3 +224,15 @@ test('a cited range is one piece, and the acts named are not called the only one
     'Federal Prison Industries, Inc. writes it. It rests on Executive Order 7523.',
   );
 });
+
+test('an act that is one part of a larger law names that law too', async (t) => {
+  const server = await uiServer(t);
+  const { answerFor, sameLawNote } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const whole = 'Dodd-Frank Wall Street Reform and Consumer Protection Act';
+  const item: Item = { l: 0, k: '12-5511', n: '12 U.S.C. § 5511', x: { state: 'current', of: ['law/111-203', 'Consumer Financial Protection Act of 2010', '', '1021', whole] } };
+  assert.equal(
+    textOf(answerFor({ item, list: { slug: 'usc' } as List, edges: [], past: null }).content),
+    `It is in the current U.S. Code. It is section 1021 of the Consumer Financial Protection Act of 2010 (part of the ${whole}).`,
+  );
+  assert.equal(sameLawNote([['law/111-203', 'Consumer Financial Protection Act of 2010', '', ['12-5511'], whole]], 'law/111-203', 0), `. It is part of the ${whole}`);
+});

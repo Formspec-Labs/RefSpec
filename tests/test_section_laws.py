@@ -20,7 +20,7 @@ def test_the_resource_is_what_the_evidence_gives():
             ("1948:758", "title I", "101"),
         ),
         # The place in the bill counts, not that of the clause that passed the bill by reference.
-        ("Pub. L. 106-387, § 1(a) [title IX, § 902], Oct. 28, 2000, 114 Stat. 1549", ("106-387", "title IX", "902")),
+        ("Pub. L. 106-387, § 1(a) [title IX, § 902], Oct. 28, 2000, 114 Stat. 1549", ("106-387", "§1(a), title IX", "902")),
         (
             "Pub. L. 115-232, div. A, title XVII, § 1742, Aug. 13, 2018, 132 Stat. 2208.)",
             ("115-232", "div. A, title XVII", "1742"),
@@ -46,8 +46,10 @@ def test_a_credit_starts_with_the_law_that_the_section_is_part_of(credit, read):
         (("42", "201"), "Public Health Service Act", ""),
         # The index files a law of 1969 under this act of 1966, which only renamed it later.
         (("16", "668dd"), "National Wildlife Refuge System Administration Act of 1966", ""),
-        # The index's name for this law belongs to its title I alone, and this section is in title II.
-        (("33", "3002"), "", ""),
+        # The index's name for this law belongs to its title I alone. The Code names title II, which holds this section.
+        (("33", "3002"), "National Oceanic and Atmospheric Administration Commissioned Officer Corps Act of 2002", ""),
+        # No source gives the law of 1948 behind 21 U.S.C. 695, on who pays for meat inspection, a name.
+        (("21", "695"), "", ""),
         # Division-only override in names.tsv applies to nested "div. I, title ..." credits.
         (("22", "6711"), "Chemical Weapons Convention Implementation Act of 1998", ""),
         (("22", "6771"), "Chemical Weapons Convention Implementation Act of 1998", ""),
@@ -55,6 +57,16 @@ def test_a_credit_starts_with_the_law_that_the_section_is_part_of(credit, read):
         (("2", "30a"), "Legislative Branch Appropriations Act, 1991", ""),
         (("15", "2056d"), "Consolidated Appropriations Act, 2021", ""),
         (("15", "4112"), "James M. Inhofe National Defense Authorization Act for Fiscal Year 2023", ""),
+        # The Code names this law, and the House's index does not.
+        (("16", "4201"), "African Elephant Conservation Act", ""),
+        # Pub. L. 106-554 passed nine bills, and several have a title I. This is the one for Congress's own offices.
+        (("2", "1903"), "Consolidated Appropriations Act, 2001", ""),
+        # One section of one of those bills passed a tenth.
+        (("16", "460ppp-1"), "Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000", ""),
+        # The credit prints title II by mistake.
+        (("16", "1455a"), "Coastal Zone Management Act of 1972", ""),
+        # "This part" in 20 U.S.C. 7541 is not title VI of the law.
+        (("20", "7541"), "Elementary and Secondary Education Act of 1965", ""),
     ],
 )
 def test_a_section_goes_by_the_act_that_it_is_part_of(place, name, also):
@@ -76,3 +88,35 @@ def test_nothing_here_is_a_title_that_is_itself_a_law_or_an_index_mark():
     assert not {int(law.title) for law in laws} & builder.ENACTED
     assert all(re.fullmatch(r"\d+-\d+|\d{4}:\d+", law.law) for law in laws)
     assert not [law for law in laws if " / " in law.name or re.search(r"\([^)]*[a-z][^)]*\)$", law.name)]
+
+
+def test_a_name_for_one_title_keeps_the_name_of_the_whole_law():
+    laws = section_laws()
+    assert (laws["12", "5511"].name, laws["12", "5511"].within) == (
+        "Consumer Financial Protection Act of 2010",
+        "Dodd-Frank Wall Street Reform and Consumer Protection Act",
+    )
+    assert laws["33", "1251"].within == ""
+    assert not [law for law in laws.values() if law.within == law.name and law.name]
+    assert not [law for law in laws.values() if re.search(r"[\[\]“”‘’]", law.name + law.within)]
+
+
+@pytest.mark.parametrize(
+    ("unit", "aside", "part", "section", "covers"),
+    [
+        ("act", "", "", "1", ("", None)),
+        ("title", "", "title III", "301", ("title III", (300, 399))),
+        ("title", "", "title X", "1001", ("title X", (1000, 1099))),
+        ("subtitle", " [subtitle C (§§ 1731-1733)]", "title XVII", "1731", ("title XVII", (1731, 1733))),
+        ("division", "", "div. B, §1000(a)(7), div. A, title VI", "601", ("div. B, §1000(a)(7), div. A", None)),
+        ("act", "", "§1(a)(9), title I", "101", ("§1(a)(9)", None)),
+        ("section", "", "title V", "596", ("title V", (596, 596))),
+        # Nothing printed says how far these reach.
+        ("subtitle", "", "title I", "101", None),
+        ("part", "", "title VI", "6301", None),
+    ],
+)
+def test_a_short_title_covers_what_its_words_say(unit, aside, part, section, covers):
+    from short_titles import reach  # The builder puts the explorer's readers on the path.
+
+    assert reach(unit, aside, part, section) == covers

@@ -72,7 +72,7 @@ SCHEMAS = {
         *needed("law"), *text("act_section"), number("title"), *needed("section", "link"),
         *text("table_status", "former_citation"), number("former_section_went_to", nullable=True),
     ],
-    "usc-section-laws": [number("title"), *needed("section", "law"), *text("act_section", "name", "other_name")],
+    "usc-section-laws": [number("title"), *needed("section", "law"), *text("act_section", "name", "other_name", "whole_law")],
     "usc-section-names": [number("title"), *needed("section", "citation"), *text("heading"), *needed("state"), *text("url")],
     "usc-section-moves": [
         *needed("former_title", "former_section"), number("first_year", nullable=True), number("last_year"),
@@ -167,7 +167,7 @@ def section_law_rows(sections):
         if of := row["x"].get("of"):
             title, section = code_place(row)
             act = section_laws()[title, section.lower()]
-            yield int(title), section, of[0].removeprefix("law/"), *(one or None for one in (act.act_section, act.name, act.also))
+            yield int(title), section, of[0].removeprefix("law/"), *(one or None for one in (act.act_section, act.name, act.also, act.within))
 
 
 def section_rows(sections):
