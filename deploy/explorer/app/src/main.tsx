@@ -12,7 +12,7 @@ import { Ask } from './question.tsx';
 import { ListPage, Lists } from './lists.tsx';
 import { Record } from './record.tsx';
 import { Search } from './search.tsx';
-import { useLoad, useTitle, Wait } from './ui.tsx';
+import { SearchBox, useLoad, useTitle, Wait } from './ui.tsx';
 import { QUESTIONS } from './words.ts';
 
 const NAV = [
@@ -35,6 +35,7 @@ function Missing() {
     <>
       <h1>There is no page here</h1>
       <p>Search for what you need, or <a href="/lists/">browse all</a>.</p>
+      <SearchBox label="Name, code or subject" />
     </>
   );
 }

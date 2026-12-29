@@ -12,7 +12,7 @@ export function About() {
       <Section title="How to read a link">
         <ul class="rows">
           <li class="flat"><b>A publisher says so</b><small>The list’s own publisher states the link. The page names it.</small></li>
-          <li class="flat"><b>Checked by RefSpec reviewers</b><small>Neither publisher states it. A reviewer compared the records and wrote down why they match.</small></li>
+          <li class="flat"><b>Decided by RefSpec</b><small>Neither publisher states it. RefSpec compared the records and wrote down why they match. RefSpec’s owner approved the matches in its list of agencies. AI reviewers settled the others.</small></li>
           <li class="flat"><b>Matched by one RefSpec AI reader</b><small>One AI reader chose, by name, the Federal Register agency behind the agency code on a government form. Nobody checked each one.</small></li>
           <li class="flat"><b>Matched by RefSpec AI reviewers who worked apart</b><small>Federal Register topics with Library of Congress headings, and eCFR agencies with Federal Register agencies. Two AI reviewers chose without seeing each other’s answers. For topics, a third settled what they disagreed on. Records with no good match were left without one.</small></li>
           <li class="flat"><b>Worked out by a rule</b><small>A fixed rule made the link, such as a code that starts with another code. The page gives the rule. Links between lists that rest only on a rule stay closed until you open them.</small></li>
@@ -25,7 +25,7 @@ export function About() {
         <Section title={name}>
           <ul class="rows">
             {manifest.lists.filter((l) => l.collection === id).map((l) => (
-              <li><a class="row" href={url.list(l.slug)}><b>{l.name}</b><small>{[l.publisher, l.date && `copied ${day(l.date)}`, RIGHTS[l.rights][0]].filter(Boolean).join(', ')}</small></a></li>
+              <li><a class="row" href={url.list(l.slug)}><b>{l.name}</b><small>{[l.publisher, l.date && `dated ${day(l.date)}`, RIGHTS[l.rights][0]].filter(Boolean).join(', ')}</small></a></li>
             ))}
           </ul>
         </Section>
