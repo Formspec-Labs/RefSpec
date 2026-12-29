@@ -12,7 +12,7 @@ the agency list leaves out.
 | `blind/` | What the reviewers saw |
 | `key/` | The agency behind each option and row. No reviewer saw it |
 | `verdicts/` | Each reviewer's answers |
-| `review.jsonl` | The answers both reviewers gave. `null` where there is none or they differ |
+| `review.jsonl` | The agreed answers and the separately marked FAR attribution below |
 | `derive.py` | Rebuilds `structure.tsv` and `review.jsonl` |
 
 The agency list was the same, byte for byte, as the copy of 2026-08-15 that RefSpec already pins at
@@ -41,3 +41,15 @@ saw the other's answers, the addresses that suggest a match, or the earlier deci
 The Food and Nutrition Service's chapter has been headed "Food and Nutrition Administration" since
 2026-06-24, though the agency list keeps the old name. Both reviewers placed its rules with the new
 agency.
+
+## Federal Acquisition Regulation, 2026-12-28
+
+The eCFR lists the Federal Acquisition Regulatory Council under `federal-acquisition-regulation`
+for title 48, chapter 1 only. The chapter heading reads “Federal Acquisition Regulation”.
+Chapter 2 begins the separate Defense Acquisition Regulations System. Both reviewers distinguished
+the Council from the System (round 1 row 253 and round 2 row 39).
+
+The Federal Register lists the Federal Acquisition Regulation System as FAR (agency 539).
+OIRA calls the joint entry for code 9000 “DOD/GSA/NASA (FAR)”. RefSpec links the 51 parts in
+force in chapter 1 to that entry as `writer`, leaving `same` empty. The `basis` field identifies
+this later decision. The original verdicts stand.

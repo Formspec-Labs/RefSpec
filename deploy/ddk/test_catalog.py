@@ -7,7 +7,19 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from catalog import CATALOG, LINKING_TABLES, ORG, PREFIX, TABLES, build, discovery_record, relationships, table_spec
+from catalog import (
+    CATALOG,
+    CONCEPT,
+    LINKING_TABLES,
+    LOOKUPS,
+    ORG,
+    PREFIX,
+    TABLES,
+    build,
+    discovery_record,
+    relationships,
+    table_spec,
+)
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
 from sources import PEERS, digest, pinned
@@ -49,6 +61,18 @@ def test_links_have_their_own_ids_and_start_from_a_published_table():
         assert len(link["source"]["paths"]) == len(link["target"]["paths"])
 
 
+def test_every_table_has_lookup_keys_and_typed_fields():
+    keys = {(entry["dataset"], tuple(entry["fields"])) for entry in LOOKUPS}
+    assert len(keys) == len(LOOKUPS)
+    assert {name for name, _ in keys} == {name for name, _ in CONCEPT} == TABLES.keys()
+    assert ("agency-projection", ("source_value",)) in keys
+    assert ("cfr-part-citations", ("cited_title", "cited_part")) in keys
+    assert ("county-succession", ("county_fips",)) in keys
+    assert CONCEPT["agency-registry-bridges", "subject"] == CONCEPT[ORG, "resource_iri"] != CONCEPT[ORG, "slug"]
+    for field in ("later_order", "earlier_order"):
+        assert CONCEPT["executive-order-changes", field] == CONCEPT["executive-orders", "executive_order"]
+
+
 def test_tables_matched_by_models_say_so(tmp_path):
     path = tmp_path / "table.parquet"
     found = {}
@@ -82,13 +106,19 @@ def test_release(tmp_path):
     assert result.report["decision"] == "passed"
     assert catalog["id"] == CATALOG
     assert {row["alias"] for row in catalog["datasets"]} == TABLES.keys()
+    columns = {path.stem: set(pq.read_schema(path).names) for path in files.values()}
+    for entry in LOOKUPS:
+        assert set(entry["fields"]) <= columns[entry["dataset"]]
+    for name, field in CONCEPT:
+        assert field in columns[name]
     assert {rel["target"]["catalog"] for rel in catalog["relationships"] if "catalog" in rel["target"]} == PEERS.keys()
     for version in catalog["versions"]:
         reference = version["reference"]["value"]
         assert digest(files[reference["remoteKey"]]) == reference["sha256"]
     rows = pq.read_table(tmp_path / "data/agency-anchors.parquet").to_pylist()
     assert {"resource_iri": "urn:ref:federal-register-agency:145", "fr_id": 145, "anchor": "fr_agency:145"} in rows
-    concepts = set(pq.read_table(tmp_path / "data/atlas-concepts.parquet")["resource"].to_pylist())
+    atlas = pq.read_table(tmp_path / "data/atlas-concepts.parquet", columns=["resource", "pref_label"])
+    concepts = set(atlas["resource"].to_pylist())
     edges = pq.read_table(tmp_path / "data/atlas-relations.parquet")
     assert set(edges["assertion_kind"].to_pylist()) == {
         "NativeRelationAssertion",
@@ -101,6 +131,19 @@ def test_release(tmp_path):
     parts = set(pq.read_table(tmp_path / "data/cfr-parts.parquet")["resource"].to_pylist())
     indexed = {concept for concept in concepts if concept.startswith("urn:ref:cfr-part:")}
     assert indexed and indexed <= parts
+    subjects = pq.read_table(tmp_path / "data/cfr-subjects.parquet").to_pylist()
+    topics = {
+        r["resource"]: r["pref_label"].casefold()
+        for r in atlas.to_pylist()
+        if r["resource"].startswith("urn:ref:source-concept:v2:federal-register-api:")
+    }
+    assert len(subjects) == 369 and all(topics[r["topic_resource"]] == r["topic"].casefold() for r in subjects)
+    assert not {f"urn:ref:cfr-part:{r['cfr_title']}:{r['cfr_part']}" for r in subjects} & indexed
+    assert pq.read_metadata(tmp_path / "data/county-succession.parquet").num_rows == 37
+    definitions = catalog["extensions"]["urn:ddk:catalog:assembly"]["datasetDefinitions"]
+    events = next(p for p in definitions["county-succession"]["properties"] if p["name"] == "events")
+    assert (events["logicalType"], events["items"]["logicalType"]) == ("array", "object")
+    assert "nested JSON" in events["description"] and "county_fips" in events["description"]
     slugs = set(pq.read_table(files_named(files, ORG), columns=["slug"])["slug"].to_pylist())
     for name, columns in {"ecfr-agencies": ("same_agency", "belongs_to"), "cfr-part-agencies": ("agency",)}.items():
         table = pq.read_table(tmp_path / f"data/{name}.parquet")
@@ -327,8 +370,6 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
 
 
 def test_ontology_concepts_cover_at_least_20_canonical_concepts():
-    from catalog import CONCEPT
-
     uniq = set(CONCEPT.values())
     assert len(uniq) >= 20
     assert CONCEPT[("laws", "law")] == "urn:ddk:legislative:concept:public-law"

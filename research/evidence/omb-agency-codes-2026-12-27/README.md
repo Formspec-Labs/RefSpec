@@ -10,7 +10,7 @@ The first four digits of a control number are an agency code, and each request i
 `tools/build_omb_agencies.py` joins the two into the resource that `refspec.registry.omb_inventory.agency_codes` reads.
 
 A Claude model made the matches, by name, and read each against both lists. No person has approved them one by one. `match` is `same` when the code and the agency are
-one office, and `part` when the Federal Register does not list the office, so the match is the department it belongs to.
+one office, and `part` when the Federal Register does not list the office, so the match is the agency responsible for its work.
 Codes such as "Departmental and Others" are the department itself.
 
 Four codes have no match. The National Gallery of Art (3100) and Grants.gov (4040) are not on the Federal Register's
@@ -31,3 +31,9 @@ Specific-office overrides reviewed on 2026-12-28 (RefSpec#44):
   `veterans-employment-and-training-service` (`same`).
 - `1515` (`Customs Revenue Function`) maps to `customs-service` (`same`); all 98 numbers under `1515` in this inventory
   appear only in the 2001 list, prior to the 2003 transfer into Homeland Security / CBP (`1651`).
+
+OIRA lists `0750` as Defense Acquisition Regulations Council (DARC). All eight active requests
+under that code name the Defense Federal Acquisition Regulation Supplement. They now lead to
+the Defense Acquisition Regulations System (Federal Register agency 97). The match stays
+`part` so the explorer also shows the Council's own name. The separate `9000` entry names
+DOD/GSA/NASA (FAR) and leads to the Federal Acquisition Regulation System (agency 539).

@@ -86,7 +86,7 @@ code	name	acronym	agency	match
 0715	Space Force	USSF		
 0720	Office of Assistant Secretary for Health Affairs	DODOASHA	defense-department	part
 0730	Defense Finance and Accounting Service	DFAS	defense-department	part
-0750	Defense Acquisition Regulations Council	DARC	defense-department	part
+0750	Defense Acquisition Regulations Council	DARC	defense-acquisition-regulations-system	part
 0790	Office of the Secretary	OS	defense-department	part
 0900	Department of Health and Human Services	HHS		
 0905	Public Health Service	PHS		

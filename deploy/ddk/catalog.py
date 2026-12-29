@@ -22,6 +22,11 @@ CONCEPTS = "atlas-concepts"
 AGENCY_CODE = "urn:ddk:regulatory:concept:agency-code"
 FR_AGENCY = "urn:ddk:regulatory:concept:federal-register-agency"
 ANCHOR = "urn:refspec:agency-registry:anchor"
+FR_RESOURCE = "urn:refspec:concept:federal-register-agency-resource"
+ATLAS_RESOURCE = "urn:refspec:concept:atlas-resource"
+ORDER_NUMBER = "urn:ddk:regulatory:concept:executive-order-number"
+CFR_TITLE = "urn:refspec:concept:cfr-title-number"
+CFR_PART = "urn:refspec:concept:cfr-part-number"
 
 
 # Tables whose rows only say that one thing goes with another. The viewer shows them
@@ -37,6 +42,7 @@ LINKING_TABLES = {
     "cfr-part-agencies",
     "cfr-part-authorities",
     "cfr-part-citations",
+    "cfr-subjects",
     "executive-order-changes",
     "law-code-sections",
     "usc-section-moves",
@@ -425,6 +431,33 @@ TABLES = {
         technical_notes="One CFR part cited in another part's authority note. Citations in the rules' own text are not covered.",
         keys="cfr_title cfr_part cited_title cited_part",
     ),
+    "cfr-subjects": Table(
+        title="Subjects listed in final rules",
+        description=(
+            "For parts missing from the CFR subject index, find the topics a final rule lists for the part, "
+            "the rule's document number and its publication date."
+        ),
+        row="One part and one subject listed for it.",
+        technical_notes=(
+            "The newest rule found with subjects for this part supplies the assignment. The topic identifier "
+            "links to the Federal Register vocabulary in atlas-concepts. Indexed parts use atlas-relations."
+        ),
+        keys="cfr_title cfr_part topic_resource",
+    ),
+    "county-succession": Table(
+        title="Retired county codes and their replacements",
+        description=(
+            "Look up a five-digit county FIPS code to find its former or replacement codes, dates and Census "
+            "notices. A county can split across several areas."
+        ),
+        row="One retired or replacement county or county-equivalent code.",
+        technical_notes=(
+            "Look up county_fips to see the nested change history in events. "
+            "For Connecticut the date is the Census reference date, and planning regions can span former counties. "
+            "Boundary adjustments that leave a code in use create no successor."
+        ),
+        keys="county_fips",
+    ),
     "ecfr-agencies": Table(
         title="Agencies in the online regulations",
         description=(
@@ -433,8 +466,8 @@ TABLES = {
         ),
         row="One agency in the eCFR's list.",
         technical_notes=(
-            "The eCFR's names, and matches from a blind review by two Claude models (REF-091). `same_agency` and "
-            "`belongs_to` are Federal Register slugs. `belongs_to` is the agency that an office is part of. Reviewed, "
+            "The eCFR's names and reviewed matches (REF-091). `same_agency` and `belongs_to` are Federal Register "
+            "slugs. `belongs_to` names the responsible agency. The FAR attribution is a later decision. Reviewed, "
             "owner-approved matches are in agency-registry-bridges, and these are not among them."
         ),
         keys="ecfr_agency",
@@ -448,8 +481,8 @@ TABLES = {
         row="One part and one agency that writes it. A shared part has several rows.",
         technical_notes=(
             "`ecfr_agency` follows from the CFR chapters that the eCFR gives each agency. `agency` is a Federal Register "
-            "slug from the review in ecfr-agencies or the Title 32 chapter heading, and `agency_is` says whether it is "
-            "the same agency, the office's parent agency, or the department that writes the chapter. It is empty when "
+            "slug from ecfr-agencies or the Title 32 chapter heading, and `agency_is` says whether it is "
+            "the same agency, the responsible agency, or the department that writes the chapter. It is empty when "
             "the reviewers found no match."
         ),
         keys="cfr_title cfr_part ecfr_agency",
@@ -508,7 +541,7 @@ TABLES = {
         row="One agency code.",
         technical_notes=(
             "The code list of the Office of Information and Regulatory Affairs. `agency` is a Federal Register slug, and "
-            "`agency_is` says whether it is the same agency or the department that the office belongs to. Both are empty "
+            "`agency_is` says whether it is the same office or the agency responsible for its work. Both are empty "
             "for a code that no control number uses, and for four codes that the Federal Register has no agency for."
         ),
         keys="agency_code",
@@ -541,12 +574,37 @@ PRESETS = [
 LOOKUPS = [
     {"dataset": name, "fields": fields.split(), "cardinality": "one-to-many"}
     for name, fields in [
+        (PROJECTION, "source_value"),
+        ("agency-projection-unresolved", "source_value"),
         (ORG, "slug"),
         (ORG, "fr_id"),
+        ("agency-anchors", "anchor"),
+        ("agency-registry-aliases", "name_key"),
+        ("agency-registry-bridges", "subject"),
+        ("agency-registry-bridges", "object"),
+        ("agency-registry-current-successors", "original"),
+        ("agency-registry-current-successors", "successor"),
+        ("agency-registry-events", "event_id"),
+        ("agency-registry-events", "result"),
+        ("agency-registry-non-emissions", "item_id"),
+        ("agency-registry-components", "resource_iri"),
+        ("agency-registry-lcnaf-links", "lcnaf_id"),
+        ("agency-registry-fiscal-codes", "holder"),
+        ("agency-registry-fiscal-codes", "namespace value"),
+        ("agency-registry-fiscal-code-residue", "row_locator"),
+        ("atlas-schemes", "scheme"),
+        (CONCEPTS, "resource"),
         ("atlas-labels", "resource"),
         ("atlas-relations", "subject"),
         ("atlas-relations", "object"),
+        ("identifier-definitions", "name"),
+        ("identifier-definitions", "concept"),
+        ("usc-oracle-chapters", "title chapter"),
         ("usc-oracle-sections", "title section"),
+        ("usc-oracle-subsections", "title section"),
+        ("usc-oracle-ranges", "title lo hi"),
+        ("usc-oracle-annual-sections", "year title section"),
+        ("usc-oracle-annual-ranges", "year title lo hi"),
         ("usc-act-sections", "table3_key"),
         ("usc-popular-names", "name_key"),
         ("laws", "law"),
@@ -562,6 +620,13 @@ LOOKUPS = [
         ("cfr-part-authorities", "law"),
         ("cfr-part-authorities", "usc_title usc_section"),
         ("cfr-part-authorities", "executive_order"),
+        ("cfr-part-citations", "cfr_title cfr_part"),
+        ("cfr-part-citations", "cited_title cited_part"),
+        ("cfr-subjects", "cfr_title cfr_part"),
+        ("cfr-subjects", "topic_resource"),
+        ("cfr-subjects", "topic"),
+        ("county-succession", "county_fips"),
+        ("ecfr-agencies", "ecfr_agency"),
         ("cfr-part-agencies", "cfr_title cfr_part"),
         ("cfr-part-agencies", "agency"),
         ("executive-orders", "executive_order"),
@@ -577,6 +642,23 @@ CONCEPT = {
     (PROJECTION, "source_value"): AGENCY_CODE,
     ("agency-projection-unresolved", "source_value"): AGENCY_CODE,
     (ORG, "slug"): FR_AGENCY,
+    # Registry IRIs and Federal Register slugs are different keys.
+    (ORG, "resource_iri"): FR_RESOURCE,
+    (PROJECTION, "org"): FR_RESOURCE,
+    ("agency-anchors", "resource_iri"): FR_RESOURCE,
+    ("agency-registry-aliases", "fr_resource"): FR_RESOURCE,
+    ("agency-registry-bridges", "subject"): FR_RESOURCE,
+    ("agency-registry-current-successors", "original"): FR_RESOURCE,
+    ("agency-registry-current-successors", "successor"): FR_RESOURCE,
+    ("agency-registry-events", "result"): FR_RESOURCE,
+    ("agency-registry-non-emissions", "subject"): FR_RESOURCE,
+    ("agency-registry-components", "parent"): FR_RESOURCE,
+    ("agency-registry-lcnaf-links", "fr_resource"): FR_RESOURCE,
+    ("agency-registry-components", "resource_iri"): "urn:refspec:concept:federal-hierarchy-resource",
+    ("agency-registry-fiscal-codes", "holder"): "urn:refspec:concept:federal-hierarchy-resource",
+    # The source row is stable within this release. Shared accounting codes cannot identify an agency.
+    ("agency-registry-fiscal-codes", "row_locator"): "urn:refspec:concept:usaspending-agency-row",
+    ("agency-registry-fiscal-code-residue", "row_locator"): "urn:refspec:concept:usaspending-agency-row",
     ("agency-anchors", "anchor"): ANCHOR,
     # Statutory, legislative, regulatory, executive-order, OMB, entity, and atlas concepts (dd-5kt6)
     ("laws", "law"): "urn:ddk:legislative:concept:public-law",
@@ -584,6 +666,11 @@ CONCEPT = {
     ("law-code-sections", "law"): "urn:ddk:legislative:concept:public-law",
     ("usc-oracle-chapters", "chapter"): "urn:refspec:concept:usc-chapter",
     ("usc-oracle-sections", "section"): "urn:refspec:concept:usc-section",
+    ("usc-oracle-annual-sections", "section"): "urn:refspec:concept:usc-section",
+    ("usc-oracle-ranges", "lo"): "urn:refspec:concept:usc-section",
+    ("usc-oracle-ranges", "hi"): "urn:refspec:concept:usc-section",
+    ("usc-oracle-annual-ranges", "lo"): "urn:refspec:concept:usc-section",
+    ("usc-oracle-annual-ranges", "hi"): "urn:refspec:concept:usc-section",
     ("usc-oracle-subsections", "sub"): "urn:refspec:concept:usc-subsection",
     ("usc-section-names", "citation"): "urn:refspec:concept:usc-citation",
     ("usc-section-moves", "former_section"): "urn:refspec:concept:usc-former-section",
@@ -592,26 +679,40 @@ CONCEPT = {
     ("usc-act-sections", "table3_key"): "urn:refspec:concept:table3-act-key",
     ("cfr-parts", "citation"): "urn:ddk:regulatory:concept:cfr-reference",
     ("cfr-parts", "resource"): "urn:refspec:concept:cfr-part-resource",
+    **{(name, "cfr_title"): CFR_TITLE for name in SCHEMAS if name.startswith("cfr-")},
+    **{(name, "cfr_part"): CFR_PART for name in SCHEMAS if name.startswith("cfr-")},
+    ("cfr-part-citations", "cited_title"): CFR_TITLE,
+    ("cfr-part-citations", "cited_part"): CFR_PART,
+    ("cfr-subjects", "topic_resource"): ATLAS_RESOURCE,
+    ("cfr-subjects", "date"): "urn:ddk:common:concept:publisher-date-text",
+    # Both vintages occur here. Never treat every row as a current county.
+    ("county-succession", "county_fips"): "urn:refspec:concept:county-succession-code",
     ("cfr-part-authorities", "law"): "urn:ddk:legislative:concept:public-law",
-    ("cfr-part-authorities", "executive_order"): "urn:ddk:regulatory:concept:executive-order-number",
+    ("cfr-part-authorities", "executive_order"): ORDER_NUMBER,
     ("cfr-part-agencies", "agency"): FR_AGENCY,
     ("ecfr-agencies", "ecfr_agency"): "urn:refspec:concept:ecfr-agency",
     ("ecfr-agencies", "same_agency"): FR_AGENCY,
-    ("executive-orders", "executive_order"): "urn:ddk:regulatory:concept:executive-order-number",
+    ("executive-orders", "executive_order"): ORDER_NUMBER,
+    ("executive-order-changes", "later_order"): ORDER_NUMBER,
+    ("executive-order-changes", "earlier_order"): ORDER_NUMBER,
     ("executive-orders", "signed_on"): "urn:ddk:common:concept:publisher-date-text",
     ("omb-control-numbers", "control_number"): "urn:refspec:concept:omb-control-number",
     ("omb-control-numbers", "agency_code"): "urn:ddk:fiscal:concept:omb-agency-code",
     ("omb-agency-codes", "agency_code"): "urn:ddk:fiscal:concept:omb-agency-code",
     ("omb-agency-codes", "agency"): FR_AGENCY,
     ("agency-registry-lcnaf-links", "lcnaf_id"): "urn:ddk:entity:concept:lcnaf-id",
-    ("atlas-concepts", "resource"): "urn:refspec:concept:atlas-resource",
+    ("atlas-concepts", "resource"): ATLAS_RESOURCE,
     ("atlas-concepts", "scheme"): "urn:refspec:concept:atlas-scheme",
     ("atlas-schemes", "scheme"): "urn:refspec:concept:atlas-scheme",
-    ("atlas-labels", "resource"): "urn:refspec:concept:atlas-resource",
+    ("atlas-labels", "resource"): ATLAS_RESOURCE,
+    ("atlas-relations", "subject"): ATLAS_RESOURCE,
+    ("atlas-relations", "object"): ATLAS_RESOURCE,
     ("identifier-definitions", "concept"): "urn:refspec:concept:identifier-concept",
 }
 ATTRIBUTE_CONCEPTS = {
     FR_AGENCY,
+    CFR_TITLE,
+    CFR_PART,
     "urn:ddk:common:concept:publisher-date-text",
     "urn:ddk:fiscal:concept:omb-agency-code",
 }
@@ -790,6 +891,8 @@ def relationships(peer_catalogs=None):
         ("omb-agency-codes", "agency", ORG, "slug", "Open the Federal Register agency for this code."),
         ("cfr-part-citations", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part that cites."),
         ("cfr-part-citations", "cited_title cited_part", "cfr-parts", "cfr_title cfr_part", "Open the cited part."),
+        ("cfr-subjects", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part named in the rule."),
+        ("cfr-subjects", "topic_resource", CONCEPTS, "resource", "Open the Federal Register topic listed in the rule."),
         ("cfr-part-agencies", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
         ("cfr-part-agencies", "ecfr_agency", "ecfr-agencies", "ecfr_agency", "Open the agency as the eCFR lists it."),
         ("cfr-part-agencies", "agency", ORG, "slug", "Open the Federal Register agency that the reviewers matched."),
@@ -861,6 +964,12 @@ def table_spec(name, path, key):
     props = pyarrow_schema_to_odcs(schema, pa)
     for prop, field in zip(props, schema, strict=True):
         annotate(prop, field)
+        if name == "county-succession" and field.name == "events":
+            prop["description"] = (
+                "Change history for this county, displayed as a nested JSON array in the row. "
+                "Each event keeps the original and replacement codes, dates and Census sources together. "
+                "Use county_fips for lookups."
+            )
         if field.name in keys:
             prop.update(primaryKey=True, primaryKeyPosition=keys.index(field.name) + 1)
         if iri := CONCEPT.get((name, field.name)):
@@ -926,7 +1035,13 @@ ORDERS = [
     {"name": "Office of the Federal Register", "url": "https://www.federalregister.gov/presidential-documents/executive-orders"},
 ]
 FORMS = [{"name": "Office of Information and Regulatory Affairs", "url": "https://www.reginfo.gov/public/do/PRAXML"}]
-PUBLISHERS = {"cfr": REGULATIONS, "ecfr": REGULATIONS, "executive": ORDERS, "omb": FORMS, "law": LAWS, "laws": LAWS, "usc": LAWS}
+PUBLISHERS = {
+    "cfr": REGULATIONS, "ecfr": REGULATIONS, "executive": ORDERS, "omb": FORMS, "law": LAWS, "laws": LAWS, "usc": LAWS,
+    "county": [
+        {"name": "U.S. Census Bureau", "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html"},
+    ],
+}
+RULES = [{"name": "Office of the Federal Register (final rules)", "url": "https://www.federalregister.gov/documents/current"}]
 REFSPEC = {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"}
 REGISTER_AGENCIES = {"name": "Office of the Federal Register (agency list)", "url": "https://www.federalregister.gov/agencies"}
 GOVINFO = {"name": "U.S. Government Publishing Office (GovInfo)", "url": "https://www.govinfo.gov/"}
@@ -978,7 +1093,7 @@ VOCABULARY_SOURCES = [
 ]
 MATCHED_BY_MODELS = {
     "summary": "AI reviewers matched the eCFR's agencies to the Federal Register's.",
-    "details": "Two Claude models answered without seeing each other's answers, and a match counts only where both gave it. No person approved each match.",
+    "details": "Two Claude models answered independently. RefSpec added the Federal Acquisition Regulation attribution after review. See match_basis for each decision.",
 }
 MATCHED_BY_ONE = {
     "summary": "An AI model matched the codes to the Federal Register's agencies.",
@@ -1006,7 +1121,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
         return {
             "target": target,
             "publishers": [
-                *PUBLISHERS[name.partition("-")[0]],
+                *(RULES if name == "cfr-subjects" else PUBLISHERS[name.partition("-")[0]]),
                 REFSPEC,
             ],
             "terms": [
@@ -1142,7 +1257,7 @@ def build(cache: Path, out: Path, prior=None, expected=None):
         bundle_dir=out / "bundle",
         expected_prior_release_id=prior,
         expected_pointer=expected,
-        observed_at="2026-12-27T13:44:55Z",
+        observed_at="2026-12-28T23:30:08Z",
         user_agent=AGENT,
         local_parquet_paths=paths,
         imports=imports,

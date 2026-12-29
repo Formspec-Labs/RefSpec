@@ -2,6 +2,7 @@ from collections import defaultdict
 
 import pyarrow as pa
 import pytest
+from cfr import SUBJECTS, read_rows
 from read import Records
 from tables import SCHEMAS, as_table, cfr_place, read_tables
 from writers import CHAPTER_AGENCIES, CHAPTER_IS, load, read_writers
@@ -38,6 +39,7 @@ def test_every_link_ends_at_a_row_of_another_table(tables):
         ("cfr-part-authorities", ("law",), laws),
         ("cfr-part-authorities", ("usc_title", "usc_section"), sections),
         ("cfr-part-citations", ("cited_title", "cited_part"), parts),
+        ("cfr-subjects", ("cfr_title", "cfr_part"), parts),
         ("cfr-part-agencies", ("cfr_title", "cfr_part"), parts),
         ("cfr-part-agencies", ("ecfr_agency",), agencies),
         ("ecfr-agencies", ("parent",), agencies),
@@ -48,6 +50,30 @@ def test_every_link_ends_at_a_row_of_another_table(tables):
     ]:
         ends = {tuple(row[c] for c in columns) for row in tables[name]} - {(None,) * len(columns)}
         assert ends <= (held if len(columns) > 1 else {(key,) for key in held}), (name, columns)
+
+
+def test_rule_subjects_preserve_every_assignment_and_its_source(tables):
+    rows = tables["cfr-subjects"]
+    parts = {(r["cfr_title"], r["cfr_part"]) for r in rows}
+    assert len(rows) == 369 and len(parts) == 72
+    assert parts <= {(r["cfr_title"], r["cfr_part"]) for r in tables["cfr-parts"] if r["state"] == "in force"}
+    assert {(str(r["cfr_title"]), r["cfr_part"], r["topic"], r["rule"], r["date"]) for r in rows} == {
+        (r["title"], r["part"], r["topic"], r["rule"], r["date"]) for r in read_rows(SUBJECTS)
+    }
+
+
+def test_counties_retain_splits_in_both_directions_and_the_dates_that_apply(tables):
+    counties = {r["county_fips"]: r for r in tables["county-succession"]}
+    assert len(counties) == len(tables["county-succession"]) == 37
+    pairs = {(code, target) for code, row in counties.items() for target in row["successors"]}
+    assert len(pairs) == 32
+    assert pairs == {(source, code) for code, row in counties.items() for source in row["predecessors"]}
+    assert [(e["effective_on"], e["results"]) for e in counties["02201"]["events"]] == [
+        ("2008-05-19", ["02130", "02198"]), ("2008-06-01", ["02275"]),
+    ]
+    assert counties["09001"]["successors"] == ["09120", "09140", "09190"]
+    assert counties["09001"]["events"][0]["date_basis"] == "censusReferenceYear"
+    assert "08001" not in counties  # A boundary adjustment left the original county in use.
 
 
 def test_each_authority_names_one_source_and_how_it_is_known(tables):
@@ -132,6 +158,28 @@ def test_part_agencies_say_what_the_explorer_says(tables):
     assert by_part[(32, "705")] == {("navy-department", CHAPTER_IS)}
     assert by_part[(32, "809a")] == {("air-force-department", CHAPTER_IS)}
     assert any(a == "defense-department" for a, _ in by_part[(32, "2")])
+
+
+def test_acquisition_rules_and_forms_lead_to_the_right_system(tables):
+    far = "federal-acquisition-regulation-system"
+    council = next(r for r in tables["ecfr-agencies"] if r["ecfr_agency"] == "federal-acquisition-regulation")
+    assert council["same_agency"] is None and council["belongs_to"] == far
+    assert "9000" in council["match_basis"]
+    chapter = {
+        r["cfr_part"] for r in tables["cfr-parts"]
+        if r["cfr_title"] == 48 and r["chapter"] == "1" and r["state"] == "in force"
+    }
+    writers = [r for r in tables["cfr-part-agencies"] if r["agency"] == far]
+    assert len(chapter) == len(writers) == 51
+    assert {(r["cfr_title"], r["cfr_part"]) for r in writers} == {(48, p) for p in chapter}
+    assert all(r["match_basis"] == council["match_basis"] for r in writers)
+    codes = {r["agency_code"]: r for r in tables["omb-agency-codes"]}
+    assert codes["9000"]["agency"] == far
+    assert codes["0750"]["agency"] == "defense-acquisition-regulations-system"
+    assert codes["0750"]["agency_is"] == "the agency it belongs to"
+    assert codes["4040"]["agency"] is codes["4040"]["agency_is"] is None
+    active = [r["agency_code"] for r in tables["omb-control-numbers"] if r["request_status"] == "Active"]
+    assert active.count("0750") == 8 and active.count("4040") == 17
 
 
 def test_orders_and_forms_say_what_is_known_of_each(tables):
