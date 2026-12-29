@@ -22,7 +22,7 @@ connected datasets. A DDK client can also follow a key to matching records with
   the Act classifications use release point 119-73 and the popular names use
   119-102. A section number can recur. The reader preserves
   all matching records and keeps the release points separate.
-- [The explorer's readers](../explorer/data/tables.py) supply eighteen tables built from the checkout.
+- The [shared RefSpec readers](../../src/refspec/civic/tables.py) supply eighteen tables built from the checkout.
   They cover laws, U.S. Code sections, CFR parts, executive orders, form control numbers and county changes.
   AI models matched agencies in `ecfr-agencies`, `cfr-part-agencies` and `omb-agency-codes`,
   subjects in `subject-headings`, and selected act-name overrides and drops in `usc-section-laws`
@@ -36,6 +36,23 @@ connected datasets. A DDK client can also follow a key to matching records with
   change from counties to planning regions. The builder verifies the committed Census files in memory.
 - [The shared property definitions](../../src/refspec/resources/spicyentities/definitions/)
   supply identifier rules. Each row includes the complete definition and its file digest.
+
+## Civic tables built from local inputs
+
+| Table | Records and links |
+| --- | --- |
+| `naics` | 2,125 codes from the Census Bureau's 2022 North American Industry Classification System workbook. |
+| `naics-hierarchy` | The immediate parent and sector for each code. The workbook puts Manufacturing sector `31-33` directly before Food Manufacturing subsector `311` and industry group `3111`. RefSpec links `311` to the printed sector range and `3111` to `311`. |
+| `psc` | 2,344 active Product and Service Codes from the April 2025 workbook. |
+| `fec-codes` | 129 Federal Election Commission codes. Use both `kind` and `code` to identify a record. |
+| `usc-titles` | 53 United States Code titles, numbered 1 through 52 and 54. Each `usc-section-names` record links to its title. |
+| `agency-crosswalks` | 467 AI-reviewed matches from SAM.gov and Office of Personnel Management entries to Federal Register agencies. Each row carries the basis and evidence for the match. |
+| `fr-topic-entity-links` | 76 AI-reviewed matches from Federal Register topics to agencies and places. All 76 topics and 22 agency targets are in the pinned civic pack. The 54 EuroVoc and Medical Subject Headings place targets resolve in the full Atlas. |
+
+The industry hierarchy uses code prefixes and sector ranges and records the rule version, edition
+and workbook digest. In the pinned DDK pack, `atlas-concepts` includes the Treasury account scheme
+and two retained SAM.gov agency endpoints. The full SAM.gov and workforce rosters are in
+Explorer's static data. Live list search checks each result's scheme before showing it.
 
 The public [DDK pointer](https://data.spicygov.ai/ddk-catalogs/refspec/current.json)
 selects a catalog independently of the upstream RefSpec release. The catalog
@@ -65,14 +82,27 @@ for changes, including splits. A missing match is a possible outcome.
 
 ## Build and check
 
-Run from this directory. `uv` adds [requirements.txt](requirements.txt) to the
-repository's own environment, which the explorer's readers need. Keep the cache
-across builds and choose a new output directory for each run.
+Run from this directory. `uv` installs RefSpec from the checkout and adds the
+DDK dependencies from [requirements.txt](requirements.txt). The catalog imports
+its shared table readers through `refspec.civic`. Keep the cache across builds
+and choose a new output directory for each run.
+
+Put `2-6-digit_2022_Codes.xlsx` and `PSC-April-2025-wayback.xlsx` in
+`output/registry-real-data-sources/` at the repository root or set
+`REFSPEC_REGISTRY_SOURCES` to the directory holding both. The catalog build
+checks both workbooks against the registry pins.
 
 ```sh
 alias ddk='uv run --with-requirements requirements.txt --with pytest python'
 ddk publish.py --cache "$CACHE" --output "$WORK/rehearsal"
 REFSPEC_DDK_CACHE="$CACHE" ddk -m pytest --confcutdir=. -q test_catalog.py
+```
+
+To write just the seven civic Parquet tables, use the same environment
+variable or pass the directory explicitly.
+
+```sh
+ddk civic_lists.py --civic-sources-dir "$CIVIC_SOURCES" --output "$WORK/civic-lists"
 ```
 
 The first build fetches missing release members and peer metadata. Reuse

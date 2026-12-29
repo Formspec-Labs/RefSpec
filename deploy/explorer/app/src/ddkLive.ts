@@ -8,6 +8,7 @@
  */
 
 import agencies from '../agencies.ts';
+import { tokens } from './text.ts';
 
 const FR = 'urn:ref:federal-register-agency:';
 const agencyNumbers = new Map(Object.entries(agencies).map(([id, slug]) => [slug, id]));
@@ -27,7 +28,56 @@ export const SLUG_TO_DDK_DATASET: Readonly<Record<string, string>> = {
   cfr: 'cfr-parts',
   eo: 'executive-orders',
   'omb-form': 'omb-control-numbers',
+  'ecfr-agency': 'ecfr-agencies',
+  county: 'county-succession',
+  id: 'identifier-definitions',
+  naics: 'naics',
+  psc: 'psc',
+  fec: 'fec-codes',
+  'usc-title': 'usc-titles',
 };
+
+const SCHEME = 'urn:ref:atlas-resource-scheme:';
+/** The civic schemes in Explorer's data/lists.tsv that share the Atlas concepts table. */
+export const ATLAS_CONCEPT_SLUG_TO_SCHEME: Readonly<Record<string, string>> = {
+  'sam-org': SCHEME + 'federal-hierarchy',
+  'opm-agency': SCHEME + 'opm-ehri-workforce-codes:agency-subelement',
+  court: SCHEME + 'courtlistener-jurisdictions',
+  'bill-status': SCHEME + 'congress-billstatus-native-controls',
+  'cfr-title': SCHEME + 'ecfr-cfr-structure',
+  'unified-agenda': SCHEME + 'unified-agenda-native-controls',
+  'agenda-authority': SCHEME + 'unified-agenda-legal-authority-citations',
+  'cra-form': SCHEME + 'gao-cra-submission-form-controls',
+  'fr-thesaurus': SCHEME + 'federal-register-thesaurus-2025',
+  'fr-topic': SCHEME + 'federal-register-api-topics',
+  'crs-subject': SCHEME + 'crs-legislative-subject-terms',
+  'policy-area': SCHEME + 'crs-policy-areas',
+  'gao-topic': SCHEME + 'gao-topics',
+  'award-type': SCHEME + 'usaspending-award-type-codes',
+  assistance: SCHEME + 'sam-assistance-listing-controls',
+  'spending-field': SCHEME + 'governmentwide-spending-data-model',
+  'spending-code': SCHEME + 'governmentwide-spending-data-model:domain-values',
+  'budget-code': SCHEME + 'omb-a11-budget-codes',
+  'treasury-account': SCHEME + 'treasury-account-symbol-structure',
+  'fund-group': SCHEME + 'treasury-fast-book:fund-groups',
+  'lobby-issue': SCHEME + 'lda-general-issue-codes',
+  'lobby-filing': SCHEME + 'lda-filing-types',
+  'nature-of-suit': SCHEME + 'nature-of-suit',
+  'oversight-report': SCHEME + 'oversight-report-types',
+  govinfo: SCHEME + 'govinfo-collections',
+  ferc: SCHEME + 'ferc-elibrary-native-controls',
+  'ferc-docket': SCHEME + 'ferc-elibrary-identifiers',
+};
+export const SCHEME_TO_ATLAS_SLUG: ReadonlyMap<string, string> = new Map(
+  Object.entries(ATLAS_CONCEPT_SLUG_TO_SCHEME).map(([slug, scheme]) => [scheme, slug]),
+);
+
+export function ddkTargetForSlug(slug: string): { dataset: string; scheme?: string } | null {
+  if (Object.hasOwn(SLUG_TO_DDK_DATASET, slug)) return { dataset: SLUG_TO_DDK_DATASET[slug] };
+  return Object.hasOwn(ATLAS_CONCEPT_SLUG_TO_SCHEME, slug)
+    ? { dataset: 'atlas-concepts', scheme: ATLAS_CONCEPT_SLUG_TO_SCHEME[slug] }
+    : null;
+}
 
 export interface DdkLiveConfig {
   baseUrl?: string;
@@ -169,8 +219,113 @@ async function postLiveJson(path: string, body: Record<string, unknown>, config?
 const cleanPart = (value: unknown): string =>
   typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
 
-export function ddkNodeKey(slug: string, local: string): (string | number)[] | null {
+const FEC_KIND = new Map([
+  ['fec-committee-designation', 'committeeDesignation'],
+  ['fec-committee-type', 'committeeType'],
+  ['fec-filing-frequency', 'filingFrequency'],
+  ['fec-organization-type', 'organizationType'],
+  ['fec-party', 'party'],
+]);
+const FEC_PREFIX = new Map([...FEC_KIND].map(([prefix, kind]) => [kind, prefix]));
+const SIMPLE_KEYS = new Map([
+  ['ecfr-agencies', ['ecfr-agency', 'ecfr_agency']],
+  ['county-succession', ['county', 'county_fips']],
+  ['identifier-definitions', ['id', 'name']],
+  ['naics', ['naics', 'code']],
+  ['psc', ['psc', 'code']],
+  ['usc-titles', ['usc-title', 'title']],
+]);
+const NATIVE_ATLAS_PREFIX = new Map([
+  ['sam-org', 'urn:ref:federal-hierarchy-org:'],
+  ['opm-agency', 'urn:ref:opm-ehri-agency-subelement:'],
+  ['gao-topic', 'urn:ref:gao-topic:'],
+  ['spending-field', 'urn:ref:gsdm:data-element:'],
+  ['spending-code', 'urn:ref:gsdm:domain-value:'],
+  ['treasury-account', 'urn:ref:treasury-account:'],
+  ['fund-group', 'urn:ref:treasury-fast-book:fund-group:'],
+]);
+const NO_CODE_ATLAS = new Map([
+  ['fr-topic', 'federal-register-api'],
+  ['fr-thesaurus', 'federal-register-thesaurus'],
+  ['crs-subject', 'loc-lst'],
+  ['policy-area', 'loc-cgpa'],
+]);
+const CODED_ATLAS_TOKENS = new Map([
+  ['court', /^courtlistener$/],
+  ['bill-status', /^billstatus-/],
+  ['cfr-title', /^ecfr-cfr-titles$/],
+  ['unified-agenda', /^unified-agenda-(?!legal-authority$)/],
+  ['agenda-authority', /^unified-agenda-legal-authority$/],
+  ['cra-form', /^gao-cra-/],
+  ['award-type', /^usaspending-award-types$/],
+  ['assistance', /^sam-assistance-/],
+  ['budget-code', /^omb-a11-/],
+  ['lobby-issue', /^lda-general-issues$/],
+  ['lobby-filing', /^lda-filing-types$/],
+  ['nature-of-suit', /^uscourts-nature-of-suit$/],
+  ['oversight-report', /^oversight-report-types$/],
+  ['govinfo', /^govinfo-collections$/],
+  ['ferc', /^ferc-(?:document-class-types|sectors|security-levels)$/],
+  ['ferc-docket', /^ferc-docket-prefixes$/],
+]);
+const SPLIT_ATLAS = new Set(['bill-status', 'cra-form', 'assistance', 'budget-code', 'ferc']);
+const SOURCE_CONCEPT = /^urn:ref:source-concept:v2:([a-z0-9-]+):([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/;
+const INVALID_LOCAL = /[\s\p{Cc}\p{Cs}]/u;
+
+function localPart(value: string, spending = false): string | null {
+  if (!value || INVALID_LOCAL.test(value)) return null;
+  // Spending terms can include quoted punctuation, including slashes in the local ID.
+  return spending || (!/[/\\?#]/.test(value) && value !== '.' && value !== '..') ? value : null;
+}
+
+function atlasLocal(slug: string, resource: string, notation?: unknown, sourceRelease?: unknown): string | null {
+  const prefix = NATIVE_ATLAS_PREFIX.get(slug);
+  if (prefix) {
+    if (!resource.startsWith(prefix)) return null;
+    let tail = resource.slice(prefix.length);
+    if (slug === 'spending-code') tail = tail.replace(':default:', ':').replaceAll(':', '.');
+    else if (tail.includes(':')) return null;
+    try {
+      const local = decodeURIComponent(tail).replaceAll(' ', '_');
+      return localPart(local, slug.startsWith('spending-'));
+    } catch {
+      return null;
+    }
+  }
+  const concept = SOURCE_CONCEPT.exec(resource);
+  if (!concept) return null;
+  const [, token, id] = concept;
+  const uncoded = NO_CODE_ATLAS.get(slug);
+  if (uncoded) return token === uncoded ? id : null;
+  if (!CODED_ATLAS_TOKENS.get(slug)?.test(token)) return null;
+  if (slug === 'unified-agenda') return id;
+
+  // Match the static reader's notation and release rules. Missing metadata can change the URL.
+  let notes = notation;
+  if (typeof notes === 'string') {
+    try {
+      notes = JSON.parse(notes);
+    } catch {
+      return null;
+    }
+  }
+  if (notes === null) notes = [];
+  if (!Array.isArray(notes) || !notes.every((note) => typeof note === 'string')) return null;
+  let code = slug === 'court' ? notes.find((note) => /^[a-z0-9]+$/.test(note)) : notes[0];
+  if (!code) return slug === 'cfr-title' ? null : id;
+  if (slug === 'cfr-title') code += ' CFR';
+  const local = tokens(code).join('-');
   if (!local) return null;
+  // Both chambers use summary version 00. Explorer disambiguates by release-wide record order.
+  if (token === 'billstatus-summary-version-codes' && local === '00') return null;
+  if (!SPLIT_ATLAS.has(slug)) return local;
+  const release = /^urn:ref:atlas-release:v3:([a-z0-9-]+):[a-f0-9]{64}$/.exec(cleanPart(sourceRelease));
+  return release && release[1] === token ? `${release[1]}.${local}` : null;
+}
+
+export function ddkNodeKey(slug: string, local: string, resourceUri?: string): (string | number)[] | null {
+  const target = ddkTargetForSlug(slug);
+  if (!target || !localPart(local, slug.startsWith('spending-'))) return null;
   if (slug === 'agency') {
     const id = agencyNumbers.get(local);
     return id ? [FR + id] : null;
@@ -178,6 +333,39 @@ export function ddkNodeKey(slug: string, local: string): (string | number)[] | n
   if (slug === 'usc' || slug === 'cfr') {
     const pair = /^(\d+)-(.+)$/.exec(local);
     return pair ? [Number(pair[1]), slug === 'usc' ? pair[2].replaceAll('_', ' ') : pair[2]] : null;
+  }
+  if (slug === 'usc-title') {
+    const title = Number(local);
+    return /^[1-9][0-9]?$/.test(local) && (title <= 52 || title === 54) ? [title] : null;
+  }
+  if (slug === 'psc') return /^[a-z0-9]{4}$/i.test(local) ? [local.toUpperCase()] : null;
+  if (slug === 'naics') {
+    const range = /^([0-9]{2})-([0-9]{2})$/.exec(local);
+    return (range ? range[1] < range[2] : /^[0-9]{2,6}$/.test(local)) ? [local] : null;
+  }
+  if (slug === 'county') return /^[0-9]{5}$/.test(local) ? [local] : null;
+  if (slug === 'fec') {
+    const [prefix, code, ...rest] = local.split('.');
+    const kind = FEC_KIND.get(prefix);
+    if (kind === 'party' && code === 'd-c' && !rest.length) return [kind, 'D/C'];
+    return kind && typeof code === 'string' && /^[a-z0-9]+$/.test(code) && !rest.length ? [kind, code.toUpperCase()] : null;
+  }
+  if (target.scheme) {
+    if (resourceUri !== undefined) {
+      // Opaque coded identifiers need the source row's notation to establish a match.
+      return atlasLocal(slug, resourceUri) === local ? [resourceUri] : null;
+    }
+    const prefix = NATIVE_ATLAS_PREFIX.get(slug);
+    // These native IDs have a reversible Explorer spelling without extra row metadata.
+    if (prefix && slug !== 'spending-code') {
+      const iri = prefix + encodeURIComponent(local.replaceAll('_', ' ')).replace(/[!'()*]/g, (c) =>
+        '%' + c.charCodeAt(0).toString(16).toUpperCase());
+      // Some data elements use literal underscores. Require their exact IRI.
+      if (slug !== 'spending-field' || !local.includes('_')) return [iri];
+    }
+    const token = NO_CODE_ATLAS.get(slug);
+    const iri = `urn:ref:source-concept:v2:${token}:${local}`;
+    return token && SOURCE_CONCEPT.test(iri) ? [iri] : null;
   }
   return [local];
 }
@@ -191,8 +379,40 @@ export function explorerKeyForDataset(
   const rawKey = row.key;
   const arr = Array.isArray(rawKey) ? rawKey.map(cleanPart) : [];
   const str = typeof rawKey === 'string' ? rawKey.trim() : '';
+  const field = (name: string, index = 0) =>
+    cleanPart(primaryKey?.[name]) || arr[index] || (index === 0 ? str : '') || cleanPart(row[name]);
+
+  const simple = SIMPLE_KEYS.get(dataset);
+  if (simple) {
+    const [listSlug, name] = simple;
+    const code = field(name);
+    const local = localPart(listSlug === 'psc' ? code.toLowerCase() : code);
+    return local && ddkNodeKey(listSlug, local) ? { key: `${listSlug}/${local}`, listSlug } : null;
+  }
 
   switch (dataset) {
+    case 'fec-codes': {
+      const kind = field('kind');
+      const prefix = FEC_PREFIX.get(kind);
+      const code = field('code', 1).toLowerCase();
+      if (kind === 'party' && code === 'd/c') return { key: 'fec/fec-party.d-c', listSlug: 'fec' };
+      return prefix && /^[a-z0-9]+$/.test(code) ? { key: `fec/${prefix}.${code}`, listSlug: 'fec' } : null;
+    }
+    case 'atlas-concepts': {
+      const facets = isRecord(row.facets) ? row.facets : null;
+      const metadata = isRecord(row.metadata) ? row.metadata : null;
+      const scheme = cleanPart(facets?.scheme ?? row.scheme);
+      const keyScheme = cleanPart(primaryKey?.scheme);
+      if (scheme && keyScheme && scheme !== keyScheme) return null;
+      const listSlug = SCHEME_TO_ATLAS_SLUG.get(scheme || keyScheme);
+      if (!listSlug) return null;
+      const local = atlasLocal(
+        listSlug, field('resource'),
+        metadata && Object.hasOwn(metadata, 'notations_json') ? metadata.notations_json : row.notations_json,
+        facets?.source_release ?? row.source_release,
+      );
+      return local ? { key: `${listSlug}/${local}`, listSlug } : null;
+    }
     case 'agency-registry-organizations': {
       const iri = cleanPart(primaryKey?.resource_iri) || cleanPart(row.resource_iri) || arr[0] || str;
       const slug = cleanPart(primaryKey?.slug) || cleanPart(row.slug) ||
@@ -242,7 +462,7 @@ export function explorerKeyForDataset(
 /** Optional live `POST /api/search` for the `refspec` catalog; parses Viewer `results[]` and worker `rows[]`. */
 export async function liveSearchRefSpec(
   query: string,
-  options: DdkLiveConfig & { limit?: number; dataset?: string } = {},
+  options: DdkLiveConfig & { limit?: number; dataset?: string; scheme?: string } = {},
 ): Promise<LiveSearchHit[] | null> {
   const clean = query.trim();
   if (clean.length < 2) return [];
@@ -253,6 +473,7 @@ export async function liveSearchRefSpec(
       catalogId,
       query: clean,
       ...(options.dataset ? { dataset: options.dataset } : {}),
+      ...(options.scheme ? { filters: { scheme: [options.scheme] } } : {}),
       limit: options.limit ?? 20,
       page: 1,
     },
@@ -272,9 +493,11 @@ export async function liveSearchRefSpec(
       : typeof row.dataset === 'string'
         ? row.dataset
         : '';
+    if (options.dataset && dataset !== options.dataset) continue;
     const primaryKey = locator && isRecord(locator.primaryKey) ? locator.primaryKey : null;
     const resolved = explorerKeyForDataset(dataset, row, primaryKey);
     if (!resolved || seen.has(resolved.key)) continue;
+    if (options.scheme && resolved.listSlug !== SCHEME_TO_ATLAS_SLUG.get(options.scheme)) continue;
     const label = typeof row.title === 'string' ? row.title.trim() : typeof row.name === 'string' ? row.name.trim() : '';
     if (!label) continue;
     seen.add(resolved.key);
@@ -371,7 +594,7 @@ export async function liveGraphNeighborsRefSpec(
     if (!isRecord(nb) || !isRecord(nb.target) || typeof nb.target.dataset !== 'string' || !Array.isArray(nb.target.key)) {
       continue;
     }
-    const resolved = explorerKeyForDataset(nb.target.dataset, { key: nb.target.key }, null);
+    const resolved = explorerKeyForDataset(nb.target.dataset, nb.target, null);
     if (!resolved) continue;
     const label = typeof nb.target.label === 'string' && nb.target.label.trim() ? nb.target.label.trim() : resolved.key;
     out.push({

@@ -20,6 +20,7 @@ GRADUATED_SOURCES = (
     "src/refspec/civic/crosswalks.py",
     "src/refspec/civic/extra.py",
     "src/refspec/civic/laws.py",
+    "src/refspec/civic/naics_hierarchy.py",
     "src/refspec/civic/pages.py",
     "src/refspec/civic/records.py",
     "src/refspec/civic/subjects.py",
@@ -34,7 +35,7 @@ def one_list(slug, collection):
 
 
 def test_version_includes_every_graduated_source():
-    assert {build.ROOT / source for source in GRADUATED_SOURCES} <= set(build.graduated_source_paths())
+    assert {build.ROOT / source for source in GRADUATED_SOURCES} == set(build.graduated_source_paths())
 
 
 @pytest.mark.parametrize("source", GRADUATED_SOURCES)

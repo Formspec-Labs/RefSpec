@@ -3,10 +3,13 @@ import { readFileSync } from 'node:fs';
 import { ddkNodeKey } from './src/connect.ts';
 import { test } from 'node:test';
 import {
+  ATLAS_CONCEPT_SLUG_TO_SCHEME,
+  ddkTargetForSlug,
   explorerKeyForDataset,
   liveGraphNeighborsRefSpec,
   liveResolveRefSpecKey,
   liveSearchRefSpec,
+  SCHEME_TO_ATLAS_SLUG,
   SLUG_TO_DDK_DATASET,
 } from './src/ddkLive.ts';
 
@@ -47,6 +50,17 @@ test('liveSearchRefSpec parses Viewer results[] + locator.primaryKey and resolve
             },
           },
           {
+            title: 'General Provisions',
+            locator: {
+              catalogId: 'refspec',
+              catalogTitle: 'RefSpec',
+              dataset: 'usc-titles',
+              datasetId: 'urn:refspec:dataset:usc-titles',
+              primaryKey: { title: 1 },
+              versionId: 'urn:refspec:version:usc-titles',
+            },
+          },
+          {
             title: 'Unmapped table',
             locator: {
               catalogId: 'refspec',
@@ -60,8 +74,9 @@ test('liveSearchRefSpec parses Viewer results[] + locator.primaryKey and resolve
   });
   assert.deepEqual(
     hits?.map((h) => h.key),
-    ['usc/33-1251', 'cfr/40-112', 'agency/environmental-protection-agency'],
+    ['usc/33-1251', 'cfr/40-112', 'agency/environmental-protection-agency', 'usc-title/1'],
   );
+  assert.equal(hits?.at(-1)?.label, 'General Provisions');
   assert.equal(SLUG_TO_DDK_DATASET.usc, 'usc-section-names');
   assert.equal(SLUG_TO_DDK_DATASET.cfr, 'cfr-parts');
   assert.equal(SLUG_TO_DDK_DATASET.law, 'laws');
@@ -133,7 +148,7 @@ test('live DDK helpers enforce host allowlist, abort signal, byte cap, and insta
 });
 
 test('graph keys round-trip the primary columns and types in tables.py and the agency registry', async () => {
-  const tables = readFileSync(new URL('../data/tables.py', import.meta.url), 'utf8');
+  const tables = readFileSync(new URL('../../../src/refspec/civic/tables.py', import.meta.url), 'utf8');
   const catalog = readFileSync(new URL('../../ddk/catalog.py', import.meta.url), 'utf8');
   assert.match(tables, /def number\([^]*?pa\.int32\(\)/);
   assert.match(catalog, /ORG: Table\([^]*?keys="resource_iri"/);
@@ -182,4 +197,180 @@ test('the OMB filter requests the control-number dataset and returns record URLs
   });
   assert.equal(hits?.[0].key, 'omb-form/0579-0146');
   assert.equal(hits?.[0].listSlug, 'omb-form');
+});
+
+test('civic scheme routing uses the 27 schemes from the Explorer list index', () => {
+  const slugs = new Set(('sam-org opm-agency court bill-status cfr-title unified-agenda agenda-authority cra-form ' +
+    'fr-thesaurus fr-topic crs-subject policy-area gao-topic award-type assistance spending-field spending-code ' +
+    'budget-code treasury-account fund-group lobby-issue lobby-filing nature-of-suit oversight-report govinfo ferc ferc-docket').split(' '));
+  const prefix = 'urn:ref:atlas-resource-scheme:';
+  const lists = readFileSync(new URL('../data/lists.tsv', import.meta.url), 'utf8');
+  const expected = Object.fromEntries(lists.trim().split('\n').slice(1).map((line) => line.split('\t'))
+    .filter(([, slug]) => slugs.has(slug)).map(([scheme, slug]) => [slug, prefix + scheme]));
+  assert.equal(SCHEME_TO_ATLAS_SLUG.size, 27);
+  assert.deepEqual(ATLAS_CONCEPT_SLUG_TO_SCHEME, expected);
+  for (const [slug, scheme] of Object.entries(expected)) {
+    assert.deepEqual(ddkTargetForSlug(slug), { dataset: 'atlas-concepts', scheme });
+    assert.equal(SCHEME_TO_ATLAS_SLUG.get(scheme), slug);
+  }
+  assert.equal(ddkTargetForSlug('eurovoc'), null);
+  assert.equal(ddkTargetForSlug('constructor'), null);
+});
+
+test('dedicated civic tables round-trip typed keys and Explorer addresses', () => {
+  const cases = [
+    ['ecfr-agency', 'environmental-protection-agency', 'ecfr-agencies', { ecfr_agency: 'environmental-protection-agency' }],
+    ['county', '09001', 'county-succession', { county_fips: '09001' }],
+    ['id', 'county-fips-2022', 'identifier-definitions', { name: 'county-fips-2022' }],
+    ['naics', '31-33', 'naics', { code: '31-33' }],
+    ['psc', '7g20', 'psc', { code: '7G20' }],
+    ['fec', 'fec-committee-designation.a', 'fec-codes', { kind: 'committeeDesignation', code: 'A' }],
+    ['fec', 'fec-party.d-c', 'fec-codes', { kind: 'party', code: 'D/C' }],
+    ['usc-title', '54', 'usc-titles', { title: 54 }],
+  ] as const;
+  for (const [slug, local, dataset, primary] of cases) {
+    const key = Object.values(primary);
+    const expected = { key: `${slug}/${local}`, listSlug: slug };
+    assert.deepEqual(ddkTargetForSlug(slug), { dataset });
+    assert.deepEqual(ddkNodeKey(slug, local), key);
+    assert.deepEqual(explorerKeyForDataset(dataset, {}, primary), expected);
+    assert.deepEqual(explorerKeyForDataset(dataset, { key }, null), expected);
+  }
+  assert.equal(explorerKeyForDataset('fec-codes', { key: ['unknown', 'A'] }, null), null);
+  assert.equal(explorerKeyForDataset('usc-titles', { key: [53] }, null), null);
+});
+
+test('worker search keeps the U.S. Code title number and display label separate', async () => {
+  const hits = await liveSearchRefSpec('public health', {
+    dataset: 'usc-titles',
+    fetchImpl: async () => Response.json({ rows: [
+      { dataset: 'usc-titles', key: [42], title: 'The Public Health and Welfare' },
+      { dataset: 'usc-titles', key: [53], title: '42' },
+      { dataset: 'naics', key: ['62'], title: 'Health Care and Social Assistance' },
+    ] }),
+  });
+  assert.deepEqual(hits?.map(({ key, label }) => [key, label]), [
+    ['usc-title/42', 'The Public Health and Welfare'],
+  ]);
+});
+
+test('graph lookup refuses missing codes, inverted ranges, and whitespace in spending IDs', () => {
+  assert.equal(ddkNodeKey('fec', 'fec-party'), null);
+  assert.equal(ddkNodeKey('naics', '33-31'), null);
+  assert.equal(ddkNodeKey('naics', '31-31'), null);
+  for (const slug of ['spending-field', 'spending-code']) {
+    for (const local of ['one two', 'one\ttwo', 'one\u0000two', 'one\u00a0two']) {
+      assert.equal(ddkNodeKey(slug, local), null);
+    }
+  }
+});
+
+test('Atlas keys use native identifiers or the same notation rules as the static reader', () => {
+  const cases = [
+    ['sam-org', '100000000', 'urn:ref:federal-hierarchy-org:100000000', {}],
+    ['opm-agency', 'AA00', 'urn:ref:opm-ehri-agency-subelement:AA00', {}],
+    ['treasury-account', '000_0100', 'urn:ref:treasury-account:000%200100', {}],
+    ['fund-group', 'Deposit_Fund', 'urn:ref:treasury-fast-book:fund-group:Deposit%20Fund', {}],
+    ['spending-code', '1862LandGrantCollege.F', 'urn:ref:gsdm:domain-value:1862LandGrantCollege:default:F', {}],
+    ['court', 'nmd', 'urn:ref:source-concept:v2:courtlistener:019fc4eb-9000-7002-b210-4fc16386726a',
+      { notations_json: '["D.N.M.","nmd"]' }],
+    ['unified-agenda', '019fc90d-39b8-72eb-af6e-48d8d84678f6',
+      'urn:ref:source-concept:v2:unified-agenda-agency-relation:019fc90d-39b8-72eb-af6e-48d8d84678f6',
+      { notations_json: '["Joint"]' }],
+    ['bill-status', 'billstatus-action-codes.h14000',
+      'urn:ref:source-concept:v2:billstatus-action-codes:019fc919-efa0-7036-a46e-b3d107589848',
+      { notations_json: '["H14000"]', source_release: `urn:ref:atlas-release:v3:billstatus-action-codes:${'0'.repeat(64)}` }],
+  ] as const;
+  for (const [slug, local, resource, row] of cases) {
+    const scheme = ATLAS_CONCEPT_SLUG_TO_SCHEME[slug];
+    const expected = { key: `${slug}/${local}`, listSlug: slug };
+    assert.deepEqual(explorerKeyForDataset('atlas-concepts', { scheme, ...row }, { resource }), expected);
+    assert.deepEqual(ddkNodeKey(slug, local, resource), 'notations_json' in row && slug !== 'unified-agenda' ? null : [resource]);
+  }
+  assert.deepEqual(ddkNodeKey('treasury-account', '000_0100'), ['urn:ref:treasury-account:000%200100']);
+  assert.equal(ddkNodeKey('court', 'nmd'), null);
+});
+
+const POLICY_RESOURCE = 'urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73a7-81e8-e1ae4dfc7689';
+const POLICY_SCHEME = ATLAS_CONCEPT_SLUG_TO_SCHEME['policy-area'];
+const GAO_SCHEME = ATLAS_CONCEPT_SLUG_TO_SCHEME['gao-topic'];
+
+test('Atlas refuses unknown schemes, conflicting scheme evidence and indeterminate keys', () => {
+  const newMexico = 'urn:ref:source-concept:v2:courtlistener:019fc4eb-9000-7002-b210-4fc16386726a';
+  for (const row of [{}, { scheme: 'unknown' }, { scheme: GAO_SCHEME }]) {
+    assert.equal(explorerKeyForDataset('atlas-concepts', row, { resource: POLICY_RESOURCE }), null);
+  }
+  assert.equal(explorerKeyForDataset('atlas-concepts', { scheme: GAO_SCHEME },
+    { resource: POLICY_RESOURCE, scheme: POLICY_SCHEME }), null);
+  assert.equal(explorerKeyForDataset('atlas-concepts', { scheme: POLICY_SCHEME }, { resource: 'garbage' }), null);
+  assert.equal(explorerKeyForDataset('atlas-concepts', { scheme: ATLAS_CONCEPT_SLUG_TO_SCHEME.court },
+    { resource: newMexico }), null);
+  assert.equal(explorerKeyForDataset('atlas-concepts', {
+    scheme: ATLAS_CONCEPT_SLUG_TO_SCHEME['bill-status'], notations_json: '["00","HOUSE"]',
+    source_release: `urn:ref:atlas-release:v3:billstatus-summary-version-codes:${'0'.repeat(64)}`,
+  }, { resource: 'urn:ref:source-concept:v2:billstatus-summary-version-codes:019fc919-efa0-7499-b9b1-56246ac67665' }), null);
+  assert.equal(explorerKeyForDataset('atlas-concepts', {
+    scheme: ATLAS_CONCEPT_SLUG_TO_SCHEME['bill-status'], notations_json: '["H14000"]',
+    source_release: `urn:ref:atlas-release:v3:billstatus-summary-version-codes:${'0'.repeat(64)}`,
+  }, { resource: 'urn:ref:source-concept:v2:billstatus-action-codes:019fc919-efa0-7036-a46e-b3d107589848' }), null);
+  assert.equal(ddkNodeKey('court', 'nmd', POLICY_RESOURCE), null);
+  assert.equal(ddkNodeKey('court', 'nysd', newMexico), null);
+  assert.equal(ddkNodeKey('policy-area', '019fc4eb-9000-7002-b210-4fc16386726a', POLICY_RESOURCE), null);
+  assert.equal(ddkNodeKey('sam-org', '100000136', 'urn:ref:federal-hierarchy-org:100000000'), null);
+});
+
+test('a policy-area search drops out-of-scheme hits even when the server ignores the filter', async () => {
+  const target = ddkTargetForSlug('policy-area')!;
+  const hits = await liveSearchRefSpec('agriculture', {
+    ...target,
+    fetchImpl: async (url, init) => {
+      assert.equal(String(url), 'https://ddk.spicygov.ai/api/search');
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.dataset, 'atlas-concepts');
+      assert.deepEqual(body.filters, { scheme: [POLICY_SCHEME] });
+      assert.equal('scheme' in body, false);
+      return Response.json({
+        results: [
+          { title: 'GAO Agriculture and Food', facets: { scheme: GAO_SCHEME }, locator: {
+            dataset: body.dataset, primaryKey: { resource: 'urn:ref:gao-topic:agriculture-and-food' },
+          } },
+          { title: 'No scheme', dataset: body.dataset, key: [POLICY_RESOURCE] },
+          { title: 'Wrong identifier', scheme: POLICY_SCHEME, dataset: body.dataset,
+            key: ['urn:ref:gao-topic:agriculture-and-food'] },
+          { title: 'Agriculture and Food', facets: { scheme: POLICY_SCHEME }, locator: {
+            dataset: body.dataset, primaryKey: { resource: POLICY_RESOURCE },
+          } },
+        ],
+      });
+    },
+  });
+  assert.deepEqual(hits?.map(({ key, listSlug }) => [key, listSlug]),
+    [['policy-area/019fc9f2-c758-73a7-81e8-e1ae4dfc7689', 'policy-area']]);
+});
+
+test('a coded Atlas search requires notation metadata, handles source_record-only Viewer payloads, and respects dataset', async () => {
+  const scheme = ATLAS_CONCEPT_SLUG_TO_SCHEME['bill-status'];
+  const resource = 'urn:ref:source-concept:v2:billstatus-action-codes:019fc919-efa0-7036-a46e-b3d107589848';
+
+  // Older Viewer indexes exposing only metadata.source_record fail closed rather than emitting broken keys.
+  const currentViewerRow = {
+    title: 'Introduced in House',
+    facets: { scheme, source_release: `urn:ref:atlas-release:v3:billstatus-action-codes:${'0'.repeat(64)}` },
+    metadata: { source_record: 'urn:ref:atlas-source-record:8064dea811eee3c0631c5fcc620bd5ad8856e6e119938c83465e78aee4f8185b' },
+    locator: { catalogId: 'refspec', dataset: 'atlas-concepts', primaryKey: { resource } },
+  };
+  assert.deepEqual(
+    await liveSearchRefSpec('introduced', {
+      dataset: 'atlas-concepts', scheme,
+      fetchImpl: async () => Response.json({ results: [currentViewerRow], page: 1, limit: 20, hasMore: false }),
+    }),
+    [],
+  );
+
+  // Once Viewer exposes metadata.notations_json, coded schemes resolve cleanly while still enforcing dataset & release parity.
+  const enrichedRow = { ...currentViewerRow, metadata: { ...currentViewerRow.metadata, notations_json: '["H14000"]' } };
+  const fetchImpl = async () => Response.json({ results: [enrichedRow], page: 1, limit: 20, hasMore: false });
+  const hits = await liveSearchRefSpec('introduced', { dataset: 'atlas-concepts', scheme, fetchImpl });
+  assert.deepEqual(hits?.map(({ key }) => key), ['bill-status/billstatus-action-codes.h14000']);
+  assert.deepEqual(await liveSearchRefSpec('introduced', { dataset: 'usc-titles', scheme, fetchImpl }), []);
 });

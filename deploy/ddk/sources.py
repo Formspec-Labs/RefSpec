@@ -17,6 +17,11 @@ import pyarrow.parquet as pq
 from refspec.civic.tables import read_tables
 from refspec.text_norm import iterative_tarjan_sccs
 
+if __package__:
+    from .civic_lists import civic_tables
+else:
+    from civic_lists import civic_tables
+
 ROOT = Path(__file__).resolve().parents[2]
 
 BASE = "https://data.spicygov.ai"
@@ -270,7 +275,7 @@ def identifiers():
         }
 
 
-def inputs(cache, out):
+def inputs(cache, out, *, civic_sources_dir=None):
     files = registry(cache)
     pack = files.pop("vocabulary-pack")
     for name, path in files.items():
@@ -293,6 +298,7 @@ def inputs(cache, out):
         ("identifier-definitions", pa.Table.from_pylist(list(identifiers()))),
         *vocabulary(pack),
         *read_tables().items(),
+        *civic_tables(civic_sources_dir).items(),
     ):
         path = out / f"{name}.parquet"
         pq.write_table(table, path, compression="snappy")

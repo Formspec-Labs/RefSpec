@@ -2,7 +2,7 @@ import { cloneElement } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { compoundSearch, type CompoundAnswer } from './compound.ts';
 import { abroad, additionalHits, fits, listNumber, listsOfAll, manifest, record, search, titles, type Title } from './data.ts';
-import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
+import { ddkTargetForSlug, liveSearchRefSpec, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
 import { calledLine, lineOf, OneThing, Titled, titledRules, Tries } from './question.tsx';
@@ -213,15 +213,15 @@ function LiveMatches({ q, only, all, onState }: { q: string; only: string; all: 
   const [hits, setHits] = useState<LiveSearchHit[]>([]);
   useEffect(() => {
     const civic = only === CIVIC_CORE;
-    const dataset = only && !civic ? SLUG_TO_DDK_DATASET[only] : undefined;
-    if (!q || (only && !civic && !dataset)) {
+    const target = only && !civic ? ddkTargetForSlug(only) : null;
+    if (!q || (only && !civic && !target)) {
       setHits([]);
       onState(false);
       return;
     }
     const controller = new AbortController();
     let active = true;
-    liveSearchRefSpec(q, { dataset, signal: controller.signal }).then(async (found) => {
+    liveSearchRefSpec(q, { dataset: target?.dataset, scheme: target?.scheme, signal: controller.signal }).then(async (found) => {
       if (!active) return;
       const live = (found ?? []).filter((hit) => civic ? isCivicList(listNumber(hit.listSlug)) : !only || hit.listSlug === only);
       const filtered = await additionalHits(live, all);
@@ -235,11 +235,12 @@ function LiveMatches({ q, only, all, onState }: { q: string; only: string; all: 
     };
   }, [q, only, all]);
 
-  if (!hits.length) return null;
+  const visible = hits.filter((hit) => only === CIVIC_CORE ? isCivicList(listNumber(hit.listSlug)) : !only || hit.listSlug === only);
+  if (!visible.length) return null;
   return (
     <>
       <h2>Live catalog matches</h2>
-      <Rows rows={hits.map((h) => ({ key: h.key, label: h.label, code: h.code, note: h.snippet ? <small>{h.snippet}</small> : undefined }))} start={12} />
+      <Rows rows={visible.map((h) => ({ key: h.key, label: h.label, code: h.code, note: h.snippet ? <small>{h.snippet}</small> : undefined }))} start={12} />
     </>
   );
 }
