@@ -1,4 +1,5 @@
-import { bytes, json, manifest, record, under, type Item, type List, type Ref } from './data.ts';
+import { bytes, json, listsOfAll, manifest, record, search, titles, under, type Item, type List, type Ref } from './data.ts';
+import { parseIdeasCsr, type IdeasGraph } from './fastGraph.ts';
 import { citationsIn, fold, forms, place, tokens } from './text.ts';
 
 /** How a record came to belong to an idea: the heading it starts from, a match, or only its words. */
@@ -30,6 +31,65 @@ async function numberOf(text: string): Promise<number | undefined> {
   return under(at, await bytes(file(`${foreign ? 'kf' : 'k'}/${shard}`)))[0];
 }
 
+let graphFile: { name: string; pending: Promise<IdeasGraph>; indices: Map<string, number> } | undefined;
+const distances = new Map<number, Int16Array>();
+
+/** A missing declaration is a valid older snapshot. A failed download can be retried. */
+export function ideaGraph(): Promise<IdeasGraph | null> {
+  const { graph } = manifest.ideas;
+  if (!graph) return Promise.resolve(null);
+  const name = file(graph);
+  if (graphFile?.name !== name) {
+    distances.clear();
+    const indices = new Map<string, number>();
+    const pending = bytes(name).then((buffer) => {
+      const parsed = parseIdeasCsr(buffer);
+      if (parsed.numNodes !== manifest.ideas.count) throw new Error('Idea graph and manifest disagree');
+      parsed.keys.forEach((key, i) => indices.set(key, i));
+      return parsed;
+    });
+    graphFile = { name, pending, indices };
+    pending.catch(() => { if (graphFile?.pending === pending) graphFile = undefined; });
+  }
+  return graphFile.pending;
+}
+
+/** Before free play loads the graph, use the same address index as the Idea page. */
+export async function ideaIndexOf(key: string): Promise<number | undefined> {
+  const { graph } = manifest.ideas;
+  if (graph && graphFile?.name === file(graph) && graphFile.indices.size) return graphFile.indices.get(key);
+  return numberOf(key);
+}
+
+export async function solveIdeaPath(fromKey: string, toKey: string, opts?: { allowDerived?: boolean }): Promise<Near[] | null> {
+  const graph = await ideaGraph();
+  if (!graph) return null;
+  const [from, to] = await Promise.all([ideaIndexOf(fromKey), ideaIndexOf(toKey)]);
+  if (from === undefined || to === undefined || graph.keys[from] !== fromKey || graph.keys[to] !== toKey) return null;
+  // Free play covers the entire component, including paths beyond the default 12 hops.
+  const path = graph.shortestPath(from, to, { ...opts, maxHops: graph.numNodes });
+  if (!path) return null;
+  return Promise.all(path.map(async ({ index, key, via }): Promise<Near> => {
+    const { k, n } = await ideaAt(index);
+    if (k !== key) throw new Error('Idea graph and records disagree');
+    return via ? [k, n, via] : [k, n];
+  }));
+}
+
+/** One reverse search per goal. Keep a few recent games, never an all-pairs table. */
+export async function goalDistances(goalKey: string): Promise<Int16Array | null> {
+  const graph = await ideaGraph();
+  if (!graph) return null;
+  const goal = await ideaIndexOf(goalKey);
+  if (goal === undefined || graph.keys[goal] !== goalKey) return null;
+  const cached = distances.get(goal);
+  if (cached) return cached;
+  const hops = graph.distancesTo(goal);
+  if (distances.size >= 8) distances.delete(distances.keys().next().value!);
+  distances.set(goal, hops);
+  return hops;
+}
+
 const blocks = new WeakMap<ArrayBuffer, Idea[]>();
 
 export async function ideaAt(n: number): Promise<Idea> {
@@ -44,7 +104,7 @@ export async function ideaAt(n: number): Promise<Idea> {
 }
 
 export async function ideaOf(key: string): Promise<Idea | null> {
-  const n = await numberOf(key);
+  const n = await ideaIndexOf(key);
   const idea = n === undefined ? null : await ideaAt(n);
   return idea?.k === key ? idea : null;
 }
@@ -79,6 +139,39 @@ export async function ideaNamed(text: string): Promise<(Idea & { foreign?: strin
   const idea = await ideaAt(n);
   const member = idea.m.find((m) => listOfMember(m).collection === 'world' && fold(m[2]) === name);
   return { ...idea, foreign: member ? listOfMember(member).slug : 'world' };
+}
+
+const headings = new WeakMap<IdeasGraph, string[]>();
+
+/** Prefer exact names (including aliases), then heading prefixes and other words in the heading. */
+export async function ideaSuggest(text: string): Promise<Near[]> {
+  const term = spelling(text);
+  if (term.length < 2) return [];
+  const [graph, exact] = await Promise.all([ideaGraph(), ideaNamed(text)]);
+  const found = new Map<string, string>();
+  if (exact) found.set(exact.k, exact.n);
+  if (graph) {
+    let names = headings.get(graph);
+    if (!names) headings.set(graph, names = graph.names.map(spelling));
+    for (const prefix of [true, false]) {
+      for (let i = 0; i < names.length && found.size < 8; i++) {
+        if (prefix ? names[i].startsWith(term) : names[i].includes(' ' + term)) found.set(graph.keys[i], graph.names[i]);
+      }
+    }
+  }
+  // Expand uncommon terms through the record index, bounding both title and key reads.
+  if (!found.size) {
+    const [{ all }, lists] = await Promise.all([search(text), listsOfAll()]);
+    const candidates: number[] = [];
+    for (const n of all) {
+      if (['lcsh', 'fr-topic'].includes(manifest.lists[lists[n]].slug)) candidates.push(n);
+      if (candidates.length === 12) break;
+    }
+    const rows = await titles(candidates);
+    const matches = await Promise.all(rows.map(({ list, local }) => ideaOf(`${manifest.lists[list].slug}/${local}`)));
+    for (const idea of matches) if (idea && found.size < 8) found.set(idea.k, idea.n);
+  }
+  return [...found];
 }
 
 /** Every English name at once, for reading a whole text. About a megabyte. */

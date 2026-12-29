@@ -92,6 +92,7 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
     <>
       <div class="field">
         <Title class="name">{idea.n}</Title>
+        {Title === 'h1' && manifest.ideas.graph && <p class="crumb"><a href={url.path(idea.k)}>Play a path from here</a></p>}
         {idea.st && <p class="badge">{idea.st}</p>}
         {idea.also?.length ? (
           <div class="also">

@@ -98,9 +98,14 @@ already in order.
 | `k/` | Hashes of record addresses, exact names and codes, each with its record number |
 | `w/` | Words, each with the numbers of the records that use it |
 | `b/` | Pages of each list in order |
-| `ideas-*/` | Ideas, the hashes of their names in every language, and the Path puzzles |
+| `ideas-*/` | Ideas, name indexes, saved Path puzzles and the compact subject graph in `graph.bin` |
 | `ties-*.bin` | Every CFR part in force with its agencies, laws and subjects, in one file |
 | `ids.bin`, `lists.bin` | ID formats, and the list each record is in |
+
+The Path page loads `graph.bin` when someone picks subjects or asks for a hint.
+The graph uses the same subject numbers as the Idea files. The builder checks that
+it can restore every link and bridge name and stops if the gzip file exceeds
+420,000 bytes. Older snapshots still offer the saved puzzles.
 
 ## How two records connect
 
@@ -114,6 +119,11 @@ shortest chain, because length alone says little. These are shares of random pai
 | Agency and subject | 64% | 4% |
 | Law and subject | 15% | 2% |
 | Two subjects | 92% | 7% |
+
+When the lists show only a possible connection or none at all, the page can also
+ask the live DDK catalog for paths of up to four hops. It sends the two catalog
+record keys only when both have a known mapping. The page shows these paths
+separately because catalog links alone do not establish legal authority.
 
 - A law leads to the regulations that cite it, and to those that cite a U.S. Code section it wrote or changed. A law printed only as a note under a section does not count.
 - An agency leads to the regulations of the offices inside it.

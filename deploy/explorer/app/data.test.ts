@@ -184,3 +184,43 @@ test('agency addresses agree with the registry and the OMB list exists', { skip 
   for (const [id, slug] of Object.entries(agencies)) assert.equal(record(`agency/${slug}`)?.x.fr, Number(id), slug);
   assert.equal(record('omb-form/0579-0146')?.k, '0579-0146');
 });
+
+test('the rebuilt graph solves custom pairs with exact bridges and cached distances', { skip }, async () => {
+  const { ideaGraph, ideaIndexOf, ideaSuggest, paths, solveIdeaPath, goalDistances } = await import('./src/ideas.ts');
+  const cacao = 'lcsh/sh85018593', cocoa = 'lcsh/sh85027619', chocolate = 'lcsh/sh85024603';
+  const before = await ideaIndexOf(cacao);
+  const [graph, same] = await Promise.all([ideaGraph(), ideaGraph()]);
+  assert.ok(graph && graph === same);
+  assert.equal(graph.numNodes, manifest.ideas.count);
+  assert.equal(await ideaIndexOf(cacao), before);
+  // Each saved puzzle was independently solved by Python's walk().
+  for (const puzzle of await paths()) {
+    const start = await ideaIndexOf(puzzle[0][0]), end = await ideaIndexOf(puzzle.at(-1)![0]);
+    assert.deepEqual(graph.shortestPath(start!, end!)?.map(({ key, name }) => [key, name]), puzzle);
+  }
+  const plant: [string, string] = ['lcsh/sh85102800', 'Plant products'];
+  const last = [chocolate, 'Chocolate', 'Cocoa products'];
+  const path = await solveIdeaPath(cacao, chocolate);
+  assert.deepEqual(path, [
+    [cacao, 'Cacao'], ['lcsh/sh85080231', 'Malvaceae'], ['lcsh/sh85033302', 'Cotton'],
+    ['lcsh/sh85102742', 'Plant fibers'], plant, last,
+  ]);
+  assert.deepEqual(await solveIdeaPath(cocoa, chocolate), [[cocoa, 'Cocoa'], plant, last]);
+  const direct = await solveIdeaPath(cocoa, chocolate, { allowDerived: false });
+  assert.deepEqual(direct?.map(([, name]) => name), ['Cocoa', 'Plant products', 'Flour', 'Food', 'Chocolate']);
+  assert.ok(direct?.every((step) => step.length === 2));
+  assert.deepEqual((await solveIdeaPath('lcsh/sh85113862', 'lcsh/sh85012832'))?.map(([, name]) => name),
+    ['Rice', 'Grain', 'Barley', 'Malt', 'Beer']);
+  const hops = await goalDistances(chocolate);
+  assert.ok(hops && hops === await goalDistances(chocolate));
+  for (const [i, [key]] of path.entries()) assert.equal(hops[(await ideaIndexOf(key))!], 5 - i);
+  assert.equal(hops[(await ideaIndexOf(cocoa))!], 2);
+  const isolated = graph.keys.findIndex((_, index) => graph.neighborsOf(index).length === 0);
+  assert.equal(hops[isolated], -1);
+  assert.equal(await solveIdeaPath(graph.keys[isolated], chocolate), null);
+  assert.equal(await solveIdeaPath('lcsh/unknown', chocolate), null);
+  assert.equal(await goalDistances('lcsh/unknown'), null);
+  assert.deepEqual((await ideaSuggest('caca'))[0], [cacao, 'Cacao']);
+  assert.equal((await ideaSuggest('heart attack'))[0][1], 'Myocardial infarction');
+  assert.deepEqual((await ideaSuggest('sh85024603'))[0], [chocolate, 'Chocolate']);
+});

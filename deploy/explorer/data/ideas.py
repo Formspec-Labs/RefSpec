@@ -17,6 +17,7 @@ Under the version folder, in a folder of its own so that a new grouping never me
   k/<n>  hash -> idea number, for each address ("lcsh/sh85027699"), English name
          ("=coffee") and name in another language ("~kahvi", in kf/ if split)
   paths  puzzles, each a shortest walk from one idea to another
+  graph  compact links and bridge names in the same order as the ideas
 """
 
 import gzip
@@ -33,6 +34,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import orjson
+from graph_csr_export import check_graph_size, pack_ideas_csr
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
 from write import pack
@@ -544,16 +546,16 @@ def add_ideas(out):
         i = ideas[n][0][0]
         return [held.key(i), held.name(i)]
 
-    described = [orjson.dumps(describe(held, members, near[n], label, also.get(n))) for n, members in enumerate(ideas)]
-    files = {
-        str(start // IDEAS_PER_FILE): b"[" + b",".join(described[start : start + IDEAS_PER_FILE]) + b"]"
-        for start in range(0, len(described), IDEAS_PER_FILE)
-    }
+    described = [describe(held, members, near[n], label, also.get(n)) for n, members in enumerate(ideas)]
+    files = {"graph": pack_ideas_csr(described, compact=True)}
+    for start in range(0, len(described), IDEAS_PER_FILE):
+        files[str(start // IDEAS_PER_FILE)] = orjson.dumps(described[start : start + IDEAS_PER_FILE])
+    del described
     files["paths"] = orjson.dumps([[label(n) for n in path] for path in puzzles(near, english)])
     texts = {held.key(members[0][0]): n for n, members in enumerate(ideas)}
     texts.update((f"={name}", n) for name, n in english.items())
     translations = {f"~{name}": n for name, n in foreign.items()}
-    info = {"count": len(ideas), "perFile": IDEAS_PER_FILE, "keyFiles": KEY_FILES}
+    info = {"count": len(ideas), "perFile": IDEAS_PER_FILE, "keyFiles": KEY_FILES, "graph": "graph"}
     keys = key_files(texts | translations)
     if compressed_size(keys) > SPLIT_KEYS_AT:
         keys = key_files(texts)
@@ -573,8 +575,10 @@ def add_ideas(out):
         temp = Path(staging) / "shard.bin"
         for name, data in files.items():
             target = folder / at / f"{name}.bin"
-            target.parent.mkdir(parents=True, exist_ok=True)
             pack(temp, data)
+            if name == "graph":
+                check_graph_size(temp.stat().st_size)
+            target.parent.mkdir(parents=True, exist_ok=True)
             temp.replace(target)
         manifest["ideas"] = {"at": at, **info}
         pending = Path(staging) / "manifest-2.json"

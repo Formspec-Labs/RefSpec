@@ -16,7 +16,7 @@ export interface Manifest {
   version: string; atlas: string; release: string; count: number; links: number; names: number;
   firsts: number[]; words: string[]; lists: List[]; sources: Source[]; between: [number, number, number][];
   ties: string;
-  ideas: { at: string; count: number; perFile: number; keyFiles: number; foreignKeyFiles?: number };
+  ideas: { at: string; count: number; perFile: number; keyFiles: number; foreignKeyFiles?: number; graph?: string };
 }
 /** One line in a list of results. */
 export interface Title {

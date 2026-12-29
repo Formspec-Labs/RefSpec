@@ -35,8 +35,8 @@ def _strings(values, count, field):
         raise ValueError(f"Duplicate {field} in Ideas graph")
 
 
-def pack_ideas_csr(ideas_list) -> bytes:
-    """Pack exactly the directed edges supplied, including arcs without a reverse."""
+def pack_ideas_csr(ideas_list, *, compact=False) -> bytes:
+    """Pack directed edges. Compact transport requires exact reciprocal links."""
     keys = [idea["k"] for idea in ideas_list]
     names = [idea["n"] for idea in ideas_list]
     count = len(keys)
@@ -64,7 +64,7 @@ def pack_ideas_csr(ideas_list) -> bytes:
         offsets.append(len(targets))
 
     tail = orjson.dumps({"keys": keys, "names": names, "via": list(via)})
-    return b"".join(
+    blob = b"".join(
         (
             _HEADER.pack(_MAGIC, 1, count, len(targets), len(via), 0),
             np.asarray(offsets, dtype="<u4").tobytes(),
@@ -74,6 +74,7 @@ def pack_ideas_csr(ideas_list) -> bytes:
             tail,
         )
     )
+    return _compact(blob) if compact else blob
 
 
 def _expand(degrees, targets, meta):
@@ -176,14 +177,18 @@ def unpack_ideas_csr(blob: bytes) -> dict:
     }
 
 
+def check_graph_size(size: int) -> None:
+    if size > _MAX_BYTES:
+        raise ValueError(f"Ideas graph exceeds the download budget ({size} bytes)")
+
+
 def write_ideas_csr(ideas_dir: Path, ideas_list) -> Path:
     """Write deterministic gzip beside the Idea shards."""
     blob = pack_ideas_csr(ideas_list)
     data = gzip.compress(blob, 9, mtime=0)
     if len(data) >= _MAX_BYTES:
         data = gzip.compress(_compact(blob), 9, mtime=0)
-        if len(data) >= _MAX_BYTES:
-            raise ValueError(f"Ideas graph exceeds the download budget ({len(data)} bytes)")
+        check_graph_size(len(data))
     path = ideas_dir / "graph.csr.bin"
     path.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=ideas_dir) as staging:

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build, createServer } from 'vite';
 import type { Near, Ties } from './src/connect.ts';
@@ -38,12 +38,30 @@ test('Vite bundles both lookups from the repository root without external progra
   assert.ok(chunks.some((js) => js.includes('law/111-148') && js.includes('124-119')));
 });
 
-test('LinkMap handles citations to Code titles and lists without a citation note', async (t) => {
+async function uiServer(t: TestContext) {
   const server = await createServer({
     root: fileURLToPath(new URL('./', import.meta.url)),
-    server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
   });
   t.after(() => server.close());
+  return server;
+}
+
+test('Path URLs preserve either picker and round-trip both keys without confusing query characters', async (t) => {
+  const server = await uiServer(t);
+  const { url } = await server.ssrLoadModule('/src/ui.tsx') as typeof import('./src/ui.tsx');
+  const a = 'lcsh/sh85018593', b = 'lcsh/sh85024603';
+  assert.equal(url.path(), '/path/');
+  assert.equal(url.path(a), '/path/?from=' + a);
+  assert.equal(url.path(undefined, b), '/path/?to=' + b);
+  assert.equal(url.path(a, b), '/path/?from=' + a + '&to=' + b);
+  const key = 'fr-topic/a & b+#';
+  const parsed = new URL(url.path(a, key), 'https://example.org');
+  assert.deepEqual(Object.fromEntries(parsed.searchParams), { from: a, to: key });
+});
+
+test('LinkMap handles citations to Code titles and lists without a citation note', async (t) => {
+  const server = await uiServer(t);
   const { columns } = await server.ssrLoadModule('/src/map.tsx') as typeof import('./src/map.tsx');
   const ties: Ties = { partCount: 0, near: new Map(), spans: new Map(), names: new Map(), inside: new Map(), wide: new Set() };
   // 14 CFR 200 cites “49 U.S.C. Chapters 401, 411, 413, 415, 417, 461.”

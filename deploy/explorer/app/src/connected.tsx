@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
-import { connect, linkOf, offers, openers, shares, slugOf, suggest, type Answer, type End, type Near, type Offer, type Way } from './connect.ts';
+import { connect, linkOf, namedAuthorities, offers, openers, shares, slugOf, suggest, watchLivePaths, type Answer, type End, type Near, type Offer, type Way } from './connect.ts';
 import { listOf, manifest, record } from './data.ts';
+import { explorerKeyForDataset } from './ddkLive.ts';
+import type { LiveGraphHop, LiveGraphPath } from './fastGraph.ts';
 import { Kind, lined, Rows, Section, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { capital, count, day, KINDS, LIMIT, many, said, TIES } from './words.ts';
 
@@ -88,18 +90,19 @@ function Picked({ id, change }: { id: string; change: string }) {
   );
 }
 
+function ChainNode({ id, label, end }: { id: string; label: string; end: boolean }) {
+  return <li class={end ? 'node here' : 'node'}><small>{kindOf(id)}</small><a href={url.record(id)}>{lined(label)}</a></li>;
+}
+
 /** The chain itself, each link with the words of whoever states it. */
 function Chain({ way, answer }: { way: Way; answer: Answer }) {
   const { chain } = way;
   const links = useLoad(() => Promise.all(chain.slice(1).map((key, n) => linkOf(chain[n], key))), [chain.join()]);
-  const node = (key: string, n: number) => (
-    <li class={`node ${n && n < chain.length - 1 ? '' : 'here'}`}><small>{kindOf(key)}</small><a href={url.record(key)}>{lined(answer.names.get(key) ?? key)}</a></li>
-  );
   return (
     <Wait on={links}>
       {(all) => (
         <ol class={chain.length > 3 ? 'strand down' : 'strand'}>
-          {chain.map((key, n) => <>{n > 0 && <li class="tie">{all[n - 1] && <><b>{TIES[all[n - 1]!.link]}</b>{source(all[n - 1]!)}</>}</li>}{node(key, n)}</>)}
+          {chain.map((key, n) => <>{n > 0 && <li class="tie">{all[n - 1] && <><b>{TIES[all[n - 1]!.link]}</b>{source(all[n - 1]!)}</>}</li>}<ChainNode id={key} label={answer.names.get(key) ?? key} end={!n || n === chain.length - 1} /></>)}
         </ol>
       )}
     </Wait>
@@ -135,12 +138,16 @@ function between({ chain }: Way, { a, b }: Answer) {
 }
 
 /** The answer in a sentence. */
-const sentence = (answer: Answer) => capital(told(answer));
-
-function told(answer: Answer): string {
+function told(answer: Answer, named: Set<string>): string {
   const { a, b, found, names } = answer;
   const [x, y] = isAgency(b) && !isAgency(a) ? [b, a] : [a, b];
   const [one, other] = [x, y].map((end) => slugOf(end.at) === 'fr-topic' && end.alias ? end.alias.name : nameOf(end));
+  if (named.size) {
+    if (slugOf(a.key) === 'law' || slugOf(b.key) === 'law') {
+      return `The regulation cites ${many(named.size, 'U.S. Code section')} that the law wrote or changed.`;
+    }
+    return `The regulations share ${many(named.size, 'named authority', 'named authorities')}.`;
+  }
   switch (found.kind) {
     case 'direct': return found.ways[0].chain.length > 2 ? 'Through the matches shown below.' : 'Directly.';
     case 'changes': {
@@ -150,7 +157,7 @@ function told(answer: Answer): string {
     case 'inside': return `${lined(names.get(found.inner)!)} is part of ${lined(names.get(found.outer)!)}.`;
     case 'shared': return found.ways.length === 1 ? `They share one thing: ${lined(names.get(between(found.ways[0], answer)[0])!)}.` : `They share ${count(found.ways.length)} things.`;
     case 'range': return 'Only loosely.';
-    case 'none': return 'No link found.';
+    case 'none': return 'No link found in the lists.';
   }
   const n = found.ways.length;
   const own = [x, y].find((end) => slugOf(end.at) === 'cfr');
@@ -183,8 +190,10 @@ function Fine({ answer }: { answer: Answer }) {
 }
 
 /** Each other way as a row: the regulation or record in the middle, and what it goes through. */
-function Others({ ways, answer }: { ways: Way[]; answer: Answer }) {
+function Others({ ways, answer, named }: { ways: Way[]; answer: Answer; named: Set<string> }) {
   const { names, found } = answer;
+  const ranges = found.kind === 'range' && new Set([answer.a, answer.b].flatMap((end) =>
+    end.near.filter((edge) => edge.link === 'spans').map((edge) => edge.key)));
   const rows = ways.map((way): Line => {
     const middle = between(way, answer);
     const main = way.part && middle.includes(way.part) ? way.part : middle[0];
@@ -192,7 +201,10 @@ function Others({ ways, answer }: { ways: Way[]; answer: Answer }) {
     const cfr = slugOf(main) === 'cfr' && main.slice(4).split(/-(.*)/);
     return {
       key: main, label: names.get(main) ?? main, code: cfr ? `${cfr[0]} CFR ${cfr[1]}` : null,
-      note: rest.length > 0 ? <small>Through {rest.map((key) => names.get(key)).join(' and ')}</small> : found.kind === 'shared' && <small>{kindOf(main)}</small>,
+      note: named.has(main) ? <small>Named authority · {kindOf(main)}</small>
+        : ranges && ranges.has(main) ? <small>Inside a cited range</small>
+        : rest.length > 0 ? <small>Through {rest.map((key) => names.get(key)).join(' and ')}</small>
+        : found.kind === 'shared' && <small>{kindOf(main)}</small>,
     };
   });
   return <Rows rows={rows} start={10} />;
@@ -219,21 +231,70 @@ function Nothing({ answer: { a, b, found } }: { answer: Answer }) {
         <p>It gave way to a later agency. Ask about that one instead: {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
       ))}
       {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>{LIMIT}</p>}
-      <p>RefSpec stops here because longer chains mean little. Almost any two records join up within a few more steps.</p>
+      <p>The lists show direct links and shared records. Longer chains can connect almost any two records.</p>
     </div>
+  );
+}
+
+// The field in each catalog relationship identifies which way the link runs.
+const HOPS: Record<string, [out: string, incoming: string]> = {
+  'agency-projection:org': ['is a code for', 'uses the code'],
+  'agency-registry-organizations:parent': ['is part of', 'includes'],
+  'cfr-part-agencies:agency': ['names the agency', 'appears in'],
+  'cfr-part-agencies:cfr_title-cfr_part': ['covers', 'has an agency listed in'],
+  'cfr-part-authorities:cfr_title-cfr_part': ['belongs to', 'has an authority entry in'],
+  'law-code-sections:law': ['identifies the law', 'appears in'],
+  'law-code-sections:title-section': ['identifies the section', 'appears in'],
+};
+
+function LiveStep({ hop, answer, end }: { hop: LiveGraphHop; answer: Answer; end: boolean }) {
+  const { target, direction, edgeId } = hop;
+  const [source, field] = edgeId.replace(/^urn:refspec:rel:/, '').split(':');
+  const labels = HOPS[`${source}:${field}`];
+  const link = labels && direction !== 'both' ? labels[direction === 'out' ? 0 : 1] : 'links to';
+  const mapped = !target.external && explorerKeyForDataset(target.dataset, { key: target.key }, null);
+  const tie = <li class="tie"><b>{link}</b></li>;
+  if (!mapped || !listOf(mapped.key)) {
+    return <>{tie}<li class="node"><small>{target.dataset.replaceAll('-', ' ')}</small><b>{target.key.join(' · ')}</b></li></>;
+  }
+  const { key, listSlug } = mapped;
+  const [number, part] = target.key;
+  const label = answer.names.get(key) ?? (listSlug === 'cfr' ? `${number} CFR ${part}`
+    : listSlug === 'usc' ? `${number} U.S.C. § ${part}` : key.slice(listSlug.length + 1).replaceAll('-', ' '));
+  return <>{tie}<ChainNode id={key} label={label} end={end} /></>;
+}
+
+function LiveGraphPaths({ answer }: { answer: Answer }) {
+  const { a, b, found } = answer;
+  const [paths, show] = useState<LiveGraphPath[]>([]);
+  useEffect(() => watchLivePaths(a.key, b.key, found.kind, show), [a.key, b.key, found.kind]);
+  if (!paths.length) return null;
+  return (
+    <Section title="Live catalog graph" side="These links show how catalog records connect. They do not establish legal authority.">
+      {paths.map(({ hops }) => (
+        <div class="below">
+          <ol class={hops.length > 2 ? 'strand down' : 'strand'}>
+            <ChainNode id={a.key} label={a.item.n} end />
+            {hops.map((hop, i) => <LiveStep hop={hop} answer={answer} end={i === hops.length - 1} />)}
+          </ol>
+        </div>
+      ))}
+    </Section>
   );
 }
 
 function Result({ answer }: { answer: Answer }) {
   const { found } = answer;
+  const named = namedAuthorities(answer);
   const ways = found.kind === 'none' ? [] : found.ways;
   return (
     <>
-      <h2>{sentence(answer)}</h2>
+      <h2>{capital(told(answer, named))}</h2>
       <Fine answer={answer} />
       <Nothing answer={answer} />
       {ways.length > 0 && <div class="below"><Chain way={ways[0]} answer={answer} /></div>}
-      {ways.length > 1 && <Section title={found.kind !== 'shared' ? 'Everything that ties them' : 'What they share'} side="The closest ties come first"><Others ways={ways} answer={answer} /></Section>}
+      {ways.length > 1 && <Section title={found.kind !== 'shared' ? 'Everything that ties them' : 'What they share'} side="The closest ties come first"><Others ways={ways} answer={answer} named={named} /></Section>}
+      <LiveGraphPaths answer={answer} />
     </>
   );
 }

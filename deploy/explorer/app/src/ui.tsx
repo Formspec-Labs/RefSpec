@@ -7,6 +7,12 @@ export const url = {
   search: (q: string, list = '') => `/search/?q=${encodeURIComponent(q)}${list && `&in=${list}`}`,
   record: (key: string) => `/record/?id=${encodeURIComponent(key).replaceAll('%2F', '/')}`,
   idea: (key: string) => `/idea/?id=${key}`,
+  path: (from = '', to = '') => {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    return '/path/' + (params.size ? '?' + params.toString().replaceAll('%2F', '/') : '');
+  },
   connect: (a: string, b = '') => `/connect/?a=${encodeURIComponent(a)}${b && `&b=${encodeURIComponent(b)}`}`.replaceAll('%2F', '/'),
   list: (slug: string, page = 0) => `/list/?id=${slug}${page ? `&page=${page + 1}` : ''}`,
 };

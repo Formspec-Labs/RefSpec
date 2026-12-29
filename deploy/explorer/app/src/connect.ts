@@ -1,6 +1,8 @@
 import { bytes, history, listNumber, listOf, listsOfAll, manifest, record, results, samBridge, search, titles, type AgencyEvent, type Group, type Item, type Ref, type Source, type Title } from './data.ts';
-export { ddkNodeKey } from './ddkLive.ts';
+import { ddkNodeKey, DEFAULT_DDK_LIVE_TIMEOUT_MS, SLUG_TO_DDK_DATASET } from './ddkLive.ts';
+import { liveGraphPaths, type LiveGraphPath } from './fastGraph.ts';
 import { ideaNamed, ideasFor, memberKey, topicMembers } from './ideas.ts';
+export { ddkNodeKey };
 
 /** How one record leads to the next. The last four are links that records hold outside their list of links. */
 export type Link = Group | 'laws' | 'places' | 'moved' | 'before' | 'became' | 'handing' | 'was';
@@ -175,6 +177,36 @@ export type Found =
   | { kind: 'none'; counts: [number, number]; latest: [string, string][][]; common: string[][] };
 
 export interface Answer { a: End; b: End; found: Found; names: Map<string, string> }
+
+function catalogNode(key: string) {
+  const slug = slugOf(key);
+  const dataset = SLUG_TO_DDK_DATASET[slug];
+  const parts = dataset && ddkNodeKey(slug, key.slice(slug.length + 1));
+  return parts ? { dataset, key: parts } : null;
+}
+
+/** Run only after the static answer. Changing either endpoint cancels the optional lookup. */
+export function watchLivePaths(a: string, b: string, kind: Found['kind'], show: (paths: LiveGraphPath[]) => void) {
+  if (kind !== 'none' && kind !== 'range') return;
+  const start = catalogNode(a), target = catalogNode(b);
+  if (!start || !target) return;
+  const controller = new AbortController();
+  liveGraphPaths({ start, target, direction: 'both', maxHops: 4, limit: 3 }, {
+    timeoutMs: DEFAULT_DDK_LIVE_TIMEOUT_MS, signal: controller.signal,
+  }).then((paths) => {
+    if (!controller.signal.aborted && paths?.length) show(paths);
+  }).catch(() => {}); // A live lookup never replaces the static answer.
+  return () => controller.abort();
+}
+
+/** Require a named authority on every regulation in the pair. A range alone never qualifies. */
+export function namedAuthorities({ a, b, found }: Answer): Set<string> {
+  if (found.kind !== 'shared' && found.kind !== 'regulations') return new Set();
+  const parts = [a, b].filter((end) => slugOf(end.key) === 'cfr');
+  if (!parts.length || (parts.length === 1 && ![a, b].some((end) => slugOf(end.key) === 'law'))) return new Set();
+  const named = parts.map((end) => new Set(end.near.filter((edge) => edge.link === 'authority').map((edge) => edge.key)));
+  return new Set(found.ways.flatMap(({ chain }) => chain.slice(1, -1).filter((key) => named.every((set) => set.has(key)))));
+}
 
 const degree = ({ near }: Ties, key: string) => near.get(key)?.size ?? 0;
 

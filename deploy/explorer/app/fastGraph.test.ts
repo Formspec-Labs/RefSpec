@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
+import { watchLivePaths } from './src/connect.ts';
 import {
   liveGraphNeighbors, liveGraphPaths, parseIdeasCsr,
   type LiveGraphOptions, type LiveGraphPathsRequest,
@@ -309,4 +311,41 @@ test('deadline and caller abort stop fetching and reading even if the transport 
   assert.ok(signals.length === 2 && signals.every(s => s.aborted));
   const stalledBody = async () => new Response(new ReadableStream<Uint8Array>());
   assert.equal(await liveGraphNeighbors({ node: start }, { timeoutMs: 15, fetchImpl: stalledBody }), null);
+});
+
+test('LiveGraphPaths only augments eligible pairs and drops aborted, empty and offline results', async (t) => {
+  const a = 'regsgov/EPA', b = 'agency/environmental-protection-agency';
+  const calls: { signal: AbortSignal; body: unknown }[] = [];
+  const shown: unknown[] = [];
+  const show = (value: unknown) => shown.push(value);
+  let result: typeof paths | null = paths;
+  t.mock.method(globalThis, 'fetch', async (_: string, init: RequestInit) => {
+    calls.push({ signal: init.signal!, body: JSON.parse(String(init.body)) });
+    if (!result) throw new TypeError('offline');
+    return Response.json(result);
+  });
+  for (const kind of ['direct', 'changes', 'inside', 'shared', 'regulations'] as const) {
+    assert.equal(watchLivePaths(a, b, kind, show), undefined);
+  }
+  assert.equal(watchLivePaths('lcsh/sh85018593', b, 'none', show), undefined);
+  assert.equal(watchLivePaths(a, 'agency/no-such-office', 'range', show), undefined);
+  assert.equal(calls.length, 0);
+
+  const stop = watchLivePaths(a, b, 'none', show)!;
+  stop();
+  assert.ok(calls[0].signal.aborted);
+  assert.deepEqual(calls[0].body, {
+    start, target, direction: 'both', maxHops: 4, limit: 3, action: 'paths', catalogId: 'refspec',
+  });
+  result = null;
+  watchLivePaths(a, b, 'range', show);
+  result = { ...paths, paths: [] };
+  watchLivePaths(a, b, 'none', show);
+  await setImmediate();
+  assert.deepEqual(shown, []);
+  result = paths;
+  watchLivePaths(a, b, 'range', show);
+  await setImmediate();
+  assert.equal(calls.length, 4);
+  assert.deepEqual(shown, [paths.paths]);
 });

@@ -6,6 +6,7 @@ from hashlib import sha256
 from itertools import pairwise
 from pathlib import Path
 
+import graph_csr_export as graph
 import ideas
 import orjson
 import pytest
@@ -431,6 +432,56 @@ def test_puzzles_ignore_one_way_shortcuts_and_never_revisit_an_idea():
     for path in paths:
         assert len(path) == len(set(path)) == 4
         assert all(j in near[i]["w"] and i in near[j]["w"] for i, j in pairwise(path))
+
+
+def test_published_graph_matches_walk_including_bridges_and_survives_a_failed_rebuild(tmp_path, monkeypatch):
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/a": ("Chocolate", {"same": "fr-topic/a", "broader": "lcsh/m"}),
+            "lcsh/m": ("Cocoa products", {"broader": "lcsh/b"}),
+            "lcsh/b": ("Food", {"same": "fr-topic/b", "related": "lcsh/c"}),
+            "lcsh/c": ("Nutrition", {"same": "fr-topic/c"}),
+            "lcsh/d": ("Jazz", {"same": "fr-topic/d"}),
+            **{f"fr-topic/{i}": (i, {}) for i in "abcd"},
+        },
+    )
+    monkeypatch.setattr(ideas, "KEY_FILES", 2)
+    add_ideas(tmp_path)
+    manifest = tmp_path / "manifest-2.json"
+    before = manifest.read_bytes()
+    info = orjson.loads(before)["ideas"]
+    assert info["graph"] == "graph"
+    folder = tmp_path / "v" / info["at"]
+    packed = (folder / "graph.bin").read_bytes()
+    raw = gzip.decompress(packed)
+    assert raw.startswith(b"RFGC0001") and len(packed) <= graph._MAX_BYTES
+    stamp = sha256()
+    for path in sorted(folder.rglob("*.bin")):
+        stamp.update(str(path.relative_to(folder).with_suffix("")).encode() + gzip.decompress(path.read_bytes()))
+    assert info["at"] == f"ideas-{stamp.hexdigest()[:8]}"
+
+    csr = graph.unpack_ideas_csr(raw)
+    groups = group(held)
+    near = neighbors(held, groups)
+    assert csr["keys"] == [held.key(m[0][0]) for m in groups]
+    assert csr["via"] == ["Cocoa products"]
+    for a in range(len(groups)):
+        for b in range(len(groups)):
+            route = walk(near, a, b, 12)
+            expected = [(a, -1, None)] if route else None
+            for src, dest in pairwise(route or []):
+                kind = next(k for k, edges in near[src].items() if dest in edges)
+                expected.append((dest, "wvs".index(kind), near[src][kind][dest]))
+            assert graph.shortest_path_csr(csr, a, b) == expected
+
+    monkeypatch.setattr(graph, "_MAX_BYTES", len(packed))
+    add_ideas(tmp_path)
+    assert manifest.read_bytes() == before and (folder / "graph.bin").read_bytes() == packed
+    monkeypatch.setattr(graph, "_MAX_BYTES", len(packed) - 1)
+    with pytest.raises(ValueError, match="budget"):
+        add_ideas(tmp_path)
+    assert manifest.read_bytes() == before and (folder / "graph.bin").read_bytes() == packed
 
 
 def test_key_budget_splits_only_foreign_names_and_removes_stale_folders(tmp_path, monkeypatch):

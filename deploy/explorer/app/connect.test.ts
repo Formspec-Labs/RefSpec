@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
-import { cites, connect, linkOf, offers, openers, suggest, type Answer } from './src/connect.ts';
+import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { manifest, record, start } from './src/data.ts';
 import { TIES } from './src/words.ts';
 
@@ -199,4 +199,21 @@ test('a topic with no in-force part still connects to its published world headin
   const match = await ask('nalt/126792', topic);
   assert.equal(match.kind, 'direct');
   assert.deepEqual(match.ways[0].chain, ['nalt/126792', 'lcsh/sh85076084', topic]);
+});
+
+test('shared authorities require named links, even when a range also overlaps', { skip }, async () => {
+  // 10 CFR 1707 cites 44 U.S.C. 3101-3107, 3301-3303a, 3308-3314.
+  // 36 CFR 1236 explicitly names 3101, 3102, 3105, 3301, 3302 and 3312.
+  for (const [a, b] of [['cfr/10-1707', 'cfr/36-1236'], ['cfr/36-1236', 'cfr/10-1707']]) {
+    const answer = (await connect(a, b))!;
+    assert.equal(answer.found.kind, 'shared');
+    assert.deepEqual(namedAuthorities(answer), new Set(['usc/44-3301', 'usc/44-3101']));
+    assert.ok(!middles(answer.found).includes('usc/44-3302'));
+  }
+  const named = (await connect('law/96-129', 'cfr/49-192'))!;
+  assert.deepEqual(namedAuthorities(named), new Set(['usc/49-60101']));
+  const range = (await connect('law/118-159', 'cfr/10-1013'))!;
+  assert.equal(range.found.kind, 'range');
+  assert.ok(middles(range.found).includes('usc/31-3802'));
+  assert.equal(namedAuthorities(range).size, 0);
 });

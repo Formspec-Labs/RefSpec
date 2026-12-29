@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { namesFor, pickWordFiles, samBridge, start, type Extra } from './src/data.ts';
-import { englishNames, ideaNamed, ideasFor, shouldShowIdeaFirst, solution, split, type Idea } from './src/ideas.ts';
+import { englishNames, goalDistances, ideaGraph, ideaNamed, solveIdeaPath, ideasFor, shouldShowIdeaFirst, solution, split, type Idea } from './src/ideas.ts';
 import { agencyMatcher } from './src/passage.ts';
 import { fold, place } from './src/text.ts';
 import { matchDirection, namedLawLinks, uscStateText } from './src/words.ts';
@@ -126,6 +126,11 @@ test('split Idea keys keep translations out of the reader and preserve EuroVoc a
     return new Response(gzipSync(new Uint8Array(files.get(file)!)));
   });
   await start();
+  // A snapshot predating graph.bin still supports saved games, with no graph fetch.
+  assert.equal(await ideaGraph(), null);
+  assert.equal(await solveIdeaPath(coffee.k, 'lcsh/beverages'), null);
+  assert.equal(await goalDistances(coffee.k), null);
+  assert.deepEqual(requests, []);
   const find = await englishNames();
   assert.equal(find('coffee'), 0);
   assert.equal(find('kaffee'), undefined);
