@@ -570,3 +570,46 @@ def test_pin_is_immutable_and_replace_still_validates() -> None:
     pin = _pin()
     with pytest.raises(fast.FASTTopicalAcquisitionError):
         replace(pin, expected_sha256="not-a-digest")
+
+
+@pytest.mark.slow
+def test_bulk_associations_match_the_atlas_s27_oracle(native_snapshot) -> None:
+    """Compare every directed active claim to the shared, eager S27 implementation."""
+    from refspec.atlas import v3_registry_large as large
+    from refspec.atlas.v3_registry_vocabularies import _preserve_s27_conflicts
+    from refspec.atlas.v3_source_data import RegistryRelation, canonical_digest
+
+    assert native_snapshot.base_related_count == 62_074
+    assert native_snapshot.inactive_related_subject_count == 4_133
+    rows = native_snapshot.by_numeric_id()
+    assert rows["914131"].related_ids == ("811330", "1080207")
+    assert rows["794545"].related_ids == ("1086595", "1204543")
+    assert rows["794545"].source_filename.endswith(".mrc")
+    # The previous active-only broader check remains the oracle for the hierarchy.
+    direct = tuple(
+        RegistryRelation(row.uri, predicate, rows[target].uri, {})
+        for row in rows.values()
+        for predicate, targets in ((large.SKOS_BROADER, row.broader_ids), (large.SKOS_RELATED, row.related_ids))
+        for target in targets
+        if target in rows
+    )
+    expected = {(r.subject, r.predicate, r.object) for r in _preserve_s27_conflicts(direct)}
+    actual = large._FASTRelationSequence(native_snapshot.rows)
+    assert len(actual) == len(expected) == 189_660 + 36_483
+    assert actual.counts[large.SKOS_RELATED, False] == 21_458
+    assert actual.remapped_count == 1_073
+    assert {(r.subject, r.predicate, r.object) for r in actual} == expected
+    conflicts = sorted((s, o) for s, p, o in expected if p.endswith("#thesaurusRelated"))
+    assert len(conflicts) == 1_073
+    assert canonical_digest(conflicts) == "sha256:1356649e1ce7792ec8b2df69c2d4c3bc0eb5e567b41d48bd0217c85ac15ea216"
+
+
+@pytest.mark.parametrize("target", ['"literal"', "<http://example.org/fast/2>", "<http://id.worldcat.org/fast/x>"])
+def test_related_requires_a_fast_identifier(tmp_path, target) -> None:
+    import zipfile
+
+    path = tmp_path / "mini.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("FASTTopical.nt", f"<{fast.FAST_URI_BASE}1> <{fast._SKOS_RELATED}> {target} .\n")
+    with pytest.raises(fast.FASTTopicalSourceDriftError, match="related target at line 1"):
+        fast._parse_native_base(path)

@@ -256,6 +256,9 @@ class _FASTResourceSequence(Sequence[RegistryResource]):
             "publisherIri": row.uri,
             "sourceFilename": row.source_filename,
         }
+        if row.related_ids:
+            native_payload["relatedIds"] = list(row.related_ids)
+            native_payload["relatedSourceFilename"] = fast_topical.FAST_TOPICAL_NATIVE_BASE_PIN.filename
         source_path = row.uri
         preferred_label = row.heading.strip()
         labels = [
@@ -300,43 +303,92 @@ class _FASTResourceSequence(Sequence[RegistryResource]):
         return self._adapt(self._rows[index])
 
 
-class _FASTRelationSequence(Sequence[RegistryRelation]):
-    """Lazy active-member-only view of direct OCLC broader links."""
+def _fast_related_conflicts(
+    rows: Sequence[fast_topical.FASTTopicalNativeRow],
+    active: frozenset[str],
+) -> set[tuple[str, str]]:
+    """Walk each queried heading's ancestors once, without materializing the closure.
 
-    __slots__ = ("_active_ids", "_length", "_rows", "dropped_target_count")
+    Like _preserve_s27_conflicts, test both directions, including through
+    cycles. Keep only ID pairs so the 190k broader relations stay lazy.
+    """
+    parents = {row.numeric_id: row.broader_ids for row in rows if row.broader_ids}
+    queries: dict[str, set[str]] = defaultdict(set)
+    for row in rows:
+        for target in row.related_ids:
+            if target in active:
+                queries[row.numeric_id].add(target)
+                queries[target].add(row.numeric_id)
+    conflicts = set()
+    for source, targets in queries.items():
+        visited = {source}
+        pending = [source]
+        while pending:
+            for parent in parents.get(pending.pop(), ()):
+                if parent in targets:
+                    conflicts.add((source, parent))
+                    conflicts.add((parent, source))
+                if parent not in visited and parent in parents:
+                    visited.add(parent)
+                    pending.append(parent)
+    return conflicts
+
+
+class _FASTRelationSequence(Sequence[RegistryRelation]):
+    """Direct active FAST links, with only hierarchy-conflicting associations remapped."""
+
+    __slots__ = ("_active_ids", "_conflicts", "_rows", "counts", "remapped_count")
 
     def __init__(self, rows: Sequence[fast_topical.FASTTopicalNativeRow]) -> None:
         self._rows = rows
         self._active_ids = frozenset(row.numeric_id for row in rows)
-        active_count = 0
-        dropped_count = 0
-        for row in rows:
-            for target_id in row.broader_ids:
-                if target_id in self._active_ids:
-                    active_count += 1
-                else:
-                    dropped_count += 1
-        self._length = active_count
-        self.dropped_target_count = dropped_count
+        self._conflicts = _fast_related_conflicts(rows, self._active_ids)
+        self.counts = Counter(
+            (predicate, target in self._active_ids)
+            for row in rows
+            for predicate, targets in ((SKOS_BROADER, row.broader_ids), (SKOS_RELATED, row.related_ids))
+            for target in targets
+        )
+        self.remapped_count = sum(
+            (row.numeric_id, target) in self._conflicts for row in rows for target in row.related_ids
+        )
 
     def __len__(self) -> int:
-        return self._length
+        return self.counts[SKOS_BROADER, True] + self.counts[SKOS_RELATED, True]
 
     def __iter__(self) -> Iterator[RegistryRelation]:
+        # Loading the shared vocabulary adapters at module import would cycle
+        # through parquet_view, agency_projection and the large registry.
+        from refspec.atlas.v3_registry_vocabularies import _S27_TRANSFORMATION
+
         for row in self._rows:
             for target_id in row.broader_ids:
+                if target_id in self._active_ids:
+                    yield RegistryRelation(
+                        subject=row.uri,
+                        predicate=SKOS_BROADER,
+                        object=f"{fast_topical.FAST_URI_BASE}{target_id}",
+                        source_payload={
+                            "sourceRecord": row.uri,
+                            "sourceProperty": "skos:broader",
+                            "targetNumericId": target_id,
+                        },
+                    )
+            for target_id in row.related_ids:
                 if target_id not in self._active_ids:
                     continue
-                yield RegistryRelation(
-                    subject=row.uri,
-                    predicate=SKOS_BROADER,
-                    object=f"{fast_topical.FAST_URI_BASE}{target_id}",
-                    source_payload={
-                        "sourceRecord": row.uri,
-                        "sourceProperty": "skos:broader",
-                        "targetNumericId": target_id,
-                    },
-                )
+                target = f"{fast_topical.FAST_URI_BASE}{target_id}"
+                predicate = SKOS_RELATED
+                payload = {
+                    "subjectIri": row.uri,
+                    "predicateIri": predicate,
+                    "objectIri": target,
+                    "sourceFilename": fast_topical.FAST_TOPICAL_NATIVE_BASE_PIN.filename,
+                }
+                if (row.numeric_id, target_id) in self._conflicts:
+                    predicate = _S27_TRANSFORMATION["toPredicate"]
+                    payload = {"editorialTransformation": _S27_TRANSFORMATION, "publisherRelation": payload}
+                yield RegistryRelation(row.uri, predicate, target, payload)
 
     def __getitem__(
         self,
@@ -357,10 +409,15 @@ def _fast_release_from_snapshot(
     )
     tombstone_status_counts = dict(sorted(Counter(item.status for item in snapshot.tombstones).items()))
     metadata = {
-        "activeBroaderRelationCount": len(relations),
+        "activeBroaderRelationCount": relations.counts[SKOS_BROADER, True],
+        "baseRelatedStatementCount": snapshot.base_related_count,
+        "activeRelatedRelationCount": relations.counts[SKOS_RELATED, True],
+        "droppedInactiveRelatedSubjectCount": snapshot.inactive_related_subject_count,
+        "droppedInactiveRelatedTargetCount": relations.counts[SKOS_RELATED, False],
+        "skosS27RemappedRelationCount": relations.remapped_count,
         "baseActiveCount": snapshot.base_active_count,
         "currentActiveCount": len(snapshot.rows),
-        "droppedInactiveBroaderTargetCount": relations.dropped_target_count,
+        "droppedInactiveBroaderTargetCount": relations.counts[SKOS_BROADER, False],
         "facetMigrationCount": snapshot.facet_migration_count,
         "lcshLinkCounts": dict(sorted(lcsh_link_counts.items())),
         "recordsWithLcshLinks": sum(bool(row.lcsh_links) for row in snapshot.rows),
@@ -379,7 +436,7 @@ def _fast_release_from_snapshot(
         source_digest=source_release_digest,
     )
     atlas_release_digest = _release_digest(
-        parser="fast-topical-native-snapshot-v1",
+        parser="fast-topical-native-snapshot-v2",
         inputs=inputs,
         accounting=metadata,
     )

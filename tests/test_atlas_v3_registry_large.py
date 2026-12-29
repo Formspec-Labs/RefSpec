@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -330,3 +332,45 @@ def test_loader_fails_closed_before_parsing_tampered_bytes(tmp_path: Path) -> No
             source,
             parser_pin=naics_psc_codes.NAICS_CODES_2026_08_03,
         )
+
+
+def test_producer_imports_large_registry_before_the_vocabulary_adapters() -> None:
+    """A warm pytest process hides cycles through agency_projection and parquet_view."""
+    subprocess.run(
+        [sys.executable, "-c", "import sys; sys.path[:0] = ['src', 'tools']; import generate_atlas_v3_full"],
+        cwd=ROOT,
+        check=True,
+    )
+
+
+def test_fast_s27_is_direction_preserving_cycle_safe_and_active_only() -> None:
+    from refspec.atlas.v3_registry_vocabularies import _preserve_s27_conflicts
+    from refspec.atlas.v3_source_data import RegistryRelation
+
+    def row(key, parents=(), related=()):
+        return fast_topical.FASTTopicalNativeRow(
+            key, f"fst{key}", fast_topical.FAST_URI_BASE + key, key, (), parents, related_ids=related
+        )
+
+    rows = (row("1", ("2", "9"), ("3", "4", "9")), row("2", ("3",)), row("3", ("2",), ("1",)), row("4"))
+    by_id = {r.numeric_id: r for r in rows}
+    expected = _preserve_s27_conflicts(
+        tuple(
+            RegistryRelation(r.uri, predicate, by_id[target].uri, {})
+            for r in rows
+            for predicate, ids in ((large.SKOS_BROADER, r.broader_ids), (large.SKOS_RELATED, r.related_ids))
+            for target in ids
+            if target in by_id
+        )
+    )
+    actual = large._FASTRelationSequence(rows)
+    assert [(r.subject, r.predicate, r.object) for r in actual] == [
+        (r.subject, r.predicate, r.object) for r in expected
+    ]
+    assert len(actual) == 6
+    assert [(r.subject, r.object) for r in actual if r.predicate == large.SKOS_RELATED] == [(rows[0].uri, rows[3].uri)]
+    remapped = [r for r in actual if r.predicate == "https://refspec.org/ns/atlas/v3#thesaurusRelated"]
+    assert len(remapped) == 2
+    for relation in remapped:
+        assert relation.source_payload["publisherRelation"]["predicateIri"] == large.SKOS_RELATED
+        assert relation.source_payload["editorialTransformation"]["reason"] == "SKOS-S27-hierarchy-path"

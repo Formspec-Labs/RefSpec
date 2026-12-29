@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
-from collections import Counter
-from collections.abc import Collection, Sequence
+from collections import Counter, defaultdict
+from collections.abc import Collection, Mapping, Sequence
+from functools import lru_cache
 from pathlib import Path
 from types import MappingProxyType
 
 from rdflib.namespace import SKOS
 
 from refspec.atlas.v3_registry_alignments import GEMET_EUROVOC_S46_REFUSALS
+from refspec.atlas.v3_registry_alignments_lc import (
+    LC_EXTERNAL_TARGET_ATLAS_RELEASE_IRIS,
+    LC_EXTERNAL_TARGET_COUNTS_BY_VOCABULARY,
+)
 from refspec.atlas.v3_registry_alignments_lcsh import (
     LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI,
     load_lcsh_consolidated_release,
 )
 from refspec.atlas.v3_registry_selection import normalize_only_keys, select_declared_group, wants_group
-from refspec.atlas.v3_registry_vocabularies import load_mesh_2026_release
+from refspec.atlas.v3_registry_vocabularies import load_gemet_release, load_mesh_2026_release
 from refspec.atlas.v3_source_data import (
     RegistryInputPin,
     RegistryLabel,
@@ -29,6 +34,7 @@ from refspec.atlas.v3_source_data import (
     mapping_triple_digest,
 )
 from refspec.registry import gemet_alignments as gemet
+from refspec.registry import lc_external_links as external
 from refspec.registry import lcsh_mesh_mapping as mesh_lcsh
 from refspec.registry import umthes_content as umthes
 
@@ -40,6 +46,7 @@ EUROVOC_ATLAS_RELEASE_IRI = "urn:ref:atlas-release:3:eurovoc:4.24"
 MESH_ATLAS_RELEASE_IRI = "urn:ref:atlas-release:3:mesh-descriptors:2026"
 UMTHES_ENDPOINT_ATLAS_RELEASE_IRI = "urn:ref:atlas-release:3:umthes:gemet-endpoints:2026-08-15"
 UMTHES_ENDPOINT_RELEASE_KEY = "umthes-gemet-endpoints-2026-08-15"
+GEMET_AGROVOC_MAPPING_RELEASE_KEY = "gemet-agrovoc-alignments-4.2.3"
 GEMET_UMTHES_MAPPING_RELEASE_KEY = "gemet-umthes-alignments-4.2.3"
 
 GEMET_PUBLISHER_ATTESTOR_IRI = "urn:ref:atlas-source-descriptor:gemet"
@@ -131,11 +138,8 @@ GEMET_MAPPING_POLICY = MappingProxyType(
             "components under SKOS S46; account for every external-target row"
         ),
         "direction": "publisher direction only; no minted inverse and no transitive closure",
-        "externalEndpoints": (
-            "AGROVOC, UMTHES, DBpedia, and Eionet determination rows remain in the "
-            "verified capture until Atlas holds source-faithful endpoint resources"
-        ),
-        "version": "atlas-3-gemet-eurovoc-publisher-assertions-v2",
+        "externalEndpoints": ("Separate releases own held AGROVOC and UMTHES mappings. Other targets remain counted."),
+        "version": "atlas-3-gemet-eurovoc-publisher-assertions-v3",
     }
 )
 LCSH_MESH_MAPPING_POLICY = MappingProxyType(
@@ -176,6 +180,7 @@ REGISTRY_SUBJECT_ALIGNMENT_ENDPOINT_RELEASE_KEYS = frozenset({UMTHES_ENDPOINT_RE
 REGISTRY_SUBJECT_MAPPING_RELEASE_KEYS = frozenset(
     {
         "gemet-eurovoc-alignments-4.2.3",
+        GEMET_AGROVOC_MAPPING_RELEASE_KEY,
         GEMET_UMTHES_MAPPING_RELEASE_KEY,
         "mesh-lcsh-mapping-2021-03-31",
     }
@@ -259,6 +264,121 @@ def _input_set_digest(inputs: Sequence[RegistryInputPin]) -> str:
     )
 
 
+@lru_cache(maxsize=1)
+def _lc_target_index(path: Path) -> tuple[Mapping[str, frozenset[str]], tuple[tuple[str, str], ...]]:
+    """Retain only the labeled targets and exact links needed by the three mapping families."""
+    capture = external.load_lc_external_links_capture(path)
+    targets: dict[str, set[str]] = defaultdict(set)
+    exact = []
+    for row in capture.assertions:
+        if row.object_iri not in capture.endpoint_labels:
+            continue
+        if row.target_vocabulary in {"agrovoc", "rameau", "gnd", "nalt", "wikidata"}:
+            targets[row.target_vocabulary].add(row.object_iri)
+        if row.predicate_iri == external.MADS_EXACT_EXTERNAL_AUTHORITY:
+            exact.append((row.subject_iri, row.object_iri))
+    for key in ("agrovoc", "rameau", "gnd", "nalt", "wikidata"):
+        if len(targets[key]) != LC_EXTERNAL_TARGET_COUNTS_BY_VOCABULARY[key]:
+            raise ValueError(f"LC {key} labeled endpoint selection drifted")
+    return MappingProxyType({k: frozenset(v) for k, v in targets.items()}), tuple(exact)
+
+
+def lc_target_index(source_root: Path) -> tuple[Mapping[str, frozenset[str]], tuple[tuple[str, str], ...]]:
+    """Check the archive pin even on a warm index."""
+    path = Path(source_root) / external.LC_EXTERNAL_LINKS_FILENAME
+    external._verify_archive(path)
+    return _lc_target_index(path)
+
+
+@lru_cache(maxsize=1)
+def _gemet_members(source_root: Path) -> tuple[frozenset[str], tuple[RegistryInputPin, ...]]:
+    release = load_gemet_release(source_root)
+    if release.atlas_release_iri != GEMET_ATLAS_RELEASE_IRI:
+        raise ValueError("GEMET endpoint release IRI differs from its exact pin")
+    return frozenset(resource.iri for resource in release.resources), tuple(release.inputs)
+
+
+def gemet_member_iris(source_root: Path) -> frozenset[str]:
+    members, inputs = _gemet_members(Path(source_root))
+    for pin in inputs:
+        pin.verify()
+    return members
+
+
+def _gemet_mapping(row: gemet.GemetAlignment, source: RegistryInputPin, target_release: str) -> RegistryMapping:
+    claim = {"subjectIri": row.subject_iri, "predicateIri": row.predicate_iri, "objectIri": row.object_iri}
+    digest = mapping_triple_digest(
+        subject_iri=row.subject_iri, predicate_iri=row.predicate_iri, object_iri=row.object_iri
+    )
+    return RegistryMapping(
+        subject=row.subject_iri,
+        predicate=row.predicate_iri,
+        object=row.object_iri,
+        subject_atlas_release_iri=GEMET_ATLAS_RELEASE_IRI,
+        object_atlas_release_iri=target_release,
+        asserted_at=GEMET_ASSERTED_AT,
+        evidence=(
+            RegistryMappingEvidence(
+                source_locator=source.source_iri + "#mapping-" + digest.removeprefix("sha256:"),
+                source_digest=source.sha256,
+                native_payload={
+                    **claim,
+                    "mappingTripleDigest": digest,
+                    "publisherClaim": {**claim, "sourceEncoding": "SKOS RDF/XML"},
+                },
+                review_warrant="publisherAssertion",
+                reviewer_iri=GEMET_PUBLISHER_ATTESTOR_IRI,
+                attested_at=GEMET_ASSERTED_AT,
+            ),
+        ),
+    )
+
+
+def load_gemet_agrovoc_mapping_release(source_root: Path = DEFAULT_SOURCE_ROOT) -> RegistryMappingRelease:
+    """Join the pinned GEMET export to the AGROVOC labels actually held by LC."""
+    source = _gemet_pin(source_root)
+    source.verify()
+    capture = gemet.load_gemet_alignments(source.path)
+    subjects = gemet_member_iris(source_root)
+    targets = lc_target_index(source_root)[0]["agrovoc"]
+    rows = [row for row in capture.mappings if row.target_system == "agrovoc"]
+    mappings = tuple(
+        _gemet_mapping(row, source, LC_EXTERNAL_TARGET_ATLAS_RELEASE_IRIS["agrovoc"])
+        for row in rows
+        if row.subject_iri in subjects and row.object_iri in targets
+    )
+    # No S46-disjoint predicate is present in this pinned intersection.
+    if Counter(m.predicate for m in mappings) != {str(SKOS.exactMatch): 88, str(SKOS.closeMatch): 1}:
+        raise ValueError("GEMET-to-AGROVOC held count or predicate mix drifted")
+    return RegistryMappingRelease(
+        key=GEMET_AGROVOC_MAPPING_RELEASE_KEY,
+        resource_id="gemet-alignments",
+        source_module="refspec.registry.gemet_alignments",
+        ring="subject",
+        scope="captureSubset",
+        issued=gemet.GEMET_ALIGNMENT_ISSUED,
+        source_release_iri="urn:ref:source-release:gemet-agrovoc-alignments:4.2.3",
+        source_release_digest=source.sha256,
+        inputs=(source,),
+        mappings=mappings,
+        editorial_policy={
+            "admission": "Preserve direct GEMET assertions to labeled AGROVOC endpoints held by LC.",
+            "direction": "GEMET to AGROVOC only",
+            "version": "atlas-3-gemet-agrovoc-publisher-assertions-v1",
+        },
+        metadata={
+            "totalPublisherAssertionCount": len(rows),
+            "emittedAssertionCount": len(mappings),
+            "externalEndpointCount": len(rows) - len(mappings),
+            "licenseStatement": capture.license_statement,
+            "licenseUrl": capture.license_url,
+            "retrievedAt": capture.retrieved_at,
+            "sourceUrl": capture.source_url,
+            "sourceIdentifierCount": 0,
+        },
+    )
+
+
 def load_gemet_eurovoc_mapping_release(
     source_root: Path = DEFAULT_SOURCE_ROOT,
 ) -> RegistryMappingRelease:
@@ -283,50 +403,7 @@ def load_gemet_eurovoc_mapping_release(
     if len(admitted_rows) != EXPECTED_GEMET_EUROVOC_MAPPING_COUNT:
         raise ValueError("GEMET-to-EuroVoc emitted count drifted after SKOS S46 refusals")
 
-    mappings = tuple(
-        RegistryMapping(
-            subject=row.subject_iri,
-            predicate=row.predicate_iri,
-            object=row.object_iri,
-            subject_atlas_release_iri=GEMET_ATLAS_RELEASE_IRI,
-            object_atlas_release_iri=EUROVOC_ATLAS_RELEASE_IRI,
-            asserted_at=GEMET_ASSERTED_AT,
-            evidence=(
-                RegistryMappingEvidence(
-                    source_locator=(
-                        source.source_iri
-                        + "#mapping-"
-                        + mapping_triple_digest(
-                            subject_iri=row.subject_iri,
-                            predicate_iri=row.predicate_iri,
-                            object_iri=row.object_iri,
-                        ).removeprefix("sha256:")
-                    ),
-                    source_digest=source.sha256,
-                    native_payload={
-                        "mappingTripleDigest": mapping_triple_digest(
-                            subject_iri=row.subject_iri,
-                            predicate_iri=row.predicate_iri,
-                            object_iri=row.object_iri,
-                        ),
-                        "objectIri": row.object_iri,
-                        "predicateIri": row.predicate_iri,
-                        "publisherClaim": {
-                            "objectIri": row.object_iri,
-                            "predicateIri": row.predicate_iri,
-                            "sourceEncoding": "SKOS RDF/XML",
-                            "subjectIri": row.subject_iri,
-                        },
-                        "subjectIri": row.subject_iri,
-                    },
-                    review_warrant="publisherAssertion",
-                    reviewer_iri=GEMET_PUBLISHER_ATTESTOR_IRI,
-                    attested_at=GEMET_ASSERTED_AT,
-                ),
-            ),
-        )
-        for row in admitted_rows
-    )
+    mappings = tuple(_gemet_mapping(row, source, EUROVOC_ATLAS_RELEASE_IRI) for row in admitted_rows)
     external_counts = {
         pair: sum(counts.values()) for pair, counts in capture.pair_predicate_counts.items() if pair != "eurovoc"
     }
@@ -350,6 +427,7 @@ def load_gemet_eurovoc_mapping_release(
             "decompressedDigest": capture.rdf_sha256,
             "externalEndpointCounts": external_counts,
             "externalEndpointDisposition": {
+                "agrovoc": "heldSubsetEmittedBySeparateMappingRelease",
                 "umthes": "emittedBySeparateContentfulEndpointAndMappingReleases",
                 "remaining": "capturedByReaderPendingSourceFaithfulEndpointReleases",
             },
@@ -869,6 +947,7 @@ def load_subject_registry_mapping_releases(
         return ()
     loaders = (
         ("gemet-eurovoc-alignments-4.2.3", lambda: load_gemet_eurovoc_mapping_release(source_root)),
+        (GEMET_AGROVOC_MAPPING_RELEASE_KEY, lambda: load_gemet_agrovoc_mapping_release(source_root)),
         (GEMET_UMTHES_MAPPING_RELEASE_KEY, lambda: load_gemet_umthes_mapping_release(source_root)),
         ("mesh-lcsh-mapping-2021-03-31", lambda: load_lcsh_mesh_mapping_release(source_root)),
     )
@@ -892,6 +971,7 @@ __all__ = [
     "EXPECTED_LCSH_MESH_PREDICATE_COUNTS",
     "EXPECTED_LCSH_MESH_SUBJECT_COUNT",
     "EXPECTED_LCSH_MESH_UNAVAILABLE_MAPPING_COUNT",
+    "GEMET_AGROVOC_MAPPING_RELEASE_KEY",
     "GEMET_ATLAS_RELEASE_IRI",
     "GEMET_MAPPING_POLICY",
     "GEMET_PUBLISHER_ATTESTOR_IRI",
@@ -905,6 +985,7 @@ __all__ = [
     "REGISTRY_SUBJECT_MAPPING_RELEASE_KEYS",
     "UMTHES_ENDPOINT_ATLAS_RELEASE_IRI",
     "UMTHES_ENDPOINT_RELEASE_KEY",
+    "load_gemet_agrovoc_mapping_release",
     "load_gemet_eurovoc_mapping_release",
     "load_gemet_umthes_mapping_release",
     "load_lcsh_mesh_mapping_release",
