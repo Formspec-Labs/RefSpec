@@ -177,3 +177,11 @@ test('LinkMap handles citations to Code titles and lists without a citation note
   assert.equal(group('future/1', edge).by, said(edge.sources[0]));
   assert.equal(group('future/2', { ...forward, sources: [] }).by, '');
 });
+
+test('the line on tapping the house sits right above it, and nothing but the search comes before the house', () => {
+  const [home, house] = ['home', 'house'].map((name) => readFileSync(new URL(`./src/${name}.tsx`, import.meta.url), 'utf8'));
+  assert.match(house, /<p class="hint">Tap anything in the house\.<\/p>\s*<svg class="house"/);
+  const page = home.slice(home.indexOf('<div class="front">'));
+  assert.ok(page.indexOf('<SearchBox') < page.indexOf('<House />'));
+  assert.ok(page.indexOf('<House />') < page.indexOf('<Scope />'));
+});

@@ -150,15 +150,18 @@ export function House() {
   };
   return (
     <>
-      <svg class="house" viewBox="0 0 400 652" role="group" aria-label="A house cut open to show its rooms">
-        <path class="o s" d="M296 100V22h30v78" /><path class="o w" d="M28 132V640H372V132" /><path class="o y" d="M6 138 200 14 394 138H362L200 36 38 138Z" /><path class="o w" d="M44 134 200 38 356 134Z" />
-        <path class="s" d="M29 142H371V300H29Z" /><path class="w" d="M224 142H371V300H224Z" /><path class="s" d="M29 470H371V640H29Z" />
-        <path class="o" d="M28 138H372M28 300H372M28 470H372M224 138V300M20 640H380" stroke-width="3" />
-        <path class="o w" d="M242 248h122v8c0 14-10 20-24 20h-74c-14 0-24-6-24-20z" /><path class="o" d="M290 276v22M316 276v22M284 248v-10h14" />
-        <path class="o w" d="M124 576h240v60H124z" /><path class="o y" d="M120 566h248v10H120z" /><path class="o" d="M184 576v60M244 576v60M304 576v60M172 600v10M232 600v10M256 600v10M316 600v10" />
-        <path class="o" d="M304 522h64" stroke-width="3" />
-        {THINGS.map((t, n) => <Drawn thing={t} picked={n === at} found={found.has(n)} pick={() => pick(n)} />)}
-      </svg>
+      <div class="rooms">
+        <p class="hint">Tap anything in the house.</p>
+        <svg class="house" viewBox="0 0 400 652" role="group" aria-label="A house cut open to show its rooms">
+          <path class="o s" d="M296 100V22h30v78" /><path class="o w" d="M28 132V640H372V132" /><path class="o y" d="M6 138 200 14 394 138H362L200 36 38 138Z" /><path class="o w" d="M44 134 200 38 356 134Z" />
+          <path class="s" d="M29 142H371V300H29Z" /><path class="w" d="M224 142H371V300H224Z" /><path class="s" d="M29 470H371V640H29Z" />
+          <path class="o" d="M28 138H372M28 300H372M28 470H372M224 138V300M20 640H380" stroke-width="3" />
+          <path class="o w" d="M242 248h122v8c0 14-10 20-24 20h-74c-14 0-24-6-24-20z" /><path class="o" d="M290 276v22M316 276v22M284 248v-10h14" />
+          <path class="o w" d="M124 576h240v60H124z" /><path class="o y" d="M120 566h248v10H120z" /><path class="o" d="M184 576v60M244 576v60M304 576v60M172 600v10M232 600v10M256 600v10M316 600v10" />
+          <path class="o" d="M304 522h64" stroke-width="3" />
+          {THINGS.map((t, n) => <Drawn thing={t} picked={n === at} found={found.has(n)} pick={() => pick(n)} />)}
+        </svg>
+      </div>
       <div class="tell" ref={tell} aria-live="polite">
         <Wait on={rules}>
           {({ says, writer, act, others, rule, topic, parts, inTopic, total }) => (
@@ -175,6 +178,7 @@ export function House() {
         <p class="quiet below">
           {all ? `You found all ${THINGS.length}.` : `${found.size === 1 ? 'This is' : 'You have found'} ${found.size} of ${THINGS.length}. Tap another.`}
           {total.state === 'ready' && total.value && ` Together they lead to ${count(total.value)} regulations.`}
+          {all && <> Now <a href="/rules/">look up something of your own</a>.</>}
         </p>
       </div>
     </>
