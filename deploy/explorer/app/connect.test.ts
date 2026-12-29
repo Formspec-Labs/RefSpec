@@ -3,9 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
-import { manifest, record, start } from './src/data.ts';
+import { manifest, nearest, record, start } from './src/data.ts';
 import type { Topic } from './src/ideas.ts';
-import { meanings, tries } from './src/tries.ts';
+import { asks, meanings, tries } from './src/tries.ts';
 import { TIES } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
@@ -252,21 +252,25 @@ test('everyday words lead to subjects and to regulations that use another word',
   assert.deepEqual((await found('zzzz')).flat(), []);
 });
 
-test('a question that finds nothing offers only words that do', { skip }, async () => {
-  assert.deepEqual(await tries('is it illegal to rip the tag off my mattress', true), ['mattress']);
-  assert.deepEqual(await tries('can my landlord evict me', true), ['evict']);
+test('a search that finds nothing offers another form, a spelling or a longer name, and never a word out of a question', { skip }, async () => {
   assert.deepEqual(await tries('evicted', true), ['eviction']);
-  assert.deepEqual(await tries('do food stamps cover pizza', true), ['food stamps']);
-  assert.deepEqual(await tries('how much sugar can be in cereal', true), ['sugar', 'cereal']);
-  assert.ok(!(await tries('why is gas so expensive', true)).includes('extensive'));
-  assert.deepEqual(await tries('expensive', true), []);
-  assert.deepEqual(await tries('salt', true), []);
   assert.deepEqual(await tries('matress', true), ['mattress']);
-  // Half of a name means something else, and so does a word for what someone does.
-  assert.deepEqual(await tries('hearing aids', true), []);
-  assert.deepEqual(await tries('hot dog', true), []);
-  assert.deepEqual(await tries('can my boss fire me', true), []);
-  assert.deepEqual(await tries('who checks my elevator', true), []);
-  assert.deepEqual(await tries('can I bring my dog on a plane', true), ['dog', 'plane']);
+  for (const [text, name] of [['do food stamps cover pizza', 'food stamps'], ['is raw milk legal', 'raw milk'], ['do I need a license for hearing aids', 'hearing aids']]) {
+    assert.deepEqual(await tries(text, true), [name]);
+  }
+  for (const text of ['can my boss fire me', 'who checks my elevator', 'can I bring my dog on a plane', 'can I keep bees in my yard', 'feed the deer behind my house',
+    'do tattoo artists need a license', 'are sunscreens safe for babies', 'keep bees at home please', 'is popcorn regulated', 'why is gas so expensive']) {
+    assert.deepEqual(await tries(text, true), [], text);
+    assert.ok(asks(text), text);
+  }
+  // Half of a name means something else, and the same word again would lead back here.
+  for (const text of ['hearing aids', 'hot dog', 'car seat', 'expensive', 'salt', 'perfume', 'perfumes', 'email']) {
+    assert.deepEqual(await tries(text, true), [], text);
+    assert.ok(!asks(text), text);
+  }
+  // The page gives these two as examples.
+  for (const text of ['popcorn', 'toys']) assert.ok((await meanings(text)).idea?.t, text);
+  assert.equal(await nearest('restaraunt'), 'restaurant');
+  assert.ok(!(await meanings('household appliances')).idea!.p);
   assert.deepEqual(await tries('zzqx', false), []);
 });

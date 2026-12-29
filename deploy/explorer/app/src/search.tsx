@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
-import { abroad, additionalHits, listNumber, listsOfAll, manifest, search, titles } from './data.ts';
+import { abroad, additionalHits, listNumber, listsOfAll, manifest, record, search, titles } from './data.ts';
 import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
-import { Fits, lineOf, Titled, titledRules, Tries } from './question.tsx';
+import { Fits, lineOf, OneThing, Titled, titledRules, Tries } from './question.tsx';
 import { Rows, SearchBox, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { isAppendix } from './text.ts';
-import { meanings, tries } from './tries.ts';
-import { count, many } from './words.ts';
+import { asks, meanings, tries } from './tries.ts';
+import { capital, count, many } from './words.ts';
 
 const STEP = 25;
 const CHIPS = 8;
 
-async function find(text: string, only: string) {
-  const [found, lists, idea] = await Promise.all([search(text), listsOfAll(), only ? null : ideaNamed(text)]);
+async function find(text: string, only: string, rule: string) {
+  const [found, lists, idea, from] = await Promise.all([search(text), listsOfAll(), only ? null : ideaNamed(text), rule ? record(`cfr/${rule}`) : null]);
   const sizes = new Map<number, number>();
   for (const n of found.all) sizes.set(lists[n], (sizes.get(lists[n]) ?? 0) + 1);
   const wanted = listNumber(only);
@@ -27,8 +27,13 @@ async function find(text: string, only: string) {
   const exactCollections = exact.map((n) => manifest.lists[lists[n]].collection);
   const own = await meanings(text);
   const rules = only ? null : await titledRules(text, found.all, lists, own.idea, own.second);
+  // The house links here with its own rule, which comes first and once.
+  if (rules && from) {
+    rules.said = rules.said.filter(({ local }) => local !== rule);
+    rules.renamed = rules.renamed.filter(([part]) => part !== rule);
+  }
   const words = found.all.every((n) => abroad(lists[n])) ? await tries(text, false) : [];
-  return { ...found, words, rules, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
+  return { ...found, from, words, rules, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
 function More({ numbers }: { numbers: number[] }) {
@@ -81,9 +86,9 @@ function LiveMatches({ q, only, all, onState }: { q: string; only: string; all: 
   );
 }
 
-export function Search({ q, only }: { q: string; only: string }) {
+export function Search({ q, only, rule = '' }: { q: string; only: string; rule?: string }) {
   useTitle(q ? `${q}: search` : 'Search');
-  const found = useLoad(() => find(q, only), [q, only]);
+  const found = useLoad(() => find(q, only, rule), [q, only, rule]);
   const [hasLive, setHasLive] = useState(false);
   useEffect(() => {
     setHasLive(false);
@@ -95,7 +100,7 @@ export function Search({ q, only }: { q: string; only: string }) {
       <SearchBox value={q} label="Name, code or subject" list={list && only} />
       {q && (
         <Wait on={found}>
-          {({ idea, exact, rest, exactCollections, all, sizes, rules, words, missing }) => {
+          {({ idea, from, exact, rest, exactCollections, all, sizes, rules, words, missing }) => {
             const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign);
             const language = LANGUAGES.find(([slug]) => slug === idea?.foreign)?.[1];
             // Regulations come first, except when the search names an agency, a law or a regulation.
@@ -105,6 +110,7 @@ export function Search({ q, only }: { q: string; only: string }) {
             return (
               <>
                 {all.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{q}”. <Tries tries={words} /></p>}
+                {from && <><h2>The regulation you came from</h2><Rows rows={[{ key: `cfr/${rule}`, label: capital(from.n), code: from.c }]} /></>}
                 {rules && !named && <Titled q={q} {...rules} start={4} />}
                 {idea && ideaFirst && (
                   <>
@@ -135,8 +141,8 @@ export function Search({ q, only }: { q: string; only: string }) {
                 )}
                 {!exact.length && !rest.length && !hasLive && (
                   <div class="note stop">
-                    <p>No record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>
-                    {words.length > 0 && <p><Tries tries={words} /></p>}
+                    <p>{absent.length ? `Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}` : `No record has every word of “${q}”`}.</p>
+                    {(words.length > 0 || asks(q)) && <p>{words.length ? <Tries tries={words} /> : <OneThing />}</p>}
                     {list && <p><a href={url.search(q)}>Search every list</a></p>}
                   </div>
                 )}

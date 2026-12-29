@@ -51,7 +51,7 @@ function Page({ at, go }: { at: URL; go: (next: URL) => void }) {
     case '/connect/': return <Connect key={at.search} a={get('a')} b={get('b')} />;
     case '/path/': return <Path key={at.search} from={get('from')} to={get('to')} play={(href) => go(new URL(href, at))} />;
     case '/names/': // An old address of the search page.
-    case '/search/': return <Search q={get('q')} only={get('in')} />;
+    case '/search/': return <Search q={get('q')} only={get('in')} rule={get('rule')} />;
     case '/record/': return <Record id={get('id')} />;
     case '/lists/': return <Lists only={get('in')} />;
     case '/list/': return <ListPage slug={get('id')} page={Math.max(0, (Number(get('page')) || 1) - 1)} />;
