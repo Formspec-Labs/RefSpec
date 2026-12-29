@@ -60,7 +60,16 @@ from read import (
     read_references,
     read_registry,
 )
-from subjects import AGENCY_MATCHES, MATCHES, PLACE_MATCHES, VERIFIED, read_subjects
+from subjects import (
+    AGENCY_MATCHES,
+    HEADING_BUNDLE,
+    MATCHES,
+    PLACE_MATCHES,
+    SPINE_BUNDLE,
+    SPINE_MATCHES,
+    VERIFIED,
+    read_subjects,
+)
 from ties import add_ties
 from write import FORMAT, MANIFEST_FILE, write
 from writers import EVIDENCE, read_writers
@@ -260,6 +269,9 @@ def build_version(pins, without):
         HERE / "plain.json",
         MATCHES,
         VERIFIED,
+        HEADING_BUNDLE,
+        SPINE_MATCHES,
+        SPINE_BUNDLE,
         AGENCY_MATCHES,
         PLACE_MATCHES,
         *CROSSWALK_FILES,

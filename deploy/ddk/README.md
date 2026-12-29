@@ -6,7 +6,7 @@ code, the reviewed relationship and its evidence. **Related data** opens the
 connected datasets. A DDK client can also follow a key to matching records with
 `catalog_row_action` and `follow_relationship`.
 
-## What the release covers
+## What the 56-table catalog covers
 
 - [The US civic core release](https://data.spicygov.ai/refspec/releases/abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c/release.json)
   supplies Agency Registry View 1.9 and the SQLite vocabulary pack. DDK reads
@@ -22,7 +22,7 @@ connected datasets. A DDK client can also follow a key to matching records with
   the Act classifications use release point 119-73 and the popular names use
   119-102. A section number can recur. The reader preserves
   all matching records and keeps the release points separate.
-- The [shared RefSpec readers](../../src/refspec/civic/tables.py) supply eighteen tables built from the checkout.
+- The [shared RefSpec readers](../../src/refspec/civic/tables.py) supply nineteen tables built from the checkout.
   They cover laws, U.S. Code sections, CFR parts, executive orders, form control numbers and county changes.
   AI models matched agencies in `ecfr-agencies`, `cfr-part-agencies` and `omb-agency-codes`,
   subjects in `subject-headings`, and selected act-name overrides and drops in `usc-section-laws`
@@ -30,7 +30,7 @@ connected datasets. A DDK client can also follow a key to matching records with
   The FAR chapter attribution is a later RefSpec decision recorded in `match_basis`.
 - `cfr-subjects` links 72 parts missing from the subject index through 369 assignments from final rules.
   Follow `topic_resource` to the Federal Register topic in `atlas-concepts`. `subject-headings` holds the separate
-  blind review of Library of Congress headings, so a heading such as Pets leads to the topic and its parts (REF-105).
+  blind review of Library of Congress headings. Its 876 matches cover 818 Federal Register topics (REF-092 v2).
 - `county-succession` covers 37 county and county-equivalent codes. Look up either end of a change
   by its five-digit code. The 32 replacement links preserve splits, including Connecticut's
   change from counties to planning regions. The builder verifies the committed Census files in memory.
@@ -48,6 +48,7 @@ connected datasets. A DDK client can also follow a key to matching records with
 | `usc-titles` | 53 United States Code titles, numbered 1 through 52 and 54. Each `usc-section-names` record links to its title. |
 | `agency-crosswalks` | 467 AI-reviewed matches from SAM.gov and Office of Personnel Management entries to Federal Register agencies. Each row carries the basis and evidence for the match. |
 | `fr-topic-entity-links` | 76 AI-reviewed matches from Federal Register topics to agencies and places. All 76 topics and 22 agency targets are in the pinned civic pack. The 54 EuroVoc and Medical Subject Headings place targets resolve in the full Atlas. |
+| `civic-hub-policy-spine` | 1,166 AI-reviewed search links from congressional policy areas and organization names, Government Accountability Office topics and lobbying disclosure issue codes (REF-112). Follow `source_resource` to the source in `atlas-concepts`. The full Atlas holds the 722 linked Library of Congress headings and the 32 agency links to rosters outside the civic pack. |
 
 The industry hierarchy uses code prefixes and sector ranges and records the rule version, edition
 and workbook digest. In the pinned DDK pack, `atlas-concepts` includes the Treasury account scheme

@@ -70,6 +70,7 @@ LINKING_TABLES = {
     "executive-order-changes",
     "law-code-sections",
     "subject-headings",
+    "civic-hub-policy-spine",
     "usc-section-moves",
     "usc-section-references",
     "naics-hierarchy",
@@ -498,11 +499,26 @@ TABLES = {
         row="One Federal Register topic and one heading that reviewers matched to it.",
         technical_notes=(
             "`relation` is a SKOS mapping property read from the topic: with `narrowMatch` the heading is one part of the "
-            "topic, and with `broadMatch` it contains the topic. `match_basis` says how the reviewers agreed (REF-092). "
-            "Neither the Office of the Federal Register nor the Library of Congress states these matches, and 146 of "
-            "1,044 topics have none."
+            "topic, and with `broadMatch` it contains the topic. `match_basis` records the review (REF-092 v2). "
+            "There are 876 matches across 818 topics. 226 of 1,044 topics have none. Follow `topic_resource` "
+            "to the civic catalog or `heading` to the Library of Congress."
         ),
         keys="topic_resource heading",
+    ),
+    "civic-hub-policy-spine": Table(
+        title="Policy links across Congress and federal agencies",
+        description=(
+            "Find Federal Register topics and Library of Congress headings related to congressional policy "
+            "areas, federal audit topics and lobbying issue codes. Find federal agency records from names on Congress.gov."
+        ),
+        row="One search link from a policy term or organization to a topic, heading or agency.",
+        technical_notes=(
+            "Read `relation` from the source. With `broadMatch` the target is broader, and with `narrowMatch` "
+            "it is narrower. Every `source_resource` opens a record in `atlas-concepts`. The 722 Library of Congress "
+            "heading links and 32 links to agencies in other federal rosters use identifiers from the full Atlas. "
+            "Use the target label and identifier to find those records in RefSpec Explorer."
+        ),
+        keys="candidate_id",
     ),
     "county-succession": Table(
         title="Retired county codes and their replacements",
@@ -664,6 +680,7 @@ MODEL_TABLES = {
     "cfr-part-agencies",
     "omb-agency-codes",
     "subject-headings",
+    "civic-hub-policy-spine",
     "agency-crosswalks",
     "fr-topic-entity-links",
 }
@@ -755,6 +772,9 @@ LOOKUPS = [
         ("subject-headings", "topic_resource"),
         ("subject-headings", "heading"),
         ("subject-headings", "heading_name"),
+        ("civic-hub-policy-spine", "candidate_id"),
+        ("civic-hub-policy-spine", "source_resource"),
+        ("civic-hub-policy-spine", "target_resource"),
         ("county-succession", "county_fips"),
         ("ecfr-agencies", "ecfr_agency"),
         ("cfr-part-agencies", "cfr_title cfr_part"),
@@ -831,6 +851,8 @@ CONCEPT = {
     ("cfr-part-citations", "cited_part"): CFR_PART,
     ("cfr-subjects", "topic_resource"): ATLAS_RESOURCE,
     ("subject-headings", "topic_resource"): ATLAS_RESOURCE,
+    ("civic-hub-policy-spine", "source_resource"): ATLAS_RESOURCE,
+    ("civic-hub-policy-spine", "target_resource"): ATLAS_RESOURCE,
     ("cfr-subjects", "date"): "urn:ddk:common:concept:publisher-date-text",
     # Both vintages occur here. Never treat every row as a current county.
     ("county-succession", "county_fips"): "urn:refspec:concept:county-succession-code",
@@ -898,6 +920,18 @@ INDUSTRY_COLUMNS = {
     "source_sha256": "SHA-256 digest of the verified source workbook.",
 }
 COLUMNS = {
+    "civic-hub-policy-spine": {
+        "candidate_id": "Unique pair identifier in the December 2026 review.",
+        "source_scheme": "Vocabulary that supplied the policy term or organization.",
+        "source_resource": "Identifier of the source record in atlas-concepts.",
+        "source_label": "Source name as recorded in the review.",
+        "relation": "Exact, close, broader or narrower match, read from source to target.",
+        "target_scheme": "Vocabulary or agency roster category that supplied the target.",
+        "target_resource": "Identifier of the target record in the full Atlas.",
+        "target_label": "Target name as recorded in the review.",
+        "match_basis": "The two independent reviewers and the decision that records their method.",
+        "eligibility": "Approved for search and discovery.",
+    },
     "usc-popular-names": {
         "name": "The name, as the House office prints it.",
         "name_key": "The name in lower case with plain punctuation, for lookups.",
@@ -1162,6 +1196,7 @@ def relationships(peer_catalogs=None):
         ("cfr-subjects", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part named in the rule."),
         ("cfr-subjects", "topic_resource", CONCEPTS, "resource", "Open the Federal Register topic listed in the rule."),
         ("subject-headings", "topic_resource", CONCEPTS, "resource", "Open the Federal Register topic."),
+        ("civic-hub-policy-spine", "source_resource", CONCEPTS, "resource", "Open the Congressional, GAO, or lobbying hub term."),
         ("cfr-part-agencies", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
         ("cfr-part-agencies", "ecfr_agency", "ecfr-agencies", "ecfr_agency", "Open the agency as the eCFR lists it."),
         ("cfr-part-agencies", "agency", ORG, "slug", "Open the Federal Register agency that the reviewers matched."),
@@ -1365,11 +1400,23 @@ OPM = {
     "url": "https://data.opm.gov/data-standards/ehri-data-standards",
 }
 USASPENDING = {"name": "USAspending.gov, U.S. Treasury", "url": "https://www.usaspending.gov/"}
+GAO = {"name": "Government Accountability Office", "url": "https://www.gao.gov/"}
+LDA = {"name": "U.S. Congress lobbying disclosures (LDA.gov)", "url": "https://lda.gov/"}
 ROSTERS = [REGISTER_AGENCIES, FEDERAL_HIERARCHY, OPM, ECFR_AGENCIES, REGULATIONS_GOV]
 PUBLISHERS.update(
     {
         "naics-hierarchy": [*PUBLISHERS["naics"], REFSPEC],
         "agency-crosswalks": [FEDERAL_HIERARCHY, OPM, REGISTER_AGENCIES, REFSPEC],
+        "civic-hub-policy-spine": [
+            *PUBLISHERS["subject"],
+            GAO,
+            LDA,
+            REGISTER_AGENCIES,
+            FEDERAL_HIERARCHY,
+            ECFR_AGENCIES,
+            OPM,
+            REFSPEC,
+        ],
         "fr-topic-entity-links": [
             {"name": "Office of the Federal Register (topics)", "url": "https://www.federalregister.gov/topics"},
             REGISTER_AGENCIES,
@@ -1413,7 +1460,7 @@ VOCABULARY_SOURCES = [
     *LAWS,
     {"name": "Office of the Federal Register", "url": "https://www.federalregister.gov/"},
     *REGULATIONS,
-    {"name": "Government Accountability Office", "url": "https://www.gao.gov/"},
+    GAO,
     {
         "name": "Office of Management and Budget (Circular A-11)",
         "url": "https://www.whitehouse.gov/omb/information-resources/guidance/circulars/",
@@ -1426,7 +1473,7 @@ VOCABULARY_SOURCES = [
     },
     {"name": "Office of Information and Regulatory Affairs (Unified Agenda)", "url": "https://www.reginfo.gov/"},
     {"name": "Federal Energy Regulatory Commission (eLibrary)", "url": "https://www.ferc.gov/"},
-    {"name": "U.S. Congress lobbying disclosures (LDA.gov)", "url": "https://lda.gov/"},
+    LDA,
     {"name": "Administrative Office of the U.S. Courts", "url": "https://www.uscourts.gov/"},
     {"name": "Oversight.gov", "url": "https://www.oversight.gov/"},
     {"name": "Free Law Project (CourtListener)", "url": "https://www.courtlistener.com/help/api/jurisdictions/"},
@@ -1442,12 +1489,24 @@ MATCHED_BY_ONE = {
 
 MATCHED_HEADINGS = {
     "summary": "AI reviewers matched the Federal Register's topics to the Library's headings.",
-    "details": "Claude Opus and Claude Sonnet answered independently, and fresh Claude Opus sessions settled the pairs they differed on. No person approved each match. See match_basis.",
+    "details": (
+        "Anthropic Claude and OpenAI GPT reviewed the pairs independently. RefSpec admitted pairs only where the "
+        "reviewers agreed across providers under the REF-092 v2 rules. No person approved each match. See match_basis."
+    ),
 }
 CAUTIONS = {
     **COURTS_NOS_CAUTIONS,
     "omb-agency-codes": MATCHED_BY_ONE,
     "subject-headings": MATCHED_HEADINGS,
+    "civic-hub-policy-spine": {
+        "summary": "Independent AI reviewers matched these records for search.",
+        "details": (
+            "OpenAI (gpt-6.2-sol) and Google (Gemini Neon High) reviewed the pairs without seeing each other's "
+            "answers. The rkaf:searchOnly designation limits the links to search and discovery. No person approved "
+            "each match. RefSpec withheld four links in the Animals conflict under SKOS rule S46 and excluded "
+            "congressional committees and geographic entities from agency links."
+        ),
+    },
     "agency-crosswalks": {
         "summary": "AI reviewers matched SAM.gov and federal workforce entries to Federal Register agencies.",
         "details": "Use basis and evidence_note to review each match before using it as an agency identifier.",
@@ -1490,7 +1549,7 @@ def _source_record(spec: dp.ExternalTableSpec) -> dict:
             **cautions,
             **({"unknowns": COURTS_NOS_UNKNOWNS[name]} if name in COURTS_NOS_UNKNOWNS else {}),
         }
-    if name in PUBLISHERS and name not in SCHEMAS:
+    if name in PUBLISHERS and (name not in SCHEMAS or name == "civic-hub-policy-spine"):
         return {**record, "publishers": PUBLISHERS[name], **cautions}
     if name in SCHEMAS:
         publishers = RULES if name == "cfr-subjects" else PUBLISHERS[name.partition("-")[0]]

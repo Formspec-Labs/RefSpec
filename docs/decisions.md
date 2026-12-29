@@ -7206,6 +7206,17 @@ of two model families. They stay in the explorer. No Atlas mapping release,
 pack or bundle carries them. REF-105 added them to the DDK catalog as a table
 that says a model made them.
 
+**2026-12-29 update.** The v2 review supersedes those matches in Explorer and
+the DDK `subject-headings` table. Independent Anthropic Claude and OpenAI
+`gpt-6.2-sol` reviewers admitted 876 links across 818 of 1,044 Federal Register
+topics. Planted controls measured 45/47 recall and 39/40 specificity. The
+admitted set contains zero weaker pairs, zero MARC 180 subdivisions, and
+zero SKOS S27 or S46 conflicts. The v2 bundle supplies authority records for
+headings added after the original verification list. Atlas 3.1 RDF output
+awaits `twoMachineAdjudication` proof artifacts from
+[`tools/generate_atlas_v3_full.py`](../tools/generate_atlas_v3_full.py).
+REF-112 adds a separate set of reviewed links into these vocabularies.
+
 <a id="ref-093"></a>
 ## REF-093 — Two records connect through one regulation, not through the shortest chain
 
@@ -7474,10 +7485,9 @@ The tests hold the examples it found.
 On 2026-12-29 Mike asked that new work on the explorer go into RefSpec itself and not only into the website. That is the
 split of REF-100. Two facts behind the subject question lived only in the site.
 
-- The catalog gets `subject-headings`: the 1,002 reviewed matches of REF-092 between Federal Register topics and Library
-  of Congress headings. It follows `ecfr-agencies`, which also holds matches by Claude models: a table of its own, marked
-  as made by a model, with the way each match was agreed in `match_basis`. REF-092's reason still keeps the matches out
-  of every Atlas mapping release.
+- The catalog gets `subject-headings` for the reviewed matches between Federal Register topics and Library of Congress
+  headings. Like `ecfr-agencies`, it credits the model review in `match_basis`. The REF-092 update records the current
+  cross-provider review and the remaining requirement for Atlas 3.1 RDF output.
 - `deploy/explorer/data/ideas.py` now works out, for each thing, which topics its regulations are filed under, which others
   to try, and which regulations use another name for it. The page only shows them.
   - The Federal Register's thesaurus counts: it sends "Vaccines" to Immunization, so vaccines lead to its 10 regulations.
@@ -7632,3 +7642,27 @@ names of their own. The House's index of popular names misses many acts that the
 - A question that names one of those 18 things gets that line. The words must stand in a row. REF-105 still holds:
   no other word is picked out of a question.
 - Search offers another phrase only if it leads to a regulation, an agency or a law.
+
+<a id="ref-112"></a>
+## REF-112 — Reviewed policy links connect congressional, audit and lobbying vocabularies
+
+The [December 2026 review](../research/evidence/cross-branch-policy-spine-2026-12/README.md)
+admits 1,166 links under the release key `civic-hub-policy-spine-2026-12`.
+It reviewed all 32 Congressional Research Service policy areas, 31 Government
+Accountability Office topics and 79 Lobbying Disclosure Act issue codes
+against Federal Register topics and authorized Library of Congress subject
+headings (MARC 150 and 151). The agency links cover 46 distinct congressional
+vocabulary terms for federal organizations.
+
+OpenAI `gpt-6.2-sol` and Google Gemini Neon High reviewed independently.
+Calibrated controls scored 100% precision, recall and specificity. Recall
+was 15/16 when it included the Law control that the calibrated score excludes.
+The audit found zero judge sessions that saw a target removed for a control
+and zero congressional entities admitted as agency matches. The review withheld
+all four links in the Animals conflict, where an exact-match chain contradicted
+a broader match under SKOS rule S46.
+
+Explorer and the DDK `civic-hub-policy-spine` table use the pinned review as
+`rkaf:searchOnly` links. Explorer checks the exact labels at both ends.
+Every source links to `atlas-concepts` in DDK. The full Atlas supplies the
+Library of Congress headings and the agency targets outside the civic catalog.

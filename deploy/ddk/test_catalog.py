@@ -264,7 +264,7 @@ def test_links_have_their_own_ids_and_start_from_a_published_table():
 
 
 def test_every_table_has_lookup_keys_and_typed_fields():
-    assert len(TABLES) == 55
+    assert len(TABLES) == 56
     keys = {(entry["dataset"], tuple(entry["fields"])) for entry in LOOKUPS}
     assert len(keys) == len(LOOKUPS)
     assert {name for name, _ in keys} == {name for name, _ in CONCEPT} == TABLES.keys()
@@ -276,6 +276,7 @@ def test_every_table_has_lookup_keys_and_typed_fields():
         ("us-counties", ("county_fips",)),
         ("courtlistener-courts", ("court_id",)),
         ("nature-of-suit-authorities", ("nos_code",)),
+        ("civic-hub-policy-spine", ("candidate_id",)),
     } <= keys
     assert CONCEPT["agency-registry-bridges", "subject"] == CONCEPT[ORG, "resource_iri"] != CONCEPT[ORG, "slug"]
     for field in ("later_order", "earlier_order"):
@@ -327,7 +328,7 @@ def files_named(files, name):
 
 
 @pytest.mark.skipif(not os.environ.get("REFSPEC_DDK_CACHE"), reason="requires the selected release and checked peers")
-def test_release(tmp_path, monkeypatch):
+def test_release(tmp_path, monkeypatch, caplog):
     civic_sources = source_directory()
     monkeypatch.setenv("REFSPEC_COURTLISTENER_JURISDICTIONS_PATH", str(tmp_path / "unused.html"))
     bundle, files = build(Path(os.environ["REFSPEC_DDK_CACHE"]), tmp_path, civic_sources_dir=civic_sources)
@@ -341,7 +342,7 @@ def test_release(tmp_path, monkeypatch):
         row["extensions"][PUBLISHER_DISCOVERY_EXT] for row in projects if PUBLISHER_DISCOVERY_EXT in row["extensions"]
     ]
     records = {row["target"]["definition"]["object"]: row for row in discovery["records"]}
-    assert len(discovery["records"]) == 55 and records.keys() == TABLES.keys()
+    assert len(discovery["records"]) == 56 and records.keys() == TABLES.keys()
     for record in records.values():
         assert record["publishers"]
         assert all(set(publisher) == {"name", "url"} for publisher in record["publishers"])
@@ -358,6 +359,8 @@ def test_release(tmp_path, monkeypatch):
         "us-counties": 3235,
         "courtlistener-courts": 3359,
         "nature-of-suit-authorities": 42,
+        "subject-headings": 876,
+        "civic-hub-policy-spine": 1166,
     }.items():
         assert pq.read_metadata(files_named(files, name)).num_rows == count
     columns = {path.stem: set(pq.read_schema(path).names) for path in files.values()}
@@ -373,6 +376,19 @@ def test_release(tmp_path, monkeypatch):
     assert {"resource_iri": "urn:ref:federal-register-agency:145", "fr_id": 145, "anchor": "fr_agency:145"} in rows
     atlas = pq.read_table(tmp_path / "data/atlas-concepts.parquet", columns=["resource", "pref_label", "scheme"])
     concepts = set(atlas["resource"].to_pylist())
+    spine = pq.read_table(files_named(files, "civic-hub-policy-spine"))
+    assert all(field.type == pa.string() and not field.nullable for field in spine.schema)
+    assert set(spine["source_resource"].to_pylist()) <= concepts
+    assert sum(target in concepts for target in spine["target_resource"].to_pylist()) == 412
+    assert set(spine["eligibility"].to_pylist()) == {"rkaf:searchOnly"}
+    (source_link,) = [rel for rel in catalog["relationships"] if rel["source"]["dataset"] == "civic-hub-policy-spine"]
+    assert source_link["source"]["paths"] == [[{"field": "source_resource"}]]
+    assert source_link["target"]["dataset"] == "atlas-concepts"
+    assert source_link["target"]["paths"] == [[{"field": "resource"}]]
+    assert not any(
+        "CATALOG-REVIEW-COLUMN-UNREADABLE" in message and "civic-hub-policy-spine" in message
+        for message in caplog.messages
+    )
     # The selected civic pack omits the roster schemes except Treasury accounts.
     # Two SAM entities appear only as retained agency endpoints.
     schemes = atlas["scheme"].to_pylist()
@@ -829,10 +845,12 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
             assert record["cautions"] == prior["cautions"]
     assert len(expected["records"]) == 40
     assert held == {"atlas-concepts", "atlas-schemes", "atlas-labels", "atlas-relations"}
-    unreviewed = {
-        k: r for k, r in actual.items() if r["target"]["definition"]["object"] not in COURTS_NOS_TERMS
-    }
+    unreviewed = {k: r for k, r in actual.items() if r["target"]["definition"]["object"] not in COURTS_NOS_TERMS}
     assert unreviewed and all("terms" not in r for r in unreviewed.values())
+    for name in ("subject-headings", "civic-hub-policy-spine"):
+        record = unreviewed[f"urn:ddk:dataset:{name}"]
+        assert record["cautions"]
+        assert all(set(publisher) == {"name", "url"} for publisher in record["publishers"])
     for name, expected_terms in COURTS_NOS_TERMS.items():
         assert actual[f"urn:ddk:dataset:{name}"]["terms"] == expected_terms
 

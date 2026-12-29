@@ -222,7 +222,7 @@ export const memberKey = ([list, local]: Member) => `${manifest.lists[list].slug
 export const topicMembers = (idea: Idea) => inList(idea, 'fr-topic').filter((m) => m[3] !== 'words');
 
 /** How much stands behind a member: 1 a publisher's own word that it is the same thing, 2 a review, a chain of two
- * such words or a near match, 3 nothing but the same words. Only the Federal Register's topics are matched by review. */
+ * such words or a near match, 3 nothing but the same words. */
 export type Tier = 1 | 2 | 3;
 export const tierOf = (how: How, slug: string): Tier =>
   how === 'words' ? 3 : how === 'close' || how === 'derived_2hop' || (how === 'same' && slug === 'fr-topic') ? 2 : 1;

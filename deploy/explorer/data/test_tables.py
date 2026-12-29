@@ -71,7 +71,8 @@ def test_counties_retain_splits_in_both_directions_and_the_dates_that_apply(tabl
     assert len(pairs) == 32
     assert pairs == {(source, code) for code, row in counties.items() for source in row["predecessors"]}
     assert [(e["effective_on"], e["results"]) for e in counties["02201"]["events"]] == [
-        ("2008-05-19", ["02130", "02198"]), ("2008-06-01", ["02275"]),
+        ("2008-05-19", ["02130", "02198"]),
+        ("2008-06-01", ["02275"]),
     ]
     assert counties["09001"]["successors"] == ["09120", "09140", "09190"]
     assert counties["09001"]["events"][0]["date_basis"] == "censusReferenceYear"
@@ -94,10 +95,10 @@ def test_each_authority_names_one_source_and_how_it_is_known(tables):
     def part_rows(title, part):
         return [r for r in rows if (r["cfr_title"], r["cfr_part"]) == (title, part)]
 
-    assert any(r["usc_title"] == 31 and r["usc_section"] == "1111" and r["basis"] == "cited" for r in part_rows(5, "1320"))
-    assert not any(
-        r["usc_title"] == 15 and r["usc_section"] in {"6", "12", "14", "23"} for r in part_rows(17, "240")
+    assert any(
+        r["usc_title"] == 31 and r["usc_section"] == "1111" and r["basis"] == "cited" for r in part_rows(5, "1320")
     )
+    assert not any(r["usc_title"] == 15 and r["usc_section"] in {"6", "12", "14", "23"} for r in part_rows(17, "240"))
     hipaa = {(r["usc_title"], r["usc_section"]): r["basis"] for r in part_rows(45, "164") if r["usc_title"] == 42}
     assert hipaa[42, "1320d"] == "cited" and hipaa[42, "1320d-9"] == "cited"
     assert hipaa[42, "1320d-2"] == "inside a cited range"
@@ -168,7 +169,8 @@ def test_acquisition_rules_and_forms_lead_to_the_right_system(tables):
     assert council["same_agency"] is None and council["belongs_to"] == far
     assert "9000" in council["match_basis"]
     chapter = {
-        r["cfr_part"] for r in tables["cfr-parts"]
+        r["cfr_part"]
+        for r in tables["cfr-parts"]
         if r["cfr_title"] == 48 and r["chapter"] == "1" and r["state"] == "in force"
     }
     writers = [r for r in tables["cfr-part-agencies"] if r["agency"] == far]
@@ -207,7 +209,7 @@ def test_orders_and_forms_say_what_is_known_of_each(tables):
 
 def test_library_headings_lead_to_topics_and_say_how_each_match_was_made(tables):
     rows = tables["subject-headings"]
-    assert len(rows) == 1006 and len({r["topic_resource"] for r in rows}) == 902
+    assert len(rows) == 876 and len({r["topic_resource"] for r in rows}) == 818
     assert {r["relation"] for r in rows} == {"exactMatch", "closeMatch", "broadMatch", "narrowMatch"}
     pets = [r for r in rows if r["topic"] == "Pets"]
     assert [(r["heading"], r["heading_name"], r["relation"]) for r in pets] == [

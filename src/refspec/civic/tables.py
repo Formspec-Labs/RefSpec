@@ -25,7 +25,7 @@ from refspec.civic.extra import (
 )
 from refspec.civic.laws import read_code_sections, read_laws, read_moves, read_references
 from refspec.civic.records import Records, official
-from refspec.civic.subjects import read_matches
+from refspec.civic.subjects import read_civic_spine, read_matches
 from refspec.civic.writers import CHAPTER_BASIS, CHAPTER_IS, chapter_agency, load, read_agencies
 from refspec.section_laws import section_laws
 
@@ -38,12 +38,6 @@ BASIS = {
 REVIEW = "Two blind reviewers, both Claude models, gave the same answer."
 
 TOPIC_RESOURCE = "urn:ref:source-concept:v2:federal-register-api:"
-AGREED = {
-    "both": "Two blind reviewers, both Claude models, gave the same relation or a close one.",
-    "settled": "The first two reviewers, both Claude models, differed. A later blind answer matched one of theirs.",
-    "weaker": "One blind round, by a Claude model, gave this direction. The other called the two nearly the same.",
-    "followup": "Added in the 2026-12-28 follow-up review against authorized Library of Congress headings.",
-}
 
 
 def text(*names):
@@ -86,6 +80,10 @@ SCHEMAS = {
     "cfr-part-citations": [number("cfr_title"), *needed("cfr_part"), number("cited_title"), *needed("cited_part")],
     "cfr-subjects": [number("cfr_title"), *needed("cfr_part", "topic", "topic_resource", "rule", "date")],
     "subject-headings": [*needed("topic_resource", "topic", "relation", "heading", "heading_name", "match_basis")],
+    "civic-hub-policy-spine": needed(
+        "candidate_id", "source_scheme", "source_resource", "source_label", "relation", "target_scheme",
+        "target_resource", "target_label", "match_basis", "eligibility",
+    ),
     "county-succession": [
         *needed("county_fips", "name"), many("predecessors"), many("successors"),
         # Keep each date and its sources together for row display. Look up the row by county_fips.
@@ -163,7 +161,12 @@ def section_law_rows(sections):
         if of := row["x"].get("of"):
             title, section = code_place(row)
             act = section_laws()[title, section.lower()]
-            yield int(title), section, of[0].removeprefix("law/"), *(one or None for one in (act.act_section, act.name, act.also, act.within))
+            yield (
+                int(title),
+                section,
+                of[0].removeprefix("law/"),
+                *(one or None for one in (act.act_section, act.name, act.also, act.within)),
+            )
 
 
 def section_rows(sections):
@@ -245,8 +248,25 @@ def heading_rows():
         heading = f"http://id.loc.gov/authorities/subjects/{match['heading']}"
         yield (
             TOPIC_RESOURCE + match["topic"], match["topic_name"], match["relation"], heading, match["heading_name"],
-            AGREED[match["agreed"]],
+            "Anthropic and OpenAI blind cross-model agreement (REF-092 v2)",
         )  # fmt: skip
+
+
+def civic_spine_rows():
+    """Search links from congressional, audit and lobbying vocabularies to topics, headings and agencies."""
+    for match in read_civic_spine():
+        yield (
+            match["candidate_id"],
+            match["source_scheme"],
+            match["source_resource"],
+            match["source_label"],
+            match["relation"],
+            match["target_scheme"],
+            match["target_resource"],
+            match["target_label"],
+            "OpenAI and Google Gemini blind cross-model agreement (REF-112)",
+            match["eligibility"],
+        )
 
 
 def agency_rows():
@@ -324,6 +344,7 @@ def read_tables():
         "cfr-parts": part_rows(records),
         "cfr-subjects": subject_rows(),
         "subject-headings": heading_rows(),
+        "civic-hub-policy-spine": civic_spine_rows(),
         "county-succession": county_rows(),
         "ecfr-agencies": agency_rows(),
         "cfr-part-agencies": writer_rows(),

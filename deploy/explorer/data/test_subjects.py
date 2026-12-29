@@ -13,7 +13,9 @@ MATCHES = read_matches()
 AGENCIES = read_rows(subjects.AGENCY_MATCHES)
 PLACES = read_rows(subjects.PLACE_MATCHES)
 REVIEWS = {"MATCHES": MATCHES, "AGENCY_MATCHES": AGENCIES, "PLACE_MATCHES": PLACES}
-SOURCES = {("review", "RefSpec, blind", "2026-12-26"): 0, ("review", "RefSpec", "2026-12-28"): 1}
+SOURCES = {("review", "RefSpec, blind cross-model", "2026-12-29"): 0, ("review", "RefSpec", "2026-12-28"): 1}
+GROUPS = {"exactMatch": "same", "closeMatch": "close", "broadMatch": "wider", "narrowMatch": "tighter"}
+REVERSE = {"same": "same", "close": "close", "wider": "tighter", "tighter": "wider"}
 
 
 def held(rename=None, *, without=()):
@@ -47,15 +49,13 @@ def test_every_match_becomes_a_link_seen_from_both_ends():
     add_entities(records)
     read_subjects(records, SOURCES)
     assert len(records.edges) == len(MATCHES) + len(AGENCIES) + len(PLACES)
-    slides = records.keys["fr-topic/" + next(m["topic"] for m in MATCHES if m["topic_name"] == "Swimming pool slides")]
-    assert [(out, back) for here, _, out, back, _ in records.edges if here == slides] == [("wider", "tighter")]
     links = join_links(records)
     for match in MATCHES:
         here = records.keys[f"fr-topic/{match['topic']}"]
         there = records.keys[f"lcsh/{match['heading']}"]
-        source = 1 if match["agreed"] == "followup" else 0
-        assert links[here][there, "x"][1] == links[there][here, "x"][1] == (source,)
-    assert sum(m["agreed"] == "followup" for m in MATCHES) == 4
+        group = GROUPS[match["relation"]]
+        assert links[here][there, "x"] == (group, (0,))
+        assert links[there][here, "x"] == (REVERSE[group], (0,))
     for match in AGENCIES + PLACES:
         here = records.keys[f"fr-topic/{match['topic']}"]
         there = records.ids[match["target_iri"]]
@@ -106,7 +106,10 @@ def assert_rejected(tmp_path, monkeypatch):
             path.touch()
         else:
             write_rows(path, tuple(REVIEWS[evidence][0]), rows)
-        monkeypatch.setattr(subjects, evidence, path)
+        if evidence == "MATCHES":
+            monkeypatch.setattr(subjects, "read_matches", lambda: read_matches(path))
+        else:
+            monkeypatch.setattr(subjects, evidence, path)
         records = held(without=without)
         add_entities(records, without=without)
         with pytest.raises(SystemExit, match=error):
@@ -144,7 +147,7 @@ def test_a_topic_cannot_link_to_two_entities(assert_rejected, evidence, other):
 @pytest.mark.parametrize("without", [(), ("lcsh",)], ids=["all-lists", "omitted-lcsh"])
 def test_a_topic_cannot_link_to_a_heading_and_an_entity(assert_rejected, evidence, without):
     row = dict(REVIEWS[evidence][0], topic=MATCHES[0]["topic"], topic_name=MATCHES[0]["topic_name"])
-    assert_rejected(evidence, [row], "appears in both matches.tsv and", without=without)
+    assert_rejected(evidence, [row], "appears in both admitted-v2.tsv and", without=without)
 
 
 @pytest.mark.parametrize("relation", ["relatedMatch", "unknown"])
@@ -207,7 +210,7 @@ def test_a_non_heading_stops_the_build_even_when_its_name_matches(tmp_path, monk
         "topic\ttopic_name\trelation\theading\theading_name\tagreed\n"
         f"topic\t{label}\texactMatch\t{code}\t{label}\tboth\n"
     )
-    monkeypatch.setattr(subjects, "MATCHES", planted)
+    monkeypatch.setattr(subjects, "read_matches", lambda: read_matches(planted))
     records = Records()
     records.add("fr-topic", "topic", label)
     records.add("lcsh", code, label)
@@ -229,21 +232,23 @@ def test_a_receipt_for_a_marc_180_record_does_not_authorize_it(tmp_path, monkeyp
         read_matches(matches)
 
 
-def test_every_real_topic_is_accounted_for_once():
+def test_the_first_review_accounted_for_every_topic_once():
     root = subjects.MATCHES.parent
+    historical = read_rows(root / "matches.tsv")
     topics = json.loads((root / "key.json").read_bytes())["topics"]
     real = {v["topic"] for v in topics.values() if v["kind"] == "real"}
-    headings = {r["topic"] for r in MATCHES}
+    headings = {r["topic"] for r in historical}
     unmatched = read_rows(root / "unmatched.tsv")
     rest = [r["topic"] for r in AGENCIES + PLACES + unmatched]
-    assert (len(MATCHES), len(headings), len(AGENCIES), len(PLACES), len(unmatched)) == (1006, 902, 22, 54, 66)
+    assert (len(historical), len(headings), len(AGENCIES), len(PLACES), len(unmatched)) == (1006, 902, 22, 54, 66)
     assert headings.isdisjoint(rest)
     assert len(rest) == len(set(rest))
     assert headings | set(rest) == real
 
 
-def test_weaker_matches_follow_both_rounds_and_never_reverse_direction():
+def test_the_first_reviews_weaker_matches_followed_both_rounds():
     root = subjects.MATCHES.parent
+    historical = read_rows(root / "matches.tsv")
     key = json.loads((root / "key.json").read_bytes())
     real = {v["topic"]: (int(i), v["headings"]) for i, v in key["topics"].items() if v["kind"] == "real"}
 
@@ -253,7 +258,7 @@ def test_weaker_matches_follow_both_rounds_and_never_reverse_direction():
 
     first = [answers("first-round-a"), answers("first-round-b")]
     settling = answers("settling-round")
-    matches = {(m["topic"], m["heading"]): m for m in MATCHES}
+    matches = {(m["topic"], m["heading"]): m for m in historical}
     weaker, related = set(), set()
     for number, pair in key["pairs"].items():
         if pair["kind"] != "disputed":
@@ -279,7 +284,87 @@ def test_weaker_matches_follow_both_rounds_and_never_reverse_direction():
     assert len(related) == 26
     want = {1, 8, 28, 60, 74, 77, 79, 81, 86, 97, 104, 114, 124, 129, 139, 150, 168, 169, 176, 181, 188, 199, 213, 223}
     assert weaker == want
-    assert len(weaker) == sum(m["agreed"] == "weaker" for m in MATCHES)
+    assert len(weaker) == sum(m["agreed"] == "weaker" for m in historical)
+
+
+def add_spine(records, spine, *, without=()):
+    for match in spine:
+        for side in ("source", "target"):
+            iri, list_, label = (match[f"{side}_{field}"] for field in ("resource", "list", "label"))
+            if list_ in without:
+                continue
+            local = iri.rsplit("/" if list_ == "lcsh" else ":", 1)[1]
+            if f"{list_}/{local}" in records.keys:
+                records.ids[iri] = records.keys[f"{list_}/{local}"]
+            else:
+                records.add(list_, local, label, ids=[iri])
+
+
+@pytest.mark.parametrize("without", [(), ("gao-topic",)])
+def test_spine_links_resolve_in_each_direction_when_both_lists_are_present(without):
+    spine = subjects.read_civic_spine()
+    records = held()
+    add_entities(records)
+    add_spine(records, spine, without=without)
+    read_subjects(records, SOURCES)
+    expected = [match for match in spine if match["source_list"] not in without]
+    assert len(spine) == 1166
+    assert len(records.edges) == len(MATCHES) + len(AGENCIES) + len(PLACES) + len(expected)
+    links = join_links(records)
+    for match in expected:
+        here, there = (records.ids[match[f"{side}_resource"]] for side in ("source", "target"))
+        group = GROUPS[match["relation"]]
+        assert links[here][there, "x"] == (group, (0,))
+        assert links[there][here, "x"] == (REVERSE[group], (0,))
+
+
+@pytest.mark.parametrize("change", ["missing ID", "changed label"])
+def test_spine_refuses_a_changed_endpoint_in_a_present_list(change):
+    spine = subjects.read_civic_spine()
+    records = held()
+    add_entities(records)
+    add_spine(records, spine)
+    iri = spine[0]["target_resource"]
+    if change == "missing ID":
+        del records.ids[iri]
+    else:
+        records.rows[records.ids[iri]]["label"] += "?"
+    with pytest.raises(SystemExit, match="Review the match again"):
+        read_subjects(records, SOURCES)
+    assert not records.edges
+
+
+def test_spine_refuses_an_edge_already_in_the_topic_review(monkeypatch):
+    records = held()
+    match = MATCHES[0]
+    overlap = {
+        "source_list": "lcsh",
+        "source_resource": "heading",
+        "source_label": match["heading_name"],
+        "target_list": "fr-topic",
+        "target_resource": "topic",
+        "target_label": match["topic_name"],
+        "relation": "closeMatch",
+    }
+    records.ids.update(
+        heading=records.keys[f"lcsh/{match['heading']}"], topic=records.keys[f"fr-topic/{match['topic']}"]
+    )
+    monkeypatch.setattr(subjects, "read_civic_spine", lambda: [overlap])
+    with pytest.raises(SystemExit, match="Duplicate reviewed link"):
+        read_subjects(records, SOURCES)
+    assert not records.edges
+
+
+@pytest.mark.parametrize("evidence", ["MATCHES", "HEADING_BUNDLE", "SPINE_MATCHES", "SPINE_BUNDLE"])
+def test_default_review_pins_refuse_byte_substitution(tmp_path, monkeypatch, evidence):
+    original = getattr(subjects, evidence)
+    changed = tmp_path / "changed"
+    changed.write_bytes(original.read_bytes() + b" ")
+    entry = tmp_path / original.name
+    entry.symlink_to(changed)
+    monkeypatch.setattr(subjects, evidence, entry)
+    with pytest.raises(SystemExit, match="SHA-256 mismatch"):
+        read_subjects(Records(), SOURCES)
 
 
 def test_headings_set_a_reversed_match_right_and_leave_the_rest_undecided():

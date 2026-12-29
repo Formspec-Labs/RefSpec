@@ -180,7 +180,10 @@ export const capital = (text: string) => text.charAt(0).toUpperCase() + text.sli
 export const about = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : count(n));
 
 export function said([kind, text, date]: Source): string {
-  if (kind === 'review') return `${text.endsWith('blind') ? 'Matched by RefSpec AI reviewers who worked apart' : text.endsWith('one reader') ? 'Matched by one RefSpec AI reader' : 'Decided by RefSpec'}, ${day(date)}`;
+  if (kind === 'review') {
+    if (text === 'RefSpec, blind cross-model') return `Matched by independent AI reviewers from different providers, ${day(date)}`;
+    return `${text.endsWith('blind') ? 'Matched by RefSpec AI reviewers who worked apart' : text.endsWith('one reader') ? 'Matched by one RefSpec AI reader' : 'Decided by RefSpec'}, ${day(date)}`;
+  }
   if (kind === 'rule') return `Worked out by a rule: ${text[0].toLowerCase()}${text.slice(1).replace(/\.$/, '')}`;
   // Some lists have two publishers.
   return `${text} ${/, and |National Archives and Office/.test(text) ? 'say' : 'says'} so, ${day(date)}`;

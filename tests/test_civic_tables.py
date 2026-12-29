@@ -11,7 +11,8 @@ import pytest
 
 from deploy.ddk import sources
 from deploy.explorer.data import tables as explorer_tables
-from refspec.civic import counties, records, tables
+from refspec.atlas.v3_registry_alignments_subject import load_fr_topic_lcsh_mapping_release
+from refspec.civic import counties, records, subjects, tables
 from refspec.civic.cfr import EXPLORER_DATA, REPO_ROOT
 from refspec.text_norm import iterative_tarjan_sccs
 
@@ -63,13 +64,14 @@ def test_county_records_and_table_use_the_same_verified_changes(tmp_path, monkey
         list(tables.county_rows())
 
 
-def test_followup_review_survives_in_the_subject_table():
+def test_subject_headings_publish_the_atlas_v2_review():
+    pins = {pin.path.name: pin.sha256 for pin in load_fr_topic_lcsh_mapping_release().inputs}
+    assert pins[subjects.MATCHES.name] == subjects.MATCHES_SHA256
+    assert pins[subjects.HEADING_BUNDLE.name] == subjects.HEADING_BUNDLE_SHA256
     rows = tables.as_table(tables.heading_rows(), tables.SCHEMAS["subject-headings"])
-    followup = {
-        row["topic"]: row["heading_name"] for row in rows.to_pylist() if row["match_basis"] == tables.AGREED["followup"]
-    }
-    assert followup["Fees"] == "User charges"
-    assert followup["Motor vehicle pollution"] == "Automobiles--Motors--Exhaust gas"
+    assert rows.num_rows == 876
+    assert len(set(rows["topic_resource"].to_pylist())) == 818
+    assert set(rows["match_basis"].to_pylist()) == {"Anthropic and OpenAI blind cross-model agreement (REF-092 v2)"}
 
 
 def _old_cycles(rows):

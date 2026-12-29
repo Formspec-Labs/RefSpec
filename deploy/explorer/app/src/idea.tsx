@@ -42,7 +42,7 @@ const HOW: Record<Member[3], string> = {
   derived_2hop: 'Through two published matches that each say the terms mean the same thing',
   words: '',
 };
-/** Topics are the one list that AI reviewers matched. */
+/** Federal Register topic matches carry RefSpec review provenance. */
 const REVIEWED = 'Matched by RefSpec AI reviewers';
 const GRADES: Record<Member[3], string> = { '': '', same: GRADE.same, close: GRADE.close, derived_2hop: GRADE.same, words: ONLY_WORDS };
 
