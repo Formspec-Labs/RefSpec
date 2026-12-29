@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import type { FunctionComponent, VNode } from 'preact';
+import { createServer } from 'vite';
 import { abroad, start } from './src/data.ts';
 import { place } from './src/text.ts';
 import { tries } from './src/tries.ts';
@@ -160,3 +163,213 @@ test('tries repairs single-word agency/law typos, multi-word typos on /search/, 
   // Nonsense stays empty.
   assert.deepEqual(await tries('zzqx', false), []);
 });
+
+test('default search boosts exact and broader civic matches while keeping all lists accessible', async (t) => {
+  const { load, data } = await searchPage(t);
+  const lists = [
+    { slug: 'lcsh', collection: 'subjects' },
+    { slug: 'fr-topic', collection: 'subjects' },
+    { slug: 'agrovoc', collection: 'world' },
+    { slug: 'cfr', collection: 'regulations' },
+    { slug: 'county', collection: 'codes' },
+    { slug: 'id', collection: 'ids' },
+    { slug: 'gnd', collection: 'world' },
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'search-view', lists }));
+  await data.start();
+  const { splitRecords } = load;
+  const exact = [0, 1, 2, 3], rest = [6, 4, 5];
+  const sections = splitRecords(exact, rest, Uint8Array.from(lists.keys()));
+  assert.deepEqual(Object.keys(sections), ['civic', 'library']);
+  assert.deepEqual(sections, { civic: { exact: [1, 3], rest: [4, 5] }, library: [0, 2, 6] });
+  assert.deepEqual([...sections.civic.exact, ...sections.civic.rest, ...sections.library].sort(), [...exact, ...rest].sort());
+});
+
+test('subject search groups labels within each 100-row window and keeps every underlying record', async (t) => {
+  const { load, data } = await searchPage(t);
+  const lists = [
+    { slug: 'lcsh', collection: 'subjects' },
+    { slug: 'agrovoc', collection: 'world' },
+    { slug: 'mesh', collection: 'subjects' },
+  ];
+  const rows = Array.from({ length: 104 }, (_, i) => [`r${i}`, `Term ${i}`, i % lists.length, null, 1, null, null]);
+  // The first heading and its matches are almost a full window apart.
+  rows[0][1] = 'Coffee plants';
+  rows[98][1] = 'Coffée plant';
+  rows[99][1] = 'Coffee plant';
+  rows[100][1] = 'Coffee plant';
+  rows[101][1] = 'Coffee plants';
+  // Identical labels from the same list alone stay in individual rows.
+  rows[1][1] = rows[4][1] = 'Hazelnuts';
+  const titleFile = gz(new TextEncoder().encode(JSON.stringify(rows)));
+  t.mock.method(globalThis, 'fetch', async (input: string) => {
+    if (input === '/data/manifest-2.json') return Response.json({ version: 'search-window', lists });
+    if (input.endsWith('/t/0.bin')) return new Response(titleFile);
+    throw new Error(`Unexpected fetch: ${input}`);
+  });
+  await data.start();
+
+  const numbers = rows.map((_, i) => i);
+  const first = await load.subjectWindow(numbers, 0);
+  const next = await load.subjectWindow(numbers, 100);
+  const keys = (groups: typeof first) => groups.flat().map((row) => `${lists[row.list].slug}/${row.local}`);
+  assert.deepEqual(keys(first.slice(0, 1)), ['lcsh/r0', 'mesh/r98', 'lcsh/r99']);
+  assert.deepEqual(keys(first.slice(1, 5)), ['agrovoc/r1', 'mesh/r2', 'lcsh/r3', 'agrovoc/r4']);
+  assert.equal(first.length, 98);
+  assert.equal(keys(first.slice(0, 25)).length, 27);
+  assert.equal(keys(first).length, 100);
+  assert.deepEqual(keys(next.slice(0, 1)), ['agrovoc/r100', 'mesh/r101']);
+  assert.deepEqual(new Set(keys([...first, ...next])), new Set(rows.map(([local, , list]) => `${lists[Number(list)].slug}/${local}`)));
+  assert.equal(keys([...first, ...next]).length, rows.length);
+});
+
+test('Fits shows standalone identifiers and skips years, section numbers, and whole citations', async (t) => {
+  const { load: { codeForFits, SearchContents }, renderProps } = await searchFixture(t);
+  assert.equal(codeForFits('Fairfax County 51059'), '51059');
+  assert.equal(codeForFits('Air pollution (40-112).'), '40-112');
+  assert.equal(codeForFits('lookup FY2025 51059 details'), '51059');
+  assert.equal(codeForFits('(1615-0047).'), '1615-0047');
+  assert.equal(codeForFits('fairfax county'), undefined);
+  const fits = (q: string) => findNodes(SearchContents({ ...renderProps, q }), (v) =>
+    typeof v.type === 'function' && v.type.name === 'Fits');
+  for (const q of ['Civil Rights Act of 1964', '42 USC 1983', 'Executive Order 14110', 'Executive Order 14110.',
+    '40 CFR 112', 'section 8 housing', 'OMB 1615-0047']) {
+    assert.equal(codeForFits(q), undefined, q);
+    assert.equal(fits(q).length, 0, q);
+  }
+  assert.deepEqual(fits('Fairfax County 51059').map((v) => v.props.value), ['51059']);
+});
+
+test('search scope chips precede the idea and link to the unscoped and scoped results', async (t) => {
+  const { load, renderProps } = await searchFixture(t);
+  const q = 'coffee';
+  const found = await load.find(q, 'bogus');
+  assert.equal(found.only, '');
+  const view = load.SearchContents({ ...renderProps, q, found });
+  const [nav, idea] = findNodes(view, (v) => v.type === 'nav' || (typeof v.type === 'function' && v.type.name === 'IdeaView'));
+  assert.equal(nav.props['aria-label'], 'Search scope');
+  assert.ok(idea);
+  const links = (node: unknown) => findNodes(node, (v) => v.type === 'a').map((v) => [textOf(v), v.props.href, v.props['aria-current']]);
+  assert.deepEqual(links(nav), [
+    ['All 4 lists', '/search/?q=coffee', 'true'],
+    ['U.S. Civic Core', '/search/?q=coffee&in=civic-core', undefined],
+    ['Library of Congress 1', '/search/?q=coffee&in=lcsh', undefined],
+    ['CFR parts 1', '/search/?q=coffee&in=cfr', undefined],
+  ]);
+  const [boosted] = findNodes(view, (v) => v.props.inside === true);
+  assert.equal(boosted.key, q);
+  assert.deepEqual(boosted.props.rest, [5]);
+
+  const miss = await load.find('about coffee', 'civic-core');
+  assert.deepEqual(miss.words, ['coffee']);
+  const scoped = load.SearchContents({ ...renderProps, q: 'about coffee', found: miss });
+  const [scopeNav] = findNodes(scoped, (v) => v.type === 'nav');
+  assert.deepEqual(links(scopeNav).slice(0, 2), [
+    ['All 4 lists', '/search/?q=about%20coffee', undefined],
+    ['U.S. Civic Core', '/search/?q=about%20coffee&in=civic-core', 'true'],
+  ]);
+  const [empty] = findNodes(scoped, (v) => v.props.class === 'note stop');
+  assert.match(textOf(empty), /No U\.S\. Civic Core record has every word of “about coffee”/);
+  assert.deepEqual(links(empty), [['Search every list', '/search/?q=about%20coffee', undefined]]);
+});
+
+test('exact matches keep active headings before retired headings across languages', async (t) => {
+  const { load, data, renderProps } = await searchFixture(t);
+  const q = 'Mannite';
+  const found = await load.find(q, '');
+  const view = load.SearchContents({ ...renderProps, q, found });
+  const [grouped] = findNodes(view, (v) => typeof v.type === 'function' && v.type.name === 'GroupedMore');
+  const rows = await data.titles(grouped.props.numbers as number[]);
+  assert.deepEqual(rows.map(({ local, list }) => `${data.manifest.lists[list].slug}/${local}`), [
+    'lcsh/active', 'bncf/34785', 'fast-old/1007836', 'bncf/retired',
+  ]);
+});
+
+test('static results settle without a ties request and a law card replaces the empty banner', async (t) => {
+  const { load, requests, renderProps } = await searchFixture(t);
+  const q = 'clean water act regulations';
+  const found = await load.find(q, 'civic-core');
+  assert.equal(found.checkCompound, true);
+  assert.ok(requests.every((path) => !path.includes('ties-')), requests.join('\n'));
+  const pending = load.SearchContents({ ...renderProps, q, found });
+  assert.match(textOf(pending), /No U\.S\. Civic Core record has every word/);
+
+  const view = load.SearchContents({ ...renderProps, q, found, compound: {
+    anchors: [{ key: 'law/95-217', name: 'Clean Water Act of 1977' }],
+    residual: '',
+    parts: [{ key: 'cfr/40-136', local: '40-136', name: 'Guidelines for the analysis of pollutants' }],
+  } });
+  assert.equal(findNodes(view, (v) => v.props.class === 'note stop').length, 0);
+  const [card] = findNodes(view, (v) => typeof v.type === 'function' && v.type.name === 'CompoundCard');
+  const markup = (card.type as FunctionComponent<Record<string, unknown>>)(card.props);
+  assert.match(textOf(markup), /These regulations cite it by name/);
+  assert.equal(findNodes(markup, (v) => v.type === 'a')[0].props.href, '/record/?id=law/95-217');
+});
+
+function textOf(node: unknown): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (node && typeof node === 'object' && 'props' in node) return textOf((node as VNode).props.children);
+  return '';
+}
+
+function findNodes(node: unknown, pred: (v: VNode<Record<string, unknown>>) => boolean): VNode<Record<string, unknown>>[] {
+  if (Array.isArray(node)) return node.flatMap((child) => findNodes(child, pred));
+  if (!node || typeof node !== 'object' || !('props' in node)) return [];
+  const vnode = node as VNode<Record<string, unknown>>;
+  return [...(pred(vnode) ? [vnode] : []), ...findNodes(vnode.props.children, pred)];
+}
+
+async function searchFixture(t: TestContext) {
+  const { load, data } = await searchPage(t);
+  const lists = [
+    { slug: 'lcsh', collection: 'subjects', name: 'Library of Congress' },
+    { slug: 'cfr', collection: 'regulations', name: 'CFR parts' },
+    { slug: 'fast-old', collection: 'world', name: 'Retired FAST headings' },
+    { slug: 'bncf', collection: 'world', name: 'Italian subject headings' },
+  ];
+  // Put the retired English record first in the exact index.
+  const rows = [
+    ['1007836', 'Mannite', 2, null, 0, null, 'Retired'],
+    ['34785', 'Mannite', 3, null, 0, null, null],
+    ['active', 'Mannite', 0, null, 0, null, null],
+    ['retired', 'Mannite', 3, null, 0, null, 'Retired'],
+    ['coffee', 'Coffee', 0, null, 0, null, null],
+    ['21-999', 'Standards for brewing coffee', 1, null, 0, null, null],
+    ['about-coffee', 'About coffee', 0, null, 0, null, null],
+  ] as const;
+  const keys: [string, number][] = [
+    ['=mannite', 0], ['=mannite', 1], ['=mannite', 2], ['=mannite', 3], ['=coffee', 4], ['=about coffee', 6],
+  ];
+  const wordFile = packWordFile([['about', 4, [6]], ['coffee', 4, [4, 5]], ['mannite', 4, [0, 1, 2, 3]]]);
+  const encode = (value: unknown) => gz(new TextEncoder().encode(JSON.stringify(value)));
+  const requests: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    requests.push(path);
+    if (path === '/data/manifest-2.json') return Response.json({
+      version: 'search-ui', lists, words: [''], ties: 'ties-fixture', ideas: { at: 'ideas', keyFiles: 1, perFile: 64 },
+    });
+    if (path.endsWith('/lists.bin')) return new Response(gz(Uint8Array.from(rows.map((row) => row[2]))));
+    if (path.endsWith('/t/0.bin')) return new Response(encode(rows));
+    if (path.endsWith('/w/0.bin')) return new Response(wordFile);
+    if (path.endsWith('/ideas/k/0.bin')) return new Response(packKeyFile([['=coffee', 0]]));
+    if (path.endsWith('/ideas/0.bin')) return new Response(encode([{ k: 'lcsh/coffee', n: 'Coffee', m: [] }]));
+    const bucket = path.match(/\/k\/(\d+)\.bin$/);
+    if (bucket) return new Response(packKeyFile(keys.filter(([key]) => place(key)[0] % 2048 === Number(bucket[1]))));
+    throw new Error(`Unexpected fetch: ${path}`);
+  });
+  await data.start();
+  const renderProps = { found: await load.find('coffee', 'civic-core'), compound: null, hasLive: false, onLive: () => {} };
+  return { load, data, requests, renderProps };
+}
+
+async function searchPage(t: TestContext) {
+  const server = await createServer({
+    root: fileURLToPath(new URL('./', import.meta.url)),
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  const load = await server.ssrLoadModule('/src/search.tsx') as typeof import('./src/search.tsx');
+  const data = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
+  return { load, data };
+}
