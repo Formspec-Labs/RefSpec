@@ -224,8 +224,17 @@ def test_ddk_metadata_matches_columns_and_relationships():
     assert ddk.COURTS_NOS_SCHEMAS[courts_name].field("source_ordinal") == pa.field("source_ordinal", pa.int32(), False)
     assert ddk.COURTS_NOS_SCHEMAS[authorities].field("usc_title") == pa.field("usc_title", pa.int32())
     assert ddk.COURTS_NOS_CONCEPTS[authorities, "public_law"] == "urn:ddk:legislative:concept:public-law"
-    assert (authorities, "public_law") in ddk.COURTS_NOS_ATTRIBUTE_CONCEPTS
-    assert set(ddk.COURTS_NOS_CONCEPTS) - ddk.COURTS_NOS_ATTRIBUTE_CONCEPTS == {(courts_name, "court_id")}
+    attributes = ddk.COURTS_NOS_ATTRIBUTE_CONCEPTS
+    assert all(isinstance(concept, str) for concept in attributes)
+    assert attributes == {
+        ddk.COURTS_NOS_CONCEPTS[courts_name, "jurisdiction_type"],
+        *(
+            ddk.COURTS_NOS_CONCEPTS[authorities, field]
+            for field in ("nos_code", "usc_title", "usc_section", "usc_section_end")
+        ),
+    }
+    assert ddk.COURT_ID not in attributes
+    assert ddk.PUBLIC_LAW not in attributes
     assert [(link["source"], link["target"]) for link in ddk.COURTS_NOS_RELATIONSHIPS] == [
         (
             {"dataset": authorities, "paths": [[{"field": "usc_title"}], [{"field": "usc_section"}]]},
@@ -245,7 +254,10 @@ def test_ddk_discovery_metadata_shows_dataset_specific_reuse_terms():
     terms = ddk.COURTS_NOS_TERMS
     unknowns = ddk.COURTS_NOS_UNKNOWNS
     assert all(set(publisher) == {"name", "url"} for group in publishers.values() for publisher in group)
-    assert {"name": "RefSpec", "url": "https://ref.formspec.org"} in publishers[ddk.AUTHORITIES]
+    assert {
+        "name": "Formspec Labs LLC (RefSpec)",
+        "url": "https://github.com/Formspec-Labs/RefSpec",
+    } in publishers[ddk.AUTHORITIES]
     assert all(set(term) == {"label", "scope", "url"} for group in terms.values() for term in group)
     assert [term["scope"] for term in terms[ddk.COURTS]] == ["data"]
     assert "has not stated reuse terms" in terms[ddk.COURTS][0]["label"]

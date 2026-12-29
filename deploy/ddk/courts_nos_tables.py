@@ -12,6 +12,7 @@ from refspec.registry.nature_of_suit_codes import NATURE_OF_SUIT_CODE_DESCRIPTIO
 COURTS = "courtlistener-courts"
 AUTHORITIES = "nature-of-suit-authorities"
 COURT_ID = "urn:ddk:judicial:concept:courtlistener-court-id"
+PUBLIC_LAW = "urn:ddk:legislative:concept:public-law"
 
 
 @dataclass(frozen=True)
@@ -62,10 +63,9 @@ COURTS_NOS_CONCEPTS = {
     (AUTHORITIES, "usc_title"): "urn:refspec:concept:usc-citation-title",
     (AUTHORITIES, "usc_section"): "urn:refspec:concept:usc-citation-section",
     (AUTHORITIES, "usc_section_end"): "urn:refspec:concept:usc-citation-section",
-    (AUTHORITIES, "public_law"): "urn:ddk:legislative:concept:public-law",
+    (AUTHORITIES, "public_law"): PUBLIC_LAW,
 }
-# Classify by table and column so laws.law can use the same concept as an identifier.
-COURTS_NOS_ATTRIBUTE_CONCEPTS = set(COURTS_NOS_CONCEPTS) - {(COURTS, "court_id")}
+COURTS_NOS_ATTRIBUTE_CONCEPTS = set(COURTS_NOS_CONCEPTS.values()) - {COURT_ID, PUBLIC_LAW}
 
 COURTS_NOS_COLUMNS = {
     COURTS: {
@@ -117,7 +117,7 @@ COURTS_NOS_PUBLISHERS = {
             "name": "Administrative Office of the U.S. Courts",
             "url": NATURE_OF_SUIT_CODE_DESCRIPTIONS_URL,
         },
-        {"name": "RefSpec", "url": "https://ref.formspec.org"},
+        {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"},
     ],
 }
 
