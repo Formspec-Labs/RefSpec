@@ -41,6 +41,66 @@ connection page and the map need, in about 20 seconds.
 `--without LIST` leaves a list out, for example one whose license does not fit
 the site. ICPSR and UMTHES are CC BY-NC.
 
+## Publish the data to R2
+
+From the repository root, point `--data-dir` at the finished build. It must
+contain one `manifest-<N>.json` and the version directory that manifest names.
+The dry run checks paths, headers, gzip files and the readback plan offline.
+
+```sh
+uv run --frozen python deploy/explorer/publish_r2.py --data-dir SITE_DATA --dry-run
+```
+
+Check the destination and version. Set `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and
+`R2_SECRET_ACCESS_KEY` in the publisher's environment. Run one publisher at
+a time against the same manifest.
+
+```sh
+uv run --frozen python deploy/explorer/publish_r2.py --data-dir SITE_DATA --publish
+```
+
+The defaults are `--bucket spicy-regs`, `--prefix refspec-explorer`,
+`--public-base https://data.spicygov.ai/refspec-explorer/` and `--workers 8`.
+When changing the destination, set the matching public URL too.
+
+1. The publisher creates versioned files with a one-year immutable cache lifetime.
+   On HTTP 412 it reads back the existing file and continues only if its SHA-256 matches.
+2. It verifies `lists.bin`, the referenced ties, graph and paths files, and up to
+   eight other files by SHA-256. Only then does it replace the manifest with
+   `Cache-Control: no-cache`.
+3. It fetches the public manifest and `lists.bin` over HTTPS and checks their
+   bytes and cross-origin access from `https://ref.formspec.org`. Serve `.bin`
+   as `application/octet-stream` without `Content-Encoding`. The app decompresses
+   each file itself, so browser decompression would make the second pass fail.
+
+If the public check fails, the manifest has already changed. Hold the app
+deploy, inspect the two public responses and correct the problem. To restore
+the previous version, rerun the publisher with its saved build.
+
+## Deploy the static app to GitHub Pages
+
+Before deploying, confirm that `app/src/data.ts` uses `DATA_BASE` from
+`src/config.ts` for both the manifest and shards, and that its manifest number
+matches the published format. A reader fixed to `/data/` cannot use an app-only build.
+
+```sh
+cd deploy/explorer/app
+npm ci
+node --test build.test.ts
+VITE_DATA_BASE=https://data.spicygov.ai/refspec-explorer/ npm run build
+test ! -e dist/data
+```
+
+Keep `dist/` under **1.5 MB** (1,500,000 bytes). The build test checks this
+limit and verifies that Vite omits the data directory. Publish the contents
+of `dist/` with `.nojekyll` and the `CNAME` for `ref.formspec.org` as **one
+orphan commit** on `gh-pages` for each release. Give that commit no parent
+so the branch cannot accumulate old bundles. Keep all versioned data in R2.
+
+With `VITE_DATA_BASE` unset, local development serves `EXPLORER_DATA` at
+`/data/` and a build copies that folder into `dist/data/` when it contains
+a `manifest-*.json` file.
+
 ## The same data as tables
 
 `data/tables.py` turns the laws, Code sections, CFR parts, executive orders, control numbers and the links between them into plain tables, with the
@@ -87,7 +147,8 @@ uv run --with orjson --with pytest pytest --noconftest deploy/explorer/data
 
 ## Data files
 
-`manifest-2.json` names a version folder and describes every list. Records are
+`manifest-<N>.json` names a version folder and describes every list. The number
+identifies the data format, so older readers keep their own manifest. Records are
 numbered with the best first, so a search result is a list of numbers that is
 already in order.
 

@@ -1,11 +1,73 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build, createServer } from 'vite';
+import { DATA_BASE, isExternalDataBase, resolveDataBase } from './src/config.ts';
 import type { Near, Ties } from './src/connect.ts';
 import { CITING, said } from './src/words.ts';
+
+const external = 'https://data.spicygov.ai/refspec-explorer/';
+const configFile = fileURLToPath(new URL('./vite.config.ts', import.meta.url));
+
+test('the data base defaults safely in Node and keeps one separator after a configured URL', () => {
+  assert.equal(DATA_BASE, '/data/');
+  assert.equal(resolveDataBase(), '/data/');
+  assert.equal(resolveDataBase('  '), '/data/');
+  assert.equal(resolveDataBase(' /local '), '/local/');
+  assert.equal(resolveDataBase('  https://data.spicygov.ai/refspec-explorer  '), external);
+  assert.equal(resolveDataBase(external), external);
+  assert.ok(isExternalDataBase(external));
+  assert.ok(isExternalDataBase('HTTP://localhost:3030/'));
+  assert.ok(!isExternalDataBase('/data/'));
+  assert.ok(!isExternalDataBase('file:///tmp/data/'));
+});
+
+test('Vite embeds numbered manifests locally and leaves all data out of the external build', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'explorer-build-'));
+  const data = join(root, 'input');
+  const outDir = join(root, 'dist');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const key of ['EXPLORER_DATA', 'VITE_DATA_BASE']) {
+    const before = process.env[key];
+    t.after(() => {
+      if (before === undefined) delete process.env[key];
+      else process.env[key] = before;
+    });
+  }
+  mkdirSync(join(data, 'v3'), { recursive: true });
+  writeFileSync(join(data, 'v3/lists.bin'), 'local shard');
+  process.env.EXPLORER_DATA = data;
+  delete process.env.VITE_DATA_BASE;
+  const bundle = () => build({ configFile, envDir: root, build: { outDir, emptyOutDir: true }, logLevel: 'silent' });
+  const differences = [];
+  for (const name of ['manifest.json', 'manifest-2.json', 'manifest-3.json']) {
+    const path = join(data, name);
+    writeFileSync(path, JSON.stringify({ version: 'v3' }));
+    const copiedBefore = existsSync(join(data, 'manifest-2.json'));
+    await bundle();
+    if (existsSync(join(outDir, 'data')) !== copiedBefore) differences.push(name);
+    rmSync(path);
+  }
+  assert.deepEqual(differences, ['manifest-3.json']);
+  assert.equal(readFileSync(join(outDir, 'data/v3/lists.bin'), 'utf8'), 'local shard');
+
+  writeFileSync(join(data, 'manifest-3.json'), JSON.stringify({ version: 'v3' }));
+  process.env.VITE_DATA_BASE = external;
+  const server = await uiServer(t);
+  assert.equal((await server.ssrLoadModule('/src/config.ts')).DATA_BASE, external);
+  await bundle();
+  assert.ok(!existsSync(join(outDir, 'data')));
+  for (const page of ['index.html', 'search/index.html', '404.html']) assert.ok(existsSync(join(outDir, page)));
+  const bytes = readdirSync(outDir, { recursive: true, withFileTypes: true })
+    .filter((file) => file.isFile())
+    .reduce((size, file) => size + statSync(join(file.parentPath, file.name)).size, 0);
+  t.diagnostic(`External build size: ${bytes} bytes`);
+  assert.ok(bytes < 1_500_000);
+});
 
 // Freeze both the dated source and the complete first-page lookup made by c7db82ca5.
 // Regenerate the two-column extract if GovInfo's table changes.
@@ -29,7 +91,7 @@ test('Vite bundles both lookups from the repository root without external progra
   process.chdir(fileURLToPath(new URL('../../../', import.meta.url)));
   process.env.PATH = '';
   const result = await build({
-    configFile: fileURLToPath(new URL('./vite.config.ts', import.meta.url)),
+    configFile,
     build: { write: false }, logLevel: 'silent',
   });
   const chunks = [result].flat().flatMap((output) => 'output' in output ? output.output : [])
