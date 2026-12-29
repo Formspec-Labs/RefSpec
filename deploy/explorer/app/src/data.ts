@@ -60,6 +60,10 @@ export interface Extra {
   acts?: [key: string, name: string, also: string, sections: string[], within?: string][];
   /** The ranges of Code sections that a CFR part cites. `whole` means that one act holds all of the range, or none does. */
   ranges?: [first: string, last: string, whole: boolean][];
+  /** Whether RefSpec links all that a CFR part cites, or only some of it. Absent when a reader could not tell. */
+  linked?: 'all' | 'some' | 'chapters';
+  /** Section numbers that a note cites for an older text, which now belong to another law. `moved` says where the text went. */
+  former?: [title: string, first: string, last: string | null, then: string | null, moved: string[]][];
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
   /** What the Federal Register's own description says about how an agency ended. */
   ended?: string;

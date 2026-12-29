@@ -152,7 +152,7 @@ def build() -> bytes:
         used |= {fit[5] for fit in fits if fit[3] == 0}
         dropped = any(fit[3] == 0 and not fit[4][0] for fit in fits)
         name = min((fit for fit in fits if fit[4][0]), default=None)
-        alone = name and section.isdigit() and name[5][2] == (number, number)
+        alone = name and name[3] == 1 and section.isdigit() and name[5][2] == (number, number)
         # The law's own name: a checked one, one that the Code tells, or the index's.
         own = min((fit for fit in fits if fit[0] and fit[4][0]), default=None)
         own = own[4] if own else ("", "") if dropped or place in astray else whole.get(law, ("", ""))

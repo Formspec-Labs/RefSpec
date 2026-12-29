@@ -115,6 +115,8 @@ def test_a_section_number_is_the_named_acts_own():
     # Section 125 of a bill is the whole of the act that goes by this name.
     assert laws["16", "460ppp-1"].name.startswith("Black Rock Desert") and laws["16", "460ppp-1"].act_section == ""
     assert laws["33", "1251"].act_section == "101"
+    # A checked single-section override in names.tsv (e.g. a misprinted title credit) keeps its act section.
+    assert laws["7", "4203"].act_section == "1542"
 
 
 def test_a_model_agreement_does_not_replace_the_real_section():

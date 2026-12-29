@@ -7,7 +7,7 @@ import sys
 from csv import DictReader
 from urllib.parse import urlsplit
 
-from cfr import INDEX, PARTS, SUBJECTS, read_rows
+from cfr import INDEX, PARTS, REUSED, SUBJECTS, read_rows
 from pages import Pages
 from read import HERE, ROOT, law_address, section_order, sections_between, slug
 from spicy_docs_citations.executive_orders import find_executive_order_citations
@@ -69,6 +69,7 @@ def read_orders(records, sources):
 APART = re.compile(r"(?<=\d) ?((?:[ilo]{1,2}|[ax](?=-\d)))(?![a-z])(?: ?- ?(?=\d))?(?: (?=\())?", re.IGNORECASE)
 CODE = re.compile(r"\b(\d+)\s*(App\.?\s*)?U\.?\s?S\.?\s?C\b(\.?\s+App\b\.?)?", re.IGNORECASE)
 CHAPTER = re.compile(r"\.?\s*(?:Subtitle [IVX]+ and )?(?:chapters?\b|chs?\.)\s*(\d+[a-z]*)", re.IGNORECASE)
+WHOLE_CHAPTERS = re.compile(rf"{CODE.pattern}{CHAPTER.pattern}(?:(?:,? and |, )\d+[a-z]*\b(?! U))*", re.IGNORECASE)
 ASIDE = re.compile(r"\((?![^()]*U\.?\s?S\.?\s?C)[^()]*\)", re.IGNORECASE)
 ELSEWHERE = re.compile(
     r"\bPub\b|Public|\bStat\.|\bFR\b|\bF\.\s?R|\bCFR|Order|\bE\.\s?O|\bL\.|\bsecs?\.|\bsections?\b|\bAct\b|Plan|Title|\bparts?\b|D\.C|Appendix",
@@ -79,6 +80,18 @@ ACT_SECTION_CLAUSE = re.compile(r"\bsecs?\.", re.IGNORECASE)
 TRAILING_ACT_SEC = re.compile(r"(^\.?\s*\d+[A-Za-z0-9-]*\s*),\s*(?:and\s+)?\d+[A-Za-z]*\s*,\s*$")
 NEXT_OPENS = re.compile(r"\)[^)]*\(\s*$")
 HYPHEN_RANGE = re.compile(r"\b(\d+[A-Za-z]+)-(\d+[A-Za-z]+-\d+[A-Za-z]*)\b")
+# 45 CFR 148 prints 42 U.S.C. 300gg-92 as "300-gg92", and 24 CFR 267 prints 15 U.S.C. 78o-11 as "78-o-11".
+MOVED_HYPHEN = re.compile(r"\b(\d+)-([a-z]{1,2})-?(\d+)\b")
+# 26 CFR 1 prints "42 U.S.C.4332".
+GLUED_CODE = re.compile(r"(\bU\.\s?S\.\s?C\.)(?=\d)")
+# 15 CFR 291 prints "15 U.S.C. § 272(b)(1) and (c)(3) and § 2781". Guard dotted CFR sections like "§ 102.119".
+SECOND_SIGN = re.compile(r"(\bU\.S\.C\.[^;A-Z]*?(?:,| and) )§+\s*(?=\d+(?!\d|\.\d))")
+# 36 CFR 79 prints "16 U.S.C. 470aa-mm", for sections 470aa to 470mm.
+LETTER_RANGE = re.compile(r"\b(\d+)([a-z]{1,3})-([a-z]{1,3}(?:-\d+)?)\b")
+# 50 CFR 12 prints 16 U.S.C. 742j-1 as "742j-l", with a letter l, and 50 CFR 10 prints "742a-j-l".
+# 17 CFR 240 prints "secs. 12, 15 U.S.C. 781", with a digit 1, for section 12 of the Securities Exchange Act, 78l.
+DIGIT_ONE = re.compile(r"(?<=\bsecs\. 12, 15 U\.S\.C\. )781\b")
+LETTER_L = re.compile(r"\b(\d+[a-z]{1,3}(?:-[a-z]{1,3})?)-l([a-z]?)\b")
 PAREN_NOTE = re.compile(r"\(\s*notes?\s*\)", re.IGNORECASE)
 GLUED_NOTE = re.compile(r"(?<=\d)nt\b", re.IGNORECASE)
 # 14 CFR 121 cites the note preceding 42301, then resumes the list at 44101.
@@ -93,7 +106,12 @@ def closed_up(text):
 
 
 def normalize_authority_text(text):
-    return HYPHEN_RANGE.sub(r"\1 to \2", closed_up(text))
+    text = LETTER_L.sub(r"\1-1\2", DIGIT_ONE.sub("78l", text))
+    text = LETTER_RANGE.sub(r"\1\2 to \1\3", text)
+    text = GLUED_CODE.sub(r"\1 ", text)
+    while (cleaned := SECOND_SIGN.sub(r"\1", text)) != text:
+        text = cleaned
+    return HYPHEN_RANGE.sub(r"\1 to \2", closed_up(MOVED_HYPHEN.sub(r"\1\2-\3", text)))
 
 
 def note_only_usc(text):
@@ -206,6 +224,102 @@ def cited_acts(cited):
     return sorted(acts.values(), key=lambda act: -len(act[3]))
 
 
+# What a note says around its citations. Any other word left over once the linked citations are taken out names something.
+PLAIN_WORDS = re.compile(
+    r"a|added|also|amended|an|and|apr|april|are|as|at|aug|august|by|dec|december|et|feb|"
+    r"february|for|from|has|have|in|is|issued|its|jan|january|jul|july|jun|june|mar|march|may|"
+    r"noted|nov|november|oct|october|of|on|or|otherwise|part|parts|pub|sec|secs|section|"
+    r"sections|sep|sept|september|seq|sequence|stat|subpart|subparts|the|therein|through|thru|to|"
+    r"under|unless|us|usc|v"
+)
+DATED = r"[\s,()]*(?:[A-Z][a-z]+\.? \d{1,2}, \d{4})?[\s,()]*"
+ORDER = re.compile(
+    rf"\b(?:E\.\s?O\.?|Executive Orders?\.?)\s*(?:Nos?\.)?\s*\d[\d,]*(?:{DATED}\d+ FR [\d,]+)?"
+    rf"(?:{DATED}3 CFR,?[^;A-Z]*Comp\.?(?:, ?pp?\. ?[\d-]+)?)?",
+    re.IGNORECASE,
+)
+PUBLIC_LAW = re.compile(r"\b(?:Pub(?:\.|lic) ?L(?:\.|aw)?s?|P\.\s?L\.)(?: Nos?\.)?\s*\d+[-–]\d+", re.IGNORECASE)
+STATUTE = re.compile(r"\b\d+[A-Z]? Stat\b\.?", re.IGNORECASE)
+
+
+# Things that a note can cite and that no list here holds.
+UNHELD = re.compile(
+    r"\b(?:reorg(?:anization|\.)? plan|delegation|proclamation|proc\.|memorandum|directive|circular|treaty|convention|"
+    r"protocol|R\.\s?S\.|U\.S\.T\.|D\.C\. Code|(?:department(?:al)?|secretary(?:['’]s)?(?: of labor['’]s)?|agency) orders?)|"
+    r"\b(?!3 CFR)\d+ CFR\b",
+    re.IGNORECASE,
+)
+AMENDMENT_LINK = re.compile(r"Links? to an? (?:amendment|delay)[^;]*?\d+ FR \d+(?:, \w+\.? \d+, \d{4})?", re.IGNORECASE)
+
+
+# 12 CFR 351 prints "12 U.S.C. 1851; 1811 et seq.", and the shared reader skips a number right after a semicolon.
+RESUMED = re.compile(r";\s*(?:and\s+)?(\d+[a-z]*(?:-\d+[a-z]*)?)(?![\w-])(?!\s*(?:U\.?\s?S|Stat|C\.?F\.?R|F\.?R))", re.IGNORECASE)
+
+# 36 CFR 73 prints "16 U.S.C. 470a-1, a-2, d", and no reader here turns a letter alone into a section.
+LETTERS = re.compile(r"\bU\.S\.C\.[^;.]*?\d[a-z]*(?:-\d+)?(?:, and |, | and )(?!et\b|ch\b|pt\b)[a-z]{1,2}(?:-\d+)?(?=[,;.]|\sand\s|\s*$)")
+SECTION_NUMBER = re.compile(r"(?<![\w.-])\d+[a-z]*(?:-\d+[a-z]*)*(?![\w-]|\.\d)")
+
+
+def _section_token_linked(number, sections):
+    """True when a section number, or both endpoints of a hyphenated range, is in `sections`."""
+    if number in sections:
+        return True
+    parts = number.split("-")
+    for i in range(1, len(parts)):
+        start, end = "-".join(parts[:i]), "-".join(parts[i:])
+        if start.isdigit() and end.isdigit():
+            # Expand abbreviated numeric range ends such as "591-96" -> ("591", "596").
+            full_end = f"{start[: -len(end)]}{end}" if len(end) < len(start) else end
+            if start in sections and full_end in sections and int(full_end) > int(start):
+                return True
+        elif not end.isdigit() and start in sections and end in sections:
+            return True
+    return False
+
+
+def what_is_linked(text, names, pages, sections):
+    """"all" when a note cites nothing besides the linked laws, sections and orders, "some" when it does, else None.
+
+    "chapters" is for a note that is "all" but for whole chapters of the Code, which lead to their title.
+
+    `names` are the names of the linked laws, and `sections` the numbers of the linked Code sections. None means that words are left over that may or may not name another law, so
+    a page must not say either thing.
+    """
+    if any(head[2] or head[3] for head in CODE.finditer(text)) or UNHELD.search(text):
+        return "some"
+    if any(CHAPTER.match(text, head.end()) for head in CODE.finditer(text)):
+        rest = WHOLE_CHAPTERS.sub(" ", text)
+        return "chapters" if rest != text and what_is_linked(rest, names, pages, sections) == "all" else "some"
+    if any(number.lower() not in sections for number in RESUMED.findall(text)) or LETTERS.search(text):
+        return "some"
+    for clause in text.split(";"):
+        if STATUTE.search(clause) and not (CODE.search(clause) or PUBLIC_LAW.search(clause) or pages.cited(clause)[0]):
+            return None  # The page may be a law already linked by its section, or another one.
+    text = AMENDMENT_LINK.sub(" ", text)
+    # 36 CFR 230 prints "2103(d) & 2109(e)", and the reader stops at the "&".
+    printed = " ".join(run for runs in code_lists(STATUTE.sub("Stat.", text)).values() for run in runs)
+    if any(not _section_token_linked(number, sections) for number in SECTION_NUMBER.findall(printed.lower())):
+        return None
+    for name in sorted({re.sub(r",? (?:of )?\d{4}$", "", name) for name in names}, key=len, reverse=True):
+        text = re.sub(rf"\b{re.escape(name)}\b", " ", text, flags=re.IGNORECASE)
+    for linked in (ORDER, PUBLIC_LAW, CODE):
+        text = linked.sub(" ", text)
+    text = re.sub(r"\([A-Z]{2,}\)|\b(?:[Ss]ub)?[Tt]itle [IVXLC]+\b", " ", text)
+    # A section's own letters, as in 300gg-11 or 1395hh, follow a digit. Two of the same letter name a paragraph.
+    words = re.findall(r"(?<![\w-])[a-z]{2,}(?![\w-]*\d)", re.sub(r"[.()]", " ", text).lower())
+    return None if any(not PLAIN_WORDS.fullmatch(word) and len(set(word)) > 1 for word in words) else "all"
+
+
+def read_reused():
+    """Section numbers that a note cites for text which stood there before Congress gave the number to another law."""
+    reused = {}
+    for row in read_rows(REUSED):
+        first, last = int(row["first"]), int(row["last"] or row["first"])
+        numbers = {f"{row['title']}:{number}" for number in range(first, last + 1)}
+        reused.setdefault(row["part"], []).append((numbers, [row["title"], row["first"], row["last"] or None, row["then"] or None, row["moved"].split()]))
+    return reused
+
+
 def in_one_act(records, ends, between):
     """Whether one act holds both ends of a range and all between, or none does, as in a title that is itself a law."""
     rows = [records.at(f"usc/{end}") for end in ends]
@@ -229,7 +343,7 @@ def read_authorities(records, sources):
     for sections in in_force.values():
         sections.sort()
     oracle = UscSectionOracle.from_repository(ROOT)
-    pages = Pages.read()
+    pages, reused = Pages.read(), read_reused()
     acts = {}
     for index, row in enumerate(records.rows):
         if row["list"] == "law":
@@ -259,6 +373,9 @@ def read_authorities(records, sources):
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
         targets, within, runs, ranges = set(), set(), code_lists(text), []
+        former = reused.get(key, ())
+        old, met = {number for numbers, _ in former for number in numbers}, set()
+        missed = bool(former)
         for title, why in sorted(set(title_citations(text, records))):
             records.explorer_edges.append((here, title, "cites", "citedby", sources[("rule", why, date)]))
         notes_only = note_only_usc(text)
@@ -266,6 +383,7 @@ def read_authorities(records, sources):
         for citation in read_note_citations(RESUMED_PAIR.sub("),", text), oracle=oracle):
             if citation.family == "cfr":
                 others.append((here, citation.identity.replace(":", "-"), source))
+                missed = missed or not citation.identity.startswith("3:")  # Title 3 prints the orders.
                 continue
             if citation.family == "public_law" and citation.identity in meant:
                 misprints += 1
@@ -276,6 +394,12 @@ def read_authorities(records, sources):
             title, _, start = citation.identity.partition(":")
             if citation.family == "usc" and title.endswith("A"):
                 continue  # The title link above keeps the appendix separate from today's Code.
+            if citation.family == "usc" and citation.identity in old:
+                met.add(citation.identity)
+                end = f"{title}:{citation.span_end}"
+                if citation.span_end and end not in old:
+                    targets.add(records.keys.get(f"usc/{end.replace(':', '-')}"))
+                continue
             # 18 CFR 300 prints 16 U.S.C. 832-832l, with a letter l, as "832-8321".
             misprint = len(start) > 2 and re.fullmatch(rf"{start}1", citation.span_end or "")
             if citation.family == "usc" and citation.span_end and not misprint:
@@ -296,14 +420,30 @@ def read_authorities(records, sources):
                 prefix = "usc" if citation.family == "usc" else "law"
                 hit = records.keys.get(f"{prefix}/{citation.identity.replace(':', '-')}")
             found, lost = found + (hit is not None), lost + (hit is None)
+            missed = missed or (hit is None and citation.family != "act")
             targets.add(hit)
-        targets |= {records.keys.get(f"eo/{number}") for number in cited_orders(text)}
+        for numbers, told in former:
+            if numbers.isdisjoint(met):
+                raise ValueError(f"{key} no longer cites {told[0]} U.S.C. {told[1]}. Remove its row from {REUSED.name}.")
+        if former:
+            row["x"]["former"] = [told for _, told in former]
+        orders = {records.keys.get(f"eo/{number}") for number in cited_orders(text)}
+        missed = missed or bool(notes_only) or None in orders
+        targets |= orders
         for target in targets - {None}:
             records.edges.append((here, target, "authority", "allows", source))
         if part_acts := cited_acts([records.rows[target] for target in sorted(targets - {None})]):
             row["x"]["acts"] = part_acts
         if ranges:
             row["x"]["ranges"] = [list(r) for r in sorted({tuple(r) for r in ranges})]
+        linked = {records.keys[f"law/{law_address(key)}"] for key in [*on_page, *meant.values()]} | targets - {None}
+        names = {name for act in part_acts for name in (*act[1:3], *act[4:]) if name}  # act[3] is the list of sections.
+        sections = {one["local"].split("-", 1)[1].lower() for one in map(records.rows.__getitem__, linked) if one["list"] == "usc"}
+        for law in map(records.rows.__getitem__, linked):
+            if law["list"] == "law":
+                names |= {law["label"], *(alt[0] for alt in law["alts"])}
+        if state := "some" if missed else what_is_linked(text, names, pages, sections):
+            row["x"]["linked"] = state
         for laws, how in ((on_page, BY_PAGE), (meant.values(), MISPRINT)):
             for law in {records.keys[f"law/{law_address(key)}"] for key in laws} - targets:
                 records.edges.append((here, law, "authority", "allows", sources[("rule", how, date)]))
