@@ -7534,8 +7534,8 @@ names of their own. The House's index of popular names misses many acts that the
 - `short-titles.tsv.xz` holds every such sentence. `deploy/explorer/data/short_titles.py` reads which part of its law each
   covers: the act, a title, a division, a printed range of sections, or one section. Where the words print no reach, as
   with "this subtitle" alone, the name is left out.
-- The narrowest name wins, then a checked name, the Code's, and the index's. 659 sections gain a name. 3,830 have none, 26 of
-  them because the only name for the law turned out to be that of another title.
+- The narrowest name wins, then a checked name, the Code's, and the index's. 659 sections gain a name. 3,852 have none, 48 of
+  them because the only name for the law turned out to be that of another part.
 - A name that the Code gives to one title is never the whole law's, whatever the index says. The Investment Advisers Act is
   not part of the Investment Company Act: the act of 1940 holds both.
 - Congress can fill a title twice. Title IV of the Clean Air Act was noise in 1970 and acid rain in 1990, with two sections
@@ -7543,6 +7543,10 @@ names of their own. The House's index of popular names misses many acts that the
 - "Probably means this subtitle" is the House's own correction, and the name keeps to it. A name in a note about "the
   following" covers only that amendment. Where an act's parts number their sections anew, as in the act of Aug. 11, 1916,
   each part keeps its name: Grain Standards is part B, and the Warehouse Act is part C.
+- An old appropriation act holds whole acts as single paragraphs. The index's name for one goes only to the Code title
+  or section where the index places it: the act of Mar. 4, 1907 is the Federal Meat Inspection Act in title 21 alone.
+- `act_section` is empty where the number is not the named act's own: in a bill that one clause of a law passed, and in
+  an act that is a single section of its law.
 - 25 U.S.C. 5329 prints a model agreement with a "section 1" of its own. Its credit no longer replaces that of the real
   25 U.S.C. 1, which rests on the Revised Statutes.
 - A page says that one act "is part of the same law as" another, not that Congress passed them together. The Trust

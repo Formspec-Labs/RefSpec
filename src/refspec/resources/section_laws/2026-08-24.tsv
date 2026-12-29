@@ -19,7 +19,7 @@ title	section	law	act_section	name	also	within
 2	30a	101-520	310	Legislative Branch Appropriations Act, 1991		
 2	30b	110-81	512	Honest Leadership and Open Government Act of 2007		
 2	132a-1	103-69	206	Legislative Branch Appropriations Act, 1994		
-2	132a-2	106-554	209	Consolidated Appropriations Act, 2001		
+2	132a-2	106-554		Consolidated Appropriations Act, 2001		
 2	132a-3	113-76	1402	Consolidated Appropriations Act, 2014		
 2	132b	1946:753	223	Legislative Reorganization Act of 1946		
 2	133	1883:141	2			
@@ -67,7 +67,7 @@ title	section	law	act_section	name	also	within
 2	161	1925:423	5	Library of Congress Trust Fund Board Act		
 2	162	1925:423	6	Library of Congress Trust Fund Board Act		
 2	162a	1949:235	101			
-2	162b	106-554	210	Consolidated Appropriations Act, 2001		
+2	162b	106-554		Consolidated Appropriations Act, 2001		
 2	164	1927:99	1			
 2	164a	1929:367	1			
 2	165	1927:99	2			
@@ -332,7 +332,7 @@ title	section	law	act_section	name	also	within
 2	1108	100-458	119	John C. Stennis Center for Public Service Training and Development Act		Legislative Branch Appropriations Act, 1989
 2	1109	100-458	120	John C. Stennis Center for Public Service Training and Development Act		Legislative Branch Appropriations Act, 1989
 2	1110	100-458	121	John C. Stennis Center for Public Service Training and Development Act		Legislative Branch Appropriations Act, 1989
-2	1151	106-554	313	Consolidated Appropriations Act, 2001		
+2	1151	106-554		Consolidated Appropriations Act, 2001		
 2	1161	107-171	4404	Food Stamp Reauthorization Act of 2002		Farm Security and Rural Investment Act of 2002
 2	1301	104-1	101	Congressional Accountability Act of 1995		
 2	1302	104-1	102	Congressional Accountability Act of 1995		
@@ -476,7 +476,7 @@ title	section	law	act_section	name	also	within
 2	1845	91-510	485	Legislative Reorganization Act of 1970		
 2	1846	91-510	486	Legislative Reorganization Act of 1970		
 2	1847	86-176		Legislative Branch Appropriation Act, 1960		
-2	1848	100-202	308			
+2	1848	100-202				
 2	1849	101-520	108	Legislative Branch Appropriations Act, 1991		
 2	1850	93-554		Supplemental Appropriations Act, 1975		
 2	1851	88-454	103	Legislative Branch Appropriation Act, 1965		
@@ -507,8 +507,8 @@ title	section	law	act_section	name	also	within
 2	1901a	108-7	1014	Consolidated Appropriations Resolution, 2003		
 2	1901b	117-77	3	Capitol Police Emergency Assistance Act of 2021		
 2	1902	96-152	1			
-2	1903	106-554	108	Consolidated Appropriations Act, 2001		
-2	1904	106-554	107	Consolidated Appropriations Act, 2001		
+2	1903	106-554		Consolidated Appropriations Act, 2001		
+2	1904	106-554		Consolidated Appropriations Act, 2001		
 2	1905	107-20	2802	Supplemental Appropriations Act, 2001		
 2	1905a	95-26	111	Supplemental Appropriations Act, 1977		
 2	1905b	117-103	120	Consolidated Appropriations Act, 2022		
@@ -572,7 +572,7 @@ title	section	law	act_section	name	also	within
 2	2023	1942:396				
 2	2024	1942:396				
 2	2025	1932:314				
-2	2026	106-554	4	Consolidated Appropriations Act, 2001		
+2	2026	106-554		Consolidated Appropriations Act, 2001		
 2	2041	92-51		Legislative Branch Appropriation Act, 1972		
 2	2042	87-82	1			
 2	2043	87-82	3			
@@ -605,7 +605,7 @@ title	section	law	act_section	name	also	within
 2	2121	100-696	1001	Arizona-Idaho Conservation Act of 1988		
 2	2122	100-696	1002	Arizona-Idaho Conservation Act of 1988		
 2	2131a	109-116	2			
-2	2132	106-554	311	Consolidated Appropriations Act, 2001		
+2	2132	106-554		Consolidated Appropriations Act, 2001		
 2	2135	1875:130				
 2	2143	93-554		Supplemental Appropriations Act, 1975		
 2	2144	101-520		Legislative Branch Appropriations Act, 1991		
@@ -693,7 +693,7 @@ title	section	law	act_section	name	also	within
 2	4523	1934:648	1	Deficiency Appropriation Act, fiscal year 1934		
 2	4524	95-470				
 2	4531	91-656	5	Federal Pay Comparability Act of 1970		
-2	4532	100-202	311			
+2	4532	100-202				
 2	4533	91-510	471	Legislative Reorganization Act of 1970		
 2	4534	91-510	475	Legislative Reorganization Act of 1970		
 2	4535	91-510	476	Legislative Reorganization Act of 1970		
@@ -720,7 +720,7 @@ title	section	law	act_section	name	also	within
 2	4577	98-367	4			
 2	4578	1956:453				
 2	4579	107-68	102	Legislative Branch Appropriations Act, 2002		
-2	4580	106-554	6	Consolidated Appropriations Act, 2001		
+2	4580	106-554		Consolidated Appropriations Act, 2001		
 2	4581	102-90	5	Legislative Branch Appropriations Act, 1992		
 2	4591	86-426	1			
 2	4592	1951:1213	1	Second Supplemental Appropriation Act, 1951		
@@ -873,7 +873,7 @@ title	section	law	act_section	name	also	within
 2	6157	99-88	195	Supplemental Appropriations Act, 1985		
 2	6158	101-520	2	Legislative Branch Appropriations Act, 1991		
 2	6159	99-88		Supplemental Appropriations Act, 1985		
-2	6160	106-554	5	Consolidated Appropriations Act, 2001		
+2	6160	106-554		Consolidated Appropriations Act, 2001		
 2	6161	116-260	104	Consolidated Appropriations Act, 2021		
 2	6301	1934:648	1	Deficiency Appropriation Act, fiscal year 1934		
 2	6302	1923:68				
@@ -889,7 +889,7 @@ title	section	law	act_section	name	also	within
 2	6320	93-462	2			
 2	6501	95-26	101	Supplemental Appropriations Act, 1977		
 2	6502	107-68	109	Legislative Branch Appropriations Act, 2002		
-2	6503	1888:1069		Arid Land Act		
+2	6503	1888:1069				
 2	6504	93-145		Legislative Branch Appropriation Act, 1974		
 2	6505	1902:17	1			
 2	6506	98-51	103			
@@ -1828,7 +1828,7 @@ title	section	law	act_section	name	also	within
 7	361g	1887:314	7	Hatch Act of 1887		
 7	361h	1887:314	8	Hatch Act of 1887		
 7	361i	1887:314	9	Hatch Act of 1887		
-7	384	1915:144		Terminal Inspection Act		
+7	384	1915:144				
 7	385	1927:367	1			
 7	385a	1927:367	2			
 7	387	1928:228	1			
@@ -1843,7 +1843,7 @@ title	section	law	act_section	name	also	within
 7	390c	88-74	5	Research Facilities Act		
 7	390d	88-74	6	Research Facilities Act		
 7	391	1884:60	1	Animal Industry Act		
-7	393	1913:145	1	Animal Virus, Serum, Toxin, Antitoxin Act		
+7	393	1913:145	1			
 7	394a	1949:392				
 7	395	1944:412	101	Department of Agriculture Organic Act of 1944		
 7	396	1944:412	101	Department of Agriculture Organic Act of 1944		
@@ -2775,7 +2775,7 @@ title	section	law	act_section	name	also	within
 7	2206b	110-234	14220	Food, Conservation, and Energy Act of 2008		
 7	2207a	101-161	641	Rural Development, Agriculture, and Related Agencies Appropriations Act, 1990		
 7	2207b	113-79	6209	Agricultural Act of 2014		
-7	2207c	1915:144		Terminal Inspection Act		
+7	2207c	1915:144				
 7	2207d	115-334	7116	Agriculture Improvement Act of 2018		
 7	2208a	109-97	710	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2006		
 7	2209	1885:338	2			
@@ -2784,7 +2784,7 @@ title	section	law	act_section	name	also	within
 7	2209c	102-142	725	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 1992		
 7	2209d	102-142	733	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 1992		
 7	2209e	103-111	704	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 1994		
-7	2209f	106-387	725	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2001		
+7	2209f	106-387		Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2001		
 7	2209g	109-97	702	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2006		
 7	2209h	109-97	732	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2006		
 7	2209i	109-97	751	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2006		
@@ -2796,10 +2796,10 @@ title	section	law	act_section	name	also	within
 7	2217	1925:124	1			
 7	2217a	1919:26				
 7	2218	1925:124	2			
-7	2219	1907:2907		Federal Meat Inspection Act		
+7	2219	1907:2907				
 7	2219a	107-171	10703	Farm Security and Rural Investment Act of 2002		
 7	2220	1919:26				
-7	2221	1907:2907		Federal Meat Inspection Act		
+7	2221	1907:2907				
 7	2222	1911:238				
 7	2223	1911:238				
 7	2224	1912:284				
@@ -2807,10 +2807,10 @@ title	section	law	act_section	name	also	within
 7	2225	1944:412	706	Department of Agriculture Organic Act of 1944		
 7	2225a	102-142	701	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 1992		
 7	2225b	102-142	723	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 1992		
-7	2225c	106-387	740	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2001		
+7	2225c	106-387		Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2001		
 7	2225d	109-97	703	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2006		
 7	2226	1951:374	407			
-7	2227	1907:2907		Federal Meat Inspection Act		
+7	2227	1907:2907				
 7	2228	1956:950	5	Department of Agriculture Organic Act of 1956		
 7	2229	1956:950	12	Department of Agriculture Organic Act of 1956		
 7	2230	1931:200				
@@ -2827,14 +2827,14 @@ title	section	law	act_section	name	also	within
 7	2238	1936:489				
 7	2239	1950:896	406			
 7	2240	1922:185				
-7	2241	1915:144		Terminal Inspection Act		
+7	2241	1915:144				
 7	2241a	103-354	307	Federal Crop Insurance Reform and Department of Agriculture Reorganization Act of 1994		
 7	2242a	97-98	1121	Agriculture and Food Act of 1981		
 7	2242b	102-142	721	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 1992		
-7	2243	1907:2907		Federal Meat Inspection Act		
-7	2245	1907:2907		Federal Meat Inspection Act		
+7	2243	1907:2907				
+7	2245	1907:2907				
 7	2246	1917:179				
-7	2247	1915:144		Terminal Inspection Act		
+7	2247	1915:144				
 7	2247a	1944:412	401	Department of Agriculture Organic Act of 1944		
 7	2248	1935:548				
 7	2249	1944:412	711	Department of Agriculture Organic Act of 1944		
@@ -2887,7 +2887,7 @@ title	section	law	act_section	name	also	within
 7	2279a	103-354	305	Federal Crop Insurance Reform and Department of Agriculture Reorganization Act of 1994		
 7	2279b	104-127	921	Federal Agriculture Improvement and Reform Act of 1996		
 7	2279c	104-127	922	Federal Agriculture Improvement and Reform Act of 1996		
-7	2279d	105-277	742	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+7	2279d	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 7	2279e	106-224	501	Agricultural Risk Protection Act of 2000		
 7	2279f	106-224	502	Agricultural Risk Protection Act of 2000		
 7	2279g	108-7	713	Consolidated Appropriations Resolution, 2003		
@@ -3553,7 +3553,7 @@ title	section	law	act_section	name	also	within
 7	6952	103-354	242	Department of Agriculture Reorganization Act of 1994		Federal Crop Insurance Reform and Department of Agriculture Reorganization Act of 1994
 7	6953	103-354	243	Department of Agriculture Reorganization Act of 1994		Federal Crop Insurance Reform and Department of Agriculture Reorganization Act of 1994
 7	6961	103-354	245	Department of Agriculture Reorganization Act of 1994		Federal Crop Insurance Reform and Department of Agriculture Reorganization Act of 1994
-7	6962a	106-387	714	Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2001		
+7	6962a	106-387		Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Act, 2001		
 7	6971	103-354	251	Department of Agriculture Reorganization Act of 1994		Federal Crop Insurance Reform and Department of Agriculture Reorganization Act of 1994
 7	6981	103-354	261	Department of Agriculture Reorganization Act of 1994		Federal Crop Insurance Reform and Department of Agriculture Reorganization Act of 1994
 7	6982	103-354	262	Department of Agriculture Reorganization Act of 1994		Federal Crop Insurance Reform and Department of Agriculture Reorganization Act of 1994
@@ -7023,7 +7023,7 @@ title	section	law	act_section	name	also	within
 15	1527a	103-317		Departments of Commerce, Justice, and State, the Judiciary, and Related Agencies Appropriations Act, 1995		
 15	1529	98-623	406			
 15	1530	99-272	6083	Consolidated Omnibus Budget Reconciliation Act of 1985		
-15	1531	100-202	108			
+15	1531	100-202				
 15	1532	100-418	5112	Technology Competitiveness Act		Omnibus Trade and Competitiveness Act of 1988
 15	1534	100-685	409	National Aeronautics and Space Administration Authorization Act, Fiscal Year 1989		
 15	1536	102-245	111	Technology Administration Authorization Act of 1991		American Technology Preeminence Act of 1991
@@ -9336,7 +9336,7 @@ title	section	law	act_section	name	also	within
 16	410www-4	96-428	5			
 16	410www-5	96-428	6			
 16	410www-6	96-428	7			
-16	410xxx	115-141	7134	Consolidated Appropriations Act, 2018		
+16	410xxx	115-141		Consolidated Appropriations Act, 2018		
 16	410yyy	1934:519	1			
 16	410yyy-1	1934:519	2			
 16	410yyy-2	1934:519	3			
@@ -9644,7 +9644,7 @@ title	section	law	act_section	name	also	within
 16	445b	1931:188	3			
 16	445c	1937:768	1-3			
 16	445d	1956:401				
-16	446	1890:837	1	Canal Act of 1890		
+16	446	1890:837	1			
 16	448	1934:573	1			
 16	449	1934:573	2			
 16	450	1934:573	3			
@@ -10282,33 +10282,33 @@ title	section	law	act_section	name	also	within
 16	460jjj-4	103-104	5			
 16	460jjj-5	103-104	6			
 16	460kkk	104-333	1029	Omnibus Parks and Public Lands Management Act of 1996		
-16	460lll	105-277	502	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-1	105-277	503	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-11	105-277	511	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-12	105-277	512	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-13	105-277	513	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-14	105-277	514	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-21	105-277	521	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-22	105-277	522	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-23	105-277	523	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-24	105-277	524	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-25	105-277	525	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-26	105-277	526	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-27	105-277	527	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-28	105-277	528	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-29	105-277	529	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-30	105-277	530	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-31	105-277	531	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-41	105-277	541	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-42	105-277	542	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-43	105-277	543	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-44	105-277	544	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-45	105-277	545	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-46	105-277	546	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-47	105-277	547	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-48	105-277	548	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-49	105-277	549	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-16	460lll-61	105-277	551	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-1	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-11	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-12	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-13	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-14	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-21	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-22	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-23	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-24	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-25	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-26	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-27	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-28	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-29	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-30	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-31	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-41	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-42	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-43	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-44	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-45	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-46	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-47	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-48	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-49	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	460lll-61	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 16	460mmm	106-353	2	McInnis Canyons National Conservation Area and Black Ridge Canyons Wilderness Act of 2000		
 16	460mmm-1	106-353	3	McInnis Canyons National Conservation Area and Black Ridge Canyons Wilderness Act of 2000		
 16	460mmm-2	106-353	4	McInnis Canyons National Conservation Area and Black Ridge Canyons Wilderness Act of 2000		
@@ -10358,14 +10358,14 @@ title	section	law	act_section	name	also	within
 16	460ooo-5	106-538	6			
 16	460ooo-6	106-538	7			
 16	460ooo-7	106-538	8			
-16	460ppp	106-554	125	Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
-16	460ppp-1	106-554	125	Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
-16	460ppp-2	106-554	125	Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
-16	460ppp-3	106-554	125	Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
-16	460ppp-4	106-554	125	Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
-16	460ppp-5	106-554	125	Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
-16	460ppp-6	106-554	125	Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
-16	460ppp-7	106-554	125	Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
+16	460ppp	106-554		Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
+16	460ppp-1	106-554		Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
+16	460ppp-2	106-554		Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
+16	460ppp-3	106-554		Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
+16	460ppp-4	106-554		Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
+16	460ppp-5	106-554		Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
+16	460ppp-6	106-554		Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
+16	460ppp-7	106-554		Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000		Consolidated Appropriations Act, 2001
 16	460qqq	107-282	602	Sloan Canyon National Conservation Area Act		Clark County Conservation of Public Land and Natural Resources Act of 2002
 16	460qqq-1	107-282	603	Sloan Canyon National Conservation Area Act		Clark County Conservation of Public Land and Natural Resources Act of 2002
 16	460qqq-2	107-282	604	Sloan Canyon National Conservation Area Act		Clark County Conservation of Public Land and Natural Resources Act of 2002
@@ -10499,21 +10499,21 @@ title	section	law	act_section	name	also	within
 16	487a	1936:494	2			
 16	488	1899:424	1			
 16	490	1916:313				
-16	492	1915:144		Terminal Inspection Act		
+16	492	1915:144				
 16	494	1909:143				
 16	495	1899:221	1			
 16	496	1899:221	2			
-16	497	1915:144		Terminal Inspection Act		
+16	497	1915:144				
 16	497a	1948:162				
 16	497b	99-522	3	National Forest Ski Area Permit Act of 1986		
 16	497c	104-333	701	Omnibus Parks and Public Lands Management Act of 1996		
 16	497d	105-83	343	Department of the Interior and Related Agencies Appropriations Act, 1998		
-16	497e	106-113	331			
+16	497e	106-113				
 16	498	1914:131				
-16	499	1907:2907		Federal Meat Inspection Act		
+16	499	1907:2907				
 16	500	1908:192		Federal Revenue Sharing Act		
-16	501	1913:145	1	Animal Virus, Serum, Toxin, Antitoxin Act		
-16	502	1913:145	1	Animal Virus, Serum, Toxin, Antitoxin Act		
+16	501	1913:145	1			
+16	502	1913:145	1			
 16	504	1914:131				
 16	504a	1950:97	9	Granger-Thye Act		
 16	505	1924:348	9	Clarke-McNary Act		
@@ -10551,7 +10551,7 @@ title	section	law	act_section	name	also	within
 16	533	88-657	2	Forest Roads and Trails Act		
 16	534	88-657	3	Forest Roads and Trails Act		
 16	535	88-657	4	Forest Roads and Trails Act		
-16	535a	105-277	329	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	535a	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 16	536	88-657	5	Forest Roads and Trails Act		
 16	537	88-657	6	Forest Roads and Trails Act		
 16	538	88-657	7	Forest Roads and Trails Act		
@@ -10567,7 +10567,7 @@ title	section	law	act_section	name	also	within
 16	539h	102-220	4	Greer Spring Acquisition and Protection Act of 1991		
 16	539i	103-77	5	Colorado Wilderness Act of 1993		
 16	539j	103-77	6	Colorado Wilderness Act of 1993		
-16	539k	105-277	611	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	539k	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 16	539l	107-216	3	James Peak Wilderness and Protection Area Act		
 16	539l-1	107-216	4	James Peak Wilderness and Protection Area Act		
 16	539l-2	107-216	5	James Peak Wilderness and Protection Area Act		
@@ -10655,7 +10655,7 @@ title	section	law	act_section	name	also	within
 16	552b	1940:220	2			
 16	552c	1940:220	3			
 16	552d	1940:220	4			
-16	553	1908:192		Federal Revenue Sharing Act		
+16	553	1908:192				
 16	554	1905:288	3	Forest Transfer Act		
 16	554a	1898:571	1			
 16	554b	1944:412	202	Department of Agriculture Organic Act of 1944		
@@ -10668,7 +10668,7 @@ title	section	law	act_section	name	also	within
 16	556	1922:185				
 16	556b	85-464	3			
 16	556c	85-464	2			
-16	556d	1908:192		Federal Revenue Sharing Act		
+16	556d	1908:192				
 16	556e	102-154		Department of the Interior and Related Agencies Appropriations Act, 1992		
 16	556f	102-381		Department of the Interior and Related Agencies Appropriations Act, 1993		
 16	556g	102-381	317	Department of the Interior and Related Agencies Appropriations Act, 1993		
@@ -10691,7 +10691,7 @@ title	section	law	act_section	name	also	within
 16	559e	99-570	15006	National Forest System Drug Control Act of 1986		Anti-Drug Abuse Act of 1986
 16	559f	99-570	15007	National Forest System Drug Control Act of 1986		Anti-Drug Abuse Act of 1986
 16	559g	99-570	15008	National Forest System Drug Control Act of 1986		Anti-Drug Abuse Act of 1986
-16	560	1913:145	1	Animal Virus, Serum, Toxin, Antitoxin Act		
+16	560	1913:145	1			
 16	562	1925:424	1			
 16	562a	1926:767	1			
 16	562b	1926:770				
@@ -11557,8 +11557,8 @@ title	section	law	act_section	name	also	within
 16	1008	1954:656	12	Watershed Protection and Flood Prevention Act		
 16	1009	87-639	1			
 16	1010	1954:656	13	Watershed Protection and Flood Prevention Act		
-16	1011	104-208	124	Omnibus Consolidated Appropriations Act, 1997		
-16	1011a	105-277	323	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	1011	104-208		Omnibus Consolidated Appropriations Act, 1997		
+16	1011a	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 16	1012	1954:656	14	Watershed Protection and Flood Prevention Act		
 16	1012a	1954:656	15	Watershed Protection and Flood Prevention Act		
 16	1015	111-11	6001	Omnibus Public Land Management Act of 2009		
@@ -11768,7 +11768,7 @@ title	section	law	act_section	name	also	within
 16	1445a	92-532	315	National Marine Sanctuaries Act		Marine Protection, Research, and Sanctuaries Act of 1972
 16	1445b	92-532	316	National Marine Sanctuaries Act		Marine Protection, Research, and Sanctuaries Act of 1972
 16	1445c	92-532	318	National Marine Sanctuaries Act		Marine Protection, Research, and Sanctuaries Act of 1972
-16	1445c-1	106-553	210			
+16	1445c-1	106-553				
 16	1447	92-532	401	Marine Protection, Research, and Sanctuaries Act of 1972		
 16	1447a	92-532	402	Marine Protection, Research, and Sanctuaries Act of 1972		
 16	1447b	92-532	403	Marine Protection, Research, and Sanctuaries Act of 1972		
@@ -11840,7 +11840,7 @@ title	section	law	act_section	name	also	within
 16	1645	95-307	6	Forest and Rangeland Renewable Resources Research Act of 1978		
 16	1646	95-307	7	Forest and Rangeland Renewable Resources Research Act of 1978		
 16	1647	95-307	8	Forest and Rangeland Renewable Resources Research Act of 1978		
-16	1650	106-113	332			
+16	1650	106-113				
 16	1671	95-306	2	Renewable Resources Extension Act of 1978		
 16	1672	95-306	3	Renewable Resources Extension Act of 1978		
 16	1673	95-306	4	Renewable Resources Extension Act of 1978		
@@ -12108,7 +12108,7 @@ title	section	law	act_section	name	also	within
 16	3183	96-487	1203	Alaska National Interest Lands Conservation Act		
 16	3191	96-487	1301	Alaska National Interest Lands Conservation Act		
 16	3192	96-487	1302	Alaska National Interest Lands Conservation Act		
-16	3192a	105-277	127	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+16	3192a	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 16	3193	96-487	1303	Alaska National Interest Lands Conservation Act		
 16	3194	96-487	1304	Alaska National Interest Lands Conservation Act		
 16	3195	96-487	1305	Alaska National Interest Lands Conservation Act		
@@ -13781,7 +13781,7 @@ title	section	law	act_section	name	also	within
 20	80u	116-260	201	Consolidated Appropriations Act, 2021		
 20	81	1890:173	2			
 20	82	1890:173	3			
-20	84	1912:355	1	Customs Reorganization Act		
+20	84	1912:355	1			
 20	85	89-772				
 20	92	1911:189	2			
 20	101	1879:186	1			
@@ -13868,7 +13868,7 @@ title	section	law	act_section	name	also	within
 20	955	89-209	6	National Foundation on the Arts and the Humanities Act of 1965		
 20	955b	98-306	13	National Foundation on the Arts and the Humanities Act Amendments of 1983		
 20	956	89-209	7	National Foundation on the Arts and the Humanities Act of 1965		
-20	956a	99-190	201			
+20	956a	99-190				
 20	957	89-209	8	National Foundation on the Arts and the Humanities Act of 1965		
 20	958	89-209	9	National Foundation on the Arts and the Humanities Act of 1965		
 20	959	89-209	10	National Foundation on the Arts and the Humanities Act of 1965		
@@ -15636,7 +15636,7 @@ title	section	law	act_section	name	also	within
 21	680	1907:2907	411	Federal Meat Inspection Act		
 21	683	1907:2907	501	Federal Meat Inspection Act		
 21	692	1914:131				
-21	693	1908:192		Federal Revenue Sharing Act		
+21	693	1908:192				
 21	694	1906:3913				
 21	695	1948:423				
 21	801	91-513	101	Controlled Substances Act		Comprehensive Drug Abuse Prevention and Control Act of 1970
@@ -15904,10 +15904,10 @@ title	section	law	act_section	name	also	within
 22	262h	99-472	22	Export-Import Bank Act Amendments of 1986		
 22	262j	96-259	602			
 22	262k	99-88	502	Supplemental Appropriations Act, 1985		
-22	262k-1	104-208	576	Omnibus Consolidated Appropriations Act, 1997		
-22	262k-2	104-208	579	Omnibus Consolidated Appropriations Act, 1997		
-22	262l	99-500	539			
-22	262l-1	100-202	537			
+22	262k-1	104-208		Omnibus Consolidated Appropriations Act, 1997		
+22	262k-2	104-208		Omnibus Consolidated Appropriations Act, 1997		
+22	262l	99-500				
+22	262l-1	100-202				
 22	262l-2	100-461	535	Foreign Operations, Export Financing, and Related Programs Appropriations Act, 1989		
 22	262l-3	102-391	532	Foreign Operations, Export Financing, and Related Programs Appropriations Act, 1993		
 22	262m	95-118	1301	International Financial Institutions Act		
@@ -15971,7 +15971,7 @@ title	section	law	act_section	name	also	within
 22	262r-2	95-118	1703	International Financial Institutions Act		
 22	262r-3	95-118	1704	International Financial Institutions Act		
 22	262r-4	95-118	1705	International Financial Institutions Act		
-22	262r-6	106-429	803	Foreign Operations, Export Financing, and Related Programs Appropriations Act, 2001		
+22	262r-6	106-429		Foreign Operations, Export Financing, and Related Programs Appropriations Act, 2001		
 22	262s	95-118	1801	International Financial Institutions Act		
 22	262s-1	95-118	1802	International Financial Institutions Act		
 22	262s-2	95-118	1803	International Financial Institutions Act		
@@ -15985,7 +15985,7 @@ title	section	law	act_section	name	also	within
 22	267b	1902:1079	4			
 22	268	1911:285				
 22	268b	1918:52				
-22	268c	104-208	403	Omnibus Consolidated Appropriations Act, 1997		
+22	268c	104-208		Omnibus Consolidated Appropriations Act, 1997		
 22	269	102-138	164	Foreign Relations Authorization Act, Fiscal Years 1992 and 1993		
 22	269a	1930:652				
 22	269c	1924:136				
@@ -17226,7 +17226,7 @@ title	section	law	act_section	name	also	within
 22	2668	1940:154				
 22	2668a	1896:34				
 22	2669	1956:841	2	State Department Basic Authorities Act of 1956		
-22	2669-1	105-277	409	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+22	2669-1	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 22	2669a	103-317	507	Departments of Commerce, Justice, and State, the Judiciary, and Related Agencies Appropriations Act, 1995		
 22	2669b	105-277	2218	Foreign Affairs Reform and Restructuring Act of 1998		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999
 22	2670	1956:841	3	State Department Basic Authorities Act of 1956		
@@ -18884,19 +18884,19 @@ title	section	law	act_section	name	also	within
 25	13	1921:115		Snyder Act		
 25	13-1	95-561	1103	Education Amendments of 1978		
 25	13a	93-638	8	Indian Self-Determination and Education Assistance Act		
-25	13b	98-473	100			
-25	13c	98-473	100			
-25	13d	98-473	100			
+25	13b	98-473				
+25	13c	98-473				
+25	13d	98-473				
 25	13d-1	99-88	100	Supplemental Appropriations Act, 1985		
 25	13d-2	100-297	5404	Augustus F. Hawkins-Robert T. Stafford Elementary and Secondary School Improvement Amendments of 1988		
 25	13d-3	105-277	101	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-25	13e	98-473	100			
+25	13e	98-473				
 25	13f	106-291	122	Department of the Interior and Related Agencies Appropriations Act, 2001		
 25	14	1933:124				
-25	14a	98-473	100			
+25	14a	98-473				
 25	14b	101-301	10			
 25	15	87-279				
-25	16	98-473	100			
+25	16	98-473				
 25	17	100-297	5405	Augustus F. Hawkins-Robert T. Stafford Elementary and Secondary School Improvement Amendments of 1988		
 25	25	1914:222	17			
 25	25a	1929:705				
@@ -18937,8 +18937,8 @@ title	section	law	act_section	name	also	within
 25	123	1916:125	27			
 25	123a	1926:118				
 25	123b	1938:187	1			
-25	123c	98-473	100			
-25	123d	100-202	100			
+25	123c	98-473				
+25	123d	100-202				
 25	124	1922:199				
 25	125	1919:4	17	Hastings Amendment		
 25	133	1875:132	4			
@@ -19004,7 +19004,7 @@ title	section	law	act_section	name	also	within
 25	286	1894:290	11			
 25	287	1896:398	1			
 25	290	1909:263				
-25	290a	98-473	100			
+25	290a	98-473				
 25	291	1907:2285				
 25	292	1904:1402	1			
 25	292a	1929:705				
@@ -19020,7 +19020,7 @@ title	section	law	act_section	name	also	within
 25	304b	86-16				
 25	305	1935:748	1	Indian Arts and Crafts Act		
 25	305a	1935:748	2	Indian Arts and Crafts Act		
-25	305a-1	104-208	118	Omnibus Consolidated Appropriations Act, 1997		
+25	305a-1	104-208		Omnibus Consolidated Appropriations Act, 1997		
 25	305b	1935:748	3	Indian Arts and Crafts Act		
 25	305c	1935:748	4	Indian Arts and Crafts Act		
 25	305d	1935:748	5	Indian Arts and Crafts Act		
@@ -19914,7 +19914,7 @@ title	section	law	act_section	name	also	within
 25	5324	93-638	105	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
 25	5325	93-638	106	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
 25	5326	105-277	101	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-25	5327	106-113	113			
+25	5327	106-113				
 25	5328	93-638	107	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
 25	5330	93-638	109	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
 25	5331	93-638	110	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
@@ -21364,7 +21364,7 @@ title	section	law	act_section	name	also	within
 33	59o	94-587	179	Water Resources Development Act of 1976		
 33	59p	1947:236				
 33	59q	96-520	1			
-33	59q-1	100-202	332			
+33	59q-1	100-202				
 33	59r	96-520	3			
 33	59s	97-68	2			
 33	59t	97-468	503	Rail Safety and Service Improvement Act of 1982		
@@ -22572,7 +22572,7 @@ title	section	law	act_section	name	also	within
 33	4007	105-383	608	Harmful Algal Bloom and Hypoxia Research and Control Act of 1998		Coast Guard Authorization Act of 1998
 33	4008	105-383	609	Harmful Algal Bloom and Hypoxia Research and Control Act of 1998		Coast Guard Authorization Act of 1998
 33	4009	105-383	610	Harmful Algal Bloom and Hypoxia Research and Control Act of 1998		Coast Guard Authorization Act of 1998
-33	4010	115-423	9	Harmful Algal Bloom and Hypoxia Research and Control Amendments Act of 2017		National Integrated Drought Information System Reauthorization Act of 2018
+33	4010	115-423		Harmful Algal Bloom and Hypoxia Research and Control Amendments Act of 2017		National Integrated Drought Information System Reauthorization Act of 2018
 33	4101	115-394	2	Commercial Engagement Through Ocean Technology Act of 2018		
 33	4102	115-394	3	Commercial Engagement Through Ocean Technology Act of 2018		
 33	4103	115-394	4	Commercial Engagement Through Ocean Technology Act of 2018		
@@ -22597,7 +22597,7 @@ title	section	law	act_section	name	also	within
 34	10107	90-351	107	Omnibus Crime Control and Safe Streets Act of 1968		
 34	10108	90-351	108	Omnibus Crime Control and Safe Streets Act of 1968		
 34	10109	90-351	109	Omnibus Crime Control and Safe Streets Act of 1968		
-34	10110	105-277	112	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+34	10110	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 34	10111	109-162	1162	Violence Against Women and Department of Justice Reauthorization Act of 2005		
 34	10112	117-103	1313	Violence Against Women Act Reauthorization Act of 2022		Consolidated Appropriations Act, 2022
 34	10121	90-351	201	Omnibus Crime Control and Safe Streets Act of 1968		
@@ -23064,7 +23064,7 @@ title	section	law	act_section	name	also	within
 34	20128	117-103	3	Violence Against Women Act Reauthorization Act of 2022		Consolidated Appropriations Act, 2022
 34	20129	117-103	206	Violence Against Women Act Reauthorization Act of 2022		Consolidated Appropriations Act, 2022
 34	20130	117-103	704	Violence Against Women Act Reauthorization Act of 2022		Consolidated Appropriations Act, 2022
-34	20131	117-103	1310	Choose Respect Act		Consolidated Appropriations Act, 2022
+34	20131	117-103		Choose Respect Act		Consolidated Appropriations Act, 2022
 34	20141	101-647	503	Victims' Rights and Restitution Act of 1990		Crime Control Act of 1990
 34	20142	104-132	235	Justice for Victims of Terrorism Act of 1996		Antiterrorism and Effective Death Penalty Act of 1996
 34	20143	109-162	1136	Violence Against Women and Department of Justice Reauthorization Act of 2005		
@@ -23275,7 +23275,7 @@ title	section	law	act_section	name	also	within
 34	41102	100-413	2	Parimutuel Licensing Simplification Act of 1988		
 34	41103	101-162		Departments of Commerce, Justice, and State, the Judiciary, and Related Agencies Appropriations Act, 1990		
 34	41104	101-515		Departments of Commerce, Justice, and State, the Judiciary, and Related Agencies Appropriations Act, 1991		
-34	41105	105-277	124	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+34	41105	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 34	41106	108-458	6402	Intelligence Reform and Terrorism Prevention Act of 2004		
 34	41107	111-211	233	Tribal Law and Order Act of 2010		
 34	41301	98-292	9	Child Protection Act of 1984		
@@ -23485,7 +23485,7 @@ title	section	law	act_section	name	also	within
 42	247b-3	1944:373	317B	Public Health Service Act		
 42	247b-3a	106-310	2503	Children's Health Act of 2000		
 42	247b-4	1944:373	317C	Public Health Service Act		
-42	247b-4a	106-113	601			
+42	247b-4a	106-113				
 42	247b-4f	109-450	3	Prematurity Research Expansion and Education for Mothers who deliver Infants Early Act		
 42	247b-5	1944:373	317D	Public Health Service Act		
 42	247b-6	1944:373	317E	Public Health Service Act		
@@ -27109,7 +27109,7 @@ title	section	law	act_section	name	also	within
 42	5903a	94-187	309			
 42	5903b	94-187	316			
 42	5903c	95-39	106	Energy Research and Development Administration Appropriation Authorization Act for Fiscal Year 1977		
-42	5903d	99-190	201			
+42	5903d	99-190				
 42	5904	93-577	5	Federal Nonnuclear Energy Research and Development Act of 1974		
 42	5905	93-577	6	Federal Nonnuclear Energy Research and Development Act of 1974		
 42	5906	93-577	7	Federal Nonnuclear Energy Research and Development Act of 1974		
@@ -27493,14 +27493,14 @@ title	section	law	act_section	name	also	within
 42	7140	95-91	210	Department of Energy Organization Act		
 42	7141	95-91	211	Department of Energy Organization Act		
 42	7142	102-190	3137	National Defense Authorization Act for Fiscal Years 1992 and 1993		
-42	7142a	106-554	401	Consolidated Appropriations Act, 2001		
-42	7142b	106-554	402	Consolidated Appropriations Act, 2001		
-42	7142c	106-554	403	Consolidated Appropriations Act, 2001		
-42	7142d	106-554	404	Consolidated Appropriations Act, 2001		
+42	7142a	106-554		Consolidated Appropriations Act, 2001		
+42	7142b	106-554		Consolidated Appropriations Act, 2001		
+42	7142c	106-554		Consolidated Appropriations Act, 2001		
+42	7142d	106-554		Consolidated Appropriations Act, 2001		
 42	7144	95-91	213	Department of Energy Organization Act		
 42	7144a	95-91	214	Department of Energy Organization Act		
 42	7144b	95-91	215	Department of Energy Organization Act		
-42	7144d	106-398	3197	Floyd D. Spence National Defense Authorization Act for Fiscal Year 2001		
+42	7144d	106-398		Floyd D. Spence National Defense Authorization Act for Fiscal Year 2001		
 42	7144e	95-91	217	Department of Energy Organization Act		
 42	7151	95-91	301	Department of Energy Organization Act		
 42	7151a	95-238	104	Department of Energy Act of 1978--Civilian Applications		
@@ -30799,12 +30799,12 @@ title	section	law	act_section	name	also	within
 43	1471h	108-447	105	Consolidated Appropriations Act, 2005		
 43	1471i	108-447	106	Consolidated Appropriations Act, 2005		
 43	1472	99-141	205	Energy and Water Development Appropriation Act, 1986		
-43	1473	99-500	100			
+43	1473	99-500				
 43	1473a	102-154		Department of the Interior and Related Agencies Appropriations Act, 1992		
 43	1473b	102-154	115	Department of the Interior and Related Agencies Appropriations Act, 1992		
 43	1473c	102-154	116	Department of the Interior and Related Agencies Appropriations Act, 1992		
 43	1473d	102-154	107	Department of the Interior and Related Agencies Appropriations Act, 1992		
-43	1473e	105-277	113	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
+43	1473e	105-277		Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 43	1474	100-446		Department of the Interior and Related Agencies Appropriations Act, 1989		
 43	1474a	102-154		Department of the Interior and Related Agencies Appropriations Act, 1992		
 43	1474b	102-154		Department of the Interior and Related Agencies Appropriations Act, 1992		

@@ -31,6 +31,10 @@ from short_titles import ADDED, CREDITS, number_of, read_credit, read_short_titl
 ENACTED = {1, 3, 4, 5, 9, 10, 11, 13, 14, 17, 18, 23, 26, 28, 31, 32, 35, 36, 37, 38, 39, 40, 41, 44, 46, 49, 51, 54}
 
 
+# The index marks two acts of one name, as in "Clayton Act (Antitrust)". Initials in brackets are the act's own.
+MARK = re.compile(r" \((?=[^)]*[a-z])[^)]*\)(?= / |$)")
+
+
 def read_names():
     """law -> [(title of the law, first and last section or None, name, another name, None)], the narrowest first."""
     names = {}
@@ -55,8 +59,7 @@ def whole_names(db):
     for key, row in read_laws(db, Records()).items():
         if not row["code"] or row["label"].startswith(law_name(key)):
             continue
-        # The index marks two acts of one name, as in "Clayton Act (Antitrust)". Initials in brackets are the act's own.
-        name, also, *_ = *re.sub(r" \((?=[^)]*[a-z])[^)]*\)(?= / |$)", "", row["label"]).split(" / "), ""
+        name, also, *_ = *re.sub(MARK, "", row["label"]).split(" / "), ""
         # A later year is right for an act that was renamed, and those have a place in the Code. Else it is misfiled.
         year = re.search(r"\b(\d{4})$", name)
         made = int(key[:4]) if ":" in key else 1789 + 2 * int(key.partition("-")[0])
@@ -64,6 +67,36 @@ def whole_names(db):
             continue
         names[key] = name, also
     return names
+
+
+def strays(db, whole):
+    """The sections of a law of many acts that its name from the index does not cover.
+
+    An old appropriation act holds acts that are only a paragraph of it, and the index names one for the whole law. The
+    act of Mar. 4, 1907 is the Federal Meat Inspection Act from page 1260 on, and pays foresters on page 1270. Those
+    paragraphs have no section number, or all have the number 1. The index says where in the Code the named act is.
+    """
+    places, sections = {}, {}
+    for law, name, title, section in db.execute(
+        f"""SELECT table3_key, name, usc_title, usc_section FROM '{INDEX}'
+        WHERE content_type = 'cite' AND table3_key IS NOT NULL AND usc_title IS NOT NULL"""
+    ).fetchall():
+        places.setdefault((law, re.sub(MARK, "", name)), set()).add((title, re.sub(r"\W+$", "", section or "").lower()))
+    for row in rows(CREDITS):
+        if credit := read_credit(row["first"]):
+            sections.setdefault(credit[0], []).append(
+                (row["title"], row["section"].lower(), credit, ", as added " in row["first"])
+            )
+    found = set()
+    for law, own in sections.items():
+        if not (named := places.get((law, whole.get(law, ("",))[0]))):
+            continue
+        titles, plain = {title for title, _ in named}, all(section in ("", "1") for _, _, (*_, section), _ in own)
+        for title, number, (_, part, section), added in own:
+            paragraph = not section and not part and not added
+            if (title, number) not in named and (paragraph or (plain and title not in titles)):
+                found.add((title, number))
+    return found
 
 
 def told_names(whole):
@@ -92,6 +125,7 @@ def told_names(whole):
 def build() -> bytes:
     db = duckdb.connect()
     checked, whole = read_names(), whole_names(db)
+    astray = strays(db, whole)  # Before told_names, which drops some of the index's names.
     told = told_names(whole)
     lines, seen, used = ["title\tsection\tlaw\tact_section\tname\talso\twithin"], set(), set()
     for row in rows(CREDITS):
@@ -108,6 +142,8 @@ def build() -> bytes:
             for its_part, span, *name, by in names:
                 if by and not (added and added[1] in by):
                     continue
+                if not its_part and not span and place in astray:
+                    continue
                 if (its_part in ("", part) or (its_part and part.startswith(f"{its_part}, "))) and (
                     not span or span[0] <= number <= span[1]
                 ):
@@ -116,10 +152,15 @@ def build() -> bytes:
         used |= {fit[5] for fit in fits if fit[3] == 0}
         dropped = any(fit[3] == 0 and not fit[4][0] for fit in fits)
         name = min((fit for fit in fits if fit[4][0]), default=None)
+        alone = name and section.isdigit() and name[5][2] == (number, number)
         # The law's own name: a checked one, one that the Code tells, or the index's.
         own = min((fit for fit in fits if fit[0] and fit[4][0]), default=None)
-        own = own[4] if own else ("", "") if dropped else whole.get(law, ("", ""))
+        own = own[4] if own else ("", "") if dropped or place in astray else whole.get(law, ("", ""))
         name = name[4] if name else own
+        # "Pub. L. 98-473, § 101(c) [title I, § 100]" is section 100 of the bill that the law passed, not of the law.
+        # An act that is one section of its law, such as § 1256 of a defense law, has no section of that number either.
+        if alone or ("§" in part and name == own):
+            section = ""
         lines.append("\t".join((*place, law, section, *name, own[0] if own[0] != name[0] else "")))
     if idle := {(law, part, span) for law, rows in checked.items() for part, span, *_ in rows} - used:
         raise SystemExit(f"No section of the Code is in these parts: {sorted(idle, key=str)}")

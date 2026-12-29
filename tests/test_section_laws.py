@@ -82,12 +82,29 @@ def test_a_credit_starts_with_the_law_that_the_section_is_part_of(credit, read):
         (("25", "13b"), "", ""),
         # "This title [...] (and title IV of division B [...])" still names this title.
         (("42", "17901"), "Health Information Technology for Economic and Clinical Health Act", ""),
+        # One old appropriation act holds the meat inspection act, and foresters' pay ten pages on.
+        (("21", "601"), "Federal Meat Inspection Act", ""),
+        (("16", "499"), "", ""),
+        (("7", "7760"), "Terminal Inspection Act", ""),
+        (("7", "384"), "", ""),
+        # Every paragraph of this one is "§ 1". The index places its act in title 21.
+        (("21", "151"), "Animal Virus, Serum, Toxin, Antitoxin Act", ""),
+        (("16", "501"), "", ""),
         # "This part" in 20 U.S.C. 7541 is not title VI of the law.
         (("20", "7541"), "Elementary and Secondary Education Act of 1965", ""),
     ],
 )
 def test_a_section_goes_by_the_act_that_it_is_part_of(place, name, also):
     assert (section_laws()[place].name, section_laws()[place].also) == (name, also)
+
+
+def test_a_section_number_is_the_named_acts_own():
+    laws = section_laws()
+    # Pub. L. 98-473, § 101(c) [title I, § 100]: section 100 of a bill that § 101(c) passed.
+    assert (laws["25", "13b"].law, laws["25", "13b"].act_section) == ("98-473", "")
+    # Section 125 of a bill is the whole of the act that goes by this name.
+    assert laws["16", "460ppp-1"].name.startswith("Black Rock Desert") and laws["16", "460ppp-1"].act_section == ""
+    assert laws["33", "1251"].act_section == "101"
 
 
 def test_a_model_agreement_does_not_replace_the_real_section():
