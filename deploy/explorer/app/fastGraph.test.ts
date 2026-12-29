@@ -46,6 +46,9 @@ for (const raw of [full, compact]) {
     assert.deepEqual(g.distancesTo(3, { maxHops: 1 }), Int16Array.of(-1, 1, -1, 0, 1, -1));
     assert.equal(g.suggestReachablePair(5, 1), null);
     assert.equal(g.suggestReachablePair(0), null);
+    assert.deepEqual(g.suggestReachablePair(0, 3, 3, false), [0, 3, 3]);
+    assert.throws(() => g.suggestReachablePair(0, 0, 3), RangeError);
+    assert.throws(() => g.suggestReachablePair(0, -1, 3), RangeError);
     const [start, goal, hops] = g.suggestReachablePair(0, 2, 2)!;
     assert.equal(start, 0);
     assert.equal(hops, 2);
@@ -57,19 +60,78 @@ for (const raw of [full, compact]) {
   });
 }
 
+// Rows list destinations, optionally paired with an edge word. The default
+// is a direct w link. 12/13 are derived w/v links and 2 is direct sideways.
+type Links = (number | [number, number])[][];
+function synthetic(rows: Links) {
+  const offsets = [0], targets: number[] = [], meta: number[] = [];
+  for (const row of rows) {
+    for (const link of row) {
+      const [dest, word] = typeof link === 'number' ? [link, 0] : link;
+      targets.push(dest);
+      meta.push(word);
+    }
+    offsets.push(targets.length);
+  }
+  const keys = rows.map((_, i) => String(i));
+  const via = meta.some(word => word & 4) ? ['Bridge'] : [];
+  const tail = Buffer.from(JSON.stringify({ keys, names: keys, via }));
+  const words = [1, rows.length, targets.length, via.length, 0, ...offsets, ...targets, ...meta, tail.length];
+  const bytes = Buffer.alloc(8 + 4 * words.length);
+  bytes.write('RFGR0001');
+  words.forEach((word, i) => bytes.writeUInt32LE(word, 8 + 4 * i));
+  return parseIdeasCsr(Uint8Array.from(Buffer.concat([bytes, tail])).buffer);
+}
+
+const ties: [string, Links, number[]][] = [
+  ['direct beats a cheaper bridge', [[[1, 12], [2, 2]], [3], [3, 4, 5], [], [], []], [0, 2, 3]],
+  ['avoid a hub', [[1, 2], [3, 4, 5], [3], [], [], []], [0, 2, 3]],
+  // Degrees (1,3) cost less than (4,1). Charging the meeting node twice reverses the result.
+  ['count the forward meeting once', [[1, 2], [3], [4, 6, 7, 8], [5, 6, 7], [5], [], [], [], []], [0, 1, 3, 5]],
+  ['count the reverse meeting once', [[1, 2, 9], [3, 6, 7], [4], [5], [5, 6, 7, 8], [], [], [], [], []], [0, 1, 3, 5]],
+  ['later forward parent', [[1, 2], [[3, 13]], [3], [4], [5], [], [5]], [0, 2, 3, 4, 5]],
+  ['later reverse parent', [[1, 2, 3], [4], [], [], [[5, 12], 6], [7], [7], []], [0, 1, 4, 6, 7]],
+  ['cheaper prefix at merge', [[1, 2], [3, 7, 8], [3], [4], [5], [], [5], [], []], [0, 2, 3, 4, 5]],
+  ['cheaper suffix at merge', [[1, 2, 3], [4], [], [], [5, 6], [7, 8, 9], [7], [], [], []], [0, 1, 4, 6, 7]],
+  ['full prefix at crossing', [[2, 1], [4], [3], [5], [6], [7], [7], []], [0, 1, 4, 6, 7]],
+  ['full prefix at merge', [[2, 1], [4], [3], [5], [5], [6], [7], [], [7]], [0, 1, 4, 5, 6, 7]],
+  ['suffix at merge', [[1, 2, 3], [4], [], [], [5, 6], [8], [7], [9], [9], []], [0, 1, 4, 5, 8, 9]],
+  ['mixed incoming kinds', [[2, 1], [[3, 2]], [3], []], [0, 1, 3]],
+  // (1 + 2)(23 + 2) = (3 + 2)(13 + 2), but per-node floors give 6378 vs 6377.
+  ['floor before summing', [
+    [1, 2], [3], [4, 6, 7], [5, ...Array.from({ length: 22 }, (_, i) => 6 + i)],
+    [5, ...Array.from({ length: 12 }, (_, i) => 6 + i)], ...Array.from({ length: 23 }, () => []),
+  ], [0, 2, 4, 5]],
+];
+for (const [name, rows, expected] of ties) {
+  test('shortest path preference — ' + name, () => {
+    const g = synthetic(rows);
+    const goal = expected.at(-1)!;
+    for (const allowDerived of [true, false]) {
+      const path = g.shortestPath(0, goal, { maxHops: expected.length - 1, allowDerived });
+      assert.deepEqual(path?.map(s => s.index), expected);
+      assert.ok(path?.every(s => !s.derived));
+    }
+  });
+}
+
+test('one bridge beats two even when both routes need a bridge', () => {
+  const g = synthetic([[[1, 12], [2, 12]], [[3, 13]], [[3, 2]], []]);
+  assert.deepEqual(g.shortestPath(0, 3)?.map(s => [s.index, s.derived]), [[0, false], [2, true], [3, false]]);
+  assert.equal(g.shortestPath(0, 3, { allowDerived: false }), null);
+});
+
 test('one-way links keep their forward kind and via when the smaller frontier walks backwards', () => {
   // 0 -> {1,2}, 1 -> 3 (derived), 2 -> 4 -> 3. Node 3 has no outgoing links.
-  const bytes = Buffer.alloc(28 + (7 + 5 * 2) * 4);
-  full.copy(bytes, 0, 0, 28);
-  bytes.writeUInt32LE(5, 16);
-  [0, 2, 3, 4, 4, 5, 5, 1, 2, 3, 4, 3, 0, 2, 13, 0, 1].forEach((v, i) => bytes.writeUInt32LE(v, 28 + i * 4));
-  const graph = parseIdeasCsr(Uint8Array.from(Buffer.concat([bytes, full.subarray(136)])).buffer);
+  const graph = synthetic([[1, [2, 2]], [[3, 13]], [4], [], [[3, 1]], []]);
   assert.deepEqual(graph.shortestPath(0, 3)?.at(-1),
-    { index: 3, key: 'd', name: 'Chocolate', kind: 'v', derived: true, via: 'Café' });
+    { index: 3, key: '3', name: '3', kind: 'v', derived: true, via: 'Bridge' });
   assert.equal(graph.shortestPath(3, 0), null);
   assert.deepEqual(graph.distancesTo(0), Int16Array.of(0, -1, -1, -1, -1, -1));
   assert.deepEqual(graph.distancesTo(3, { allowDerived: false }), Int16Array.of(3, -1, 2, 0, 1, -1));
   assert.deepEqual(graph.suggestReachablePair(4, 1, 1), [4, 3, 1]);
+  assert.deepEqual(graph.suggestReachablePair(1, 1, 1), [1, 3, 1]);
+  assert.equal(graph.suggestReachablePair(1, 1, 1, false), null);
   for (const allowDerived of [false, true]) {
     for (let end = 0; end < graph.numNodes; end++) {
       for (const maxHops of [0, 1, 2, 3]) {
@@ -79,6 +141,15 @@ test('one-way links keep their forward kind and via when the smaller frontier wa
         });
       }
     }
+  }
+});
+
+test('a UTF-8 BOM is invalid even with the correct label byte count', () => {
+  for (const data of [full, compact]) {
+    const at = data.indexOf('{"keys"');
+    const copy = Buffer.concat([data.subarray(0, at), Buffer.of(0xef, 0xbb, 0xbf), data.subarray(at)]);
+    copy.writeUInt32LE(copy.length - at, at - 4);
+    assert.throws(() => parseIdeasCsr(copy), SyntaxError);
   }
 });
 
@@ -152,6 +223,16 @@ test('POST paths and neighbors use exact Viewer fields and preserve composite ke
     'https://ddk.spicygov.ai/api/graph', 'POST', 'error', true, { ...body, catalogId: 'refspec', action },
   ];
   assert.deepEqual(requests, [post('paths', req), post('paths', byDataset), post('neighbors', near)]);
+});
+
+test('self paths compare trimmed dataset names and exact keys', async () => {
+  const padded = { ...start, dataset: '  agency-projection\t' };
+  const self = [{ hops: [], score: 0 }];
+  const response = { ...common, start, target: start, paths: self };
+  assert.deepEqual(await liveGraphPaths({ start, target: padded }, reply(response)), self);
+  assert.deepEqual(await liveGraphPaths({ start: padded, target: start }, reply(response)), self);
+  const other = { ...padded, key: ['EPA '] };
+  assert.equal(await liveGraphPaths({ start, target: other }, reply({ ...response, target: other })), null);
 });
 
 test('valid empty results remain distinct from interrupted, withheld, or malformed responses', async () => {

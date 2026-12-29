@@ -12,6 +12,7 @@ the omitted links and the original row order before either reader runs a query.
 """
 
 import gzip
+import math
 from pathlib import Path
 from struct import Struct
 from tempfile import TemporaryDirectory
@@ -23,7 +24,7 @@ _HEADER = Struct("<8s5I")
 _LENGTH = Struct("<I")
 _MAGIC = b"RFGR0001"
 _COMPACT = b"RFGC0001"
-_MAX_BYTES = 350_000
+_MAX_BYTES = 420_000
 _KINDS = "wvs"
 
 
@@ -170,6 +171,7 @@ def unpack_ideas_csr(blob: bytes) -> dict:
         "targets": targets,
         "edge_meta": meta,
         "incoming": incoming,
+        "node_cost": [math.floor(math.log2(2 + int(deg)) * 1024) for deg in np.diff(offsets)],
         **labels,
     }
 
@@ -194,7 +196,11 @@ def write_ideas_csr(ideas_dir: Path, ideas_list) -> Path:
 def shortest_path_csr(
     csr, start: int, goal: int, *, max_hops: int = 12, allow_derived: bool = True
 ) -> list[tuple[int, int, str | None]] | None:
-    """Return (index, incoming kind, via) steps, starting with (start, -1, None)."""
+    """Return (index, incoming kind, via) steps, starting with (start, -1, None).
+
+    Among shortest routes minimize bridges, then the integer degree cost of
+    intermediate nodes, then the full sequence of Idea indices from start to goal.
+    """
     if not 0 <= start < csr["num_nodes"] or not 0 <= goal < csr["num_nodes"]:
         raise IndexError("Idea index out of bounds")
     if max_hops < 0:
@@ -208,43 +214,79 @@ def shortest_path_csr(
     def step(n, word):
         return n, word & 3, csr["via"][(word >> 3) - 1] if word & 4 else None
 
-    before, after = {start: None}, {goal: None}
+    first = (start, -1, None)
+    if start == goal:
+        return [first]
 
-    def path(meet):
+    # The two search trees stay disjoint. Parents on the goal side point
+    # toward the goal, but always carry the original forward edge word.
+    parent = {start: (start, 0), goal: (goal, 0)}
+
+    def earlier_prefix(a, b):
+        # Equal-depth prefixes first differ just below their common ancestor.
+        while parent[a][0] != parent[b][0]:
+            a, b = parent[a][0], parent[b][0]
+        return a < b
+
+    def route(a, b, crossing):
         steps = []
-        n = meet
-        while n != start:
-            prev, word = before[n]
-            steps.append(step(n, word))
-            n = prev
-        steps.append((start, -1, None))
+        while a != start:
+            prev, word = parent[a]
+            steps.append(step(a, word))
+            a = prev
+        steps.append(first)
         steps.reverse()
-        n = meet
-        while n != goal:
-            n, word = after[n]
-            steps.append(step(n, word))
+        steps.append(step(b, crossing))
+        while b != goal:
+            b, word = parent[b]
+            steps.append(step(b, word))
         return steps
 
-    if start == goal:
-        return path(start)
-    left, right = [start], [goal]
-    # Each completed layer increases the sum of the two search radii by one.
+    # A partial route pays for each node it enters, excluding its root.
+    # Joining across an edge therefore charges each intermediate exactly once.
+    left, right = {start: (0, 0)}, {goal: (0, 0)}
+    closed = set()
     for _ in range(max_hops):
         if not left or not right:
             break
         forward = len(left) <= len(right)
-        seen, other = (before, after) if forward else (after, before)
-        following = []
-        frontier = left if forward else right
-        for here in frontier:
+        frontier, other = (left, right) if forward else (right, left)
+        closed.update(frontier)
+        following = {}
+        best = None
+        for here, (bridges, cost) in frontier.items():
             links = outgoing(here) if forward else csr["incoming"][here]
             for there, word in links:
-                if there in seen or (not allow_derived and word & 4):
+                derived = (word >> 2) & 1
+                if there in closed or (derived and not allow_derived):
                     continue
-                seen[there] = here, word
                 if there in other:
-                    return path(there)
-                following.append(there)
+                    extra, rest = other[there]
+                    score = bridges + derived + extra, cost + rest
+                    a, b = (here, there) if forward else (there, here)
+                    if best is not None:
+                        prior, best_a, best_b, _ = best
+                        if score > prior:
+                            continue
+                        if score == prior and not (earlier_prefix(a, best_a) if a != best_a else b < best_b):
+                            continue
+                    best = score, a, b, word
+                    continue
+
+                score = bridges + derived, cost + csr["node_cost"][there]
+                previous = following.get(there)
+                if previous == score:
+                    old = parent[there][0]
+                    # In reverse the next hop is the first possible difference.
+                    if not (earlier_prefix(here, old) if forward else here < old):
+                        continue
+                elif previous is not None and previous < score:
+                    continue
+                following[there] = score
+                parent[there] = here, word
+
+        if best is not None:
+            return route(*best[1:])
         if forward:
             left = following
         else:

@@ -1,8 +1,10 @@
 import gzip
 import random
 import struct
+import subprocess
 from collections import deque
 from itertools import pairwise
+from pathlib import Path
 
 import graph_csr_export as graph
 import orjson
@@ -63,6 +65,7 @@ def test_round_trip_preserves_indices_kinds_and_bridges(compact):
 
 
 def test_budget_never_drops_edges_or_overwrites_a_working_graph(tmp_path, monkeypatch):
+    assert graph._MAX_BYTES == 420_000
     # Many reciprocal edges make the short form smaller even on this tiny test.
     rows = [{"k": str(i), "n": str(i)} for i in range(120)]
     for i, row in enumerate(rows):
@@ -79,6 +82,97 @@ def test_budget_never_drops_edges_or_overwrites_a_working_graph(tmp_path, monkey
     with pytest.raises(ValueError, match="losslessly"):
         graph.write_ideas_csr(tmp_path, [*IDEAS[:-1], {**IDEAS[-1], "s": [["a", "Cacao"]]}])
     assert path.read_bytes() == gz
+
+
+# Each row lists destination indices. (index, word) overrides the direct w
+# edge. 12/13 are derived w/v edges, while 2 is an ordinary sideways link.
+TIES = {
+    "direct beats a cheaper bridge": ([[(1, 12), (2, 2)], [3], [3, 4, 5], [], [], []], [0, 2, 3]),
+    "avoid a hub": ([[1, 2], [3, 4, 5], [3], [], [], []], [0, 2, 3]),
+    # Degrees (1, 3) beat (4, 1) unless the meeting node is charged twice.
+    "meeting counted once": ([[1, 2], [3], [4, 6, 7, 8], [5, 6, 7], [5], [], [], [], []], [0, 1, 3, 5]),
+    "reverse meeting counted once": ([[1, 2, 9], [3, 6, 7], [4], [5], [5, 6, 7, 8], [], [], [], [], []], [0, 1, 3, 5]),
+    "later forward parent": ([[1, 2], [(3, 13)], [3], [4], [5], [], [5]], [0, 2, 3, 4, 5]),
+    "later reverse parent": ([[1, 2, 3], [4], [], [], [(5, 12), 6], [7], [7], []], [0, 1, 4, 6, 7]),
+    "cheaper prefix at merge": ([[1, 2], [3, 7, 8], [3], [4], [5], [], [5], [], []], [0, 2, 3, 4, 5]),
+    "cheaper suffix at merge": ([[1, 2, 3], [4], [], [], [5, 6], [7, 8, 9], [7], [], [], []], [0, 1, 4, 6, 7]),
+    "full prefix at crossing": ([[2, 1], [4], [3], [5], [6], [7], [7], []], [0, 1, 4, 6, 7]),
+    "full prefix at merge": ([[2, 1], [4], [3], [5], [5], [6], [7], [], [7]], [0, 1, 4, 5, 6, 7]),
+    "suffix at merge": ([[1, 2, 3], [4], [], [], [5, 6], [8], [7], [9], [9], []], [0, 1, 4, 5, 8, 9]),
+    "mixed incoming kinds": ([[2, 1], [(3, 2)], [3], []], [0, 1, 3]),
+    # Both products of (2 + degree) are 75. Per-node floors give 6378 vs 6377.
+    "floor before summing": (
+        [[1, 2], [3], [4, 6, 7], [5, *range(6, 28)], [5, *range(6, 18)], *[[] for _ in range(23)]],
+        [0, 2, 4, 5],
+    ),
+}
+TWO_BRIDGES = [[(1, 12), (2, 12)], [(3, 13)], [(3, 2)], []]
+
+
+def pack_links(links):
+    rows = [{"k": str(i), "n": str(i)} for i in range(len(links))]
+    for row, destinations in zip(rows, links, strict=True):
+        for entry in destinations:
+            dest, word = (entry, 0) if isinstance(entry, int) else entry
+            link = [str(dest), str(dest)] + (["Bridge"] if word & 4 else [])
+            row.setdefault("wvs"[word & 3], []).append(link)
+    return graph.pack_ideas_csr(rows)
+
+
+@pytest.mark.parametrize(("links", "expected"), TIES.values(), ids=TIES)
+def test_best_shortest_path(links, expected):
+    csr = graph.unpack_ideas_csr(pack_links(links))
+    path = graph.shortest_path_csr(csr, 0, expected[-1], max_hops=len(expected) - 1)
+    assert [index for index, _, _ in path] == expected
+    assert all(via is None for _, _, via in path)
+    assert graph.shortest_path_csr(csr, 0, expected[-1], allow_derived=False) == path
+
+
+def test_one_bridge_beats_two_even_when_both_routes_need_a_bridge():
+    csr = graph.unpack_ideas_csr(pack_links(TWO_BRIDGES))
+    assert graph.shortest_path_csr(csr, 0, 3) == [(0, -1, None), (2, 0, "Bridge"), (3, 2, None)]
+    assert graph.shortest_path_csr(csr, 0, 3, allow_derived=False) is None
+
+
+def test_python_and_browser_agree_on_every_step_in_both_modes():
+    # One Node process reads the actual Python bytes. Compare all directions,
+    # including unreachable nodes, zero-hop routes, kind and via metadata.
+    blobs = [pack_links(links) for links, _ in TIES.values()]
+    raw = graph.pack_ideas_csr(IDEAS)
+    blobs.extend([pack_links(TWO_BRIDGES), raw, graph._compact(raw)])
+    expected = []
+    for blob in blobs:
+        csr = graph.unpack_ideas_csr(blob)
+        indices = range(csr["num_nodes"])
+        for allow in (True, False):
+            for a in indices:
+                for b in indices:
+                    path = graph.shortest_path_csr(csr, a, b, allow_derived=allow)
+                    expected.append([list(step) for step in path] if path else None)
+    script = """
+        import { readFileSync } from 'node:fs';
+        import { parseIdeasCsr } from './src/fastGraph.ts';
+        const actual = [];
+        for (const bytes of JSON.parse(readFileSync(0, 'utf8'))) {
+          const g = parseIdeasCsr(Uint8Array.from(bytes));
+          for (const allowDerived of [true, false]) {
+            for (let a = 0; a < g.numNodes; a++) for (let b = 0; b < g.numNodes; b++) {
+              const path = g.shortestPath(a, b, { allowDerived });
+              actual.push(path?.map(s => [s.index, s.kind === null ? -1 : 'wvs'.indexOf(s.kind), s.via ?? null]) ?? null);
+            }
+          }
+        }
+        process.stdout.write(JSON.stringify(actual));
+    """
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", script],
+        cwd=Path(__file__).resolve().parents[1] / "app",
+        input=orjson.dumps([list(blob) for blob in blobs]),
+        capture_output=True,
+        timeout=15,
+    )
+    assert result.returncode == 0, result.stderr
+    assert orjson.loads(result.stdout) == expected
 
 
 def naive_distances(links, start, allow):
@@ -170,6 +264,7 @@ def test_corrupt_compact_degrees_and_noncanonical_edges_fail_closed():
     "tail",
     [
         b"\xff",
+        b"\xef\xbb\xbf" + orjson.dumps(LABELS),
         b"[]",
         b"{}",
         *(

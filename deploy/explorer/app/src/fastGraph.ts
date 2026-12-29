@@ -16,32 +16,37 @@ export interface IdeasGraph {
   readonly numEdges: number;
   readonly keys: readonly string[];
   readonly names: readonly string[];
-  /** Defaults to 12 hops. Equal-length routes may meet at different Ideas. */
+  /** Search up to 12 hops by default. Break ties by bridges, intermediate degree cost, then index sequence. */
   shortestPath(startIdx: number, goalIdx: number, opts?: Options): PathStep[] | null;
   /** -1 means unreachable within the requested radius. By default visit the entire component. */
   distancesTo(goalIdx: number, opts?: Options): Int16Array;
   neighborsOf(idx: number, opts?: Pick<Options, 'allowDerived'>): GraphNeighbor[];
-  suggestReachablePair(seedIdx: number, minHops?: number, maxHops?: number): [number, number, number] | null;
+  /** Choose two distinct topics. minHops must be at least 1. Bridges are allowed by default. */
+  suggestReachablePair(seedIdx: number, minHops?: number, maxHops?: number, allowDerived?: boolean): [number, number, number] | null;
 }
 
 type Csr = { offsets: Uint32Array; targets: Uint32Array; meta: Uint32Array };
 type Emit = (from: number, to: number, word: number) => void;
+// Preserve a leading BOM so JSON.parse rejects it just like orjson.loads.
+const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const kinds: Kind[] = ['w', 'v', 's'];
 const record = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const text = (x: unknown): x is string => typeof x === 'string' && x.length > 0;
 
-// Counting by row and kind restores describe() order when reconstituting reciprocal
-// links. Both passes are linear, including for a topic with thousands of children.
-function indexEdges(n: number, each: (emit: Emit) => void): Csr {
-  const cursor = new Uint32Array(3 * n + 1);
-  each((from, _, word) => cursor[3 * from + (word & 3) + 1]++);
+// Group by kind only to restore describe() order for compact graphs. For the
+// transpose, stable insertion by row retains ascending original source order.
+function indexEdges(n: number, each: (emit: Emit) => void, byKind = false): Csr {
+  const stride = byKind ? 3 : 1;
+  const bucket = (from: number, word: number) => byKind ? 3 * from + (word & 3) : from;
+  const cursor = new Uint32Array(stride * n + 1);
+  each((from, _, word) => cursor[bucket(from, word) + 1]++);
   for (let i = 1; i < cursor.length; i++) cursor[i] += cursor[i - 1];
   const offsets = new Uint32Array(n + 1);
-  for (let i = 0; i <= n; i++) offsets[i] = cursor[3 * i];
+  for (let i = 0; i <= n; i++) offsets[i] = cursor[stride * i];
   const targets = new Uint32Array(offsets[n]);
   const meta = new Uint32Array(offsets[n]);
   each((from, to, word) => {
-    const e = cursor[3 * from + (word & 3)]++;
+    const e = cursor[bucket(from, word)]++;
     targets[e] = to;
     meta[e] = word;
   });
@@ -100,7 +105,7 @@ export function parseIdeasCsr(buffer: ArrayBuffer | Uint8Array): IdeasGraph {
       throw new Error('Invalid Idea edge');
     }
   }
-  const labels: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(end + 4)));
+  const labels: unknown = JSON.parse(utf8.decode(bytes.subarray(end + 4)));
   if (!record(labels) || Object.keys(labels).length !== 3) throw new Error('Invalid Ideas labels');
   const keys = strings(labels.keys, n, true);
   const names = strings(labels.names, n, false);
@@ -116,7 +121,7 @@ export function parseIdeasCsr(buffer: ArrayBuffer | Uint8Array): IdeasGraph {
         emit(to, from, kind === 0 ? word | 1 : word);
       }
     }
-  }) : { offsets, targets, meta };
+  }, true) : { offsets, targets, meta };
   // Incoming arcs retain the original forward word, even for a one-way edge.
   const reverse = indexEdges(n, (emit) => {
     for (let from = 0; from < n; from++) {
@@ -146,34 +151,51 @@ function ideasGraph(keys: string[], names: string[], via: string[], forward: Csr
     };
   }
 
-  // Synchronous queries reuse two queues. Only the returned route allocates step objects.
+  const nodeCost = new Uint16Array(n);
+  for (let i = 0; i < n; i++) {
+    const degree = forward.offsets[i + 1] - forward.offsets[i];
+    nodeCost[i] = Math.floor(Math.log2(2 + degree) * 1024);
+  }
+
+  // Until a crossing, the two trees are disjoint and can share parent and
+  // score arrays. A signed query number avoids clearing them for short routes.
+  const seen = new Int32Array(n), layer = new Uint32Array(n);
+  const parent = new Uint32Array(n), edge = new Uint32Array(n);
+  const bridges = new Uint32Array(n), cost = new Float64Array(n); // exact integer sums beyond 32 bits
+  let query = 0;
   function side(graph: Csr) {
-    const queue = new Uint32Array(n), parent = new Int32Array(n), word = new Uint32Array(n);
-    return { ...graph, queue, parent, word, head: 0, tail: 0, mark: 0 };
+    return { ...graph, queue: new Uint32Array(n), head: 0, tail: 0, mark: 0 };
   }
   const left = side(forward), right = side(reverse);
-  // A signed query number marks which side reached a node. A short route need
-  // only touch visited nodes, even when there are millions of unrelated Ideas.
-  const seen = new Int32Array(n);
-  let query = 0;
   function reset(s: typeof left, root: number, mark: number) {
     s.head = 0;
     s.tail = 1;
     s.queue[0] = root;
-    s.mark = mark;
-    seen[root] = mark;
-    s.parent[root] = root;
+    s.mark = seen[root] = mark;
+    parent[root] = root;
+    layer[root] = bridges[root] = cost[root] = 0;
   }
-  function route(meet: number): PathStep[] {
+
+  // Equal-depth prefixes first differ just below their common ancestor.
+  // For suffixes we can compare the next hop directly.
+  function earlierPrefix(a: number, b: number) {
+    while (parent[a] !== parent[b]) {
+      a = parent[a];
+      b = parent[b];
+    }
+    return a < b;
+  }
+  function route(a: number, b: number, crossing: number): PathStep[] {
     const path: PathStep[] = [];
-    let i = meet;
-    while (i !== left.parent[i]) {
-      path.push(step(i, left.word[i]));
-      i = left.parent[i];
+    let i = a;
+    while (i !== parent[i]) {
+      path.push(step(i, edge[i]));
+      i = parent[i];
     }
     path.push({ index: i, key: keys[i], name: names[i], kind: null, derived: false });
     path.reverse();
-    for (i = meet; i !== right.parent[i]; i = right.parent[i]) path.push(step(right.parent[i], right.word[i]));
+    if (a !== b) path.push(step(b, crossing));
+    for (i = b; i !== parent[i]; i = parent[i]) path.push(step(parent[i], edge[i]));
     return path;
   }
 
@@ -187,25 +209,53 @@ function ideasGraph(keys: string[], names: string[], via: string[], forward: Csr
     }
     reset(left, start, query);
     reset(right, goal, -query);
-    if (start === goal) return route(start);
-    // Expand a complete layer of the smaller frontier. Before a meeting the two
-    // visited balls are disjoint, so each expansion increases the lower bound by one.
-    for (let depth = 0; depth < maxHops; depth++) {
+    if (start === goal) return route(start, start, 0);
+    for (let depth = 1; depth <= maxHops; depth++) {
       if (left.head === left.tail || right.head === right.tail) break;
       const s = left.tail - left.head <= right.tail - right.head ? left : right;
       const end = s.tail;
+      let bestA = -1, bestB = -1, crossing = 0, fewest = Infinity, cheapest = Infinity;
       while (s.head < end) {
         const here = s.queue[s.head++];
         for (let e = s.offsets[here]; e < s.offsets[here + 1]; e++) {
-          const to = s.targets[e], word = s.meta[e];
-          if (seen[to] === s.mark || (!allowDerived && (word & 4))) continue;
-          s.parent[to] = here;
-          s.word[to] = word;
-          if (seen[to] === -s.mark) return route(to);
-          seen[to] = s.mark;
-          s.queue[s.tail++] = to;
+          const to = s.targets[e], word = s.meta[e], derived = (word >>> 2) & 1;
+          if ((!allowDerived && derived) || (seen[to] === s.mark && layer[to] !== depth)) continue;
+          const count = bridges[here] + derived;
+          if (seen[to] === -s.mark) {
+            // Each half pays for the nodes entered after its root. Joining
+            // across an edge counts both intermediate endpoints exactly once.
+            const total = count + bridges[to], sum = cost[here] + cost[to];
+            const a = s === left ? here : to, b = s === left ? to : here;
+            if (total > fewest || (total === fewest && sum > cheapest)) continue;
+            if (total === fewest && sum === cheapest && !(a === bestA ? b < bestB : earlierPrefix(a, bestA))) continue;
+            bestA = a;
+            bestB = b;
+            crossing = word;
+            fewest = total;
+            cheapest = sum;
+            continue;
+          }
+
+          const sum = cost[here] + nodeCost[to];
+          if (seen[to] === s.mark) {
+            // A second parent at the same depth can improve the queued route.
+            if (count > bridges[to] || (count === bridges[to] && sum > cost[to])) continue;
+            if (count === bridges[to] && sum === cost[to] &&
+                !(s === left ? earlierPrefix(here, parent[to]) : here < parent[to])) continue;
+          } else {
+            seen[to] = s.mark;
+            layer[to] = depth;
+            s.queue[s.tail++] = to;
+          }
+          parent[to] = here;
+          edge[to] = word;
+          bridges[to] = count;
+          cost[to] = sum;
         }
       }
+      // Before this layer the visited sets were disjoint. Every shortest
+      // route crosses this cut, so the best crossing is now final.
+      if (bestA !== -1) return route(bestA, bestB, crossing);
     }
     return null;
   }
@@ -242,10 +292,10 @@ function ideasGraph(keys: string[], names: string[], via: string[], forward: Csr
       }
       return result;
     },
-    suggestReachablePair(seed, minHops = 3, maxHops = 5) {
-      natural(minHops);
+    suggestReachablePair(seed, minHops = 3, maxHops = 5, allowDerived = true) {
+      if (natural(minHops) < 1) throw new RangeError('minHops must be at least 1');
       // BFS enqueues in distance order. Sample uniformly from the eligible suffix.
-      const { hops, queue, tail } = distances(forward, seed, { maxHops });
+      const { hops, queue, tail } = distances(forward, seed, { maxHops, allowDerived });
       let first = 1;
       while (first < tail && hops[queue[first]] < minHops) first++;
       if (first === tail) return null;
@@ -313,7 +363,7 @@ function node(v: unknown): v is LiveGraphNode {
     within(v.key.length, 1, 16) && v.key.every((part) => text(part) || Number.isSafeInteger(part));
 }
 function matches(v: unknown, ref: LiveGraphNode): v is LiveGraphNode {
-  return node(v) && v.dataset === ref.dataset.trim() && v.key.length === ref.key.length &&
+  return node(v) && v.dataset.trim() === ref.dataset.trim() && v.key.length === ref.key.length &&
     v.key.every((part, i) => part === ref.key[i]);
 }
 function filters(req: Filters) {
@@ -354,7 +404,7 @@ async function readGraph(response: Response, signal: AbortSignal) {
     },
   }), { signal });
   const bytes = await new Response(bounded).arrayBuffer();
-  const data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  const data: unknown = JSON.parse(utf8.decode(bytes));
   return reply(data) ? data : null;
 }
 
