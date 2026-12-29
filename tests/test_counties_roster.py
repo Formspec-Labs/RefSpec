@@ -25,7 +25,7 @@ from refspec.spicyentities.keys import (
     StateFipsKey,
 )
 from tools import build_county_succession_view as succession
-from tools.build_county_roster import check_parity
+from tools.build_county_roster import check_eavs_dimensions, check_parity
 
 RETIRED = {"02201", "02232", "02261", "02270", "02280", "12025", "30113", "46113", "51515", "51560"}
 TERRITORIES = {"AS", "GU", "MP", "PR", "VI"}
@@ -337,15 +337,29 @@ def test_offline_key_checks_reject_a_same_size_substitution(rosters):
         check_parity({**rosters, "us-counties": [{"county_fips": "01002"}, *rest]})
 
 
-def test_eavs_dimension_key_sets(rosters):
-    root = os.getenv("REFSPEC_EAVS_CLC_DIR")
-    if not root:
-        pytest.skip("Set REFSPEC_EAVS_CLC_DIR to compare the EAVS dimensions directly")
-    dimensions = Path(root) / "data/enriched/companions/dimensions"
-    if not dimensions.is_dir():
-        pytest.skip("EAVS companion dimensions are absent")
-    counties = pq.read_table(dimensions / "dim_county_2022.parquet", columns=["county_fips_2022"])
-    states = pq.read_table(dimensions / "dim_state.parquet", columns=["state_fips"])
-    assert (counties.num_rows, states.num_rows) == (3235, 56)
-    assert set(counties["county_fips_2022"].to_pylist()) == {r["county_fips"] for r in rosters["us-counties"]}
-    assert set(states["state_fips"].to_pylist()) == {r["state_fips"] for r in rosters["us-states"] if r["in_eavs_56"]}
+def test_eavs_dimension_key_sets(rosters, tmp_path):
+    import pyarrow as pa
+
+    # Always verify Parquet dimension comparison offline (zero CI skips under REF-071).
+    dims = tmp_path / "data/enriched/companions/dimensions"
+    dims.mkdir(parents=True)
+    pq.write_table(
+        pa.table({"county_fips_2022": [r["county_fips"] for r in rosters["us-counties"]]}),
+        dims / "dim_county_2022.parquet",
+    )
+    pq.write_table(
+        pa.table({"state_fips": [r["state_fips"] for r in rosters["us-states"] if r["in_eavs_56"]]}),
+        dims / "dim_state.parquet",
+    )
+    check_eavs_dimensions(rosters, tmp_path)
+
+    # Planted negative control: substituting one county FIPS must fail closed.
+    bad_counties = [r["county_fips"] for r in rosters["us-counties"]]
+    bad_counties[0] = "01002"
+    pq.write_table(pa.table({"county_fips_2022": bad_counties}), dims / "dim_county_2022.parquet")
+    with pytest.raises(ValueError, match="dim_county_2022.parquet key set differs"):
+        check_eavs_dimensions(rosters, tmp_path)
+
+    # When a local eavs_clc sibling checkout is configured, cross-check its real Parquet dimensions too.
+    if root := os.getenv("REFSPEC_EAVS_CLC_DIR"):
+        check_eavs_dimensions(rosters, Path(root))
