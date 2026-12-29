@@ -31,7 +31,7 @@ import validate as atlas_validate
 
 
 def test_mapping_predicate_translation_table_admits_only_live_source_translations() -> None:
-    """Pin the admitted translation set to exactly the seven live source predicates."""
+    """Pin the admitted translation set to exactly the nine live source predicates."""
 
     assert atlas_validate.ADMITTED_MAPPING_PREDICATE_TRANSLATIONS == {
         ("http://schema.org/sameAs", str(SKOS.exactMatch)),
@@ -42,6 +42,14 @@ def test_mapping_predicate_translation_table_admits_only_live_source_translation
         (
             "http://www.loc.gov/mads/rdf/v1#hasCloseExternalAuthority",
             str(SKOS.closeMatch),
+        ),
+        (
+            "http://www.loc.gov/mads/rdf/v1#hasExactExternalAuthority",
+            str(SKOS.exactMatch),
+        ),
+        (
+            "http://www.loc.gov/mads/rdf/v1#hasNarrowerExternalAuthority",
+            str(SKOS.narrowMatch),
         ),
         ("https://www.loc.gov/marc/authority/ad750.html", str(SKOS.exactMatch)),
         ("https://www.loc.gov/marc/authority/ad750.html", str(SKOS.broadMatch)),

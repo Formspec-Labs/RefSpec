@@ -194,6 +194,14 @@ ADMITTED_MAPPING_PREDICATE_TRANSLATIONS = frozenset(
             "http://www.loc.gov/mads/rdf/v1#hasCloseExternalAuthority",
             str(SKOS.closeMatch),
         ),
+        (
+            "http://www.loc.gov/mads/rdf/v1#hasExactExternalAuthority",
+            str(SKOS.exactMatch),
+        ),
+        (
+            "http://www.loc.gov/mads/rdf/v1#hasNarrowerExternalAuthority",
+            str(SKOS.narrowMatch),
+        ),
         ("https://www.loc.gov/marc/authority/ad750.html", str(SKOS.exactMatch)),
         ("https://www.loc.gov/marc/authority/ad750.html", str(SKOS.broadMatch)),
         ("https://www.loc.gov/marc/authority/ad750.html", str(SKOS.narrowMatch)),
