@@ -192,7 +192,7 @@ function gone({ sections, moved = [] }: Extra) {
 }
 
 /** A law that the House lists only by name. Most regulations cite it by its place in the Code. */
-function Named({ item }: { item: Item }) {
+function OnlyNamed({ item }: { item: Item }) {
   const linked = namedLawLinks(namesFor('law', item.x!.names).laws);
   const found = useLoad(() => Promise.all([cites(item), citing(linked.map(([key]) => key))]), [item]);
   return <Wait on={found}>{([[n], more]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law by name.{more > 0 && <> {many(more, 'regulation')} {more === 1 ? 'cites' : 'cite'} {linked.length > 3 ? 'the U.S. Code sections it names' : <Links refs={linked} />}.</>}{!n && !more && ` ${LIMIT}`}</p>}</Wait>;
@@ -201,7 +201,7 @@ function Named({ item }: { item: Item }) {
 /** Whether any regulation leads back to a law. A law with none says what that does and does not mean. */
 function Rests({ item }: { item: Item }) {
   // A name that the House lists for part of the Code, with no act behind it, has nothing that it wrote.
-  if (!/^law\/\d+-|^law\/\d{4}-/.test(keyOf([item.l, item.k, item.n, 0]))) return <Named item={item} />;
+  if (!/^law\/\d+-|^law\/\d{4}-/.test(keyOf([item.l, item.k, item.n, 0]))) return <OnlyNamed item={item} />;
   const found = useLoad(() => cites(item), [item]);
   return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} may do so, through a range of sections or a section that was split up or partly repealed when its title was rewritten.`}{!all && ` ${LIMIT}`}{gone(item.x!) && ' This leaves out text since repealed, or moved to where RefSpec cannot follow it.'}</p>}</Wait>;
 }
