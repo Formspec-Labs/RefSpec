@@ -284,7 +284,8 @@ test('search scope chips precede the idea and link to the unscoped and scoped re
   assert.match(textOf(empty), /No U\.S\. Civic Core record has every word of “about coffee”/);
   assert.deepEqual(links(empty), [['Search every list', '/search/?q=about%20coffee', undefined]]);
   const phrase = await load.find('show coffee plants', 'civic-core');
-  assert.deepEqual(phrase.words, ['coffee plants']);
+  // It names a library heading and no regulation, agency or law, so it is not worth another search.
+  assert.deepEqual(phrase.words, []);
 });
 
 test('exact matches keep active headings before retired headings across languages', async (t) => {

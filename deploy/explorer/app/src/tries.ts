@@ -1,4 +1,4 @@
-import { abroad, known, listNumber, listsOfAll, nearest, related, search, titles, type Title } from './data.ts';
+import { abroad, known, listNumber, listsOfAll, manifest, nearest, related, search, titles, type Title } from './data.ts';
 import { ideaNamed, secondIdea, type Idea } from './ideas.ts';
 import { titled, tokens } from './text.ts';
 
@@ -34,13 +34,14 @@ export async function meanings(text: string): Promise<{ idea: Idea | null; secon
 
 /** How well a search would do: 3 for a subject with regulations or one to try, 2 for a title, 1 for a thing or record with this name.
  * `named` is whether the text is a name that RefSpec knows. */
-async function worth(text: string): Promise<{ value: number; named: boolean }> {
+async function worth(text: string): Promise<{ value: number; named: boolean; civic?: boolean }> {
   const { idea, second } = await meanings(text);
   if (idea?.t || idea?.o || second) return { value: 3, named: true };
   const { exact, all } = await search(text);
   const named = Boolean(idea) || exact.length > 0;
   if (idea?.p || (await titleRules(text, all, await listsOfAll())).length) return { value: 2, named };
-  return { value: named ? 1 : 0, named };
+  const lists = await listsOfAll();
+  return { value: named ? 1 : 0, named, civic: exact.some((n) => ['agencies', 'laws'].includes(manifest.lists[lists[n]].collection)) };
 }
 
 /** Whether the text is a sentence and not a name. */
@@ -49,7 +50,7 @@ export const asks = (text: string) => {
   return words.length > 2 && words.some((word) => SMALL.has(word));
 };
 
-/** Other words to search for. With `rules`, only those that lead to a regulation. No rule for picking one word out of a question
+/** Other words to search for. Only those that lead to a regulation or, without `rules`, name an agency or a law. No rule for picking one word out of a question
  * held up on questions it was not made for: "feed the deer behind my house" is not about housing. So a question offers only a
  * longer name in it, such as "food stamps". */
 export async function tries(text: string, rules: boolean): Promise<string[]> {
@@ -69,7 +70,7 @@ export async function tries(text: string, rules: boolean): Promise<string[]> {
     const starts = words.map((_, at) => at).filter((at) => at + size <= words.length && !SMALL.has(words[at]) && !SMALL.has(words[at + size - 1]) && free(at, at + size));
     const values = await Promise.all(starts.map((at) => worth(words.slice(at, at + size).join(' '))));
     starts.forEach((at, i) => {
-      if (values[i].named && values[i].value >= (rules ? 2 : 1) && free(at, at + size)) found.push({ at, to: at + size, word: words.slice(at, at + size).join(' ') });
+      if (values[i].named && (values[i].value >= 2 || (!rules && values[i].civic)) && free(at, at + size)) found.push({ at, to: at + size, word: words.slice(at, at + size).join(' ') });
     });
   }
   const picked = [...new Set(found.sort((a, b) => a.at - b.at).map(({ word }) => word))].slice(0, 3);

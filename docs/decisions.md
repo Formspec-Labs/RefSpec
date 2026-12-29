@@ -7617,3 +7617,18 @@ names of their own. The House's index of popular names misses many acts that the
   are corrected in `names.tsv`. When an `Act <date>, title ...` short-title note omits `ch. N`, `short_titles.py` reads the
   chapter from that section's own credit for the same date, keeping the Alcoholic Beverage Labeling Act of 1988 on
   27 U.S.C. 213–219a.
+
+<a id="ref-111"></a>
+## REF-111 — A page claims no more than its source, and answers with the house first
+
+- A regulation "rests on" its laws only when its authority note speaks for the whole rule. Where the note says that a
+  section or subpart is "issued under" a law, as 40 CFR 172 does, the page says "It cites".
+- An act can be renamed. Pub. L. 91-173 of 1969 goes by the "Act of 1977", so its page says that it became law before it had
+  this name. This needs a gap of two years, since many yearly acts are named for the next year.
+- GovInfo cuts off some titles from 1957 to 1974 near 255 characters, as for Pub. L. 88-352. No field marks them, so the page
+  says that a title of that length may be incomplete.
+- The 18 regulations in the house open with the house's line, marked as RefSpec's words, with the section it is about. The
+  toy line leads to 16 CFR 1500, which holds the ban, and not to 1501, which holds the test.
+- A question that names one of those 18 things gets that line. The words must stand in a row. REF-105 still holds:
+  no other word is picked out of a question.
+- Search offers another phrase only if it leads to a regulation, an agency or a law.

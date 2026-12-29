@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { hasEnded, history, manifest, namesFor, results, record, samBridge, type AgencyEvent, type Extra, type Group, type Item, type List, type Move, type Neighbor, type Ref, type Source } from './data.ts';
 import { ideasFor } from './ideas.ts';
 import { ListFacts } from './lists.tsx';
+import { lineOn } from './house.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
@@ -94,7 +95,9 @@ export const answerFor = ({ item, list, edges, past, ended }: { item: Item; list
     const titles = new Set(coded.map(([, title]) => title));
     const congress = Number(key.match(/^law\/(\d+)-\d+$/)?.[1]);
     const [made, page] = x.act ?? [];
-    const when = made ? ` It became law on ${day(made)}${page ? ` (${page})` : ''}.` : page ? ` It is printed at ${page}.` : '';
+    // A later act can rename a law: the Food Stamp Act of 1964 is the Food and Nutrition Act of 2008. Many a yearly act is named for the next year.
+    const renamed = made && Number(item.n.match(/^(?!Public Law ).*\bAct of (\d{4})$/)?.[1]) > Number(made.slice(0, 4)) + 1;
+    const when = made ? ` It became law on ${day(made)}${page ? ` (${page})` : ''}${renamed ? ', before it had this name' : ''}.` : page ? ` It is printed at ${page}.` : '';
     const from = congress ? <>An act of Congress, passed by the {nth(congress)} Congress ({1787 + 2 * congress} to {1789 + 2 * congress}).{when} </> : /^law\/\d{4}-ch/.test(key) ? 'An act of Congress. ' : '';
     if (!from) {
       const linked = namedLawLinks(namesFor(list.slug, x.names).laws);
@@ -143,11 +146,12 @@ export const answerFor = ({ item, list, edges, past, ended }: { item: Item; list
           const only = act[3].length === 1 && onward(note, act[3][0]);
           return <><Act act={act} />, {only ? 'starting at' : 'at'} <Cited sections={act[3]} ranges={ranges} note={only ? '' : note} /></>;
         }),
-        ...(loose.length === 1 && !among && !onward(note, loose[0]) ? laws.filter(([n, local]) => manifest.lists[n].slug === 'usc' && local === loose[0]).map((n) => <Links refs={[[keyOf(n), n[2]]]} />) : loose.length ? [<Cited sections={loose} ranges={ranges} note={note} />] : []),
+        ...(loose.length === 1 && !onward(note, loose[0]) ? laws.filter(([n, local]) => manifest.lists[n].slug === 'usc' && local === loose[0]).map((n) => <Links refs={[[keyOf(n), n[2]]]} />) : loose.length ? [<Cited sections={loose} ranges={ranges} note={note} />] : []),
         ...rest.map(([n, local, name]) => (manifest.lists[n].slug === 'eo' ? <><a href={url.record(`eo/${local}`)}>Executive Order {local}</a>{!/^Executive Order/.test(name) && <>, “{name}”</>}</> : lawNamed(local, name))),
       ];
-      // Only a note with nothing left unlinked, for the whole rule and not one subpart, can say what the rule rests on.
-      return plain(<>{writer}{x.linked === 'all' && whole && !x.authority?.[1] ? 'It rests on ' : 'It cites '}{listed(refs, true)}{among}.</>);
+      // Only a note with nothing left unlinked, for the whole rule, can say what the rule rests on.
+      // One with a scope of its own, or with a law that a single section is "also issued under", can't.
+      return plain(<>{writer}{x.linked === 'all' && whole && !x.authority?.[1] && !/\bissued under\b/i.test(note ?? '') ? 'It rests on ' : 'It cites '}{listed(refs, true)}{among}.</>);
     }
     if (laws.length && note) {
       const cited = rest.filter(([n]) => manifest.lists[n].slug === 'law');
@@ -208,6 +212,9 @@ function Timeline({ events, county }: { events: AgencyEvent[]; county: boolean }
     </ul>
   );
 }
+
+/** GovInfo ends some titles from 1957 to 1974 near the 255th character, often inside a word. Its scans hold no sign of which. */
+export const mayBeCut = ({ k, d = '' }: Item) => /^(8[5-9]|9[0-3])-/.test(k) && d.length >= 245 && d.length <= 262 && !/other purposes\W*$/.test(d);
 
 const LONG = 900;
 
@@ -411,7 +418,7 @@ function Details({ item, list, edges, past, ended }: { item: Item; list: List; e
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}
-      {list.slug === 'law' && x.act && item.d && <Section title="Its title in full"><p>{item.d}</p><Says>{item.u?.includes('congress.gov') ? 'Congress.gov' : 'GovInfo'} lists it under this title</Says></Section>}
+      {list.slug === 'law' && x.act && item.d && <Section title="Its title"><p>{item.d}</p>{mayBeCut(item) && <p class="quiet">GovInfo cuts off some titles of this length, so this one may be incomplete.</p>}<Says>{item.u?.includes('congress.gov') ? 'Congress.gov' : 'GovInfo'} lists it under this title</Says></Section>}
       {list.slug === 'law' && x.sections!.length > 0 && <Section title="Where its text went"><LawPlaces sections={x.sections!} moved={x.moved} unheld={x.unheld} /></Section>}
       {list.slug === 'law' && <Section title="Regulations that lead back to it"><Rests item={item} /></Section>}
       {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}
@@ -648,6 +655,7 @@ export function Record({ id }: { id: string }) {
         // An agency of today opens with what it does. One that ended or changed opens with that.
         const lead = list.slug === 'agency' && !item.s && item.d ? purpose(item.d) : '';
         const answer = list.slug === 'agency' && usesDescription ? null : content;
+        const house = list.slug === 'cfr' && !item.x?.gone && lineOn(item.k);
         const told = (usesDescription && list.slug !== 'agency') || Boolean(list.slug === 'law' && item.x?.act && item.d);
         return (
           <>
@@ -658,6 +666,7 @@ export function Record({ id }: { id: string }) {
                 <p class="try">{item.c && item.c !== item.n && <code>{item.c}</code>}{item.p && <span>{item.p}</span>}{item.s && <span>{item.s}</span>}</p>
               )}
               {lead && <><p class="state">{lead}</p><Says>The {list.publisher} describes it this way</Says></>}
+              {house && <><p class="state">{house.says}</p><Says>One thing in this regulation, in RefSpec’s words. See {house.rule}</Says></>}
               {answer ? <p class="state">{answer}</p> : !lead && !item.d && <p class="quiet">{list.about.split(' ')[0] === list.name.split(' ')[0] ? list.about : `${list.name}: ${list.about}`}</p>}
               {/* A vacant number has no text, and the Archives print a year's orders as one table of titles. */}
               {item.u && ['laws', 'regulations'].includes(list.collection) && item.x?.state !== 'vacant' && <p class="try"><a href={item.u}>{list.slug === 'eo' ? 'See its entry' : 'Read it'} at {new URL(item.u).hostname.replace(/^www\./, '')}</a></p>}

@@ -1,4 +1,5 @@
 import { fits, listNumber, listsOfAll, manifest, nearest, record, search, titles, type Title } from './data.ts';
+import { thingIn } from './house.tsx';
 import { ideaOf, ideaSuggest, otherTopics, type Idea, type Topic } from './ideas.ts';
 import { fold, titled, tokens } from './text.ts';
 import { asks, meanings, titleRules, tries } from './tries.ts';
@@ -74,6 +75,15 @@ export const Tries = ({ tries, path = '/search/' }: { tries: string[]; path?: st
   <>Try {tries.map((word, i) => <>{i > 0 && ' or '}<a href={`${path}?q=${encodeURIComponent(word)}`}>{word}</a></>)}.</>
 );
 
+/** What the house says of a thing that a question names. */
+export function FromHouse({ q }: { q: string }) {
+  const thing = thingIn(q);
+  if (!thing) return null;
+  const { name, lead, says, rule } = thing;
+  const word = name === 'Christmas tree' ? name : name.toLowerCase();
+  return <p class="note">One regulation on “{word}”: {says} See <a href={url.record(`cfr/${lead}`)}>{rule}</a>, or <a href={`/rules/?q=${encodeURIComponent(word)}`}>every regulation on “{word}”</a>.</p>;
+}
+
 /** For a question that finds nothing. Both examples find regulations. */
 export const OneThing = ({ path = '/search/' }: { path?: string }) => (
   <>Search for one thing at a time, such as {['popcorn', 'toys'].map((word, i) => <>{i > 0 && ' or '}<a href={`${path}?q=${word}`}>{word}</a></>)}.</>
@@ -106,7 +116,7 @@ async function alsoCalled(text: string, key: string) {
 }
 
 /** `by` is the thing whose name led here, and `also` marks a second meaning of the words. */
-interface Subject { topic: Topic; by?: string; also?: boolean }
+export interface Subject { topic: Topic; by?: string; also?: boolean }
 
 /** A subject can have no regulations, and a regulation can name a thing that its subjects do not. So this answers with
  * the subjects, the regulations that name it in their titles, and, when no subject has any, the subjects one step away
@@ -122,9 +132,7 @@ async function covering(text: string) {
     subjects.set(local, [local, label, sum]);
   }));
   const filed = found.filter(({ label }) => titled(text, label)).map(({ local }): Subject => ({ topic: subjects.get(local)! })).filter(({ topic: [, , sum] }) => sum);
-  for (const [by, also] of [[idea, false], [second, true]] as const) {
-    for (const topic of by?.t ?? []) if (!filed.some((f) => f.topic[0] === topic[0])) filed.push({ topic, by: by!.n, also });
-  }
+  for (const subject of subjectsOf(idea, second)) if (!filed.some((f) => f.topic[0] === subject.topic[0])) filed.push(subject);
   let others = idea ? otherTopics(idea) : [];
   if (!idea && !filed.length) {
     // An everyday word can be part of a longer name, as "phones" is of "Cell phones".
@@ -137,19 +145,30 @@ async function covering(text: string) {
   const shown = new Set(filed.map(({ topic: [, name] }) => name.toLowerCase()));
   const narrower = idea && !idea.r ? (idea.nr ?? []).filter(([, name]) => !shown.has(name.toLowerCase())) : [];
   const none = !filed.length && !narrower.length && !rules.said.length && !rules.renamed.length;
-  return { subjects: filed, narrower, named: idea?.n ?? text, ...rules, others: filed.length ? [] : others, words: none ? await tries(text, true) : [] };
+  return { subjects: filed, narrower, named: idea?.n ?? text, ...rules, others: filed.length ? [] : others, none, words: none ? await tries(text, true) : [] };
+}
+
+export const subjectLines = (subjects: Subject[], q: string) => subjects.map(({ topic: [key, label, rules, see], by, also }): Line => ({
+  key: `fr-topic/${key}`, label, note: <small>{many(rules, 'regulation')}{also && `. One list puts “${q}” under ${by}`}{see && by && `. The Federal Register puts “${by}” under this subject`}</small>,
+}));
+
+/** The subjects with regulations that the words lead to. */
+export function subjectsOf(idea: Idea | null, second: Idea | null): Subject[] {
+  const found = new Map<string, Subject>();
+  for (const [by, also] of [[idea, false], [second, true]] as const) {
+    for (const topic of by?.t ?? []) if (!found.has(topic[0])) found.set(topic[0], { topic, by: by!.n, also });
+  }
+  return [...found.values()];
 }
 
 function Covering({ question, q }: { question: Question; q: string }) {
   const found = useLoad(() => covering(q), [q]);
-  const lines = (subjects: Subject[]) => subjects.map(({ topic: [key, label, rules, see], by, also }): Line => ({
-    key: `fr-topic/${key}`, label, note: <small>{many(rules, 'regulation')}{also && `. One list puts “${q}” under ${by}`}{see && by && `. The Federal Register puts “${by}” under this subject`}</small>,
-  }));
   return (
     <Wait on={found}>
-      {({ subjects, narrower, named, said, renamed, others, words }) => (
+      {({ subjects, narrower, named, said, renamed, others, words, none }) => (
         <>
-          {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={lines(subjects)} /></>}
+          {(asks(q) || none) && <FromHouse q={q} />}
+          {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={subjectLines(subjects, q)} /></>}
           {narrower.length > 0 && (
             <>
               <p class="note">No regulation is filed under “{named}” itself.</p>
@@ -157,11 +176,12 @@ function Covering({ question, q }: { question: Question; q: string }) {
               <ul class="rows">{narrower.map(([key, name, rules]) => <li key={key}><a class="row" href={url.idea(key)}><b>{name}</b><small>{many(rules, 'regulation')}</small></a></li>)}</ul>
             </>
           )}
-          {!subjects.length && !narrower.length && !said.length && !renamed.length && (
+          {none && thingIn(q) && words.length > 0 && <p class="note"><Tries tries={words} path={question.path} /></p>}
+          {none && !thingIn(q) && (
             <p class="note stop">No regulation title or subject here has “{q}”. {words.length ? <Tries tries={words} path={question.path} /> : asks(q) ? <OneThing path={question.path} /> : !others.length && 'Try another word.'} {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
           )}
           <Titled q={q} said={said} renamed={renamed} />
-          {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={lines(others.map((topic) => ({ topic })))} /></>}
+          {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={subjectLines(others.map((topic) => ({ topic })), q)} /></>}
         </>
       )}
     </Wait>
