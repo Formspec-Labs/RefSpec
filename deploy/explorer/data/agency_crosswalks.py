@@ -7,6 +7,8 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
+from refspec.atlas.agency_projection import name_key
+
 __all__ = [
     "BASIS_SOURCES",
     "CROSSWALK_DIR",
@@ -17,6 +19,7 @@ __all__ = [
     "SAM_ORG_MATCHES",
     "UNMATCHED_AUDIT",
     "account_matches",
+    "account_symbol",
     "audit_crosswalk_rows",
     "opm_parent",
     "read_agency_crosswalks",
@@ -112,6 +115,10 @@ OPM_TWINS = {
     "agency/state-department": {"opm-agency/ST", "opm-agency/ST00"},
 }
 
+# The Navy commission filing has no reviewed identifier tying it to FR 623
+# or any other agency. This is a review hold, separate from registry aliases.
+HELD_SOURCES = {"opm-agency/LL11"}
+
 
 # Reviewed FAST Book groups shared by independent SAM roots, including roots
 # without an agency bridge. Never pick a winner by filing order or bridge count.
@@ -130,18 +137,37 @@ SHARED_CGAC = {
 # Keep the exact symbol, including its duration and subaccount, as published.
 HELD_TAS = {
     "012X2002.003", "012X5410", "012X5411", "012X6320",  # HUD, Justice, Treasury, high-risk pool
+    "013 4421", "013X8609", "013X5521",  # FirstNet and International Trade Commission
+    "014X0118", "014X5141",  # National Indian Gaming Commission
+    "015 0100", "015X0104", "015X6078",  # Foreign Claims Settlement Commission
+    "015 1061", "015X6866", "015X8591",  # Parole Commission, Court Services, Ounce of Prevention Council
     "016 4204", "016X4204", "016X6110",  # Pension Benefit Guaranty Corporation
+    "016X5155",  # Panama Canal Commission
     "018 0200",  # Postal Regulatory Commission
     "019 1069", "019X1069", "019X1078",  # International Boundary and Water Commission
+    "019 1082", "019X1082", "019 1087",  # American sections and international fisheries commissions
     "020 0151", "020X0151", "020 0501", "020X0501",  # public broadcasting and legal services
+    "020X0165", "020X1701",  # Committee on Foreign Investment and D.C. National Guard
+    "024X0813", "024X5391",  # Postal Service benefits under OPM
+    "028X6724",  # Health and Human Services under Social Security
     "033 0200", "033X0200", "033X0201",  # National Gallery of Art
     "033X0301", "033 0302", "033X0302", "033 0303", "033X0303", "033 0400",  # Kennedy and Wilson centers
+    "036X0165", "036 0169", "036X0169",  # joint Defense and Veterans Affairs funds
+    "050X4068",  # Securities Investor Protection Corporation
+    "069X0301",  # Surface Transportation Board
+    "070X6157.006",  # Treasury under Homeland Security
+    "089 0212", "089X0212", "089X6430", "089X6432",  # Federal Energy Regulatory Commission
+    "097 0104",  # Court of Appeals for the Armed Forces
 }  # fmt: skip
+
+
+def account_symbol(account):
+    return account["code"] or account["local"].replace("_", " ")
 
 
 def account_matches(sam, agency, account, *, shared):
     """Limit a top-level match to its reviewed Treasury grouping, never a claim of administration."""
-    symbol = account["code"] or account["local"].replace("_", " ")
+    symbol = account_symbol(account)
     cgac = symbol[:3]
     if symbol in HELD_TAS or cgac in {"000", "009", "010", "048"}:
         return False
@@ -167,11 +193,21 @@ def opm_parent(records, code):
     return records.keys.get(prefix + "00", records.keys.get(prefix))
 
 
+def _alias_keys(label):
+    """Keep the publisher's word order and also try 'System, Board' as 'Board of System'."""
+    name = label.partition("NOTE:")[0].replace("¿", ",")
+    yield name_key(name)
+    head, comma, tail = name.partition(",")
+    if comma:
+        yield name_key(f"{tail} of {head}")
+
+
 def audit_crosswalk_rows(
     rows: Iterable[Mapping[str, str]],
     *,
     source_list: str,
     blocked_pairs: Iterable[tuple[str, str]] = (),
+    blocked_alias_names: Iterable[tuple[str, str]] = (),
     blocked_agencies: Iterable[str] = (),
     blocked_sources: Iterable[str] = (),
     parent_of_source: Mapping[str, str] | None = None,
@@ -179,6 +215,7 @@ def audit_crosswalk_rows(
 ) -> list[Mapping[str, str]]:
     """Fail closed on duplicate keys, non-emissions, unknown bases, or sub-bureau parent conflation."""
     blocked_pair_set = set(blocked_pairs)
+    blocked_names = set(blocked_alias_names)
     blocked_agency_set = set(blocked_agencies)
     blocked_source_set = set(blocked_sources)
     prefix = f"{source_list}/"
@@ -200,6 +237,8 @@ def audit_crosswalk_rows(
             raise SystemExit(f"Empty evidence_note for {source_key!r}")
         if (agency_key, source_key) in blocked_pair_set:
             raise SystemExit(f"Blocked non-emission pair ({agency_key!r}, {source_key!r})")
+        if any((agency_key, key) in blocked_names for key in _alias_keys(row["source_name"])):
+            raise SystemExit(f"Blocked partOf alias {source_key!r} for {agency_key!r}")
         if agency_key in blocked_agency_set:
             raise SystemExit(f"Blocked non-emission agency {agency_key!r} referenced by {source_key!r}")
         if source_key in blocked_source_set:
@@ -276,8 +315,9 @@ def read_agency_crosswalks(records, sources, *, paths: Mapping[str, Path] | None
             source_to_agency=existing,
             parent_of_source=parents,
             blocked_pairs=blocked_pairs,
+            blocked_alias_names=records.blocked_alias_names,
             blocked_agencies=records.blocked_agencies,
-            blocked_sources=records.blocked_sources,
+            blocked_sources=records.blocked_sources | HELD_SOURCES,
         )
         for entry in entries:
             for side in ("source", "agency"):

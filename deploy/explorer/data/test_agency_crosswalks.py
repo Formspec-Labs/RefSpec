@@ -23,7 +23,6 @@ from agency_crosswalks import (
     read_agency_crosswalks,
     read_crosswalk,
 )
-from build import Sources
 from extra import read_closures, read_forms
 from read import ROOT, Records, link_agencies, read_atlas_links, read_registry
 
@@ -41,6 +40,12 @@ CISA = "sam-org/500044551"
 FR_IRI = "urn:ref:federal-register-agency:"
 SAM_IRI = "urn:ref:federal-hierarchy-org:"
 OPM_IRI = "urn:ref:opm-ehri-agency-subelement:"
+
+
+def _sources():
+    # Number distinct sources without importing the site's orjson writer.
+    sources = defaultdict(lambda: len(sources))
+    return sources
 
 
 def _row(source=SAM_USDA, target=USDA, **changes):
@@ -151,7 +156,7 @@ def test_invalid_crosswalk_stops_before_emission(tmp_path, rows, error):
     r.add("sam-org", "100006809", "AGRICULTURE, DEPARTMENT OF")
     r.add("agency", "agriculture-department", "Agriculture Department")
     with pytest.raises(SystemExit, match=error):
-        read_agency_crosswalks(r, Sources(), paths={"sam-org": _write(tmp_path / "bad.tsv", *rows)})
+        read_agency_crosswalks(r, _sources(), paths={"sam-org": _write(tmp_path / "bad.tsv", *rows)})
     assert not r.edges
 
 
@@ -167,11 +172,11 @@ def registry(tmp_path_factory):
         "agency-projection",
         "agency-projection-unresolved",
         "agency-registry-fiscal-codes",
-        "agency-registry-aliases",
         "agency-registry-events",
         "agency-registry-lcnaf-links",
     ):
         pq.write_table(pa.table({"empty": pa.array([], type=pa.string())}), folder / f"{name}.parquet")
+    table("aliases", list(_aliases()))
     held = pq.read_table(FIXTURES / "agency_registry_view_1_2/tables/agency-registry-non-emissions.parquet").to_pylist()
     table("non-emissions", [*held, dict(held[0], item_id="batch2:fr258", subject=FR_IRI + "258", subject_value=None)])
     table(
@@ -216,6 +221,27 @@ def registry(tmp_path_factory):
     return folder
 
 
+def _aliases():
+    """Use the reviewed decisions, including aliases with no SAM or OPM identifier."""
+    for suffix in ("", "-2"):
+        batch = f"agency-registry-alias-batch{suffix}"
+        decisions = json.loads((ROOT / f"plans/{batch}-decisions.json").read_bytes())["decisions"]
+        for row in json.loads((ROOT / f"plans/{batch}-candidates.json").read_bytes())["aliases"]:
+            decision = decisions[row["alias_id"]]
+            assert decision["content_digest"] == row["content_digest"]
+            effect = row["answer_effects"][decision["answer"]]
+            if effect["outcome"] == "alias":
+                yield {
+                    "alias_id": row["alias_id"],
+                    "fr_resource": (row["fr_record"] or {}).get("resource_iri"),
+                    "fr_relation": effect.get("fr_relation"),
+                    "target": (row["target"] or {}).get("resource_iri"),
+                    "name_key": row["name_key"],
+                    "reasoning": row["reasoning"],
+                    "records": [],
+                }
+
+
 def _agencies():
     payload = (FIXTURES / "federal_register_native_controls/fr-agencies-2026-12-05.json").read_bytes()
     return fr.parse_agencies_roster(payload, agencies_pin=fr.FR_AGENCIES_2026_12_05).records
@@ -248,7 +274,7 @@ def _registry_records(folder, without=None):
             if kind == "opm-agency":
                 r.add(kind, code, code, ids=[OPM_IRI + code])
     with duckdb.connect() as db:
-        read_registry(db, folder, r, Sources())
+        read_registry(db, folder, r, _sources())
     return r
 
 
@@ -260,11 +286,11 @@ def test_without_does_not_restore_excluded_records_or_invent_regulations_codes(r
     assert (r.at(CISA) is None) == (without == "sam-org")
     existing, added = {"sam-org": (8, 245), "opm-agency": (45, 222), "agency": (0, 0)}[without]
     assert sum(group == "same" for _, _, group, *_ in r.edges) == existing
-    assert read_agency_crosswalks(r, Sources()) == added
+    assert read_agency_crosswalks(r, _sources()) == added
 
 
 def test_without_agency_keeps_the_form_office_and_ecfr_writer(monkeypatch):
-    r, sources = Records(), Sources()
+    r, sources = Records(), _sources()
     read_closures(r)
     read_forms(r, sources)
     assert r.at("omb-form/1615-0126")["x"]["office"] == "U.S. Citizenship and Immigration Services"
@@ -300,8 +326,44 @@ def test_loader_obeys_release_exclusions_and_existing_bridges(registry, tmp_path
     fault = _row(source, target, source_name=r.at(source)["label"], agency_name=r.at(target)["label"])
     before = r.edges.copy()
     with pytest.raises(SystemExit, match=error):
-        read_agency_crosswalks(r, Sources(), paths={"sam-org": _write(tmp_path / "sam.tsv", fault)})
+        read_agency_crosswalks(r, _sources(), paths={"sam-org": _write(tmp_path / "sam.tsv", fault)})
     assert r.edges == before
+
+
+@pytest.mark.parametrize(
+    ("source", "target", "error"),
+    [
+        ("sam-org/300000543", "federal-reserve-system", "Blocked partOf alias"),
+        ("sam-org/300000600", "federal-reserve-system", "Blocked partOf alias"),
+        ("opm-agency/FRBG", "federal-reserve-system", "Blocked partOf alias"),
+        ("opm-agency/LL11", "federal-reserve-system", "Blocked non-emission source"),
+        ("opm-agency/LL11", "national-commission-on-the-future-of-the-navy", "Blocked non-emission source"),
+        ("sam-org/300000421", "defense-department", "Blocked non-emission pair"),
+        ("opm-agency/AFGS", "air-force-department", "Blocked non-emission pair"),
+    ],
+)
+def test_replanting_reviewed_exclusions_with_pinned_labels_fails(registry, tmp_path, source, target, error):
+    r = _registry_records(registry)
+    agency = f"agency/{target}"
+    entry = _row(source, agency, source_name=r.at(source)["label"], agency_name=r.at(agency)["label"])
+    before = r.edges.copy()
+    with pytest.raises(SystemExit, match=error):
+        read_agency_crosswalks(r, _sources(), paths={source.split("/")[0]: _write(tmp_path / "bad.tsv", entry)})
+    assert r.edges == before
+
+
+def test_alias_check_preserves_word_order_and_is_scoped_to_its_agency(registry, tmp_path):
+    r = _registry_records(registry)
+    assert len(r.blocked_alias_names) == 91
+    label = "Board of Governors of the Federal Reserve System."
+    r.add("sam-org", "board", label)
+    target = "agency/federal-reserve-system"
+    entry = _row("sam-org/board", target, source_name=label, agency_name=r.at(target)["label"])
+    with pytest.raises(SystemExit, match="Blocked partOf alias"):
+        read_agency_crosswalks(r, _sources(), paths={"sam-org": _write(tmp_path / "board.tsv", entry)})
+    # The System itself remains a valid identity even though the Board is only part of it.
+    assert read_agency_crosswalks(r, _sources()) == 467
+    assert any((i, j, g) == (r.keys["opm-agency/FR"], r.keys[target], "same") for i, j, g, *_ in r.edges)
 
 
 @pytest.mark.parametrize("direction", ["parent", "children", "opm-prefix"])
@@ -321,7 +383,7 @@ def test_loader_rejects_forest_service_as_usda_before_link_agencies(registry, tm
         entries.pop()
     before = r.edges.copy()
     with pytest.raises(SystemExit, match="Sub-bureau"):
-        read_agency_crosswalks(r, Sources(), paths={child.split("/")[0]: _write(tmp_path / "bad.tsv", *entries)})
+        read_agency_crosswalks(r, _sources(), paths={child.split("/")[0]: _write(tmp_path / "bad.tsv", *entries)})
     assert r.edges == before
 
 
@@ -330,7 +392,7 @@ def test_crosswalks_validate_both_lists_before_emitting_any_edges(registry, tmp_
     before = r.edges.copy()
     bad = _write(tmp_path / "opm.tsv", _row("opm-agency/AG", source_name="Renamed"))
     with pytest.raises(SystemExit, match="opm-agency/AG is"):
-        read_agency_crosswalks(r, Sources(), paths={"sam-org": SAM_ORG_MATCHES, "opm-agency": bad})
+        read_agency_crosswalks(r, _sources(), paths={"sam-org": SAM_ORG_MATCHES, "opm-agency": bad})
     assert r.edges == before
 
 
@@ -339,11 +401,11 @@ def test_conflicting_parents_cannot_hide_a_conflation(registry, tmp_path):
     _edge(r, FOREST, SAM_USDA, "parent", "children")
     _edge(r, FOREST, "sam-org/100011942", "parent", "children")
     with pytest.raises(SystemExit, match="conflicting parents"):
-        read_agency_crosswalks(r, Sources(), paths={"sam-org": _write(tmp_path / "bad.tsv", _row(FOREST))})
+        read_agency_crosswalks(r, _sources(), paths={"sam-org": _write(tmp_path / "bad.tsv", _row(FOREST))})
 
 
 def test_opm_direct_and_parent_coverage(registry):
-    r, sources = _registry_records(registry, without="sam-org"), Sources()
+    r, sources = _registry_records(registry, without="sam-org"), _sources()
     assert read_agency_crosswalks(r, sources) == 245
     link_agencies(r, sources, LISTS)
     direct = set()
@@ -367,12 +429,12 @@ def test_existing_expected_target_does_not_mask_another_target(tmp_path):
     r.add("agency", "homeland-security-department", "Homeland Security Department")
     paths = {"sam-org": _write(tmp_path / "sam.tsv", _row())}
     _edge(r, USDA, SAM_USDA)
-    assert read_agency_crosswalks(r, Sources(), paths=paths) == 0
+    assert read_agency_crosswalks(r, _sources(), paths=paths) == 0
     _edge(r, SAM_USDA, DHS)
     for edges in (r.edges, r.edges[::-1], r.edges[1:]):
         r.edges = edges
         with pytest.raises(SystemExit, match="already links to"):
-            read_agency_crosswalks(r, Sources(), paths=paths)
+            read_agency_crosswalks(r, _sources(), paths=paths)
 
 
 @cache
@@ -404,21 +466,81 @@ def _add_sam_links(r):
             r.edges.extend((r.keys[key], i, "accounts", "holders", 0) for i in accounts[code])
 
 
-def _old_pairs(r):
-    """Original link_agencies rule from f888e3bcb, independent of the new filters."""
+# Freeze 056174002 independently of the production fiscal rules and title review.
+OLD_SHARED_CGAC = {
+    "011": ("100041854", "executive-office-of-the-president"),
+    "016": ("100012049", "labor-department"),
+    "018": ("300000018", "postal-service"),
+    "019": ("100012062", "state-department"),
+    "020": ("100013311", "treasury-department"),
+    "033": ("100076256", "smithsonian-institution"),
+    "049": ("100011765", "national-science-foundation"),
+    "362": ("500049350", "appraisal-subcommittee-of-the-federal-financial-institutions-examination-council"),
+    "511": ("300000084", "court-services-and-offender-supervision-agency-for-the-district-of-columbia"),
+}
+# The title names a different organization or leaves the department uncertain.
+# Keep the exact symbol, including its duration and subaccount, as published.
+OLD_HELD_TAS = {
+    "012X2002.003", "012X5410", "012X5411", "012X6320",  # HUD, Justice, Treasury, high-risk pool
+    "016 4204", "016X4204", "016X6110",  # Pension Benefit Guaranty Corporation
+    "018 0200",  # Postal Regulatory Commission
+    "019 1069", "019X1069", "019X1078",  # International Boundary and Water Commission
+    "020 0151", "020X0151", "020 0501", "020X0501",  # public broadcasting and legal services
+    "033 0200", "033X0200", "033X0201",  # National Gallery of Art
+    "033X0301", "033 0302", "033X0302", "033 0303", "033X0303", "033 0400",  # Kennedy and Wilson centers
+}  # fmt: skip
+
+
+def _prior_account_matches(sam, agency, account, *, shared):
+    """Limit a top-level match to its reviewed Treasury grouping, never a claim of administration."""
+    symbol = account["code"] or account["local"].replace("_", " ")
+    cgac = symbol[:3]
+    if symbol in OLD_HELD_TAS or cgac in {"000", "009", "010", "048"}:
+        return False
+    if cgac not in OLD_SHARED_CGAC:
+        return not shared
+    if (sam["local"], agency["local"]) != OLD_SHARED_CGAC[cgac]:
+        return False
+    if cgac == "011":
+        # The agency column also covers Peace Corps, USTDA and foreign assistance.
+        return account["label"].endswith((", Executive Office of the President", ", Executive Office of President"))
+    if cgac == "511":
+        return symbol == "511 1734"
+    if cgac == "362":
+        return symbol == "362X5026"
+    return True
+
+
+def _old_pairs(r, *, reviewed=False):
+    """Original copy rule from f888e3bcb, optionally with the checks from 056174002."""
+    children = set()
     same, accounts = defaultdict(set), defaultdict(set)
     for a, b, group, _, _ in r.edges:
-        if group == "accounts" and r.rows[b]["list"] == "treasury-account":
+        if group == "parent":
+            children.add(a)
+        elif group == "children":
+            children.add(b)
+        elif group == "accounts" and r.rows[b]["list"] == "treasury-account":
             accounts[a].add(b)
         elif group == "same":
             same[a].add(b)
             same[b].add(a)
+    claims = Counter()
+    for index, held in accounts.items():
+        if index not in children and r.rows[index]["list"] == "sam-org":
+            claims.update(held)
     result = set()
     for index in same:
         matches = {i for i in same[index] if r.rows[i]["list"] == "agency"}
         if r.rows[index]["list"] == "sam-org" and len(matches) == 1:
             (agency,) = matches
+            if reviewed and (index in children or agency in children):
+                continue
             for account in accounts[index] - accounts[agency]:
+                if reviewed and not _prior_account_matches(
+                    r.rows[index], r.rows[agency], r.rows[account], shared=claims[account] > 1
+                ):
+                    continue
                 result.add((agency, account))
                 accounts[agency].add(account)
     return result
@@ -434,40 +556,56 @@ def _pair_digest(r, pairs):
 
 
 def test_publisher_accounts_before_and_after_crosswalks(registry):
-    r, sources = _registry_records(registry), Sources()
+    r, sources = _registry_records(registry), _sources()
     _add_sam_links(r)
     before = _old_pairs(r)
     assert (len(before), len({j for _, j in before})) == (2858, 1676)
     cut = len(r.edges)
     link_agencies(r, sources, LISTS)
     baseline = set(_agency_accounts(r))
-    assert len(baseline) == 784 and baseline <= before
-    assert _pair_digest(r, before - baseline) == "9475741bb82f0cc71f46cdc1e2327bf581c7e2fff95fb2ff7614d10c7bf0faa0"
+    assert len(baseline) == 791 and baseline <= before
+    assert _pair_digest(r, before - baseline) == "c5f883fd902b1fbae3b21b09d501f85dc9acdb0b1c8a722e6ec2715345bb58c2"
     del r.edges[cut:]
 
     assert read_agency_crosswalks(r, sources) == 467
     assert read_agency_crosswalks(r, sources) == 0
     old = _old_pairs(r)
     assert (len(old), len({j for _, j in old})) == (30753, 3478)
+    prior = _old_pairs(r, reviewed=True)
+    assert _pair_digest(r, old - prior) == "c7abd02fe21c2e2fb4596fe3d6208c3f51cad06c9fdefed7228d9c660eeca8da"
     link_agencies(r, sources, LISTS)
     actual = _agency_accounts(r)
-    assert len(actual) == len({j for _, j in actual}) == 3248
+    assert len(actual) == len({j for _, j in actual}) == 3228
     assert baseline <= set(actual) <= old
     # Freeze every intended difference from the old rule. A swap at equal counts must fail.
-    assert _pair_digest(r, old - set(actual)) == "c7abd02fe21c2e2fb4596fe3d6208c3f51cad06c9fdefed7228d9c660eeca8da"
+    assert _pair_digest(r, old - set(actual)) == "7ee20ca70d6590fad3179ae4a99dfe6183809a2f6468a09cc38c1c31ea8b5539"
     parented = {a for a, _, group, *_ in r.edges if group == "parent"}
-    assert not any(i in parented for i, _ in actual)
+    under_foundation = {
+        "national-endowment-for-the-arts": {"417 0100", "417X0100", "417X0101", "417X0400", "417X8040"},
+        "national-endowment-for-the-humanities": {"418 0200", "418X0200", "418X8050"},
+        "institute-of-museum-and-library-services": {"474 0301", "474X0301", "474X8080"},
+    }
+    children = defaultdict(set)
+    for i, j in actual:
+        if i in parented:
+            children[r.rows[i]["local"]].add(r.rows[j]["code"])
+    assert children == under_foundation
+    assert set(actual) - prior == {(i, j) for i, j in actual if i in parented}
     counts = Counter(r.rows[i]["local"] for i, _ in actual)
-    assert len(counts) == 104
+    assert len(counts) == 107
     expected = {
         "agriculture": 308,
-        "defense": 337,
+        "defense": 336,
         "health-and-human-services": 268,
-        "treasury": 293,
-        "interior": 268,
-        "labor": 55,
-        "commerce": 105,
-        "energy": 111,
+        "treasury": 291,
+        "interior": 266,
+        "labor": 54,
+        "commerce": 102,
+        "energy": 107,
+        "homeland-security": 177,
+        "transportation": 271,
+        "justice": 94,
+        "veterans-affairs": 74,
     }
     assert {k: counts[k + "-department"] for k in expected} == expected
     assert counts["postal-service"] == 10 and counts["executive-office-of-the-president"] == 44
@@ -483,6 +621,13 @@ def test_publisher_accounts_before_and_after_crosswalks(registry):
         "national-bipartisan-commission-on-future-of-medicare",
         "federal-financial-institutions-examination-council",
     }
+    assert {r.rows[j]["code"] for _, j in prior - set(actual)} == {
+        "013 4421", "013X5521", "013X8609", "014X0118", "014X5141",
+        "015 0100", "015X0104", "015 1061", "015X6078", "015X6866", "015X8591", "016X5155",
+        "019 1082", "019X1082", "019 1087", "020X0165", "020X1701",
+        "024X0813", "024X5391", "028X6724", "036X0165", "036 0169", "036X0169",
+        "050X4068", "069X0301", "070X6157.006", "089 0212", "089X0212", "089X6430", "089X6432", "097 0104",
+    }  # fmt: skip
     assert not {r.rows[j]["code"] for _, j in actual} & {
         "012X2002.003",
         "020X0151",
@@ -494,13 +639,30 @@ def test_publisher_accounts_before_and_after_crosswalks(registry):
         "011X7840.128",
     }
     assert (r.keys[USDA], r.keys["treasury-account/012X2002"]) in actual
+    assert (r.keys[DHS], r.keys["treasury-account/070X6157.005"]) in actual
+
+
+def test_subtiers_alone_never_supply_accounts_even_for_dual_filings(registry):
+    r = _registry_records(registry)
+    _add_sam_links(r)
+    read_agency_crosswalks(r, _sources())
+    subtiers = {r.keys[f"sam-org/{org.fhorgid}"] for org in _roster() if org.org_type == "Sub-Tier"}
+    matches = [(i, j) if i in subtiers else (j, i) for i, j, g, *_ in r.edges if g == "same" and {i, j} & subtiers]
+    assert (len(subtiers), len(matches), len({j for _, j in matches})) == (738, 149, 148)
+    r.edges = [edge for edge in r.edges if edge[2] != "accounts" or edge[0] in subtiers]
+    assert _old_pairs(r)
+    link_agencies(r, _sources(), LISTS)
+    assert not _agency_accounts(r)
 
 
 @pytest.mark.parametrize(
     ("fault", "keep"),
     [
         ("none", True),
-        ("bureau", False),
+        ("umbrella", True),
+        ("parent direct", False),
+        ("parent via SAM", False),
+        ("shared code only", False),
         ("sub-tier", False),
         ("shared", False),
         ("unbridged claimant", False),
@@ -515,13 +677,21 @@ def test_account_gate_independent_of_edge_order(fault, keep):
         ("sam-org", "one"),
         ("sam-org", "two"),
         ("treasury-account", "999X0001"),
+        ("treasury-account", "999X0002"),
     ]:
         r.add(kind, local, local)
     account = "treasury-account/999X0001"
     _edge(r, "agency/root", "sam-org/one")
     _edge(r, "sam-org/one", account, "accounts", "holders")
-    if fault == "bureau":
+    if fault in {"umbrella", "parent direct", "parent via SAM", "shared code only"}:
         _edge(r, "agency/another", "agency/root", "children", "parent")
+    if fault == "parent direct":
+        _edge(r, "agency/another", account, "accounts", "holders")
+    if fault == "parent via SAM":
+        _edge(r, "agency/another", "sam-org/two")
+        _edge(r, "sam-org/two", account, "accounts", "holders")
+    if fault == "shared code only":
+        _edge(r, "sam-org/two", "treasury-account/999X0002", "accounts", "holders")
     if fault == "sub-tier":
         _edge(r, "sam-org/one", "sam-org/two", "parent", "children")
     if fault in {"shared", "unbridged claimant"}:
@@ -531,18 +701,20 @@ def test_account_gate_independent_of_edge_order(fault, keep):
     if fault == "already direct":
         _edge(r, "agency/root", account, "accounts", "holders")
     old = _old_pairs(r)
-    assert len(old) == {"shared": 2, "already direct": 0}.get(fault, 1)
+    assert len(old) == {"shared": 2, "parent via SAM": 2, "already direct": 0}.get(fault, 1)
+    prior = _old_pairs(r, reviewed=True)
+    assert prior == (old if fault == "none" else set())
     original = r.edges.copy()
     for order in (original, original[::-1]):
         r.edges = order.copy()
-        link_agencies(r, Sources(), LISTS)
+        link_agencies(r, _sources(), LISTS)
         added = {(i, j) for i, j, group, *_ in r.edges[len(order) :] if group == "accounts"}
         assert added == (old if keep else set())
-        assert len(_agency_accounts(r)) == int(keep or fault == "already direct")
+        assert len(_agency_accounts(r)) == int(keep or fault in {"already direct", "parent direct"})
 
 
 def test_atlas_loads_matches_before_account_and_regulations_links(monkeypatch, tmp_path):
-    r, sources = Records(), Sources()
+    r, sources = Records(), _sources()
     r.add("sam-org", "100006809", "AGRICULTURE, DEPARTMENT OF")
     r.add("agency", "agriculture-department", "Agriculture Department", x={"codes": []})
     r.add("treasury-account", "012X0100", "General account")

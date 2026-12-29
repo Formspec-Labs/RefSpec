@@ -11,7 +11,7 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-from agency_crosswalks import account_matches, opm_parent, read_agency_crosswalks
+from agency_crosswalks import SHARED_CGAC, account_matches, account_symbol, opm_parent, read_agency_crosswalks
 from text import tokens
 
 HERE = Path(__file__).resolve().parent
@@ -100,6 +100,7 @@ class Records:
         self.rows, self.ids, self.keys, self.edges = [], {}, {}, []
         self.lists = set()
         self.blocked_pairs, self.blocked_agencies, self.blocked_sources = set(), set(), set()
+        self.blocked_alias_names = set()
         # The published tables have no fields for title citations or ranges between Code sections.
         # Keep those out of the CFR tables until the explorer assembles its graph.
         self.explorer_edges = []
@@ -278,25 +279,26 @@ def link_agencies(records, sources, lists):
     """Join the registry, eCFR review and Atlas only after all three have supplied their matches."""
     rows = records.rows
     same, accounts = defaultdict(set), defaultdict(set)
-    children = set()
+    parents = defaultdict(set)
     identities = {"agency", "regsgov", "ecfr-agency", "sam-org"}
     for a, b, group, _, _ in records.edges:
-        if group == "parent":
-            children.add(a)
-        elif group == "children":
-            children.add(b)
+        if group in ("parent", "children"):
+            child, parent = (a, b) if group == "parent" else (b, a)
+            if rows[child]["list"] in ("agency", "sam-org"):
+                parents[child].add(parent)
         elif group == "accounts" and rows[b]["list"] == "treasury-account":
             accounts[a].add(b)
         elif group == "same" and rows[a]["list"] in identities and rows[b]["list"] in identities:
             same[a].add(b)
             same[b].add(a)
 
-    # Atlas emits parentEntity for every SAM sub-tier. Count independent
-    # claimants before looking at bridges, so a missing bridge cannot break a tie.
+    # Atlas gives every SAM sub-tier a parent. Count each root once per
+    # fiscal code, including roots without a registry match.
+    codes = {i: {account_symbol(rows[j])[:3] for j in held} for i, held in accounts.items()}
     claims = Counter()
-    for index, held in accounts.items():
-        if index not in children and rows[index]["list"] == "sam-org":
-            claims.update(held)
+    for index, cgacs in codes.items():
+        if index not in parents and rows[index]["list"] == "sam-org":
+            claims.update(cgacs)
 
     def agencies(index):
         return {i for i in same[index] if rows[i]["list"] == "agency"}
@@ -306,13 +308,22 @@ def link_agencies(records, sources, lists):
 
     for index in sorted(same, key=lambda i: rows[i]["local"]):
         kind = rows[index]["list"]
-        if kind == "sam-org" and index not in children and len(matches := agencies(index)) == 1:
+        if kind == "sam-org" and index not in parents and len(matches := agencies(index)) == 1:
             (agency,) = matches
-            if agency in children:
-                continue
+            # A registry umbrella can contain independent SAM roots. Only a
+            # dedicated code absent from the parent can cross that boundary.
+            parent_codes = set()
+            for parent in parents.get(agency, ()):
+                parent_codes.update(codes.get(parent, ()))
+                for source in same.get(parent, ()):
+                    parent_codes.update(codes.get(source, ()))
             why = "The Treasury account shares a fiscal code via SAM.gov. The code alone cannot establish who administers it."
             for account in sorted(accounts[index] - accounts[agency]):
-                if not account_matches(rows[index], rows[agency], rows[account], shared=claims[account] > 1):
+                cgac = account_symbol(rows[account])[:3]
+                shared = claims[cgac] > 1
+                if agency in parents and (shared or cgac in SHARED_CGAC or cgac in parent_codes):
+                    continue
+                if not account_matches(rows[index], rows[agency], rows[account], shared=shared):
                     continue
                 records.edges.append((agency, account, "accounts", "holders", rule(why, kind)))
                 accounts[agency].add(account)
@@ -493,6 +504,13 @@ def read_registry(db, folder, records, sources):
     for item in table("agency-registry-aliases"):
         if item["fr_resource"] not in rows:
             continue
+        if item["fr_relation"] == "partOf":
+            agency = records.key(records.ids[item["fr_resource"]])
+            target = item["target"]
+            if target is None:
+                records.blocked_alias_names.add((agency, item["name_key"]))
+            elif target in records.ids:
+                records.blocked_pairs.add((agency, records.key(records.ids[target])))
         name = item["alias_id"].removeprefix("alias:")
         cite = [[r["citation"], r["url"]] for r in item["records"] or []]
         row = rows[item["fr_resource"]]
@@ -600,9 +618,7 @@ def own_name(names, start, title, first):
     names = [(*one[:4], {tuple(place) for place in one[4] if place[1] != "note"}) for one in names]
     whole = [one for one in names if one[2] is None]
     if start:
-        found = [one for one in whole if one[:2] == start] or [
-            one for one in whole if titled(one) and 0 < ahead(one) <= 6
-        ]
+        found = [one for one in whole if one[:2] == start] or [one for one in whole if titled(one) and 0 < ahead(one) <= 6]  # fmt: skip
         if not found and len(whole) == 1:
             near = 0 < ahead(whole[0]) <= (1 if len(names) == 1 else 6)
             found = whole if near or whole[0][0] == UNPRINTED or first & whole[0][4] else []
@@ -851,8 +867,10 @@ def read_moves(db):
         # Otherwise chain into a subsequent rewrite table starting the year after this rewrite ended
         # (e.g. 17-1 ending 1947 -> 17-2 starting 1948, 39-1 ending 1960 -> 39-2 starting 1961).
         next_tables = [
-            (REWRITES[n][1], n) for n in REWRITES if REWRITES[n][0] == year + 1 < REWRITES[n][1] and place in tables[n]
-        ]
+            (REWRITES[n][1], n)
+            for n in REWRITES
+            if REWRITES[n][0] == year + 1 < REWRITES[n][1] and place in tables[n]
+        ]  # fmt: skip
         if next_tables:
             next_year, name = min(next_tables)
             return {end for one in tables[name][place] for end in (today(one, next_year) if one else [None])}

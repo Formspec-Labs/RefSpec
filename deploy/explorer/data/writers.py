@@ -38,7 +38,9 @@ CHAPTER_AGENCIES = {
     ("32", "VII"): "air-force-department",
 }
 CHAPTER_IS = "the department that writes this chapter"
-CHAPTER_BASIS = "The eCFR chapter heading names this department; the eCFR's agency list covers only Subtitle A as Defense."
+CHAPTER_BASIS = (
+    "The eCFR chapter heading names this department; the eCFR's agency list covers only Subtitle A as Defense."
+)
 # Food and Nutrition Service was renamed to Food and Nutrition Administration (event:fr200), not placed under it.
 RENAMED_AGENCIES = {
     "food-and-nutrition-service": "food-and-nutrition-administration",
