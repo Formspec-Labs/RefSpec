@@ -15,7 +15,7 @@ are filed under it.
 Under the version folder, in a folder of its own so that a new grouping never meets an old cache:
   <n>    ideas, 64 a file, those in the most lists first
   k/<n>  hash -> idea number, for each address ("lcsh/sh85027699"), English name
-         ("=coffee") and name in another language ("~kahvi", in kf/ if split)
+         ("=coffee"), second meaning ("?medicine") and name in another language ("~kahvi", in kf/ if split)
   paths  puzzles, each a shortest walk from one idea to another
   graph  compact links and bridge names in the same order as the ideas
 """
@@ -344,8 +344,8 @@ def subjects(held, ideas, near):
     """For each idea: the topics that its regulations are filed under, and other topics to try when it has none.
 
     A topic counts as the idea's own when it is matched to the heading, or when the Federal Register's thesaurus sends
-    the heading there, as in "Vaccines, see Immunization". Others are never a guess from the size of a list. They come from
-    one or two steps up, or else from what a publisher relates to it. Links that skip a heading ("via") are left out,
+    the heading there, as in "Vaccines, see Immunization". Others are one step up, or else what a publisher relates to it.
+    Two steps up is too far: medicine led to Scientists. Links that skip a heading ("via") are left out,
     because they lead from salt to gemstones. One kind of neighbor stays: a thing under the same wider idea with a name
     that holds this one, as Pets are "companion dogs" too.
     """
@@ -378,7 +378,6 @@ def subjects(held, ideas, near):
         if not found:
             beside = {k for m in parents for k, via in near[m]["v"].items() if via is None}
             kin = {i for k in beside if any(words in name for name in called[k]) for i in own[k]}
-            found = {i for m in parents for far in above(m) for i in own[far]} - kin
         if not found and not kin:
             found = {i for m in near[n]["s"] for i in own[m]}
         yield [], (rows(kin) + rows(found))[:NEARBY]
@@ -550,6 +549,11 @@ def names(held, ideas, primary=None):
                 fallback[fold(held.name(i))].add(n)
     for words, n in bare.items():
         english.setdefault(words, n)
+    # Another heading can claim the bare name too, as "Kids (Children)" does with "Kids (Goats)".
+    for n, members in enumerate(ideas):
+        for name in short(held, members):
+            if english.get(name, n) != n and bare.get(name) == english[name]:
+                del english[name]
     # The heading's own other names are the most exact: MeSH files "Bigfoot" under mythical animals, too.
     for exact in (True, False):
         for n, members in enumerate(ideas):
@@ -563,6 +567,29 @@ def names(held, ideas, primary=None):
     english.pop("", None)
     foreign.pop("", None)
     return english, foreign
+
+
+def short(held, members):
+    """Names that a heading gives itself in brackets: "Planes (Airplanes)" under Airplanes."""
+    top = fold(held.name(members[0][0]))
+    for name in held.others(members[0][0]):
+        if (match := QUALIFIED.fullmatch(name)) and fold(match[2]) == top:
+            yield fold(match[1])
+
+
+def second_names(held, ideas, english, own):
+    """Where a name can also mean a thing with regulations: "medicine" is another name for Drugs. For a name that leads
+    to no idea, or to one without topics of its own. They stay apart from the names that mark words in a text."""
+    found = {}
+    for n, members in enumerate(ideas):
+        if not own[n]:
+            continue
+        kept = [i for i, how in members if how in ("", "same", "derived_2hop") and held.slug(i) not in FOREIGN]
+        for name in {*short(held, members), *(fold(clean(a)) for i in kept for a in (held.name(i), *held.others(i)))}:
+            first = english.get(name)
+            if name and first != n and (first is None or not own[first]):
+                found.setdefault(name, n)
+    return found
 
 
 def describe(held, members, near, label, also=None):
@@ -621,7 +648,8 @@ def add_ideas(out):
         return [held.key(i), held.name(i)]
 
     described = [describe(held, members, near[n], label, also.get(n)) for n, members in enumerate(ideas)]
-    extra = zip(subjects(held, ideas, near), titled(held, ideas, held.parts), strict=True)
+    leads = list(subjects(held, ideas, near))
+    extra = zip(leads, titled(held, ideas, held.parts), strict=True)
     for idea, ((own, others), parts) in zip(described, extra, strict=True):
         idea |= {k: v for k, v in (("t", own), ("o", others), ("p", parts)) if v}
     files = {"graph": pack_ideas_csr(described, compact=True)}
@@ -631,6 +659,7 @@ def add_ideas(out):
     files["paths"] = orjson.dumps([[label(n) for n in path] for path in puzzles(near, english)])
     texts = {held.key(members[0][0]): n for n, members in enumerate(ideas)}
     texts.update((f"={name}", n) for name, n in english.items())
+    texts.update((f"?{name}", n) for name, n in second_names(held, ideas, english, [own for own, _ in leads]).items())
     translations = {f"~{name}": n for name, n in foreign.items()}
     info = {"count": len(ideas), "perFile": IDEAS_PER_FILE, "keyFiles": KEY_FILES, "graph": "graph"}
     keys = key_files(texts | translations)

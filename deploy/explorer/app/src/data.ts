@@ -1,4 +1,4 @@
-import { citation, fold, forms, place as filed, tokens, yearOnly } from './text.ts';
+import { citation, fold, forms, place as filed, stem, tokens, yearOnly } from './text.ts';
 
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
@@ -261,7 +261,7 @@ export function pickWordFiles(wordStarts: string[], word: string, cap = 12): num
 }
 
 /** The most used word that is spelled almost like this one and starts the same way. */
-async function nearest(word: string): Promise<string | null> {
+export async function nearest(word: string): Promise<string | null> {
   if (word.length < 4 || /\d/.test(word)) return null;
   // Two letters off is another word when the word is short: "evict" is not "event".
   const most = word.length > 6 ? 2 : 1;
@@ -285,8 +285,6 @@ export interface Results {
   exact: number[];
   all: number[];
   missing: string[];
-  /** When nothing has every word: other searches that find something. */
-  tries: string[];
 }
 
 /** Resolve only citations that exist in this release. A shared first page can name several laws. */
@@ -324,9 +322,9 @@ export async function additionalHits<T extends { key: string }>(live: T[], numbe
   return live.filter((_, i) => !duplicate[i]);
 }
 
-export async function search(text: string, again = false): Promise<Results> {
+export async function search(text: string): Promise<Results> {
   const split = tokens(text);
-  if (!split.length || yearOnly(text)) return { exact: [], all: [], missing: [], tries: [] };
+  if (!split.length || yearOnly(text)) return { exact: [], all: [], missing: [] };
   const [cited, exact, sets] = await Promise.all([
     citedRecords(text), exactNames(split),
     Promise.all(split.map((word, i) => holding(word, i === split.length - 1))),
@@ -341,31 +339,19 @@ export async function search(text: string, again = false): Promise<Results> {
   }
   const all = [...first, ...tiers.flatMap((tier) => tier.sort((a, b) => a - b))];
   const missing = split.filter((_, i) => !sets[i].all.size);
-  return { exact: [...first], all, missing, tries: all.length || again ? [] : await others(split, missing) };
+  return { exact: [...first], all, missing };
 }
 
-const SMALL = new Set(('a an and any are about allowed am at be by can could did do does for from get has have how i if in is it legal may me must my need no not '
-  + 'of on or our should some the their there this to was we what when where which who why will with would you your').split(' '));
-
-/** The most used word that starts with this one: "eviction" for "evict". */
-async function longer(word: string): Promise<string | null> {
-  if (word.length < 4) return null;
+/** The most used word with the same stem: "eviction" for "evicted". */
+export async function related(word: string): Promise<string | null> {
+  const root = stem(word);
+  if (!root) return null;
   let best: [string, number] | null = null;
-  const first = Math.max(0, place(manifest.words, word));
+  const first = Math.max(0, place(manifest.words, root));
   for (let f = first; f < Math.min(first + PREFIX_FILES, manifest.words.length); f++) {
-    for (const [other, uses] of (await words(f)).head) if (other.startsWith(word) && (!best || uses > best[1])) best = [other, uses];
+    for (const [other, uses] of (await words(f)).head) if (other !== word && stem(other) === root && (!best || uses > best[1])) best = [other, uses];
   }
   return best?.[0] ?? null;
-}
-
-/** Drop the small words of a question and repair the rest. Offer them together if that finds something, or else one by one. */
-async function others(split: string[], missing: string[]): Promise<string[]> {
-  const kept = split.filter((word) => !SMALL.has(word));
-  const fixed = (await Promise.all(kept.map(async (word) => (missing.includes(word) ? await longer(word) ?? nearest(word) : word)))).filter((word) => word !== null);
-  const together = fixed.join(' ');
-  if (!fixed.length || together === split.join(' ') && fixed.length === 1) return [];
-  if (fixed.length === kept.length && (await search(together, true)).all.length) return [together];
-  return fixed.length > 1 || fixed.length < kept.length ? fixed.slice(0, 3) : [];
 }
 
 /** The list that each record is in, by record number. */
