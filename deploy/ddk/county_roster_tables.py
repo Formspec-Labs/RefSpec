@@ -64,19 +64,23 @@ COUNTY_ROSTER_RELATIONSHIPS = [
         "source": {"dataset": "us-counties", "paths": [[{"field": field}]]},
         "target": {"dataset": target, "paths": [[{"field": field}]]},
         "match": "equal",
-        "cardinality": "many_to_one",
         "nulls": "reject",
         "scope": "same_release",
         "meaning": meaning,
-        **resolution,
+        **rules,
     }
-    for field, target, meaning, resolution in (
-        ("state_fips", "us-states", "Open the state or area that contains this county.", {"resolution": "required"}),
+    for field, target, meaning, rules in (
+        (
+            "state_fips",
+            "us-states",
+            "Open the state or area that contains this county.",
+            {"cardinality": "many_to_one", "resolution": "required"},
+        ),
         (
             "county_fips",
             "county-succession",
             "Open the change history when this code appears in a Census notice.",
-            {"resolution": "unresolved_allowed", "unresolvedReason": "scope_boundary"},
+            {"cardinality": "one_to_one", "resolution": "unresolved_allowed", "unresolvedReason": "scope_boundary"},
         ),
     )
 ]

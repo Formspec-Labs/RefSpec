@@ -82,17 +82,29 @@ def _states(directory: Path, pins: dict) -> dict[str, dict]:
 
     # Census publishes the three freely associated states only in the companion table.
     html = _capture(directory, ANSI, pins[ANSI])
-    start = html.index("<table", html.index("and the Freely Associated States</h5>"))
+    title = "State FIPS Codes for Outlying Areas of the United States and the Freely Associated States"
+    for heading in re.finditer(r"<h5>([^<]*)</h5>", html):
+        if " ".join(heading[1].split()) == title:
+            break
+    else:
+        raise ValueError("Missing Census companion table heading")
+    start = html.index("<table", heading.end())
     table = ElementTree.fromstring(html[start : html.index("</table>", start) + len("</table>")])
     status = {"1": "territory", "2": "minor_outlying", "3": "freely_associated"}
+    expected = dict.fromkeys(("60", "66", "69", "72", "78"), "1")
+    expected.update({"74": "2", "64": "3", "68": "3", "70": "3"})
     kinds = {"11": "district"}
     for row in table.findall(".//tr"):
         cells = row.findall("td")
         if len(cells) == 4:
-            name, fips, abbr, code = (cell.text for cell in cells)
+            name, fips, abbr, code = ((cell.text or "").strip() for cell in cells)
+            if expected.pop(fips, None) != code or CENSUS_STATE_FIPS_TO_ABBR[fips] != abbr or not name:
+                raise ValueError(f"Invalid Census companion area: {fips} {abbr} status {code}")
             kinds[fips] = status[code]
             if code == "3":
                 add(abbr, fips, "", name, ANSI)
+    if expected:
+        raise ValueError(f"Missing Census companion area codes: {', '.join(sorted(expected))}")
     reader = csv.reader(StringIO(_capture(directory, STATE, pins[STATE])), delimiter="|")
     next(reader)
     for abbr, fips, ns, name in reader:

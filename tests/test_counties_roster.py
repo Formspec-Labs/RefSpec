@@ -1,5 +1,6 @@
 """Prove the active geography, its provenance and the boundary with historical codes."""
 
+import gzip
 import json
 import os
 import shutil
@@ -145,6 +146,46 @@ def _plant(monkeypatch, target, before, after):
     monkeypatch.setattr(roster, "_capture", capture)
 
 
+def test_repinned_companion_accepts_heading_whitespace_but_requires_um(tmp_path, monkeypatch, rosters):
+    directory = shutil.copytree(roster.EVIDENCE, tmp_path / "evidence")
+    archive = directory / (roster.ANSI + ".gz")
+    manifest = directory / "sources.json"
+    pins = json.loads(manifest.read_bytes())
+
+    def repin(raw):
+        compressed = gzip.compress(raw, mtime=0)
+        archive.write_bytes(compressed)
+        pins[roster.ANSI].update(
+            raw_bytes=len(raw),
+            raw_sha256=sha256(raw).hexdigest(),
+            gz_bytes=len(compressed),
+            gz_sha256=sha256(compressed).hexdigest(),
+        )
+        manifest.write_text(json.dumps(pins, ensure_ascii=False, indent=2) + "\n")
+        monkeypatch.setattr(roster, "SOURCES_PIN", "sha256:" + sha256(manifest.read_bytes()).hexdigest())
+
+    original = gzip.decompress(archive.read_bytes())
+    spaced = original.replace(b"Freely Associated States</h5>", b"Freely  Associated States </h5>", 1)
+    assert spaced != original
+    repin(spaced)
+    assert {r["state_fips"]: r["jurisdiction_kind"] for r in roster.state_roster(directory)} == {
+        r["state_fips"]: r["jurisdiction_kind"] for r in rosters["us-states"]
+    }
+    um = b"<tr><td>U.S. Minor Outlying Islands</td>\n<td>74</td>\n<td>UM</td>\n<td>2</td>\n</tr>"
+    assert spaced.count(um) == 1
+    repin(spaced.replace(um, b""))
+    with pytest.raises(ValueError, match="Missing Census companion.*74"):
+        roster.state_roster(directory)
+
+
+@pytest.mark.parametrize(("abbr", "status"), [("UM", "2"), ("FM", "3"), ("MH", "3"), ("PW", "3"), ("PR", "1")])
+def test_companion_rejects_wrong_area_status(monkeypatch, abbr, status):
+    cells = f"<td>{abbr}</td>\n<td>"
+    _plant(monkeypatch, roster.ANSI, cells + status, cells + ("2" if status == "1" else "1"))
+    with pytest.raises(ValueError, match="Invalid Census companion"):
+        roster.state_roster()
+
+
 def test_duplicate_county_and_conflicting_region_names_fail(monkeypatch):
     with monkeypatch.context() as patch:
         _plant(patch, roster.COUNTY, "AL|01|003|", "AL|01|001|")
@@ -255,7 +296,11 @@ def test_catalog_fragment_matches_the_rows_and_geography_definitions(rosters):
         "required",
         "many_to_one",
     )
-    assert (history["target"]["dataset"], history["resolution"]) == ("county-succession", "unresolved_allowed")
+    assert (history["target"]["dataset"], history["resolution"], history["cardinality"]) == (
+        "county-succession",
+        "unresolved_allowed",
+        "one_to_one",
+    )
     for link, key in ((state, "state_fips"), (history, "county_fips")):
         assert link["source"]["dataset"] == "us-counties"
         assert link["source"]["paths"] == link["target"]["paths"] == [[{"field": key}]]
