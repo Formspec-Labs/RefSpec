@@ -56,7 +56,7 @@ const THINGS: Thing[] = [
     art: <><path class="o y" d="M198 450h16v16h-16z" /><path class="o r" d="M215 450h16v16h-16z" /><path class="o w" d="M206 440h16v11h-16z" /><circle class="o y" cx="244" cy="458" r="8" /></>,
   },
   {
-    name: 'Refrigerator door', topic: '019fc4eb-9000-7fb8-ab82-89a027d3e47a', lead: '16-1750', says: 'The door has to open from the inside.', box: [38, 486, 78, 152],
+    name: 'Refrigerator door', topic: '019fc4eb-9000-7fb8-ab82-89a027d3e47a', lead: '16-1750', says: 'A refrigerator door has to open from the inside.', box: [38, 486, 78, 152],
     art: <><path class="o w" d="M46 494h62v140H46z" /><path class="o" d="M46 540h62M98 510v20M98 552v34" /><path class="o y" d="M58 556h18v14H58z" /><path class="o r" d="M66 508h12v14H66z" /></>,
   },
   {
@@ -129,7 +129,7 @@ export function House() {
               <h2>{says}</h2>
               <p class="quiet">{many(parts.length, 'regulation')} filed under “{topic}”.</p>
               <Rows rows={parts} start={1} key={topic} />
-              <p class="below"><a href={url.search(topic)}>See every name for it</a></p>
+              <p class="below"><a href={url.search(topic)}>Look up “{topic}”</a></p>
             </>
           )}
         </Wait>

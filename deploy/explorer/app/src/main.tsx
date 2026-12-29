@@ -17,9 +17,9 @@ import { QUESTIONS } from './words.ts';
 
 const NAV = [
   ['/', 'Home'],
-  ['/read/', 'Read a text'],
-  ['/path/', 'Play'],
   ['/lists/', 'Browse all'],
+  ['/read/', 'Paste a text'],
+  ['/path/', 'Play'],
 ];
 
 /** Two lists with one entry matched across them. public/icon.svg holds the same drawing. */
