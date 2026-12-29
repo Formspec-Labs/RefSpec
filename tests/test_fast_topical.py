@@ -161,11 +161,7 @@ def test_native_snapshot_pins_current_lcsh_link_shape(
     native_snapshot: fast.ParsedFASTTopicalNativeSnapshot,
 ) -> None:
     """Pins 427,423 rows carrying LCSH links and the schema:sameAs / skos:relatedMatch link counts."""
-    counts = Counter(
-        link.predicate_iri
-        for row in native_snapshot.rows
-        for link in row.lcsh_links
-    )
+    counts = Counter(link.predicate_iri for row in native_snapshot.rows for link in row.lcsh_links)
 
     assert sum(bool(row.lcsh_links) for row in native_snapshot.rows) == 427_423
     assert counts == {
@@ -181,11 +177,7 @@ def test_native_snapshot_preserves_publisher_lcsh_statements_without_promotion(
     """Pins verbatim native statements and digests, with MARC $wnnd links read as relatedMatch."""
     by_id = native_snapshot.by_numeric_id()
     base_exact = by_id["435760"].lcsh_links[0]
-    changed_related = next(
-        link
-        for link in by_id["822259"].lcsh_links
-        if link.target_iri.endswith("sh85009971")
-    )
+    changed_related = next(link for link in by_id["822259"].lcsh_links if link.target_iri.endswith("sh85009971"))
 
     assert base_exact.predicate_iri == fast.FAST_SCHEMA_SAME_AS
     assert base_exact.native_statement == (
@@ -193,9 +185,7 @@ def test_native_snapshot_preserves_publisher_lcsh_statements_without_promotion(
         "<http://id.loc.gov/authorities/subjects/sh2012001440> ."
     )
     assert base_exact.source_encoding == "ntriplesStatement"
-    assert base_exact.source_record_digest == fast.sha256_digest(
-        base_exact.native_statement.encode("utf-8")
-    )
+    assert base_exact.source_record_digest == fast.sha256_digest(base_exact.native_statement.encode("utf-8"))
 
     assert "$wnnd" in changed_related.native_statement
     assert changed_related.predicate_iri == fast.FAST_SKOS_RELATED_MATCH
@@ -604,7 +594,10 @@ def test_bulk_associations_match_the_atlas_s27_oracle(native_snapshot) -> None:
     assert canonical_digest(conflicts) == "sha256:1356649e1ce7792ec8b2df69c2d4c3bc0eb5e567b41d48bd0217c85ac15ea216"
 
 
-@pytest.mark.parametrize("target", ['"literal"', "<http://example.org/fast/2>", "<http://id.worldcat.org/fast/x>"])
+@pytest.mark.parametrize(
+    "target",
+    ['"literal"', "<http://example.org/fast/2>", "<http://id.worldcat.org/fast/x>", "<http://id.worldcat.org/fast/٢>"],
+)
 def test_related_requires_a_fast_identifier(tmp_path, target) -> None:
     import zipfile
 
@@ -613,3 +606,15 @@ def test_related_requires_a_fast_identifier(tmp_path, target) -> None:
         archive.writestr("FASTTopical.nt", f"<{fast.FAST_URI_BASE}1> <{fast._SKOS_RELATED}> {target} .\n")
     with pytest.raises(fast.FASTTopicalSourceDriftError, match="related target at line 1"):
         fast._parse_native_base(path)
+
+
+def test_related_normalizes_padded_target_like_broader(tmp_path, monkeypatch) -> None:
+    import zipfile
+
+    path = tmp_path / "mini.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(
+            "FASTTopical.nt", f"<{fast.FAST_URI_BASE}1> <{fast._SKOS_RELATED}> <{fast.FAST_URI_BASE}002> .\n"
+        )
+    monkeypatch.setattr(fast, "FAST_TOPICAL_BASE_ACTIVE_COUNT", 0)
+    assert fast._parse_native_base(path)[1] == {"1": ["2"]}

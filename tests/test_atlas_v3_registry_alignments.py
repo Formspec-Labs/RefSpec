@@ -686,23 +686,23 @@ def test_mapping_claims_pin_both_exact_atlas_endpoint_releases(mapping_release) 
 
 @LCSH_RELEASE_GROUP
 def test_lcsh_endpoint_release_covers_every_alignment_target(endpoint_release) -> None:
-    """The consolidated LCSH release holds 514,837 resources and contains every alignment target."""
+    """The consolidated LCSH release holds 518,125 resources and contains every alignment target."""
 
     # REF-040 consolidated the three per-consumer LCSH endpoint releases
     # (this one among them) into one release: every current LCSH heading
-    # plus only the deprecated headings a held mapping candidate references.
+    # plus deprecated headings needed by mappings or held successors.
     assert endpoint_release.key == "lcsh-subjects-consolidated-2026-08-06"
     assert endpoint_release.scope == "captureSubset"
     assert endpoint_release.source_release_digest == (
-        "sha256:572fe30b22ee032849e3bf608f8232bde845774309a48a9804b4ba71ff900159"
+        "sha256:9e1a08407668a0f7037f2f7802401cb58ca4db0096c9663e33f7973597c85550"
     )
-    assert len(endpoint_release.resources) == 514_837
-    assert len({resource.iri for resource in endpoint_release.resources}) == 514_837
-    assert len(endpoint_release.relations) == 301_442
+    assert len(endpoint_release.resources) == 518_125
+    assert len({resource.iri for resource in endpoint_release.resources}) == 518_125
+    assert len(endpoint_release.relations) == 326_183
     assert endpoint_release.metadata["linesScanned"] == 521_055
     assert endpoint_release.metadata["completePublisherRelease"] is False
     assert endpoint_release.metadata["currentHeadingCount"] == 513_210
-    assert endpoint_release.metadata["deprecatedHeadingsRetainedCount"] == 1_627
+    assert endpoint_release.metadata["deprecatedHeadingsRetainedCount"] == 4_915
     assert endpoint_release.metadata["deprecatedTotalInPublisherFile"] == 7_845
     # The alignment's 1,966 endpoints are a subset of the consolidated release.
     alignment_iris = alignments.parse_eurovoc_lcsh_alignment_file(
@@ -715,45 +715,52 @@ def test_lcsh_endpoint_release_covers_every_alignment_target(endpoint_release) -
 def test_lcsh_endpoint_release_is_english_only_and_keeps_publisher_iris_without_lccn(
     endpoint_release,
 ) -> None:
-    """Labels are English-only with one preferred role, and 46,831 resources lacking an LCCN keep their publisher IRIs."""
+    """Labels are English-only with one preferred role, and 50,119 resources lacking an LCCN keep their publisher IRIs."""
 
-    assert sum(len(resource.labels) for resource in endpoint_release.resources) == 910_544
+    assert sum(len(resource.labels) for resource in endpoint_release.resources) == 913_832
     assert endpoint_release.dropped_label_count == 0
     assert all(label.language == "en" for resource in endpoint_release.resources for label in resource.labels)
     assert all(
         sum(label.role == "preferred" for label in resource.labels) == 1 for resource in endpoint_release.resources
     )
-    without_lccn = [resource for resource in endpoint_release.resources if not resource.notations]
-    assert len(without_lccn) == 46_831
-    assert all(resource.native_payload["lccn"] is None for resource in without_lccn)
+    without_lccn = [resource for resource in endpoint_release.resources if resource.native_payload["lccn"] is None]
+    assert len(without_lccn) == 50_119
+    assert all(
+        r.notations == tuple(iri.rsplit("/", 1)[-1] for iri in r.native_payload["collectionIris"]) for r in without_lccn
+    )
     assert all(resource.iri.startswith("http://id.loc.gov/authorities/subjects/") for resource in without_lccn)
 
 
 @LCSH_RELEASE_GROUP
 def test_lcsh_endpoint_release_preserves_all_authority_classes(endpoint_release) -> None:
-    """All twelve madsrdf authority classes are retained, and every relation joins two held IRIs by skos:broader."""
+    """All twelve authority classes survive, and each native relation joins two held IRIs."""
 
     assert endpoint_release.metadata["authorityTypeCounts"] == {
-        "madsrdf:ComplexSubject": 197_347,
-        "madsrdf:ConferenceName": 1,
-        "madsrdf:CorporateName": 9_873,
-        "madsrdf:FamilyName": 24_381,
-        "madsrdf:GenreForm": 426,
-        "madsrdf:Geographic": 55_620,
+        "madsrdf:ComplexSubject": 198_131,
+        "madsrdf:ConferenceName": 4,
+        "madsrdf:CorporateName": 9_984,
+        "madsrdf:FamilyName": 24_386,
+        "madsrdf:GenreForm": 1_144,
+        "madsrdf:Geographic": 55_731,
         "madsrdf:HierarchicalGeographic": 41_223,
-        "madsrdf:NameTitle": 22,
+        "madsrdf:NameTitle": 24,
         "madsrdf:PersonalName": 1,
         "madsrdf:Temporal": 34,
-        "madsrdf:Title": 87,
-        "madsrdf:Topic": 185_822,
+        "madsrdf:Title": 90,
+        "madsrdf:Topic": 187_373,
     }
     resource_iris = {resource.iri for resource in endpoint_release.resources}
     assert all(
-        relation.subject in resource_iris
-        and relation.object in resource_iris
-        and relation.predicate == str(SKOS.broader)
+        relation.subject in resource_iris and relation.object in resource_iris
         for relation in endpoint_release.relations
     )
+    assert Counter(row.predicate for row in endpoint_release.relations) == {
+        str(SKOS.broader): 301_442,
+        str(SKOS.narrower): 288,
+        str(SKOS.related): 22_719,
+        "https://refspec.org/ns/atlas/v3#thesaurusUse": 1_349,
+        "https://refspec.org/ns/atlas/v3#thesaurusRelated": 385,
+    }
 
 
 @LCSH_RELEASE_GROUP

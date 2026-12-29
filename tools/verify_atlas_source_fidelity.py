@@ -90,7 +90,7 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
-from functools import cached_property
+from functools import cached_property, lru_cache
 from html.parser import HTMLParser
 from itertools import chain
 from pathlib import Path
@@ -2074,6 +2074,56 @@ def _resolve_source_pin(source_root: Path, pin: SourcePin) -> Path:
     return candidates[0]
 
 
+def _nasa_term_notes(view: PublisherView, base: str) -> PublisherView:
+    """Join detached NASA labels only when the term ID, fragment and statement agree."""
+    zthes = "http://synaptica.net/zthes/"
+    owners: dict[str, list[str]] = defaultdict(list)
+    ids = Counter()
+    labels: dict[str, list[LiteralValue]] = defaultdict(list)
+    for iri, predicate, value in view.literal_claims:
+        if predicate == zthes + "termID":
+            owners[value.value].append(iri)
+            ids[iri] += 1
+        elif predicate == zthes + "label":
+            labels[iri].append(value)
+    joins: dict[str, dict] = {iri: {} for iri in view.concepts}
+    annotations = set(view.annotations)
+    kinds = {"Definition": ("Definition", SKOS_DEFINITION), "ScopeNote": ("Scope Note", SKOS_NOTE)}
+    for iri, values in labels.items():
+        name = iri.rsplit("/", 1)[-1]
+        kind, _, term = name.partition("-")
+        if kind not in kinds or not re.fullmatch("[0-9]+", term) or iri != urllib.parse.urljoin(base, name):
+            continue
+        concept = base + "#" + term
+        marker, predicate = kinds[kind]
+        statement = ReifiedStatement(
+            base + "#" + name, concept, zthes + "termNote", object_literal=_literal_value(marker, None, None)
+        )
+        if (
+            concept not in joins
+            or owners.get(term) != [concept]
+            or ids[concept] != 1
+            or statement not in view.reified_statements
+            or len(values) != 1
+        ):
+            continue
+        value = values[0]
+        if not value.value.strip() or (value.language and value.language.lower().split("-")[0] != "en"):
+            continue
+        row = {"annotationIri": iri, "value": value.value}
+        if value.language:
+            row["language"] = "en"
+        elif value.datatype and value.datatype != f"{XSD}string":
+            row["datatypeIri"] = value.datatype
+        joins[concept][kind] = row
+        annotations.add((concept, predicate, value))
+    return replace(
+        view,
+        annotations=frozenset(annotations),
+        expected_native_payloads={iri: {"termIdNoteJoins": rows} for iri, rows in joins.items()},
+    )
+
+
 def _read_publisher_pin_set(
     inputs: Sequence[SourcePin],
     source: str,
@@ -2116,7 +2166,7 @@ def _read_publisher_pin_set(
             graph.bind(prefix, namespace, replace=True)
     if failures:
         raise ValueError("; ".join(failures))
-    return _publisher_view(
+    view = _publisher_view(
         graph,
         source,
         additional_annotation_predicates=additional_annotation_predicates,
@@ -2125,6 +2175,9 @@ def _read_publisher_pin_set(
         input_content_digests=input_content_digests,
         declared_claim_exclusions=declared_claim_exclusions,
     )
+    if len(inputs) == 1 and inputs[0].source_iri == "https://sti.nasa.gov/docs/thesaurus/thesaurus-SKOS.xml":
+        return _nasa_term_notes(view, inputs[0].source_iri)
+    return view
 
 
 def read_publisher_inputs(source_root: Path, spec: SourceSpec) -> PublisherView:
@@ -2136,7 +2189,7 @@ def read_publisher_inputs(source_root: Path, spec: SourceSpec) -> PublisherView:
             expected_byte_length=pin.byte_length,
             logical_path=pin.path,
         )
-        for pin in spec.inputs
+        for pin in _comparison_inputs(spec)
     }
     if spec.reader != "rdf":
         reader = _PUBLISHER_READERS.get(spec.reader)
@@ -2395,12 +2448,8 @@ FCC_BUREAUS_OFFICES_HTML_READER = "fcc-bureaus-offices-html-v1/1.0"
 FH_COMPLETE_ROSTER_JSON_READER = "fh-complete-roster-json-v1/1.0"
 ECFR_AGENCIES_JSON_READER = "ecfr-agencies-json-v1/1.0"
 CFR_SUBJECT_INDEX_HTML_READER = "cfr-subject-index-html-v1/1.0"
-REGULATIONS_GOV_AGENCIES_JSON_READER = (
-    "regulations-gov-agencies-json-v1/1.0"
-)
-REGULATIONS_GOV_AGENCY_IDENTITY_MAPPING_READER = (
-    "regulations-gov-agency-identity-mapping-json-v1/1.0"
-)
+REGULATIONS_GOV_AGENCIES_JSON_READER = "regulations-gov-agencies-json-v1/1.0"
+REGULATIONS_GOV_AGENCY_IDENTITY_MAPPING_READER = "regulations-gov-agency-identity-mapping-json-v1/1.0"
 GNIS_FILE_FORMAT_PDF_READER = "gnis-file-format-pdf-v1/1.0"
 GAO_PUBLISHED_TOPICS_HTML_READER = "gao-published-topics-html-v1/1.0"
 GAO_CRA_RULE_TYPES_PDF_READER = "gao-cra-rule-types-pdf-v1/1.0"
@@ -5348,9 +5397,7 @@ def _read_cfr_subject_index(
     return _api_capture_view(records, spec, payloads)
 
 
-_REGULATIONS_GOV_RECORD_FIELDS = frozenset(
-    {"id", "type", "attributes", "links"}
-)
+_REGULATIONS_GOV_RECORD_FIELDS = frozenset({"id", "type", "attributes", "links"})
 _REGULATIONS_GOV_ATTRIBUTE_FIELDS = frozenset(
     {
         "parent",
@@ -5389,9 +5436,7 @@ def _read_regulations_gov_agencies_capture(
     parent_count = 0
     for ordinal, value in enumerate(values):
         label = f"{spec.name}.data[{ordinal}]"
-        if not isinstance(value, Mapping) or set(value) != (
-            _REGULATIONS_GOV_RECORD_FIELDS
-        ):
+        if not isinstance(value, Mapping) or set(value) != (_REGULATIONS_GOV_RECORD_FIELDS):
             raise ValueError(f"{label} fields drifted")
         agency_id = _required_text(value.get("id"), f"{label}.id")
         if _REGULATIONS_GOV_AGENCY_ID.fullmatch(agency_id) is None:
@@ -5403,48 +5448,30 @@ def _read_regulations_gov_agencies_capture(
             raise ValueError(f"{label}.type must remain 'agencies'")
 
         attributes = value.get("attributes")
-        if not isinstance(attributes, Mapping) or set(attributes) != (
-            _REGULATIONS_GOV_ATTRIBUTE_FIELDS
-        ):
+        if not isinstance(attributes, Mapping) or set(attributes) != (_REGULATIONS_GOV_ATTRIBUTE_FIELDS):
             raise ValueError(f"{label}.attributes fields drifted")
         parent = attributes.get("parent")
-        if parent is not None and (
-            not isinstance(parent, str)
-            or _REGULATIONS_GOV_AGENCY_ID.fullmatch(parent) is None
-        ):
+        if parent is not None and (not isinstance(parent, str) or _REGULATIONS_GOV_AGENCY_ID.fullmatch(parent) is None):
             raise ValueError(f"{label}.attributes.parent is invalid")
         for field_name in ("participate", "partner"):
             if not isinstance(attributes.get(field_name), bool):
-                raise ValueError(
-                    f"{label}.attributes.{field_name} must be boolean"
-                )
+                raise ValueError(f"{label}.attributes.{field_name} must be boolean")
         guidelines = attributes.get("postingGuidelines")
         if guidelines is not None and not isinstance(guidelines, str):
-            raise ValueError(
-                f"{label}.attributes.postingGuidelines must be text or null"
-            )
+            raise ValueError(f"{label}.attributes.postingGuidelines must be text or null")
         name = _required_text(attributes.get("name"), f"{label}.attributes.name")
         if attributes.get("agencyType") != "Federal":
-            raise ValueError(
-                f"{label}.attributes.agencyType must remain 'Federal'"
-            )
+            raise ValueError(f"{label}.attributes.agencyType must remain 'Federal'")
 
         links = value.get("links")
-        if not isinstance(links, Mapping) or set(links) != (
-            _REGULATIONS_GOV_LINK_FIELDS
-        ):
+        if not isinstance(links, Mapping) or set(links) != (_REGULATIONS_GOV_LINK_FIELDS):
             raise ValueError(f"{label}.links fields drifted")
         self_link = _required_text(links.get("self"), f"{label}.links.self")
-        expected_link = (
-            "https://api.regulations.gov/v4/agencies/" + agency_id
-        )
+        expected_link = "https://api.regulations.gov/v4/agencies/" + agency_id
         if self_link != expected_link:
             raise ValueError(f"{label}.links.self differs")
 
-        resource = (
-            "urn:ref:regulations-gov-agency:"
-            + urllib.parse.quote(agency_id, safe="")
-        )
+        resource = "urn:ref:regulations-gov-agency:" + urllib.parse.quote(agency_id, safe="")
         relations: tuple[tuple[str, str], ...] = ()
         if parent is not None:
             parent_count += 1
@@ -5452,8 +5479,7 @@ def _read_regulations_gov_agencies_capture(
             relations = (
                 (
                     _ATLAS_PARENT_ENTITY,
-                    "urn:ref:regulations-gov-agency:"
-                    + urllib.parse.quote(parent, safe=""),
+                    "urn:ref:regulations-gov-agency:" + urllib.parse.quote(parent, safe=""),
                 ),
             )
         records.append(
@@ -5482,10 +5508,7 @@ def _read_regulations_gov_agencies_capture(
     if any(parent not in ids for parent in parents):
         raise ValueError(f"{spec.name} names a parent outside the roster")
     if parent_count != 160 or len(parents) != 17:
-        raise ValueError(
-            f"{spec.name} parent census differs: "
-            f"relations={parent_count}, distinct={len(parents)}"
-        )
+        raise ValueError(f"{spec.name} parent census differs: relations={parent_count}, distinct={len(parents)}")
     return _api_capture_view(records, spec, payloads)
 
 
@@ -5499,9 +5522,7 @@ _AGENCY_IDENTITY_ROSTER_DIGESTS = {
     "opm-ehri-agency-subelement-2026-08-04": (
         "sha256:dadb1b6a23b99e459daab9a3d123dfb4a98940b91eaf041e793905bfaf3d5a00"
     ),
-    "ecfr-agencies-roster-2026-08-15": (
-        "sha256:c7e3d18f2f61acdbcee1e3acdc45c3334146ffa26af8cb895600652026887709"
-    ),
+    "ecfr-agencies-roster-2026-08-15": ("sha256:c7e3d18f2f61acdbcee1e3acdc45c3334146ffa26af8cb895600652026887709"),
     "regulations-gov-agencies-roster-2026-08-16": (
         "sha256:ee37934d80f947f7d2d30b3e5bcd50eed753d6ed9b6144e7c26f163d78ae5b83"
     ),
@@ -5525,15 +5546,11 @@ def _agency_roster_view(
 
     matches = [spec for spec in SOURCES if spec.release_keys == (release_key,)]
     if len(matches) != 1:
-        raise ValueError(
-            f"agency identity fidelity expected one roster spec for {release_key!r}"
-        )
+        raise ValueError(f"agency identity fidelity expected one roster spec for {release_key!r}")
     roster_spec = matches[0]
     reader = _PUBLISHER_READERS.get(roster_spec.reader)
     if reader is None:
-        raise ValueError(
-            f"agency identity fidelity lacks roster reader {roster_spec.reader!r}"
-        )
+        raise ValueError(f"agency identity fidelity lacks roster reader {roster_spec.reader!r}")
     return reader(roster_spec, payloads)
 
 
@@ -5543,9 +5560,7 @@ def _agency_identity_resource_digest(
 ) -> str:
     digests = view.resource_input_digests.get(resource, frozenset())
     if len(digests) != 1:
-        raise ValueError(
-            f"agency identity resource {resource!r} does not select one publisher input"
-        )
+        raise ValueError(f"agency identity resource {resource!r} does not select one publisher input")
     return next(iter(digests))
 
 
@@ -5567,8 +5582,7 @@ def _read_regulations_gov_agency_identity_mapping(
     if not isinstance(adjudication, Mapping):
         raise ValueError(f"{spec.name} lacks agencyIdentityAdjudication")
     if (
-        adjudication.get("mappingReleaseKey")
-        != "regulations-gov-agency-identity-2026-08-16"
+        adjudication.get("mappingReleaseKey") != "regulations-gov-agency-identity-2026-08-16"
         or adjudication.get("mappingPredicate") != f"{ATLAS}sameEntityAs"
         or adjudication.get("reviewerIri") != _AGENCY_IDENTITY_REVIEWER
         or adjudication.get("decidedAt") != _AGENCY_IDENTITY_DECIDED_AT
@@ -5601,10 +5615,7 @@ def _read_regulations_gov_agency_identity_mapping(
     views = {key: _agency_roster_view(key, payloads) for key in release_keys}
     fr_key, fh_key, ecfr_key, regs_key = release_keys
     regs_view = views[regs_key]
-    regs_resources = {
-        str(native["id"]): resource
-        for resource, native in regs_view.expected_native_payloads.items()
-    }
+    regs_resources = {str(native["id"]): resource for resource, native in regs_view.expected_native_payloads.items()}
     if len(regs_resources) != 331:
         raise ValueError(f"{spec.name} regulations.gov roster count differs")
 
@@ -5637,15 +5648,11 @@ def _read_regulations_gov_agency_identity_mapping(
             original_residue.add(source_value)
             residue = residue_by_value.get(source_value)
             if residue is None:
-                raise ValueError(
-                    f"{spec.name} lacks a residue decision for {source_value!r}"
-                )
+                raise ValueError(f"{spec.name} lacks a residue decision for {source_value!r}")
             if residue.get("decision") == "abstained":
                 continue
             if residue.get("decision") != "adopted":
-                raise ValueError(
-                    f"{spec.name} has unsupported decision for {source_value!r}"
-                )
+                raise ValueError(f"{spec.name} has unsupported decision for {source_value!r}")
             target_key = _required_text(
                 residue.get("objectReleaseKey"),
                 f"{spec.name}.{source_value}.objectReleaseKey",
@@ -5660,9 +5667,7 @@ def _read_regulations_gov_agency_identity_mapping(
             )
         target_view = views.get(target_key)
         if target_view is None or target_resource not in target_view.expected_native_payloads:
-            raise ValueError(
-                f"{spec.name} decision {source_value!r} names an unheld target"
-            )
+            raise ValueError(f"{spec.name} decision {source_value!r} names an unheld target")
         target_native = target_view.expected_native_payloads[target_resource]
         if basis == "federalRegisterShortNameEqualsRegulationsGovAgencyId":
             target_field = "short_name"
@@ -5694,13 +5699,9 @@ def _read_regulations_gov_agency_identity_mapping(
                 f"{spec.name}.{source_value}.objectPublisherName",
             )
             if target_native.get(target_field) != target_name:
-                raise ValueError(
-                    f"{spec.name} target publisher name drifted for {source_value!r}"
-                )
+                raise ValueError(f"{spec.name} target publisher name drifted for {source_value!r}")
             if residue.get("sourcePublisherName") != source_name:
-                raise ValueError(
-                    f"{spec.name} source publisher name drifted for {source_value!r}"
-                )
+                raise ValueError(f"{spec.name} source publisher name drifted for {source_value!r}")
             reasoning = _required_text(
                 residue.get("reasoning"),
                 f"{spec.name}.{source_value}.reasoning",
@@ -5750,9 +5751,7 @@ def _read_regulations_gov_agency_identity_mapping(
             "decisionBasis": decision["basis"],
             "decisionRecord": _AGENCY_IDENTITY_DECISION_RECORD,
             "evidenceTier": "E4",
-            "mappingTripleDigest": _canonical_json_digest(
-                {"object": obj, "predicate": predicate, "subject": subject}
-            ),
+            "mappingTripleDigest": _canonical_json_digest({"object": obj, "predicate": predicate, "subject": subject}),
             "nameSimilarityUsed": False,
             "publisherNames": {
                 "object": decision["target_name"],
@@ -5784,9 +5783,7 @@ def _read_regulations_gov_agency_identity_mapping(
             source_digest = _agency_identity_resource_digest(endpoint_view, resource)
             pin = pins_by_digest.get(source_digest)
             if pin is None:
-                raise ValueError(
-                    f"{spec.name} endpoint {resource!r} lacks a declared input"
-                )
+                raise ValueError(f"{spec.name} endpoint {resource!r} lacks a declared input")
             endpoint_rows.append(
                 ExpectedMappingEvidence(
                     source_locator=(
@@ -6812,10 +6809,7 @@ def _read_gao_published_topics_capture(
     if len(listed_term_ids) != len(parser.entries):
         raise ValueError(f"{spec.name} browse listing repeats a taxonomy term id")
     if topic_term_id in listed_term_ids:
-        raise ValueError(
-            f"{spec.name} supplemental taxonomy term id {topic_term_id} "
-            "duplicates the browse listing"
-        )
+        raise ValueError(f"{spec.name} supplemental taxonomy term id {topic_term_id} duplicates the browse listing")
     records.append(
         _ApiCaptureRecord(
             resource="urn:ref:gao-topic:" + urllib.parse.quote(topic_slug, safe=""),
@@ -8125,7 +8119,7 @@ def read_atlas_source(
     compact_normalized_claims: bool = False,
     retain_publisher_record_status: bool = False,
     compact_native_payload_fields: frozenset[str] | None = None,
-    compact_native_payload_atlas_only_fields: frozenset[str] = frozenset(),
+    compact_optional_payload_fields: frozenset[str] = frozenset(),
 ) -> AtlasView:
     """Read what the Atlas asserts for one source out of its distribution packs."""
     resources: set[str] = set()
@@ -8382,12 +8376,10 @@ def read_atlas_source(
                         pending_native_payload_digests[quad.subject] = payload_digest
                     elif source_digest != payload_digest:
                         native_payload_digest_differences[quad.subject] = (payload_digest, source_digest)
-                    if compact_native_payload_fields is not None:
+                    if compact_native_payload_fields is not None and "publisherRelation" not in payload:
                         compact_native_payload_records.add(quad.subject)
                         unexpected_fields = tuple(
-                            sorted(
-                                set(payload) - compact_native_payload_fields - compact_native_payload_atlas_only_fields
-                            )
+                            sorted(set(payload) - compact_native_payload_fields - compact_optional_payload_fields)
                         )
                         missing_fields = tuple(sorted(compact_native_payload_fields - set(payload)))
                         if unexpected_fields or missing_fields:
@@ -9143,6 +9135,20 @@ _MESH_USED_XML_PATHS = frozenset(
         "DescriptorRecord/TreeNumberList/TreeNumber",
         "DescriptorRecord/ConceptList",
         "DescriptorRecord/ConceptList/Concept",
+        "DescriptorRecord/ConceptList/Concept/ScopeNote",
+        *(
+            f"DescriptorRecord/{name}List{suffix}"
+            for name, item in (
+                ("SeeRelated", "SeeRelatedDescriptor"),
+                ("PharmacologicalAction", "PharmacologicalAction"),
+            )
+            for suffix in (
+                "",
+                f"/{item}",
+                f"/{item}/DescriptorReferredTo",
+                f"/{item}/DescriptorReferredTo/DescriptorUI",
+            )
+        ),
         "DescriptorRecord/ConceptList/Concept/TermList",
         "DescriptorRecord/ConceptList/Concept/TermList/Term",
         "DescriptorRecord/ConceptList/Concept/TermList/Term/String",
@@ -9310,10 +9316,10 @@ def _read_mesh_descriptor_xml(
 
     ignored_paths: Counter[str] = Counter()
     ignored_attributes: Counter[str] = Counter()
-    concept_count = 0
+    owners: dict[str, set[str]] = defaultdict(set)
+    fields: dict[tuple[str, str], list[str]] = defaultdict(list)
 
-    def records() -> Iterator[_StockSourceRecord]:
-        nonlocal concept_count
+    def records() -> Iterator[_StockVocabularyRecord]:
         context = ElementTree.iterparse(io.BytesIO(payload), events=("start", "end"))
         try:
             event, root = next(context)
@@ -9371,6 +9377,8 @@ def _read_mesh_descriptor_xml(
                     allowed_attributes = (
                         {"DescriptorClass"}
                         if path == "DescriptorRecord"
+                        else {"PreferredConceptYN"}
+                        if path.endswith("/Concept")
                         else {"IsPermutedTermYN"}
                         if path.endswith("/Term")
                         else set()
@@ -9382,12 +9390,30 @@ def _read_mesh_descriptor_xml(
                         account_xml(child, f"{path}/{child.tag}")
 
                 account_xml(element, _MESH_DESCRIPTOR_RECORD)
-                concept_count += 1
-                yield _StockSourceRecord(
+                for number in tree_numbers:
+                    owners[number].add(resource)
+                notes = element.findall("ConceptList/Concept[@PreferredConceptYN='Y']/ScopeNote")
+                if len(notes) > 1:
+                    raise ValueError(f"MeSH {descriptor_ui} repeats the preferred ScopeNote")
+                note = _required_xml_text(notes[0].text, "MeSH ScopeNote") if notes else None
+
+                def targets(path: str, element=element, resource=resource) -> list[str]:
+                    ids = list(
+                        dict.fromkeys(
+                            _required_xml_text(node.text, path)
+                            for node in element.findall(path + "/DescriptorReferredTo/DescriptorUI")
+                        )
+                    )
+                    for ui in ids:
+                        fields[resource, _MESH_DESCRIPTOR_IRI_BASE + ui].append(path.split("/")[-1])
+                    return ids
+
+                yield _StockVocabularyRecord(
                     resource=resource,
-                    preferred_label=heading,
-                    alternate_labels=tuple(alternate),
-                    notations=tree_numbers,
+                    preferred_labels=(_literal_value(heading, "en", None),),
+                    alternate_labels=tuple(_literal_value(value, "en", None) for value in alternate),
+                    notations=tuple(_literal_value(number, None, None) for number in tree_numbers),
+                    annotations=((SKOS_DEFINITION, _literal_value(note, "en", None)),) if note else (),
                     source_locator=resource,
                     source_digest=pin.sha256,
                     native_payload={
@@ -9395,6 +9421,11 @@ def _read_mesh_descriptor_xml(
                         "descriptorUi": descriptor_ui,
                         "descriptorClass": descriptor_class,
                         "treeNumbers": list(tree_numbers),
+                        "attribution": "Medical Subject Headings (MeSH) descriptor data courtesy of the U.S. "
+                        "National Library of Medicine. NLM attribution is required.",
+                        "scopeNote": note,
+                        "seeRelatedUis": targets("SeeRelatedList/SeeRelatedDescriptor"),
+                        "pharmacologicalActionUis": targets("PharmacologicalActionList/PharmacologicalAction"),
                     },
                 )
                 element.clear()
@@ -9403,8 +9434,25 @@ def _read_mesh_descriptor_xml(
         except ElementTree.ParseError as error:
             raise ValueError("MeSH descriptor XML is malformed") from error
 
-    view = _stock_source_view(records(), (), spec.inputs)
-    if not concept_count:
+    descriptors = list(records())
+    relations = {(subject, f"{SKOS}related", target) for subject, target in fields}
+    parents = {
+        (child, parent)
+        for number, children in owners.items()
+        if "." in number
+        for candidates in (owners.get(number.rsplit(".", 1)[0], ()),)
+        if len(candidates) == 1
+        for parent in candidates
+        for child in children
+    }
+    view = _stock_vocabulary_view(
+        descriptors,
+        relations,
+        (),
+        spec.inputs,
+        expected_relation_payloads=_s27_evidence(relations, lambda s, o: {"publisherFields": fields[s, o]}, parents),
+    )
+    if not descriptors:
         raise ValueError("MeSH descriptor XML contains no DescriptorRecord elements")
     unevaluated_claims = tuple(
         [
@@ -9678,6 +9726,9 @@ def _jsonld_label(value: object, label: str) -> LiteralValue:
 
 
 FAST_TOPICAL_NATIVE_READER = "fast-topical-ntriples-marc-v1"
+# These fields occur together only on FAST rows with a base related statement.
+# The independent per-record digest checks both their presence and their values.
+_FAST_RELATED_FIELDS = frozenset({"relatedIds", "relatedSourceFilename"})
 _FAST_IRI_BASE = "http://id.worldcat.org/fast/"
 _FAST_PREF_LABEL = f"{SKOS}prefLabel"
 _FAST_ALT_LABEL = f"{SKOS}altLabel"
@@ -9789,6 +9840,9 @@ def _read_fast_topical_native(
     labels: dict[str, str] = {}
     alternate: dict[str, list[str]] = defaultdict(list)
     broader: dict[str, list[str]] = defaultdict(list)
+    related: dict[str, list[str]] = defaultdict(list)
+    filenames: dict[str, str] = {}
+    links: dict[str, list[dict[str, str]]] = defaultdict(list)
     deprecated: set[str] = set()
     ignored_predicates: Counter[str] = Counter()
 
@@ -9798,7 +9852,7 @@ def _read_fast_topical_native(
             if not subject_iri.startswith(_FAST_IRI_BASE):
                 return
             numeric_id = subject_iri.removeprefix(_FAST_IRI_BASE)
-            if not numeric_id.isdigit():
+            if not (numeric_id.isascii() and numeric_id.isdigit()):
                 return
             predicate_iri = str(predicate)
             if predicate_iri == _FAST_PREF_LABEL and isinstance(obj, rdflib.Literal):
@@ -9808,14 +9862,25 @@ def _read_fast_topical_native(
                 if value not in alternate[numeric_id]:
                     alternate[numeric_id].append(value)
             elif (
-                predicate_iri == _FAST_BROADER
+                predicate_iri in {_FAST_BROADER, f"{SKOS}related"}
                 and isinstance(obj, rdflib.URIRef)
                 and str(obj).startswith(_FAST_IRI_BASE)
+                and str(obj).isascii()
                 and str(obj).removeprefix(_FAST_IRI_BASE).isdigit()
             ):
                 target = str(int(str(obj).removeprefix(_FAST_IRI_BASE)))
-                if target not in broader[numeric_id]:
-                    broader[numeric_id].append(target)
+                targets = broader if predicate_iri == _FAST_BROADER else related
+                if target not in targets[numeric_id]:
+                    targets[numeric_id].append(target)
+            elif predicate_iri == f"{SKOS}related" and not isinstance(obj, rdflib.BNode):
+                raise ValueError(f"FAST related target is not a numeric FAST identifier: {obj}")
+            elif predicate_iri in {_FAST_SCHEMA_SAME_AS, _FAST_RELATED_MATCH} and str(obj).startswith(
+                _LCSH_SUBJECT_BASE
+            ):
+                statement = f"<{subject_iri}> <{predicate_iri}> <{obj}> ."
+                link = _fast_base_link(statement, predicate_iri, str(obj))
+                if link not in links[numeric_id]:
+                    links[numeric_id].append(link)
             elif predicate_iri == _FAST_IDENTIFIER and isinstance(obj, rdflib.Literal):
                 if str(obj) != numeric_id:
                     raise ValueError(f"FAST identifier {obj!r} does not match {subject_iri}")
@@ -9873,6 +9938,8 @@ def _read_fast_topical_native(
                     rows.pop(numeric_id, None)
             elif is_topical:
                 rows[numeric_id] = _fast_row_from_marc(record, numeric_id)
+                filenames[numeric_id] = Path(pin.path).name
+                links[numeric_id] = _fast_mapping_marc_links(record)
             elif numeric_id in rows:
                 rows.pop(numeric_id)
             used_tags = {
@@ -9906,6 +9973,17 @@ def _read_fast_topical_native(
         for target in targets
         if target in active_ids
     }
+    relations.update(
+        (f"{_FAST_IRI_BASE}{subject}", f"{SKOS}related", f"{_FAST_IRI_BASE}{target}")
+        for subject, targets in related.items()
+        if subject in active_ids
+        for target in targets
+        if target in active_ids
+    )
+    filename = Path(base_pin.path).name
+    evidence = _s27_evidence(relations, lambda *_: {"sourceFilename": filename})
+    if base_pin.byte_length == 55_099_212 and (len(relations), len(evidence)) != (189_660 + 36_483, 1_073):
+        raise ValueError(f"FAST relation census differs: {len(relations)}, {len(evidence)} remaps")
     labels.clear()
     alternate.clear()
     broader.clear()
@@ -9931,7 +10009,11 @@ def _read_fast_topical_native(
                 "legacyFstId": _fast_legacy_id(numeric_id),
                 "numericId": numeric_id,
                 "publisherIri": resource,
+                "lcshLinks": links.pop(numeric_id, []),
+                "sourceFilename": filenames.get(numeric_id, filename),
             }
+            if numeric_id in related:
+                native_payload.update(relatedIds=related[numeric_id], relatedSourceFilename=filename)
             yield _StockVocabularyRecord(
                 resource=resource,
                 preferred_labels=(_literal_value(preferred_value, None, None),),
@@ -9964,6 +10046,7 @@ def _read_fast_topical_native(
         (),
         spec.inputs,
         unevaluated_claims=unevaluated,
+        expected_relation_payloads=evidence,
         retain_predicate_counts=False,
         retain_claim_sets=False,
         retain_expected_native_payloads=False,
@@ -10114,7 +10197,6 @@ _FAST_BULK_DELTA_CLAIMS = frozenset(
         ),
     }
 )
-_EUROVOC_GEMET_UNHELD_SUBJECT = "http://eurovoc.europa.eu/c_e78b0d44"
 _EUROVOC_MESH_HELD_OBJECTS = frozenset(
     {
         "http://id.nlm.nih.gov/mesh/D000663",
@@ -10147,6 +10229,16 @@ def _mapping_view(
         relations=frozenset(relations),
         expected_mapping_evidence=dict(evidence),
     )
+
+
+def _fast_base_link(statement: str, predicate: str, obj: str) -> dict[str, str]:
+    return {
+        "nativeStatement": statement,
+        "publisherPredicateIri": predicate,
+        "sourceEncoding": "ntriplesStatement",
+        "sourceRecordDigest": "sha256:" + hashlib.sha256(statement.encode()).hexdigest(),
+        "targetIri": obj,
+    }
 
 
 def _fast_mapping_marc_links(record: Any) -> list[dict[str, str]]:
@@ -10187,7 +10279,7 @@ def _fast_mapping_evidence_payload(
     predicate: str,
     obj: str,
     publisher_link: Mapping[str, str],
-) -> Mapping[str, Any]:
+) -> dict[str, Any]:
     triple_digest = _canonical_json_digest({"object": obj, "predicate": predicate, "subject": subject})
     payload: dict[str, Any] = {
         "mappingTripleDigest": triple_digest,
@@ -10229,7 +10321,7 @@ def _read_fast_lcsh_mapping(
     from pymarc import MARCReader
 
     base_pin, base_payload = _pin_with_role(spec, authenticated_payloads, "publisherBase")
-    lcsh_pin, lcsh_payload = _pin_with_role(spec, authenticated_payloads, "publisherSubjectEndpointSource")
+    lcsh_pin, lcsh_payload = _LCSH_PIN, authenticated_payloads[_LCSH_PIN]
     change_pins = [pin for pin in spec.inputs if pin.role == "publisherChange"]
     if len(change_pins) != 4:
         raise ValueError("FAST mapping reader requires four chronological changes")
@@ -10269,17 +10361,7 @@ def _read_fast_lcsh_mapping(
                         obj = object_match.group(1)
                         if not obj.startswith(_LCSH_SUBJECT_BASE):
                             continue
-                        all_links[numeric_id].append(
-                            {
-                                "nativeStatement": stripped,
-                                "publisherPredicateIri": predicate,
-                                "sourceEncoding": "ntriplesStatement",
-                                "sourceRecordDigest": (
-                                    "sha256:" + hashlib.sha256(stripped.encode("utf-8")).hexdigest()
-                                ),
-                                "targetIri": obj,
-                            }
-                        )
+                        all_links[numeric_id].append(_fast_base_link(stripped, predicate, obj))
     except (OSError, UnicodeDecodeError, zipfile.BadZipFile) as error:
         raise ValueError(f"FAST base ZIP is malformed: {error}") from error
     active_ids -= deprecated_ids
@@ -10389,12 +10471,34 @@ def _read_fast_lcsh_mapping(
     return _mapping_view(evidence, spec.inputs, evidence)
 
 
+def _reconcile_fast_publisher_claims(pair: SourcePair) -> PublisherView:
+    """Only the complete, frozen S27 refusal set may be absent from FAST-LCSH."""
+    publisher = pair.publisher
+    absent = publisher.relations - _atlas_source_relations(pair)
+    frozen = [{"fastIri": s, "lcshIri": o} for s, p, o in sorted(absent) if p == _FAST_RELATED_MATCH]
+    if (
+        len(absent) != 174_766
+        or len(frozen) != len(absent)
+        or _canonical_json_digest(frozen) != ("sha256:2113d4079b4677c0fea40c8c11583f265b5f3cd95d2988bcb941ab5c8897c6ce")
+    ):
+        raise ValueError(f"FAST-LCSH S27 publisher difference drifted: {len(absent)} absent")
+    return replace(
+        publisher,
+        relations=publisher.relations - absent,
+        iri_claims=publisher.iri_claims - absent,
+        expected_mapping_evidence={
+            key: rows for key, rows in publisher.expected_mapping_evidence.items() if key not in absent
+        },
+    )
+
+
 def _fast_active_iris_from_pins(
     spec: SourceSpec,
     payloads: Mapping[SourcePin, bytes],
     *,
     base_role: str,
     change_role_prefix: str,
+    exact_links: dict[str, list[str]] | None = None,
 ) -> frozenset[str]:
     """Reconstruct current FAST membership without building registry records."""
 
@@ -10410,6 +10514,12 @@ def _fast_active_iris_from_pins(
                 raise ValueError(f"{base_pin.path} FASTTopical.nt member differs")
             with archive.open(members[0]) as source:
                 for raw in source:
+                    if (
+                        b"#prefLabel>" not in raw
+                        and b"#deprecated>" not in raw
+                        and (exact_links is None or b"<http://schema.org/sameAs>" not in raw)
+                    ):
+                        continue
                     try:
                         line = raw.decode("utf-8").strip()
                     except UnicodeDecodeError as error:
@@ -10419,7 +10529,7 @@ def _fast_active_iris_from_pins(
                     match = _FAST_SUBJECT_PREDICATE.fullmatch(line)
                     if match is None:
                         continue
-                    subject, predicate, _ = match.groups()
+                    subject, predicate, obj = match.groups()
                     numeric_id = subject.removeprefix(_FAST_IRI_BASE)
                     if not numeric_id.isdigit():
                         continue
@@ -10427,6 +10537,10 @@ def _fast_active_iris_from_pins(
                         active.add(numeric_id)
                     elif predicate == _FAST_DEPRECATED:
                         deprecated.add(numeric_id)
+                    elif exact_links is not None and predicate == _FAST_SCHEMA_SAME_AS:
+                        target = _FAST_IRI_OBJECT.fullmatch(obj)
+                        if target and target[1].startswith(_LCSH_SUBJECT_BASE):
+                            exact_links.setdefault(subject, []).append(target[1])
     except (OSError, zipfile.BadZipFile) as error:
         raise ValueError(f"{base_pin.path} is not a valid FAST ZIP") from error
     active -= deprecated
@@ -10458,6 +10572,12 @@ def _fast_active_iris_from_pins(
                 active.discard(numeric_id)
             elif status in {"c", "n"}:
                 active.add(numeric_id)
+                if exact_links is not None:
+                    exact_links[_FAST_IRI_BASE + numeric_id] = [
+                        link["targetIri"]
+                        for link in _fast_mapping_marc_links(record)
+                        if link["publisherPredicateIri"] == _FAST_SCHEMA_SAME_AS
+                    ]
             else:
                 raise ValueError(f"FAST MARC {numeric_id} has unsupported status {status!r}")
         expected_count = _FAST_CHANGE_COUNTS.get(pin.sha256)
@@ -10476,12 +10596,12 @@ def _read_lc_external_links_mapping(
 
     source_pin, source_payload = _pin_with_role(spec, payloads, "publisherMappingSource")
     active_fast = _fast_active_iris_from_pins(
-        spec,
+        replace(spec, inputs=_FAST_CURRENT_PINS),
         payloads,
         base_role="publisherBase",
         change_role_prefix="publisherChange",
     )
-    lcsh_pin, lcsh_payload = _pin_with_role(spec, payloads, "publisherSubjectEndpointSource")
+    lcsh_pin, lcsh_payload = _LCSH_PIN, payloads[_LCSH_PIN]
     held_lcsh: set[str] = set()
     try:
         stream = gzip.GzipFile(fileobj=io.BytesIO(lcsh_payload), mode="rb")
@@ -10613,72 +10733,115 @@ def _read_lc_external_links_mapping(
     return _mapping_view(evidence, spec.inputs, evidence)
 
 
+def _fast_exact_paths(payloads: Mapping[SourcePin, bytes]) -> Iterator[tuple[str, str]]:
+    """Rebuild exact paths through the other publishers, including current UMTHES IDs."""
+    exact = f"{SKOS}exactMatch"
+    yield from _held_lc_targets(payloads[_LC_LINKS_PIN])[1]
+    for key in _EUROVOC_ALIGNMENTS:
+        for s, p, o in _eurovoc_held_rows(key, payloads):
+            if p == exact:
+                yield s, o
+    for s, p, o in _alignment_rows(_EUROVOC_LCSH_PIN, payloads[_EUROVOC_LCSH_PIN]):
+        if p == exact:
+            yield s, o
+    for row in _mesh_lcsh_source_rows(payloads[_MESH_LCSH_PIN], label=_MESH_LCSH_PIN.path):
+        if row.predicate == exact:
+            yield row.subject, row.obj
+    umthes = _held_umthes(payloads[_UMTHES_PIN])
+    for s, p, o in _gemet_rows(payloads[_GEMET_MAPPING_PIN]):
+        if p != exact:
+            continue
+        if o.startswith(_UMTHES_LEGACY_PREFIX):
+            o = _UMTHES_CURRENT_PREFIX + o.removeprefix(_UMTHES_LEGACY_PREFIX)
+            if o not in umthes:
+                continue
+        yield s, o
+
+
 def _read_fast_bulk_delta_mapping(
     spec: SourceSpec,
     payloads: Mapping[SourcePin, bytes],
 ) -> PublisherView:
-    """Locate the frozen nine-claim OCLC delta in the authenticated bulk file."""
-
-    source_pin, source_payload = _pin_with_role(spec, payloads, "publisherBulkExternalLinks")
+    """Reconstruct the nine LCSH additions and all eligible links to labeled LC targets."""
+    pin, payload = _pin_with_role(spec, payloads, "publisherBulkExternalLinks")
+    exact_links: dict[str, list[str]] = {}
+    active = _fast_active_iris_from_pins(
+        replace(spec, inputs=_FAST_CURRENT_PINS),
+        payloads,
+        base_role="publisherBase",
+        change_role_prefix="publisherChange",
+        exact_links=exact_links,
+    )
+    targets, _ = _held_lc_targets(payloads[_LC_LINKS_PIN])
     evidence: dict[tuple[str, str, str], tuple[ExpectedMappingEvidence, ...]] = {}
-    try:
-        with zipfile.ZipFile(io.BytesIO(source_payload)) as archive:
-            members = [name for name in archive.namelist() if name == "FASTTopical.nt"]
-            if members != ["FASTTopical.nt"]:
-                raise ValueError(f"{source_pin.path} FASTTopical.nt member differs")
-            with archive.open(members[0]) as source:
-                for line_number, raw in enumerate(source, start=1):
-                    try:
-                        line = raw.rstrip(b"\r\n").decode("utf-8")
-                    except UnicodeDecodeError as error:
-                        raise ValueError(f"{source_pin.path} line {line_number} is not UTF-8") from error
-                    if not line.startswith(f"<{_FAST_IRI_BASE}"):
-                        continue
-                    match = _FAST_SUBJECT_PREDICATE.fullmatch(line)
-                    if match is None:
-                        continue
-                    subject, publisher_predicate, obj_raw = match.groups()
-                    if publisher_predicate != f"{SKOS}relatedMatch":
-                        continue
-                    object_match = _FAST_IRI_OBJECT.fullmatch(obj_raw)
-                    if object_match is None:
-                        continue
-                    obj = object_match.group(1)
-                    relation = (subject, publisher_predicate, obj)
-                    if relation not in _FAST_BULK_DELTA_CLAIMS:
-                        continue
-                    source_record_digest = "sha256:" + hashlib.sha256(line.encode("utf-8")).hexdigest()
-                    evidence[relation] = (
-                        ExpectedMappingEvidence(
-                            source_locator=(f"{source_pin.source_iri}#FASTTopical.nt-line-{line_number}"),
-                            input_digest=source_pin.sha256,
-                            native_payload={
-                                "mappingTripleDigest": _canonical_json_digest(
-                                    {
-                                        "object": obj,
-                                        "predicate": publisher_predicate,
-                                        "subject": subject,
-                                    }
-                                ),
-                                "objectIri": obj,
-                                "predicateIri": publisher_predicate,
-                                "publisherClaim": {
-                                    "nativeStatement": line,
-                                    "objectIri": obj,
-                                    "predicateIri": publisher_predicate,
-                                    "sourceEncoding": "ntriples",
-                                    "sourceRecordDigest": source_record_digest,
-                                    "subjectIri": subject,
-                                },
-                                "subjectIri": subject,
-                            },
-                        ),
-                    )
-    except (OSError, zipfile.BadZipFile) as error:
-        raise ValueError(f"{source_pin.path} is not a valid OCLC ZIP") from error
-    if set(evidence) != set(_FAST_BULK_DELTA_CLAIMS):
-        missing = sorted(_FAST_BULK_DELTA_CLAIMS - evidence.keys())
-        raise ValueError(f"OCLC FAST bulk delta differs: missing {missing!r}")
+    inactive = 0
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive, archive.open("FASTTopical.nt") as stream:
+        for number, raw in enumerate(stream, 1):
+            if b"#relatedMatch>" not in raw and b"<http://schema.org/sameAs>" not in raw:
+                continue
+            line = raw.rstrip(b"\r\n").decode()
+            match = _FAST_SUBJECT_PREDICATE.fullmatch(line)
+            if not match or not (obj := _FAST_IRI_OBJECT.fullmatch(match[3])):
+                raise ValueError(f"Malformed FAST mapping line {number}")
+            subject, original, published = match[1], match[2], obj[1]
+            if published.startswith(_LCSH_SUBJECT_BASE):
+                if (subject, original, published) not in _FAST_BULK_DELTA_CLAIMS:
+                    continue
+                target, method = published, None
+            else:
+                resolution = _resolve_held_iri(published, targets)
+                if resolution is None:
+                    continue
+                target, method = resolution
+            if subject not in active:
+                inactive += 1
+                continue
+            predicate = f"{SKOS}exactMatch" if original == _FAST_SCHEMA_SAME_AS else original
+            triple = subject, predicate, target
+            if triple in evidence:
+                raise ValueError(f"FAST publisher claims collapse to {triple}")
+            native = _fast_mapping_evidence_payload(
+                subject=subject,
+                predicate=predicate,
+                obj=target,
+                publisher_link={
+                    "nativeStatement": line,
+                    "publisherPredicateIri": original,
+                    "sourceEncoding": "ntriples",
+                    "sourceRecordDigest": "sha256:" + hashlib.sha256(raw).hexdigest(),
+                },
+            )
+            if method:
+                native["publisherClaim"]["objectIri"] = published
+                native["endpointResolution"] = {
+                    "fromObjectIri": published,
+                    "method": method,
+                    "predicateChanged": original != predicate,
+                    "toObjectIri": target,
+                }
+            evidence[triple] = (
+                ExpectedMappingEvidence(
+                    source_locator=f"{pin.source_iri}#FASTTopical.nt-line-{number}",
+                    input_digest=pin.sha256,
+                    native_payload=native,
+                ),
+            )
+    if not _FAST_BULK_DELTA_CLAIMS <= evidence.keys() or (len(evidence), inactive) != (96_297 + 9, 90):
+        raise ValueError(f"FAST bulk census differs: {len(evidence)} candidates, {inactive} inactive")
+    connected = _same_exact_component(
+        chain(
+            ((s, o) for s, objects in exact_links.items() if s in active for o in objects),
+            ((s, o) for s, p, o in evidence if p == f"{SKOS}exactMatch"),
+            _fast_exact_paths(payloads),
+        )
+    )
+    refused = sorted((s, o) for s, p, o in evidence if p == _FAST_RELATED_MATCH and connected(s, o))
+    if len(refused) != 1_004 or _canonical_json_digest(refused) != (
+        "sha256:997d6346dd83414d3a44ed94141d485be4ff8ff9136205c1d32e94fa487736a5"
+    ):
+        raise ValueError(f"FAST S46 refusals differ: {len(refused)}, {_canonical_json_digest(refused)}")
+    for s, o in refused:
+        del evidence[s, _FAST_RELATED_MATCH, o]
     return _mapping_view(evidence, spec.inputs, evidence)
 
 
@@ -10893,6 +11056,8 @@ def _read_fast_bulk_see_also_endpoints(
                 raise ValueError(f"{source_pin.path} FAST archive members differ")
             with archive.open("FASTTopical.nt") as source:
                 for line_number, raw in enumerate(source, start=1):
+                    if b"#seeAlso>" not in raw:
+                        continue
                     line_bytes = raw.rstrip(b"\r\n")
                     try:
                         line = line_bytes.decode("utf-8")
@@ -10903,6 +11068,10 @@ def _read_fast_bulk_see_also_endpoints(
                         continue
                     object_match = _FAST_IRI_OBJECT.fullmatch(match.group(3))
                     if object_match is None:
+                        if match.group(3).startswith(
+                            ('"http://en.wikipedia.org/wiki/', '"https://en.wikipedia.org/wiki/')
+                        ):
+                            wikipedia_count += 1
                         continue
                     subject = match.group(1)
                     obj = object_match.group(1)
@@ -10915,7 +11084,7 @@ def _read_fast_bulk_see_also_endpoints(
                                 obj,
                                 line_number,
                                 line,
-                                "sha256:" + hashlib.sha256(line_bytes).hexdigest(),
+                                "sha256:" + hashlib.sha256(raw).hexdigest(),
                             )
                         )
                     elif obj.startswith("https://en.wikipedia.org/wiki/"):
@@ -10929,6 +11098,8 @@ def _read_fast_bulk_see_also_endpoints(
     requested = {
         endpoint for subject, obj, *_ in internal_links for endpoint in (subject, obj) if endpoint not in active_fast
     }
+    navigation = {(subject, obj): (line_number, digest) for subject, obj, line_number, _, digest in internal_links}
+    replacements: dict[str, list[dict]] = defaultdict(list)
     labels: dict[str, tuple[str, str | None, int, str, str]] = {}
     deprecated: set[str] = set()
     try:
@@ -10955,6 +11126,25 @@ def _read_fast_bulk_see_also_endpoints(
                     '"true"^^<http://www.w3.org/2001/XMLSchema#boolean>'
                 ):
                     deprecated.add(subject)
+                    continue
+                if predicate == "http://purl.org/dc/terms/isReplacedBy":
+                    obj_match = _FAST_IRI_OBJECT.fullmatch(match.group(3))
+                    if obj_match is None or not re.fullmatch(re.escape(_FAST_IRI_BASE) + "[0-9]+", obj_match[1]):
+                        raise ValueError(f"invalid FAST replacement at line {line_number}")
+                    target = obj_match[1]
+                    if target in active_fast and (subject, target) in navigation:
+                        link_line, link_digest = navigation[subject, target]
+                        replacements[subject].append(
+                            {
+                                "nativeStatement": line,
+                                "sourceRecordDigest": "sha256:" + hashlib.sha256(raw).hexdigest(),
+                                "lineNumber": line_number,
+                                "publisherPredicateIri": predicate,
+                                "targetIri": target,
+                                "seeAlsoLineNumber": link_line,
+                                "seeAlsoDigest": link_digest,
+                            }
+                        )
                     continue
                 if predicate != _FAST_PREF_LABEL:
                     continue
@@ -10992,6 +11182,7 @@ def _read_fast_bulk_see_also_endpoints(
                 if publisher_language is None
                 else "publisherLanguageTag"
             )
+            authorized = replacements.get(resource, []) if resource in deprecated else []
             yield _StockVocabularyRecord(
                 resource=resource,
                 preferred_labels=(_literal_value(value, language, None),),
@@ -10999,8 +11190,9 @@ def _read_fast_bulk_see_also_endpoints(
                 notations=(),
                 annotations=(),
                 source_locator=(f"{source_pin.source_iri}#FASTTopical.nt-line-{line_number}"),
-                source_digest=digest,
+                source_digest=_canonical_json_digest([digest, authorized]) if authorized else digest,
                 native_payload={
+                    "authorizedReplacements": authorized,
                     "deprecated": resource in deprecated,
                     "label": {
                         "languageDeterminedBy": rule,
@@ -11019,12 +11211,15 @@ def _read_fast_bulk_see_also_endpoints(
     content_backed_link_count = sum(subject in held and obj in held for subject, obj, *_ in internal_links)
     if content_backed_link_count != 47_049:
         raise ValueError(f"{spec.name} content-backed seeAlso count differs: {content_backed_link_count}")
-    return _stock_vocabulary_view(
-        records(),
-        (),
-        (),
-        spec.inputs,
-    )
+    relations = {
+        (subject, f"{ATLAS}thesaurusUse", row["targetIri"])
+        for subject, rows in replacements.items()
+        if subject in deprecated and subject in labels
+        for row in rows
+    }
+    if len(relations) != 46_859:
+        raise ValueError(f"{spec.name} authorized replacement count differs: {len(relations)}")
+    return _stock_vocabulary_view(records(), relations, (), spec.inputs, require_relation_members=False)
 
 
 _UMTHES_LEGACY_PREFIX = "http://data.uba.de/umt/"
@@ -11266,7 +11461,26 @@ def _read_umthes_endpoints(
             f"publisherLabels={publisher_label_count}, emittedLabels={emitted_label_count}, "
             f"deprecated={deprecated_count}, relations={len(relations)}"
         )
+    response_digests = {record.resource: record.source_digest for record in records}
+    relation_payloads = _s27_evidence(relations, lambda subject, _: {"responseDigest": response_digests[subject]})
+    return _stock_vocabulary_view(
+        sorted(records, key=lambda record: record.resource),
+        relations,
+        (),
+        spec.inputs,
+        expected_relation_payloads=relation_payloads,
+    )
+
+
+def _s27_evidence(
+    relations: Collection[tuple[str, str, str]],
+    fields: Callable[[str, str], Mapping[str, Any]],
+    derived_parents: Iterable[tuple[str, str]] = (),
+) -> dict[str, Mapping[str, Any]]:
+    """Reconstruct the original related claim only for pairs connected by the source hierarchy."""
     hierarchy: dict[str, set[str]] = defaultdict(set)
+    for child, parent in derived_parents:
+        hierarchy[child].add(parent)
     for subject, predicate, target in relations:
         if predicate == f"{SKOS}broader":
             hierarchy[subject].add(target)
@@ -11281,7 +11495,6 @@ def _read_umthes_endpoints(
             for start, end in ((subject, target), (target, subject))
         ),
     )
-    response_digests = {record.resource: record.source_digest for record in records}
     relation_payloads: dict[str, Mapping[str, Any]] = {}
     for subject, predicate, target in relations:
         if predicate != f"{SKOS}related" or not ((subject, target) in reachable or (target, subject) in reachable):
@@ -11290,7 +11503,7 @@ def _read_umthes_endpoints(
             "subjectIri": subject,
             "predicateIri": predicate,
             "objectIri": target,
-            "responseDigest": response_digests[subject],
+            **fields(subject, target),
         }
         digest = _canonical_json_digest(native_relation)
         relation_payloads[digest] = {
@@ -11298,13 +11511,215 @@ def _read_umthes_endpoints(
             "publisherRelationDigest": digest,
             "editorialTransformation": dict(_S27_TRANSFORMATION),
         }
-    return _stock_vocabulary_view(
-        sorted(records, key=lambda record: record.resource),
-        relations,
-        (),
-        spec.inputs,
-        expected_relation_payloads=relation_payloads,
+    return relation_payloads
+
+
+def _comparison_inputs(spec: SourceSpec) -> tuple[SourcePin, ...]:
+    """Authenticate selection inputs even in a single-source audit, without attributing claims to them."""
+    dependencies: list[SourcePin] = []
+    if spec.reader == FAST_LCSH_MAPPING_READER:
+        dependencies.append(_LCSH_PIN)
+    elif spec.reader == LC_EXTERNAL_LINKS_MAPPING_READER:
+        dependencies.extend((_LCSH_PIN, *_FAST_CURRENT_PINS))
+    elif spec.reader == LCSH_MESH_MAPPING_READER:
+        dependencies.extend((_LCSH_PIN, _MESH_XML_PIN))
+    elif spec.reader == FAST_BULK_DELTA_MAPPING_READER:
+        dependencies.extend(
+            (
+                *_FAST_CURRENT_PINS,
+                _LC_LINKS_PIN,
+                _GEMET_MAPPING_PIN,
+                _UMTHES_PIN,
+                _EUROVOC_CORE_PIN,
+                _EUROVOC_LCSH_PIN,
+                _MESH_LCSH_PIN,
+            )
+        )
+        dependencies.extend(_eurovoc_alignment_pin(key) for key in _EUROVOC_ALIGNMENTS)
+    elif spec.reader == EUROVOC_PORTFOLIO_MAPPING_READER:
+        dependencies.append(_EUROVOC_CORE_PIN)
+        key = spec.name.split("-")[1]
+        if key == "gemet":
+            dependencies.append(_GEMET_MAPPING_PIN)
+        elif key == "umt":
+            dependencies.append(_UMTHES_PIN)
+        elif key != "mesh":
+            dependencies.append(_LC_LINKS_PIN)
+    elif spec.reader == GEMET_MAPPING_READER:
+        target = spec.name.split("-")[1]
+        if target == "eurovoc":
+            dependencies.extend((_eurovoc_alignment_pin("gemet"), _EUROVOC_CORE_PIN))
+        elif target == "umthes":
+            dependencies.append(_UMTHES_PIN)
+        else:
+            dependencies.append(_LC_LINKS_PIN)
+    return (*spec.inputs, *dependencies)
+
+
+@lru_cache(maxsize=1)
+def _eurovoc_members(payload: bytes) -> frozenset[str]:
+    members = set()
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive, archive.open("eurovoc_in_skos_core_concepts.rdf") as stream:
+        for _, node in ElementTree.iterparse(stream):
+            if node.tag == f"{{{RDF}}}Description":
+                if any(t.get(f"{{{RDF}}}resource") == SKOS_CONCEPT for t in node.findall(f"{{{RDF}}}type")):
+                    members.add(node.attrib[f"{{{RDF}}}about"])
+                node.clear()
+    return frozenset(members)
+
+
+@lru_cache(maxsize=1)
+def _held_lc_targets(payload: bytes) -> tuple[frozenset[str], tuple[tuple[str, str], ...]]:
+    """Intersect LC subject links with labeled endpoints, excluding names and unrelated labels."""
+    vocabularies = ("agrovoc", "gnd", "nalt", "rameau", "wikidata")
+    prefixes = tuple(prefix for key in vocabularies for prefix in _LC_TARGET_PREFIXES[key])
+    subject_prefix = f"<{_LCSH_SUBJECT_BASE}".encode()
+    label = f"> <{_LC_AUTHORITATIVE_LABEL}> ".encode()
+    targets = set()
+    exact = []
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        with archive.open("external_links.nt") as stream:
+            for raw in stream:
+                if not raw.startswith(subject_prefix):
+                    continue
+                match = _FAST_SUBJECT_PREDICATE.fullmatch(raw.decode("ascii").rstrip())
+                if not match or match[2] not in _LC_MADS_TO_SKOS:
+                    continue
+                target = _FAST_IRI_OBJECT.fullmatch(match[3])
+                if not target:
+                    continue
+                if target[1].startswith(prefixes):
+                    targets.add(target[1].encode())
+                if _LC_MADS_TO_SKOS[match[2]] == f"{SKOS}exactMatch":
+                    exact.append((match[1], target[1]))
+        wanted = targets | {obj.encode() for _, obj in exact}
+        with archive.open("external_links.nt") as stream:
+            labeled = {iri for raw in stream if label in raw and (iri := raw[1 : raw.index(b">")]) in wanted}
+    held = frozenset(iri.decode() for iri in targets & labeled)
+    if Counter(map(_lc_target_vocabulary, held)) != {key: _LC_TARGET_ENDPOINT_COUNTS[key] for key in vocabularies}:
+        raise ValueError("LC labeled mapping endpoint census differs")
+    return held, tuple((subject, obj) for subject, obj in exact if obj.encode() in labeled)
+
+
+@lru_cache(maxsize=1)
+def _held_umthes(payload: bytes) -> frozenset[str]:
+    manifest, _ = _umthes_manifest(_UMTHES_PIN, payload)
+    return frozenset(
+        _UMTHES_CURRENT_PREFIX + row["legacyIri"].removeprefix(_UMTHES_LEGACY_PREFIX) for row in manifest["records"]
     )
+
+
+def _resolve_held_iri(published: str, held: Collection[str]) -> tuple[str, str | None] | None:
+    """Only publisher-specific spellings with an independently held destination qualify."""
+    if published in held:
+        return published, None
+    for old, current in (
+        ("http://d-nb.info/gnd/", "https://d-nb.info/gnd/"),
+        ("http://lod.nal.usda.gov/nalt/", "https://lod.nal.usda.gov/nalt/"),
+        ("http://sns.uba.de/umthes/", _UMTHES_CURRENT_PREFIX),
+        ("https://www.wikidata.org/entity/", "http://www.wikidata.org/entity/"),
+        ("http://catalogue.bnf.fr/ark:/12148/", "http://data.bnf.fr/ark:/12148/"),
+        ("https://catalogue.bnf.fr/ark:/12148/", "http://data.bnf.fr/ark:/12148/"),
+        (_UMTHES_LEGACY_PREFIX, _UMTHES_CURRENT_PREFIX),
+    ):
+        if published.startswith(old) and (obj := current + published[len(old) :]) in held:
+            method = (
+                "publisherIdentifierHttpToHttpsRedirect"
+                if old.replace("http:", "https:") == current
+                else "publisherNamespaceMigrationByStableLocalIdentifier"
+            )
+            return obj, method
+    return None
+
+
+def _same_exact_component(pairs: Iterable[tuple[str, str]]) -> Callable[[str, str], bool]:
+    """Index undirected exactMatch paths once. Never follow closeMatch or hierarchy links."""
+    roots: dict[str, str] = {}
+
+    def root(node: str) -> str:
+        while node in roots:
+            parent = roots[node]
+            roots[node] = roots.get(parent, parent)
+            node = roots[node]
+        return node
+
+    for left, right in pairs:
+        a, b = root(left), root(right)
+        if a != b:
+            roots[a] = b
+    return lambda a, b: root(a) == root(b)
+
+
+@lru_cache(maxsize=8)
+def _alignment_rows(pin: SourcePin, payload: bytes) -> tuple[tuple[str, str, str], ...]:
+    import rdflib
+
+    graph = rdflib.Graph()
+    graph.parse(data=payload, format="xml", publicID=pin.source_iri)
+    return tuple(
+        (str(s), str(p), str(o))
+        for p in (rdflib.SKOS.exactMatch, rdflib.SKOS.closeMatch)
+        for s, o in graph.subject_objects(p)
+        if isinstance(s, rdflib.URIRef) and isinstance(o, rdflib.URIRef)
+    )
+
+
+def _gemet_eurovoc_component(payloads: Mapping[SourcePin, bytes]) -> Callable[[str, str], bool]:
+    pin = _eurovoc_alignment_pin("gemet")
+    subjects = _eurovoc_members(payloads[_EUROVOC_CORE_PIN])
+    return _same_exact_component(
+        chain(
+            ((s, o) for s, p, o in _alignment_rows(pin, payloads[pin]) if s in subjects and p == f"{SKOS}exactMatch"),
+            (
+                (s, o)
+                for s, p, o in _gemet_rows(payloads[_GEMET_MAPPING_PIN])
+                if o in subjects and p == f"{SKOS}exactMatch"
+            ),
+        )
+    )
+
+
+def _eurovoc_held_rows(
+    key: str, payloads: Mapping[SourcePin, bytes]
+) -> dict[tuple[str, str, str], tuple[str, str | None]]:
+    pin = _eurovoc_alignment_pin(key)
+    members = _eurovoc_members(payloads[_EUROVOC_CORE_PIN])
+    held = (
+        _held_umthes(payloads[_UMTHES_PIN])
+        if key == "umt"
+        else _held_lc_targets(payloads[_LC_LINKS_PIN])[0]
+        if key not in {"mesh", "gemet"}
+        else ()
+    )
+    selected = {}
+    for subject, predicate, published in _alignment_rows(pin, payloads[pin]):
+        if subject not in members:
+            continue
+        if key == "gemet":
+            obj, method = published, None
+        elif key == "mesh":
+            if published not in _EUROVOC_MESH_HELD_OBJECTS:
+                continue
+            obj, method = published.replace("http:", "https:", 1), "publisherIdentifierHttpToHttpsRedirect"
+        else:
+            resolution = _resolve_held_iri(published, held)
+            if not resolution:
+                continue
+            obj, method = resolution
+        triple = subject, predicate, obj
+        if triple in selected:
+            raise ValueError(f"EuroVoc {key} publisher claims collapse to {triple}")
+        selected[triple] = published, method
+    exact, close = _EUROVOC_ALIGNMENTS[key][-1]
+    observed = Counter(p for _, p, _ in selected)
+    if observed != Counter({f"{SKOS}exactMatch": exact, f"{SKOS}closeMatch": close}):
+        raise ValueError(f"EuroVoc {key} held mapping census differs: {observed}")
+    if key == "gemet":
+        connected = _gemet_eurovoc_component(payloads)
+        selected = {r: v for r, v in selected.items() if r[1] == f"{SKOS}exactMatch" or not connected(r[0], r[2])}
+        if len(selected) != 1_998:
+            raise ValueError("EuroVoc GEMET S46 refusal census differs")
+    return selected
 
 
 def _read_eurovoc_portfolio_mapping(
@@ -11312,60 +11727,13 @@ def _read_eurovoc_portfolio_mapping(
     payloads: Mapping[SourcePin, bytes],
 ) -> PublisherView:
     """Read one held-endpoint slice from a Publications Office alignment."""
-
-    import rdflib
-
-    pin, payload = _pin_with_role(spec, payloads, "publisherAlignment")
-    graph = rdflib.Graph()
-    try:
-        graph.parse(data=payload, format="xml", publicID=pin.source_iri)
-    except Exception as error:
-        raise ValueError(f"{spec.name} alignment is malformed: {error}") from error
-    release_key = spec.release_keys[0]
-    if release_key == "eurovoc-gemet-alignment-20201218":
-        version = "20201218-0"
-        dataset_key = "gemet"
-        selected = {
-            (str(subject), str(predicate), str(obj))
-            for predicate in (rdflib.SKOS.exactMatch, rdflib.SKOS.closeMatch)
-            for subject, obj in graph.subject_objects(predicate)
-            if isinstance(subject, rdflib.URIRef)
-            and isinstance(obj, rdflib.URIRef)
-            and str(subject).startswith("http://eurovoc.europa.eu/")
-            and str(subject) != _EUROVOC_GEMET_UNHELD_SUBJECT
-        }
-        expected_counts = Counter({f"{SKOS}exactMatch": 1_919, f"{SKOS}closeMatch": 116})
-    elif release_key == "eurovoc-mesh-alignment-20171215":
-        version = "20171215-0"
-        dataset_key = "mesh"
-        selected = {
-            (
-                str(subject),
-                str(predicate),
-                "https://id.nlm.nih.gov/mesh/" + str(obj).removeprefix("http://id.nlm.nih.gov/mesh/"),
-            )
-            for predicate in (rdflib.SKOS.exactMatch, rdflib.SKOS.closeMatch)
-            for subject, obj in graph.subject_objects(predicate)
-            if isinstance(subject, rdflib.URIRef)
-            and isinstance(obj, rdflib.URIRef)
-            and str(subject).startswith("http://eurovoc.europa.eu/")
-            and str(obj) in _EUROVOC_MESH_HELD_OBJECTS
-        }
-        expected_counts = Counter({f"{SKOS}exactMatch": 5})
-    else:
-        raise ValueError(f"{spec.name} names an unsupported EuroVoc slice")
-    observed_counts = Counter(predicate for _, predicate, _ in selected)
-    if observed_counts != expected_counts:
-        raise ValueError(f"{spec.name} held mapping census differs: {dict(observed_counts)!r}")
-
+    dataset_key = spec.name.split("-")[1]
+    version = _EUROVOC_ALIGNMENTS[dataset_key][0]
+    (pin,) = spec.inputs
+    selected = _eurovoc_held_rows(dataset_key, payloads)
     source_release = f"http://publications.europa.eu/resource/dataset/eurovoc_alignment_{dataset_key}/{version}"
     evidence: dict[tuple[str, str, str], tuple[ExpectedMappingEvidence, ...]] = {}
-    for subject, predicate, obj in selected:
-        publisher_obj = (
-            "http://id.nlm.nih.gov/mesh/" + obj.removeprefix("https://id.nlm.nih.gov/mesh/")
-            if dataset_key == "mesh"
-            else obj
-        )
+    for (subject, predicate, obj), (publisher_obj, method) in selected.items():
         native: dict[str, Any] = {
             "mappingTripleDigest": _canonical_json_digest({"object": obj, "predicate": predicate, "subject": subject}),
             "objectIri": obj,
@@ -11380,10 +11748,10 @@ def _read_eurovoc_portfolio_mapping(
             },
             "subjectIri": subject,
         }
-        if dataset_key == "mesh":
+        if method:
             native["endpointResolution"] = {
                 "fromObjectIri": publisher_obj,
-                "method": "publisherIdentifierHttpToHttpsRedirect",
+                "method": method,
                 "predicateChanged": False,
                 "toObjectIri": obj,
             }
@@ -11398,29 +11766,25 @@ def _read_eurovoc_portfolio_mapping(
     return _mapping_view(evidence, spec.inputs, evidence)
 
 
-def _read_gemet_mapping(
-    spec: SourceSpec,
-    payloads: Mapping[SourcePin, bytes],
-) -> PublisherView:
-    """Reconstruct GEMET's held EuroVoc slice from the versioned RDF gzip."""
-
-    pin, payload = _pin_with_role(spec, payloads, "publisherMappingSource")
+@lru_cache(maxsize=1)
+def _gemet_rows(payload: bytes) -> frozenset[tuple[str, str, str]]:
+    pin = _GEMET_MAPPING_PIN
     try:
         rdf_payload = gzip.decompress(payload)
     except OSError as error:
-        raise ValueError(f"{spec.name} is not a valid gzip") from error
+        raise ValueError(f"{pin.path} is not a valid gzip") from error
     if (
         len(rdf_payload) != 33_332_557
         or "sha256:" + hashlib.sha256(rdf_payload).hexdigest()
         != "sha256:1b784b1a6387b8ec6c0d75ea5f0543970933172fcb0428a52de2c8ca536d20f1"
     ):
-        raise ValueError(f"{spec.name} decompressed RDF pin differs")
+        raise ValueError(f"{pin.path} decompressed RDF pin differs")
     if b"<!ENTITY" in rdf_payload[:16_384].upper():
-        raise ValueError(f"{spec.name} RDF must not declare XML entities")
+        raise ValueError(f"{pin.path} RDF must not declare XML entities")
     try:
         root = ElementTree.fromstring(rdf_payload)
     except ElementTree.ParseError as error:
-        raise ValueError(f"{spec.name} RDF/XML is malformed") from error
+        raise ValueError(f"{pin.path} RDF/XML is malformed") from error
     xml_base = root.attrib.get("{http://www.w3.org/XML/1998/namespace}base")
     base = pin.source_iri or "" if xml_base is None else xml_base
     predicates = {
@@ -11430,19 +11794,6 @@ def _read_gemet_mapping(
         f"{SKOS}narrowMatch",
         f"{SKOS}relatedMatch",
     }
-    release_key = spec.release_keys[0]
-    if release_key == "gemet-eurovoc-alignments-4.2.3":
-        target_prefix = "http://eurovoc.europa.eu/"
-        held_legacy_iris: frozenset[str] | None = None
-        expected_selected_count = 1_938
-    elif release_key == "gemet-umthes-alignments-4.2.3":
-        endpoint_pin, endpoint_payload = _pin_with_role(spec, payloads, "publisherEndpointSource")
-        endpoint_manifest, _members = _umthes_manifest(endpoint_pin, endpoint_payload)
-        held_legacy_iris = frozenset(str(row["legacyIri"]) for row in endpoint_manifest["records"])
-        target_prefix = _UMTHES_LEGACY_PREFIX
-        expected_selected_count = 3_470
-    else:
-        raise ValueError(f"{spec.name} names an unsupported GEMET mapping slice")
     all_counts: Counter[str] = Counter()
     selected: set[tuple[str, str, str]] = set()
     for node in root:
@@ -11456,13 +11807,12 @@ def _read_gemet_mapping(
                 continue
             raw_obj = assertion.attrib.get("{http://www.w3.org/1999/02/22-rdf-syntax-ns#}resource")
             if raw_obj is None:
-                raise ValueError(f"{spec.name} mapping has no rdf:resource")
+                raise ValueError(f"{pin.path} mapping has no rdf:resource")
             obj = urllib.parse.urljoin(base, raw_obj)
             if not subject.startswith("http://www.eionet.europa.eu/gemet/concept/"):
-                raise ValueError(f"{spec.name} mapping subject is not GEMET")
+                raise ValueError(f"{pin.path} mapping subject is not GEMET")
             all_counts[predicate] += 1
-            if obj.startswith(target_prefix) and (held_legacy_iris is None or obj in held_legacy_iris):
-                selected.add((subject, predicate, obj))
+            selected.add((subject, predicate, obj))
     expected_counts = Counter(
         {
             f"{SKOS}exactMatch": 2_903,
@@ -11472,15 +11822,38 @@ def _read_gemet_mapping(
             f"{SKOS}relatedMatch": 972,
         }
     )
-    if all_counts != expected_counts or len(selected) != expected_selected_count:
-        raise ValueError(f"{spec.name} mapping census differs: all={dict(all_counts)!r}, held={len(selected)}")
+    if all_counts != expected_counts:
+        raise ValueError(f"GEMET mapping census differs: {all_counts}")
+    return frozenset(selected)
+
+
+def _read_gemet_mapping(spec: SourceSpec, payloads: Mapping[SourcePin, bytes]) -> PublisherView:
+    """Retain the published object even when UMTHES identifies it under a new namespace."""
+    pin, payload = _pin_with_role(spec, payloads, "publisherMappingSource")
+    target = spec.name.split("-")[1]
+    rows = _gemet_rows(payload)
+    if target == "eurovoc":
+        held = _eurovoc_members(payloads[_EUROVOC_CORE_PIN])
+        connected = _gemet_eurovoc_component(payloads)
+        selected = {(s, p, o) for s, p, o in rows if o in held and (p == f"{SKOS}exactMatch" or not connected(s, o))}
+    elif target == "agrovoc":
+        held, _ = _held_lc_targets(payloads[_LC_LINKS_PIN])
+        selected = {(s, p, o) for s, p, o in rows if o.startswith(_LC_TARGET_PREFIXES["agrovoc"]) and o in held}
+    elif target == "umthes":
+        held = _held_umthes(payloads[_UMTHES_PIN])
+        selected = {
+            (s, p, o)
+            for s, p, o in rows
+            if o.startswith(_UMTHES_LEGACY_PREFIX)
+            and _UMTHES_CURRENT_PREFIX + o.removeprefix(_UMTHES_LEGACY_PREFIX) in held
+        }
+    else:
+        raise ValueError(f"Unknown GEMET target {target}")
+    if len(selected) != {"eurovoc": 1936, "agrovoc": 89, "umthes": 3470}[target]:
+        raise ValueError(f"{spec.name} held mapping census differs: {len(selected)}")
     evidence: dict[tuple[str, str, str], tuple[ExpectedMappingEvidence, ...]] = {}
     for subject, predicate, publisher_obj in selected:
-        obj = (
-            publisher_obj
-            if held_legacy_iris is None
-            else _UMTHES_CURRENT_PREFIX + publisher_obj.removeprefix(_UMTHES_LEGACY_PREFIX)
-        )
+        obj = publisher_obj.replace(_UMTHES_LEGACY_PREFIX, _UMTHES_CURRENT_PREFIX, 1)
         triple_digest = _canonical_json_digest({"object": obj, "predicate": predicate, "subject": subject})
         locator_triple_digest = _canonical_json_digest(
             {
@@ -11502,7 +11875,7 @@ def _read_gemet_mapping(
             },
             "subjectIri": subject,
         }
-        if held_legacy_iris is not None:
+        if publisher_obj != obj:
             native["endpointResolution"] = {
                 "fromObjectIri": publisher_obj,
                 "method": "publisherNamespaceMigrationByStableLocalIdentifier",
@@ -11784,9 +12157,9 @@ def _read_lcsh_mesh_mapping(
 
     mapping_pin, mapping_payload = _pin_with_role(spec, payloads, "thirdPartyMappingSource")
     rows = _mesh_lcsh_source_rows(mapping_payload, label=mapping_pin.path)
-    lcsh_pin, lcsh_payload = _pin_with_role(spec, payloads, "objectEndpointSource")
+    lcsh_pin, lcsh_payload = _LCSH_PIN, payloads[_LCSH_PIN]
     held_lcsh = _lcsh_bulk_held_iris(lcsh_pin, lcsh_payload)
-    mesh_pin, mesh_payload = _pin_with_role(spec, payloads, "subjectEndpointSource")
+    mesh_pin, mesh_payload = _MESH_XML_PIN, payloads[_MESH_XML_PIN]
     mesh_iris = _mesh_descriptor_iris(mesh_payload, label=mesh_pin.path)
     admitted = [row for row in rows if row.subject in mesh_iris and row.obj in held_lcsh]
     counts = Counter(row.predicate for row in admitted)
@@ -11844,8 +12217,7 @@ def _lcsh_referenced_iris_independent(
     Independent of ``refspec.atlas.v3_registry_alignments_lcsh``: this reads
     the same four pinned artifacts (EuroVoc-LCSH alignment, LC external
     links, FAST, and the Northwestern MeSH-LCSH mapping) with its own
-    parsing, matching the REF-040 production rule that a deprecated LCSH
-    heading is admitted only when one of these held candidates names it.
+    parsing. LC notes and successor links expand this set in the bulk reader.
     """
 
     import rdflib
@@ -11853,7 +12225,7 @@ def _lcsh_referenced_iris_independent(
 
     referenced: set[str] = set()
 
-    eurovoc_pin, eurovoc_payload = _pin_with_role(spec, payloads, "eurovocAlignmentSelection")
+    eurovoc_pin, eurovoc_payload = _EUROVOC_LCSH_PIN, payloads[_EUROVOC_LCSH_PIN]
     alignment = rdflib.Graph()
     try:
         alignment.parse(data=eurovoc_payload, format="xml", publicID=eurovoc_pin.source_iri)
@@ -11866,7 +12238,7 @@ def _lcsh_referenced_iris_independent(
         if isinstance(obj, rdflib.URIRef) and str(obj).startswith(_LCSH_SUBJECT_BASE)
     )
 
-    lc_pin, lc_payload = _pin_with_role(spec, payloads, "lcExternalLinksSelection")
+    lc_pin, lc_payload = _LC_LINKS_PIN, payloads[_LC_LINKS_PIN]
     try:
         with zipfile.ZipFile(io.BytesIO(lc_payload)) as archive:
             members = [name for name in archive.namelist() if name == "external_links.nt"]
@@ -11884,7 +12256,7 @@ def _lcsh_referenced_iris_independent(
     except (OSError, zipfile.BadZipFile) as error:
         raise ValueError(f"{lc_pin.path} is not a valid LC ZIP") from error
 
-    _base_pin, base_payload = _pin_with_role(spec, payloads, "fastBase")
+    _base_pin, base_payload = _pin_with_role(spec, payloads, "publisherBase")
     active_ids: set[str] = set()
     deprecated_ids: set[str] = set()
     all_links: dict[str, list[dict[str, str]]] = defaultdict(list)
@@ -11922,7 +12294,7 @@ def _lcsh_referenced_iris_independent(
     for numeric_id in list(all_links):
         if numeric_id not in active_ids:
             del all_links[numeric_id]
-    change_pins = [pin for pin in spec.inputs if pin.role == "fastChange"]
+    change_pins = [pin for pin in spec.inputs if pin.role == "publisherChange"]
     if len(change_pins) != 4:
         raise ValueError("LCSH consolidated reader requires four FAST change pins")
     for pin in change_pins:
@@ -11958,7 +12330,7 @@ def _lcsh_referenced_iris_independent(
         for link in links:
             referenced.add(link["targetIri"])
 
-    mapping_pin, mapping_payload = _pin_with_role(spec, payloads, "meshLcshMappingSelection")
+    mapping_pin, mapping_payload = _MESH_LCSH_PIN, payloads[_MESH_LCSH_PIN]
     rows = _mesh_lcsh_source_rows(mapping_payload, label=mapping_pin.path)
     referenced.update(row.obj for row in rows if row.obj.startswith(_LCSH_SUBJECT_BASE))
 
@@ -11971,20 +12343,16 @@ def _read_lcsh_consolidated(
 ) -> PublisherView:
     """Reconstruct the consolidated LCSH release from the pinned bulk file.
 
-    Every current authority is retained unconditionally; a deprecated
-    authority is retained only when
-    ``_lcsh_referenced_iris_independent`` names it. This reader never
-    imports ``refspec.registry.lcsh_topical`` or
-    ``refspec.atlas.v3_registry_alignments_lcsh``.
+    Keep current headings and deprecated evidence named by an alignment,
+    an LC note or either end of a replacement link.
     """
 
-    referenced = _lcsh_referenced_iris_independent(spec, payloads)
+    referenced = set(_lcsh_referenced_iris_independent(spec, payloads))
     bulk_pin, bulk_payload = _pin_with_role(spec, payloads, "publisherBulkSource")
 
     records: dict[str, _StockVocabularyRecord] = {}
-    broader_by_resource: dict[str, tuple[str, ...]] = {}
+    deprecated_iris: set[str] = set()
     current_count = 0
-    deprecated_retained_count = 0
     deprecated_seen_count = 0
     try:
         stream = gzip.GzipFile(fileobj=io.BytesIO(bulk_payload), mode="rb")
@@ -12023,9 +12391,7 @@ def _read_lcsh_consolidated(
                 raise ValueError(f"{spec.name} LCSH {resource} status differs")
             if deprecated:
                 deprecated_seen_count += 1
-                if resource not in referenced:
-                    continue
-                deprecated_retained_count += 1
+                deprecated_iris.add(resource)
             else:
                 current_count += 1
 
@@ -12080,9 +12446,29 @@ def _read_lcsh_consolidated(
             if deletion_note is not None:
                 note = _jsonld_label(deletion_note, f"LCSH {resource} deletion note")
                 if note.language is not None and note.language.casefold() == "en":
-                    deletion_note_value = note.value.strip()
+                    deletion_note_value = note.value
             record_digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+            notes = authority.get("madsrdf:note", [])
+            if isinstance(notes, str):
+                notes = [notes]
+            if not isinstance(notes, list) or any(not isinstance(note, str) or not note.strip() for note in notes):
+                raise ValueError(f"LCSH {resource} has malformed notes")
+            if notes or use_instead:
+                referenced.add(resource)
+                referenced.update(use_instead)
+
+            def targets(field: str, authority=authority) -> list[str]:
+                return sorted(
+                    {
+                        ref["@id"]
+                        for ref in _jsonld_references(authority.get(field), field)
+                        if not ref["@id"].startswith("_:")
+                    }
+                )
+
+            collections = list(map(sys.intern, targets("madsrdf:isMemberOfMADSCollection")))
             native = {
+                "collectionIris": collections,
                 "authorityTypes": list(authority_types),
                 "broaderIris": sorted(set(broader)),
                 "deprecation": {
@@ -12095,6 +12481,17 @@ def _read_lcsh_consolidated(
                 "recordByteLength": len(raw),
                 "recordDigest": record_digest,
             }
+            for key, field in (("narrowerIris", "hasNarrowerAuthority"), ("reciprocalIris", "hasReciprocalAuthority")):
+                if iris := targets("madsrdf:" + field):
+                    native[key] = iris
+            if notes:
+                native["notes"] = notes
+                native["catalogingNotes"] = [
+                    note
+                    for note in notes
+                    if _LCSH_SUBJECT_BASE + "collection_Subdivisions" in collections
+                    or note.lstrip().casefold().startswith(("use as a", "use under"))
+                ]
             records[resource] = _StockVocabularyRecord(
                 resource=resource,
                 preferred_labels=tuple(
@@ -12103,36 +12500,70 @@ def _read_lcsh_consolidated(
                 alternate_labels=tuple(
                     _literal_value(value, "en", None) for role, value in retained if role == "alternate"
                 ),
-                notations=(() if lccn is None else (_literal_value(lccn, None, None),)),
-                annotations=(),
+                notations=(() if lccn is None else (_literal_value(lccn, None, None),))
+                + tuple(
+                    _literal_value(sys.intern(iri.removeprefix(_LCSH_SUBJECT_BASE)), None, None) for iri in collections
+                ),
+                annotations=tuple((SKOS_NOTE, _literal_value(note, "en", None)) for note in notes),
                 source_locator=f"{bulk_pin.source_iri}#line-{line_number}",
                 source_digest=record_digest,
                 native_payload=native,
             )
-            broader_by_resource[resource] = tuple(sorted(set(broader)))
     except (OSError, EOFError) as error:
         raise ValueError(f"{spec.name} LCSH gzip is malformed") from error
 
-    if current_count != 513_210 or deprecated_seen_count != 7_845 or deprecated_retained_count != 1_627:
+    # A replacement may precede the record naming it in the bulk file.
+    for iri in deprecated_iris - referenced:
+        del records[iri]
+    deprecated_retained_count = len(records) - current_count
+    if current_count != 513_210 or deprecated_seen_count != 7_845 or deprecated_retained_count != 4_915:
         raise ValueError(
             f"{spec.name} census differs: current={current_count}, "
             f"deprecatedSeen={deprecated_seen_count}, deprecatedRetained={deprecated_retained_count}"
         )
-    all_loaded = set(records)
-    relations = {
-        (resource, f"{SKOS}broader", broader)
-        for resource, broader_iris in broader_by_resource.items()
-        for broader in broader_iris
-        if broader in all_loaded
-    }
-    if len(relations) != 301_442:
-        raise ValueError(f"{spec.name} broader relation count differs: {len(relations)}")
+    parents: dict[str, set[str]] = defaultdict(set)
+    relations = set()
+    for subject, record in records.items():
+        for parent in record.native_payload["broaderIris"]:
+            if parent in records:
+                relations.add((subject, f"{SKOS}broader", parent))
+                parents[subject].add(parent)
+    for subject, record in records.items():
+        native = record.native_payload
+        for child in native.get("narrowerIris", ()):
+            if child not in records or child in deprecated_iris or subject in parents.get(child, ()):
+                continue
+            if subject != child and not _requested_reachability(parents, [(subject, child)]):
+                parents[child].add(subject)
+                relations.add((subject, f"{SKOS}narrower", child))
+        for target in native.get("reciprocalIris", ()):
+            if target != subject and target in records and target not in deprecated_iris:
+                relations.add((subject, f"{SKOS}related", target))
+        for target in native["deprecation"]["useInsteadIris"]:
+            if target != subject and target in records:
+                relations.add((subject, f"{ATLAS}thesaurusUse", target))
+    del parents
+    counts = Counter(predicate for _, predicate, _ in relations)
+    if counts != {
+        f"{SKOS}broader": 301_442,
+        f"{SKOS}narrower": 288,
+        f"{SKOS}related": 23_104,
+        f"{ATLAS}thesaurusUse": 1_349,
+    }:
+        raise ValueError(f"{spec.name} relation census differs: {counts}")
+    evidence = _s27_evidence(
+        relations,
+        lambda subject, _: {
+            "publisherField": "madsrdf:hasReciprocalAuthority",
+            "lineNumber": records[subject].native_payload["lineNumber"],
+        },
+    )
     return _stock_vocabulary_view(
         (records[iri] for iri in sorted(records)),
         relations,
         (),
         spec.inputs,
-        require_relation_members=False,
+        expected_relation_payloads=evidence,
     )
 
 
@@ -13702,12 +14133,8 @@ _PUBLISHER_READERS: Mapping[
 ] = {
     CFR_SUBJECT_INDEX_HTML_READER: _read_cfr_subject_index,
     ECFR_AGENCIES_JSON_READER: _read_ecfr_agencies_capture,
-    REGULATIONS_GOV_AGENCIES_JSON_READER: (
-        _read_regulations_gov_agencies_capture
-    ),
-    REGULATIONS_GOV_AGENCY_IDENTITY_MAPPING_READER: (
-        _read_regulations_gov_agency_identity_mapping
-    ),
+    REGULATIONS_GOV_AGENCIES_JSON_READER: (_read_regulations_gov_agencies_capture),
+    REGULATIONS_GOV_AGENCY_IDENTITY_MAPPING_READER: (_read_regulations_gov_agency_identity_mapping),
     ECFR_TITLES_JSON_READER: _read_ecfr_titles_capture,
     FAST_BOOK_FUND_GROUPS_OOXML_READER: _read_fast_book_fund_groups_capture,
     FCC_BUREAUS_OFFICES_HTML_READER: _read_fcc_bureaus_offices_capture,
@@ -17890,50 +18317,118 @@ def _acquisition_umthes_pin(*, role: str) -> SourcePin:
     )
 
 
+_LCSH_PIN = _registry_source_pin(
+    "lcsh-subjects-madsrdf-2026-08-06.jsonld.gz",
+    "sha256:b33adc284bfb98e39c1331927e9ffee3d73dd0b1b83342906b6ea52c408a5856",
+    140_187_915,
+    "https://id.loc.gov/download/authorities/subjects.madsrdf.jsonld.gz",
+    fmt="jsonld.gz",
+    role="publisherBulkSource",
+)
+_LC_LINKS_PIN = _registry_source_pin(
+    "lcsh-externallinks-2026-08-15.nt.zip",
+    "sha256:7d279d69c6920b41a579634a84a1b31ff73af764345fe51df3f7c480efeba9d1",
+    239_565_667,
+    "https://id.loc.gov/download/externallinks.nt.zip",
+    fmt="zip-ntriples",
+    role="referencedIriSelection",
+)
+_MESH_LCSH_PIN = _registry_source_pin(
+    "mesh-lcsh-mapping-20210325.zip",
+    "sha256:0dac4ce471e196c2bf5b86d93e760192a8969ce5f69ce2fe5e55a7d7bfed9f03",
+    3_851_889,
+    ("https://prism.northwestern.edu/records/abga7-chg83/files/MeSH-LCSH%20mapping%2820210325xmlzip%29.zip?download=1"),
+    fmt="marcxml.zip",
+    role="referencedIriSelection",
+)
+_EUROVOC_LCSH_PIN = _acquisition_lcsh_alignment_pin(role="referencedIriSelection")
+_FAST_CURRENT_PINS = _acquisition_fast_pins(base_role="publisherBase", change_roles=("publisherChange",) * 4)
+_FAST_BULK_PIN = replace(_FAST_CURRENT_PINS[0], role="publisherBulkExternalLinks")
+
+
+_GEMET_MAPPING_PIN = _registry_source_pin(
+    "gemet-4.2.3.rdf.gz",
+    "sha256:96002bb7cd1f89bccb05ee174fb834a04dd7342bdd1428f32105cd47fd6b73b6",
+    7_423_725,
+    "https://www.eionet.europa.eu/gemet/4.2.3/gemet.rdf.gz",
+    fmt="rdfxml.gz",
+    role="publisherMappingSource",
+)
+_UMTHES_PIN = _acquisition_umthes_pin(role="publisherEndpointSource")
+# Version, distribution filename, SHA-256, bytes, held exact/close claims before S46.
+_EUROVOC_ALIGNMENTS = {
+    "agrovoc": (
+        "20181220-0",
+        "align_EuroVoc_Agrovoc.rdf",
+        "sha256:c4809e4ebe9951192add8aae7c3428e14b8ad937c739dbdd9b0884be58d9549e",
+        290_038,
+        (101, 2),
+    ),
+    "gemet": (
+        "20201218-0",
+        "align_EuroVoc_Gemet.rdf",
+        "sha256:7d73105ab6e5102f162b8212748acdd3be543ea965d2c3f027bb6282bbfd441d",
+        340_681,
+        (1919, 116),
+    ),
+    "gnd": (
+        "20181220-0",
+        "align_EuroVoc_gnd.rdf",
+        "sha256:36fc05d0e4530844d934253225e72e566b0f534eb86d2c497e77310744c5b520",
+        34_020,
+        (143, 13),
+    ),
+    "mesh": (
+        "20171215-0",
+        "align_EuroVoc_mesh.rdf",
+        "sha256:8d1e120994bb9f3381dc01b0a32986564a7bbffeffc64de9dc85377a3ded586c",
+        2_976,
+        (5, 0),
+    ),
+    "rameau": (
+        "20181220-0",
+        "align_EuroVoc_Rameau.rdf",
+        "sha256:de61fa7b1df78532575ab757cb1b962b3d4a4dd4a497ad68c4da05def2ff1a3e",
+        53_555,
+        (213, 38),
+    ),
+    "umt": (
+        "20181220-0",
+        "align_EuroVoc_umt.rdf",
+        "sha256:e4b01e12722abab0a2b38aa2c57ec9a7ce5dd57f0a93a873c5f19731ed2fe96c",
+        4_933,
+        (15, 0),
+    ),
+    "wikidata": (
+        "20260708-0",
+        "align_EuroVoc_WikiData.rdf",
+        "sha256:bf05aabf4712bb42a46045ddfcdb72bb4ae268b3abb2632d39985d70a9d54978",
+        1_494_603,
+        (793, 0),
+    ),
+}
+
+
+def _eurovoc_alignment_pin(key: str) -> SourcePin:
+    version, filename, digest, size, _ = _EUROVOC_ALIGNMENTS[key]
+    return _registry_source_pin(
+        f"eurovoc-alignment-{key}-{version}.rdf",
+        digest,
+        size,
+        "https://op.europa.eu/o/opportal-service/euvoc-download-handler?"
+        "cellarURI=http%3A%2F%2Fpublications.europa.eu%2Fresource%2Fdistribution%2F"
+        f"eurovoc_alignment_{key}%2F{version}%2Frdf%2Fskos_core_alignment%2F{filename}&fileName={filename}",
+        fmt="xml",
+        role="publisherAlignment",
+    )
+
+
 SOURCES: tuple[SourceSpec, ...] = (
     SourceSpec(
         name="lcsh-subjects-consolidated-2026-08-06",
         kind="vocabulary",
         release_keys=("lcsh-subjects-consolidated-2026-08-06",),
-        inputs=(
-            _registry_source_pin(
-                "lcsh-subjects-madsrdf-2026-08-06.jsonld.gz",
-                "sha256:b33adc284bfb98e39c1331927e9ffee3d73dd0b1b83342906b6ea52c408a5856",
-                140_187_915,
-                "https://id.loc.gov/download/authorities/subjects.madsrdf.jsonld.gz",
-                fmt="jsonld.gz",
-                role="publisherBulkSource",
-            ),
-            _acquisition_lcsh_alignment_pin(role="eurovocAlignmentSelection"),
-            _registry_source_pin(
-                "lcsh-externallinks-2026-08-15.nt.zip",
-                "sha256:7d279d69c6920b41a579634a84a1b31ff73af764345fe51df3f7c480efeba9d1",
-                239_565_667,
-                "https://id.loc.gov/download/externallinks.nt.zip",
-                fmt="zip-ntriples",
-                role="lcExternalLinksSelection",
-            ),
-            *_acquisition_fast_pins(
-                base_role="fastBase",
-                change_roles=(
-                    "fastChange",
-                    "fastChange",
-                    "fastChange",
-                    "fastChange",
-                ),
-            ),
-            _registry_source_pin(
-                "mesh-lcsh-mapping-20210325.zip",
-                "sha256:0dac4ce471e196c2bf5b86d93e760192a8969ce5f69ce2fe5e55a7d7bfed9f03",
-                3_851_889,
-                (
-                    "https://prism.northwestern.edu/records/abga7-chg83/files/"
-                    "MeSH-LCSH%20mapping%2820210325xmlzip%29.zip?download=1"
-                ),
-                fmt="marcxml.zip",
-                role="meshLcshMappingSelection",
-            ),
-        ),
+        inputs=(_LCSH_PIN, _EUROVOC_LCSH_PIN, _LC_LINKS_PIN, _MESH_LCSH_PIN, *_FAST_CURRENT_PINS),
         reader=LCSH_CONSOLIDATED_READER,
         identity_policy="publisher-iri",
         policies=DIRECT_SKOS_POLICIES,
@@ -17943,6 +18438,11 @@ SOURCES: tuple[SourceSpec, ...] = (
                     "authorityTypes",
                     "broaderIris",
                     "deprecation",
+                    "collectionIris",
+                    "narrowerIris",
+                    "reciprocalIris",
+                    "notes",
+                    "catalogingNotes",
                     "lccn",
                     "lineNumber",
                     "recordByteLength",
@@ -17950,40 +18450,15 @@ SOURCES: tuple[SourceSpec, ...] = (
                 }
             ),
             relation_scope="member-subject",
+            additional_relation_predicates=(f"{ATLAS}thesaurusUse",),
+            relation_predicate_inverse=((f"{ATLAS}thesaurusRelated", f"{SKOS}related"),),
         ),
     ),
     SourceSpec(
         name="lcsh-external-links-mappings-2026-08-15",
         kind="mapping",
         release_keys=("lcsh-external-links-mappings-2026-08-15",),
-        inputs=(
-            _registry_source_pin(
-                "lcsh-externallinks-2026-08-15.nt.zip",
-                "sha256:7d279d69c6920b41a579634a84a1b31ff73af764345fe51df3f7c480efeba9d1",
-                239_565_667,
-                "https://id.loc.gov/download/externallinks.nt.zip",
-                fmt="zip-ntriples",
-                role="publisherMappingSource",
-            ),
-            _registry_source_pin(
-                "lcsh-subjects-madsrdf-2026-08-06.jsonld.gz",
-                "sha256:b33adc284bfb98e39c1331927e9ffee3d73dd0b1b83342906b6ea52c408a5856",
-                140_187_915,
-                "https://id.loc.gov/download/authorities/subjects.madsrdf.jsonld.gz",
-                fmt="jsonld.gz",
-                role="publisherSubjectEndpointSource",
-            ),
-            _acquisition_lcsh_alignment_pin(role="existingEndpointExclusion"),
-            *_acquisition_fast_pins(
-                base_role="publisherBase",
-                change_roles=(
-                    "publisherChange",
-                    "publisherChange",
-                    "publisherChange",
-                    "publisherChange",
-                ),
-            ),
-        ),
+        inputs=(replace(_LC_LINKS_PIN, role="publisherMappingSource"),),
         reader=LC_EXTERNAL_LINKS_MAPPING_READER,
         rdf_source=RdfSourcePolicy(
             evaluated_native_payload_fields=frozenset(),
@@ -17996,14 +18471,8 @@ SOURCES: tuple[SourceSpec, ...] = (
             kind="vocabulary",
             release_keys=(f"lc-external-{vocabulary}-endpoints-2026-08-15",),
             inputs=(
-                _registry_source_pin(
-                    "lcsh-externallinks-2026-08-15.nt.zip",
-                    "sha256:7d279d69c6920b41a579634a84a1b31ff73af764345fe51df3f7c480efeba9d1",
-                    239_565_667,
-                    "https://id.loc.gov/download/externallinks.nt.zip",
-                    fmt="zip-ntriples",
-                    role="publisherEndpointSource",
-                ),
+                replace(_LC_LINKS_PIN, role="publisherEndpointSource"),
+                *(_FAST_CURRENT_PINS if vocabulary == "fast" else ()),
             ),
             reader=LC_EXTERNAL_TARGET_ENDPOINT_READER,
             identity_policy="publisher-iri",
@@ -18021,62 +18490,12 @@ SOURCES: tuple[SourceSpec, ...] = (
             ),
         )
         for vocabulary in sorted(_LC_TARGET_PREFIXES)
-        if vocabulary != "fast"
-    ),
-    SourceSpec(
-        name="lc-external-fast-endpoints-2026-08-15",
-        kind="vocabulary",
-        release_keys=("lc-external-fast-endpoints-2026-08-15",),
-        inputs=(
-            _registry_source_pin(
-                "lcsh-externallinks-2026-08-15.nt.zip",
-                "sha256:7d279d69c6920b41a579634a84a1b31ff73af764345fe51df3f7c480efeba9d1",
-                239_565_667,
-                "https://id.loc.gov/download/externallinks.nt.zip",
-                fmt="zip-ntriples",
-                role="publisherEndpointSource",
-            ),
-            *_acquisition_fast_pins(
-                base_role="publisherBase",
-                change_roles=(
-                    "publisherChange",
-                    "publisherChange",
-                    "publisherChange",
-                    "publisherChange",
-                ),
-            ),
-        ),
-        reader=LC_EXTERNAL_TARGET_ENDPOINT_READER,
-        identity_policy="publisher-iri",
-        policies=DIRECT_SKOS_POLICIES,
-        rdf_source=_rdf_source_policy(
-            frozenset(
-                {
-                    "languageDeterminedBy",
-                    "publisherLabels",
-                    "publisherLanguageTagPresent",
-                    "targetVocabulary",
-                }
-            ),
-            relation_scope="all",
-        ),
     ),
     SourceSpec(
         name="fast-bulk-external-links-delta-2026-07-27",
         kind="mapping",
         release_keys=("fast-bulk-external-links-delta-2026-07-27",),
-        inputs=(
-            *_acquisition_fast_pins(
-                base_role="publisherBulkExternalLinks",
-                change_roles=(
-                    "reconciliationPublisherChange1",
-                    "reconciliationPublisherChange2",
-                    "reconciliationPublisherChange3",
-                    "reconciliationPublisherChange4",
-                ),
-            ),
-            _acquisition_lcsh_alignment_pin(role="publisherEndpointSelection"),
-        ),
+        inputs=(_FAST_BULK_PIN,),
         reader=FAST_BULK_DELTA_MAPPING_READER,
         rdf_source=RdfSourcePolicy(
             evaluated_native_payload_fields=frozenset(),
@@ -18087,103 +18506,45 @@ SOURCES: tuple[SourceSpec, ...] = (
         name="fast-bulk-see-also-endpoints-2026-07-27",
         kind="vocabulary",
         release_keys=("fast-bulk-see-also-endpoints-2026-07-27",),
-        inputs=(
-            *_acquisition_fast_pins(
-                base_role="publisherBulkExternalLinks",
-                change_roles=(
-                    "publisherChange",
-                    "publisherChange",
-                    "publisherChange",
-                    "publisherChange",
-                ),
-            ),
-        ),
+        inputs=(_FAST_BULK_PIN, *_FAST_CURRENT_PINS),
         reader=FAST_BULK_SEE_ALSO_ENDPOINT_READER,
         identity_policy="publisher-iri",
         policies=DIRECT_SKOS_POLICIES,
         rdf_source=_rdf_source_policy(
             frozenset(
                 {
+                    "authorizedReplacements",
                     "deprecated",
                     "label",
                     "languageDeterminedBy",
                     "publisherLanguageTagPresent",
                 }
             ),
+            additional_relation_predicates=(f"{ATLAS}thesaurusUse",),
             relation_scope="all",
         ),
     ),
-    SourceSpec(
-        name="eurovoc-gemet-alignment-20201218",
-        kind="mapping",
-        release_keys=("eurovoc-gemet-alignment-20201218",),
-        inputs=(
-            _registry_source_pin(
-                "eurovoc-alignment-gemet-20201218-0.rdf",
-                "sha256:7d73105ab6e5102f162b8212748acdd3be543ea965d2c3f027bb6282bbfd441d",
-                340_681,
-                (
-                    "https://op.europa.eu/o/opportal-service/euvoc-download-handler?"
-                    "cellarURI=http%3A%2F%2Fpublications.europa.eu%2Fresource%2F"
-                    "distribution%2Feurovoc_alignment_gemet%2F20201218-0%2Frdf%2F"
-                    "skos_core_alignment%2Falign_EuroVoc_Gemet.rdf&"
-                    "fileName=align_EuroVoc_Gemet.rdf"
-                ),
-                fmt="xml",
-                role="publisherAlignment",
-            ),
-        ),
-        reader=EUROVOC_PORTFOLIO_MAPPING_READER,
-        rdf_source=RdfSourcePolicy(
-            evaluated_native_payload_fields=frozenset(),
-            relation_scope="all",
-        ),
+    *(
+        SourceSpec(
+            name=f"eurovoc-{key}-alignment-{version[:8]}",
+            kind="mapping",
+            release_keys=(f"eurovoc-{key}-alignment-{version[:8]}",),
+            inputs=(_eurovoc_alignment_pin(key),),
+            reader=EUROVOC_PORTFOLIO_MAPPING_READER,
+            rdf_source=RdfSourcePolicy(evaluated_native_payload_fields=frozenset(), relation_scope="all"),
+        )
+        for key, (version, *_) in _EUROVOC_ALIGNMENTS.items()
     ),
-    SourceSpec(
-        name="eurovoc-mesh-alignment-20171215",
-        kind="mapping",
-        release_keys=("eurovoc-mesh-alignment-20171215",),
-        inputs=(
-            _registry_source_pin(
-                "eurovoc-alignment-mesh-20171215-0.rdf",
-                "sha256:8d1e120994bb9f3381dc01b0a32986564a7bbffeffc64de9dc85377a3ded586c",
-                2_976,
-                (
-                    "https://op.europa.eu/o/opportal-service/euvoc-download-handler?"
-                    "cellarURI=http%3A%2F%2Fpublications.europa.eu%2Fresource%2F"
-                    "distribution%2Feurovoc_alignment_mesh%2F20171215-0%2Frdf%2F"
-                    "skos_core_alignment%2Falign_EuroVoc_mesh.rdf&"
-                    "fileName=align_EuroVoc_mesh.rdf"
-                ),
-                fmt="xml",
-                role="publisherAlignment",
-            ),
-        ),
-        reader=EUROVOC_PORTFOLIO_MAPPING_READER,
-        rdf_source=RdfSourcePolicy(
-            evaluated_native_payload_fields=frozenset(),
-            relation_scope="all",
-        ),
-    ),
-    SourceSpec(
-        name="gemet-eurovoc-alignments-4.2.3",
-        kind="mapping",
-        release_keys=("gemet-eurovoc-alignments-4.2.3",),
-        inputs=(
-            _registry_source_pin(
-                "gemet-4.2.3.rdf.gz",
-                "sha256:96002bb7cd1f89bccb05ee174fb834a04dd7342bdd1428f32105cd47fd6b73b6",
-                7_423_725,
-                "https://www.eionet.europa.eu/gemet/4.2.3/gemet.rdf.gz",
-                fmt="rdfxml.gz",
-                role="publisherMappingSource",
-            ),
-        ),
-        reader=GEMET_MAPPING_READER,
-        rdf_source=RdfSourcePolicy(
-            evaluated_native_payload_fields=frozenset(),
-            relation_scope="all",
-        ),
+    *(
+        SourceSpec(
+            name=f"gemet-{target}-alignments-4.2.3",
+            kind="mapping",
+            release_keys=(f"gemet-{target}-alignments-4.2.3",),
+            inputs=(_GEMET_MAPPING_PIN,),
+            reader=GEMET_MAPPING_READER,
+            rdf_source=RdfSourcePolicy(evaluated_native_payload_fields=frozenset(), relation_scope="all"),
+        )
+        for target in ("agrovoc", "eurovoc", "umthes")
     ),
     SourceSpec(
         name="umthes-gemet-endpoints-2026-08-15",
@@ -18191,14 +18552,7 @@ SOURCES: tuple[SourceSpec, ...] = (
         release_keys=("umthes-gemet-endpoints-2026-08-15",),
         inputs=(
             _acquisition_umthes_pin(role="publisherEndpointSource"),
-            _registry_source_pin(
-                "gemet-4.2.3.rdf.gz",
-                "sha256:96002bb7cd1f89bccb05ee174fb834a04dd7342bdd1428f32105cd47fd6b73b6",
-                7_423_725,
-                "https://www.eionet.europa.eu/gemet/4.2.3/gemet.rdf.gz",
-                fmt="rdfxml.gz",
-                role="publisherMappingSource",
-            ),
+            _GEMET_MAPPING_PIN,
         ),
         reader=UMTHES_ENDPOINT_READER,
         identity_policy="publisher-iri",
@@ -18220,59 +18574,10 @@ SOURCES: tuple[SourceSpec, ...] = (
         ),
     ),
     SourceSpec(
-        name="gemet-umthes-alignments-4.2.3",
-        kind="mapping",
-        release_keys=("gemet-umthes-alignments-4.2.3",),
-        inputs=(
-            _registry_source_pin(
-                "gemet-4.2.3.rdf.gz",
-                "sha256:96002bb7cd1f89bccb05ee174fb834a04dd7342bdd1428f32105cd47fd6b73b6",
-                7_423_725,
-                "https://www.eionet.europa.eu/gemet/4.2.3/gemet.rdf.gz",
-                fmt="rdfxml.gz",
-                role="publisherMappingSource",
-            ),
-            _acquisition_umthes_pin(role="publisherEndpointSource"),
-        ),
-        reader=GEMET_MAPPING_READER,
-        rdf_source=RdfSourcePolicy(
-            evaluated_native_payload_fields=frozenset(),
-            relation_scope="all",
-        ),
-    ),
-    SourceSpec(
         name="mesh-lcsh-mapping-2021-03-31",
         kind="mapping",
         release_keys=("mesh-lcsh-mapping-2021-03-31",),
-        inputs=(
-            _registry_source_pin(
-                "mesh-lcsh-mapping-20210325.zip",
-                "sha256:0dac4ce471e196c2bf5b86d93e760192a8969ce5f69ce2fe5e55a7d7bfed9f03",
-                3_851_889,
-                (
-                    "https://prism.northwestern.edu/records/abga7-chg83/files/"
-                    "MeSH-LCSH%20mapping%2820210325xmlzip%29.zip?download=1"
-                ),
-                fmt="marcxml.zip",
-                role="thirdPartyMappingSource",
-            ),
-            _registry_source_pin(
-                "desc2026.xml",
-                "sha256:9b034cad8bbd4d8d1ef43816d6fd78d33fada52eddff2a0b4455b1fca35cc5ba",
-                312_952_703,
-                "https://nlmpubs.nlm.nih.gov/projects/mesh/MESH_FILES/xmlmesh/desc2026.xml",
-                fmt="xml",
-                role="subjectEndpointSource",
-            ),
-            _registry_source_pin(
-                "lcsh-subjects-madsrdf-2026-08-06.jsonld.gz",
-                "sha256:b33adc284bfb98e39c1331927e9ffee3d73dd0b1b83342906b6ea52c408a5856",
-                140_187_915,
-                "https://id.loc.gov/download/authorities/subjects.madsrdf.jsonld.gz",
-                fmt="jsonld.gz",
-                role="objectEndpointSource",
-            ),
-        ),
+        inputs=(replace(_MESH_LCSH_PIN, role="thirdPartyMappingSource"),),
         reader=LCSH_MESH_MAPPING_READER,
         rdf_source=RdfSourcePolicy(
             evaluated_native_payload_fields=frozenset(),
@@ -19130,14 +19435,8 @@ SOURCES: tuple[SourceSpec, ...] = (
         release_keys=("regulations-gov-agencies-roster-2026-08-16",),
         inputs=(
             SourcePin(
-                path=(
-                    "tests/fixtures/regulations_gov_agencies/"
-                    "regulations-gov-agencies-2026-08-16.json"
-                ),
-                sha256=(
-                    "sha256:28ab9f5422dd27fc7906ddc696e8e7811"
-                    "b11056822f370bcee7ea18a28418fa2"
-                ),
+                path=("tests/fixtures/regulations_gov_agencies/regulations-gov-agencies-2026-08-16.json"),
+                sha256=("sha256:28ab9f5422dd27fc7906ddc696e8e7811b11056822f370bcee7ea18a28418fa2"),
                 byte_length=91_408,
                 fmt="json",
                 role="publisherAgencyRoster",
@@ -19729,48 +20028,7 @@ SOURCES: tuple[SourceSpec, ...] = (
         name="fast-topical-current",
         kind="vocabulary",
         release_keys=("fast-topical-current",),
-        inputs=(
-            _registry_source_pin(
-                "FASTTopical.nt.zip",
-                "sha256:217826c90649895bfca71e81e2ed88919b2e061646ec42a185bc12d0bd3c19db",
-                55_099_212,
-                "https://researchworks.oclc.org/researchdata/fast/FASTTopical.nt.zip",
-                fmt="zip-ntriples",
-                role="publisherBase",
-            ),
-            _registry_source_pin(
-                "FASTChanges2024-10-27.mrc",
-                "sha256:f53c640767cb1c4c0bce85b85a69e382780a65772d4deae30ab3a1a8fa96419a",
-                2_726_812,
-                "https://fast.oclc.org/fastChanges/FASTChanges2024-10-27.mrc",
-                fmt="marc",
-                role="publisherChange",
-            ),
-            _registry_source_pin(
-                "FASTChanges2024-12-04.mrc",
-                "sha256:06ae6714240ac1d8126cfeff5392feb8004f6a1d16e2bb392c854ecf47a6a011",
-                1_797_706,
-                "https://fast.oclc.org/fastChanges/FASTChanges2024-12-04.mrc",
-                fmt="marc",
-                role="publisherChange",
-            ),
-            _registry_source_pin(
-                "FASTChanges2025-05-01.mrc",
-                "sha256:0d505664fe5de155d58bd1c178e65112ee4b42067044b6a4cb14f516ef03f116",
-                3_827_847,
-                "https://fast.oclc.org/fastChanges/FASTChanges2025-05-01.mrc",
-                fmt="marc",
-                role="publisherChange",
-            ),
-            _registry_source_pin(
-                "FASTChanges2026-02-13.mrc",
-                "sha256:98c965420836f0f21aed18599f0216cc61b2f3c2b7ca06cc10f6b9cc1ad374e3",
-                10_220_096,
-                "https://fast.oclc.org/fastChanges/FASTChanges2026-02-13.mrc",
-                fmt="marc",
-                role="publisherChange",
-            ),
-        ),
+        inputs=_FAST_CURRENT_PINS,
         policies=DIRECT_SKOS_POLICIES,
         reader=FAST_TOPICAL_NATIVE_READER,
         rdf_source=_rdf_source_policy(
@@ -19783,9 +20041,13 @@ SOURCES: tuple[SourceSpec, ...] = (
                     "legacyFstId",
                     "numericId",
                     "publisherIri",
+                    "sourceFilename",
+                    "lcshLinks",
+                    *_FAST_RELATED_FIELDS,
                 }
             ),
             label_language_inverse="atlas-en-to-source-untagged",
+            relation_predicate_inverse=((f"{ATLAS}thesaurusRelated", f"{SKOS}related"),),
             relation_scope="member-endpoints",
         ),
     ),
@@ -19793,56 +20055,7 @@ SOURCES: tuple[SourceSpec, ...] = (
         name="fast-lcsh-adopted-2026-08-15",
         kind="mapping",
         release_keys=("fast-lcsh-adopted-2026-08-15",),
-        inputs=(
-            _registry_source_pin(
-                "FASTTopical.nt.zip",
-                "sha256:217826c90649895bfca71e81e2ed88919b2e061646ec42a185bc12d0bd3c19db",
-                55_099_212,
-                "https://researchworks.oclc.org/researchdata/fast/FASTTopical.nt.zip",
-                fmt="zip-ntriples",
-                role="publisherBase",
-            ),
-            _registry_source_pin(
-                "FASTChanges2024-10-27.mrc",
-                "sha256:f53c640767cb1c4c0bce85b85a69e382780a65772d4deae30ab3a1a8fa96419a",
-                2_726_812,
-                "https://fast.oclc.org/fastChanges/FASTChanges2024-10-27.mrc",
-                fmt="marc",
-                role="publisherChange",
-            ),
-            _registry_source_pin(
-                "FASTChanges2024-12-04.mrc",
-                "sha256:06ae6714240ac1d8126cfeff5392feb8004f6a1d16e2bb392c854ecf47a6a011",
-                1_797_706,
-                "https://fast.oclc.org/fastChanges/FASTChanges2024-12-04.mrc",
-                fmt="marc",
-                role="publisherChange",
-            ),
-            _registry_source_pin(
-                "FASTChanges2025-05-01.mrc",
-                "sha256:0d505664fe5de155d58bd1c178e65112ee4b42067044b6a4cb14f516ef03f116",
-                3_827_847,
-                "https://fast.oclc.org/fastChanges/FASTChanges2025-05-01.mrc",
-                fmt="marc",
-                role="publisherChange",
-            ),
-            _registry_source_pin(
-                "FASTChanges2026-02-13.mrc",
-                "sha256:98c965420836f0f21aed18599f0216cc61b2f3c2b7ca06cc10f6b9cc1ad374e3",
-                10_220_096,
-                "https://fast.oclc.org/fastChanges/FASTChanges2026-02-13.mrc",
-                fmt="marc",
-                role="publisherChange",
-            ),
-            _registry_source_pin(
-                "lcsh-subjects-madsrdf-2026-08-06.jsonld.gz",
-                "sha256:b33adc284bfb98e39c1331927e9ffee3d73dd0b1b83342906b6ea52c408a5856",
-                140_187_915,
-                "https://id.loc.gov/download/authorities/subjects.madsrdf.jsonld.gz",
-                fmt="jsonld.gz",
-                role="publisherSubjectEndpointSource",
-            ),
-        ),
+        inputs=_FAST_CURRENT_PINS,
         reader=FAST_LCSH_MAPPING_READER,
         rdf_source=RdfSourcePolicy(
             evaluated_native_payload_fields=frozenset(),
@@ -19858,10 +20071,7 @@ SOURCES: tuple[SourceSpec, ...] = (
                 # Came home 2026-08-31: the byte-identical portfolio copy
                 # lives in this repo's own output/ (digest verified before
                 # repointing); construction_path keeps the historical origin.
-                path=(
-                    "output/refspec-vocabulary-portfolio/icpsr/2026-07-30/"
-                    "managed-release/managed-release.json"
-                ),
+                path=("output/refspec-vocabulary-portfolio/icpsr/2026-07-30/managed-release/managed-release.json"),
                 construction_path=(
                     "spicy-regs/output/refspec-vocabulary-portfolio/icpsr/"
                     "2026-07-30/managed-release/managed-release.json"
@@ -20292,8 +20502,13 @@ SOURCES: tuple[SourceSpec, ...] = (
                     "descriptorUi",
                     "descriptorClass",
                     "treeNumbers",
+                    "attribution",
+                    "scopeNote",
+                    "seeRelatedUis",
+                    "pharmacologicalActionUis",
                 }
             ),
+            relation_predicate_inverse=((f"{ATLAS}thesaurusRelated", f"{SKOS}related"),),
         ),
     ),
     SourceSpec(
@@ -20311,8 +20526,7 @@ SOURCES: tuple[SourceSpec, ...] = (
         ),
         policies=DIRECT_SKOS_POLICIES,
         rdf_source=_rdf_source_policy(
-            frozenset({"metadata", "publisherConceptIri"}),
-            atlas_only_native_payload_fields=frozenset({"detachedAnnotationsNotJoined"}),
+            frozenset({"metadata", "publisherConceptIri", "termIdNoteJoins"}),
             additional_relation_predicates=(
                 "http://synaptica.net/skm/UF",
                 "http://synaptica.net/skm/Use",
@@ -20393,6 +20607,10 @@ SOURCES: tuple[SourceSpec, ...] = (
 )
 
 
+_EUROVOC_CORE_PIN = next(pin for spec in SOURCES for pin in spec.inputs if pin.path == "eurovoc-4.24-skos-core.zip")
+_MESH_XML_PIN = next(pin for spec in SOURCES for pin in spec.inputs if pin.path == "desc2026.xml")
+
+
 def _regulations_gov_agency_identity_mapping_source() -> SourceSpec:
     roster_keys = (
         "federal-register-agencies-roster-2026-08-15",
@@ -20405,10 +20623,7 @@ def _regulations_gov_agency_identity_mapping_source() -> SourceSpec:
     for release_index, release_key in enumerate(roster_keys, start=1):
         matches = [spec for spec in SOURCES if spec.release_keys == (release_key,)]
         if len(matches) != 1:
-            raise ValueError(
-                "agency identity fidelity expected one source spec for "
-                f"{release_key!r}"
-            )
+            raise ValueError(f"agency identity fidelity expected one source spec for {release_key!r}")
         for pin_index, pin in enumerate(matches[0].inputs, start=1):
             inputs.append(
                 replace(
@@ -20418,20 +20633,12 @@ def _regulations_gov_agency_identity_mapping_source() -> SourceSpec:
             )
     inputs.append(
         SourcePin(
-            path=(
-                "research/evidence/agency-identifier-census-2026-08-16/"
-                "census.json"
-            ),
-            sha256=(
-                "sha256:11c58cf263496e9c0a320ab4fb1985ff7e17214d6a43996b6722336164143339"
-            ),
+            path=("research/evidence/agency-identifier-census-2026-08-16/census.json"),
+            sha256=("sha256:11c58cf263496e9c0a320ab4fb1985ff7e17214d6a43996b6722336164143339"),
             byte_length=370_256,
             fmt="json",
             role="ownerAdjudication",
-            source_iri=(
-                "urn:ref:source-artifact:"
-                "11c58cf263496e9c0a320ab4fb1985ff7e17214d6a43996b6722336164143339"
-            ),
+            source_iri=("urn:ref:source-artifact:11c58cf263496e9c0a320ab4fb1985ff7e17214d6a43996b6722336164143339"),
         )
     )
     return SourceSpec(
@@ -20768,15 +20975,19 @@ def build_context(
 
     verified_pins: set[SourcePin] = set()
     authenticated_payloads: dict[SourcePin, bytes] = {}
+    pinned_bytes: dict[tuple[str, str, int], bytes] = {}
     pin_failures: list[str] = []
-    for pin in dict.fromkeys(pin for spec in specs for pin in spec.inputs):
+    for pin in dict.fromkeys(pin for spec in specs for pin in _comparison_inputs(spec)):
         try:
-            authenticated_payloads[pin] = read_verified_file_pin(
-                _resolve_source_pin(source_root, pin),
-                expected_sha256=pin.sha256,
-                expected_byte_length=pin.byte_length,
-                logical_path=pin.path,
-            )
+            key = (pin.path, pin.sha256, pin.byte_length)
+            if key not in pinned_bytes:
+                pinned_bytes[key] = read_verified_file_pin(
+                    _resolve_source_pin(source_root, pin),
+                    expected_sha256=pin.sha256,
+                    expected_byte_length=pin.byte_length,
+                    logical_path=pin.path,
+                )
+            authenticated_payloads[pin] = pinned_bytes[key]
         except Exception as error:  # noqa: BLE001 - authenticate every other declared input
             pin_failures.append(f"{pin.path}: {type(error).__name__}: {error}")
         else:
@@ -20912,6 +21123,7 @@ def build_context(
                 and not publisher.expected_native_payloads
                 and spec.rdf_source is not None
             )
+            conditional = _FAST_RELATED_FIELDS if spec.reader == FAST_TOPICAL_NATIVE_READER else frozenset()
             atlas = read_atlas_source(
                 distribution,
                 packs,
@@ -20919,10 +21131,12 @@ def build_context(
                 compact_normalized_claims=(publisher is not None and spec.reader != "rdf"),
                 retain_publisher_record_status=(spec.name == "ferc-docket-prefixes"),
                 compact_native_payload_fields=(
-                    spec.rdf_source.evaluated_native_payload_fields if compact_native_payload else None
+                    spec.rdf_source.evaluated_native_payload_fields - conditional if compact_native_payload else None
                 ),
-                compact_native_payload_atlas_only_fields=(
-                    spec.rdf_source.atlas_only_native_payload_fields if compact_native_payload else frozenset()
+                compact_optional_payload_fields=(
+                    spec.rdf_source.atlas_only_native_payload_fields | conditional
+                    if compact_native_payload
+                    else frozenset()
                 ),
             )
         except Exception as error:  # noqa: BLE001 - continue with every later source
@@ -20952,6 +21166,12 @@ def build_context(
                 )
         elif publisher is not None:
             pair = SourcePair(spec=spec, publisher=publisher, atlas=atlas)
+            if spec.reader == FAST_LCSH_MAPPING_READER:
+                try:
+                    pair = replace(pair, publisher=_reconcile_fast_publisher_claims(pair))
+                except ValueError as error:
+                    load_failures.append(f"{spec.name}: {error}")
+                    continue
             language_exclusion = _language_exclusion_for_spec(spec)
             if language_exclusion is not None:
                 pair = replace(
@@ -21825,6 +22045,8 @@ def _rdf_provenance_failures(pair: SourcePair) -> list[str]:
             # organization record answers to its own contract, never to this one.
             expected_per_record_fields -= _CONCEPT_ONLY_RECORD_FIELDS
         required_fields = expected_payload_fields & expected_per_record_fields
+        if pair.spec.reader == FAST_TOPICAL_NATIVE_READER and expected_digest is not None:
+            required_fields -= _FAST_RELATED_FIELDS
         if is_organization_record:
             # organization_record_payload_fields is a contract in its own right,
             # not a subset of evaluated_native_payload_fields (which the concept

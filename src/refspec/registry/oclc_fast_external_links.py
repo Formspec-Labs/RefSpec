@@ -290,9 +290,11 @@ def parse_oclc_fast_external_links_file(
                     predicate_counts[predicate_iri] += 1
                     target_counts[(link.target_vocabulary, predicate_iri)] += 1
                     subjects.add(link.subject_iri)
-                    if (subject_filter is not None and link.subject_iri not in subject_filter) or (
-                        target_filter is not None and link.object_iri not in target_filter
-                    ) or (predicate_filter is not None and link.predicate_iri not in predicate_filter):
+                    if (
+                        (subject_filter is not None and link.subject_iri not in subject_filter)
+                        or (target_filter is not None and link.object_iri not in target_filter)
+                        or (predicate_filter is not None and link.predicate_iri not in predicate_filter)
+                    ):
                         continue
                     claim = (link.subject_iri, predicate_iri, link.object_iri)
                     if claim in retained_claims:
@@ -348,11 +350,11 @@ def parse_oclc_fast_external_links_file(
 
 
 _FAST_PREF_LABEL = re.compile(
-    rb'^<([^>]+)>\s+<http://www.w3.org/2004/02/skos/core#prefLabel>\s+'
+    rb"^<([^>]+)>\s+<http://www.w3.org/2004/02/skos/core#prefLabel>\s+"
     rb'"((?:[^"\\]|\\.)*)"(?:@([A-Za-z]+(?:-[A-Za-z0-9]+)*)|\^\^<([^>]*)>)?\s+\.\s*$'
 )
 _FAST_DEPRECATED = re.compile(
-    rb'^<([^>]+)>\s+<http://www.w3.org/2002/07/owl#deprecated>\s+'
+    rb"^<([^>]+)>\s+<http://www.w3.org/2002/07/owl#deprecated>\s+"
     rb'"true"\^\^<http://www.w3.org/2001/XMLSchema#boolean>\s+\.\s*$'
 )
 _NT_ESCAPES = {"\\": "\\", '"': '"', "n": "\n", "r": "\r", "t": "\t"}
@@ -362,9 +364,7 @@ def _unescape_literal(value: bytes, *, line_number: int) -> str:
     try:
         escaped = value.decode("utf-8")
     except UnicodeDecodeError as error:
-        raise OclcFastExternalLinksError(
-            f"FAST label line {line_number} is not UTF-8"
-        ) from error
+        raise OclcFastExternalLinksError(f"FAST label line {line_number} is not UTF-8") from error
     output: list[str] = []
     index = 0
     while index < len(escaped):
@@ -423,8 +423,9 @@ def capture_oclc_fast_endpoint_records(
                 match = _MAPPING_TRIPLE.fullmatch(statement)
                 if match is None or match[2].decode("ascii") != DCT_IS_REPLACED_BY:
                     raise OclcFastExternalLinksError(f"malformed FAST replacement on line {line_number}")
-                target = match[3].decode("ascii")
-                if not target.startswith(FAST_URI_PREFIX) or not target.removeprefix(FAST_URI_PREFIX).isdigit():
+                target = match[3].decode("utf-8")
+                identifier = target.removeprefix(FAST_URI_PREFIX)
+                if not target.startswith(FAST_URI_PREFIX) or not (identifier.isascii() and identifier.isdigit()):
                     raise OclcFastExternalLinksError(f"invalid FAST replacement target on line {line_number}")
                 replacements.setdefault(subject_iri, []).append(
                     OclcFastExternalLink(
@@ -471,9 +472,7 @@ def capture_oclc_fast_endpoint_records(
             publisher_language_tag=value[1],
             language="en" if value[1] is None else value[1],
             language_determined_by=(
-                "authorityConvention:fast-topical-labels-are-English"
-                if value[1] is None
-                else "publisherLanguageTag"
+                "authorityConvention:fast-topical-labels-are-English" if value[1] is None else "publisherLanguageTag"
             ),
             label_line_number=value[3],
             label_native_statement=value[4],

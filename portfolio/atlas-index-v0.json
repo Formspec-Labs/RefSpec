@@ -1,5 +1,5 @@
 {
-  "evidenceDigest": "sha256:335419329b12b48ca9b77442b06839d2d8b4e0a007325cd24fa17c52d2b64731",
+  "evidenceDigest": "sha256:7591463447066381493ded31fb24eabc8f8296ef4e0041daeb2faf6803b46b5e",
   "experimental": true,
   "format": "refspec-atlas-index/experimental-v0",
   "implementationModules": [
@@ -52,12 +52,12 @@
     "refspec.registry.uslm",
     "refspec.registry.xml_text"
   ],
-  "indexDigest": "sha256:8df508f8e933f59157574b25226b3f9fc75cdbe80f77cf5bf8354322238f429d",
-  "indexId": "urn:ref:atlas-index:8df508f8e933f59157574b25226b3f9fc75cdbe80f77cf5bf8354322238f429d",
+  "indexDigest": "sha256:b4b894c1aaa7a9995e06a405a09b85a4db5f394092f87a890eeeab53ff120bb2",
+  "indexId": "urn:ref:atlas-index:b4b894c1aaa7a9995e06a405a09b85a4db5f394092f87a890eeeab53ff120bb2",
   "nonAuthorizing": true,
   "recordedAt": "2026-09-26T00:00:00Z",
-  "resourceCatalogDigest": "sha256:b92bda98d9ed5c54a263d5929b72f823c7aeddc4bbfd9f6dca33976cd37bdc61",
-  "resourceCatalogId": "urn:ref:resource-catalog:b92bda98d9ed5c54a263d5929b72f823c7aeddc4bbfd9f6dca33976cd37bdc61",
+  "resourceCatalogDigest": "sha256:84cd2e4fc93001931e6e24d7180ae76efd106472b0bfe6ccfc9cab3fa4fbba14",
+  "resourceCatalogId": "urn:ref:resource-catalog:84cd2e4fc93001931e6e24d7180ae76efd106472b0bfe6ccfc9cab3fa4fbba14",
   "rows": [
     {
       "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
@@ -766,7 +766,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
-          "sha256": "sha256:e0fab9b080b4770db524c07c1a39e5698819636c7208d54212614088cbdeb0d0"
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
         },
         {
           "kind": "parserTest",
@@ -776,7 +776,44 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
-          "sha256": "sha256:56ae7e04de0cadcae04d37c7bd26641a4b150c5594a46cb052e0db470fed6aad"
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:e860a98dae5de2f7ed8d73c092e22cec20ab8e32166f3484c0452aa0edb0c601"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-agrovoc-alignment",
+      "rowDigest": "sha256:f48e46db7593d32c96c877b6ac112a27d30c16c01e58225d8d8e0701f58fce10",
+      "rowId": "urn:ref:atlas-index-row:f48e46db7593d32c96c877b6ac112a27d30c16c01e58225d8d8e0701f58fce10",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:15eeaaeb2ac5dc72e4bab6b507997fd06c05d201c35b534cc56d4b555d8db5d3"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
         },
         {
           "kind": "sourceImplementation",
@@ -803,7 +840,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
-          "sha256": "sha256:e0fab9b080b4770db524c07c1a39e5698819636c7208d54212614088cbdeb0d0"
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
         },
         {
           "kind": "parserTest",
@@ -813,7 +850,44 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
-          "sha256": "sha256:56ae7e04de0cadcae04d37c7bd26641a4b150c5594a46cb052e0db470fed6aad"
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:e860a98dae5de2f7ed8d73c092e22cec20ab8e32166f3484c0452aa0edb0c601"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-gnd-alignment",
+      "rowDigest": "sha256:97191e9da850d95529b44f3796124017e6c3b30728d474d74c642003d450d490",
+      "rowId": "urn:ref:atlas-index-row:97191e9da850d95529b44f3796124017e6c3b30728d474d74c642003d450d490",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:15eeaaeb2ac5dc72e4bab6b507997fd06c05d201c35b534cc56d4b555d8db5d3"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
         },
         {
           "kind": "sourceImplementation",
@@ -839,8 +913,119 @@
       "readinessEvidence": [
         {
           "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:15eeaaeb2ac5dc72e4bab6b507997fd06c05d201c35b534cc56d4b555d8db5d3"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:e860a98dae5de2f7ed8d73c092e22cec20ab8e32166f3484c0452aa0edb0c601"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-rameau-alignment",
+      "rowDigest": "sha256:2e790684b9a193bc0bc0bee94d9eda108fb44db7df3bb3a78c8acdd79149e3ab",
+      "rowId": "urn:ref:atlas-index-row:2e790684b9a193bc0bc0bee94d9eda108fb44db7df3bb3a78c8acdd79149e3ab",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:15eeaaeb2ac5dc72e4bab6b507997fd06c05d201c35b534cc56d4b555d8db5d3"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:e860a98dae5de2f7ed8d73c092e22cec20ab8e32166f3484c0452aa0edb0c601"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-umt-alignment",
+      "rowDigest": "sha256:ba08598de7f4ad5f36af549e437a34ce3d3fb7238591b9d5857852a37bc01824",
+      "rowId": "urn:ref:atlas-index-row:ba08598de7f4ad5f36af549e437a34ce3d3fb7238591b9d5857852a37bc01824",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:15eeaaeb2ac5dc72e4bab6b507997fd06c05d201c35b534cc56d4b555d8db5d3"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py",
+          "sha256": "sha256:e860a98dae5de2f7ed8d73c092e22cec20ab8e32166f3484c0452aa0edb0c601"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-wikidata-alignment",
+      "rowDigest": "sha256:ba21a1b4f9ddb2c62d9a49a6d8309571a2c4434007a5e99d5e29f524867cac41",
+      "rowId": "urn:ref:atlas-index-row:ba21a1b4f9ddb2c62d9a49a6d8309571a2c4434007a5e99d5e29f524867cac41",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments.py",
-          "sha256": "sha256:9577b863e380d903b47f16b84de0517df846797e45736d0ee92ff89f7f300164"
+          "sha256": "sha256:11da5c5d82f2f1e11d155864e0f5952fdaf020a670d87a8c566c8806894713bc"
         },
         {
           "kind": "parserTest",
@@ -906,7 +1091,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_vocabularies.py",
-          "sha256": "sha256:0f4eb5d931b9c7c97ac4a5a2126d1ce8e1ea4229217dee0e67eda399cd6fd0ba"
+          "sha256": "sha256:c181d228222aba4c9b5a962b6e9edfaa212d3eaf7ea92e652fdc09d178a15ee9"
         },
         {
           "kind": "parserTest",
@@ -916,7 +1101,7 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_vocabularies.py",
-          "sha256": "sha256:1fc003f29246f5e8ac112f16d6bb49dc9a167699368e58fc944d61092d71b52b"
+          "sha256": "sha256:2a352e41396cf5a2a1f01d8cf1bebcfe9b6ca8e1ac29cd8b194d7ca199050106"
         },
         {
           "kind": "sourceImplementation",
@@ -971,12 +1156,12 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments.py",
-          "sha256": "sha256:9577b863e380d903b47f16b84de0517df846797e45736d0ee92ff89f7f300164"
+          "sha256": "sha256:11da5c5d82f2f1e11d155864e0f5952fdaf020a670d87a8c566c8806894713bc"
         },
         {
           "kind": "parserTest",
           "path": "tests/test_fast_topical.py",
-          "sha256": "sha256:693682b6018f24dc53ede15f67c7ffe31d1bbb47e4af84f544dec799c851f88f"
+          "sha256": "sha256:5632e93737b98fbad804a1339fea22dc4a912c69b279a22e4d8009d1bdc6db74"
         },
         {
           "kind": "sourceImplementation",
@@ -986,7 +1171,7 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/registry/fast_topical.py",
-          "sha256": "sha256:0a63bfdcd54cf673abd894963fce55d303ca0dd90a0e67ed29d0de1d6ed0064d"
+          "sha256": "sha256:05a1211e15249d5fd7c0097c9f063c034bbfcb10f53d4f49706b0bd9f5e305db"
         }
       ],
       "release": null,
@@ -1009,12 +1194,12 @@
         {
           "kind": "parserTest",
           "path": "tests/test_fast_topical.py",
-          "sha256": "sha256:693682b6018f24dc53ede15f67c7ffe31d1bbb47e4af84f544dec799c851f88f"
+          "sha256": "sha256:5632e93737b98fbad804a1339fea22dc4a912c69b279a22e4d8009d1bdc6db74"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/registry/fast_topical.py",
-          "sha256": "sha256:0a63bfdcd54cf673abd894963fce55d303ca0dd90a0e67ed29d0de1d6ed0064d"
+          "sha256": "sha256:05a1211e15249d5fd7c0097c9f063c034bbfcb10f53d4f49706b0bd9f5e305db"
         }
       ],
       "release": null,
@@ -1527,7 +1712,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_subject.py",
-          "sha256": "sha256:3a0bdd50670798bc03591af1f46bd4126bc704a85c37b06a90fd27e5971d2143"
+          "sha256": "sha256:1610e35695964627eaaf953a4d3731ae982a2f347d1258d7c96d14918dfefd9c"
         },
         {
           "kind": "parserTest",
@@ -1537,7 +1722,7 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_subject.py",
-          "sha256": "sha256:1a601a9cef179e6e8751f9cd6f099c380abd6f13f592cbad953c4685d2bf0bdc"
+          "sha256": "sha256:9b5bee461df533550d1ec5c0c986d8fa5fb6faa58bd780eab00a5aab0d14decc"
         },
         {
           "kind": "sourceImplementation",
@@ -1564,7 +1749,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_subject.py",
-          "sha256": "sha256:3a0bdd50670798bc03591af1f46bd4126bc704a85c37b06a90fd27e5971d2143"
+          "sha256": "sha256:1610e35695964627eaaf953a4d3731ae982a2f347d1258d7c96d14918dfefd9c"
         },
         {
           "kind": "parserTest",
@@ -1579,7 +1764,7 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_subject.py",
-          "sha256": "sha256:1a601a9cef179e6e8751f9cd6f099c380abd6f13f592cbad953c4685d2bf0bdc"
+          "sha256": "sha256:9b5bee461df533550d1ec5c0c986d8fa5fb6faa58bd780eab00a5aab0d14decc"
         },
         {
           "kind": "sourceImplementation",
@@ -1818,7 +2003,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -1855,7 +2040,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -1892,7 +2077,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -1929,7 +2114,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -1966,7 +2151,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2003,7 +2188,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2040,7 +2225,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2077,7 +2262,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2114,7 +2299,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2151,7 +2336,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2188,7 +2373,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2225,7 +2410,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2262,7 +2447,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2299,7 +2484,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2336,7 +2521,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2373,7 +2558,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
@@ -2410,7 +2595,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_subject.py",
-          "sha256": "sha256:3a0bdd50670798bc03591af1f46bd4126bc704a85c37b06a90fd27e5971d2143"
+          "sha256": "sha256:1610e35695964627eaaf953a4d3731ae982a2f347d1258d7c96d14918dfefd9c"
         },
         {
           "kind": "parserTest",
@@ -2420,7 +2605,7 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_subject.py",
-          "sha256": "sha256:1a601a9cef179e6e8751f9cd6f099c380abd6f13f592cbad953c4685d2bf0bdc"
+          "sha256": "sha256:9b5bee461df533550d1ec5c0c986d8fa5fb6faa58bd780eab00a5aab0d14decc"
         },
         {
           "kind": "sourceImplementation",
@@ -2448,27 +2633,27 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments.py",
-          "sha256": "sha256:9577b863e380d903b47f16b84de0517df846797e45736d0ee92ff89f7f300164"
+          "sha256": "sha256:11da5c5d82f2f1e11d155864e0f5952fdaf020a670d87a8c566c8806894713bc"
         },
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lc.py",
-          "sha256": "sha256:04a4cc146d93aba3c65e31e4125953d6a299633de9456dc5149dd64cb68e0479"
+          "sha256": "sha256:3fefe8d418b7f54b2f54acaf7886bf961e724d84796034b34b5abc05dad0614e"
         },
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_lcsh.py",
-          "sha256": "sha256:8b09cc21351a6c5aac974a19444a3095c4b5d028f45f4846f968e4310d1472a0"
+          "sha256": "sha256:2c5dd787ff0fa1571594c355a5d2718376916694e36518cdcf8c5a75630fc366"
         },
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_subject.py",
-          "sha256": "sha256:3a0bdd50670798bc03591af1f46bd4126bc704a85c37b06a90fd27e5971d2143"
+          "sha256": "sha256:1610e35695964627eaaf953a4d3731ae982a2f347d1258d7c96d14918dfefd9c"
         },
         {
           "kind": "parserTest",
           "path": "tests/test_lcsh_topical.py",
-          "sha256": "sha256:d1c76fe409ec27c85763608089c6a27705d6b37dd4bfcb7c2f235c3ca17201b6"
+          "sha256": "sha256:a6f87feb97a8958a61377324627ff7b38a4e375db73ebe2ffa9954653eea9944"
         },
         {
           "kind": "sourceImplementation",
@@ -2483,17 +2668,17 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_lcsh.py",
-          "sha256": "sha256:0c2929fc66b49b6dc3a5c01d6cf454c730f7d1c7bcaa22fe5e601512074b3231"
+          "sha256": "sha256:9af4e4c18623e03b531e393f156f3f6c01e914fec98363fc31e9b9d2388a9f7a"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_subject.py",
-          "sha256": "sha256:1a601a9cef179e6e8751f9cd6f099c380abd6f13f592cbad953c4685d2bf0bdc"
+          "sha256": "sha256:9b5bee461df533550d1ec5c0c986d8fa5fb6faa58bd780eab00a5aab0d14decc"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/registry/lcsh_topical.py",
-          "sha256": "sha256:dec8fa90aa72679ce7c5f8457d9bc9a2b26deeb4777c8b1da36a12f966a3dab1"
+          "sha256": "sha256:02d96070d9dda7b225f7a240429f4de9e8b992b01c8cf7dd12011d0e3836335b"
         }
       ],
       "release": null,
@@ -2573,12 +2758,12 @@
         {
           "kind": "parserTest",
           "path": "tests/test_mesh_descriptors.py",
-          "sha256": "sha256:753a45eff905108b2228c73cf7a618e120ffe8c6fac207cf16232dd1107f5be7"
+          "sha256": "sha256:c2c5081701547bf6ad498c112a2331d0d457b9d412d9456537ae7eebbb8d3864"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/registry/mesh_descriptors.py",
-          "sha256": "sha256:619c79f78b7cc2ca11dd30b69b1170edcf8311d6cad17f7cced01a2add89a4cf"
+          "sha256": "sha256:7872c5576354d238cdabed934f6c111b1c13dd373e9b43a86c28afd613a04abe"
         }
       ],
       "release": null,
@@ -2688,12 +2873,12 @@
         {
           "kind": "parserTest",
           "path": "tests/test_nasa_thesaurus.py",
-          "sha256": "sha256:104c3114a211d1afe103663e4d25522372cb8c85a9f87f788c841244e2fd1543"
+          "sha256": "sha256:79b43a54463df7cab528b0ea1a2d3ef73a3865943d61b6ef6ab222d52d8cdb69"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/registry/nasa_thesaurus.py",
-          "sha256": "sha256:1aaeb7bff3f3af65cda325089d62e60196db3ef83c5931981974583288f6a62b"
+          "sha256": "sha256:1585b0d74c56d9d2570a38e32ec7c55ce253c906bd9befa75bf93e1ce8c1d41a"
         }
       ],
       "release": null,
@@ -2883,22 +3068,22 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
-          "sha256": "sha256:e0fab9b080b4770db524c07c1a39e5698819636c7208d54212614088cbdeb0d0"
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
         },
         {
           "kind": "parserTest",
           "path": "tests/test_oclc_fast_external_links.py",
-          "sha256": "sha256:10a80a661d835cf9ef074e8eaab416e1ca6d14fe2937e8801bbdbb769a2068da"
+          "sha256": "sha256:8b0d5cd905c31ea282c1e9cd1ebe2f76c54571ea0ab0ec333ade7b109cb2c6bd"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
-          "sha256": "sha256:56ae7e04de0cadcae04d37c7bd26641a4b150c5594a46cb052e0db470fed6aad"
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/registry/oclc_fast_external_links.py",
-          "sha256": "sha256:825d7d646dadc311d389c758f888c336bd55b534f50760d64104c461773bd2e3"
+          "sha256": "sha256:bd3aeb8e8529804705dee9cdd79774a9d2cb4236412d689253cd4b92db185ea8"
         }
       ],
       "release": null,
@@ -2921,22 +3106,22 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_bulk.py",
-          "sha256": "sha256:e0fab9b080b4770db524c07c1a39e5698819636c7208d54212614088cbdeb0d0"
+          "sha256": "sha256:ee984db63e873b438b279deecf67dc4ea17e37ca5847bb1bc4dedd66d82b2ded"
         },
         {
           "kind": "parserTest",
           "path": "tests/test_oclc_fast_external_links.py",
-          "sha256": "sha256:10a80a661d835cf9ef074e8eaab416e1ca6d14fe2937e8801bbdbb769a2068da"
+          "sha256": "sha256:8b0d5cd905c31ea282c1e9cd1ebe2f76c54571ea0ab0ec333ade7b109cb2c6bd"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_bulk.py",
-          "sha256": "sha256:56ae7e04de0cadcae04d37c7bd26641a4b150c5594a46cb052e0db470fed6aad"
+          "sha256": "sha256:795cef35ccd6b4b4769514f772812c35a2e07e13e7e21f44b0fa1e2b93358c93"
         },
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/registry/oclc_fast_external_links.py",
-          "sha256": "sha256:825d7d646dadc311d389c758f888c336bd55b534f50760d64104c461773bd2e3"
+          "sha256": "sha256:bd3aeb8e8529804705dee9cdd79774a9d2cb4236412d689253cd4b92db185ea8"
         }
       ],
       "release": null,
@@ -3477,7 +3662,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments_subject.py",
-          "sha256": "sha256:3a0bdd50670798bc03591af1f46bd4126bc704a85c37b06a90fd27e5971d2143"
+          "sha256": "sha256:1610e35695964627eaaf953a4d3731ae982a2f347d1258d7c96d14918dfefd9c"
         },
         {
           "kind": "parserTest",
@@ -3487,7 +3672,7 @@
         {
           "kind": "sourceImplementation",
           "path": "src/refspec/atlas/v3_registry_alignments_subject.py",
-          "sha256": "sha256:1a601a9cef179e6e8751f9cd6f099c380abd6f13f592cbad953c4685d2bf0bdc"
+          "sha256": "sha256:9b5bee461df533550d1ec5c0c986d8fa5fb6faa58bd780eab00a5aab0d14decc"
         },
         {
           "kind": "sourceImplementation",
@@ -3514,7 +3699,7 @@
         {
           "kind": "parserTest",
           "path": "tests/test_atlas_v3_registry_alignments.py",
-          "sha256": "sha256:9577b863e380d903b47f16b84de0517df846797e45736d0ee92ff89f7f300164"
+          "sha256": "sha256:11da5c5d82f2f1e11d155864e0f5952fdaf020a670d87a8c566c8806894713bc"
         },
         {
           "kind": "parserTest",
@@ -3666,22 +3851,22 @@
     "exactReleaseCount": 6,
     "implementationModuleCount": 48,
     "participationCounts": {
-      "bridge": 34,
+      "bridge": 39,
       "core": 1,
       "specialist": 3
     },
-    "rowCount": 113,
+    "rowCount": 118,
     "semanticRingCounts": {
       "entity": 19,
       "legalIdentity": 4,
-      "subject": 45,
+      "subject": 50,
       "value": 45
     },
     "sourceModuleCount": 60,
     "statusCounts": {
       "deferred": 2,
       "notApplicable": 44,
-      "planned": 57,
+      "planned": 62,
       "rejected": 10,
       "superseded": 0,
       "unassessed": 0

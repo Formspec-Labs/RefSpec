@@ -650,29 +650,21 @@ def _load_distribution(
 ) -> tuple[Dataset, dict[str, Graph], dict[str, object]]:
     """Parse the packed distribution into a dataset, its named graphs, and the manifest."""
 
-    manifest = json.loads(
-        (distribution / "atlas-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((distribution / "atlas-manifest.json").read_text(encoding="utf-8"))
     graph_ids = atlas_validate._check_pack_manifest(manifest)
-    dataset, graphs = atlas_validate._parse_packed_dataset(
-        distribution, manifest, graph_ids
-    )
+    dataset, graphs = atlas_validate._parse_packed_dataset(distribution, manifest, graph_ids)
     return dataset, graphs, manifest
 
 
 def _rdf_pack_text(distribution: Path = VALID_DISTRIBUTION) -> str:
     """Return the concatenated decompressed pack text of the distribution."""
 
-    manifest = json.loads(
-        (distribution / "atlas-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((distribution / "atlas-manifest.json").read_text(encoding="utf-8"))
     payloads: list[bytes] = []
     for pack in manifest["packs"]:
         stored = (distribution / pack["path"]).read_bytes()
         payloads.append(
-            atlas_validate.zstd.decompress(stored)
-            if pack["transport"]["compression"] == "zstd"
-            else stored
+            atlas_validate.zstd.decompress(stored) if pack["transport"]["compression"] == "zstd" else stored
         )
     return b"".join(payloads).decode("utf-8")
 
@@ -712,7 +704,7 @@ def test_atlas_v3_binding_and_sealed_corpus_pass() -> None:
         "caseCount": 206,
         "invalidCount": 180,
         "registryDescriptorCount": 106,
-        "registryDescriptorQuadCount": 1257,
+        "registryDescriptorQuadCount": 1282,
         "schemaCount": 10,
     }
 
@@ -721,15 +713,13 @@ def test_atlas_v3_binding_and_sealed_corpus_pass() -> None:
 def test_memory_fallback_matches_the_sealed_corpus() -> None:
     """Pin that the memory-store fallback yields the same corpus counts as the stock store."""
 
-    completed = _standalone(
-        environment={atlas_validate.RDF_STORE_ENV: atlas_validate.MEMORY_STORE}
-    )
+    completed = _standalone(environment={atlas_validate.RDF_STORE_ENV: atlas_validate.MEMORY_STORE})
     assert completed.returncode == 0, completed.stderr
     assert json.loads(completed.stdout) == {
         "caseCount": 206,
         "invalidCount": 180,
         "registryDescriptorCount": 106,
-        "registryDescriptorQuadCount": 1257,
+        "registryDescriptorQuadCount": 1282,
         "schemaCount": 10,
     }
 
@@ -787,10 +777,15 @@ def test_the_aggregate_test_target_runs_the_sealed_corpus_exactly_once() -> None
 
     _, recipe = _makefile_rule("test-atlas-v3")
     assert len(recipe) == 1
-    assert [
-        ROOT / token if token.startswith("bindings/") else token
-        for token in recipe[0].split()
-    ] == ["uv", "run", "--no-project", "--with-requirements", REQUIREMENTS, "python", VALIDATOR_PATH]
+    assert [ROOT / token if token.startswith("bindings/") else token for token in recipe[0].split()] == [
+        "uv",
+        "run",
+        "--no-project",
+        "--with-requirements",
+        REQUIREMENTS,
+        "python",
+        VALIDATOR_PATH,
+    ]
 
     # Listing both tiers is only half the claim. The other half is what each
     # tier SELECTS: `test-package` must take `--tier fast` and `test-slow` must
@@ -940,9 +935,7 @@ def test_cross_ring_assertions_project_with_both_ring_directions() -> None:
     _dataset, graphs, _manifest = _load_distribution()
     asserted = graphs["asserted"]
     projection = graphs["projection"]
-    assertions = set(
-        asserted.subjects(RDF.type, ATLAS.CrossRingRelationAssertion)
-    )
+    assertions = set(asserted.subjects(RDF.type, ATLAS.CrossRingRelationAssertion))
 
     assert len(assertions) == 3
     assert {
@@ -968,12 +961,8 @@ def test_cross_ring_assertions_project_with_both_ring_directions() -> None:
         projected = list(projection.subjects(ATLAS.supportingAssertion, assertion))
         assert len(projected) == 1
         record = projected[0]
-        assert projection.value(record, ATLAS.sourceRing) == asserted.value(
-            assertion, ATLAS.sourceRing
-        )
-        assert projection.value(record, ATLAS.targetRing) == asserted.value(
-            assertion, ATLAS.targetRing
-        )
+        assert projection.value(record, ATLAS.sourceRing) == asserted.value(assertion, ATLAS.sourceRing)
+        assert projection.value(record, ATLAS.targetRing) == asserted.value(assertion, ATLAS.targetRing)
         assert projection.value(record, ATLAS.semanticRing) is None
 
 
@@ -1000,8 +989,7 @@ def test_exact_match_entailment_does_not_become_an_editorial_assertion() -> None
 
 
 def test_ontology_uses_the_declared_safe_local_profile() -> None:
-    """Pin that the ontology avoids unsafe OWL constructs and SKOS subjects, and that an injected inverseOf is refused.
-    """
+    """Pin that the ontology avoids unsafe OWL constructs and SKOS subjects, and that an injected inverseOf is refused."""
 
     graph = Graph().parse(BINDING_ROOT / "ontology" / "atlas.ttl", format="turtle")
 
@@ -1012,13 +1000,10 @@ def test_ontology_uses_the_declared_safe_local_profile() -> None:
         OWL.SymmetricProperty,
         OWL.Restriction,
     }
-    assert not any(
-        any(graph.triples((None, RDF.type, value))) for value in forbidden_types
-    )
+    assert not any(any(graph.triples((None, RDF.type, value))) for value in forbidden_types)
     assert not any(graph.triples((None, OWL.propertyChainAxiom, None)))
     assert not any(
-        str(subject).startswith(str(SKOS)) or str(subject).startswith(str(SKOSXL))
-        for subject in graph.subjects()
+        str(subject).startswith(str(SKOS)) or str(subject).startswith(str(SKOSXL)) for subject in graph.subjects()
     )
 
     atlas_validate._lint_ontology(graph)
@@ -1057,8 +1042,7 @@ def test_review_warrants_describe_basis_without_product_permission() -> None:
     # removed.
     assert not any(
         str(term).startswith(str(ATLAS))
-        and str(term).removeprefix(str(ATLAS))
-        in atlas_validate.evidence_warrant_axis_values()
+        and str(term).removeprefix(str(ATLAS)) in atlas_validate.evidence_warrant_axis_values()
         for term in graph.all_nodes()
     )
     assert not any(
@@ -1072,9 +1056,7 @@ def test_canonical_rdf_renderer_escapes_terms_without_false_blank_nodes() -> Non
     """Pin that the renderer escapes newlines/tabs/quotes and leaves a literal's ``_:`` as text."""
 
     literal = Literal('line one\nline\ttwo "quoted" — café _:not-a-node', lang="en")
-    assert atlas_validate.ntriples_term(literal) == (
-        '"line one\\nline\\ttwo \\"quoted\\" — café _:not-a-node"@en'
-    )
+    assert atlas_validate.ntriples_term(literal) == ('"line one\\nline\\ttwo \\"quoted\\" — café _:not-a-node"@en')
     dataset_text = _rdf_pack_text()
     assert "\\nline\\ttwo" in dataset_text
     assert '\\"quoted\\"' in dataset_text
@@ -1105,9 +1087,7 @@ def test_multi_ring_scheme_is_selected_by_ring_specific_releases() -> None:
 def test_supersession_projects_only_the_terminal_current_claim() -> None:
     """Pin that only the successor assertion projects while the superseded predecessor is dropped."""
 
-    distribution = (
-        BINDING_ROOT / "fixtures" / "valid" / "superseded-policy-revision"
-    )
+    distribution = BINDING_ROOT / "fixtures" / "valid" / "superseded-policy-revision"
     completed = _standalone("--distribution", str(distribution))
     assert completed.returncode == 0, completed.stderr
     _dataset, graphs, _manifest = _load_distribution(distribution)
@@ -1118,9 +1098,7 @@ def test_supersession_projects_only_the_terminal_current_claim() -> None:
     # superseded exactly because something names it that way.
     successor, old = next(iter(asserted.subject_objects(RKAF.supersedesAssertion)))
 
-    assert successor not in {
-        target for _subject, target in asserted.subject_objects(RKAF.supersedesAssertion)
-    }
+    assert successor not in {target for _subject, target in asserted.subject_objects(RKAF.supersedesAssertion)}
     assert old not in set(projection.objects(None, ATLAS.supportingAssertion))
     assert successor in set(projection.objects(None, ATLAS.supportingAssertion))
 
@@ -1134,11 +1112,8 @@ def _policy_node_digest(graph: Graph, node: URIRef) -> str:
     derives itself rather than one the artifact restates.
     """
 
-    rows = sorted(
-        f"{predicate.n3()} {obj.n3()} ." for predicate, obj in graph.predicate_objects(node)
-    )
+    rows = sorted(f"{predicate.n3()} {obj.n3()} ." for predicate, obj in graph.predicate_objects(node))
     return "sha256:" + hashlib.sha256(("\n".join(rows) + "\n").encode("utf-8")).hexdigest()
-
 
 
 @pytest.mark.parametrize("ring", (ATLAS.subject, ATLAS.entity, ATLAS.value, ATLAS.legalIdentity))
@@ -1148,7 +1123,8 @@ def test_assertion_identity_independently_excludes_lifecycle_and_evidence(ring: 
     _dataset, graphs, _manifest = _load_distribution()
     asserted = graphs["asserted"]
     assertion = next(
-        row for row in asserted.subjects(RDF.type, ATLAS.MappingAssertion)
+        row
+        for row in asserted.subjects(RDF.type, ATLAS.MappingAssertion)
         if asserted.value(row, ATLAS.semanticRing) == ring
     )
     policy = asserted.value(assertion, ATLAS.governedByPolicy)
@@ -1191,9 +1167,7 @@ def test_cross_ring_assertion_identity_uses_both_directed_rings() -> None:
 
     _dataset, graphs, _manifest = _load_distribution()
     asserted = graphs["asserted"]
-    assertion = next(
-        asserted.subjects(RDF.type, ATLAS.CrossRingRelationAssertion)
-    )
+    assertion = next(asserted.subjects(RDF.type, ATLAS.CrossRingRelationAssertion))
     policy = asserted.value(assertion, ATLAS.governedByPolicy)
     basis = {
         "object": str(asserted.value(assertion, RDF.object)),
@@ -1658,9 +1632,7 @@ def test_derived_rule_registry_is_contract_covered_and_matches_the_executable_ro
 def test_derived_rule_registry_refuses_semantic_drift_from_the_executable_roster() -> None:
     """Pin that a drifted admittedPredicates list raises binding.derived-rule-registry."""
 
-    document = json.loads(
-        json.dumps(atlas_validate._derived_rule_registry_document())
-    )
+    document = json.loads(json.dumps(atlas_validate._derived_rule_registry_document()))
     document["rules"][0]["admittedPredicates"] = [str(SKOS.closeMatch)]
 
     with pytest.raises(atlas_validate.AtlasValidationError) as exc_info:
@@ -1679,16 +1651,10 @@ def test_growing_the_conformance_corpus_leaves_the_contract_where_it_was() -> No
 
     assert Path("fixtures/corpus.json") not in atlas_validate.CONTRACT_PATHS
     with pytest.raises(atlas_validate.AtlasValidationError, match="not in the contract"):
-        atlas_validate._binding_digests(
-            content_overrides={Path("fixtures/corpus.json"): b'{"cases": []}'}
-        )
+        atlas_validate._binding_digests(content_overrides={Path("fixtures/corpus.json"): b'{"cases": []}'})
 
-    acceptance = json.loads(
-        (VALID_DISTRIBUTION / "atlas-acceptance.json").read_text(encoding="utf-8")
-    )
-    manifest = json.loads(
-        (VALID_DISTRIBUTION / "atlas-manifest.json").read_text(encoding="utf-8")
-    )
+    acceptance = json.loads((VALID_DISTRIBUTION / "atlas-acceptance.json").read_text(encoding="utf-8"))
+    manifest = json.loads((VALID_DISTRIBUTION / "atlas-manifest.json").read_text(encoding="utf-8"))
     assert acceptance["corpusDigest"] == atlas_validate.corpus_digest()
     assert acceptance["validator"]["name"] == atlas_validate.VALIDATOR_ID
     assert acceptance["validator"]["version"] == atlas_validate.VALIDATOR_VERSION

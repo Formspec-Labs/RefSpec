@@ -86,10 +86,7 @@ def test_mapping_release_preserves_lc_direction_and_exact_predicate_mix(
     assert len(mapping_release.mappings) == 801_992
     assert sum(row.object.startswith("http://id.worldcat.org/fast/") for row in mapping_release.mappings) == 534_968
     assert sum(not row.object.startswith("http://id.worldcat.org/fast/") for row in mapping_release.mappings) == 267_024
-    assert all(
-        row.subject.startswith(external.LCSH_SUBJECT_PREFIX)
-        for row in mapping_release.mappings
-    )
+    assert all(row.subject.startswith(external.LCSH_SUBJECT_PREFIX) for row in mapping_release.mappings)
     assert len({(row.subject, row.predicate, row.object) for row in mapping_release.mappings}) == len(
         mapping_release.mappings
     )
@@ -181,8 +178,8 @@ def test_endpoint_release_is_complete_for_every_emitted_lc_subject(
     # REF-040 retired this module's own bespoke LCSH endpoint capture: every
     # LC subject now resolves against the consolidated LCSH release.
     assert endpoint_release.key == lcsh_release.LCSH_CONSOLIDATED_RELEASE_KEY
-    assert len(endpoint_release.resources) == 514_837
-    assert endpoint_release.metadata["deprecatedHeadingsRetainedCount"] == 1_627
+    assert len(endpoint_release.resources) == 518_125
+    assert endpoint_release.metadata["deprecatedHeadingsRetainedCount"] == 4_915
 
     held_iris = {resource.iri for resource in endpoint_release.resources}
     mapping_subjects = {
@@ -201,8 +198,7 @@ def test_language_determined_external_endpoints_are_contentful(external_target_r
     )
     assert sum(len(release.resources) for release in external_target_releases) == 365_293
     assert {
-        release.metadata["targetVocabulary"]: len(release.resources)
-        for release in external_target_releases
+        release.metadata["targetVocabulary"]: len(release.resources) for release in external_target_releases
     } == dict(alignments.LC_EXTERNAL_TARGET_COUNTS_BY_VOCABULARY)
     assert Counter(
         label.language
@@ -303,11 +299,7 @@ def test_identifier_authority_tripwire_is_nonvacuous(
     assert [identifier for resource in endpoint_release.resources for identifier in resource.identifiers] == []
     assert endpoint_release.metadata["sourceIdentifierCount"] == 0
     assert mapping_release.metadata["sourceIdentifierCount"] == 0
-    assert all(
-        not resource.identifiers
-        for release in external_target_releases
-        for resource in release.resources
-    )
+    assert all(not resource.identifiers for release in external_target_releases for resource in release.resources)
     assert all(
         "identifiers" not in evidence.native_payload and "identifierScheme" not in evidence.native_payload
         for mapping in mapping_release.mappings
@@ -322,6 +314,4 @@ def test_adapter_declares_all_lc_construction_units() -> None:
     assert set(alignments.LC_EXTERNAL_TARGET_ENDPOINT_RELEASE_KEYS.values()) == set(
         alignments.LC_REGISTRY_ALIGNMENT_ENDPOINT_RELEASE_KEYS
     )
-    assert alignments.LC_REGISTRY_MAPPING_RELEASE_KEYS == {
-        alignments.LCSH_EXTERNAL_LINKS_MAPPING_RELEASE_KEY
-    }
+    assert alignments.LC_REGISTRY_MAPPING_RELEASE_KEYS == {alignments.LCSH_EXTERNAL_LINKS_MAPPING_RELEASE_KEY}

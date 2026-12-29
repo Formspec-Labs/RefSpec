@@ -643,9 +643,9 @@
       "versionRepresentation": "Pin the exact page capture, observation time, artifact digest, complete scoped table counts, parser version, and declared absent-list gaps."
     },
     {
-      "accessOrReproducibilityGap": "Atlas carries separate digest-pinned LCSH endpoint subsets for admitted mapping releases, not a general LCSH publication. A mapping source may omit the LCSH edition it used.",
+      "accessOrReproducibilityGap": "The consolidated LCSH capture includes current headings and deprecated headings needed for mapping endpoints, notes and successor links.",
       "distributionStatus": "available",
-      "identifierRepresentation": "Preserve every selected authority IRI, published English label, and available LCCN. Keep each endpoint subset tied to the mapping artifact that selected it.",
+      "identifierRepresentation": "Preserve authority IRIs, English labels, LCCNs, collection codes, notes and the direction of each published relationship.",
       "officialLocator": "https://id.loc.gov/authorities/subjects.html",
       "resourceId": "lcsh-subjects",
       "resourceKind": "mappingReference",
@@ -933,24 +933,24 @@
       "versionRepresentation": "Pin retrieval time, exact response digest and byte length, all 316 agencies, 163 nesting relations, 487 source references, and 446 distinct agency-to-title assertions."
     },
     {
-      "accessOrReproducibilityGap": "The OCLC bulk file contains 935,540 admitted topical relations or mappings. Atlas emits only nine held-endpoint mapping claims absent from the current FAST release; a separate endpoint release retains 45,929 contentful FAST endpoints selected by 47,049 rdfs:seeAlso rows but emits no semantic relation for that navigational predicate.",
+      "accessOrReproducibilityGap": "The OCLC archive adds nine FAST-to-LCSH claims and 95,293 mappings to held AGROVOC, GND, NALT, RAMEAU and Wikidata endpoints. Atlas excludes 1,004 relatedMatch claims that conflict with exactMatch paths.",
       "distributionStatus": "available",
       "identifierRepresentation": "Preserve the FAST and target IRIs and each publisher predicate. Reconcile against the current FAST release before emitting a delta claim.",
       "officialLocator": "https://researchworks.oclc.org/researchdata/fast/FASTTopical.nt.zip",
       "resourceId": "fast-bulk-external-links-delta",
       "resourceKind": "mappingReference",
       "title": "OCLC FAST bulk external-links delta",
-      "versionRepresentation": "Pin the ODC-BY archive, date-only capture marker, member digest, complete predicate counts, overlap census, nine-assertion mapping delta, and exact see-also dispositions."
+      "versionRepresentation": "Pin the ODC-BY archive, capture date, member digest, predicate counts, overlap with current FAST, endpoint resolutions and refused claims."
     },
     {
       "accessOrReproducibilityGap": "The OCLC bulk file supplies content for 45,929 FAST endpoints selected by its internal rdfs:seeAlso links. This endpoint release owns the 11,587 exact IRIs that also occur in the LC capture because OCLC owns and best documents FAST. Atlas omits 31,932 links involving 668 endpoints with no publisher prefLabel and does not mint stubs.",
       "distributionStatus": "available",
-      "identifierRepresentation": "Preserve each publisher FAST IRI and prefLabel. Count rdfs:seeAlso as source navigation without translating it to an Atlas semantic predicate.",
+      "identifierRepresentation": "Preserve each FAST IRI and prefLabel. Require an explicit isReplacedBy statement, a matching seeAlso link and a current target for each replacement.",
       "officialLocator": "https://researchworks.oclc.org/researchdata/fast/FASTTopical.nt.zip",
       "resourceId": "fast-bulk-see-also-endpoints",
       "resourceKind": "mappingReference",
       "title": "OCLC FAST bulk see-also endpoint subset",
-      "versionRepresentation": "Pin the ODC-BY archive, date-only capture marker, 45,929 contentful endpoints, 47,049 content-backed navigation rows, zero emitted semantic relations, 668 missing endpoints, and every omitted-link disposition."
+      "versionRepresentation": "Pin the ODC-BY archive, date-only capture marker, 45,929 contentful endpoints, 47,049 content-backed navigation rows, 46,859 confirmed replacements, 668 missing endpoints, and every omitted-link disposition."
     },
     {
       "accessOrReproducibilityGap": "The EuroVoc alignment page names no license for this mapping file. Atlas records Commission Decision 2011/833 as the general reuse basis and preserves the third-party-rights exclusion.",
@@ -973,14 +973,64 @@
       "versionRepresentation": "Pin the versioned Cellar RDF bytes, source URL, digest, retrieval time, endpoint-resolution rule, and five held-endpoint assertions."
     },
     {
-      "accessOrReproducibilityGap": "GEMET publishes 9,658 external mappings. Atlas emits 1,938 EuroVoc rows here; the separately recorded UMTHES release emits 3,470 more, while AGROVOC, DBpedia, and unavailable targets remain unasserted without stubs.",
+      "accessOrReproducibilityGap": "The EuroVoc alignment page names no license for this mapping file. Atlas records Commission Decision 2011/833 as the general reuse basis and preserves the third-party-rights exclusion.",
+      "distributionStatus": "available",
+      "identifierRepresentation": "Preserve the published EuroVoc and AGROVOC IRIs and SKOS predicate. Record how each changed target IRI resolves to a held endpoint.",
+      "officialLocator": "https://op.europa.eu/en/web/eu-vocabularies/alignments",
+      "resourceId": "eurovoc-agrovoc-alignment",
+      "resourceKind": "mappingReference",
+      "title": "Official EuroVoc-to-AGROVOC alignment",
+      "versionRepresentation": "Pin the versioned Cellar RDF bytes, source URL, digest, retrieval time, predicate mix, and 103 held-endpoint assertions."
+    },
+    {
+      "accessOrReproducibilityGap": "The EuroVoc alignment page names no license for this mapping file. Atlas records Commission Decision 2011/833 as the general reuse basis and preserves the third-party-rights exclusion.",
+      "distributionStatus": "available",
+      "identifierRepresentation": "Preserve the published EuroVoc and GND IRIs and SKOS predicate. Record how each changed target IRI resolves to a held endpoint.",
+      "officialLocator": "https://op.europa.eu/en/web/eu-vocabularies/alignments",
+      "resourceId": "eurovoc-gnd-alignment",
+      "resourceKind": "mappingReference",
+      "title": "Official EuroVoc-to-GND alignment",
+      "versionRepresentation": "Pin the versioned Cellar RDF bytes, source URL, digest, retrieval time, predicate mix, and 156 held-endpoint assertions."
+    },
+    {
+      "accessOrReproducibilityGap": "The EuroVoc alignment page names no license for this mapping file. Atlas records Commission Decision 2011/833 as the general reuse basis and preserves the third-party-rights exclusion.",
+      "distributionStatus": "available",
+      "identifierRepresentation": "Preserve the published EuroVoc and RAMEAU IRIs and SKOS predicate. Record how each changed target IRI resolves to a held endpoint.",
+      "officialLocator": "https://op.europa.eu/en/web/eu-vocabularies/alignments",
+      "resourceId": "eurovoc-rameau-alignment",
+      "resourceKind": "mappingReference",
+      "title": "Official EuroVoc-to-RAMEAU alignment",
+      "versionRepresentation": "Pin the versioned Cellar RDF bytes, source URL, digest, retrieval time, predicate mix, and 251 held-endpoint assertions."
+    },
+    {
+      "accessOrReproducibilityGap": "The EuroVoc alignment page names no license for this mapping file. Atlas records Commission Decision 2011/833 as the general reuse basis and preserves the third-party-rights exclusion.",
+      "distributionStatus": "available",
+      "identifierRepresentation": "Preserve the published EuroVoc and UMTHES IRIs and SKOS predicate. Record how each changed target IRI resolves to a held endpoint.",
+      "officialLocator": "https://op.europa.eu/en/web/eu-vocabularies/alignments",
+      "resourceId": "eurovoc-umt-alignment",
+      "resourceKind": "mappingReference",
+      "title": "Official EuroVoc-to-UMTHES alignment",
+      "versionRepresentation": "Pin the versioned Cellar RDF bytes, source URL, digest, retrieval time, predicate mix, and 15 held-endpoint assertions."
+    },
+    {
+      "accessOrReproducibilityGap": "The EuroVoc alignment page names no license for this mapping file. Atlas records Commission Decision 2011/833 as the general reuse basis and preserves the third-party-rights exclusion.",
+      "distributionStatus": "available",
+      "identifierRepresentation": "Preserve the published EuroVoc and Wikidata IRIs and SKOS predicate. Record how each changed target IRI resolves to a held endpoint.",
+      "officialLocator": "https://op.europa.eu/en/web/eu-vocabularies/alignments",
+      "resourceId": "eurovoc-wikidata-alignment",
+      "resourceKind": "mappingReference",
+      "title": "Official EuroVoc-to-Wikidata alignment",
+      "versionRepresentation": "Pin the versioned Cellar RDF bytes, source URL, digest, retrieval time, predicate mix, and 793 held-endpoint assertions."
+    },
+    {
+      "accessOrReproducibilityGap": "GEMET publishes 9,658 external mappings. Atlas retains 1,936 EuroVoc and 89 AGROVOC claims here. The separate UMTHES release carries 3,470 claims.",
       "distributionStatus": "available",
       "identifierRepresentation": "Preserve each GEMET subject IRI, target IRI, and publisher SKOS predicate. Emit only exact held endpoints; infer neither inverse nor closure.",
       "officialLocator": "https://www.eionet.europa.eu/gemet/en-US/exports/rdf/4.2.3",
       "resourceId": "gemet-alignments",
       "resourceKind": "mappingReference",
       "title": "GEMET 4.2.3 external alignments",
-      "versionRepresentation": "Pin the versioned CC BY 4.0 export, digest, byte length, complete target census, and 1,938 GEMET-to-EuroVoc assertions."
+      "versionRepresentation": "Pin the versioned CC BY 4.0 export, digest, byte length, target census and refused claims."
     },
     {
       "accessOrReproducibilityGap": "Library of Congress publishes all 792,166 external endpoint labels without language tags. Atlas classifies them with fixed authority-language rules, records each rule in the native payload, emits content-backed endpoint subsets, and omits 600 assertions whose LCSH source record is absent.",

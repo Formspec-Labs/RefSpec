@@ -684,3 +684,35 @@ def test_fast_evidence_refuses_unlogged_rewrites_and_predicate_promotion() -> No
         )
     with pytest.raises(ValueError, match="publisher predicate"):
         adapters._fast_bulk_evidence(link, source_pin=pin, mapping_predicate=str(SKOS.exactMatch))
+
+
+def test_eurovoc_rejects_two_publisher_iris_resolving_to_one_claim(tmp_path) -> None:
+    pin = next(p for p in eurovoc.EUROVOC_ALIGNMENT_PINS if p.key == "gnd")
+    held = "https://d-nb.info/gnd/1"
+    rows = tuple(
+        eurovoc.EuroVocPortfolioMapping("urn:test:subject", str(SKOS.exactMatch), iri)
+        for iri in (held, "http://d-nb.info/gnd/1")
+    )
+    with pytest.raises(ValueError, match="endpoint resolution collapsed"):
+        adapters._eurovoc_release(
+            tmp_path,
+            SimpleNamespace(pin=pin, mappings=rows),
+            {"urn:test:subject": "urn:test:release"},
+            {held},
+            "urn:test:gnd",
+            {},
+        )
+
+
+def test_fast_exact_paths_join_only_held_current_umthes_identifiers() -> None:
+    current = "https://sns.uba.de/umthes/_00009672"
+    row = SimpleNamespace(
+        subject_iri="gemet",
+        predicate_iri=str(SKOS.exactMatch),
+        object_iri="http://data.uba.de/umt/_00009672",
+        target_system="umthes",
+    )
+    claims = {("fast", str(SKOS.relatedMatch), "gemet")}
+    assert not adapters._gemet_exact_pairs([row], set())
+    path = [("fast", "eurovoc"), ("eurovoc", current), *adapters._gemet_exact_pairs([row], {current})]
+    assert adapters._fast_s46_refusals(claims, path) == {("fast", "gemet")}

@@ -48,6 +48,12 @@ generator = importlib.import_module("generate_atlas_v3_full")
 
 WAVE_MAPPING_KEYS = frozenset(
     {
+        "eurovoc-agrovoc-alignment-20181220",
+        "eurovoc-gnd-alignment-20181220",
+        "eurovoc-rameau-alignment-20181220",
+        "eurovoc-umt-alignment-20181220",
+        "eurovoc-wikidata-alignment-20260708",
+        "gemet-agrovoc-alignments-4.2.3",
         "eurovoc-gemet-alignment-20201218",
         "eurovoc-mesh-alignment-20171215",
         "fast-bulk-external-links-delta-2026-07-27",
@@ -96,10 +102,7 @@ FAST_LCSH_S27_REQUIRED_FILES = (
     base_alignments.DEFAULT_SOURCE_ROOT / lc_external_links_registry.LC_EXTERNAL_LINKS_FILENAME,
     base_alignments.DEFAULT_SOURCE_ROOT / "mesh-lcsh-mapping-20210325.zip",
     base_alignments.DEFAULT_SOURCE_ROOT / fast_topical_registry.FAST_TOPICAL_NATIVE_BASE_PIN.filename,
-    *(
-        base_alignments.DEFAULT_SOURCE_ROOT / pin.filename
-        for pin in fast_topical_registry.FAST_TOPICAL_CHANGE_PINS
-    ),
+    *(base_alignments.DEFAULT_SOURCE_ROOT / pin.filename for pin in fast_topical_registry.FAST_TOPICAL_CHANGE_PINS),
 )
 HAS_FAST_LCSH_S27_SOURCES = all(path.is_file() for path in FAST_LCSH_S27_REQUIRED_FILES)
 
@@ -129,53 +132,35 @@ def test_complete_producer_prebuild_validation_runs_before_distribution_writes(
 ) -> None:
     releases, mapping_releases, validation, _elapsed = complete_prebuild
 
-    # REF-072 adds agency-registry-2026-09-26: 13 bridges (26 evidence
-    # records) and 9 change events (22 evidence records, no assertion), so
-    # mappings +13 and evidence bindings minus relation assertions +35.
-    # Derived, not re-run here: the full-atlas tier needs the pinned inputs.
-    assert len(mapping_releases) == 12
-    # 1,506,266 since REF-071 re-ran this test (it had been opt-in and drifted
-    # from the 1,344,511 of 6535f570, 2026-08-16). Traced 2026-09-22: 118 of the
-    # 119 releases match the sealed 2026-08-21d search view's per-release
-    # resource rows exactly (a full build, a different code path), and the view
-    # totals 1,506,265; the one difference is GAO topics, 30 -> 31, from
-    # 6237c613's capture, whose listing page carries 30 /topics/ links and whose
-    # separately pinned Science and Technology page supplies the 31st
-    # (tests/fixtures/gao_published_topics). The 08-16 breakdown survives in no
-    # artifact, so the step from 1,344,511 is attributed by the view, not re-derived.
-    assert sum(len(release.resources) for release in releases) == 1_506_266
-    # fast-lcsh-adopted-2026-08-15's emitted total moved from 427,704 to
-    # 427,693 (865,264 - 11) when the SKOS S27 reconciliation widened its
-    # hierarchy scope to include the consolidated LCSH release's native
-    # skos:broader statements (see FAST_LCSH_S27_REFUSAL_COUNT).
-    # 1,252,692 since REF-071 re-ran this test (865,253 at 6535f570): exactly the
-    # sealed 2026-08-21d search view's MappingAssertion statements, as its
-    # native-relation (969,735), cross-ring (32,131) and source-assignment
-    # (4,885) counts match expected_counts below -- a full build agreeing with
-    # the prebuild through a different code path.
-    assert sum(len(release.mappings) for release in mapping_releases) == 1_252_705
-    assert validation.compiled_rows.expected_counts["resources"] == 1_506_266
-    assert validation.compiled_rows.expected_counts["mappingAssertions"] == 1_252_705
+    # LCSH retains 4,915 deprecated authorities, up from 1,627. The five
+    # EuroVoc bridges, GEMET–AGROVOC and the non-LCSH FAST delta each carry
+    # one evidence record per new mapping, preserving the evidence surplus.
+    resources = 1_506_266 + (4_915 - 1_627)
+    mappings = 1_252_705 + 103 + 156 + 251 + 15 + 793 + 89 + 95_293
+    assert len(mapping_releases) == 18
+    assert sum(len(release.resources) for release in releases) == resources
+    assert sum(len(release.mappings) for release in mapping_releases) == mappings
+    assert validation.compiled_rows.expected_counts["resources"] == resources
+    assert validation.compiled_rows.expected_counts["mappingAssertions"] == mappings
     assert (
         validation.compiled_rows.expected_counts["evidenceBindings"]
         - validation.compiled_rows.expected_counts["relationAssertions"]
         == 374
     )
     assert {
-        release.key: sum(len(mapping.evidence) for mapping in release.mappings)
-        - len(release.mappings)
+        release.key: sum(len(mapping.evidence) for mapping in release.mappings) - len(release.mappings)
         for release in mapping_releases
-        if sum(len(mapping.evidence) for mapping in release.mappings)
-        != len(release.mappings)
+        if sum(len(mapping.evidence) for mapping in release.mappings) != len(release.mappings)
     } == {
         "mesh-lcsh-mapping-2021-03-31": 8,
         "agency-registry-2026-09-26": 13,
         "regulations-gov-agency-identity-2026-08-16": 321,
         "unified-agenda-gao-cra-priority-2026-08-15": 10,
     }
-    assert validation.compiled_rows.expected_construction_counts[
-        "evidenceBindings"
-    ] == validation.compiled_rows.expected_counts["evidenceBindings"]
+    assert (
+        validation.compiled_rows.expected_construction_counts["evidenceBindings"]
+        == validation.compiled_rows.expected_counts["evidenceBindings"]
+    )
     assert validation.deep_compiled_output is None
     assert len(validation.pack_plans) == len(releases) + len(mapping_releases)
     assert len(validation.construction_seeds) == len(validation.pack_plans)
@@ -243,13 +228,9 @@ def test_every_wave_mapping_evidence_resolves_to_one_used_unique_pin(
         else:
             expected_evidence_roles = {pin.role for pin in release.inputs}
         expected_evidence_pins = {
-            index
-            for index, pin in enumerate(release.inputs)
-            if pin.role in expected_evidence_roles
+            index for index, pin in enumerate(release.inputs) if pin.role in expected_evidence_roles
         }
-        assert {release.inputs[index].role for index in used_pins} == (
-            expected_evidence_roles
-        ), key
+        assert {release.inputs[index].role for index in used_pins} == (expected_evidence_roles), key
         assert used_pins == expected_evidence_pins, key
 
 
@@ -947,9 +928,7 @@ def test_fast_lcsh_s27_pin_matches_the_real_widened_conflict_set(
     frozen = reconciled_fast.metadata["skosS27Reconciliation"]["frozenConflictList"]
     assert frozen["count"] == base_alignments.FAST_LCSH_S27_REFUSAL_COUNT == 174_766
     assert frozen["digest"] == base_alignments.FAST_LCSH_S27_REFUSAL_DIGEST
-    admitted_related = sum(
-        1 for row in reconciled_fast.mappings if row.predicate == str(SKOS.relatedMatch)
-    )
+    admitted_related = sum(1 for row in reconciled_fast.mappings if row.predicate == str(SKOS.relatedMatch))
     admitted_exact = sum(1 for row in reconciled_fast.mappings if row.predicate == str(SKOS.exactMatch))
     assert admitted_exact == 252_527
     assert admitted_related == 175_166
@@ -993,9 +972,7 @@ def test_fast_lcsh_s27_pin_would_be_wrong_under_the_old_narrower_hierarchy_scope
         for mapping in fast_release.mappings
         if mapping.predicate == str(SKOS.relatedMatch)
     }
-    old_scope_refused_count = len(
-        ATLAS_VALIDATE._hierarchy_connected_pairs(old_hierarchy, iter(related_pairs))
-    )
+    old_scope_refused_count = len(ATLAS_VALIDATE._hierarchy_connected_pairs(old_hierarchy, iter(related_pairs)))
 
     # This is the exact stale value the frozen pin carried before this fix --
     # correct for the old, too-narrow hierarchy scope, wrong for what the
@@ -1088,30 +1065,22 @@ def test_fast_see_also_has_no_thesaurus_related_eligible_pairs() -> None:
         source.path,
         retained_predicate_iris={bulk_alignments.fast_bulk.RDFS_SEE_ALSO},
     )
-    internal_links = tuple(
-        link for link in capture.retained_links if link.target_vocabulary == "fast"
-    )
+    internal_links = tuple(link for link in capture.retained_links if link.target_vocabulary == "fast")
     requested_iris = frozenset(
         endpoint
         for link in internal_links
         for endpoint in (link.subject_iri, link.object_iri)
         if endpoint not in active_iris
     )
-    endpoint_records, _missing_iris = (
-        bulk_alignments.fast_bulk.capture_oclc_fast_endpoint_records(
-            source.path,
-            endpoint_iris=requested_iris,
-        )
+    endpoint_records, _missing_iris = bulk_alignments.fast_bulk.capture_oclc_fast_endpoint_records(
+        source.path,
+        endpoint_iris=requested_iris,
     )
     held_iris = active_iris | frozenset(endpoint_records)
     content_backed_links = tuple(
-        link
-        for link in internal_links
-        if link.subject_iri in held_iris and link.object_iri in held_iris
+        link for link in internal_links if link.subject_iri in held_iris and link.object_iri in held_iris
     )
-    assert len(content_backed_links) == (
-        bulk_alignments.FAST_SEE_ALSO_CONTENT_BACKED_ASSERTION_COUNT
-    )
+    assert len(content_backed_links) == (bulk_alignments.FAST_SEE_ALSO_CONTENT_BACKED_ASSERTION_COUNT)
 
     hierarchy = {}
     for relation in fast_release.relations:
@@ -1134,9 +1103,7 @@ def test_fast_see_also_has_no_thesaurus_related_eligible_pairs() -> None:
         related_pairs,
     )
     assert len(conflicts) == bulk_alignments.FAST_SEE_ALSO_S27_CONFLICT_PAIR_COUNT == 0
-    assert generator._canonical_digest([]) == (
-        bulk_alignments.FAST_SEE_ALSO_S27_CONFLICT_PAIR_DIGEST
-    )
+    assert generator._canonical_digest([]) == (bulk_alignments.FAST_SEE_ALSO_S27_CONFLICT_PAIR_DIGEST)
 
 
 @pytest.mark.slow
@@ -1205,16 +1172,11 @@ def test_frozen_umthes_s27_transformations_match_the_real_validator() -> None:
         elif predicate == SKOS.related:
             related_pairs.add(generator.ATLAS_VALIDATE._canonical_pair(subject, obj))
     conflicts = generator.ATLAS_VALIDATE._hierarchy_connected_pairs(hierarchy, related_pairs)
-    assert {(str(left), str(right)) for left, right in conflicts} == (
-        subject_alignments.UMTHES_S27_RELATED_PAIRS
-    )
+    assert {(str(left), str(right)) for left, right in conflicts} == (subject_alignments.UMTHES_S27_RELATED_PAIRS)
     frozen_list = [
-        {"leftIri": left, "rightIri": right}
-        for left, right in sorted(subject_alignments.UMTHES_S27_RELATED_PAIRS)
+        {"leftIri": left, "rightIri": right} for left, right in sorted(subject_alignments.UMTHES_S27_RELATED_PAIRS)
     ]
-    assert generator._canonical_digest(frozen_list) == (
-        subject_alignments.UMTHES_S27_RELATED_PAIR_DIGEST
-    )
+    assert generator._canonical_digest(frozen_list) == (subject_alignments.UMTHES_S27_RELATED_PAIR_DIGEST)
 
     admitted_relations = {
         (URIRef(relation.subject), URIRef(relation.predicate), URIRef(relation.object)): ()
@@ -1285,9 +1247,7 @@ def test_prebuild_refuses_a_cfr_part_subject_link_that_leaves_the_admitted_cell(
             }
         )
     )
-    carrier = next(
-        release for release in releases if release.spec.key == "cfr-subject-index-parts-2026-08-20"
-    )
+    carrier = next(release for release in releases if release.spec.key == "cfr-subject-index-parts-2026-08-20")
     first, *rest = carrier.cross_ring_relations
     dirty = dataclasses.replace(
         carrier,
@@ -1311,9 +1271,7 @@ def test_bounded_real_releases_match_streamed_and_legacy_bytes(
 ) -> None:
     """Run one bounded real multi-evidence corpus through both writer paths."""
 
-    source_keys, mapping_keys = generator.split_construction_unit_keys(
-        REAL_STREAMING_EQUIVALENCE_KEYS
-    )
+    source_keys, mapping_keys = generator.split_construction_unit_keys(REAL_STREAMING_EQUIVALENCE_KEYS)
     releases = generator.load_releases(source_keys)
     mapping_releases = generator.load_mapping_releases(
         mapping_keys,
@@ -1321,33 +1279,18 @@ def test_bounded_real_releases_match_streamed_and_legacy_bytes(
     )
     assert {release.spec.key for release in releases} == set(source_keys)
     assert {release.key for release in mapping_releases} == set(mapping_keys)
-    assert any(
-        len(release.resources) >= generator._PACK_LARGE_RELEASE_RESOURCE_THRESHOLD
-        for release in releases
-    )
-    assert any(
-        mapping.evidence
-        for release in mapping_releases
-        for mapping in release.mappings
-    )
-    assert any(
-        len(mapping.evidence) > 1
-        for release in mapping_releases
-        for mapping in release.mappings
-    )
-    assert "regulations-gov-agency-identity-2026-08-16" in {
-        release.key for release in mapping_releases
-    }
+    assert any(len(release.resources) >= generator._PACK_LARGE_RELEASE_RESOURCE_THRESHOLD for release in releases)
+    assert any(mapping.evidence for release in mapping_releases for mapping in release.mappings)
+    assert any(len(mapping.evidence) > 1 for release in mapping_releases for mapping in release.mappings)
+    assert "regulations-gov-agency-identity-2026-08-16" in {release.key for release in mapping_releases}
 
     prebuild = generator.validate_prebuild_loaded_releases(
         releases,
         mapping_releases,
     )
-    agency_projection, missing_projection_keys = (
-        generator._agency_projection_from_loaded_releases(
-            releases,
-            mapping_releases,
-        )
+    agency_projection, missing_projection_keys = generator._agency_projection_from_loaded_releases(
+        releases,
+        mapping_releases,
     )
     assert agency_projection is not None
     assert missing_projection_keys == ()

@@ -62,9 +62,9 @@ def test_checked_registry_coverage_is_exact_and_compact() -> None:
     # entity-ring index row: catalog 117 -> 118, index rows 112 -> 113, indexed
     # 98 -> 99 (93 -> 94 without an exact release), mappingReference 38 -> 39.
     assert generated["summary"] == {
-        "atlasIndexRowCount": 113,
+        "atlasIndexRowCount": 118,
         "catalogOnlyDescriptorCount": 19,
-        "catalogResourceCount": 118,
+        "catalogResourceCount": 123,
         # 31 -> 32 and 91 -> 92: usc_act_index, which builds the act index
         # act_resolution reads from OLRC's whole-of-Table-III release. It
         # published no registry RESOURCE, so registry-descriptors.nq did not
@@ -115,8 +115,8 @@ def test_checked_registry_coverage_is_exact_and_compact() -> None:
         # 46 -> 47 and 106 -> 107: `govinfo_shapes` (REF-082) is a GovInfo package-ID grammar facade; no resource.
         # 47 -> 48 and 107 -> 108: `executive_orders` (REF-101) is a table of orders and their links; no resource.
         "implementationModuleCount": 48,
-        "indexedResourceCount": 99,
-        "indexedWithoutExactReleaseCount": 94,
+        "indexedResourceCount": 104,
+        "indexedWithoutExactReleaseCount": 99,
         "registryModuleCount": 108,
         "releaseReadyIndexedResourceCount": 5,
         # REF-033 ring corrections move three catalog kinds: the LDA general
@@ -137,7 +137,7 @@ def test_checked_registry_coverage_is_exact_and_compact() -> None:
             "codeList": 26,
             "historicalVocabulary": 1,
             "identifierAuthority": 20,
-            "mappingReference": 39,
+            "mappingReference": 44,
             "resourceFamily": 1,
             "sourceAssignedVocabulary": 8,
             "structuralSchema": 11,

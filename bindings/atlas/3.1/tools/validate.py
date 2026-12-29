@@ -307,9 +307,7 @@ EUROVOC_DOMAINS_SCHEME = URIRef("urn:ref:atlas-resource-scheme:eurovoc:domains")
 # not import each other, so `tests/test_fr_thesaurus_api_topic_alignment.py`
 # proves they still agree.
 FR_THESAURUS_API_TOPIC_RULE = URIRef("urn:ref:rule:fr-thesaurus-api-topic-label-equality")
-FR_THESAURUS_API_TOPIC_ENGINE = URIRef(
-    "https://refspec.org/code/atlas-v3-derived-fr-thesaurus-api-topic-alignment"
-)
+FR_THESAURUS_API_TOPIC_ENGINE = URIRef("https://refspec.org/code/atlas-v3-derived-fr-thesaurus-api-topic-alignment")
 FR_THESAURUS_API_TOPIC_ENGINE_VERSION = "1"
 FR_API_TOPICS_SCHEME = URIRef("urn:ref:atlas-resource-scheme:federal-register-api-topics")
 
@@ -1297,6 +1295,8 @@ _PLACEMENT_ALLOWED = 0
 _PLACEMENT_TYPE = 1
 _PLACEMENT_PROJECTED = 2
 _PLACEMENT_UNSUPPORTED = 3
+
+
 class _AssertedFacts:
     """Read asserted facts through the graph's existing SPO and POS indexes."""
 
@@ -1931,9 +1931,7 @@ def _parse_nquads_preserving_lexical_forms(
     """Parse and count canonical N-Quads without global literal normalization."""
 
     if asserted_placement is not None:
-        asserted_placement.facts = _AssertedFacts.for_graph(
-            dataset.graph(asserted_placement.graph_id)
-        )
+        asserted_placement.facts = _AssertedFacts.for_graph(dataset.graph(asserted_placement.graph_id))
     input_source = create_input_source(source=source, format="nquads")
     parser = _LexicalNQuadsParser(
         subject_observer=subject_observer,
@@ -6599,8 +6597,14 @@ def _build_exact_match_index_from_triples(
 def _check_skos_integrity(
     current: Mapping[AssertionTriple, AssertionSupport],
     exact_index: ExactMatchIndex | None = None,
+    *,
+    mesh_parents: Iterable[NodePair] = (),
 ) -> ExactMatchIndex:
+    # Only MeSH tree numbers express publisher hierarchy for S27. Keep these
+    # edges out of the authoritative assertions and the projection.
     hierarchy: dict[URIRef, URIRef | set[URIRef]] = {}
+    for child, parent in mesh_parents:
+        _add_compact_target(hierarchy, child, parent)
     related_pairs: set[NodePair] = set()
     thesaurus_related_pairs: set[NodePair] = set()
     mapping_relations: list[tuple[URIRef, URIRef, URIRef]] = []
@@ -7542,8 +7546,7 @@ def _replay_mesh_tree_number_broader(
     notation_pairs = [
         (resource, str(notation))
         for resource, notation in asserted.subject_objects(ATLAS.notation)
-        if isinstance(resource, URIRef)
-        and (resource, ATLAS.inScheme, MESH_TREE_NUMBER_SCHEME) in asserted
+        if isinstance(resource, URIRef) and (resource, ATLAS.inScheme, MESH_TREE_NUMBER_SCHEME) in asserted
     ]
     owners: dict[str, set[URIRef]] = {}
     for resource, notation in notation_pairs:
@@ -7816,11 +7819,7 @@ def _validate_fr_compound_heading_broader_row(context: _DerivedRowContext) -> No
     }
     if represented != {subject, obj}:
         _fail("dataset.derived-rule", f"{node} evidence does not represent its own endpoints")
-    heads = {
-        text.split("-", 1)[0]
-        for text in _fr_preferred_label_texts(asserted, subject)
-        if "-" in text
-    }
+    heads = {text.split("-", 1)[0] for text in _fr_preferred_label_texts(asserted, subject) if "-" in text}
     if not heads or not heads & _fr_preferred_label_texts(asserted, obj):
         _fail("dataset.derived-rule", f"{node} object is not the compound head of its subject")
 
@@ -8121,8 +8120,7 @@ def _validate_fr_thesaurus_api_topic_row(context: _DerivedRowContext) -> None:
     if _fr_label_fold(subject_text) != _fr_label_fold(object_text):
         _fail(
             "dataset.derived-rule",
-            f"{node} endpoints do not share a folded preferred label: "
-            f"{subject_text!r} vs {object_text!r}",
+            f"{node} endpoints do not share a folded preferred label: {subject_text!r} vs {object_text!r}",
         )
 
 
@@ -8168,9 +8166,7 @@ def _replay_fr_thesaurus_api_topic(
 
     thesaurus_index = _index(thesaurus, "federal-register-thesaurus-2025")
     api_index = _index(api_topics, "federal-register-api-topics")
-    expected = {
-        (thesaurus_index[key], api_index[key]) for key in set(thesaurus_index) & set(api_index)
-    }
+    expected = {(thesaurus_index[key], api_index[key]) for key in set(thesaurus_index) & set(api_index)}
     subjects = {subject for subject, _ in expected}
     objects = {obj for _, obj in expected}
     if len(subjects) != len(expected) or len(objects) != len(expected):
@@ -8448,9 +8444,7 @@ def _load_derived_rule_admissions(
     return MappingProxyType(_parse_derived_rule_registry(document))
 
 
-_DERIVED_RULE_ADMISSIONS: Mapping[tuple[URIRef, URIRef, str], _DerivedRuleAdmission] = (
-    _load_derived_rule_admissions()
-)
+_DERIVED_RULE_ADMISSIONS: Mapping[tuple[URIRef, URIRef, str], _DerivedRuleAdmission] = _load_derived_rule_admissions()
 
 
 def _derived_rule_registry_document() -> dict[str, Any]:
@@ -8468,9 +8462,7 @@ def _derived_rule_registry_document() -> dict[str, Any]:
             "replayProfile": admission.replay_profile,
             "rowShapeProfile": admission.row_shape_profile,
             "rule": str(admission.rule),
-            "symmetricCollisionPredicates": sorted(
-                map(str, admission.symmetric_collision_predicates)
-            ),
+            "symmetricCollisionPredicates": sorted(map(str, admission.symmetric_collision_predicates)),
         }
         if admission.subject_schemes is not None:
             row["subjectSchemes"] = sorted(map(str, admission.subject_schemes))
@@ -8488,11 +8480,7 @@ def _derived_rule_registry_document() -> dict[str, Any]:
 
 
 def _check_derived_rule_registry(document: Any | None = None) -> dict[str, Any]:
-    actual = (
-        _load_json(DERIVED_RULE_REGISTRY_PATH, require_canonical=True)
-        if document is None
-        else document
-    )
+    actual = _load_json(DERIVED_RULE_REGISTRY_PATH, require_canonical=True) if document is None else document
     _parse_derived_rule_registry(actual)
     expected = _derived_rule_registry_document()
     if actual != expected:
@@ -8512,11 +8500,13 @@ def _check_derived(
     *,
     node_digests: _AssertedNodeDigests | None = None,
     inventory: SemanticInventory | None = None,
-) -> None:
+) -> list[NodePair]:
+    """Validate every derived row and return admitted MeSH tree-number edges for S27."""
+    mesh_parents: list[NodePair] = []
     if derived_nodes is None:
         derived_nodes = set(derived.subjects(RDF.type, ATLAS.DerivedRelation))
     if not derived_nodes:
-        return
+        return mesh_parents
     relation_policies = _relation_policies()
     active_assertions = {assertion for assertions in current.values() for assertion in assertions}
     active_source_records = _carrier_nodes(asserted, ATLAS.SourceRecord, inventory)
@@ -8657,6 +8647,9 @@ def _check_derived(
                 "dataset.derived-authority",
                 f"{node} is redundant with a stronger directly asserted projection relation",
             )
+        if rule == MESH_TREE_NUMBER_BROADER_RULE and predicate == SKOS.broader:
+            mesh_parents.append((subject, obj))
+    return mesh_parents
 
 
 def _check_reasoning_isolation(
@@ -9283,8 +9276,12 @@ def _construction_record_from_rdf(
             _fail("construction.sample", f"statement {subject} has invalid effective period")
         if periods:
             period = periods[0]
-            period_starts = [value for value in graph.objects(period, RKAF.effectivePeriodStart) if isinstance(value, Literal)]
-            period_ends = [value for value in graph.objects(period, RKAF.effectivePeriodEnd) if isinstance(value, Literal)]
+            period_starts = [
+                value for value in graph.objects(period, RKAF.effectivePeriodStart) if isinstance(value, Literal)
+            ]
+            period_ends = [
+                value for value in graph.objects(period, RKAF.effectivePeriodEnd) if isinstance(value, Literal)
+            ]
             if strict_period:
                 start_text = str(
                     _construction_rdf_one(
@@ -10469,14 +10466,8 @@ def _validate_semantic_graphs(
         inventory,
         node_digests=node_digests,
     )
-    _STATUS.phase("check-skos-semantics")
-    exact_index = _check_skos_integrity(current_assertions)
-    projection_quad_count = next(row["quadCount"] for row in manifest["graphs"] if row["role"] == "projection")
-    if projection_quad_count:
-        _STATUS.phase("check-projection")
-        _check_projection(graphs["asserted"], graphs["projection"], current_assertions)
     _STATUS.phase("check-derived-graph")
-    _check_derived(
+    mesh_parents = _check_derived(
         graphs["asserted"],
         graphs["projection"],
         graphs["derived"],
@@ -10485,6 +10476,12 @@ def _validate_semantic_graphs(
         node_digests=node_digests,
         inventory=inventory,
     )
+    _STATUS.phase("check-skos-semantics")
+    exact_index = _check_skos_integrity(current_assertions, mesh_parents=mesh_parents)
+    projection_quad_count = next(row["quadCount"] for row in manifest["graphs"] if row["role"] == "projection")
+    if projection_quad_count:
+        _STATUS.phase("check-projection")
+        _check_projection(graphs["asserted"], graphs["projection"], current_assertions)
     _STATUS.phase("check-payload-and-node-digests")
     _check_native_payloads(graphs["asserted"], inventory, node_digests=node_digests)
     _STATUS.phase("check-accounting-and-counts")
@@ -11693,10 +11690,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--verify-attestation",
         type=Path,
-        help=(
-            "verify non-waivable execution attestation on a comparison report or "
-            "AtlasSourceFidelityReceipt JSON"
-        ),
+        help=("verify non-waivable execution attestation on a comparison report or AtlasSourceFidelityReceipt JSON"),
     )
     parser.add_argument(
         "--check-ratchet",
@@ -11751,12 +11745,8 @@ def main(argv: Iterable[str] | None = None) -> int:
     elif args.check_ratchet is not None:
         _STATUS.phase("check-ratchet")
     try:
-        distribution_modes = sum(
-            mode is not None for mode in (args.distribution, args.smoke, args.verify_acceptance)
-        )
-        modes = distribution_modes + sum(
-            mode is not None for mode in (args.verify_attestation, args.check_ratchet)
-        )
+        distribution_modes = sum(mode is not None for mode in (args.distribution, args.smoke, args.verify_acceptance))
+        modes = distribution_modes + sum(mode is not None for mode in (args.verify_attestation, args.check_ratchet))
         if modes > 1:
             _fail(
                 "smoke.mode",

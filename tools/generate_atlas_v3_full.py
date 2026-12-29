@@ -685,8 +685,7 @@ SOURCE_SPECS = (
     SourceSpec(
         key="icpsr-subject-thesaurus",
         kind="managedReleaseWithCoverageUnion",
-        path=ROOT / "output/refspec-vocabulary-portfolio/icpsr/2026-07-30/managed-release/"
-        "managed-release.json",
+        path=ROOT / "output/refspec-vocabulary-portfolio/icpsr/2026-07-30/managed-release/managed-release.json",
         logical_path=(
             "spicy-regs/output/refspec-vocabulary-portfolio/icpsr/2026-07-30/managed-release/managed-release.json"
         ),
@@ -718,7 +717,7 @@ SOURCE_LANGUAGE_PROFILES = MappingProxyType(
 
 REGISTRY_DESCRIPTORS = BINDING_ROOT / "tests" / "registry-descriptors.nq"
 REGISTRY_DESCRIPTORS_LOGICAL_PATH = "refspec/bindings/atlas/3.1/tests/registry-descriptors.nq"
-REGISTRY_DESCRIPTORS_EXPECTED_DIGEST = "sha256:d5cf432162f42ec9fa497adb91704d2ace34ba20bb0a604134d3ddba49cadfbc"
+REGISTRY_DESCRIPTORS_EXPECTED_DIGEST = "sha256:4a004c61ed883eb7559b76d03bd0cc1c0335d2bbcf913c97d55efc5f6c30e885"
 REGISTRY_DESCRIPTORS_PROOF = BINDING_ROOT / "tests" / "registry-descriptors.json"
 REGISTRY_DESCRIPTORS_PROOF_LOGICAL_PATH = "refspec/bindings/atlas/3.1/tests/registry-descriptors.json"
 # 2026-09-28 (REF-073): the index's digest stops covering the bytes of the
@@ -800,7 +799,7 @@ REGISTRY_DESCRIPTORS_PROOF_LOGICAL_PATH = "refspec/bindings/atlas/3.1/tests/regi
 # edited that day, is NOT index evidence and moved nothing here). The
 # descriptors .nq graph is byte-identical both times; only the proof's
 # inputs.atlasIndexDigest moved, and this pin moves with it.
-REGISTRY_DESCRIPTORS_PROOF_EXPECTED_DIGEST = "sha256:ae3c30ead74649da7a29a2e6456f8e2d5cc819a82f0392bfae09f783d3a6f2a9"
+REGISTRY_DESCRIPTORS_PROOF_EXPECTED_DIGEST = "sha256:0313ba7f7b0fa576bfcdeb6c1c917d553510ffa47af6fea6d89e22c0881f2fc1"
 
 
 def _load_validator() -> Any:
@@ -1040,13 +1039,9 @@ def _stamped_source_accounting(
     """Close one source accounting over its content AND its constructed graph."""
 
     content = {
-        key: value
-        for key, value in accounting.items()
-        if key not in {"assertedInventoryDigest", "distributionId"}
+        key: value for key, value in accounting.items() if key not in {"assertedInventoryDigest", "distributionId"}
     }
-    return _identified_source_accounting(
-        {**content, "assertedInventoryDigest": asserted_inventory_digest}
-    )
+    return _identified_source_accounting({**content, "assertedInventoryDigest": asserted_inventory_digest})
 
 
 def _identified_source_accounting(content: Mapping[str, Any]) -> dict[str, Any]:
@@ -1192,8 +1187,7 @@ def _adapter_group_module(key: str, *, kind: str) -> str | None:
             "refspec.atlas.v3_registry_alignments_lcsh",
         ),
         (
-            (REGISTRY_ALIGNMENT_ENDPOINT_RELEASE_KEYS | REGISTRY_MAPPING_RELEASE_KEYS)
-            - LCSH_CONSOLIDATED_RELEASE_KEYS,
+            (REGISTRY_ALIGNMENT_ENDPOINT_RELEASE_KEYS | REGISTRY_MAPPING_RELEASE_KEYS) - LCSH_CONSOLIDATED_RELEASE_KEYS,
             "refspec.atlas.v3_registry_alignments",
         ),
         (
@@ -2223,9 +2217,7 @@ def _registry_release_for_agency_projection(
     """Restore the normalized roster type consumed by the REF-038 modules."""
 
     if release.spec.resource_id is None or release.spec.source_module is None:
-        raise ValueError(
-            f"agency projection release {release.spec.key} lacks registry metadata"
-        )
+        raise ValueError(f"agency projection release {release.spec.key} lacks registry metadata")
     return RegistryRelease(
         key=release.spec.key,
         resource_id=release.spec.resource_id,
@@ -2270,10 +2262,7 @@ def _agency_projection_from_loaded_releases(
     )
     if missing:
         return None, missing
-    rosters = tuple(
-        _registry_release_for_agency_projection(source_by_key[key])
-        for key in AGENCY_ROSTER_RELEASE_KEYS
-    )
+    rosters = tuple(_registry_release_for_agency_projection(source_by_key[key]) for key in AGENCY_ROSTER_RELEASE_KEYS)
     return build_agency_projection(
         rosters,
         mapping_by_key[REGULATIONS_GOV_AGENCY_IDENTITY_RELEASE_KEY],
@@ -2450,7 +2439,9 @@ def _resolve_profile_spec(
 
     overlap = sorted(source_keys & mapping_keys)
     if overlap:
-        raise ValueError(f"Atlas release profile {profile_name!r} repeats keys across source and mapping sets: {overlap}")
+        raise ValueError(
+            f"Atlas release profile {profile_name!r} repeats keys across source and mapping sets: {overlap}"
+        )
     return frozenset(source_keys), frozenset(mapping_keys)
 
 
@@ -2489,9 +2480,7 @@ def load_atlas_release_profiles(
         )
     endpoint_dependencies: dict[str, frozenset[str]] = {}
     for mapping_key, raw_sources in raw_dependencies.items():
-        dep_sources = frozenset(
-            _require_string_list(raw_sources, f"mappingEndpointDependencies.{mapping_key}")
-        )
+        dep_sources = frozenset(_require_string_list(raw_sources, f"mappingEndpointDependencies.{mapping_key}"))
         unknown_deps = sorted(dep_sources - declared_sources)
         if unknown_deps:
             raise ValueError(
@@ -2504,9 +2493,7 @@ def load_atlas_release_profiles(
         source_keys, mapping_keys = _resolve_profile_spec(profiles, profile_name)
         split_sources, split_mappings = split_construction_unit_keys(source_keys | mapping_keys)
         if split_sources != source_keys or split_mappings != mapping_keys:
-            raise ValueError(
-                f"Atlas release profile {profile_name!r} misclassifies source vs mapping keys"
-            )
+            raise ValueError(f"Atlas release profile {profile_name!r} misclassifies source vs mapping keys")
         for mapping_key in sorted(mapping_keys):
             missing_endpoints = sorted(endpoint_dependencies[mapping_key] - source_keys)
             if missing_endpoints:
@@ -2542,9 +2529,7 @@ def resolve_profile_key_split(
     document = load_atlas_release_profiles(path)
     profiles = document["profiles"]
     if profile not in profiles:
-        raise ValueError(
-            f"unknown Atlas release profile {profile!r}; expected one of {sorted(profiles)}"
-        )
+        raise ValueError(f"unknown Atlas release profile {profile!r}; expected one of {sorted(profiles)}")
     return _resolve_profile_spec(profiles, profile)
 
 
@@ -3139,16 +3124,11 @@ def load_mapping_releases(
     if include_keys is not None and not include_keys:
         return ()
     _STATUS.phase("load-mapping-releases")
-    entity_mapping_requested = (
-        include_keys is None
-        or bool(include_keys & ENTITY_REGISTRY_MAPPING_RELEASE_KEYS)
-    )
+    entity_mapping_requested = include_keys is None or bool(include_keys & ENTITY_REGISTRY_MAPPING_RELEASE_KEYS)
     entity_mapping_releases: tuple[RegistryMappingRelease, ...] = ()
     if entity_mapping_requested:
         if source_releases is None:
-            raise ValueError(
-                "the regulations.gov agency identity mapping requires loaded agency rosters"
-            )
+            raise ValueError("the regulations.gov agency identity mapping requires loaded agency rosters")
         rosters = tuple(
             _registry_release_for_agency_projection(release)
             for release in source_releases
@@ -3238,8 +3218,12 @@ def _reconcile_fast_lcsh_s27_mapping_conflicts(
         # REF-040's widened scope: every bounded/scoped build that loaded one
         # key without the other skipped this check entirely, and only the
         # unbounded full build ever exercised it. Refuse instead of guessing.
-        present = "fast-lcsh-adopted-2026-08-15" if fast_release is not None else LCSH_EXTERNAL_LINKS_MAPPING_RELEASE_KEY
-        missing = LCSH_EXTERNAL_LINKS_MAPPING_RELEASE_KEY if fast_release is not None else "fast-lcsh-adopted-2026-08-15"
+        present = (
+            "fast-lcsh-adopted-2026-08-15" if fast_release is not None else LCSH_EXTERNAL_LINKS_MAPPING_RELEASE_KEY
+        )
+        missing = (
+            LCSH_EXTERNAL_LINKS_MAPPING_RELEASE_KEY if fast_release is not None else "fast-lcsh-adopted-2026-08-15"
+        )
         raise ValueError(
             "FAST--LCSH SKOS S27 reconciliation requires both "
             "'fast-lcsh-adopted-2026-08-15' and "
@@ -3347,16 +3331,10 @@ def _reconcile_fast_lcsh_s27_mapping_conflicts(
                 )
             ]
             if len(matches) != 1:
-                raise ValueError(
-                    f"{fast_release.key} retained mapping evidence must identify exactly one pinned input"
-                )
+                raise ValueError(f"{fast_release.key} retained mapping evidence must identify exactly one pinned input")
             used_input_indexes.add(matches[0])
-    retained_inputs = tuple(
-        pin for index, pin in enumerate(fast_release.inputs) if index in used_input_indexes
-    )
-    removed_inputs = tuple(
-        pin for index, pin in enumerate(fast_release.inputs) if index not in used_input_indexes
-    )
+    retained_inputs = tuple(pin for index, pin in enumerate(fast_release.inputs) if index in used_input_indexes)
+    removed_inputs = tuple(pin for index, pin in enumerate(fast_release.inputs) if index not in used_input_indexes)
     mapping_source_digest = (
         _mapping_source_input_digest(retained_inputs)
         if fast_release.source_release_input_roles
@@ -3415,8 +3393,7 @@ def _reconcile_fast_lcsh_s27_mapping_conflicts(
     reconciled_fast = dataclasses.replace(
         fast_release,
         source_release_iri=(
-            "urn:ref:registry-mapping-release:fast-lcsh-adopted:"
-            + mapping_source_digest.removeprefix("sha256:")
+            "urn:ref:registry-mapping-release:fast-lcsh-adopted:" + mapping_source_digest.removeprefix("sha256:")
         ),
         source_release_digest=mapping_source_digest,
         inputs=retained_inputs,
@@ -3710,12 +3687,9 @@ def _require_identifier_scheme(graph: Graph, scheme_iri: str) -> URIRef:
 
     scheme = URIRef(scheme_iri)
     profiles = set(graph.objects(scheme, ATLAS.resourceProfile))
-    if (scheme, RDF.type, ATLAS.ResourceScheme) not in graph or profiles != {
-        ATLAS.identifierScheme
-    }:
+    if (scheme, RDF.type, ATLAS.ResourceScheme) not in graph or profiles != {ATLAS.identifierScheme}:
         raise ValueError(
-            "identifier scheme must be an atlas:ResourceScheme with the "
-            f"atlas:identifierScheme profile: {scheme}"
+            f"identifier scheme must be an atlas:ResourceScheme with the atlas:identifierScheme profile: {scheme}"
         )
     return scheme
 
@@ -4565,8 +4539,8 @@ EUROVOC_DOMAINS_RELEASE_KEY = "eurovoc-domains-4.24"
 FR_API_TOPICS_RELEASE_KEY = "federal-register-api-topics-2026-08-03"
 
 
-def _expected_derived_relation_count(releases: Sequence[LoadedRelease]) -> int:
-    """The registered-rule edge count this build's inputs imply.
+def _prebuild_derivations(releases: Sequence[LoadedRelease]) -> tuple[int, tuple[tuple[str, str], ...]]:
+    """Count every rule's edges and retain only MeSH tree-number parents for S27.
 
     Computed directly from the loaded, in-memory release resources -- the
     same pure resolvers the post-streaming derivation pass below calls, so
@@ -4577,15 +4551,15 @@ def _expected_derived_relation_count(releases: Sequence[LoadedRelease]) -> int:
     """
 
     expected = 0
+    mesh_parents = ()
     for release in releases:
         if release.spec.key == MESH_DESCRIPTORS_RELEASE_KEY:
             notations_by_resource = {resource.iri: resource.notations for resource in release.resources}
-            edges, _counts = resolve_tree_number_edges_from_notations(notations_by_resource)
-            expected += len(edges)
+            mesh_parents, _counts = resolve_tree_number_edges_from_notations(notations_by_resource)
+            expected += len(mesh_parents)
         elif release.spec.key == GCMD_SCIENCE_KEYWORDS_RELEASE_KEY:
             paths_by_resource = {
-                resource.iri: gcmd_path_from_payload(resource.native_payload or {})
-                for resource in release.resources
+                resource.iri: gcmd_path_from_payload(resource.native_payload or {}) for resource in release.resources
             }
             edges, _counts = resolve_gcmd_column_nesting_edges(paths_by_resource)
             expected += len(edges)
@@ -4611,9 +4585,7 @@ def _expected_derived_relation_count(releases: Sequence[LoadedRelease]) -> int:
         microthesaurus_notations_by_resource = {
             resource.iri: resource.notations for resource in microthesauri_release.resources
         }
-        domain_notation_by_resource = {
-            resource.iri: resource.notations[0] for resource in domains_release.resources
-        }
+        domain_notation_by_resource = {resource.iri: resource.notations[0] for resource in domains_release.resources}
         edges, _counts = resolve_microthesaurus_domain_edges(
             microthesaurus_notations_by_resource,
             domain_notation_by_resource,
@@ -4627,6 +4599,7 @@ def _expected_derived_relation_count(releases: Sequence[LoadedRelease]) -> int:
     thesaurus_release = releases_by_key.get(FR_THESAURUS_RELEASE_KEY)
     api_topics_release = releases_by_key.get(FR_API_TOPICS_RELEASE_KEY)
     if thesaurus_release is not None and api_topics_release is not None:
+
         def _preferred(release: LoadedRelease) -> dict[str, str]:
             return {
                 resource.iri: label.value
@@ -4640,7 +4613,7 @@ def _expected_derived_relation_count(releases: Sequence[LoadedRelease]) -> int:
             _preferred(api_topics_release),
         )
         expected += len(edges)
-    return expected
+    return expected, mesh_parents
 
 
 def _reconcile_prebuild_construction_counts(
@@ -4670,10 +4643,7 @@ def _reconcile_prebuild_construction_counts(
         )
     comparable = {field: actual[field] for field in expected}
     if comparable != expected:
-        raise ValueError(
-            "prebuild construction aggregate counts differ: "
-            f"expected={expected}, declared={comparable}"
-        )
+        raise ValueError(f"prebuild construction aggregate counts differ: expected={expected}, declared={comparable}")
     return {**expected, "lifecycleEvents": 0}
 
 
@@ -5143,21 +5113,22 @@ def _validate_compiled_producer_rows(
 
         if relation_payload_count != english_only_scan["relationPayloadsChecked"]:
             raise ValueError("relation payload validation count differs")
-        ATLAS_VALIDATE._check_skos_integrity(current_relations)
+        derived_count, mesh_parents = _prebuild_derivations(releases)
+        ATLAS_VALIDATE._check_skos_integrity(
+            current_relations,
+            mesh_parents=((URIRef(child), URIRef(parent)) for child, parent in mesh_parents),
+        )
 
         resource_count = sum(len(release.resources) for release in releases)
         mapping_count = len(mapping_claims)
         native_relation_count = sum(len(release.relations) for release in releases)
         cross_ring_count = len(cross_ring_claims)
         evidence_binding_count = (
-            source_assignment_count
-            + native_relation_count
-            + cross_ring_count
-            + mapping_evidence_binding_count
+            source_assignment_count + native_relation_count + cross_ring_count + mapping_evidence_binding_count
         )
         expected_counts = {
             "crossRingRelationAssertions": cross_ring_count,
-            "derivedRelations": _expected_derived_relation_count(releases),
+            "derivedRelations": derived_count,
             "evidenceBindings": evidence_binding_count,
             "identifiers": identifier_count,
             "labels": label_count,
@@ -5754,10 +5725,8 @@ def _build_graphs(
             try:
                 source_atlas_release = facts_for(relation.subject)[1]
                 target_atlas_release = facts_for(relation.object)[1]
-                evidence_record = resource_record[relation.subject]
             except KeyError as error:
                 raise ValueError(f"native relation endpoint is outside loaded releases: {relation}") from error
-            review_warrant = _review_method_for_assertion(ATLAS.NativeRelationAssertion)
             if relation.predicate == str(ATLAS.thesaurusRelated):
                 (
                     evidence_locator,
@@ -5785,6 +5754,9 @@ def _build_graphs(
                     ATLAS.NativeRelationAssertion,
                     deterministic_transformation=True,
                 )
+            else:
+                evidence_record = resource_record[relation.subject]
+                review_warrant = _review_method_for_assertion(ATLAS.NativeRelationAssertion)
             _add_evidenced_assertion(
                 asserted,
                 assertion_type=ATLAS.NativeRelationAssertion,
@@ -6322,9 +6294,7 @@ class _StreamingGraphSpool:
         self.content_bytes: Counter[PackSpoolKey] = Counter()
         self.total_content_bytes = 0
         self.dependencies: dict[PackSpoolKey, set[PackSpoolKey]] = defaultdict(set)
-        self.compact_paths = {
-            role: self.compact_root / f"{role.value}.jsonl" for role in self._parquet_roles
-        }
+        self.compact_paths = {role: self.compact_root / f"{role.value}.jsonl" for role in self._parquet_roles}
         self.sorted_compact_paths: dict[CompactRecordRole, Path] = {}
         self.role_counts: Counter[CompactRecordRole] = Counter()
         self.record_counts: dict[str, dict[str, int]] = {
@@ -6483,9 +6453,7 @@ class _StreamingGraphSpool:
                 key = local[subject]
                 rdf_stream = rdf_streams.get(key)
                 if rdf_stream is None:
-                    rdf_stream = stack.enter_context(
-                        self._spool_path(key).open("a", encoding="utf-8", newline="")
-                    )
+                    rdf_stream = stack.enter_context(self._spool_path(key).open("a", encoding="utf-8", newline=""))
                     rdf_streams[key] = rdf_stream
                 for predicate, obj in graph.predicate_objects(subject):
                     line = ATLAS_VALIDATE.nquads_line(subject, predicate, obj, graph_id) + "\n"
@@ -6541,8 +6509,7 @@ class _StreamingGraphSpool:
                 independent_role = ATLAS_VALIDATE._construction_record_role(graph, subject)
                 if independent_role != role.value:
                     raise ValueError(
-                        f"producer and binding compact roles differ for {subject}: "
-                        f"{role.value}, {independent_role}"
+                        f"producer and binding compact roles differ for {subject}: {role.value}, {independent_role}"
                     )
                 if role not in self._parquet_roles:
                     # Provenance tables are opt-in; canonical RDF counts stay exact.
@@ -6813,9 +6780,13 @@ class _StreamingGraphSpool:
                 try:
                     ATLAS_VALIDATE._parse_nquads_preserving_lexical_forms(dataset, sample)
                     # Label type and inbound role facts can sit in different graphs.
-                    expected_rows.append(_json_restore_binary(_json_safe_binary(
-                        ATLAS_VALIDATE.parquet_row_from_rdf(dataset, URIRef(subject_id), role.value)
-                    )))
+                    expected_rows.append(
+                        _json_restore_binary(
+                            _json_safe_binary(
+                                ATLAS_VALIDATE.parquet_row_from_rdf(dataset, URIRef(subject_id), role.value)
+                            )
+                        )
+                    )
                 finally:
                     dataset.close()
         return expected_rows
@@ -6832,9 +6803,7 @@ class _StreamingGraphSpool:
             raise ValueError("streamed RDF packs must be materialized before Parquet parity")
         identity_root = self.root / "rdf-record-ids"
         identity_root.mkdir(exist_ok=True)
-        unsorted_paths = {
-            role: identity_root / f"{role.value}.unsorted.txt" for role in self._parquet_roles
-        }
+        unsorted_paths = {role: identity_root / f"{role.value}.unsorted.txt" for role in self._parquet_roles}
         with ExitStack() as stack:
             streams = {
                 role: stack.enter_context(path.open("w", encoding="utf-8", newline=""))
@@ -6978,8 +6947,7 @@ class _StreamingGraphSpool:
                         if role is CompactRecordRole.SOURCE_RECORD:
                             if hashlib.sha256(observed["native_payload"]).digest() != observed["source_digest"]:
                                 raise ValueError(
-                                    "Parquet native_payload does not hash to source_digest: "
-                                    f"{observed['id']}"
+                                    f"Parquet native_payload does not hash to source_digest: {observed['id']}"
                                 )
                             payload_rows += 1
                         if position in wanted:
@@ -6989,23 +6957,18 @@ class _StreamingGraphSpool:
                 if remaining:
                     missing_id = remaining.split("\t", 1)[0]
                     raise ValueError(
-                        f"served {role.value} records are not the asserted "
-                        f"{role.value} records; missing={missing_id}"
+                        f"served {role.value} records are not the asserted {role.value} records; missing={missing_id}"
                     )
                 if position != self.role_counts[role]:
                     raise ValueError(
                         f"served {role.value} record count differs: "
                         f"expected={self.role_counts[role]}, observed={position}"
                     )
-        expected_rows = self._independent_rows_for_subjects(
-            [(observed["id"], role) for role, observed in samples]
-        )
+        expected_rows = self._independent_rows_for_subjects([(observed["id"], role) for role, observed in samples])
         for (_role, observed), expected in zip(samples, expected_rows, strict=True):
             if observed != expected:
                 differing = sorted(
-                    column
-                    for column in set(expected) | set(observed)
-                    if expected.get(column) != observed.get(column)
+                    column for column in set(expected) | set(observed) if expected.get(column) != observed.get(column)
                 )
                 ATLAS_VALIDATE._fail(
                     "construction.parquet",
@@ -7013,9 +6976,7 @@ class _StreamingGraphSpool:
                 )
         return {
             "comparand": "bindings/atlas/3.1/tools/validate.py:parquet_row_from_rdf",
-            "reachabilityComparand": (
-                "bindings/atlas/3.1/tools/validate.py:_check_explorer_reachability"
-            ),
+            "reachabilityComparand": ("bindings/atlas/3.1/tools/validate.py:_check_explorer_reachability"),
             "reachabilityRows": reachability_rows,
             "sampledRowsAgainstRdf": len(samples),
             "sourceRecordPayloadRows": payload_rows,
@@ -7087,9 +7048,7 @@ def _stream_source_release(
     """Construct, validate, and spool one source release in bounded batches."""
 
     release_instant = _release_instant(release.issued)
-    source_locator = URIRef(
-        "urn:ref:source-artifact-set:" + release.source_release_digest.removeprefix("sha256:")
-    )
+    source_locator = URIRef("urn:ref:source-artifact-set:" + release.source_release_digest.removeprefix("sha256:"))
     source_release = URIRef(release.source_release_iri)
     atlas_release = URIRef(release.atlas_release_iri)
     profile = ATLAS[release.spec.profile]
@@ -7117,9 +7076,7 @@ def _stream_source_release(
 
     dispositions: list[dict[str, Any]] = []
     evidence_subjects = {
-        relation.subject
-        for relation in release.relations
-        if relation.predicate != str(ATLAS.thesaurusRelated)
+        relation.subject for relation in release.relations if relation.predicate != str(ATLAS.thesaurusRelated)
     } | {relation.subject for relation in release.cross_ring_relations}
     resource_evidence: dict[str, tuple[URIRef, str]] = {}
     evidence_owners: dict[URIRef, PackSpoolKey] = {}
@@ -7136,11 +7093,7 @@ def _stream_source_release(
                 source_digest=resource_row.source_digest,
                 native_payload=resource_row.native_payload,
                 represents_resource=resource,
-                language_map_fields=(
-                    ELSST_LANGUAGE_MAP_FIELDS
-                    if release.spec.key == "elsst-r6"
-                    else frozenset()
-                ),
+                language_map_fields=(ELSST_LANGUAGE_MAP_FIELDS if release.spec.key == "elsst-r6" else frozenset()),
             )
             if record in seen_source_records:
                 raise ValueError(f"source record is repeated: {record}")
@@ -7273,8 +7226,6 @@ def _stream_source_release(
                 raise ValueError(f"native relation endpoint is outside loaded releases: {relation}")
             source_atlas_release, _ = facts_by_token[source_token]
             target_atlas_release, _ = facts_by_token[target_token]
-            evidence_record, evidence_digest = resource_evidence[relation.subject]
-            review_warrant = _review_method_for_assertion(ATLAS.NativeRelationAssertion)
             if relation.predicate == str(ATLAS.thesaurusRelated):
                 evidence_locator, publisher_digest, evidence_payload = _transformed_relation_evidence(relation)
                 evidence_record = _add_source_record(
@@ -7297,6 +7248,9 @@ def _stream_source_release(
                     ATLAS.NativeRelationAssertion,
                     deterministic_transformation=True,
                 )
+            else:
+                evidence_record, evidence_digest = resource_evidence[relation.subject]
+                review_warrant = _review_method_for_assertion(ATLAS.NativeRelationAssertion)
             _add_evidenced_assertion(
                 graph,
                 assertion_type=ATLAS.NativeRelationAssertion,
@@ -7483,9 +7437,7 @@ def _stream_mapping_release(
             for record in records:
                 mapping_dispositions[str(record)].add(str(node))
         periods = {
-            URIRef(subject)
-            for subject in graph.subjects(RDF.type, RKAF.EffectivePeriod)
-            if isinstance(subject, URIRef)
+            URIRef(subject) for subject in graph.subjects(RDF.type, RKAF.EffectivePeriod) if isinstance(subject, URIRef)
         }
         spool.add_catalog_subjects(graph, periods)
         _validate_streamed_evidence_batch(graph, (batch_release,), accounting_expectations)
@@ -7647,7 +7599,6 @@ def _derive_registered_relations(
     # its fact view and cited asserted relations are read from both releases'
     # spooled lines combined.
     for release_key, evidence_nodes, derive, collect_labels, second_release_key in _REGISTERED_DERIVATION_RULES:
-
         if release_key not in release_relations or (
             second_release_key is not None and second_release_key not in release_relations
         ):
@@ -7703,9 +7654,7 @@ def _stream_construct_graphs(
     source_expectations: list[_SourceAccountingExpectation] = []
     mapping_summaries: list[_MappingAccountingExpectation] = []
     mapping_expectations: dict[str, dict[str, set[str]]] = {}
-    derivation_keys = {
-        key for job in _REGISTERED_DERIVATION_RULES for key in (job[0], job[4]) if key is not None
-    }
+    derivation_keys = {key for job in _REGISTERED_DERIVATION_RULES for key in (job[0], job[4]) if key is not None}
     release_relations = {
         release.spec.key: frozenset((r.subject, r.predicate, r.object) for r in release.relations)
         for release in releases
@@ -7715,10 +7664,7 @@ def _stream_construct_graphs(
     catalog = _registry_asserted_graph()
     _ensure_release_schemes(catalog, releases)
     native_policy = _add_policy(catalog, SOURCE_NATIVE_EDITORIAL_POLICY_PAYLOAD)
-    mapping_policies = {
-        release.key: _add_policy(catalog, release.editorial_policy)
-        for release in mapping_releases
-    }
+    mapping_policies = {release.key: _add_policy(catalog, release.editorial_policy) for release in mapping_releases}
     token_by_key = {key: _release_pack_token(plan) for key, plan in plans_by_key.items()}
     resource_owner_tokens: dict[str, str] = {}
     facts_by_token: dict[str, tuple[URIRef, URIRef]] = {}
@@ -7793,19 +7739,13 @@ def _stream_construct_graphs(
     _STATUS.phase("construct-accounting")
     accounting_rows.sort(key=lambda row: row["sourceRelease"])
     represented = sum(
-        disposition["status"] == "represented"
-        for row in accounting_rows
-        for disposition in row["dispositions"]
+        disposition["status"] == "represented" for row in accounting_rows for disposition in row["dispositions"]
     )
     excluded = sum(
-        disposition["status"] == "excluded"
-        for row in accounting_rows
-        for disposition in row["dispositions"]
+        disposition["status"] == "excluded" for row in accounting_rows for disposition in row["dispositions"]
     )
     unresolved = sum(
-        disposition["status"] == "unresolved"
-        for row in accounting_rows
-        for disposition in row["dispositions"]
+        disposition["status"] == "unresolved" for row in accounting_rows for disposition in row["dispositions"]
     )
     accounting = _identified_source_accounting(
         {
@@ -7842,9 +7782,7 @@ def _stream_construct_graphs(
         source_release_count=prebuild.compiled_rows.source_release_count,
         declared_record_counts=streamed_record_counts,
     )
-    if observed_construction_counts != dict(
-        prebuild.compiled_rows.expected_construction_counts
-    ):
+    if observed_construction_counts != dict(prebuild.compiled_rows.expected_construction_counts):
         raise ValueError(
             "streamed construction counts differ from the prebuild receipt: "
             f"prebuild={dict(prebuild.compiled_rows.expected_construction_counts)}, "
@@ -8067,13 +8005,10 @@ _COMPACT_CARRIER_ROLE_MARKERS: tuple[tuple[CompactRecordRole, URIRef], ...] = (
 def _reject_dual_typed_change_event(subject: URIRef, types: set[Any]) -> None:
     """Fail closed when an OrganizationChangeEvent also carries a compact carrier type."""
 
-    conflicting = sorted(
-        str(marker) for _role, marker in _COMPACT_CARRIER_ROLE_MARKERS if marker in types
-    )
+    conflicting = sorted(str(marker) for _role, marker in _COMPACT_CARRIER_ROLE_MARKERS if marker in types)
     if conflicting:
         raise ValueError(
-            f"organization change event {subject} cannot also carry compact carrier type(s): "
-            f"{', '.join(conflicting)}"
+            f"organization change event {subject} cannot also carry compact carrier type(s): {', '.join(conflicting)}"
         )
 
 
@@ -9190,9 +9125,7 @@ def _trusted_writer_receipt_checks(
         path = output / member["path"]
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"manifest member is missing or unsafe: {member['path']}")
-        if path.stat().st_size != member["byteLength"] or (
-            verify_bytes and _sha256_file(path) != member["digest"]
-        ):
+        if path.stat().st_size != member["byteLength"] or (verify_bytes and _sha256_file(path) != member["digest"]):
             raise ValueError(f"serialized member differs from manifest: {path.name}")
 
     return {
@@ -10452,7 +10385,9 @@ def reassemble_partitioned_source_accounting(partition_dir: Path) -> dict[str, A
         raise ValueError(f"partitioned source accounting releases directory is missing or unsafe: {releases_dir}")
     manifest_path = partition_dir / "accounting-manifest.json"
     manifest_bytes = _read_regular_file_bytes_nofollow(manifest_path, "partitioned source accounting manifest")
-    manifest = _parse_canonical_ref_json_bytes(manifest_bytes, f"partitioned source accounting manifest {manifest_path}")
+    manifest = _parse_canonical_ref_json_bytes(
+        manifest_bytes, f"partitioned source accounting manifest {manifest_path}"
+    )
     if (
         not isinstance(manifest, dict)
         or manifest.get("type") != "AtlasPartitionedSourceAccounting"
@@ -11456,8 +11391,12 @@ def main() -> int:
     global _STATUS
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT,
-                        help="atomic generation selector; refuses an existing real directory")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DEFAULT_OUTPUT,
+        help="atomic generation selector; refuses an existing real directory",
+    )
     parser.add_argument(
         "--check-inputs",
         action="store_true",
@@ -11486,10 +11425,7 @@ def main() -> int:
         "--profile",
         choices=ATLAS_RELEASE_PROFILE_NAMES,
         default=None,
-        help=(
-            "declarative release profile from portfolio/atlas-release-profiles.json "
-            "(defaults to full when omitted)"
-        ),
+        help=("declarative release profile from portfolio/atlas-release-profiles.json (defaults to full when omitted)"),
     )
     parser.add_argument(
         "--no-parquet-view",

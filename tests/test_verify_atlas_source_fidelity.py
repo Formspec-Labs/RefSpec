@@ -793,6 +793,11 @@ def _add_mesh_xml_source(
         "descriptorUi": "D000001",
         "publisherConceptIri": resource,
         "treeNumbers": ["D03.633.100"],
+        "attribution": "Medical Subject Headings (MeSH) descriptor data courtesy of the U.S. "
+        "National Library of Medicine. NLM attribution is required.",
+        "scopeNote": None,
+        "seeRelatedUis": [],
+        "pharmacologicalActionUis": [],
     }
     spec = SourceSpec(
         name="tiny-mesh-xml",
@@ -2265,9 +2270,7 @@ def test_gao_source_oracle_refuses_a_supplemental_taxonomy_id_collision(
     )
     index_pin, supplement_pin = spec.inputs
     index_payload = (Path(__file__).resolve().parents[1] / index_pin.path).read_bytes()
-    supplement_payload = (
-        Path(__file__).resolve().parents[1] / supplement_pin.path
-    ).read_bytes()
+    supplement_payload = (Path(__file__).resolve().parents[1] / supplement_pin.path).read_bytes()
     colliding_payload = supplement_payload.replace(
         b'id="taxonomy-term-276"',
         b'id="taxonomy-term-151"',
@@ -2306,9 +2309,7 @@ def test_gao_source_oracle_requires_the_declared_page_title_block(
     )
     index_pin, supplement_pin = spec.inputs
     index_payload = (Path(__file__).resolve().parents[1] / index_pin.path).read_bytes()
-    supplement_payload = (
-        Path(__file__).resolve().parents[1] / supplement_pin.path
-    ).read_bytes()
+    supplement_payload = (Path(__file__).resolve().parents[1] / supplement_pin.path).read_bytes()
     moved_payload = supplement_payload.replace(
         b'id="block-gao-uswds-page-title"',
         b'id="moved-gao-page-title"',
@@ -3714,7 +3715,7 @@ def test_compact_native_payload_index_keeps_exact_digests_and_field_faults(
     assert not faithful.native_payload_field_differences
 
     suite.write_pack(
-        extra_native_payload={"unexpectedField": "fault"},
+        extra_native_payload={"unexpectedField": "fault", "relatedIds": ["2"]},
         source_digest=expected_digest,
     )
     fault = read_atlas_source(
@@ -3723,6 +3724,7 @@ def test_compact_native_payload_index_keeps_exact_digests_and_field_faults(
         source_subjects,
         compact_normalized_claims=True,
         compact_native_payload_fields=expected_fields,
+        compact_optional_payload_fields=frozenset({"relatedIds"}),
     )
 
     assert set(fault.native_payload_field_differences.values()) == {(("unexpectedField",), ())}
@@ -4027,9 +4029,7 @@ def test_expected_absent_concept_still_reports_a_different_missing_concept(
     check = result(suite.run(spec=spec), "concept-traceability")
 
     assert not check.passed
-    assert any(
-        f"publisher concept <{EX}c2> is missing from the Atlas release" in failure for failure in check.failures
-    )
+    assert any(f"publisher concept <{EX}c2> is missing from the Atlas release" in failure for failure in check.failures)
 
 
 def test_expected_absent_concept_declaration_fails_loud_when_stale(suite: Fixture) -> None:
@@ -4183,9 +4183,7 @@ def test_expected_absent_concept_never_excuses_an_atlas_claim_about_it(suite: Fi
     check = result(suite.run(spec=spec), "source-claim-coverage")
 
     assert not check.passed
-    assert any(
-        f"{EX}c3" in failure and "outside every executable comparison" in failure for failure in check.failures
-    )
+    assert any(f"{EX}c3" in failure and "outside every executable comparison" in failure for failure in check.failures)
 
 
 def test_fabricated_organization_subject_fails_the_whole_audit(suite: Fixture) -> None:
@@ -4760,9 +4758,7 @@ def test_label_fidelity_refuses_to_pass_when_it_inspected_nothing(suite: Fixture
         encoding="utf-8",
     )
     suite.pin_input("example.ttl")
-    suite.write_pack_lines(
-        [line for line in atlas_pack_lines() if "Label" not in line and "literalForm" not in line]
-    )
+    suite.write_pack_lines([line for line in atlas_pack_lines() if "Label" not in line and "literalForm" not in line])
     check = result(suite.run(), "label-fidelity")
     assert not check.passed
     assert any("cannot pass" in text for text in check.failures)
@@ -7358,6 +7354,9 @@ def test_fast_native_reader_accepts_a_faithful_pair_and_rejects_marc_identity_fa
             f'<http://id.worldcat.org/fast/1> <{SKOS}prefLabel> "Base heading" .',
             '<http://id.worldcat.org/fast/1> <http://purl.org/dc/terms/identifier> "1" .',
             f'<http://id.worldcat.org/fast/2> <{SKOS}prefLabel> "Parent" .',
+            f"<http://id.worldcat.org/fast/1> <{SKOS}related> <http://id.worldcat.org/fast/0002> .",
+            f"<http://id.worldcat.org/fast/1> <{SKOS}related> _:anonymous .",
+            f"<http://id.worldcat.org/fast/2> <{SKOS}broader> <http://id.worldcat.org/fast/1> .",
             '<http://id.worldcat.org/fast/2> <http://purl.org/dc/terms/identifier> "2" .',
         )
     ).encode()
@@ -7428,6 +7427,12 @@ def test_fast_native_reader_accepts_a_faithful_pair_and_rejects_marc_identity_fa
 
     resource = "http://id.worldcat.org/fast/1"
     assert view.pref_labels[resource] == frozenset({verifier._literal_value("Changed heading", None, None)})
+    assert (resource, SKOS + "related", "http://id.worldcat.org/fast/2") in view.relations
+    assert any(f"1 authenticated but unrepresented {SKOS}related" in claim for claim in view.unevaluated_claims)
+    (remapped,) = view.expected_relation_payloads.values()
+    assert remapped["publisherRelation"]["sourceFilename"] == "base.zip"
+    policy = next(s.rdf_source for s in verifier.SOURCES if s.reader == verifier.FAST_TOPICAL_NATIVE_READER)
+    assert {"relatedIds", "relatedSourceFilename"} <= policy.evaluated_native_payload_fields
     broken_marc = marc.replace(
         b"http://id.worldcat.org/fast/1",
         b"http://id.worldcat.org/fast/9",
@@ -8008,3 +8013,92 @@ def test_noncanonical_native_payload_is_rejected_with_valid_self_hash(suite: Fix
     suite.write_pack_lines(lines)
     graph = result(suite.run(), "graph-structure")
     assert any("nativePayload is not canonical JSON" in failure for failure in graph.failures)
+
+
+def test_mesh_audit_uses_only_preferred_scope_note_and_preserves_both_association_fields() -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
+    xml = b"""<DescriptorRecordSet LanguageCode="eng">
+      <DescriptorRecord DescriptorClass="1">
+        <DescriptorUI>D000001</DescriptorUI><DescriptorName><String>Child</String></DescriptorName>
+        <ConceptList><Concept PreferredConceptYN="N"><ScopeNote>Other</ScopeNote></Concept>
+          <Concept PreferredConceptYN="Y"><ScopeNote>Definition</ScopeNote></Concept></ConceptList>
+        <TreeNumberList><TreeNumber>A01.100</TreeNumber></TreeNumberList>
+        <SeeRelatedList><SeeRelatedDescriptor><DescriptorReferredTo><DescriptorUI>D000002</DescriptorUI>
+          </DescriptorReferredTo></SeeRelatedDescriptor></SeeRelatedList>
+        <PharmacologicalActionList><PharmacologicalAction><DescriptorReferredTo><DescriptorUI>D000002</DescriptorUI>
+          </DescriptorReferredTo></PharmacologicalAction></PharmacologicalActionList>
+      </DescriptorRecord>
+      <DescriptorRecord DescriptorClass="1">
+        <DescriptorUI>D000002</DescriptorUI><DescriptorName><String>Parent</String></DescriptorName>
+        <TreeNumberList><TreeNumber>A01</TreeNumber></TreeNumberList>
+      </DescriptorRecord>
+    </DescriptorRecordSet>"""
+    spec = next(spec for spec in verifier.SOURCES if spec.name == "mesh-descriptors-2026")
+    view = verifier._read_mesh_descriptor_xml(spec, {spec.inputs[0]: xml})
+    child, parent = sorted(view.concepts)
+    assert view.relations == {(child, SKOS + "related", parent)}
+    assert view.expected_native_payloads[child]["scopeNote"] == "Definition"
+    (payload,) = view.expected_relation_payloads.values()
+    assert payload["publisherRelation"]["publisherFields"] == ["SeeRelatedDescriptor", "PharmacologicalAction"]
+    no_parent = xml.replace(b"A01.100", b"A02.100")
+    assert not verifier._read_mesh_descriptor_xml(spec, {spec.inputs[0]: no_parent}).expected_relation_payloads
+
+
+def test_nasa_audit_requires_a_unique_term_id_and_reified_marker() -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
+    spec = next(spec for spec in verifier.SOURCES if spec.name == "nasa-thesaurus-skos")
+    (pin,) = spec.inputs
+    xml = b"""<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+      xmlns:skos="http://www.w3.org/2004/02/skos/core#" xmlns:z="http://synaptica.net/zthes/">
+      <skos:Concept rdf:about="#12"><skos:prefLabel>Planet</skos:prefLabel><z:termID>12</z:termID>
+        <z:termNote rdf:ID="Definition-12">Definition</z:termNote></skos:Concept>
+      <rdf:Description rdf:about="Definition-12"><z:label>Joined.</z:label></rdf:Description>
+      <rdf:Description rdf:about="DefinitionSource-12"><z:label>Source.</z:label></rdf:Description>
+    </rdf:RDF>"""
+
+    def joins(raw):
+        view = verifier._read_publisher_pin_set(spec.inputs, spec.name, {pin: raw})
+        return view.expected_native_payloads[pin.source_iri + "#12"]["termIdNoteJoins"]
+
+    assert joins(xml) == {
+        "Definition": {"value": "Joined.", "annotationIri": "https://sti.nasa.gov/docs/thesaurus/Definition-12"}
+    }
+    assert not joins(xml.replace(b">Definition<", b">Definition Source<"))
+    assert not joins(
+        xml.replace(
+            b"</rdf:RDF>", b'<rdf:Description rdf:about="#13"><z:termID>12</z:termID></rdf:Description></rdf:RDF>'
+        )
+    )
+
+
+def test_audit_keeps_mapping_evidence_separate_from_held_endpoint_selection() -> None:
+    import tools.verify_atlas_source_fidelity as verifier
+
+    specs = {spec.name: spec for spec in verifier.SOURCES}
+    for name in (
+        "fast-bulk-external-links-delta-2026-07-27",
+        "gemet-agrovoc-alignments-4.2.3",
+        "eurovoc-gnd-alignment-20181220",
+        "eurovoc-rameau-alignment-20181220",
+        "eurovoc-agrovoc-alignment-20181220",
+        "eurovoc-wikidata-alignment-20260708",
+    ):
+        spec = specs[name]
+        assert len(spec.inputs) == 1
+        assert verifier._LC_LINKS_PIN in verifier._comparison_inputs(spec)
+    umt = specs["eurovoc-umt-alignment-20181220"]
+    assert verifier._UMTHES_PIN in verifier._comparison_inputs(umt)
+    assert verifier._LC_LINKS_PIN not in verifier._comparison_inputs(umt)
+    current = "https://sns.uba.de/umthes/_00009672"
+    legacy = "http://data.uba.de/umt/_00009672"
+    assert verifier._resolve_held_iri(legacy, {current}) == (
+        current,
+        "publisherNamespaceMigrationByStableLocalIdentifier",
+    )
+    assert verifier._resolve_held_iri(legacy, set()) is None
+    assert verifier._resolve_held_iri("http://other.test/_00009672", {current}) is None
+    connected = verifier._same_exact_component([("A", current), ("B", current)])
+    assert connected("A", "B")
+    assert not connected("A", legacy)

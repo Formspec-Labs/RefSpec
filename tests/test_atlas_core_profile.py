@@ -122,7 +122,22 @@ def test_atlas_release_profiles_validate_and_cover_full_topology() -> None:
     assert core_sources | bib_sources == declared_sources
 
     cross_layer = frozenset(doc["profiles"]["full"]["additionalMappingKeys"])
-    assert cross_layer == frozenset({"eurovoc-lcsh-alignment-20240711", "mesh-lcsh-mapping-2021-03-31"})
+    assert cross_layer == {
+        "eurovoc-agrovoc-alignment-20181220",
+        "eurovoc-gnd-alignment-20181220",
+        "eurovoc-lcsh-alignment-20240711",
+        "eurovoc-rameau-alignment-20181220",
+        "eurovoc-wikidata-alignment-20260708",
+        "gemet-agrovoc-alignments-4.2.3",
+        "mesh-lcsh-mapping-2021-03-31",
+    }
+    assert set(doc["profiles"]["bibliographic-crosswalk"]["crossLayerBridgeMappingKeys"]) == cross_layer
+    assert set(doc["profiles"]["core-regulatory"]["excludedReleaseKeys"]) == declared - core_sources - core_mappings
+    assert set(doc["mappingEndpointDependencies"]["fast-bulk-external-links-delta-2026-07-27"]) == {
+        "fast-topical-current",
+        "lcsh-subjects-consolidated-2026-08-06",
+        *(f"lc-external-{key}-endpoints-2026-08-15" for key in ("agrovoc", "gnd", "nalt", "rameau", "wikidata")),
+    }
     assert core_mappings | bib_mappings | cross_layer == declared_mappings
 
 
@@ -205,6 +220,7 @@ def test_core_regulatory_retains_all_four_rings_and_closed_mappings() -> None:
         "unified-agenda-gao-cra-priority-2026-08-15",
         "eurovoc-gemet-alignment-20201218",
         "eurovoc-mesh-alignment-20171215",
+        "eurovoc-umt-alignment-20181220",
         "gemet-eurovoc-alignments-4.2.3",
         "gemet-umthes-alignments-4.2.3",
     }

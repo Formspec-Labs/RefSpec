@@ -16,7 +16,10 @@ from refspec.registry import oclc_fast_external_links as fast
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "oclc_fast_external_links" / "fast-external-links-mini.nt"
-SOURCE = Path(os.environ.get("REFSPEC_REGISTRY_SOURCE_ROOT", ROOT / "output" / "registry-real-data-sources")) / fast.FAST_EXTERNAL_LINKS_FILENAME
+SOURCE = (
+    Path(os.environ.get("REFSPEC_REGISTRY_SOURCE_ROOT", ROOT / "output" / "registry-real-data-sources"))
+    / fast.FAST_EXTERNAL_LINKS_FILENAME
+)
 HAS_SOURCE = SOURCE.is_file()
 
 
@@ -97,9 +100,7 @@ def test_official_capture_accounts_for_every_mapping_and_refusal(capture) -> Non
         fast.OWL_SAME_AS: 2,
     }
     assert capture.distinct_subject_count == 473_130
-    assert [
-        (row.subject_iri, row.predicate_iri, row.object_iri) for row in capture.retained_links
-    ] == [
+    assert [(row.subject_iri, row.predicate_iri, row.object_iri) for row in capture.retained_links] == [
         (
             "http://id.worldcat.org/fast/1023619",
             fast.SKOS_RELATED_MATCH,
@@ -140,7 +141,10 @@ def test_file_reader_refuses_source_drift(tmp_path: Path) -> None:
         fast.parse_oclc_fast_external_links_file(changed)
 
 
-@pytest.mark.parametrize("target", ['"2"', "<http://example.org/fast/2>", "<http://id.worldcat.org/fast/x>"])
+@pytest.mark.parametrize(
+    "target",
+    ['"2"', "<http://example.org/fast/2>", "<http://id.worldcat.org/fast/x>", "<http://id.worldcat.org/fast/٢>"],
+)
 def test_endpoint_reader_rejects_malformed_or_foreign_replacements(tmp_path, monkeypatch, target) -> None:
     import zipfile
 

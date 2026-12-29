@@ -1540,7 +1540,7 @@ def test_registry_mapping_policy_pins_index_content_and_descriptor_proof(
 
     index = generator._read_json(generator.ROOT / "portfolio/atlas-index-v0.json")
     proof = generator._read_json(generator.REGISTRY_DESCRIPTORS_PROOF)
-    assert len(generator._validated_registry_index_rows(index, proof)) == 113
+    assert len(generator._validated_registry_index_rows(index, proof)) == 118
 
     changed_index = json.loads(json.dumps(index))
     mapping_row = next(row for row in changed_index["rows"] if row["resourceId"] == "eurovoc-lcsh-alignment")
@@ -1935,7 +1935,9 @@ def test_streamed_construction_matches_the_whole_graph_oracle(
 
 @pytest.mark.parametrize("failure", ["_write_sorted_lines", "_materialize_nquads_pack", "line-count"])
 def test_streamed_pack_failure_keeps_raw_input(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
 ) -> None:
     catalog = Graph()
     catalog.add((URIRef("urn:test:subject"), URIRef("urn:test:predicate"), URIRef("urn:test:object")))
@@ -1949,6 +1951,7 @@ def test_streamed_pack_failure_keeps_raw_input(
         spool.line_counts[key] += 1
         expected = pytest.raises(ValueError, match="streamed pack line count differs")
     else:
+
         def fail(*_args, **_kwargs):
             raise OSError("injected pack failure")
 
@@ -1962,12 +1965,17 @@ def test_streamed_pack_failure_keeps_raw_input(
 
 @pytest.mark.parametrize("failure", ["sort", "write"])
 def test_streamed_compact_failure_keeps_current_raw_input(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
 ) -> None:
     monkeypatch.setattr(generator, "_registry_asserted_graph", _compiled_descriptor_graph)
     releases = (_compiled_source_release(tmp_path),)
     streamed = generator._stream_construct_graphs(
-        list(releases), [], prebuild=_compiled_stream_prebuild(releases, ()), spool_root=tmp_path / "spool",
+        list(releases),
+        [],
+        prebuild=_compiled_stream_prebuild(releases, ()),
+        spool_root=tmp_path / "spool",
     )
     spool = streamed.spool
     role = generator.CompactRecordRole.SOURCE_RECORD
@@ -2176,14 +2184,10 @@ def _probe_source_accounting(
     )
     try:
         mapping_row = next(
-            row
-            for row in graphs.accounting["inputs"]
-            if row["sourceRelease"] == mapping_release.source_release_iri
+            row for row in graphs.accounting["inputs"] if row["sourceRelease"] == mapping_release.source_release_iri
         )
         mapping_row["dispositions"][0]["atlasAssertions"] = [nonexistent]
-        graphs.accounting["distributionId"] = generator.distribution_identity(
-            graphs.accounting
-        )
+        graphs.accounting["distributionId"] = generator.distribution_identity(graphs.accounting)
         with pytest.raises(ValueError) as legacy_error:
             generator._validate_compiled_producer_output(
                 releases,
@@ -2327,12 +2331,8 @@ def _probe_evidence_resolution(
         include_projection=False,
     )
     try:
-        assertion = next(
-            graphs.asserted.subjects(RDF.type, generator.ATLAS.MappingAssertion)
-        )
-        binding = next(
-            graphs.asserted.subjects(generator.RKAF.bindsAssertion, assertion)
-        )
+        assertion = next(graphs.asserted.subjects(RDF.type, generator.ATLAS.MappingAssertion))
+        binding = next(graphs.asserted.subjects(generator.RKAF.bindsAssertion, assertion))
         graphs.asserted.remove((binding, None, None))
         with pytest.raises(ValueError) as legacy_error:
             generator._validate_compiled_producer_output(
@@ -2451,9 +2451,7 @@ _STREAMED_WHOLE_GRAPH_REFUSAL_PROBES: dict[
     "source-accounting": (_probe_source_accounting, None),
 }
 _STREAMED_WHOLE_GRAPH_DELIBERATE_DIVERGENCES = frozenset(
-    (name, reason)
-    for name, (_probe, reason) in _STREAMED_WHOLE_GRAPH_REFUSAL_PROBES.items()
-    if reason is not None
+    (name, reason) for name, (_probe, reason) in _STREAMED_WHOLE_GRAPH_REFUSAL_PROBES.items() if reason is not None
 )
 
 
@@ -4798,9 +4796,7 @@ def test_producer_pins_the_ref037_ecfr_cross_ring_carrier() -> None:
         )
     )
     carrier_relations = {
-        release.spec.key: release.cross_ring_relations
-        for release in releases
-        if release.cross_ring_relations
+        release.spec.key: release.cross_ring_relations for release in releases if release.cross_ring_relations
     }
     assert {key: len(rows) for key, rows in carrier_relations.items()} == {"ecfr-agencies-roster-2026-08-15": 446}
     relations = carrier_relations["ecfr-agencies-roster-2026-08-15"]
@@ -4908,3 +4904,74 @@ def test_the_source_pinned_atlas_input_digests_are_current() -> None:
             f"Run the whole `make generate` chain, then move this pin -- it is "
             f"the ninth link and no --check target reaches it."
         )
+
+
+def _remap_related(original: generator.SourceRelation) -> generator.SourceRelation:
+    from refspec.atlas.v3_registry_vocabularies import _S27_TRANSFORMATION
+
+    return dataclasses.replace(
+        original,
+        predicate=str(generator.ATLAS.thesaurusRelated),
+        source_payload={
+            "editorialTransformation": _S27_TRANSFORMATION,
+            "publisherRelation": {
+                "subjectIri": original.subject,
+                "predicateIri": original.predicate,
+                "objectIri": original.object,
+            },
+        },
+    )
+
+
+def test_remap_only_subject_has_identical_streamed_and_resident_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(generator, "_registry_asserted_graph", _compiled_descriptor_graph)
+    base = _compiled_source_release(tmp_path)
+    original = base.relations[0]
+    # Only the other endpoint has an outgoing assertion backed by its resource record.
+    incoming = dataclasses.replace(
+        original, subject=original.object, object=original.subject, predicate=str(generator.SKOS.broader)
+    )
+    release = dataclasses.replace(
+        base,
+        spec=dataclasses.replace(base.spec, expected_relations=2),
+        relations=(_remap_related(original), incoming),
+    )
+    prebuild = _compiled_stream_prebuild((release,), ())
+    streamed, _ = write_both_and_compare(tmp_path, (release,), (), prebuild, created_at=_TEST_CREATED_AT)
+    assert streamed.accounting["totals"]["excluded"] == 1
+
+
+@pytest.mark.parametrize("mesh", [True, False], ids=["mesh-tree", "fr-compound"])
+def test_streamed_s27_uses_only_mesh_parents(tmp_path: Path, mesh: bool) -> None:
+    """A remap-only subject needs no row evidence. FR's compound head cannot justify a remap."""
+    from refspec.atlas.derived_graph.fr_compound_headings import FR_THESAURUS_SCHEME_IRI
+    from refspec.atlas.derived_graph.mesh_tree_numbers import MESH_SCHEME_IRI
+
+    base = _compiled_source_release(tmp_path)
+    child, parent = base.resources
+    key = generator.MESH_DESCRIPTORS_RELEASE_KEY if mesh else generator.FR_THESAURUS_RELEASE_KEY
+    child = dataclasses.replace(
+        child, labels=(dataclasses.replace(child.labels[0], value="Second-child"),), notations=("C14.280",)
+    )
+    parent = dataclasses.replace(parent, notations=("C14",))
+    original = base.relations[0]
+    remapped = _remap_related(original)
+    release = dataclasses.replace(
+        base,
+        spec=dataclasses.replace(base.spec, key=key),
+        resources=(child, parent),
+        scheme_iri=MESH_SCHEME_IRI if mesh else FR_THESAURUS_SCHEME_IRI,
+        relations=(remapped if mesh else original,),
+    )
+    invalid = dataclasses.replace(release, relations=(original if mesh else remapped,))
+    with pytest.raises(generator.ATLAS_VALIDATE.AtlasValidationError, match="S27|thesaurusRelated"):
+        generator._validate_compiled_producer_rows((invalid,), ())
+    prebuild = _compiled_stream_prebuild((release,), ())
+    assert prebuild.compiled_rows.expected_counts["derivedRelations"] == 1
+    streamed = generator._stream_construct_graphs([release], [], prebuild=prebuild, spool_root=tmp_path / "spool")
+    assert [(r.subject, r.predicate, r.object) for r in streamed.derived_rows] == [
+        (child.iri, str(generator.SKOS.broader), parent.iri)
+    ]
+    assert streamed.accounting["totals"]["excluded"] == int(mesh)

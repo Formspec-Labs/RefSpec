@@ -377,6 +377,25 @@ def _fast_bulk_evidence(
     )
 
 
+def _held_umthes_iris(source_root: Path) -> frozenset[str]:
+    capture = umthes.load_umthes_content_capture(source_root / umthes.UMTHES_CAPTURE_FILENAME)
+    return frozenset(record.concept_iri for record in capture.records)
+
+
+def _gemet_exact_pairs(rows: Sequence[gemet.GemetAlignment], held_umthes: Collection[str]) -> list[tuple[str, str]]:
+    pairs = []
+    for row in rows:
+        if row.predicate_iri != str(SKOS.exactMatch):
+            continue
+        target = row.object_iri
+        if row.target_system == "umthes":
+            target = umthes.current_iri_for_legacy(target)
+            if target not in held_umthes:
+                continue
+        pairs.append((row.subject_iri, target))
+    return pairs
+
+
 def _fast_s46_refusals(
     claims: Collection[tuple[str, str, str]],
     exact: Sequence[tuple[str, str]],
@@ -513,9 +532,11 @@ def _fast_delta(source_root: Path, eurovoc: Sequence[RegistryMappingRelease]) ->
     for rows in (
         alignment.mappings,
         mesh_lcsh.load_lcsh_mesh_mapping(source_root / mesh_lcsh.LCSH_MESH_MAPPING_FILENAME).mappings,
-        gemet.load_gemet_alignments(source_root / gemet.GEMET_ALIGNMENT_FILENAME).mappings,
     ):
         exact.extend((row.subject_iri, row.object_iri) for row in rows if row.predicate_iri == str(SKOS.exactMatch))
+    # Join GEMET and EuroVoc through the same current, held UMTHES identifiers.
+    gemet_capture = gemet.load_gemet_alignments(source_root / gemet.GEMET_ALIGNMENT_FILENAME)
+    exact.extend(_gemet_exact_pairs(gemet_capture.mappings, _held_umthes_iris(source_root)))
     candidates = external_claims | bulk_only
     refusals = _fast_s46_refusals(candidates, exact)
     refusal_digest = canonical_digest(sorted(refusals))
@@ -1064,10 +1085,13 @@ def _eurovoc_release(
         if row.subject_iri in subject_releases
         if (resolution := _resolve_endpoint(key, row.object_iri, held_objects)) is not None
     ]
+    claims = {(row.subject_iri, row.predicate_iri, target) for row, target, _ in selected}
+    if len(claims) != len(selected):
+        raise ValueError(f"EuroVoc--{key} endpoint resolution collapsed multiple publisher claims")
     if len(selected) != _EUROVOC_HELD_COUNTS[key]:
         raise ValueError(f"EuroVoc--{key} held publisher count drifted: {len(selected)}")
     refusals = GEMET_EUROVOC_S46_REFUSALS["eurovoc"] if key == "gemet" else frozenset()
-    if not refusals <= {(row.subject_iri, row.predicate_iri, target) for row, target, _ in selected}:
+    if not refusals <= claims:
         raise ValueError("EuroVoc--GEMET frozen SKOS S46 refusal list drifted")
     mappings = tuple(
         RegistryMapping(
@@ -1169,12 +1193,11 @@ def load_eurovoc_portfolio_mapping_releases(
     if mesh.atlas_release_iri != MESH_ATLAS_RELEASE_IRI:
         raise ValueError("EuroVoc--MeSH target release IRI differs from its exact pin")
     lc_targets, _ = lc_target_index(source_root)
-    umt = umthes.load_umthes_content_capture(source_root / umthes.UMTHES_CAPTURE_FILENAME)
     targets = {
         **{key: lc_targets[key] for key in ("agrovoc", "gnd", "rameau", "wikidata")},
         "gemet": gemet_member_iris(source_root),
         "mesh": frozenset(resource.iri for resource in mesh.resources),
-        "umt": frozenset(record.concept_iri for record in umt.records),
+        "umt": _held_umthes_iris(source_root),
     }
     releases = {
         **LC_EXTERNAL_TARGET_ATLAS_RELEASE_IRIS,

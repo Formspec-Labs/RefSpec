@@ -68,11 +68,6 @@ def _sha256(payload: bytes) -> str:
     return "sha256:" + hashlib.sha256(payload).hexdigest()
 
 
-
-
-
-
-
 def test_construction_reused_input_paths_require_one_global_identity() -> None:
     """Pin that one construction input path with conflicting pinned identities raises construction.release."""
 
@@ -111,9 +106,6 @@ def test_construction_reused_input_paths_require_one_global_identity() -> None:
 
     assert raised.value.code == "construction.release"
     assert "conflicting pinned identities" in raised.value.detail
-
-
-
 
 
 def test_shacl_data_view_truth_does_not_count_the_complete_graph(
@@ -230,9 +222,7 @@ def test_linear_unique_items_checks_exact_values_after_fingerprint_collision(
     )
 
     assert atlas_validate._json_items_are_unique([{"value": 1}, {"value": 2}])
-    assert not atlas_validate._json_items_are_unique(
-        [{"value": 1}, {"value": 2}, {"value": 1}]
-    )
+    assert not atlas_validate._json_items_are_unique([{"value": 1}, {"value": 2}, {"value": 1}])
 
 
 def test_source_accounting_duplicate_disposition_keeps_json_schema_error() -> None:
@@ -398,10 +388,7 @@ def _write_packed_distribution(
         manifest_path = root / "atlas-manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         graph_ids = {row["role"]: row["id"] for row in manifest["graphs"]}
-        suffixes = {
-            role: f" <{graph_id}> .\n".encode()
-            for role, graph_id in graph_ids.items()
-        }
+        suffixes = {role: f" <{graph_id}> .\n".encode() for role, graph_id in graph_ids.items()}
         enabled_roles = {"asserted"}
         if include_projection:
             enabled_roles.add("projection")
@@ -419,34 +406,20 @@ def _write_packed_distribution(
             original_relative = pack["path"]
             pack_path = root / original_relative
             stored = pack_path.read_bytes()
-            content = (
-                atlas_validate.zstd.decompress(stored)
-                if pack["transport"]["compression"] == "zstd"
-                else stored
-            )
+            content = atlas_validate.zstd.decompress(stored) if pack["transport"]["compression"] == "zstd" else stored
             lines = content.splitlines(keepends=True)
             filtered = b"".join(
                 line
                 for line in lines
-                if any(
-                    role in enabled_roles and line.endswith(suffix)
-                    for role, suffix in suffixes.items()
-                )
+                if any(role in enabled_roles and line.endswith(suffix) for role, suffix in suffixes.items())
             )
             if not filtered:
                 pack_path.unlink()
                 continue
             content_digest = _sha256(filtered)
-            new_pack_id = (
-                "urn:ref:atlas:pack:"
-                + content_digest.removeprefix("sha256:")
-            )
+            new_pack_id = "urn:ref:atlas:pack:" + content_digest.removeprefix("sha256:")
             id_map[pack["packId"]] = new_pack_id
-            packed = (
-                atlas_validate.zstd.compress(filtered)
-                if compression == "zstd"
-                else filtered
-            )
+            packed = atlas_validate.zstd.compress(filtered) if compression == "zstd" else filtered
             relative = (
                 original_relative
                 if compression == "none" or original_relative.endswith(".zst")
@@ -476,37 +449,25 @@ def _write_packed_distribution(
                     "byteLength": len(packed),
                     "compression": compression,
                     "digest": _sha256(packed),
-                    "mediaType": (
-                        "application/zstd"
-                        if compression == "zstd"
-                        else "application/n-quads"
-                    ),
+                    "mediaType": ("application/zstd" if compression == "zstd" else "application/n-quads"),
                 }
             )
             retained.append(pack)
         for pack in retained:
             pack["dependencies"] = sorted(
-                id_map[dependency]
-                for dependency in pack["dependencies"]
-                if dependency in id_map
+                id_map[dependency] for dependency in pack["dependencies"] if dependency in id_map
             )
         retained.sort(key=lambda pack: pack["packId"])
         manifest["packs"] = retained
-        asserted_inventory = atlas_validate._graph_inventory_digest(
-            retained, "asserted"
-        )
+        asserted_inventory = atlas_validate._graph_inventory_digest(retained, "asserted")
         for row in manifest["graphs"]:
             role = row["role"]
             role_packs = [pack for pack in retained if pack["graphCounts"][role]]
             row.update(
                 {
-                    "inventoryDigest": atlas_validate._graph_inventory_digest(
-                        retained, role
-                    ),
+                    "inventoryDigest": atlas_validate._graph_inventory_digest(retained, role),
                     "packCount": len(role_packs),
-                    "quadCount": sum(
-                        pack["graphCounts"][role] for pack in role_packs
-                    ),
+                    "quadCount": sum(pack["graphCounts"][role] for pack in role_packs),
                 }
             )
         for pack in retained:
@@ -520,21 +481,13 @@ def _write_packed_distribution(
         construction_path = root / atlas_validate.CONSTRUCTION_SUMMARY_FILE
         construction = json.loads(construction_path.read_text(encoding="utf-8"))
         construction["assertedInventoryDigest"] = asserted_inventory
-        construction["catalog"]["rdfPack"]["path"] = path_map[
-            construction["catalog"]["rdfPack"]["path"]
-        ]
+        construction["catalog"]["rdfPack"]["path"] = path_map[construction["catalog"]["rdfPack"]["path"]]
         for release in construction["releases"]:
             for receipt in release["rdfPacks"]:
                 receipt["path"] = path_map[receipt["path"]]
-        construction["releaseInventoryDigest"] = atlas_validate._construction_digest(
-            construction["releases"]
-        )
+        construction["releaseInventoryDigest"] = atlas_validate._construction_digest(construction["releases"])
         construction["canonicalPayloadDigest"] = atlas_validate.canonical_sha256(
-            {
-                key: value
-                for key, value in construction.items()
-                if key != "canonicalPayloadDigest"
-            },
+            {key: value for key, value in construction.items() if key != "canonicalPayloadDigest"},
             terminal_lf=False,
         )
         construction_bytes = atlas_validate.canonical_json_bytes(construction)
@@ -578,16 +531,13 @@ def _write_packed_distribution(
                 member["byteLength"] = len(construction_bytes)
                 member["digest"] = construction_digest
         manifest["canonicalPayloadDigest"] = atlas_validate.canonical_sha256(
-            {
-                key: value
-                for key, value in manifest.items()
-                if key != "canonicalPayloadDigest"
-            },
+            {key: value for key, value in manifest.items() if key != "canonicalPayloadDigest"},
             terminal_lf=False,
         )
         manifest_path.write_bytes(atlas_validate.canonical_json_bytes(manifest))
         return root
     raise AssertionError(f"{VALID_DISTRIBUTION} carries no {atlas_validate.CONSTRUCTION_SUMMARY_FILE} to repack")
+
 
 def _write_distribution_json(
     distribution: Path,
@@ -604,22 +554,14 @@ def _write_distribution_json(
         )
     acceptance_bytes = atlas_validate.canonical_json_bytes(acceptance)
     (distribution / "atlas-acceptance.json").write_bytes(acceptance_bytes)
-    acceptance_member = next(
-        member for member in manifest["members"] if member["role"] == "acceptance"
-    )
+    acceptance_member = next(member for member in manifest["members"] if member["role"] == "acceptance")
     acceptance_member["byteLength"] = len(acceptance_bytes)
     acceptance_member["digest"] = _sha256(acceptance_bytes)
     manifest["canonicalPayloadDigest"] = atlas_validate.canonical_sha256(
-        {
-            key: value
-            for key, value in manifest.items()
-            if key != "canonicalPayloadDigest"
-        },
+        {key: value for key, value in manifest.items() if key != "canonicalPayloadDigest"},
         terminal_lf=False,
     )
-    (distribution / "atlas-manifest.json").write_bytes(
-        atlas_validate.canonical_json_bytes(manifest)
-    )
+    (distribution / "atlas-manifest.json").write_bytes(atlas_validate.canonical_json_bytes(manifest))
 
 
 def _install_producer_validation(
@@ -628,33 +570,13 @@ def _install_producer_validation(
 ) -> dict[str, Any]:
     """Write a producer-validation proof and bind it into the manifest and acceptance record."""
 
-    manifest = json.loads(
-        (distribution / "atlas-manifest.json").read_text(encoding="utf-8")
-    )
-    acceptance = json.loads(
-        (distribution / "atlas-acceptance.json").read_text(encoding="utf-8")
-    )
-    asserted_inventory_digest = next(
-        row["inventoryDigest"]
-        for row in manifest["graphs"]
-        if row["role"] == "asserted"
-    )
-    accounting_digest = next(
-        member["digest"]
-        for member in manifest["members"]
-        if member["role"] == "sourceAccounting"
-    )
-    accounting = json.loads(
-        (distribution / "atlas-source-accounting.json").read_text(encoding="utf-8")
-    )
-    construction = json.loads(
-        (distribution / atlas_validate.CONSTRUCTION_SUMMARY_FILE).read_text(
-            encoding="utf-8"
-        )
-    )
-    construction_digest = _sha256(
-        (distribution / atlas_validate.CONSTRUCTION_SUMMARY_FILE).read_bytes()
-    )
+    manifest = json.loads((distribution / "atlas-manifest.json").read_text(encoding="utf-8"))
+    acceptance = json.loads((distribution / "atlas-acceptance.json").read_text(encoding="utf-8"))
+    asserted_inventory_digest = next(row["inventoryDigest"] for row in manifest["graphs"] if row["role"] == "asserted")
+    accounting_digest = next(member["digest"] for member in manifest["members"] if member["role"] == "sourceAccounting")
+    accounting = json.loads((distribution / "atlas-source-accounting.json").read_text(encoding="utf-8"))
+    construction = json.loads((distribution / atlas_validate.CONSTRUCTION_SUMMARY_FILE).read_text(encoding="utf-8"))
+    construction_digest = _sha256((distribution / atlas_validate.CONSTRUCTION_SUMMARY_FILE).read_bytes())
     proof: dict[str, Any] = {
         "assertedInventoryDigest": asserted_inventory_digest,
         "binding": dict(manifest["binding"]),
@@ -679,11 +601,7 @@ def _install_producer_validation(
     proof_path = distribution / atlas_validate.PRODUCER_VALIDATION_FILE
     proof_path.write_bytes(proof_bytes)
     proof_digest = _sha256(proof_bytes)
-    proof_member = next(
-        member
-        for member in manifest["members"]
-        if member["role"] == "producerValidation"
-    )
+    proof_member = next(member for member in manifest["members"] if member["role"] == "producerValidation")
     proof_member.update(
         {
             "byteLength": len(proof_bytes),
@@ -700,13 +618,9 @@ def _install_producer_validation(
 def _load_valid_graphs() -> tuple[Dataset, dict[str, Graph], Mapping[str, Any]]:
     """Parse the valid fixture distribution into a dataset, role graphs, and its manifest."""
 
-    manifest = json.loads(
-        (VALID_DISTRIBUTION / "atlas-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((VALID_DISTRIBUTION / "atlas-manifest.json").read_text(encoding="utf-8"))
     graph_ids = atlas_validate._check_pack_manifest(manifest)
-    dataset, graphs = atlas_validate._parse_packed_dataset(
-        VALID_DISTRIBUTION, manifest, graph_ids
-    )
+    dataset, graphs = atlas_validate._parse_packed_dataset(VALID_DISTRIBUTION, manifest, graph_ids)
     return dataset, graphs, manifest
 
 
@@ -762,8 +676,7 @@ def test_meta_conformance_is_proven_once_per_process_and_never_cached_as_a_pass(
     # call, so the failure can never be memoized into a pass.
     broken = tmp_path / "atlas.shacl.ttl"
     broken.write_bytes(
-        atlas_validate.SHAPES_PATH.read_bytes()
-        + b'\n<urn:test:broken> a <http://www.w3.org/ns/shacl#NodeShape> ;\n'
+        atlas_validate.SHAPES_PATH.read_bytes() + b"\n<urn:test:broken> a <http://www.w3.org/ns/shacl#NodeShape> ;\n"
         b'    <http://www.w3.org/ns/shacl#minCount> "not-an-integer" .\n'
     )
     monkeypatch.setattr(atlas_validate, "SHAPES_PATH", broken)
@@ -785,11 +698,7 @@ def _fresh_asserted_graph_without_assertions() -> Graph:
         ATLAS.SourceAssignment,
         RKAF.EvidenceBinding,
     )
-    nodes = {
-        node
-        for node_type in node_types
-        for node in asserted.subjects(RDF.type, node_type)
-    }
+    nodes = {node for node_type in node_types for node in asserted.subjects(RDF.type, node_type)}
     for node in nodes:
         asserted.remove((node, None, None))
     return asserted
@@ -918,11 +827,7 @@ def test_release_reconciliation_and_core_paths_reject_cross_record_mismatches(
         _replace_object(asserted, release, ATLAS.resourceProfile, replacement)
     elif mutation == "resource-scheme":
         current = next(asserted.objects(resource, ATLAS.inScheme))
-        replacement = next(
-            scheme
-            for scheme in asserted.subjects(RDF.type, ATLAS.ResourceScheme)
-            if scheme != current
-        )
+        replacement = next(scheme for scheme in asserted.subjects(RDF.type, ATLAS.ResourceScheme) if scheme != current)
         _replace_object(asserted, resource, ATLAS.inScheme, replacement)
     elif mutation == "resource-profile":
         current = next(asserted.objects(resource, ATLAS.resourceProfile))
@@ -961,9 +866,7 @@ def test_label_integrity_rejects_a_label_from_another_release() -> None:
     resource, label = _resource_with_preferred_label(asserted)
     release = next(asserted.objects(resource, ATLAS.inRelease))
     wrong_release = next(
-        candidate
-        for candidate in asserted.subjects(RDF.type, ATLAS.AtlasRelease)
-        if candidate != release
+        candidate for candidate in asserted.subjects(RDF.type, ATLAS.AtlasRelease) if candidate != release
     )
     _replace_object(asserted, label, ATLAS.inRelease, wrong_release)
 
@@ -980,9 +883,7 @@ def test_label_integrity_rejects_an_unshared_source_record() -> None:
     resource, label = _resource_with_preferred_label(asserted)
     resource_records = set(asserted.objects(resource, ATLAS.sourceRecord))
     wrong_record = next(
-        record
-        for record in asserted.subjects(RDF.type, ATLAS.SourceRecord)
-        if record not in resource_records
+        record for record in asserted.subjects(RDF.type, ATLAS.SourceRecord) if record not in resource_records
     )
     _replace_object(asserted, label, ATLAS.sourceRecord, wrong_record)
 
@@ -1032,18 +933,12 @@ def test_core_paths_reject_assertion_endpoint_ring_and_release_mismatches(
     if mismatch == "ring":
         current = next(asserted.objects(assertion, ATLAS.semanticRing))
         replacement = next(
-            ring
-            for ring in (ATLAS.subject, ATLAS.entity, ATLAS.value, ATLAS.legalIdentity)
-            if ring != current
+            ring for ring in (ATLAS.subject, ATLAS.entity, ATLAS.value, ATLAS.legalIdentity) if ring != current
         )
         _replace_object(asserted, assertion, ATLAS.semanticRing, replacement)
     else:
         current = next(asserted.objects(assertion, ATLAS.targetRelease))
-        replacement = next(
-            release
-            for release in asserted.subjects(RDF.type, ATLAS.AtlasRelease)
-            if release != current
-        )
+        replacement = next(release for release in asserted.subjects(RDF.type, ATLAS.AtlasRelease) if release != current)
         _replace_object(asserted, assertion, ATLAS.targetRelease, replacement)
 
     _assert_shacl_rejects(graphs, "EqualsConstraintComponent")
@@ -1072,18 +967,14 @@ def test_python_assertion_backstops_reject_ring_and_release_mismatches(
     if case == "mapping-ring":
         source, source_release, evidence_record = _resource_rows(asserted, ATLAS.subject)[0]
         target, target_release, _ = next(
-            row
-            for row in _resource_rows(asserted, ATLAS.subject)
-            if row[1] != source_release
+            row for row in _resource_rows(asserted, ATLAS.subject) if row[1] != source_release
         )
         assertion_type = ATLAS.MappingAssertion
         ring = ATLAS.entity
     elif case == "mapping-release":
         source, source_release, evidence_record = _resource_rows(asserted, ATLAS.subject)[0]
         target, actual_target_release, _ = next(
-            row
-            for row in _resource_rows(asserted, ATLAS.subject)
-            if row[1] != source_release
+            row for row in _resource_rows(asserted, ATLAS.subject) if row[1] != source_release
         )
         target_release = next(
             release
@@ -1147,11 +1038,7 @@ def test_publisher_native_relation_may_cross_exact_releases_in_one_ring() -> Non
     asserted = _fresh_asserted_graph_without_assertions()
     predicate = SKOS.related
     source, source_release, evidence_record = _resource_rows(asserted, ATLAS.subject)[0]
-    target, target_release, _ = next(
-        row
-        for row in _resource_rows(asserted, ATLAS.subject)
-        if row[1] != source_release
-    )
+    target, target_release, _ = next(row for row in _resource_rows(asserted, ATLAS.subject) if row[1] != source_release)
     atlas_fixtures._add_assertion(
         asserted,
         assertion_type=ATLAS.NativeRelationAssertion,
@@ -1184,9 +1071,7 @@ def test_python_cross_ring_backstops_reject_endpoint_mismatches(
     """Pin the cross-ring backstops for a wrong source ring and for release mismatches."""
 
     asserted = _fresh_asserted_graph_without_assertions()
-    source, source_release, evidence_record = _resource_rows(
-        asserted, ATLAS.entity
-    )[0]
+    source, source_release, evidence_record = _resource_rows(asserted, ATLAS.entity)[0]
     target, target_release, _ = _resource_rows(asserted, ATLAS.subject)[0]
     source_ring = ATLAS.entity
     if case == "source-ring":
@@ -1225,9 +1110,7 @@ def test_python_cross_ring_policy_rejects_disallowed_cells(case: str) -> None:
     """Pin that cross-ring policy refuses a disallowed ring/predicate cell."""
 
     asserted = _fresh_asserted_graph_without_assertions()
-    source, source_release, evidence_record = _resource_rows(
-        asserted, ATLAS.entity
-    )[0]
+    source, source_release, evidence_record = _resource_rows(asserted, ATLAS.entity)[0]
     if case == "pair":
         target_ring = ATLAS.value
         predicate = ATLAS.hasIndexedSubject
@@ -1265,9 +1148,7 @@ def test_python_cross_ring_policy_matrix_is_closed(
     """Pin that a profile whose policy list leaves the closed 3.1 matrix raises profile.policy."""
 
     profile = json.loads(atlas_validate.PROFILE_MAP_PATH.read_text(encoding="utf-8"))
-    profile["crossRingRelationPolicies"][0]["predicates"] = [
-        str(ATLAS.alternateCrossRingRelation)
-    ]
+    profile["crossRingRelationPolicies"][0]["predicates"] = [str(ATLAS.alternateCrossRingRelation)]
     profile["profileDigest"] = atlas_validate.canonical_sha256(
         {key: value for key, value in profile.items() if key != "profileDigest"},
         terminal_lf=False,
@@ -1311,9 +1192,7 @@ def test_identifier_pair_maps_to_exactly_one_resource(
     target = original_resource
     if conflicting_target:
         target = next(
-            resource
-            for resource in asserted.subjects(RDF.type, ATLAS.AtlasResource)
-            if resource != original_resource
+            resource for resource in asserted.subjects(RDF.type, ATLAS.AtlasResource) if resource != original_resource
         )
     asserted.add((duplicate, ATLAS.identifies, target))
 
@@ -1541,9 +1420,7 @@ def test_parsed_role_graphs_are_views_over_one_dataset_store(
 
     monkeypatch.setattr(atlas_validate, "Graph", fail_graph_copy)
     graph_ids = atlas_validate._check_pack_manifest(manifest)
-    dataset, graphs = atlas_validate._parse_packed_dataset(
-        VALID_DISTRIBUTION, manifest, graph_ids
-    )
+    dataset, graphs = atlas_validate._parse_packed_dataset(VALID_DISTRIBUTION, manifest, graph_ids)
 
     assert {role: graph.identifier for role, graph in graphs.items()} == expected_ids
     assert all(graph.store is dataset.store for graph in graphs.values())
@@ -1597,16 +1474,12 @@ def test_batched_shacl_plan_keeps_normative_shapes_and_lifts_direct_properties()
     assert property_shapes
     assert not list(plan.shapes.objects(ATLAS.SourceRecordShape, SH.property))
     assert all(
-        (property_shape, SH.targetClass, ATLAS.SourceRecord) in plan.shapes
-        for property_shape in property_shapes
+        (property_shape, SH.targetClass, ATLAS.SourceRecord) in plan.shapes for property_shape in property_shapes
     )
     assert all(
-        (property_shape, SH.node, ATLAS.DigestValueShape) not in plan.shapes
-        for property_shape in property_shapes
+        (property_shape, SH.node, ATLAS.DigestValueShape) not in plan.shapes for property_shape in property_shapes
     )
-    assert ATLAS.SourceRecordShape in {
-        closed.shape for closed in plan.closed_shapes
-    }
+    assert ATLAS.SourceRecordShape in {closed.shape for closed in plan.closed_shapes}
     assert plan.checks_relation_ring_context
     # Both lifted `sh:xone` guarantees, and the alarm for either drifting. A
     # lift refuses silently by design -- the engine still answers, correctly,
@@ -1743,14 +1616,9 @@ def test_batched_shacl_conformance_matches_normative_shapes(
         binding = next(
             subject
             for subject in asserted.subjects(RDF.type, RKAF.EvidenceBinding)
-            if next(asserted.objects(subject, RKAF.evidenceRole), None)
-            != RKAF.formalAdoptionEvent
+            if next(asserted.objects(subject, RKAF.evidenceRole), None) != RKAF.formalAdoptionEvent
         )
-        other = next(
-            subject
-            for subject in asserted.subjects(RDF.type, RKAF.EvidenceBinding)
-            if subject != binding
-        )
+        other = next(subject for subject in asserted.subjects(RDF.type, RKAF.EvidenceBinding) if subject != binding)
         asserted.add((binding, RKAF.basedOnAttestation, other))
     elif mutation == "closed-property":
         resource = next(asserted.subjects(RDF.type, ATLAS.SubjectConcept))
@@ -2022,9 +1890,7 @@ def _shacl_data_corpus_cases() -> dict[str, list[str]]:
     rejects, so a case added there joins this sweep without a second edit.
     """
 
-    corpus = json.loads(
-        (BINDING_ROOT / "fixtures" / "corpus.json").read_text(encoding="utf-8")
-    )
+    corpus = json.loads((BINDING_ROOT / "fixtures" / "corpus.json").read_text(encoding="utf-8"))
     return {
         case["id"]: case["shaclComponents"]
         for case in sorted(corpus["cases"], key=lambda case: case["id"])
@@ -2238,9 +2104,7 @@ def test_smoke_check_is_a_sample_that_can_never_reach_the_receipt_cache(
     assert 0 < smoke["sampledPackCount"] <= smoke["packCount"]
     assert 0 < smoke["sampledQuadCount"] <= smoke["totalQuadCount"]
     assert "not acceptance" in smoke["warning"]
-    assert {"unsampled-packs", "source-accounting", "adjudication", "record-ownership"} <= set(
-        smoke["notChecked"]
-    )
+    assert {"unsampled-packs", "source-accounting", "adjudication", "record-ownership"} <= set(smoke["notChecked"])
     assert not set(smoke["checked"]) & set(smoke["notChecked"])
 
     assert atlas_validate.main(["--smoke", str(VALID_DISTRIBUTION), "--quiet"]) == 0
@@ -2248,12 +2112,7 @@ def test_smoke_check_is_a_sample_that_can_never_reach_the_receipt_cache(
 
     # The cache flag belongs to acceptance and is refused here rather than
     # quietly ignored, and the two questions cannot be asked at once.
-    assert (
-        atlas_validate.main(
-            ["--smoke", str(VALID_DISTRIBUTION), "--cache-dir", str(tmp_path), "--quiet"]
-        )
-        == 1
-    )
+    assert atlas_validate.main(["--smoke", str(VALID_DISTRIBUTION), "--cache-dir", str(tmp_path), "--quiet"]) == 1
     assert "cache.path" in capsys.readouterr().err
     assert (
         atlas_validate.main(
@@ -2289,9 +2148,7 @@ def test_smoke_sample_takes_every_pack_kind_within_its_budget() -> None:
 
     assert kinds
     assert {pack["kind"] for pack in sample} == kinds
-    assert sum(pack["content"]["byteLength"] for pack in sample) <= (
-        atlas_validate.SMOKE_SAMPLE_MAX_CONTENT_BYTES
-    )
+    assert sum(pack["content"]["byteLength"] for pack in sample) <= (atlas_validate.SMOKE_SAMPLE_MAX_CONTENT_BYTES)
     # Dependencies come with the packs that declare them, or the sample would
     # report violations the distribution does not have.
     sampled_ids = {pack["packId"] for pack in sample}
@@ -2431,9 +2288,7 @@ def test_compiled_producer_proof_digest_tampering_is_rejected(
     proof_path = distribution / atlas_validate.PRODUCER_VALIDATION_FILE
     # Any byte change is a member-digest mismatch; keep the length so the
     # digest check is what fires rather than the length check.
-    proof_path.write_bytes(
-        proof_path.read_bytes().replace(b"AtlasProducerValidation", b"AtlasProducerValidatioN", 1)
-    )
+    proof_path.write_bytes(proof_path.read_bytes().replace(b"AtlasProducerValidation", b"AtlasProducerValidatioN", 1))
 
     with pytest.raises(atlas_validate.AtlasValidationError) as raised:
         atlas_validate.validate_distribution(distribution)
@@ -2465,12 +2320,8 @@ def test_compiled_producer_acceptance_pin_without_member_is_rejected(
     """Pin producer.validation refusal when acceptance pins a producer proof the manifest lacks."""
 
     distribution = _write_packed_distribution(tmp_path / "distribution")
-    manifest = json.loads(
-        (distribution / "atlas-manifest.json").read_text(encoding="utf-8")
-    )
-    acceptance = json.loads(
-        (distribution / "atlas-acceptance.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((distribution / "atlas-manifest.json").read_text(encoding="utf-8"))
+    acceptance = json.loads((distribution / "atlas-acceptance.json").read_text(encoding="utf-8"))
     acceptance["inputs"]["producerValidationDigest"] = "sha256:" + "0" * 64
     _write_distribution_json(distribution, manifest, acceptance)
 
@@ -2487,12 +2338,8 @@ def test_compiled_producer_member_without_acceptance_pin_is_rejected(
 
     distribution = _write_packed_distribution(tmp_path / "distribution")
     _install_producer_validation(distribution)
-    manifest = json.loads(
-        (distribution / "atlas-manifest.json").read_text(encoding="utf-8")
-    )
-    acceptance = json.loads(
-        (distribution / "atlas-acceptance.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((distribution / "atlas-manifest.json").read_text(encoding="utf-8"))
+    acceptance = json.loads((distribution / "atlas-acceptance.json").read_text(encoding="utf-8"))
     del acceptance["inputs"]["producerValidationDigest"]
     _write_distribution_json(distribution, manifest, acceptance)
 
@@ -2708,9 +2555,7 @@ def test_a_validator_only_change_invalidates_the_validation_cache(
     # The contract did not move: the corpus stays valid under both validators.
     assert (
         atlas_validate._binding_digests()["contractDigest"]
-        == json.loads((distribution / "atlas-manifest.json").read_text(encoding="utf-8"))["binding"][
-            "contractDigest"
-        ]
+        == json.loads((distribution / "atlas-manifest.json").read_text(encoding="utf-8"))["binding"]["contractDigest"]
     )
 
 
@@ -2736,9 +2581,12 @@ def test_the_fixture_receipt_and_the_cache_key_read_one_runtime_notion() -> None
 
     assert atlas_fixtures._current_receipt()["runtime"] == runtime
     assert set(runtime) == {"python", *atlas_validate._binding_runtime_distributions()}
-    assert atlas_validate._validation_cache_identity(
-        json.loads((VALID_DISTRIBUTION / "atlas-manifest.json").read_text(encoding="utf-8"))
-    )["runtime"] == runtime
+    assert (
+        atlas_validate._validation_cache_identity(
+            json.loads((VALID_DISTRIBUTION / "atlas-manifest.json").read_text(encoding="utf-8"))
+        )["runtime"]
+        == runtime
+    )
 
 
 @pytest.mark.parametrize("compression", ("none", "zstd"))
@@ -3083,9 +2931,9 @@ def test_asserted_facts_answer_exactly_what_the_store_answers() -> None:
             assert indexed.value(subject, predicate) == (expected[0] if expected else None)
             assert all(indexed.contains(subject, predicate, obj) for obj in expected)
             assert not indexed.contains(subject, predicate, URIRef("urn:ref:absent"))
-        assert sorted(
-            (str(subject), str(obj)) for subject, obj in indexed.subject_objects(predicate)
-        ) == sorted((str(subject), str(obj)) for subject, obj in asserted.subject_objects(predicate))
+        assert sorted((str(subject), str(obj)) for subject, obj in indexed.subject_objects(predicate)) == sorted(
+            (str(subject), str(obj)) for subject, obj in asserted.subject_objects(predicate)
+        )
     for asserted_type in FROZEN_TYPES:
         assert {subject for subject in subjects if indexed.has_type(subject, asserted_type)} == set(
             asserted.subjects(RDF.type, asserted_type)
@@ -3100,13 +2948,9 @@ def test_folded_gates_share_the_asserted_graph_without_a_fact_copy() -> None:
 
     _, graphs, manifest = _load_valid_graphs()
     asserted = graphs["asserted"]
-    accounting = json.loads(
-        (VALID_DISTRIBUTION / "atlas-source-accounting.json").read_text(encoding="utf-8")
-    )
+    accounting = json.loads((VALID_DISTRIBUTION / "atlas-source-accounting.json").read_text(encoding="utf-8"))
     construction_summary = json.loads(
-        (VALID_DISTRIBUTION / atlas_validate.CONSTRUCTION_SUMMARY_FILE).read_text(
-            encoding="utf-8"
-        )
+        (VALID_DISTRIBUTION / atlas_validate.CONSTRUCTION_SUMMARY_FILE).read_text(encoding="utf-8")
     )
     inventory = atlas_validate._check_graph_roles(graphs)
     assert inventory.facts is not None
@@ -3154,23 +2998,13 @@ def test_preparsed_validation_builds_observer_facts_from_the_graph(
     """The resident-graph API has no parse observer, so it must build one."""
 
     _, graphs, manifest = _load_valid_graphs()
-    accounting = json.loads(
-        (VALID_DISTRIBUTION / "atlas-source-accounting.json").read_text(
-            encoding="utf-8"
-        )
-    )
-    acceptance = json.loads(
-        (VALID_DISTRIBUTION / "atlas-acceptance.json").read_text(encoding="utf-8")
-    )
+    accounting = json.loads((VALID_DISTRIBUTION / "atlas-source-accounting.json").read_text(encoding="utf-8"))
+    acceptance = json.loads((VALID_DISTRIBUTION / "atlas-acceptance.json").read_text(encoding="utf-8"))
     producer_validation = json.loads(
-        (VALID_DISTRIBUTION / atlas_validate.PRODUCER_VALIDATION_FILE).read_text(
-            encoding="utf-8"
-        )
+        (VALID_DISTRIBUTION / atlas_validate.PRODUCER_VALIDATION_FILE).read_text(encoding="utf-8")
     )
     construction_summary = json.loads(
-        (VALID_DISTRIBUTION / atlas_validate.CONSTRUCTION_SUMMARY_FILE).read_text(
-            encoding="utf-8"
-        )
+        (VALID_DISTRIBUTION / atlas_validate.CONSTRUCTION_SUMMARY_FILE).read_text(encoding="utf-8")
     )
     member_digests = atlas_validate._check_distribution_files(
         VALID_DISTRIBUTION,
@@ -3248,9 +3082,7 @@ def test_acceptance_unfreezes_even_when_a_semantic_gate_refuses(
 
     monkeypatch.delenv(atlas_validate.VALIDATION_MODE_ENV, raising=False)
     with pytest.raises(atlas_validate.AtlasValidationError):
-        atlas_validate.validate_distribution(
-            BINDING_ROOT / "fixtures" / "invalid" / "evidence-warrant-unsanctioned"
-        )
+        atlas_validate.validate_distribution(BINDING_ROOT / "fixtures" / "invalid" / "evidence-warrant-unsanctioned")
 
     assert gc.get_freeze_count() == 0
 
@@ -3262,9 +3094,7 @@ def test_semantic_inventory_eliminates_repeated_carrier_enumeration(
 
     _, graphs, manifest = _load_valid_graphs()
     asserted = graphs["asserted"]
-    accounting = json.loads(
-        (VALID_DISTRIBUTION / "atlas-source-accounting.json").read_text(encoding="utf-8")
-    )
+    accounting = json.loads((VALID_DISTRIBUTION / "atlas-source-accounting.json").read_text(encoding="utf-8"))
     inventory = atlas_validate._check_graph_roles(graphs)
     original_subjects = Graph.subjects
 
@@ -3336,11 +3166,7 @@ def test_release_metadata_is_resolved_once_per_release(
     monkeypatch.setattr(atlas_validate._AssertedFacts, "one", counted_one)
     atlas_validate._check_release_membership(asserted, inventory)
 
-    assert calls == {
-        (release, predicate): 1
-        for release in releases
-        for predicate in release_predicates
-    }
+    assert calls == {(release, predicate): 1 for release in releases for predicate in release_predicates}
 
 
 def test_empty_derived_graph_skips_assertion_indexes() -> None:
@@ -3559,9 +3385,7 @@ def test_reasoning_isolation_sends_only_mapping_triples_to_owl(
         first_mapping: frozenset({first_assertion}),
         second_mapping: frozenset({second_assertion}),
         native: frozenset({URIRef("urn:ref:atlas-test:assertion:native")}),
-        cross_ring: frozenset(
-            {URIRef("urn:ref:atlas-test:assertion:cross-ring")}
-        ),
+        cross_ring: frozenset({URIRef("urn:ref:atlas-test:assertion:cross-ring")}),
     }
     derived = Graph()
     derived_node = URIRef("urn:ref:atlas-test:derived")
@@ -3573,9 +3397,7 @@ def test_reasoning_isolation_sends_only_mapping_triples_to_owl(
     derived.add((derived_node, ATLAS.derivedFromAssertion, second_assertion))
     derived.add((derived_node, ATLAS.derivationRule, atlas_validate.EXACT_MATCH_TRANSITIVITY_RULE))
     derived.add((derived_node, ATLAS.engine, atlas_validate.DERIVATION_ENGINE))
-    derived.add(
-        (derived_node, ATLAS.engineVersion, Literal(atlas_validate.DERIVATION_ENGINE_VERSION))
-    )
+    derived.add((derived_node, ATLAS.engineVersion, Literal(atlas_validate.DERIVATION_ENGINE_VERSION)))
     captured: dict[str, Any] = {}
 
     class CapturingClosure:
@@ -3619,9 +3441,7 @@ def test_exact_match_inference_count_uses_component_arithmetic(
     """Pin the exact-match inference count against component arithmetic."""
 
     current = {
-        (URIRef(f"urn:{subject}"), SKOS.exactMatch, URIRef(f"urn:{obj}")): frozenset(
-            {URIRef(f"urn:assertion:{index}")}
-        )
+        (URIRef(f"urn:{subject}"), SKOS.exactMatch, URIRef(f"urn:{obj}")): frozenset({URIRef(f"urn:assertion:{index}")})
         for index, (subject, obj) in enumerate(edges)
     }
 
@@ -3633,9 +3453,7 @@ def test_exact_match_count_deduplicates_multiple_supporting_assertions() -> None
     """Pin that multiple supporting assertions still count one inferred edge."""
 
     triple = (URIRef("urn:a"), SKOS.exactMatch, URIRef("urn:b"))
-    current = {
-        triple: frozenset({URIRef("urn:assertion:1"), URIRef("urn:assertion:2")})
-    }
+    current = {triple: frozenset({URIRef("urn:assertion:1"), URIRef("urn:assertion:2")})}
 
     assert atlas_validate._build_exact_match_index(current).inferred_count == 3
 
@@ -3644,10 +3462,7 @@ def test_hierarchy_queries_handle_deep_chain_without_recursion() -> None:
     """Pin that a 2,000-node hierarchy chain is traversed without recursion."""
 
     nodes = [URIRef(f"urn:node:{index}") for index in range(2_000)]
-    hierarchy = {
-        node: {nodes[index + 1]}
-        for index, node in enumerate(nodes[:-1])
-    }
+    hierarchy = {node: {nodes[index + 1]} for index, node in enumerate(nodes[:-1])}
     pair = atlas_validate._canonical_pair(nodes[0], nodes[-1])
 
     assert atlas_validate._hierarchy_connected_pairs(hierarchy, {pair}) == {pair}
@@ -3721,17 +3536,16 @@ def test_hierarchy_reachability_crosses_bitset_batches(
         **{source: {hub} for source in sources},
         hub: set(targets),
     }
-    pairs = {
-        atlas_validate._canonical_pair(source, target)
-        for source in sources
-        for target in targets
-    }
+    pairs = {atlas_validate._canonical_pair(source, target) for source in sources for target in targets}
     monkeypatch.setattr(atlas_validate, "HIERARCHY_REACHABILITY_BATCH_BITS", 2)
 
-    assert atlas_validate._hierarchy_connected_pairs(
-        hierarchy,
-        iter(sorted(pairs, reverse=True)),
-    ) == pairs
+    assert (
+        atlas_validate._hierarchy_connected_pairs(
+            hierarchy,
+            iter(sorted(pairs, reverse=True)),
+        )
+        == pairs
+    )
 
 
 def test_skos_hierarchy_conflict_diagnostic_keeps_sorted_pair_order() -> None:
@@ -3782,10 +3596,7 @@ def test_parser_counts_graphs_without_rescanning_the_dataset(
     """Pin that graph counts are collected during parsing, not by rescanning the dataset."""
 
     dataset_path = tmp_path / "atlas.nq"
-    dataset_path.write_bytes(
-        b"<urn:a> <urn:p> <urn:o> <urn:g> .\n"
-        b"<urn:b> <urn:p> <urn:o> <urn:g> .\n"
-    )
+    dataset_path.write_bytes(b"<urn:a> <urn:p> <urn:o> <urn:g> .\n<urn:b> <urn:p> <urn:o> <urn:g> .\n")
     manifest = {"graphs": [{"role": "asserted", "id": "urn:g", "quadCount": 2}]}
 
     def fail_rescan(*_args: object, **_kwargs: object) -> None:
@@ -3807,10 +3618,13 @@ def test_dataset_digest_is_verified_during_the_required_line_scan(
     payload = b"<urn:a> <urn:p> <urn:o> <urn:g> .\n"
     dataset_path.write_bytes(payload)
     expected = "sha256:" + hashlib.sha256(payload).hexdigest()
-    assert atlas_validate._check_serialized_nquads_profile(
-        dataset_path,
-        expected_digest=expected,
-    ) == 1
+    assert (
+        atlas_validate._check_serialized_nquads_profile(
+            dataset_path,
+            expected_digest=expected,
+        )
+        == 1
+    )
 
     with pytest.raises(atlas_validate.AtlasValidationError) as raised:
         atlas_validate._check_serialized_nquads_profile(
@@ -3967,11 +3781,35 @@ def test_the_binding_and_the_package_reject_the_same_credentialed_iris() -> None
             atlas_validate.ntriples_term(URIRef(probe))
         except atlas_validate.AtlasValidationError as exc:
             assert exc.code == "rdf.term", probe
-            binding[probe] = (
-                "credentials" if "credentials" in exc.detail else "forbidden-character"
-            )
+            binding[probe] = "credentials" if "credentials" in exc.detail else "forbidden-character"
         else:
             binding[probe] = None
 
     assert binding == package
     assert set(package.values()) == {None, "credentials", "forbidden-character"}
+
+
+@pytest.mark.parametrize("case", ["mesh-tree-number-broader", "fr-compound-head-broader"])
+def test_only_validated_mesh_tree_edges_support_s27_remaps(case: str) -> None:
+    root = VALID_DISTRIBUTION.parent / case
+    manifest = json.loads((root / "atlas-manifest.json").read_bytes())
+    dataset, graphs = atlas_validate._parse_packed_dataset(
+        root, manifest, atlas_validate._check_pack_manifest(manifest)
+    )
+    try:
+        asserted, derived = graphs["asserted"], graphs["derived"]
+        inventory = atlas_validate._check_graph_roles(graphs)
+        current = atlas_validate._validate_assertions(asserted, inventory)
+        parents = atlas_validate._check_derived(asserted, graphs["projection"], derived, current)
+        node = next(derived.subjects(ATLAS.relationPredicate, SKOS.broader))
+        child = derived.value(node, ATLAS.relationSubject)
+        parent = derived.value(node, ATLAS.relationObject)
+        mesh = case == "mesh-tree-number-broader"
+        assert parents == ([(child, parent)] if mesh else [])
+        assert (child, SKOS.broader, parent) not in current
+        admitted, refused = (ATLAS.thesaurusRelated, SKOS.related) if mesh else (SKOS.related, ATLAS.thesaurusRelated)
+        atlas_validate._check_skos_integrity({(parent, admitted, child): ()}, mesh_parents=parents)
+        with pytest.raises(atlas_validate.AtlasValidationError, match="S27|thesaurusRelated"):
+            atlas_validate._check_skos_integrity({(parent, refused, child): ()}, mesh_parents=parents)
+    finally:
+        dataset.close()

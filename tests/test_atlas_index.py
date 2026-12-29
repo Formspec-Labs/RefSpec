@@ -89,7 +89,7 @@ def _fixture(tmp_path: Path) -> tuple[dict[str, object], dict[str, object]]:
 
 
 def test_checked_atlas_index_is_exact_and_exhaustive() -> None:
-    """Pins the checked index's entire summary block and its 45 subject-ring rows."""
+    """Pins the checked index's entire summary block and its 50 subject-ring rows."""
 
     index_input = load_json(INPUT)
     catalog = load_json(CATALOG)
@@ -150,7 +150,7 @@ def test_checked_atlas_index_is_exact_and_exhaustive() -> None:
         # REF-033: nasa-technology-taxonomy left the subject ring for the
         # value ring, taking its bridge claim with it (bridge 10 -> 9).
         # REF-035 through REF-037 add the mapping and acquisition bridges.
-        "participationCounts": {"bridge": 34, "core": 1, "specialist": 3},
+        "participationCounts": {"bridge": 39, "core": 1, "specialist": 3},
         # REF-033: four entity-ring placements landed (the Federal Register
         # agencies roster, the FCC published bureaus/offices roster, the
         # complete Federal Hierarchy roster, and the EHRI AGENCY/SUBELEMENT
@@ -170,15 +170,15 @@ def test_checked_atlas_index_is_exact_and_exhaustive() -> None:
         "semanticRingCounts": {
             "entity": 19,
             "legalIdentity": 4,
-            "subject": 45,
+            "subject": 50,
             "value": 45,
         },
-        "rowCount": 113,
+        "rowCount": 118,
         "sourceModuleCount": 60,
         "statusCounts": {
             "deferred": 2,
             "notApplicable": 44,
-            "planned": 57,
+            "planned": 62,
             # REF-030: the four registrant-population authorities (UEI, CAGE,
             # NPI, CompTox) are rejected for Atlas participation; they live in
             # the entity-registry object instead. REF-031: the three
@@ -200,7 +200,7 @@ def test_checked_atlas_index_is_exact_and_exhaustive() -> None:
             "unassessed": 0,
         },
     }
-    assert len(atlas_index_rows(index, semantic_ring="subject")) == 45
+    assert len(atlas_index_rows(index, semantic_ring="subject")) == 50
 
 
 def test_pinned_atlas_index_reopens_the_exact_non_authorizing_snapshot(
@@ -563,9 +563,10 @@ def test_evidence_byte_drift_moves_the_evidence_digest_and_never_the_placement(t
         path: "sha256:" + hashlib.sha256((tmp_path / path).read_bytes()).hexdigest()
         for path in ("evidence/alpha.json", "evidence/beta.json")
     }
-    assert rebuilt["evidenceDigest"] == "sha256:" + hashlib.sha256(
-        json.dumps(on_disk, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
+    assert (
+        rebuilt["evidenceDigest"]
+        == "sha256:" + hashlib.sha256(json.dumps(on_disk, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    )
     with pytest.raises(AtlasIndexError, match="differs"):
         validate_atlas_index(built, index_input, catalog, repository_root=tmp_path)
 

@@ -572,7 +572,7 @@ def _parse_native_base(path: Path) -> tuple[dict[str, FASTTopicalNativeRow], dic
                 if not subject.startswith(FAST_URI_BASE):
                     continue
                 numeric_id = subject.removeprefix(FAST_URI_BASE)
-                if not numeric_id.isdigit():
+                if not (numeric_id.isascii() and numeric_id.isdigit()):
                     continue
                 if predicate == _SKOS_PREF and literal is not None:
                     labels.setdefault(numeric_id, _unescape_ntriples_literal(literal))
@@ -580,9 +580,13 @@ def _parse_native_base(path: Path) -> tuple[dict[str, FASTTopicalNativeRow], dic
                     alt_labels.setdefault(numeric_id, []).append(_unescape_ntriples_literal(literal))
                 elif predicate == _SKOS_RELATED:
                     target = (iri_object or "").removeprefix(FAST_URI_BASE)
-                    if not iri_object or not iri_object.startswith(FAST_URI_BASE) or not target.isdecimal():
+                    if (
+                        not iri_object
+                        or not iri_object.startswith(FAST_URI_BASE)
+                        or not (target.isascii() and target.isdigit())
+                    ):
                         raise FASTTopicalSourceDriftError(f"FAST related target at line {line_number} is not a FAST ID")
-                    related_ids.setdefault(numeric_id, []).append(target)
+                    related_ids.setdefault(numeric_id, []).append(str(int(target)))
                 elif predicate == _SKOS_BROADER and iri_object is not None and iri_object.startswith(FAST_URI_BASE):
                     broader_ids.setdefault(numeric_id, []).append(str(int(iri_object.removeprefix(FAST_URI_BASE))))
                 elif (
@@ -596,9 +600,7 @@ def _parse_native_base(path: Path) -> tuple[dict[str, FASTTopicalNativeRow], dic
                             predicate_iri=predicate,
                             target_iri=iri_object,
                             native_statement=native_statement,
-                            source_record_digest=sha256_digest(
-                                native_statement.encode("utf-8")
-                            ),
+                            source_record_digest=sha256_digest(native_statement.encode("utf-8")),
                             source_encoding="ntriplesStatement",
                         )
                     )
@@ -699,14 +701,9 @@ def _marc_lcsh_links(record: Any) -> tuple[FASTLcshLink, ...]:
         link_control = tuple(field.get_subfields("w"))
         if link_control not in {(), ("nnd",)}:
             raise FASTTopicalSourceDriftError(
-                "FAST MARC LCSH 750 field has an unsupported $w control: "
-                f"{link_control!r}"
+                f"FAST MARC LCSH 750 field has an unsupported $w control: {link_control!r}"
             )
-        predicate = (
-            FAST_SKOS_RELATED_MATCH
-            if link_control == ("nnd",)
-            else FAST_SCHEMA_SAME_AS
-        )
+        predicate = FAST_SKOS_RELATED_MATCH if link_control == ("nnd",) else FAST_SCHEMA_SAME_AS
         for target in targets:
             links.append(
                 FASTLcshLink(

@@ -51,7 +51,7 @@
     "refspec.registry.xml_text"
   ],
   "recordedAt": "2026-09-26T00:00:00Z",
-  "resourceCatalogDigest": "sha256:b92bda98d9ed5c54a263d5929b72f823c7aeddc4bbfd9f6dca33976cd37bdc61",
+  "resourceCatalogDigest": "sha256:84cd2e4fc93001931e6e24d7180ae76efd106472b0bfe6ccfc9cab3fa4fbba14",
   "rows": [
     {
       "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
@@ -2481,6 +2481,161 @@
       ],
       "release": null,
       "resourceId": "eurovoc-mesh-alignment",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-agrovoc-alignment",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-gnd-alignment",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-rameau-alignment",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-umt-alignment",
+      "semanticRing": "subject",
+      "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
+    },
+    {
+      "assignmentRole": "https://rulespec.org/ns/v1#assignmentContextual",
+      "atlasParticipation": "bridge",
+      "facet": "urn:ref:facet:general-subject",
+      "intendedUses": [
+        "mappingReference"
+      ],
+      "planningStatus": "planned",
+      "readinessEvidence": [
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/atlas/v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "sourceImplementation",
+          "path": "src/refspec/registry/eurovoc_alignment_portfolio.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_atlas_v3_registry_alignments_bulk.py"
+        },
+        {
+          "kind": "parserTest",
+          "path": "tests/test_eurovoc_alignment_portfolio.py"
+        }
+      ],
+      "release": null,
+      "resourceId": "eurovoc-wikidata-alignment",
       "semanticRing": "subject",
       "sourceModule": "refspec.registry.eurovoc_alignment_portfolio"
     },

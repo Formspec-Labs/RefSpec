@@ -33,6 +33,27 @@ ATLAS = Namespace("https://refspec.org/ns/atlas/v3#")
 GRAPH_IRI = URIRef("urn:ref:atlas-v3:registry-descriptors")
 
 
+MAPPING_ONLY = {
+    "agency-registry",
+    "eurovoc-agrovoc-alignment",
+    "eurovoc-gemet-alignment",
+    "eurovoc-gnd-alignment",
+    "eurovoc-lcsh-alignment",
+    "eurovoc-mesh-alignment",
+    "eurovoc-rameau-alignment",
+    "eurovoc-umt-alignment",
+    "eurovoc-wikidata-alignment",
+    "fast-bulk-external-links-delta",
+    "fast-lcsh-adopted-mapping",
+    "gemet-alignments",
+    "gemet-umthes-alignments",
+    "lcsh-external-links-mapping",
+    "northwestern-mesh-lcsh-mapping",
+    "regulations-gov-agency-identity",
+    "unified-agenda-gao-cra-priority-mapping",
+}
+
+
 def _canonical_json_bytes(value: object) -> bytes:
     return json.dumps(
         value,
@@ -98,8 +119,8 @@ def test_descriptor_proof_pins_exact_registry_inputs_and_output() -> None:
         "sha256": _file_sha256(dataset_bytes),
     }
     resource_ids = sorted(resource["resourceId"] for resource in catalog["resources"])
-    assert len(resource_ids) == len(set(resource_ids)) == 118
-    assert len(index["rows"]) == 113
+    assert len(resource_ids) == len(set(resource_ids)) == 123
+    assert len(index["rows"]) == 118
     assert proof["resourceIdSetDigest"] == _canonical_sha256(resource_ids)
     # REF-034: the retired AGROVOC and NALT rows and the closed EPA row left
     # the catalog (89 -> 87, three concept schemes with them); the GAO CRA
@@ -119,7 +140,7 @@ def test_descriptor_proof_pins_exact_registry_inputs_and_output() -> None:
     # placement (112 -> 113), mappingAssertionsOnly 11 -> 12, 5 quads
     # (1252 -> 1257).
     assert proof["counts"] == {
-        "atlasIndexPlacementCount": 113,
+        "atlasIndexPlacementCount": 118,
         "conceptSchemeCount": 42,
         "memberDispositionCounts": {
             "assignmentEvidenceOnly": 4,
@@ -127,13 +148,13 @@ def test_descriptor_proof_pins_exact_registry_inputs_and_output() -> None:
             "definitionOnly": 1,
             "historicalEvidenceOnly": 2,
             "memberRelease": 88,
-            "mappingAssertionsOnly": 12,
+            "mappingAssertionsOnly": 17,
             "noPublisherRecord": 3,
             "resourceFamily": 1,
             "reviewWithheld": 1,
         },
-        "quadCount": 1257,
-        "registrySourceCount": 118,
+        "quadCount": 1282,
+        "registrySourceCount": 123,
         "resourceSchemeCount": 106,
         "supportedRingStatementCount": 95,
     }
@@ -194,13 +215,13 @@ def test_every_catalog_row_has_one_source_and_member_sources_have_schemes() -> N
     rings_by_resource: dict[str, set[str]] = defaultdict(set)
     for row in index["rows"]:
         rings_by_resource[row["resourceId"]].add(row["semanticRing"])
-    assert sum(len(rings) for rings in rings_by_resource.values()) == 107
+    assert sum(len(rings) for rings in rings_by_resource.values()) == 112
 
     resources = {resource["resourceId"]: resource for resource in catalog["resources"]}
     scheme_nodes = set(graph.subjects(RDF.type, ATLAS.ResourceScheme))
     source_nodes = set(graph.subjects(RDF.type, ATLAS.RegistrySource))
-    assert len(scheme_nodes) == len(resources) - 12 == 106
-    assert len(source_nodes) == len(resources) == 118
+    assert len(scheme_nodes) == len(resources) - 17 == 106
+    assert len(source_nodes) == len(resources) == 123
     for resource_id, resource in resources.items():
         node = URIRef("urn:ref:atlas-resource-scheme:" + quote(resource_id, safe="-._~"))
         source = URIRef("urn:ref:atlas-source-descriptor:" + quote(resource_id, safe="-._~"))
@@ -209,23 +230,8 @@ def test_every_catalog_row_has_one_source_and_member_sources_have_schemes() -> N
         expected_rings = rings_by_resource.get(resource_id, set())
         assert expected_rings <= supported_by_profile[profile]
 
-        if resource_id in {
-            "agency-registry",
-            "eurovoc-gemet-alignment",
-            "eurovoc-lcsh-alignment",
-            "eurovoc-mesh-alignment",
-            "fast-bulk-external-links-delta",
-            "fast-lcsh-adopted-mapping",
-            "gemet-alignments",
-            "gemet-umthes-alignments",
-            "lcsh-external-links-mapping",
-            "northwestern-mesh-lcsh-mapping",
-            "regulations-gov-agency-identity",
-            "unified-agenda-gao-cra-priority-mapping",
-        }:
-            assert node not in scheme_nodes
-        else:
-            assert node in scheme_nodes
+        mapping_only = resource_id in MAPPING_ONLY
+        assert (node in scheme_nodes) == (not mapping_only)
 
         if node in scheme_nodes:
             assert list(graph.objects(node, DCTERMS.identifier)) == [Literal(resource_id)]
@@ -241,25 +247,12 @@ def test_every_catalog_row_has_one_source_and_member_sources_have_schemes() -> N
         assert not list(graph.objects(node, ATLAS.descriptorPayload))
         assert list(graph.objects(source, DCTERMS.identifier)) == [Literal(resource_id)]
         assert list(graph.objects(source, DCTERMS.title)) == [Literal(resource["title"])]
-        disposition = {
-            "eurovoc-gemet-alignment": "mappingAssertionsOnly",
-            "eurovoc-lcsh-alignment": "mappingAssertionsOnly",
-            "eurovoc-mesh-alignment": "mappingAssertionsOnly",
-            "fast-bulk-external-links-delta": "mappingAssertionsOnly",
-            "fast-lcsh-adopted-mapping": "mappingAssertionsOnly",
-            "federal-register-thesaurus-1995": "historicalEvidenceOnly",
-            "gao-thesaurus-historical": "historicalEvidenceOnly",
-            "gemet-alignments": "mappingAssertionsOnly",
-            "gemet-umthes-alignments": "mappingAssertionsOnly",
-            "lcsh-external-links-mapping": "mappingAssertionsOnly",
-            "northwestern-mesh-lcsh-mapping": "mappingAssertionsOnly",
-            "regulations-gov-agency-identity": "mappingAssertionsOnly",
-            "unified-agenda-gao-cra-priority-mapping": ("mappingAssertionsOnly"),
-        }.get(resource_id)
         observed_dispositions = list(graph.objects(source, ATLAS.memberDisposition))
         assert len(observed_dispositions) == 1
-        if disposition is not None:
-            assert observed_dispositions == [Literal(disposition)]
+        if mapping_only:
+            assert observed_dispositions == [Literal("mappingAssertionsOnly")]
+        elif resource_id in {"federal-register-thesaurus-1995", "gao-thesaurus-historical"}:
+            assert observed_dispositions == [Literal("historicalEvidenceOnly")]
         payloads = list(graph.objects(source, ATLAS.descriptorPayload))
         assert len(payloads) == 1
         payload = payloads[0]
@@ -304,7 +297,7 @@ def test_checked_descriptor_bytes_are_exactly_regenerable() -> None:
     assert completed.returncode == 0, completed.stderr
     assert completed.stderr == ""
     assert completed.stdout == (
-        "Atlas 3.1 registry descriptors are current: 106 schemes, 113 index placements, 1257 quads\n"
+        "Atlas 3.1 registry descriptors are current: 106 schemes, 118 index placements, 1282 quads\n"
     )
 
 

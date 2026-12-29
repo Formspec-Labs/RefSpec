@@ -119,7 +119,7 @@ def _portable_row_for_directory(
 
 
 def test_checked_catalog_is_exact_and_two_tier() -> None:
-    """Pins the exact 117/106/7/6/4 summary and the four verified distribution ids."""
+    """Pins the catalog summary and the four verified distribution ids."""
     inventory, completed, distributions = _inputs()
     catalog = build_resource_catalog(
         inventory,
@@ -154,8 +154,8 @@ def test_checked_catalog_is_exact_and_two_tier() -> None:
     # distribution of its own.
     assert catalog["summary"] == {
         "evidenceOnlyCount": 7,
-        "inventoryOnlyCount": 107,
-        "resourceCount": 118,
+        "inventoryOnlyCount": 112,
+        "resourceCount": 123,
         "verifiedDistributionCount": 6,
         "verifiedResourceCount": 4,
     }

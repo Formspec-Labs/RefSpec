@@ -9,9 +9,17 @@
       "opm-ehri-agency-subelement-2026-08-04",
       "regulations-gov-agencies-roster-2026-08-16"
     ],
+    "eurovoc-agrovoc-alignment-20181220": [
+      "eurovoc-4.24",
+      "lc-external-agrovoc-endpoints-2026-08-15"
+    ],
     "eurovoc-gemet-alignment-20201218": [
       "eurovoc-4.24",
       "gemet-4.2.3"
+    ],
+    "eurovoc-gnd-alignment-20181220": [
+      "eurovoc-4.24",
+      "lc-external-gnd-endpoints-2026-08-15"
     ],
     "eurovoc-lcsh-alignment-20240711": [
       "eurovoc-4.24",
@@ -21,13 +29,34 @@
       "eurovoc-4.24",
       "mesh-descriptors-2026"
     ],
+    "eurovoc-rameau-alignment-20181220": [
+      "eurovoc-4.24",
+      "lc-external-rameau-endpoints-2026-08-15"
+    ],
+    "eurovoc-umt-alignment-20181220": [
+      "eurovoc-4.24",
+      "umthes-gemet-endpoints-2026-08-15"
+    ],
+    "eurovoc-wikidata-alignment-20260708": [
+      "eurovoc-4.24",
+      "lc-external-wikidata-endpoints-2026-08-15"
+    ],
     "fast-bulk-external-links-delta-2026-07-27": [
       "fast-topical-current",
+      "lc-external-agrovoc-endpoints-2026-08-15",
+      "lc-external-gnd-endpoints-2026-08-15",
+      "lc-external-nalt-endpoints-2026-08-15",
+      "lc-external-rameau-endpoints-2026-08-15",
+      "lc-external-wikidata-endpoints-2026-08-15",
       "lcsh-subjects-consolidated-2026-08-06"
     ],
     "fast-lcsh-adopted-2026-08-15": [
       "fast-topical-current",
       "lcsh-subjects-consolidated-2026-08-06"
+    ],
+    "gemet-agrovoc-alignments-4.2.3": [
+      "gemet-4.2.3",
+      "lc-external-agrovoc-endpoints-2026-08-15"
     ],
     "gemet-eurovoc-alignments-4.2.3": [
       "eurovoc-4.24",
@@ -75,7 +104,12 @@
   "profiles": {
     "bibliographic-crosswalk": {
       "crossLayerBridgeMappingKeys": [
+        "eurovoc-agrovoc-alignment-20181220",
+        "eurovoc-gnd-alignment-20181220",
         "eurovoc-lcsh-alignment-20240711",
+        "eurovoc-rameau-alignment-20181220",
+        "eurovoc-wikidata-alignment-20260708",
+        "gemet-agrovoc-alignments-4.2.3",
         "mesh-lcsh-mapping-2021-03-31"
       ],
       "description": "Optional bibliographic authority and external-crosswalk layer: consolidated LCSH, OCLC FAST topical headings, LC external target endpoint stubs, FAST see-also endpoints, and their closed bibliographic mappings (including FAST-LCSH S27 reconciliation).",
@@ -111,11 +145,16 @@
     "core-regulatory": {
       "description": "Core curated regulatory, policy, and science Atlas layer across all four semantic rings (subject, value, entity, legalIdentity), including agency/court rosters, org:ChangeEvent successions, CFR structures, and closed curated-to-curated mappings while excluding bibliographic LCSH/FAST corpora and foreign alignment stubs.",
       "excludedReleaseKeys": [
+        "eurovoc-agrovoc-alignment-20181220",
+        "eurovoc-gnd-alignment-20181220",
         "eurovoc-lcsh-alignment-20240711",
+        "eurovoc-rameau-alignment-20181220",
+        "eurovoc-wikidata-alignment-20260708",
         "fast-bulk-external-links-delta-2026-07-27",
         "fast-bulk-see-also-endpoints-2026-07-27",
         "fast-lcsh-adopted-2026-08-15",
         "fast-topical-current",
+        "gemet-agrovoc-alignments-4.2.3",
         "lc-external-agrovoc-endpoints-2026-08-15",
         "lc-external-bncf-endpoints-2026-08-15",
         "lc-external-bne-endpoints-2026-08-15",
@@ -139,6 +178,7 @@
         "agency-registry-2026-09-26",
         "eurovoc-gemet-alignment-20201218",
         "eurovoc-mesh-alignment-20171215",
+        "eurovoc-umt-alignment-20181220",
         "gemet-eurovoc-alignments-4.2.3",
         "gemet-umthes-alignments-4.2.3",
         "regulations-gov-agency-identity-2026-08-16",
@@ -256,7 +296,12 @@
     },
     "full": {
       "additionalMappingKeys": [
+        "eurovoc-agrovoc-alignment-20181220",
+        "eurovoc-gnd-alignment-20181220",
         "eurovoc-lcsh-alignment-20240711",
+        "eurovoc-rameau-alignment-20181220",
+        "eurovoc-wikidata-alignment-20260708",
+        "gemet-agrovoc-alignments-4.2.3",
         "mesh-lcsh-mapping-2021-03-31"
       ],
       "additionalSourceKeys": [],
@@ -264,7 +309,7 @@
         "core-regulatory",
         "bibliographic-crosswalk"
       ],
-      "description": "Complete Atlas 3.1 release topology composing core-regulatory, bibliographic-crosswalk, and cross-layer EuroVoc/MeSH-to-LCSH bridge mappings (existing full-build behavior).",
+      "description": "Complete Atlas 3.1 release combining core-regulatory, bibliographic-crosswalk, and all mappings between the two layers.",
       "rings": [
         "entity",
         "legalIdentity",
