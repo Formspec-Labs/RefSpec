@@ -130,10 +130,11 @@ export async function cites(item: Item): Promise<[named: number, all: number]> {
   return [named, ranged];
 }
 
-/** How many regulations cite any of these Code sections by number. */
-export async function citing(sections: string[]): Promise<number> {
+/** For a law that the House lists only by name: how many regulations cite the name, and how many a section that has it. */
+export async function citesName(item: Item): Promise<[name: number, sections: number]> {
   const { near } = await ties();
-  return new Set(sections.flatMap((key) => [...(near.get(key) ?? [])].filter((part) => slugOf(part) === 'cfr'))).size;
+  const citing = (keys: string[]) => new Set(keys.flatMap((key) => [...(near.get(key) ?? [])].filter((part) => slugOf(part) === 'cfr'))).size;
+  return [citing([keyOf(item)]), citing(nearOf(item).filter(({ link }) => link === 'named').map(({ key }) => key))];
 }
 
 /** What a person picked, and the record that regulations know it by: MeSH's Coffee leads through the Federal Register's. */

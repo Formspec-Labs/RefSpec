@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
-import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
+import { cites, citesName, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { manifest, nearest, record, start } from './src/data.ts';
 import type { Topic } from './src/ideas.ts';
 import { asks, meanings, tries } from './src/tries.ts';
@@ -100,6 +100,17 @@ test('a law’s own count takes in the sections that many departments cite', { s
   const none = await ask('law/85-619', 'law/100-503');
   assert.ok(none.kind === 'none');
   assert.deepEqual(none.common, [['usc/5-301'], ['usc/5-552a']]);
+});
+
+test('a law known only by name counts the regulations that cite the name apart from those that cite its section', { skip }, async () => {
+  const counts = async (law: string) => citesName((await record(`law/${law}`))!);
+  const [name, section] = await counts('freedom-of-information-act');
+  assert.ok(name > 0 && name < 20 && section > 200, `${name} and ${section}`);
+  assert.equal((await counts('privacy-act'))[0], 1);
+  for (const law of ['paperwork-reduction-act', 'national-aeronautics-and-space-act', 'department-of-agriculture-organic-act', 'presidential-primary-matching-payment-account-act']) {
+    const [none, some] = await counts(law);
+    assert.ok(none === 0 && some > 0, `${law}: ${none} and ${some}`);
+  }
 });
 
 test('a law’s name alone, and a law that wrote only a common section, lead to an agency’s rules', { skip }, async () => {

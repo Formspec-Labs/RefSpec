@@ -6,7 +6,7 @@ import { ListFacts } from './lists.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
-import { cites, citing, isAct, nearOf } from './connect.ts';
+import { cites, citesName, isAct, nearOf } from './connect.ts';
 import { purpose } from './text.ts';
 import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, sectionsOf, uscStateText, WROTE } from './words.ts';
 
@@ -207,8 +207,8 @@ function gone({ sections, moved = [] }: Extra) {
 /** A law that the House lists only by name. Most regulations cite it by its place in the Code. */
 function OnlyNamed({ item }: { item: Item }) {
   const linked = namedLawLinks(namesFor('law', item.x!.names).laws);
-  const found = useLoad(() => Promise.all([cites(item), citing(linked.map(([key]) => key))]), [item]);
-  return <Wait on={found}>{([[n], more]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law by name.{more > 0 && <> {many(more, 'regulation')} {more === 1 ? 'cites' : 'cite'} {linked.length > 3 ? 'the U.S. Code sections it names' : <Links refs={linked} />}.</>}{!n && !more && ` ${LIMIT}`}</p>}</Wait>;
+  const found = useLoad(() => citesName(item), [item]);
+  return <Wait on={found}>{([n, more]) => <p>{n > 0 && `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'} this law by name. `}{more > 0 && <>{many(more, 'regulation')} {more === 1 ? 'cites' : 'cite'} {linked.length > 3 ? 'the U.S. Code sections it names' : <Links refs={linked} />}.</>}{!n && !more && `No regulation here cites this law by name. ${LIMIT}`}</p>}</Wait>;
 }
 
 /** Whether any regulation leads back to a law. A law with none says what that does and does not mean. */
