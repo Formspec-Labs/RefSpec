@@ -160,7 +160,7 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
   };
   assert.equal(
     textOf(answerFor({ item: cfrWithLaw, list: cfrList, edges: [['authority', [], [[0, '93-637', 'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act', 0]]]], past: null }).content),
-    'It rests on the Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
+    'It cites the Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
   );
 });
 
@@ -178,14 +178,19 @@ test('a cited range is one piece, and the acts named are not called the only one
   const section = (local: string): Neighbor => [1, local, local, 0];
   const popcorn: [string, string, string, string[]] = ['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491']];
   const ends = [section('7-7481'), section('7-7491')];
-  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', true]] }, ...ends), 'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', true]], linked: 'all' }, ...ends), 'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
+  // "It rests on" is only for a note with nothing left unlinked.
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', true]], linked: 'some' }, ...ends), 'It cites the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491, among others.');
+  assert.equal(says({ linked: 'all', authority: ['31 U.S.C. 3701, et seq.', '', '', '2026-12-21'] }, section('31-3701')), 'It rests on 31 U.S.C. § 3701 onward.');
+  const social: [string, string, string, string[]] = ['law/1935-ch531', 'Social Security Act', '', ['42-670', '42-1302']];
+  assert.equal(says({ acts: [social], linked: 'all', authority: ['42 U.S.C. 670(a)(1) et seq.; 42 U.S.C. 1302.', '', '', '2026-12-21'] }, section('42-670'), section('42-1302')), 'It rests on the Social Security Act, at 42 U.S.C. § 670 onward and 42 U.S.C. § 1302.');
   // Other acts lie between the ends, so the page does not say that the rule rests on this one.
-  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites sections of the U.S. Code. The acts it cites include the Popcorn Act.');
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites the Popcorn Act, among others.');
   const more = ['7-1', '7-2', '7-3', '7-4'];
   const seed: [string, string, string, string[]] = ['law/1-1', 'Seed Act', '', more.slice(0, 2)];
   const feed: [string, string, string, string[]] = ['law/1-2', 'Feed Act', '', more.slice(2)];
   assert.equal(says({ acts: [seed, feed] }, ...more.map(section)), 'It cites sections of the U.S. Code from the Seed Act and the Feed Act.');
-  assert.equal(says({ acts: [seed, feed] }, ...more.map(section), [0, '107-319', 'Public Law 107-319', 0]), 'It cites sections of the U.S. Code and laws by their number or page. The acts it cites include the Seed Act and the Feed Act.');
+  assert.equal(says({ acts: [seed, feed] }, ...more.map(section), [0, '107-319', 'Public Law 107-319', 0]), 'It cites the Seed Act; the Feed Act; and Public Law 107-319.');
   // Two acts where one carries an "also called" alias or comma need semicolon separation.
   const cwa: [string, string, string, string[]] = ['law/1948-ch758', 'Federal Water Pollution Control Act', 'Clean Water Act', ['33-1251', '33-1321']];
   const caa: [string, string, string, string[]] = ['law/1955-ch360', 'Clean Air Act', '', ['42-7401', '42-7402']];
@@ -197,11 +202,11 @@ test('a cited range is one piece, and the acts named are not called the only one
   const preRebuild: Item = { l: 2, k: '1-2', n: 'Legacy rule', x: { authority: ['As cited', '', '', '2026-12-21'], acts: [popcorn] } };
   assert.equal(
     textOf(answerFor({ item: preRebuild, list, edges: [['authority', [], ends], ['spans', [], [section('7-7482')]]], past: null }).content),
-    'It cites sections of the U.S. Code. The acts it cites include the Popcorn Act.',
+    'It cites the Popcorn Act, among others.',
   );
   // Chained range whose second endpoint is absent from sections must not repeat the middle endpoint, and underscores display as spaces.
   assert.equal(
-    says({ acts: [['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491_a']]], ranges: [['7-7481', '7-7491_a', true], ['7-7491_a', '7-7499', true]] }, section('7-7481'), section('7-7491_a')),
+    says({ acts: [['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491_a']]], ranges: [['7-7481', '7-7491_a', true], ['7-7491_a', '7-7499', true]], linked: 'all' }, section('7-7481'), section('7-7491_a')),
     'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491 a.',
   );
   // Executive order formatting (titled vs bare) and agency writer "The " prefix / exemptions.
@@ -212,15 +217,15 @@ test('a cited range is one piece, and the acts named are not called the only one
     return textOf(answerFor({ item, list, edges: [['authority', [], authority], ['writtenby', [], writers]], past: null }).content);
   };
   assert.equal(
-    withEdges({}, [[2, '12866', 'Regulatory Planning and Review', 0]], [[3, 'epa', 'Environmental Protection Agency', 0]]),
+    withEdges({ linked: 'all' }, [[2, '12866', 'Regulatory Planning and Review', 0]], [[3, 'epa', 'Environmental Protection Agency', 0]]),
     'The Environmental Protection Agency writes it. It rests on Executive Order 12866, “Regulatory Planning and Review”.',
   );
   assert.equal(
-    withEdges({}, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'cbp', 'U.S. Customs and Border Protection', 0]]),
+    withEdges({ linked: 'all' }, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'cbp', 'U.S. Customs and Border Protection', 0]]),
     'U.S. Customs and Border Protection writes it. It rests on Executive Order 7523.',
   );
   assert.equal(
-    withEdges({}, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'fpi', 'Federal Prison Industries, Inc.', 0]]),
+    withEdges({ linked: 'all' }, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'fpi', 'Federal Prison Industries, Inc.', 0]]),
     'Federal Prison Industries, Inc. writes it. It rests on Executive Order 7523.',
   );
 });

@@ -2,7 +2,16 @@ import re
 
 import duckdb
 import pytest
-from extra import cited_acts, closed_up, code_lists, in_one_act, in_run, normalize_authority_text, note_only_usc
+from extra import (
+    cited_acts,
+    closed_up,
+    code_lists,
+    in_one_act,
+    in_run,
+    normalize_authority_text,
+    note_only_usc,
+    what_is_linked,
+)
 from pages import Pages
 from read import Records, moved, passed_before, read_code_sections, read_enacted, read_laws, read_moves
 
@@ -320,6 +329,39 @@ def test_a_cited_range_says_whether_one_act_holds_all_of_it(records):
     assert not whole("7481", "74910")  # no such section
     # Positive-law title (title 49) where every section lacks "of" still counts as one act.
     assert in_one_act(records, ["49-101", "49-105"], [records.keys["usc/49-102"], records.keys["usc/49-103"]])
+
+
+@pytest.mark.parametrize(
+    ("note", "sections", "state"),
+    [
+        ("33 U.S.C. 1251 et seq.", "1251", "all"),
+        ("Sec. 504, Rehabilitation Act of 1973, Pub. L. 93-112, 87 Stat. 394 (29 U.S.C. 794).", "794", "all"),
+        ("5 U.S.C. 552; E.O. 12600, 52 FR 23781, 3 CFR, 1987 Comp., p. 235, unless otherwise noted.", "552", "all"),
+        ("21 U.S.C. 821. Link to an amendment published at 91 FR 77731, Dec. 2, 2026.", "821", "all"),
+        # 14 CFR 201, 46 CFR 349, 40 CFR 1 and 48 CFR 1303 each cite something that no list here holds.
+        ("5 U.S.C. 1008; 49 U.S.C. Chapters 401, 411, 413, 415, 417.", "1008", "some"),
+        ("Merchant Marine Act, 1936 (46 App. U.S.C. 1114(b)); 38 U.S.C. 4301 et seq.; 49 CFR 1.66", "4301", "some"),
+        ("5 U.S.C. 552; Reorganization Plan No. 3 of 1970, 84 Stat. 2086 (July 9, 1970).", "552", "some"),
+        ("12 U.S.C. 1851; 1811 et seq.; and 5412.", "1851 5412", "some"),
+        ("41 U.S.C. 414; 48 CFR 1.301-1.304.", "414", "some"),
+        ("16 U.S.C. 2103(d) & 2109(e).", "2103", None),
+        # Words and pages that may or may not mean another law.
+        ("Sec. 5, 23 Stat. 101; 43 U.S.C. 1464.", "1464", None),
+        ("31 U.S.C. 321, Treasury Order 170-09.", "321", None),
+        ("5 U.S.C. 301; Executive order of October 7, 2022.", "301", None),
+        ("42 U.S.C. 303 and 1383 (note).", "303 1383", None),
+    ],
+)
+def test_a_note_is_wholly_linked_only_when_nothing_else_is_left_in_it(note, sections, state):
+    names = {"Rehabilitation Act of 1973"}
+    assert what_is_linked(normalize_authority_text(note), names, Pages.read(), set(sections.split())) == state
+
+
+def test_a_hyphen_printed_in_the_wrong_place_does_not_cut_a_section_short():
+    # 45 CFR 148 and 24 CFR 267. Without this, the first leads to 42 U.S.C. 300, on family planning.
+    assert normalize_authority_text("300gg-91, and 300-gg92") == "300gg-91, and 300gg-92"
+    assert normalize_authority_text("15 U.S.C. 78-o-11") == "15 U.S.C. 78o-11"
+    assert normalize_authority_text("42 U.S.C. 1395w-101, 300gg-11") == "42 U.S.C. 1395w-101, 300gg-11"
 
 
 def test_the_three_acts_of_the_old_title_5_appendix_lead_to_the_code_of_today(records):

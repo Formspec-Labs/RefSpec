@@ -52,6 +52,8 @@ export interface Extra {
   acts?: [key: string, name: string, also: string, sections: string[]][];
   /** The ranges of Code sections that a CFR part cites. `whole` means that one act holds all of the range, or none does. */
   ranges?: [first: string, last: string, whole: boolean][];
+  /** Whether RefSpec links all that a CFR part cites, or only some of it. Absent when a reader could not tell. */
+  linked?: 'all' | 'some';
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
   behind?: [key: string, label: string, parts: number][];
