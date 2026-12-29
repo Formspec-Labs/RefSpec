@@ -7,6 +7,8 @@ export type How = '' | 'same' | 'close' | 'words' | 'derived_2hop';
 export type Member = [list: number, local: string, name: string, how: How];
 export type Near = [key: string, name: string, via?: string];
 export type Topic = [key: string, name: string, rules: number, see?: 1];
+/** An idea one direct step narrower (`v`) or wider (`w`) that regulations are filed under, with that idea's own count. */
+export type Lead = [key: string, name: string, count: number, dir: 'w' | 'v'];
 /** One thing that several lists name. data/ideas.py groups them. */
 export interface Idea {
   k: string; n: string; m: Member[];
@@ -27,6 +29,8 @@ export interface Idea {
   o?: Topic[];
   /** Regulations whose title has one of its names, and that name. */
   p?: [part: string, title: string, code: string, name: string][];
+  /** Up to five ideas one direct step away that have regulations, the narrower ones first. None of these is counted in `r`. */
+  nr?: Lead[];
 }
 
 const file = (name: string | number) => `${manifest.ideas.at}/${name}`;
@@ -217,6 +221,20 @@ export const inList = (idea: Idea, slug: string) => idea.m.filter((m) => listOfM
 export const memberKey = ([list, local]: Member) => `${manifest.lists[list].slug}/${local}`;
 export const topicMembers = (idea: Idea) => inList(idea, 'fr-topic').filter((m) => m[3] !== 'words');
 
+/** How much stands behind a member: 1 a publisher's own word that it is the same thing, 2 a review, a chain of two
+ * such words or a near match, 3 nothing but the same words. Only the Federal Register's topics are matched by review. */
+export type Tier = 1 | 2 | 3;
+export const tierOf = (how: How, slug: string): Tier =>
+  how === 'words' ? 3 : how === 'close' || how === 'derived_2hop' || (how === 'same' && slug === 'fr-topic') ? 2 : 1;
+
+/** The Federal Register topic to start a connection from: the one with the most regulations, or else a matched one.
+ * A library heading alone is no start, because regulations are filed under topics. */
+export function connectStart(idea: Idea): [key: string, name: string] | undefined {
+  const [most] = [...(idea.t ?? [])].sort((a, b) => b[2] - a[2]);
+  const [member] = topicMembers(idea);
+  return most ? [`fr-topic/${most[0]}`, most[1]] : member && [memberKey(member), member[2]];
+}
+
 const links = (item: Item, slug: string, exact = false) => (item.e ?? [])
   .filter(([group]) => group === 'same' || (!exact && group === 'close'))
   .flatMap(([, , rows]) => rows.filter(([list]) => manifest.lists[list].slug === slug).map(([, local]) => `${slug}/${local}`));
@@ -313,9 +331,21 @@ function phrases(text: string, find: (folded: string) => number | undefined): Ru
 
 export const NAMED_COLLECTIONS = new Set(['agencies', 'laws', 'regulations']);
 
-/** A translation never displaces an English hit, including an exact name or code. */
-export const shouldShowIdeaFirst = (hasIdea: boolean, exactCollections: string[], foreign?: string) =>
-  hasIdea && !foreign && !exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
+/** The topics to try that the ideas one step away do not already name. A topic one step up is often the wider idea itself. */
+export function otherTopics({ o = [], nr = [] }: Pick<Idea, 'o' | 'nr'>): Topic[] {
+  const named = new Set(nr.map(([, name]) => name.toLowerCase()));
+  return o.filter(([, name]) => !named.has(name.toLowerCase()));
+}
+
+/** Whether an idea leads to regulations: its own, a topic that the Federal Register sends its name to, or an idea one step away. */
+export const leadsToRules = ({ r, t, nr }: Pick<Idea, 'r' | 't' | 'nr'>) => Boolean(r || t?.length || nr?.length);
+
+/** A translation never displaces an English hit, including an exact name or code. Given the idea, one that leads to no
+ * regulation goes first only when the caller counted the agencies, laws and regulations that match, and found none. */
+export const shouldShowIdeaFirst = (
+  hasIdea: boolean, exactCollections: string[], foreign?: string, idea?: Pick<Idea, 'r' | 't' | 'nr'> | null, civicMatches?: number,
+) => hasIdea && !foreign && !exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection)) &&
+  (!idea || leadsToRules(idea) || civicMatches === 0);
 
 /** Whether two names share a word, so that a rule on eggs comes before one that only mentions them. */
 export const shares = (a: string, b: string) => {

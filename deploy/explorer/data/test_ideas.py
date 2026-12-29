@@ -10,15 +10,19 @@ import graph_csr_export as graph
 import ideas
 import orjson
 import pytest
+import ties
 from ideas import (
     Held,
     add_ideas,
     describe,
+    filed,
     group,
     names,
     neighbors,
     plain,
     puzzles,
+    rollup,
+    rule_count,
     second_names,
     subjects,
     titled,
@@ -642,3 +646,164 @@ def test_a_bare_name_leads_to_the_heading_that_claims_it_when_regulations_are_fi
     second = {name: held.name(ideas[n][0][0]) for name, n in second_names(held, ideas, english, own).items()}
     assert "kid" not in english  # Two headings claim it, so a text never marks it.
     assert second == {"kid": "Children", "medicine": "Drugs"}  # Remedies already lead to Drugs.
+
+
+def rolled(held, groups=None):
+    groups = groups or group(held)
+    keys = (held.key(members[0][0]) for members in groups)
+    return dict(zip(keys, rollup(held, groups, neighbors(held, groups)), strict=True))
+
+
+def old_rule_count(held, members):
+    """rule_count() as it was before ideas led to their neighbors, to show that an idea's own count did not move."""
+    return len({part for i, _ in members if held.slug(i) == "fr-topic" for part in held.regulations(i)})
+
+
+INCOME = {
+    "lcsh/income": ("Income", {"same": "fr-topic/income"}),
+    "lcsh/wages": ("Wages", {"broader": "lcsh/income", "same": "fr-topic/wages"}),
+    "lcsh/pensions": ("Pensions", {"broader": "lcsh/income", "same": "fr-topic/pensions", "close": "fr-topic/retire"}),
+    "lcsh/leisure": ("Leisure", {"broader": "lcsh/income", "same": "fr-topic/leisure"}),
+    "fr-topic/income": ("Income", {}),
+    "fr-topic/wages": ("Wages", {"regulations": "cfr/1 cfr/2 cfr/3 cfr/4"}),
+    "fr-topic/pensions": ("Pensions", {"regulations": "cfr/4 cfr/5"}),
+    "fr-topic/retire": ("Retirement", {"regulations": "cfr/5 cfr/6"}),
+    "fr-topic/leisure": ("Leisure", {}),
+    **{f"cfr/{n}": (str(n), {}) for n in range(1, 7)},
+}
+
+
+def test_an_idea_with_no_regulations_leads_to_the_narrower_ones_that_have_them_and_keeps_its_own_count(tmp_path):
+    held = sample(tmp_path, INCOME)
+    groups = group(held)
+    found = rolled(held, groups)
+    # Pensions has two topics that share part 5. It counts once.
+    wages, pensions = ["lcsh/wages", "Wages", 4, "v"], ["lcsh/pensions", "Pensions", 3, "v"]
+    assert found == {"lcsh/income": [wages, pensions], "lcsh/wages": [], "lcsh/pensions": [], "lcsh/leisure": []}
+    add_ideas(tmp_path)
+    info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
+    rows = {row["k"]: row for row in orjson.loads(gzip.decompress((tmp_path / "v" / info["at"] / "0.bin").read_bytes()))}
+    assert rows["lcsh/income"]["nr"] == [wages, pensions] and "r" not in rows["lcsh/income"]
+    assert all("nr" not in rows[key] for key in ("lcsh/wages", "lcsh/pensions", "lcsh/leisure"))
+    # Each number is the one on the other idea's own page, and no idea's own count moved.
+    assert all(rows[key]["r"] == count for row in rows.values() for key, _, count, _ in row.get("nr", ()))
+    for members in groups:
+        assert rows[held.key(members[0][0])].get("r", 0) == old_rule_count(held, members) == rule_count(held, members)
+
+
+def test_a_record_that_joined_by_its_words_alone_brings_no_regulations(tmp_path):
+    held = sample(tmp_path, INCOME)
+    groups = group(held)
+    leisure = next(members for members in groups if held.key(members[0][0]) == "lcsh/leisure")
+    leisure.append((held.at[held.number["fr-topic"], "wages"], "words"))
+    # The one difference from the old count, which no list makes today: topics never join by words.
+    assert old_rule_count(held, leisure) == 4
+    assert filed(held, leisure) == set() and rule_count(held, leisure) == 0
+    assert [row[1] for row in rolled(held, groups)["lcsh/income"]] == ["Wages", "Pensions"]
+
+
+def test_a_link_that_skips_a_heading_leads_to_no_regulations_in_either_direction(tmp_path):
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/salt": ("Salt", {"same": "fr-topic/salt", "broader": "lcsh/minerals"}),
+            "lcsh/minerals": ("Minerals", {"broader": "lcsh/gems"}),
+            "lcsh/gems": ("Gemstones", {"same": "fr-topic/gems"}),
+            "lcsh/rock": ("Rock salt", {"same": "fr-topic/rock", "broader": "lcsh/salt"}),
+            "fr-topic/salt": ("Salt", {}),
+            "fr-topic/gems": ("Gemstones", {"regulations": "cfr/1 cfr/2"}),
+            "fr-topic/rock": ("Rock salt", {"regulations": "cfr/3"}),
+            **{f"cfr/{n}": (str(n), {}) for n in range(1, 4)},
+        },
+    )
+    assert described(held)["lcsh/salt"]["w"] == [["lcsh/gems", "Gemstones", "Minerals"]]
+    assert rolled(held) == {
+        "lcsh/salt": [["lcsh/rock", "Rock salt", 1, "v"]],
+        "lcsh/gems": [],
+        "lcsh/rock": [],
+    }
+    # Nor is Gemstones a topic to try for salt, by that one route.
+    groups = group(held)
+    salt = next(n for n, members in enumerate(groups) if held.key(members[0][0]) == "lcsh/salt")
+    assert list(subjects(held, groups, neighbors(held, groups)))[salt] == ([], [])
+
+
+def test_the_same_regulations_under_two_ideas_are_listed_once(tmp_path):
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/stock": ("Livestock", {"same": "fr-topic/stock"}),
+            "lcsh/cud": ("Ruminants", {"same": "fr-topic/cud"}),
+            "lcsh/goats": ("Goats", {"broader": "lcsh/stock lcsh/cud", "close": "fr-topic/flock"}),
+            "lcsh/sheep": ("Sheep", {"broader": "lcsh/stock lcsh/cud", "close": "fr-topic/flock"}),
+            "lcsh/cattle": ("Cattle", {"broader": "lcsh/stock lcsh/cud", "same": "fr-topic/cattle"}),
+            "lcsh/herds": ("Herds", {"broader": "lcsh/cud", "same": "fr-topic/cud"}),
+            "fr-topic/stock": ("Livestock", {}),
+            "fr-topic/cud": ("Ruminants", {"regulations": "cfr/9"}),
+            "fr-topic/flock": ("Sheep and goats", {"regulations": "cfr/1 cfr/2"}),
+            "fr-topic/cattle": ("Cattle", {"regulations": "cfr/2 cfr/3 cfr/4"}),
+            **{f"cfr/{n}": (str(n), {}) for n in (1, 2, 3, 4, 9)},
+        },
+    )
+    found = rolled(held)
+    # Goats and Sheep are filed under one topic, so the second adds no regulation. Part 2 is also Cattle's.
+    below = [["lcsh/cattle", "Cattle", 3, "v"], ["lcsh/goats", "Goats", 2, "v"]]
+    assert found["lcsh/stock"] == found["lcsh/cud"] == below
+    # Herds has just the regulations of Ruminants, so neither leads to the other.
+    above = [["lcsh/cud", "Ruminants", 1, "w"]]
+    assert found["lcsh/goats"] == found["lcsh/sheep"] == found["lcsh/cattle"] == above
+    assert found["lcsh/herds"] == []
+
+
+def test_narrower_ideas_come_before_wider_ones_and_a_wide_idea_is_left_out_only_above(tmp_path, monkeypatch):
+    records = {
+        "lcsh/law": ("Law", {"same": "fr-topic/law"}),
+        "lcsh/top": ("Procedure", {"broader": "lcsh/law", "same": "fr-topic/top"}),
+        "lcsh/mid": ("Hearings", {"broader": "lcsh/top", "same": "fr-topic/mid"}),
+        "fr-topic/law": ("Law", {}),
+        "fr-topic/top": ("Procedure", {"regulations": "cfr/1 cfr/2 cfr/3"}),
+        "fr-topic/mid": ("Hearings", {"regulations": "cfr/7 cfr/8"}),
+        **{f"cfr/{n}": (str(n), {}) for n in range(1, 9)},
+    }
+    for n in range(1, 7):
+        records[f"lcsh/{n}"] = f"Kind {n}", {"broader": "lcsh/mid", "same": f"fr-topic/{n}"}
+        records[f"fr-topic/{n}"] = f"Kind {n}", {"regulations": " ".join(f"cfr/{part}" for part in range(1, n + 1))}
+    held = sample(tmp_path, records)
+    kinds = [[f"lcsh/{n}", f"Kind {n}", n, "v"] for n in range(6, 0, -1)]
+    above, below = ["lcsh/top", "Procedure", 3, "w"], ["lcsh/top", "Procedure", 3, "v"]
+    found = rolled(held)
+    assert found["lcsh/mid"] == kinds[:5]  # Five at most, and the narrower ones first.
+    assert found["lcsh/1"] == [["lcsh/mid", "Hearings", 2, "w"]]
+    assert found["lcsh/top"] == [["lcsh/mid", "Hearings", 2, "v"]]
+    assert found["lcsh/law"] == [below]
+    del records["lcsh/6"], records["lcsh/5"], records["lcsh/3"]
+    held = sample(tmp_path, records)
+    assert rolled(held)["lcsh/mid"] == [kinds[2], kinds[4], kinds[5], above]
+    assert ideas.SUBJECT_PARTS is ties.SUBJECT_PARTS  # One number says what is too common, for both files.
+    monkeypatch.setattr(ideas, "SUBJECT_PARTS", 3)
+    found = rolled(held)
+    assert found["lcsh/mid"] == [kinds[2], kinds[4], kinds[5]]  # Procedure is now too wide to say much.
+    assert found["lcsh/law"] == [below]  # Below Law it is still the place to look.
+    assert found["lcsh/1"] == [["lcsh/mid", "Hearings", 2, "w"]]
+
+
+def test_no_count_of_an_ideas_own_regulations_moved_on_published_records():
+    """Point EXPLORER_DATA at built data. Every idea keeps its count, and every row repeats its neighbor's."""
+    if not (data := os.getenv("EXPLORER_DATA")) or not (Path(data) / "manifest-2.json").is_file():
+        pytest.skip("Needs built explorer data")
+    manifest = orjson.loads((Path(data) / "manifest-2.json").read_bytes())
+    held = Held(Path(data) / manifest["version"], manifest)
+    groups = group(held)
+    parts = [frozenset(filed(held, members)) for members in groups]
+    assert list(map(len, parts)) == [old_rule_count(held, members) for members in groups]
+    at = {held.key(members[0][0]): n for n, members in enumerate(groups)}
+    near = neighbors(held, groups)
+    found = list(rollup(held, groups, near))
+    assert sum(map(bool, found)) > 2000
+    for n, rows in enumerate(found):
+        # No two rows, and no row and the idea itself, stand for the same regulations.
+        assert len({parts[n], *(parts[at[key]] for key, *_ in rows)}) == len(rows) + 1 <= ideas.ROLLED + 1
+        for key, name, count, letter in rows:
+            m = at[key]
+            assert near[n][letter][m] is None and name == held.name(groups[m][0][0])
+            assert 0 < count == len(parts[m]) and (letter == "v" or count < ideas.SUBJECT_PARTS)

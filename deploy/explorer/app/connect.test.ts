@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { manifest, record, start } from './src/data.ts';
-import type { Topic } from './src/ideas.ts';
+import { ideaOf, memberKey, solveIdeaPath, type Idea, type Topic } from './src/ideas.ts';
 import { meanings, tries } from './src/tries.ts';
-import { TIES } from './src/words.ts';
+import { ENTRIES, TIES } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
 const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
@@ -269,4 +269,80 @@ test('a question that finds nothing offers only words that do', { skip }, async 
   assert.deepEqual(await tries('who checks my elevator', true), []);
   assert.deepEqual(await tries('can I bring my dog on a plane', true), ['dog', 'plane']);
   assert.deepEqual(await tries('zzqx', false), []);
+});
+
+test('an idea with no regulations of its own leads to the ideas one step away that have them', { skip }, async () => {
+  const found = async (text: string) => (await meanings(text)).idea!;
+  const names = (idea: Idea, dir: 'v' | 'w') => (idea.nr ?? []).filter((lead) => lead[3] === dir).map(([, name]) => name);
+  const expected: [text: string, below: string[], above: string[]][] = [
+    ['income', ['Wages', 'Pensions'], []], ['human rights', ['Consumer protection', 'Civil rights'], []],
+    ['economics', ['Investments', 'Taxation'], []], ['pesticides', [], ['Pesticides and pests']],
+  ];
+  for (const [text, below, above] of expected) {
+    const idea = await found(text);
+    assert.equal(idea.r, undefined, `${text} has no regulations of its own`);
+    for (const name of below) assert.ok(names(idea, 'v').includes(name), `${text} leads down to ${name}`);
+    assert.deepEqual(names(idea, 'w'), above, text);
+    // Each count is the other idea's own, so it is the one that its page shows.
+    for (const [key, name, count] of idea.nr!) assert.deepEqual([(await ideaOf(key))!.n, (await ideaOf(key))!.r], [name, count]);
+  }
+  // Insurance is below Economics only through a heading that is no idea here. Such a link leads from salt to gemstones.
+  const economics = await found('economics');
+  assert.ok(economics.v!.some(([, name, via]) => name === 'Insurance' && via));
+  assert.ok(!names(economics, 'v').includes('Insurance'));
+  assert.deepEqual([names(await found('salt'), 'w'), names(await found('vaccines'), 'w')], [['Chemicals'], ['Biologicals']]);
+  // Wages is above Minimum wage, and too wide to say much about it. Below Income it is the place to look.
+  const minimum = await found('minimum wage');
+  assert.ok(minimum.w!.some(([, name, via]) => name === 'Wages' && !via));
+  assert.deepEqual(minimum.nr, undefined);
+  // Wine and Wine and wine making are both below Alcoholic beverages, filed under one topic. Its regulations are listed once.
+  const drinks = await found('alcoholic beverages');
+  const twins = ['Wine', 'Wine and wine making'];
+  assert.ok(twins.every((name) => drinks.v!.some(([, other, via]) => other === name && !via)));
+  const [wine, making] = await Promise.all(twins.map(found));
+  assert.ok(wine.t!.length === 1 && wine.r === making.r);
+  assert.deepEqual(wine.t, making.t);
+  assert.deepEqual(names(drinks, 'v').filter((name) => twins.includes(name)), ['Wine']);
+});
+
+test('a near match keeps Cacao apart from Cocoa and Chocolate, as the path page says', { skip }, async () => {
+  const [cacao, cocoa, chocolate] = (await Promise.all(['lcsh/sh85018593', 'lcsh/sh85027619', 'lcsh/sh85024603'].map(ideaOf))).map((idea) => idea!);
+  // "No list links the two directly."
+  const beside = (idea: Idea) => [idea.w, idea.v, idea.s].flatMap((group) => group ?? []).map(([key]) => key);
+  assert.ok(!beside(cacao).includes(chocolate.k) && !beside(chocolate).includes(cacao.k));
+  assert.ok((await solveIdeaPath(cacao.k, chocolate.k))!.length > 2);
+  // "The Library of Congress does link Spanish and Italian headings spelled “Cacao” to Cocoa, the product, as nearly the same."
+  const spelled = cocoa.m.filter((m) => m[3] === 'close' && m[2] === 'Cacao');
+  assert.deepEqual(spelled.map((m) => manifest.lists[m[0]].slug).sort(), ['bncf', 'bne']);
+  for (const member of spelled) {
+    const link = (await linkOf(cocoa.k, memberKey(member)))!;
+    assert.deepEqual([link.link, link.sources.map(([kind, who]) => `${kind} ${who}`)], ['close', ['stated Library of Congress']]);
+  }
+  // "That does not make the tree the product." No record stands behind both, and neither is beside the other.
+  const records = new Set(cacao.m.map(memberKey));
+  assert.ok(cocoa.m.every((m) => !records.has(memberKey(m))));
+  assert.ok(!beside(cacao).includes(cocoa.k) && !beside(cocoa).includes(cacao.k));
+});
+
+test('the front page’s questions each have an answer', { skip }, async () => {
+  assert.equal(ENTRIES.length, 4);
+  for (const [question, href] of ENTRIES) {
+    const at = new URL(href, 'https://refspec.example');
+    const get = (name: string) => at.searchParams.get(name)!;
+    if (at.pathname === '/connect/') {
+      assert.equal((await ask(get('a'), get('b'))).kind, 'regulations', question);
+    } else if (at.pathname === '/record/') {
+      const item = (await record(get('id')))!;
+      assert.ok(item, question);
+      // An agency's question is about what became of it, and a regulation's about the law it cites.
+      const answered = get('id').startsWith('agency/') ? item.x?.events?.length : item.e?.some(([group]) => group === 'authority');
+      assert.ok(answered, question);
+    } else if (at.pathname === '/rules/') {
+      const [first] = await suggest(get('q'));
+      assert.equal(first.label.toLowerCase(), get('q'), question);
+      const topic = (await record(`${manifest.lists[first.list].slug}/${first.local}`))!;
+      assert.equal(manifest.lists[first.list].slug, 'fr-topic', question);
+      assert.ok(topic.e!.some(([group, , rows]) => group === 'regulations' && rows.length > 0), question);
+    } else assert.fail(`${question} leads to a page that this test does not open`);
+  }
 });

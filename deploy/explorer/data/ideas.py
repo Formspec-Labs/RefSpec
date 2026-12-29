@@ -38,6 +38,7 @@ from agrovoc_links import add_definitions, reconcile_related
 from graph_csr_export import check_graph_size, pack_ideas_csr
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
+from ties import SUBJECT_PARTS
 from write import pack
 
 from refspec.atlas.vocabulary_pack_build import _iterative_tarjan_sccs
@@ -338,6 +339,7 @@ def neighbors(held, ideas):
 
 
 NEARBY = 5
+ROLLED = 5
 LINKING = {"and", "for", "in", "of", "the", "with"}
 PHRASE = 6
 TITLES = 40
@@ -361,7 +363,7 @@ def subjects(held, ideas, near):
     own, sent, called = [], [], []
     for members in ideas:
         words = fold(held.name(members[0][0]))
-        own.append({i for i, how in members if held.slug(i) == TOPIC and how != "words" and held.regulations(i)})
+        own.append(own_topics(held, members))
         sent.append(see.get(words, set()) - own[-1])
         kept = [i for i, how in members if how in ("", "same") and held.slug(i) not in FOREIGN]
         called.append({f" {fold(name)} " for i in kept for name in held.others(i)} if own[-1] else set())
@@ -514,8 +516,44 @@ def qualified_heads(held, ideas):
             yield head, n
 
 
+def own_topics(held, members):
+    """An idea's topics that regulations are filed under. A record that joined by its words alone is not one of them."""
+    return {i for i, how in members if held.slug(i) == TOPIC and how != "words" and held.regulations(i)}
+
+
+def filed(held, members):
+    """The CFR parts filed under an idea's own topics. A part that two of them hold is there once."""
+    return {part for i in own_topics(held, members) for part in held.regulations(i)}
+
+
 def rule_count(held, members):
-    return len({part for i, _ in members if held.slug(i) == TOPIC for part in held.regulations(i)})
+    return len(filed(held, members))
+
+
+def rollup(held, ideas, near):
+    """For each idea, the ideas one step below and above it that have regulations: [address, name, how many, "v" or "w"].
+
+    Income has no regulations of its own, but Wages and Pensions below it do. This leads there and adds nothing to the
+    idea's own count. Each number is the other idea's own count, so it is the one that its page shows. Narrower ideas
+    come first, then wider ones, each with the most regulations first.
+
+    Links that skip a heading ("via") are left out, as in subjects(): they lead from salt to gemstones. So is a wider
+    idea with SUBJECT_PARTS regulations or more, because Administrative practice and procedure says little about any
+    one thing below it. And so is an idea with just the regulations of this one or of one already listed: Wine and
+    Wine and wine making are filed under one topic, and listing both would show the same regulations twice.
+    """
+    parts = [frozenset(filed(held, members)) for members in ideas]
+    labels = [(held.name(members[0][0]), held.key(members[0][0])) for members in ideas]
+    for n, links in enumerate(near):
+        shown, rows = {parts[n]}, []
+        for letter in "vw":
+            most = SUBJECT_PARTS if letter == "w" else math.inf
+            direct = [m for m, via in links[letter].items() if via is None and 0 < len(parts[m]) < most]
+            for m in sorted(direct, key=lambda m: (-len(parts[m]), labels[m])):
+                if parts[m] not in shown:
+                    shown.add(parts[m])
+                    rows.append([labels[m][1], labels[m][0], len(parts[m]), letter])
+        yield rows[:ROLLED]
 
 
 def primary_names(held, ideas):
@@ -666,9 +704,9 @@ def add_ideas(out):
     described = [describe(held, members, near[n], label, also.get(n)) for n, members in enumerate(ideas)]
     add_definitions(held, described)
     leads = list(subjects(held, ideas, near))
-    extra = zip(leads, titled(held, ideas, held.parts), strict=True)
-    for idea, ((own, others), parts) in zip(described, extra, strict=True):
-        idea |= {k: v for k, v in (("t", own), ("o", others), ("p", parts)) if v}
+    extra = zip(leads, titled(held, ideas, held.parts), rollup(held, ideas, near), strict=True)
+    for idea, ((own, others), parts, rolled) in zip(described, extra, strict=True):
+        idea |= {k: v for k, v in (("t", own), ("o", others), ("p", parts), ("nr", rolled)) if v}
     files = {"graph": pack_ideas_csr(described, compact=True)}
     for start in range(0, len(described), IDEAS_PER_FILE):
         files[str(start // IDEAS_PER_FILE)] = orjson.dumps(described[start : start + IDEAS_PER_FILE])

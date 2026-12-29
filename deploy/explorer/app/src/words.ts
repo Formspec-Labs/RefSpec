@@ -15,6 +15,14 @@ export const QUESTIONS: Question[] = [
   { path: '/law/', icon: 'laws', ask: 'Where did a law end up in the U.S. Code?', hint: 'Use its popular name, such as Obamacare', box: 'Popular name or public law number', lists: ['law'], none: 'No law here has that name.',
     try: [['law/111-148', 'Patient Protection and Affordable Care Act'], ['law/116-136', 'CARES Act'], ['law/107-56', 'USA PATRIOT Act'], ['law/104-191', 'HIPAA']] },
 ];
+/** Questions that the front page answers in one tap, one for each kind of record it counts. Nobody has to know what to
+ * type first. connect.test.ts opens each one, so a question whose answer has gone fails there. */
+export const ENTRIES: [ask: string, href: string][] = [
+  ['How are the EPA and the Clean Air Act connected?', '/connect/?a=agency/environmental-protection-agency&b=law/1955-ch360'],
+  ['What happened to the Immigration and Naturalization Service?', '/record/?id=agency/immigration-and-naturalization-service'],
+  ['Which regulations cover food labeling?', '/rules/?q=food+labeling'],
+  ['What law backs 40 CFR 112?', '/record/?id=cfr/40-112'],
+];
 export const COLLECTIONS: [id: string, name: string, about: string][] = [
   ['agencies', 'Agencies and courts', 'Names, histories and codes'],
   ['laws', 'Laws and the U.S. Code', 'Popular names, executive orders and every section'],
@@ -129,6 +137,15 @@ export const namedLawLinks = (names: [string, [string, string][], ...unknown[]][
 };
 export const CROSS: Group[] = ['same', 'close', 'wider', 'tighter', 'nearby'];
 
+/** How far a match goes, in the words a page prints beside it. Only the first says that two records are one thing. */
+export const GRADE = { same: 'Same concept', close: 'Nearly the same — not asserted identical' } as const;
+/** For a record that joins a subject only because it uses the same words. data/ideas.py gives it no links and no regulations. */
+export const WORDS_ONLY = 'Same words only — not stated by either publisher; excluded from connections and regulation counts';
+/** Why a near match stands beside a subject and is still kept apart from it. */
+export const NEAR = 'A near match says that two terms mean nearly the same thing, not that they are the same. RefSpec keeps the difference. It lists a near match beside the subject. It does not make two subjects one, and it does not link two subjects that share a near match.';
+/** The two ends of the first example on the path page. connect.test.ts checks each statement against the data. */
+export const NEAR_EXAMPLE = 'Take Cacao, the tree, and Chocolate. No list links the two directly. The Library of Congress does link Spanish and Italian headings spelled “Cacao” to Cocoa, the product, as nearly the same. That does not make the tree the product.';
+
 export const RIGHTS: Record<string, [string, string]> = {
   pd: ['US government work', 'Free to reuse in the United States.'],
   ccby: ['CC BY 4.0', 'Free to reuse with credit to the publisher.'],
@@ -157,6 +174,15 @@ export function said([kind, text, date]: Source): string {
   if (kind === 'review') return `${text.endsWith('blind') ? 'Matched by RefSpec AI reviewers who worked apart' : text.endsWith('one reader') ? 'Matched by one RefSpec AI reader' : 'Checked by RefSpec reviewers'}, ${day(date)}`;
   if (kind === 'rule') return `Worked out by a rule: ${text[0].toLowerCase()}${text.slice(1).replace(/\.$/, '')}`;
   return `${text} says so, ${day(date)}`;
+}
+
+/** Who says that two records match, and which of the two they publish. `sides` names each end, as in "this list".
+ * A review or a rule stands on neither side, so it keeps its own words. */
+export function attested(source: Source, sides: [publisher: string, what: string][]): string {
+  const [kind, text, date] = source;
+  if (kind !== 'stated') return said(source);
+  const side = sides.find(([publisher]) => publisher === text)?.[1] ?? 'neither';
+  return `${text}, which publishes ${side}, says so, ${day(date)}`;
 }
 
 const LANGUAGES = new Intl.DisplayNames('en', { type: 'language' });

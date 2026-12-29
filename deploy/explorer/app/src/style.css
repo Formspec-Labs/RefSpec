@@ -108,4 +108,10 @@ ol.strand{list-style:none;margin:0;padding:0}.tie b{display:block;color:var(--in
 .free .more{font:inherit;font-weight:500;color:var(--mark)}.pages.moves{margin-top:4px;max-width:none}
 @media(max-width:640px){.free form{display:grid;grid-template-columns:1fr auto}.subject:first-child{grid-column:1/-1;border-bottom:var(--line)}.subject+.subject{border-left:0}.subject label{min-width:62px}}
 .hint{margin-bottom:12px}
+/* What the site holds, and questions it answers in one tap. Two columns at every width keep it short. */
+.scope{margin-top:20px}.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;border-top:var(--begin);margin-bottom:16px}.kinds li{display:flex;flex-wrap:wrap;gap:0 14px;align-content:start;padding:8px 0 3px;border-bottom:var(--line)}.kinds b{flex:1 0 100%;font-size:.9375rem}.kinds a{font-size:.9375rem;line-height:1.3;padding:7px 0;font-variant-numeric:tabular-nums}
+.scope .row{padding:8px 0}.scope .row b{font-size:1rem;font-weight:500}@media(min-width:821px){.scope .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}}
+/* Who stands behind a match. A solid line for a publisher's own word, a dashed one for a review, a chain or a near match, a dotted one for what neither states. */
+.tier{border-left:var(--connect);padding-left:18px;margin-top:22px}.tier.weighed{border-left-style:dashed}.tier.words{border-left:3px dotted var(--quiet)}.tier>.rows{border-top:var(--line)}.tier summary{font-weight:500}.rec .tier{margin-top:14px}
+.tag .badge{font-size:.8125rem;padding:2px 7px;white-space:nowrap}
 .tell .rows+p{margin:12px 0 4px}.tell .rows+p+p{margin:0 0 14px}.tell .rows:empty{border:0}
