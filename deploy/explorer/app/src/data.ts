@@ -1,5 +1,4 @@
-import { liveResolveRefSpecKey, type LiveResolveMatch } from './ddkLive.ts';
-import { citation, place as filed, tokens } from './text.ts';
+import { citation, fold, forms, place as filed, tokens, yearOnly } from './text.ts';
 
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
@@ -9,7 +8,7 @@ export type Group =
 
 export interface List {
   slug: string; collection: string; rights: string; publisher: string; name: string; about: string;
-  source: string; date: string; count: number; pages: string[]; roots: number; parts: number;
+  source: string; date: string; count: number; pages: string[]; roots: number; parts: number; defined: number;
   best: [local: string, label: string, code: string | null][];
 }
 export type Source = [kind: 'stated' | 'review' | 'rule', text: string, date: string];
@@ -17,7 +16,7 @@ export interface Manifest {
   version: string; atlas: string; release: string; count: number; links: number; names: number;
   firsts: number[]; words: string[]; lists: List[]; sources: Source[]; between: [number, number, number][];
   ties: string;
-  ideas: { at: string; count: number; perFile: number; keyFiles: number };
+  ideas: { at: string; count: number; perFile: number; keyFiles: number; foreignKeyFiles?: number };
 }
 /** One line in a list of results. */
 export interface Title {
@@ -32,8 +31,11 @@ export interface AgencyEvent {
 }
 /** A place that text moved from or to, its record if there is one, and whether it was a note there, and on this page. */
 export type Move = [title: string | number, section: string, local: string | null, note: boolean, here: boolean];
+export type LawName = [name: string, places: [string, string][], cite?: [volume: number, page: number] | null];
+export type AgencyName = [name: string, relation: 'same' | 'partOf' | null, reasoning: string, citations: [label: string, url: string][]];
+export type SectionName = [name: string, law: string];
 export interface Extra {
-  fr?: number; events?: AgencyEvent[]; names?: [name: string, places: [string, string][], cite?: [volume: number, page: number] | null][]; no?: [string, string][]; codes?: [string, string][];
+  fr?: number; events?: AgencyEvent[]; names?: (LawName | AgencyName | SectionName)[]; no?: [string, string][]; codes?: [string, string][];
   lcnaf?: [string, string | null]; basis?: string; unmatched?: string;
   /** The day a public law was made and its page in the Statutes at Large. Either can be missing. */
   act?: [date: string, page: string];
@@ -50,14 +52,35 @@ export interface Extra {
   requests?: [reference: string, status: string | null, concluded: string | null, expires: string | null][]; in2001?: boolean;
   /** The office a form's agency code names, when the Federal Register lists only the department around it. */
   office?: string;
+  urls?: [title: string, url: string][]; urlsSource?: [publisher: string, date: string]; urlsTotal?: number;
+  pastApprovalDate?: boolean;
+  samAccounts?: string[];
 }
 export interface Item {
   l: number; k: string; n: string; c?: string; p?: string; d?: string; o?: string[]; s?: string; g?: string; u?: string;
   a?: [string, string?][]; m?: string[]; e?: [Group, number[], Neighbor[]][]; x?: Extra;
 }
+/** The third value is a reviewer's explanation on an agency, a Stat. page on a law. */
+export function namesFor(slug: string, names: Extra['names'] = []) {
+  return {
+    agency: slug === 'agency' ? names.filter((row): row is AgencyName => row.length === 4) : [],
+    section: slug === 'usc' ? names.filter((row): row is SectionName => row.length === 2 && typeof row[1] === 'string') : [],
+    laws: slug === 'law' ? names.filter((row): row is LawName => Array.isArray(row[1])) : [],
+  };
+}
+
+/** A bridged account may be flagged on the agency or in the source for its links. */
+export function samBridge(item: Item) {
+  const accounts = new Set(item.x?.samAccounts);
+  return (group: Group, sources: Source[], local: string) =>
+    (group === 'accounts' || group === 'holders') && (sources.some(([, text]) => text.includes('via SAM.gov')) ||
+      (group === 'accounts' && (accounts.has(local) || accounts.has(`treasury-account/${local}`))));
+}
+
 export type Definition = [local: string, label: string, pattern: string | null, examples: string[]];
 export type Row = [local: string, label: string, code: string | null, part: string | null, links: number];
 
+export const CACHE_SIZE = 400;
 const NAMES_PER_FILE = 256;
 const KEY_FILES = 2048;
 const BASE = '/data/';
@@ -90,7 +113,7 @@ export function bytes(name: string): Promise<ArrayBuffer> {
     file.catch(() => held.delete(name));
   }
   held.set(name, file);
-  if (held.size > 400) held.delete(held.keys().next().value!);
+  if (held.size > CACHE_SIZE) held.delete(held.keys().next().value!);
   return file;
 }
 
@@ -147,15 +170,6 @@ export async function record(key: string): Promise<Item | null> {
   return null;
 }
 
-/** Optional live exact-key lookup via `POST /api/resolve`; returns `null` when offline so callers fall back to static hashes. */
-export async function resolveKeyLive(
-  dataset: string,
-  key: string | number | (string | number)[],
-  options: { indexName?: string; fields?: string[]; keyEncoding?: 'raw' | 'at' | 'hex' | 'colon' } = {},
-): Promise<LiveResolveMatch[] | null> {
-  return liveResolveRefSpecKey(dataset, key, options);
-}
-
 interface Words { head: [string, number, number][]; starts: number[]; body: Uint8Array }
 const wordFiles = new WeakMap<ArrayBuffer, Words>();
 
@@ -186,35 +200,31 @@ function unpack({ starts, body }: Words, at: number, into: Set<number>) {
   }
 }
 
-/** The word as typed, with its plural or singular. */
-function forms(word: string): string[] {
-  if (word.length < 4 || /\d/.test(word)) return [word];
-  if (word.endsWith('ies')) return [word, `${word.slice(0, -3)}y`];
-  if (word.endsWith('s') && !word.endsWith('ss')) return [word, word.slice(0, -1), ...(word.endsWith('es') ? [word.slice(0, -2)] : [])];
-  return [word, `${word}s`, `${word}es`, ...(word.endsWith('y') ? [`${word.slice(0, -1)}ies`] : [])];
-}
-
 const PREFIX_FILES = 3;
 
 /** Records that hold a word. With `open`, also longer words that start with it. */
-async function holding(word: string, open: boolean): Promise<Set<number>> {
-  const found = new Set<number>();
+async function holding(word: string, open: boolean) {
+  const literal = new Set<number>();
+  const variants = new Set<number>();
+  const prefix = new Set<number>();
+  const spellings = forms(word);
   await Promise.all(
-    forms(word).map(async (form) => {
+    spellings.map(async (form) => {
       const file = await words(Math.max(0, place(manifest.words, form)));
       const at = file.head.findIndex(([w]) => w === form);
-      if (at >= 0) unpack(file, at, found);
+      if (at >= 0) unpack(file, at, form === word ? literal : variants);
     }),
   );
   if (open && word.length > 1) {
     const first = Math.max(0, place(manifest.words, word));
     for (let f = first; f < Math.min(first + PREFIX_FILES, manifest.words.length); f++) {
       const file = await words(f);
-      file.head.forEach(([w], i) => w.startsWith(word) && unpack(file, i, found));
+      file.head.forEach(([w], i) => w.startsWith(word) && !spellings.includes(w) && unpack(file, i, prefix));
       if (file.head[file.head.length - 1][0] > `${word}\uffff`) break;
     }
   }
-  return found;
+  const all = new Set([...literal, ...variants, ...prefix]);
+  return { all, rank: (n: number) => literal.has(n) ? 0 : variants.has(n) ? 1 : 2 };
 }
 
 /** Letters to add, drop, change or swap to turn one word into another, counted up to a limit. */
@@ -276,24 +286,64 @@ export interface Results {
   suggestion: string | null;
 }
 
+/** Resolve only citations that exist in this release. A shared first page can name several laws. */
+export async function citedRecords(text: string, single = false): Promise<{ numbers: number[]; key?: string; ambiguous?: boolean }> {
+  const keys = citation(text);
+  if (keys[0]?.startsWith('stat/')) {
+    const pages = (await import('../statutes.ts')).default;
+    const laws = pages[keys[0].slice(5)] ?? [];
+    // The reader links a shared page to search, where all its laws can be listed.
+    if (single && laws.length > 1) return { numbers: [], ambiguous: true };
+    const numbers = (await Promise.all(laws.map(hashed))).flat();
+    return { numbers, key: laws.length === 1 && numbers.length ? laws[0] : undefined };
+  }
+  for (const key of keys) {
+    const numbers = await hashed(key);
+    if (numbers.length) return { numbers, key };
+  }
+  return { numbers: [] };
+}
+
+async function exactNames(split: string[]) {
+  const name = split.join(' ');
+  const exact = await hashed(`=${name}`);
+  if (exact.length && split.length > 1) return exact;
+  const variants = new Set([fold(name), ...forms(split.at(-1)!).map((word) => [...split.slice(0, -1), word].join(' '))]);
+  variants.delete(name);
+  return [...exact, ...(await Promise.all([...variants].map((v) => hashed(`=${v}`)))).flat()];
+}
+
+/** Check only the small live page against the static address index, even for very broad searches. */
+export async function additionalHits<T extends { key: string }>(live: T[], numbers: number[]) {
+  if (!live.length) return [];
+  const hits = new Set(numbers);
+  const duplicate = await Promise.all(live.map(async ({ key }) => (await hashed(key)).some((n) => hits.has(n))));
+  return live.filter((_, i) => !duplicate[i]);
+}
+
 export async function search(text: string): Promise<Results> {
   const split = tokens(text);
-  if (!split.length) return { exact: [], all: [], missing: [], suggestion: null };
-  const cited = (await Promise.all(citation(text).map(hashed))).find((found) => found.length) ?? [];
-  const [exact, sets] = await Promise.all([
-    hashed(`=${split.join(' ')}`),
+  if (!split.length || yearOnly(text)) return { exact: [], all: [], missing: [], suggestion: null };
+  const [cited, exact, sets] = await Promise.all([
+    citedRecords(text), exactNames(split),
     Promise.all(split.map((word, i) => holding(word, i === split.length - 1))),
   ]);
-  const [smallest, ...rest] = [...sets].sort((a, b) => a.size - b.size);
-  const all = [...smallest].filter((n) => rest.every((set) => set.has(n))).sort((a, b) => a - b);
-  const missing = split.filter((_, i) => !sets[i].size);
+  const first = new Set([...cited.numbers, ...exact]);
+  const [smallest, ...rest] = [...sets].sort((a, b) => a.all.size - b.all.size);
+  const tiers: number[][] = [[], [], []];
+  for (const n of smallest.all) {
+    if (first.has(n) || !rest.every((set) => set.all.has(n))) continue;
+    const rank = sets.reduce((worst, set) => Math.max(worst, set.rank(n)), 0);
+    tiers[rank].push(n);
+  }
+  const all = [...first, ...tiers.flatMap((tier) => tier.sort((a, b) => a - b))];
+  const missing = split.filter((_, i) => !sets[i].all.size);
   let suggestion = null;
   if (missing.length) {
     const fixed = await Promise.all(split.map(async (word) => (missing.includes(word) ? nearest(word) : word)));
     if (fixed.every(Boolean)) suggestion = fixed.join(' ');
   }
-  const first = [...new Set([...cited, ...exact])];
-  return { exact: first, all: [...first, ...all.filter((n) => !first.includes(n))], missing, suggestion };
+  return { exact: [...first], all, missing, suggestion };
 }
 
 /** The list that each record is in, by record number. */

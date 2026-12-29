@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ddkNodeKey } from './src/connect.ts';
 import { test } from 'node:test';
 import {
+  explorerKeyForDataset,
   liveGraphNeighborsRefSpec,
   liveResolveRefSpecKey,
   liveSearchRefSpec,
   SLUG_TO_DDK_DATASET,
 } from './src/ddkLive.ts';
 
-test('liveSearchRefSpec parses Viewer results[] + locator.primaryKey and skips unmapped/IRI-only rows', async () => {
+test('liveSearchRefSpec parses Viewer results[] + locator.primaryKey and resolves agency IRIs and skips unmapped rows', async () => {
   const hits = await liveSearchRefSpec('water', {
     baseUrl: 'https://ddk.spicygov.ai',
     fetchImpl: (async (url, init) => {
@@ -57,7 +60,7 @@ test('liveSearchRefSpec parses Viewer results[] + locator.primaryKey and skips u
   });
   assert.deepEqual(
     hits?.map((h) => h.key),
-    ['usc/33-1251', 'cfr/40-112'],
+    ['usc/33-1251', 'cfr/40-112', 'agency/environmental-protection-agency'],
   );
   assert.equal(SLUG_TO_DDK_DATASET.usc, 'usc-section-names');
   assert.equal(SLUG_TO_DDK_DATASET.cfr, 'cfr-parts');
@@ -89,7 +92,7 @@ test('liveResolveRefSpecKey requires indexName/fields, normalizes scalar keys, a
   assert.deepEqual(resolved?.[0]?.matchedKey, ['EPA']);
   assert.deepEqual(resolved?.[0]?.successorKey, ['environmental-protection-agency']);
 
-  const neighbors = await liveGraphNeighborsRefSpec('agency-registry-organizations', ['environmental-protection-agency'], {
+  const neighbors = await liveGraphNeighborsRefSpec('agency-registry-organizations', ['urn:ref:federal-register-agency:145'], {
     direction: 'out',
     fetchImpl: (async (url, init) => {
       assert.equal(String(url), 'https://ddk.spicygov.ai/api/graph');
@@ -127,4 +130,56 @@ test('live DDK helpers enforce host allowlist, abort signal, byte cap, and insta
   const controller = new AbortController();
   controller.abort();
   assert.equal(await liveSearchRefSpec('water', { signal: controller.signal }), null);
+});
+
+test('graph keys round-trip the primary columns and types in tables.py and the agency registry', async () => {
+  const tables = readFileSync(new URL('../data/tables.py', import.meta.url), 'utf8');
+  const catalog = readFileSync(new URL('../../ddk/catalog.py', import.meta.url), 'utf8');
+  assert.match(tables, /def number\([^]*?pa\.int32\(\)/);
+  assert.match(catalog, /ORG: Table\([^]*?keys="resource_iri"/);
+  const cases = [
+    ['law', '111-148', { law: '111-148' }],
+    ['usc', '42-1395w-4', { title: 42, section: '1395w-4' }],
+    ['cfr', '41-201-1', { cfr_title: 41, cfr_part: '201-1' }],
+    ['agency', 'environmental-protection-agency', { resource_iri: 'urn:ref:federal-register-agency:145' }],
+    ['eo', '12866', { executive_order: '12866' }],
+    ['omb-form', '0579-0146', { control_number: '0579-0146' }],
+  ] as const;
+  for (const [slug, local, primary] of cases) {
+    const dataset = SLUG_TO_DDK_DATASET[slug];
+    if (slug !== 'agency') {
+      const schema = tables.split(`"${dataset}": [`)[1]?.split(']')[0];
+      const columns = [...schema.matchAll(/(number|needed)\("([^"]+)"/g)].slice(0, Object.keys(primary).length);
+      assert.deepEqual(columns.map(([, kind, name]) => [name, kind === 'number' ? 'number' : 'string']),
+        Object.entries(primary).map(([name, value]) => [name, typeof value]), dataset);
+    }
+    const key = ddkNodeKey(slug, local);
+    assert.deepEqual(key, Object.values(primary));
+    const neighbors = await liveGraphNeighborsRefSpec(dataset, key!, {
+      fetchImpl: async (_, init) => {
+        assert.deepEqual(JSON.parse(String(init?.body)).node, { dataset, key: Object.values(primary) });
+        return Response.json({ neighbors: [] });
+      },
+    });
+    assert.deepEqual(neighbors, []);
+    const expected = { key: `${slug}/${local}`, listSlug: slug };
+    assert.deepEqual(explorerKeyForDataset(dataset, {}, primary), expected);
+    assert.deepEqual(explorerKeyForDataset(dataset, { key }, null), expected);
+  }
+  assert.equal(ddkNodeKey('usc', 'bad-123'), null);
+  assert.equal(ddkNodeKey('agency', 'no-such-office'), null);
+  assert.equal(explorerKeyForDataset(SLUG_TO_DDK_DATASET.agency, { key: ['urn:ref:federal-register-agency:999999'] }, null), null);
+});
+
+test('the OMB filter requests the control-number dataset and returns record URLs under omb-form', async () => {
+  const hits = await liveSearchRefSpec('tuberculosis', {
+    dataset: SLUG_TO_DDK_DATASET['omb-form'],
+    fetchImpl: async (_, init) => {
+      const { dataset } = JSON.parse(String(init?.body));
+      assert.equal(dataset, 'omb-control-numbers');
+      return Response.json({ rows: [{ dataset, key: ['0579-0146'], title: 'Tuberculosis' }] });
+    },
+  });
+  assert.equal(hits?.[0].key, 'omb-form/0579-0146');
+  assert.equal(hits?.[0].listSlug, 'omb-form');
 });

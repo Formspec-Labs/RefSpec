@@ -79,6 +79,21 @@ export function Section({ title, side, children }: { title: ComponentChildren; s
   );
 }
 
+/** Keep long groups readable without hiding the remaining links. */
+export function Preview<T>({ items, label = '', children }: {
+  items: T[]; label?: string; children: (item: T) => ComponentChildren;
+}) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      {(all ? items : items.slice(0, 12)).map(children)}
+      {items.length > 12 && <button type="button" class="more" aria-expanded={all} onClick={() => setAll(!all)}>
+        {all ? 'Show fewer' : `Show all ${count(items.length)}`}{label && ` ${label}`}
+      </button>}
+    </>
+  );
+}
+
 export interface Line { key: string; label: string; code?: string | 0 | null; part?: string | null; note?: ComponentChildren }
 
 /** Codes that only repeat the address of a library record are noise beside its name. */

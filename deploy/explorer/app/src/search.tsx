@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
-import { listNumber, listsOfAll, manifest, search, titles } from './data.ts';
+import { additionalHits, listNumber, listsOfAll, manifest, search, titles } from './data.ts';
 import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, shouldShowIdeaFirst } from './ideas.ts';
-import { IdeaView } from './idea.tsx';
+import { IdeaView, LANGUAGES } from './idea.tsx';
 import { Fits, lineOf } from './question.tsx';
 import { Rows, SearchBox, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { isAppendix } from './text.ts';
 import { count, many } from './words.ts';
 
 const STEP = 25;
@@ -19,9 +20,7 @@ async function find(text: string, only: string) {
   const exact = found.exact.filter(keep);
   const rest = found.all.slice(found.exact.length).filter(keep);
   const exactCollections = exact.map((n) => manifest.lists[lists[n]].collection);
-  const preview = await titles([...exact, ...rest].slice(0, 200));
-  const staticKeys = new Set(preview.map((t) => `${manifest.lists[t.list].slug}/${t.local}`));
-  return { ...found, idea, exact, rest, exactCollections, staticKeys, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
+  return { ...found, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
 function More({ numbers }: { numbers: number[] }) {
@@ -40,7 +39,7 @@ function More({ numbers }: { numbers: number[] }) {
 }
 
 /** Supplemental live matches fetched asynchronously after static results render instantly. */
-function LiveMatches({ q, only, staticKeys, onState }: { q: string; only: string; staticKeys: Set<string>; onState: (hasLive: boolean) => void }) {
+function LiveMatches({ q, only, all, onState }: { q: string; only: string; all: number[]; onState: (hasLive: boolean) => void }) {
   const [hits, setHits] = useState<LiveSearchHit[]>([]);
   useEffect(() => {
     const dataset = only ? SLUG_TO_DDK_DATASET[only] : undefined;
@@ -51,19 +50,19 @@ function LiveMatches({ q, only, staticKeys, onState }: { q: string; only: string
     }
     const controller = new AbortController();
     let active = true;
-    liveSearchRefSpec(q, { ...(dataset ? { dataset } : {}), signal: controller.signal }).then((found) => {
-      if (!active || controller.signal.aborted) return;
-      const filtered = (found ?? []).filter(
-        (hit) => (!only || hit.listSlug === only) && !staticKeys.has(hit.key),
-      );
+    liveSearchRefSpec(q, { dataset, signal: controller.signal }).then(async (found) => {
+      if (!active) return;
+      const live = (found ?? []).filter((hit) => !only || hit.listSlug === only);
+      const filtered = await additionalHits(live, all);
+      if (!active) return;
       setHits(filtered);
       onState(filtered.length > 0);
-    });
+    }).catch(() => { if (active) onState(false); });
     return () => {
       active = false;
       controller.abort();
     };
-  }, [q, only, staticKeys]);
+  }, [q, only, all]);
 
   if (!hits.length) return null;
   return (
@@ -88,8 +87,9 @@ export function Search({ q, only }: { q: string; only: string }) {
       <SearchBox value={q} label="Name, code or subject" list={list && only} />
       {q && (
         <Wait on={found}>
-          {({ idea, exact, rest, exactCollections, staticKeys, sizes, suggestion, missing }) => {
-            const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections);
+          {({ idea, exact, rest, exactCollections, all, sizes, suggestion, missing }) => {
+            const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign);
+            const language = LANGUAGES.find(([slug]) => slug === idea?.foreign)?.[1];
             return (
               <>
                 {idea && ideaFirst && (
@@ -107,13 +107,15 @@ export function Search({ q, only }: { q: string; only: string }) {
                     ))}
                   </nav>
                 )}
-                {exact.length > 0 && <><h2>Exact {exact.length === 1 ? 'match' : 'matches'}</h2><More numbers={exact} /></>}
+                {exact.length > 0 && <>{isAppendix(q)
+                  ? <><h2>U.S. Code title</h2><p class="quiet">This edition has no separate appendix records.</p></>
+                  : <h2>Exact {exact.length === 1 ? 'match' : 'matches'}</h2>}<More numbers={exact} /></>}
                 {!list && /\d/.test(q) && !/\s/.test(q) && <Fits value={q} />}
                 {rest.length > 0 && <><h2>{exact.length ? 'Also contains' : 'Results for'} “{q}”</h2><p class="quiet">{many(rest.length, 'record')}</p><More numbers={rest} /></>}
-                <LiveMatches q={q} only={only} staticKeys={staticKeys} onState={setHasLive} />
+                <LiveMatches key={JSON.stringify([q, only])} q={q} only={only} all={all} onState={setHasLive} />
                 {idea && !ideaFirst && (
                   <>
-                    <h2>Also a subject in another list</h2>
+                    <h2>{idea.foreign ? <span class="badge">{language ?? 'Other language'} match for “{q}”</span> : 'Also a subject in another list'}</h2>
                     <IdeaView idea={idea} />
                   </>
                 )}

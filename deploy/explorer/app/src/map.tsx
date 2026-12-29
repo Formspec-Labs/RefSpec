@@ -12,7 +12,7 @@ interface Group { title: string; at: string; shown: Near[]; left: number; by: st
 interface Column { groups: Group[]; again: number }
 
 /** What each record on the path leads to, without the ones already on the map. */
-function columns(path: string[], near: Map<string, Near[]>, all: Ties, wide: Record<string, number>): Column[] {
+export function columns(path: string[], near: Map<string, Near[]>, all: Ties, wide: Record<string, number>): Column[] {
   const seen = new Set(path);
   const made: Column[] = [];
   path.forEach((from, n) => {
@@ -35,7 +35,11 @@ function columns(path: string[], near: Map<string, Near[]>, all: Ties, wide: Rec
       const shown = found.slice(0, wide[at] ?? FIRST);
       const picked = found.find(({ key }) => key === next);
       if (picked && !shown.includes(picked)) shown.push(picked);
-      return { title, at, shown, left: found.length - shown.length, by: [...(found.some(({ link }) => link === 'cites' || link === 'citedby') ? [CITING[slugOf(from)].replace(/\.$/, '')] : []), ...new Set(shown.flatMap(({ sources }) => sources.map(said)))].join('. ') };
+      const cites = shown.some(({ link }) => link === 'cites' || link === 'citedby');
+      const note = cites ? CITING[slugOf(from)]?.replace(/\.$/, '') : undefined;
+      const sources = new Set(shown.flatMap(({ sources }) => sources.map(said)));
+      const by = [note, ...sources].filter(Boolean).join('. ');
+      return { title, at, shown, left: found.length - shown.length, by };
     });
     const again = new Set(links.filter(({ key }) => seen.has(key) && key !== path[n - 1] && key !== next).map(({ key }) => key)).size;
     made.push({ groups, again });
@@ -114,12 +118,12 @@ export function LinkMap({ item, start }: { item: Item; start: string }) {
   if (failed && !all) return <p class="note stop" role="alert">The map did not load. Check your connection, or use the list.</p>;
   if (!all) return <p class="quiet" role="status">Loading</p>;
   const at = path[path.length - 1];
-  const box = (key: string, name: string, column: number, code?: string) => {
+  const box = (key: string, name: string, column: number, code?: string, viaSam?: boolean) => {
     const shared = column > 1 ? common(all, start, key) : 0;
     const kind = CROSS.some((g) => near.get(path[column - 1])?.some((n) => n.key === key && n.link === g)) ? listOf(key).name : '';
     // One line under the group names every source in it, so a link that nobody states says so itself.
     const ruled = near.get(path[column - 1])?.find((n) => n.key === key && (n.link === 'authority' || n.link === 'allows'))?.sources.every(([how]) => how === 'rule');
-    const under = [!kind && code !== name && code, kind, ruled && 'Worked out by a rule', shared > 0 && `${many(shared, 'link')} in common with the start`].filter(Boolean).join('. ');
+    const under = [!kind && code !== name && code, kind, viaSam && 'via SAM.gov', ruled && 'Worked out by a rule', shared > 0 && `${many(shared, 'link')} in common with the start`].filter(Boolean).join('. ');
     return (
       <button type="button" class="dot" data-key={key} key={key} aria-pressed={path[column] === key} onClick={() => tap(key, name, column)}>
         {lined(name)}{under && <small>{under}</small>}
@@ -138,7 +142,7 @@ export function LinkMap({ item, start }: { item: Item; start: string }) {
               {groups.map(({ title, at: group, shown, left, by }) => (
                 <>
                   <h3>{title}</h3>
-                  {shown.map((one) => box(one.key, one.name, n + 1, one.code))}
+                  {shown.map((one) => box(one.key, one.name, n + 1, one.code, one.viaSam))}
                   {left > 0 && <button type="button" class="more" onClick={() => setWide({ ...wide, [group]: (wide[group] ?? FIRST) + MORE })}>Show {left > MORE ? `${MORE} more of ${count(left)}` : `${left} more`}</button>}
                   {by && <small class="by">{by}</small>}
                 </>

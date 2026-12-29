@@ -1,15 +1,15 @@
-import { bytes, json, manifest, under, type List } from './data.ts';
-import { fold, place, tokens } from './text.ts';
+import { bytes, json, manifest, record, under, type Item, type List, type Ref } from './data.ts';
+import { citationsIn, fold, forms, place, tokens } from './text.ts';
 
 /** How a record came to belong to an idea: the heading it starts from, a match, or only its words. */
-export type How = '' | 'same' | 'close' | 'words';
+export type How = '' | 'same' | 'close' | 'words' | 'derived_2hop';
 export type Member = [list: number, local: string, name: string, how: How];
-export type Near = [key: string, name: string];
+export type Near = [key: string, name: string, via?: string];
 /** One thing that several lists name. data/ideas.py groups them. */
 export interface Idea {
   k: string; n: string; m: Member[];
   /** Its definition, and the list that gives it. */
-  d?: [text: string, list: number];
+  d?: [text: string, list: number, label?: string];
   /** The wider terms that each list files it under. */
   f?: [list: number, terms: string[], how?: 'words'][];
   /** How many regulations are filed under it. */
@@ -21,12 +21,22 @@ const file = (name: string | number) => `${manifest.ideas.at}/${name}`;
 
 async function numberOf(text: string): Promise<number | undefined> {
   const at = place(text);
-  return under(at, await bytes(file(`k/${at[0] % manifest.ideas.keyFiles}`)))[0];
+  const foreign = text.startsWith('~') && manifest.ideas.foreignKeyFiles;
+  const shard = at[0] % (foreign || manifest.ideas.keyFiles);
+  return under(at, await bytes(file(`${foreign ? 'kf' : 'k'}/${shard}`)))[0];
 }
+
+const blocks = new WeakMap<ArrayBuffer, Idea[]>();
 
 export async function ideaAt(n: number): Promise<Idea> {
   const { perFile } = manifest.ideas;
-  return (await json<Idea[]>(file(Math.floor(n / perFile))))[n % perFile];
+  const buffer = await bytes(file(Math.floor(n / perFile)));
+  let block = blocks.get(buffer);
+  if (!block) {
+    block = JSON.parse(new TextDecoder().decode(buffer)) as Idea[];
+    blocks.set(buffer, block);
+  }
+  return block[n % perFile];
 }
 
 export async function ideaOf(key: string): Promise<Idea | null> {
@@ -35,12 +45,26 @@ export async function ideaOf(key: string): Promise<Idea | null> {
   return idea?.k === key ? idea : null;
 }
 
-/** The idea with this name, in English first and then in any other language held. */
-export async function ideaNamed(text: string): Promise<Idea | null> {
+/** Keep the language of the matched name separate from the Idea itself. */
+export async function ideaNamed(text: string): Promise<(Idea & { foreign?: string }) | null> {
   const name = fold(text);
   if (!name) return null;
-  const n = (await numberOf(`=${name}`)) ?? (await numberOf(`~${name}`));
-  return n === undefined ? null : ideaAt(n);
+  const english = await numberOf(`=${name}`);
+  if (english !== undefined) return ideaAt(english);
+  // The shared fold removes just the s from e.g. "volcanoes".
+  const words = tokens(text);
+  const last = words.pop()!;
+  for (const variant of forms(last).slice(1)) {
+    const other = fold([...words, variant].join(' '));
+    if (other === name) continue;
+    const n = await numberOf(`=${other}`);
+    if (n !== undefined) return ideaAt(n);
+  }
+  const n = await numberOf(`~${name}`);
+  if (n === undefined) return null;
+  const idea = await ideaAt(n);
+  const member = idea.m.find((m) => listOfMember(m).collection === 'world' && fold(m[2]) === name);
+  return { ...idea, foreign: member ? listOfMember(member).slug : 'world' };
 }
 
 /** Every English name at once, for reading a whole text. About a megabyte. */
@@ -55,8 +79,52 @@ export async function englishNames(): Promise<(folded: string) => number | undef
 /** Pairs of ideas, each with a shortest walk between them. */
 export const paths = () => json<Near[][]>(file('paths'));
 
+/** Saved solutions can contain just the stops. Read bridge labels only on reveal. */
+export async function solution(path: Near[]): Promise<Near[]> {
+  return Promise.all(path.map(async (step, i) => {
+    if (!i || step[2]) return step;
+    const from = await ideaOf(path[i - 1][0]);
+    const link = [from?.w, from?.v, from?.s].flatMap((group) => group ?? []).find(([key]) => key === step[0]);
+    return link ?? step;
+  }));
+}
+
 export const listOfMember = ([list]: Member): List => manifest.lists[list];
 export const inList = (idea: Idea, slug: string) => idea.m.filter((m) => listOfMember(m).slug === slug);
+
+export const memberKey = ([list, local]: Member) => `${manifest.lists[list].slug}/${local}`;
+export const topicMembers = (idea: Idea) => inList(idea, 'fr-topic').filter((m) => m[3] !== 'words');
+
+const links = (item: Item, slug: string, exact = false) => (item.e ?? [])
+  .filter(([group]) => group === 'same' || (!exact && group === 'close'))
+  .flatMap(([, , rows]) => rows.filter(([list]) => manifest.lists[list].slug === slug).map(([, local]) => `${slug}/${local}`));
+
+interface Membership { idea: Idea; member: Member; bridge?: Ref }
+
+/** Only roots are indexed by address. Require membership even when a label matches. */
+export async function ideasFor(item: Item): Promise<Membership[]> {
+  const { collection, slug } = manifest.lists[item.l];
+  if (collection !== 'subjects' && collection !== 'world') return [];
+  const key = `${slug}/${item.k}`;
+  const found: Membership[] = [];
+  const keep = (idea: Idea | null, bridge?: Ref) => {
+    const member = idea?.m.find((m) => memberKey(m) === key);
+    if (idea && member) found.push({ idea, member, bridge });
+  };
+  const roots = new Map<string, Ref | undefined>([key, ...links(item, 'lcsh')].map((k) => [k, undefined]));
+  if (slug === 'gemet') {
+    const via = links(item, 'eurovoc', true);
+    const records = await Promise.all(via.map(record));
+    records.forEach((other, i) => {
+      if (other) for (const root of links(other, 'lcsh', true)) {
+        if (!roots.get(root)) roots.set(root, [via[i], other.n]);
+      }
+    });
+  }
+  for (const idea of await Promise.all([...roots.keys()].map(ideaOf))) if (idea) keep(idea, roots.get(idea.k));
+  if (!found.length) keep(await ideaNamed(item.n));
+  return found;
+}
 
 // These words name an idea in some list, but in ordinary writing they rarely mean it.
 const COMMON = new Set(`
@@ -74,11 +142,31 @@ const COMMON = new Set(`
 `.split(/\s+/));
 const LONGEST = 6;
 
-export interface Run { text: string; idea?: number }
+export interface Run { text: string; idea?: number; citation?: boolean; key?: string }
 
 /** Splits a text at the ideas it names. The longest name wins, and none runs past a stop or a line. */
-export function split(text: string, find: (folded: string) => number | undefined): Run[] {
-  const words = [...text.matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}’'-]*/gu)].map((m) => [m.index, m.index + m[0].length]);
+export function split(text: string, find: (folded: string) => number | undefined, agencies?: (text: string) => Iterable<{ start: number; end: number; key: string }>): Run[] {
+  const runs: Run[] = [];
+  const prose = (piece: string) => {
+    let done = 0;
+    if (agencies) for (const { start, end, key } of agencies(piece)) {
+      runs.push(...phrases(piece.slice(done, start), find), { text: piece.slice(start, end), key });
+      done = end;
+    }
+    runs.push(...phrases(piece.slice(done), find));
+  };
+  let done = 0;
+  for (const match of citationsIn(text)) {
+    prose(text.slice(done, match.index));
+    runs.push({ text: match[0], citation: true });
+    done = match.index + match[0].length;
+  }
+  prose(text.slice(done));
+  return runs;
+}
+
+function phrases(text: string, find: (folded: string) => number | undefined): Run[] {
+  const words = [...text.matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}-]*(?:[’'][\p{L}\p{N}]+)*/gu)].map((m) => [m.index, m.index + m[0].length]);
   const runs: Run[] = [];
   let done = 0;
   for (let i = 0; i < words.length; i++) {
@@ -87,7 +175,7 @@ export function split(text: string, find: (folded: string) => number | undefined
       const end = words[i + size - 1][1];
       const said = text.slice(start, end);
       const name = fold(said);
-      if (/[.,;:!?\n]/.test(said) || name.length < 3 || (size === 1 && COMMON.has(name))) continue;
+      if (/[.,;:!?\n()"“”‘/—]|(?<!\p{L})['’]|['’](?!\p{L})/u.test(said) || name.length < 3 || (size === 1 && COMMON.has(name))) continue;
       const idea = find(name);
       if (idea === undefined) continue;
       if (start > done) runs.push({ text: text.slice(done, start) });
@@ -103,9 +191,9 @@ export function split(text: string, find: (folded: string) => number | undefined
 
 const NAMED_COLLECTIONS = new Set(['agencies', 'laws', 'regulations']);
 
-/** Show exact agency, law, or regulation matches (e.g. DOT) ahead of a foreign-word subject idea (French "dot"). */
-export const shouldShowIdeaFirst = (hasIdea: boolean, exactCollections: string[]) =>
-  hasIdea && !exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
+/** A translation never displaces an English hit, including an exact name or code. */
+export const shouldShowIdeaFirst = (hasIdea: boolean, exactCollections: string[], foreign?: string) =>
+  hasIdea && !foreign && !exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
 
 /** Whether two names share a word, so that a rule on eggs comes before one that only mentions them. */
 export const shares = (a: string, b: string) => {

@@ -1,16 +1,29 @@
 import { cpSync, createReadStream, existsSync, mkdirSync } from 'node:fs';
 import { join, normalize } from 'node:path';
-import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, normalizePath } from 'vite';
+
+const root = fileURLToPath(new URL('./', import.meta.url));
+
+// Vite uses absolute IDs with forward slashes, even when launched from another directory.
+const lookups = new Map<string, () => Promise<{ default: unknown }>>([
+  [normalizePath(fileURLToPath(new URL('./agencies.ts', import.meta.url))), () => import('./agencies.ts')],
+  [normalizePath(fileURLToPath(new URL('./statutes.ts', import.meta.url))), () => import('./statutes.ts')],
+]);
 
 const ROUTES = ['search', 'record', 'lists', 'list', 'about', 'agency', 'writes', 'rules', 'why', 'code', 'law', 'names', 'idea', 'read', 'path', 'connect'];
-const data = process.env.EXPLORER_DATA ?? 'site-data';
+const data = process.env.EXPLORER_DATA ?? join(root, 'site-data');
 
 export default defineConfig({
+  root,
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: { target: 'es2023', assetsInlineLimit: 0 },
   plugins: [
     {
       name: 'explorer-files',
+      load(id) {
+        return lookups.get(id)?.().then((table) => `export default ${JSON.stringify(table.default)}`);
+      },
       // The dev server reads the data where the builder left it.
       configureServer(server) {
         server.middlewares.use('/data', (request, response, next) => {
