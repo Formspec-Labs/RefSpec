@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from ties import DEPARTMENTS, SUBJECT_DEPARTMENTS, SUBJECT_PARTS, add_ties, top, wide
-from write import MANIFEST_FILE, pack
+from write import FORMAT, MANIFEST_FILE, pack
 from writers import read_review
 
 
@@ -100,8 +100,12 @@ def test_subjects_must_exceed_both_cutoffs():
     assert not wide(parts[1:], {})
 
 
-def test_the_binary_counts_range_members_but_keeps_them_out_of_named_links(tmp_path):
-    manifest = {"version": "v", "firsts": [0], "lists": [{"slug": name} for name in ("cfr", "agency", "usc")]}
+@pytest.mark.parametrize(("filename", "format_number"), [(MANIFEST_FILE, FORMAT), ("manifest-2.json", 2)])
+def test_the_binary_counts_range_members_but_keeps_them_out_of_named_links(tmp_path, filename, format_number):
+    manifest = {
+        "version": "v", "format": format_number, "avgLength": 1,
+        "firsts": [0], "lists": [{"slug": name} for name in ("cfr", "agency", "usc")],
+    }
     rows = [
         {
             "l": 0,
@@ -114,7 +118,7 @@ def test_the_binary_counts_range_members_but_keeps_them_out_of_named_links(tmp_p
         }
         for i in range(DEPARTMENTS + 1)
     ]
-    path = tmp_path / "manifest-2.json"
+    path = tmp_path / filename
     path.write_text(json.dumps(manifest))
     pack(tmp_path / "v/d/0.bin", json.dumps(rows).encode())
     add_ties(tmp_path)
@@ -129,7 +133,8 @@ def test_reviewed_writers_and_acronyms_are_in_the_current_manifest_only(tmp_path
     old = tmp_path / "manifest-2.json"
     old.write_text("stale")
     slugs = ("agency", "ecfr-agency", "cfr")
-    path.write_text(json.dumps({"version": "v", "firsts": [0], "lists": [{"slug": name} for name in slugs]}))
+    manifest = {"version": "v", "format": FORMAT, "avgLength": 1, "firsts": [0], "lists": [{"slug": name} for name in slugs]}
+    path.write_text(json.dumps(manifest))
     epa = "environmental-protection-agency"
     office = "office-of-secretary-of-labor"
     name = "Environmental Protection Agency"

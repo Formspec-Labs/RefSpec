@@ -29,7 +29,7 @@ from ideas import (
 )
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
-from write import pack
+from write import FORMAT, MANIFEST_FILE, pack
 
 from refspec.atlas.vocabulary_pack_build import _iterative_tarjan_sccs
 
@@ -101,7 +101,7 @@ def test_rice_to_beer_prefers_barley_and_malt_in_both_directions():
 def sample(tmp_path, records):
     """Make a one-shard site with real wire rows. Links refer to records by address."""
     slugs = list(dict.fromkeys(k.split("/")[0] for k in records))
-    manifest = {"version": "v", "format": 2, "lists": [{"slug": s} for s in slugs], "firsts": [0]}
+    manifest = {"version": "v", "format": FORMAT, "avgLength": 1, "lists": [{"slug": s} for s in slugs], "firsts": [0]}
     rows = []
     for key, (name, links, *fields) in records.items():
         slug, local = key.split("/")
@@ -113,7 +113,7 @@ def sample(tmp_path, records):
                 near.append([slugs.index(other), address, records[target][0], 0])
             row.setdefault("e", []).append([kind, [0], near])
         rows.append(row)
-    (tmp_path / "manifest-2.json").write_bytes(orjson.dumps(manifest))
+    (tmp_path / MANIFEST_FILE).write_bytes(orjson.dumps(manifest))
     pack(tmp_path / "v/d/0.bin", orjson.dumps(rows))
     return Held(tmp_path / "v", manifest)
 
@@ -159,8 +159,8 @@ def test_heading_and_subdivision_are_not_decided_by_display_parent_or_review(tmp
 
 
 def test_old_filter_differences_on_published_records():
-    """Point EXPLORER_DATA at origin/gh-pages:data (a15dbb4ed). Freeze both sets of changed verdicts."""
-    if not (data := os.getenv("EXPLORER_DATA")):
+    """Freeze both sets of changed verdicts against the data tree from a15dbb4ed."""
+    if not (data := os.getenv("EXPLORER_HISTORY") or os.getenv("EXPLORER_DATA")):
         pytest.skip("Needs the published d/ shards")
     folder = Path(data) / "c5812b938ab7"
     if not folder.is_dir():
@@ -239,7 +239,7 @@ def test_colliding_headings_keep_all_addresses_and_link_to_each_other_by_status_
     }
     sample(tmp_path, records)
     add_ideas(tmp_path)
-    info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
+    info = orjson.loads((tmp_path / MANIFEST_FILE).read_bytes())["ideas"]
     folder = tmp_path / "v" / info["at"]
     rows = orjson.loads(gzip.decompress((folder / "0.bin").read_bytes()))
     index = {
@@ -464,7 +464,7 @@ def test_published_graph_matches_walk_including_bridges_and_survives_a_failed_re
     )
     monkeypatch.setattr(ideas, "KEY_FILES", 2)
     add_ideas(tmp_path)
-    manifest = tmp_path / "manifest-2.json"
+    manifest = tmp_path / MANIFEST_FILE
     before = manifest.read_bytes()
     info = orjson.loads(before)["ideas"]
     assert info["graph"] == "graph"
@@ -515,7 +515,7 @@ def test_key_budget_splits_only_foreign_names_and_removes_stale_folders(tmp_path
     (folder / "ideas-not-a-directory").touch()
     monkeypatch.setattr(ideas, "SPLIT_KEYS_AT", 1)
     add_ideas(tmp_path)
-    info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
+    info = orjson.loads((tmp_path / MANIFEST_FILE).read_bytes())["ideas"]
     assert info["foreignKeyFiles"] == info["keyFiles"] == 2
     assert not (folder / "ideas-old").exists() and (folder / "ideas-not-a-directory").is_file()
 
@@ -531,7 +531,7 @@ def test_key_budget_splits_only_foreign_names_and_removes_stale_folders(tmp_path
     old = folder / info["at"]
     monkeypatch.setattr(ideas, "SPLIT_KEYS_AT", 2_300_000)
     add_ideas(tmp_path)
-    info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
+    info = orjson.loads((tmp_path / MANIFEST_FILE).read_bytes())["ideas"]
     assert "foreignKeyFiles" not in info and not old.exists()
     assert place("~kaffee") in hashes("k") and not hashes("kf")
 
@@ -541,7 +541,7 @@ def test_failed_rebuild_keeps_the_published_manifest_and_shards(tmp_path, monkey
     sample(tmp_path, {"lcsh/a": ("Coffee", {"same": "fr-topic/a"}), "fr-topic/a": ("Coffee", {})})
     monkeypatch.setattr(ideas, "KEY_FILES", 2)
     add_ideas(tmp_path)
-    manifest = tmp_path / "manifest-2.json"
+    manifest = tmp_path / MANIFEST_FILE
     before = manifest.read_bytes()
     old = tmp_path / "v" / orjson.loads(before)["ideas"]["at"]
     published = {p: p.read_bytes() for p in old.rglob("*.bin")}
@@ -683,7 +683,7 @@ def test_narrower_leads_preserve_own_counts_graph_and_keys(tmp_path, monkeypatch
     assert found == {"lcsh/income": [wages, pensions], "lcsh/wages": [], "lcsh/pensions": [], "lcsh/leisure": []}
 
     def published():
-        info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
+        info = orjson.loads((tmp_path / MANIFEST_FILE).read_bytes())["ideas"]
         folder = tmp_path / "v" / info["at"]
         rows = {row["k"]: row for row in orjson.loads(gzip.decompress((folder / "0.bin").read_bytes()))}
         keys = {path.name: path.read_bytes() for path in (folder / "k").glob("*.bin")}
@@ -828,9 +828,9 @@ def test_rollup_caps_direct_narrower_leads_and_excludes_wider_related_bridged_an
 
 def test_no_count_of_an_ideas_own_regulations_moved_on_published_records():
     """Point EXPLORER_DATA at built data. Every idea keeps its count, and every row repeats its neighbor's."""
-    if not (data := os.getenv("EXPLORER_DATA")) or not (Path(data) / "manifest-2.json").is_file():
+    if not (data := os.getenv("EXPLORER_DATA")) or not (Path(data) / MANIFEST_FILE).is_file():
         pytest.skip("Needs built explorer data")
-    manifest = orjson.loads((Path(data) / "manifest-2.json").read_bytes())
+    manifest = orjson.loads((Path(data) / MANIFEST_FILE).read_bytes())
     held = Held(Path(data) / manifest["version"], manifest)
     groups = group(held)
     parts = [frozenset(filed(held, members)) for members in groups]

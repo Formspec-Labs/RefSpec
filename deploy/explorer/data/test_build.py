@@ -7,6 +7,7 @@ import pytest
 import write
 from read import Records
 from text import place, tokens
+from write import MANIFEST_FILE
 
 
 def one_list(slug, collection):
@@ -16,7 +17,7 @@ def one_list(slug, collection):
 
 def test_format_three_separates_names_fields_and_packed_lengths(tmp_path, monkeypatch):
     assert build.FORMAT == write.FORMAT == 3
-    assert build.MANIFEST_FILE == write.MANIFEST_FILE == "manifest-3.json"
+    assert build.MANIFEST_FILE == MANIFEST_FILE == "manifest-3.json"
     monkeypatch.setattr(write, "KEY_FILES", 1)
     records = Records()
     records.add(

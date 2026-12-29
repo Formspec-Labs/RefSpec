@@ -7544,3 +7544,14 @@ explorer data of 2026-12-29, 181,477 matches from LCSH to FAST say broader, and 
   A match that the words don't settle stays "broader or narrower".
 - Only LCSH and FAST are read this way, because both write a narrower subject as a subdivision. The Library's matches to YSO and
   AGROVOC ran the right way in samples.
+
+<a id="ref-108"></a>
+## REF-108 — Explorer search ranks fields and links to regulations under narrower subjects
+
+- A subject with no regulations of its own can show `nr` leads to direct narrower subjects.
+  A lead needs a Federal Register topic of its own or a same-concept match. The count
+  comes from the narrower subject's page, and duplicate sets of regulations appear once.
+- Explorer format 3 keeps primary and secondary word matches separate and gives search
+  the preferred-label lengths it needs to rank them. `manifest-3.json` gives format 3
+  its own entry point. The app can read the same files from an embedded folder or R2.
+  The R2 publisher verifies public reads of versioned files before it switches the manifest.

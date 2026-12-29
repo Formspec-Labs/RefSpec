@@ -38,7 +38,7 @@ from agrovoc_links import add_definitions, reconcile_related
 from graph_csr_export import check_graph_size, pack_ideas_csr
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
-from write import pack
+from write import MANIFEST_FILE, pack
 
 from refspec.atlas.vocabulary_pack_build import _iterative_tarjan_sccs
 
@@ -693,7 +693,7 @@ def compressed_size(files):
 
 def add_ideas(out):
     """Write the ideas beside the records of a built data folder, and name them in its manifest."""
-    manifest = orjson.loads((out / "manifest-2.json").read_bytes())
+    manifest = orjson.loads((out / MANIFEST_FILE).read_bytes())
     folder = out / manifest["version"]
     held = Held(folder, manifest)
     ideas = group(held)
@@ -747,7 +747,7 @@ def add_ideas(out):
             target.parent.mkdir(parents=True, exist_ok=True)
             temp.replace(target)
         manifest["ideas"] = {"at": at, **info}
-        pending = Path(staging) / "manifest-2.json"
+        pending = Path(staging) / MANIFEST_FILE
         pending.write_bytes(orjson.dumps(manifest))
         pending.replace(out / pending.name)
     for old in folder.glob("ideas-*"):

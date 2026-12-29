@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { split } from './src/ideas.ts';
 import { citation, citationsIn, dice, fold, place, titled, tokens, yearOnly } from './src/text.ts';
+import { MANIFEST_FILE } from './src/data.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../text-cases.json', import.meta.url), 'utf8'));
 
@@ -114,7 +115,7 @@ test('a subject cannot span quote marks, parentheses, slashes or em dashes', () 
 });
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const index = join(data, 'manifest-3.json');
+const index = join(data, MANIFEST_FILE);
 test('published CFR parts retain their addresses except for the previously dropped letter suffix', { skip: !existsSync(index) }, () => {
   const { version, ties } = JSON.parse(readFileSync(index, 'utf8'));
   const { parts } = JSON.parse(gunzipSync(readFileSync(join(data, version, `${ties}.bin`))).toString());

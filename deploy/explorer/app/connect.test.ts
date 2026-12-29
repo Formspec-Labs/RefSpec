@@ -3,17 +3,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
-import { manifest, nearest, record, start } from './src/data.ts';
+import { MANIFEST_FILE, manifest, nearest, record, start } from './src/data.ts';
 import { ideaOf, memberKey, solveIdeaPath, type Idea, type Topic } from './src/ideas.ts';
 import { asks, meanings, tries } from './src/tries.ts';
 import { ENTRIES, TIES } from './src/words.ts';
+import { DATA_BASE } from './src/config.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
+const skip = existsSync(join(data, MANIFEST_FILE)) ? false : 'Set EXPLORER_DATA to built data';
 
 before(async () => {
   if (skip) return;
-  globalThis.fetch = async (path) => new Response(readFileSync(join(data, String(path).replace('/data/', ''))));
+  globalThis.fetch = async (path) => new Response(readFileSync(join(data, String(path).slice(DATA_BASE.length))));
   await start();
 });
 

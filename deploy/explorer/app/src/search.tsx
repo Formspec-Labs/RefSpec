@@ -242,11 +242,13 @@ type Found = Awaited<ReturnType<typeof find>>;
 export function SearchContents({ q, found, compound, hasLive, onLive }: {
   q: string; found: Found; compound: CompoundAnswer | null; hasLive: boolean; onLive: (hasLive: boolean) => void;
 }) {
-  const { only, idea, from, exact, rest, exactCollections, all, inScope, sections, sizes, rules, words, missing } = found;
+  const { only, idea, from, exact, rest, exactCollections, all, inScope, sections, sizes, rules, words, missing, corrected, partial } = found;
   const list = manifest.lists[listNumber(only)];
   const scope = only === CIVIC_CORE;
   const code = !list && codeForFits(q);
-  const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign);
+  const civicMatches = sections ? sections.civic.exact.length + sections.civic.rest.length : scope ? inScope.length : 0;
+  const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign, idea, civicMatches);
+  const matchedText = corrected ?? q;
   const language = LANGUAGES.find(([slug]) => slug === idea?.foreign)?.[1];
   // Regulations come first, except when the search names an agency, a law or a regulation.
   const named = exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
@@ -260,14 +262,16 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
           <a key={n} class="tag" href={url.search(q, manifest.lists[n].slug)} aria-current={manifest.lists[n] === list ? 'true' : undefined}>{manifest.lists[n].name} <span class="quiet">{count(size)}</span></a>
         ))}
       </nav>
-      {inScope.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{q}”. <Tries tries={words} /></p>}
+      {inScope.length > 0 && corrected && <p class="note">Showing results for “{corrected}”.</p>}
+      {inScope.length > 0 && partial && <p class="note">Some results match most of the words in “{matchedText}”.</p>}
+      {inScope.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{matchedText}”. <Tries tries={words} /></p>}
       {from && <><h2>The regulation you came from</h2><Rows rows={[{ key: `cfr/${from.k}`, label: capital(from.n), code: from.c }]} /></>}
       {rules && !named && <Titled q={q} {...rules} start={4} />}
       {idea && ideaFirst && (
         <>
           <p class="try"><a href="#records">Skip to {many(exact.length + rest.length, 'record')}</a></p>
           <IdeaView idea={idea} />
-          <h2 id="records">Every record for “{q}”</h2>
+          <h2 id="records">Every record for “{matchedText}”</h2>
         </>
       )}
       {compound && <CompoundCard key={q} answer={compound} />}
@@ -276,7 +280,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
           {sections.civic.exact.length + sections.civic.rest.length > 0 && (
             <section>
               <h2>U.S. government &amp; civic records</h2>
-              <RecordMatches key={q} q={q} {...sections.civic} inside />
+              <RecordMatches key={q} q={matchedText} {...sections.civic} inside />
             </section>
           )}
           <section>
@@ -284,7 +288,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
             <GroupedMore key={q} numbers={sections.library} />
           </section>
         </>
-        : <RecordMatches key={JSON.stringify([q, only])} q={q} exact={exact} rest={rest} />}
+        : <RecordMatches key={JSON.stringify([q, only])} q={matchedText} exact={exact} rest={rest} />}
       {code && <Fits key={code} value={code} />}
       <LiveMatches q={q} only={only} all={all} onState={onLive} />
       {idea && !ideaFirst && (

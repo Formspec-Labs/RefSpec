@@ -2,7 +2,7 @@ import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync } from 'no
 import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, normalizePath } from 'vite';
-import { isExternalDataBase } from './src/config.ts';
+import { isExternalDataBase, resolveDataBase } from './src/config.ts';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 
@@ -22,8 +22,18 @@ export default defineConfig({
   plugins: [
     {
       name: 'explorer-files',
+      configResolved(config) {
+        // Inline the normalized value in the client, including the trailing slash.
+        config.env.VITE_DATA_BASE = resolveDataBase(config.env.VITE_DATA_BASE);
+      },
       load(id) {
         return lookups.get(id)?.().then((table) => `export default ${JSON.stringify(table.default)}`);
+      },
+      generateBundle(_, bundle) {
+        const dataBase = this.environment.config.env.VITE_DATA_BASE;
+        if (isExternalDataBase(dataBase) && !Object.values(bundle).some(
+          (entry) => entry.type === 'chunk' && entry.code.includes(dataBase),
+        )) this.error(`No JavaScript chunk uses VITE_DATA_BASE=${dataBase}`);
       },
       // The dev server reads the data where the builder left it.
       configureServer(server) {

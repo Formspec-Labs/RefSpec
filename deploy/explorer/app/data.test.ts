@@ -3,18 +3,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { additionalHits, search, start, titles, under } from './src/data.ts';
+import { MANIFEST_FILE, additionalHits, search, start, titles, under } from './src/data.ts';
 import { fold, forms, place } from './src/text.ts';
 import { COLLECTIONS, GROUPS, QUESTIONS, RIGHTS } from './src/words.ts';
+import { DATA_BASE } from './src/config.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const skip = existsSync(join(data, 'manifest-3.json')) ? false : 'Set EXPLORER_DATA to built data';
-const manifest = skip ? null : JSON.parse(readFileSync(join(data, 'manifest-3.json'), 'utf8'));
+const skip = existsSync(join(data, MANIFEST_FILE)) ? false : 'Set EXPLORER_DATA to built data';
+const manifest = skip ? null : JSON.parse(readFileSync(join(data, MANIFEST_FILE), 'utf8'));
 const file = (name: string) => gunzipSync(readFileSync(join(data, manifest.version, `${name}.bin`)));
 
 before(async () => {
   if (skip) return;
-  globalThis.fetch = async (path) => new Response(readFileSync(join(data, String(path).replace('/data/', ''))));
+  globalThis.fetch = async (path) => new Response(readFileSync(join(data, String(path).slice(DATA_BASE.length))));
   await start();
 });
 
@@ -319,7 +320,7 @@ test('unknown words cannot turn short searches into partial matches', { skip }, 
 test('a retired authorized heading cannot hide an active subdivision', async (t) => {
   const at = place('=housing');
   t.mock.method(globalThis, 'fetch', async (path: string) => {
-    if (path.endsWith('manifest-3.json')) return Response.json({ version: 'v', lists: [{ slug: 'lcsh' }], words: [] });
+    if (path === `${DATA_BASE}${MANIFEST_FILE}`) return Response.json({ format: 3, avgLength: 1, version: 'v', lists: [{ slug: 'lcsh' }], words: [] });
     const table = new Uint32Array(path.endsWith(`/k/${at[0] % 2048}.bin`) ? [...at, 0, ...at, 1] : []);
     const rows = [['a', 'Housing', 0, null, 0, null, 'Retired'], ['b', 'Housing', 0, null, 0, 'LCSH subdivision', null]];
     const payload = path.endsWith('/t/0.bin') ? JSON.stringify(rows) : new Uint8Array(table.buffer);
@@ -343,7 +344,7 @@ test('lengths rank short, medium and long primary labels ahead of a one-word sec
   const gz = (value: Uint8Array) => new Response(Uint8Array.from(gzipSync(value)));
   t.mock.method(globalThis, 'fetch', async (path: string) => {
     requests.push(path);
-    if (path === '/data/manifest-3.json') return Response.json({
+    if (path === `${DATA_BASE}${MANIFEST_FILE}`) return Response.json({
       version: 'fixture', format: 3, count: 132, avgLength: 3, words: ['law', 'lawn', 'laws'], lists: [],
     });
     if (path.includes('/k/')) return gz(new Uint8Array());

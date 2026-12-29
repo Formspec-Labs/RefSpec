@@ -5,6 +5,8 @@ import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import { place } from './src/text.ts';
 import type { Idea } from './src/ideas.ts';
+import { MANIFEST_FILE } from './src/data.ts';
+import { DATA_BASE } from './src/config.ts';
 
 const EPA = 'agency/environmental-protection-agency';
 const FAA = 'agency/federal-aviation-administration';
@@ -109,8 +111,8 @@ test('compound search follows published links and Ideas without loading record k
   const requests: string[] = [];
   t.mock.method(globalThis, 'fetch', async (input: string) => {
     requests.push(input);
-    if (input === '/data/manifest-2.json') return Response.json({
-      version: 'compound-fixture', lists: [], ties: 'ties-fixture', ideas: { at: 'ideas', perFile: 64, keyFiles: 1 },
+    if (input === `${DATA_BASE}${MANIFEST_FILE}`) return Response.json({
+      format: 3, avgLength: 1, version: 'compound-fixture', lists: [], ties: 'ties-fixture', ideas: { at: 'ideas', perFile: 64, keyFiles: 1 },
     });
     if (input.endsWith('/ties-fixture.bin')) return new Response(gz(JSON.stringify(ties)));
     if (input.endsWith('/ideas/k/0.bin')) return new Response(gz(new Uint8Array(packedKeys.buffer)));
@@ -175,5 +177,5 @@ test('compound search follows published links and Ideas without loading record k
   });
 
   assert.equal(requests.filter((path) => path.endsWith('/ties-fixture.bin')).length, 1);
-  assert.ok(requests.every((path) => /\/(?:manifest-2\.json|ties-fixture\.bin|ideas\/)/.test(path)), requests.join('\n'));
+  assert.ok(requests.every((path) => path === `${DATA_BASE}${MANIFEST_FILE}` || /\/(?:ties-fixture\.bin|ideas\/)/.test(path)), requests.join('\n'));
 });

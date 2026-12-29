@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { namesFor, pickWordFiles, samBridge, start, type Extra } from './src/data.ts';
+import { MANIFEST_FILE, namesFor, pickWordFiles, samBridge, start, type Extra } from './src/data.ts';
 import { connectStart, englishNames, goalDistances, ideaGraph, ideaNamed, leadsToRules, otherTopics, solveIdeaPath, ideasFor, shouldShowIdeaFirst, solution, split, tierOf, type Idea, type Topic } from './src/ideas.ts';
 import { agencyMatcher } from './src/passage.ts';
 import { fold, place } from './src/text.ts';
 import { attested, GRADE, GROUPS, MAP_GROUPS, matchDirection, namedLawLinks, TIES, uscStateText, WORDS_ONLY } from './src/words.ts';
+import { DATA_BASE } from './src/config.ts';
 
 test('pickWordFiles skips LCSH numeric sh buckets for alphabetic words', () => {
   const words = [
@@ -101,7 +102,7 @@ test('a stated match names who says so and which of the two lists they publish',
 });
 
 test('a connection starts from a Federal Register topic, never from a library heading alone', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'lcsh' }, { slug: 'fr-topic' }, { slug: 'nasa' }] }));
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ format: 3, avgLength: 1, version: 'fixture', lists: [{ slug: 'lcsh' }, { slug: 'fr-topic' }, { slug: 'nasa' }] }));
   await start();
   const heading: Idea = { k: 'lcsh/a', n: 'Taxation', m: [[0, 'a', 'Taxation', '']] };
   assert.equal(connectStart(heading), undefined);
@@ -195,15 +196,15 @@ test('split Idea keys keep translations out of the reader and preserve EuroVoc a
   ]);
   const requests: string[] = [];
   t.mock.method(globalThis, 'fetch', async (path: string) => {
-    if (path === '/data/manifest-2.json') return Response.json({
-      version: 'fixture', firsts: [0], ideas: { at: 'ideas', keyFiles: 1, foreignKeyFiles: 1, perFile: 64 },
+    if (path === `${DATA_BASE}${MANIFEST_FILE}`) return Response.json({
+      format: 3, avgLength: 1, version: 'fixture', firsts: [0], ideas: { at: 'ideas', keyFiles: 1, foreignKeyFiles: 1, perFile: 64 },
       lists: [{ slug: 'lcsh', collection: 'subjects' }, { slug: 'gnd', collection: 'world' }, { slug: 'gemet', collection: 'subjects' }, { slug: 'eurovoc', collection: 'subjects' }],
     });
     if (path.includes('/fixture/k/')) return new Response(gzipSync(new Uint8Array(shard('eurovoc/drink'))));
     if (path.endsWith('/d/0.bin')) return new Response(gzipSync(JSON.stringify([
       { l: 3, k: 'drink', n: 'Beverage', e: [['same', [], [[0, 'sh85027699', 'Coffee', 0]]]] },
     ])));
-    const file = path.slice('/data/fixture/ideas/'.length, -4);
+    const file = path.slice(`${DATA_BASE}fixture/ideas/`.length, -4);
     requests.push(file);
     return new Response(gzipSync(new Uint8Array(files.get(file)!)));
   });

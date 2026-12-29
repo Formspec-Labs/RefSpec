@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { FunctionComponent, VNode } from 'preact';
 import { createServer } from 'vite';
-import { abroad, start } from './src/data.ts';
+import { abroad, MANIFEST_FILE, nearest, start } from './src/data.ts';
 import { place } from './src/text.ts';
 import { tries } from './src/tries.ts';
+import { DATA_BASE } from './src/config.ts';
 
 function packVarints(values: number[]): Uint8Array {
   const bytes: number[] = [];
@@ -30,7 +31,7 @@ function gz(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
 function packWordFile(entries: [word: string, uses: number, docs: number[]][]): Uint8Array<ArrayBuffer> {
   const sorted = [...entries].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const chunks = sorted.map(([, , docs]) => packVarints(docs));
-  const head = sorted.map(([w, uses], i) => [w, uses, chunks[i].length]);
+  const head = sorted.map(([w, uses], i) => [w, uses, chunks[i].length, 0]);
   const headBytes = new TextEncoder().encode(JSON.stringify(head));
   const bodyLen = chunks.reduce((sum, c) => sum + c.length, 0);
   const out = new Uint8Array(4 + headBytes.length + bodyLen);
@@ -73,7 +74,7 @@ test('abroad marks only non-English lists and keeps English world lists domestic
     ['law', 'laws'],
   ];
   t.mock.method(globalThis, 'fetch', async () => Response.json({
-    version: 'abroad-fixture',
+    format: 3, avgLength: 1, version: 'abroad-fixture',
     firsts: [0],
     words: [],
     lists: slugs.map(([slug, collection]) => ({ slug, collection, name: slug, count: 1 })),
@@ -102,6 +103,7 @@ test('tries repairs single-word agency/law typos, multi-word typos on /search/, 
   ];
   const listBytes = gz(new Uint8Array([0, 1, 2, 3]));
   const wordFile = packWordFile([
+    ['abcd', 4, [0, 1, 2, 3]],
     ['dog', 20, [2]],
     ['food', 20, [1]],
     ['kaffee', 10, [3]],
@@ -128,9 +130,9 @@ test('tries repairs single-word agency/law typos, multi-word typos on /search/, 
   ])));
   t.mock.method(globalThis, 'fetch', async (input: string) => {
     const path = String(input);
-    if (path === '/data/manifest-2.json') {
+    if (path === `${DATA_BASE}${MANIFEST_FILE}`) {
       return Response.json({
-        version: 'search-fixture',
+        format: 3, avgLength: 3, count: 4, version: 'search-fixture',
         firsts: [0],
         words: [''],
         lists,
@@ -138,6 +140,7 @@ test('tries repairs single-word agency/law typos, multi-word typos on /search/, 
       });
     }
     if (path.endsWith('/lists.bin')) return new Response(listBytes);
+    if (path.endsWith('/len.bin')) return new Response(gz(Uint8Array.of(0x27, 0x11)));
     if (path.endsWith('/w/0.bin')) return new Response(wordFile);
     if (path.endsWith('/t/0.bin')) return new Response(titleFile);
     if (path.endsWith('/ideas/k/0.bin')) return new Response(ideaKeyFile);
@@ -150,6 +153,7 @@ test('tries repairs single-word agency/law typos, multi-word typos on /search/, 
     throw new Error(`Unexpected fetch: ${path}`);
   });
   await start();
+  assert.equal(await nearest('abdc'), 'abcd'); // One swap can break two of three adjacent pairs.
   // Single-word law typo on general /search/ (no idea or CFR title hit).
   assert.deepEqual(await tries('obmacare', false), ['obamacare']);
   // Still withheld on /rules/ where only regulation-bearing suggestions count.
@@ -175,7 +179,7 @@ test('default search boosts exact and broader civic matches while keeping all li
     { slug: 'id', collection: 'ids' },
     { slug: 'gnd', collection: 'world' },
   ];
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'search-view', lists }));
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ format: 3, avgLength: 1, version: 'search-view', lists }));
   await data.start();
   const { splitRecords } = load;
   const exact = [0, 1, 2, 3], rest = [6, 4, 5];
@@ -203,7 +207,7 @@ test('subject search groups labels within each 100-row window and keeps every un
   rows[1][1] = rows[4][1] = 'Hazelnuts';
   const titleFile = gz(new TextEncoder().encode(JSON.stringify(rows)));
   t.mock.method(globalThis, 'fetch', async (input: string) => {
-    if (input === '/data/manifest-2.json') return Response.json({ version: 'search-window', lists });
+    if (input === `${DATA_BASE}${MANIFEST_FILE}`) return Response.json({ format: 3, avgLength: 1, version: 'search-window', lists });
     if (input.endsWith('/t/0.bin')) return new Response(titleFile);
     throw new Error(`Unexpected fetch: ${input}`);
   });
@@ -259,9 +263,16 @@ test('search scope chips precede the idea and link to the unscoped and scoped re
   const [boosted] = findNodes(view, (v) => v.props.inside === true);
   assert.equal(boosted.key, q);
   assert.deepEqual(boosted.props.rest, [5]);
+  const order = (node: unknown) => findNodes(node, (v) =>
+    v.type === 'section' || (typeof v.type === 'function' && v.type.name === 'IdeaView'))
+    .map(({ type }) => typeof type === 'function' ? type.name : type);
+  assert.deepEqual(order(view), ['section', 'section', 'IdeaView']);
+  const withRules = load.SearchContents({ ...renderProps, q, found: { ...found, idea: { ...found.idea!, r: 1 } } });
+  assert.deepEqual(order(withRules), ['IdeaView', 'section', 'section']);
 
   const miss = await load.find('about coffee', 'civic-core');
-  assert.deepEqual(miss.words, ['coffee']);
+  // The question policy does not offer individual words from unmatched phrases.
+  assert.deepEqual(miss.words, []);
   const scoped = load.SearchContents({ ...renderProps, q: 'about coffee', found: miss });
   const [scopeNav] = findNodes(scoped, (v) => v.type === 'nav');
   assert.deepEqual(links(scopeNav).slice(0, 2), [
@@ -271,6 +282,8 @@ test('search scope chips precede the idea and link to the unscoped and scoped re
   const [empty] = findNodes(scoped, (v) => v.props.class === 'note stop');
   assert.match(textOf(empty), /No U\.S\. Civic Core record has every word of “about coffee”/);
   assert.deepEqual(links(empty), [['Search every list', '/search/?q=about%20coffee', undefined]]);
+  const phrase = await load.find('show coffee plants', 'civic-core');
+  assert.deepEqual(phrase.words, ['coffee plants']);
 });
 
 test('exact matches keep active headings before retired headings across languages', async (t) => {
@@ -306,6 +319,17 @@ test('static results settle without a ties request and a law card replaces the e
   assert.equal(findNodes(markup, (v) => v.type === 'a')[0].props.href, '/record/?id=law/95-217');
 });
 
+test('the result page explains corrected spellings and partial matches', async (t) => {
+  const { load, renderProps } = await searchFixture(t);
+  const corrected = load.SearchContents({ ...renderProps, q: 'cofee', found: { ...renderProps.found, corrected: 'coffee' } });
+  assert.match(textOf(corrected), /Showing results for “coffee”/);
+  const [matches] = findNodes(corrected, (v) => typeof v.type === 'function' && v.type.name === 'RecordMatches');
+  assert.equal(matches.props.q, 'coffee');
+  const q = 'coffee brewing standards';
+  const partial = load.SearchContents({ ...renderProps, q, found: { ...renderProps.found, partial: true } });
+  assert.match(textOf(partial), /Some results match most of the words in “coffee brewing standards”/);
+});
+
 function textOf(node: unknown): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(textOf).join('');
@@ -339,17 +363,18 @@ async function searchFixture(t: TestContext) {
     ['about-coffee', 'About coffee', 0, null, 0, null, null],
   ] as const;
   const keys: [string, number][] = [
-    ['=mannite', 0], ['=mannite', 1], ['=mannite', 2], ['=mannite', 3], ['=coffee', 4], ['=about coffee', 6],
+    ['=mannite', 0], ['=mannite', 1], ['=mannite', 2], ['=mannite', 3], ['=coffee', 4], ['=coffee plants', 4], ['=about coffee', 6],
   ];
   const wordFile = packWordFile([['about', 4, [6]], ['coffee', 4, [4, 5]], ['mannite', 4, [0, 1, 2, 3]]]);
   const encode = (value: unknown) => gz(new TextEncoder().encode(JSON.stringify(value)));
   const requests: string[] = [];
   t.mock.method(globalThis, 'fetch', async (path: string) => {
     requests.push(path);
-    if (path === '/data/manifest-2.json') return Response.json({
-      version: 'search-ui', lists, words: [''], ties: 'ties-fixture', ideas: { at: 'ideas', keyFiles: 1, perFile: 64 },
+    if (path === `${DATA_BASE}${MANIFEST_FILE}`) return Response.json({
+      format: 3, avgLength: 2, count: rows.length, version: 'search-ui', lists, words: [''], ties: 'ties-fixture', ideas: { at: 'ideas', keyFiles: 1, perFile: 64 },
     });
     if (path.endsWith('/lists.bin')) return new Response(gz(Uint8Array.from(rows.map((row) => row[2]))));
+    if (path.endsWith('/len.bin')) return new Response(gz(Uint8Array.of(0x11, 0x11, 0x51, 0x02)));
     if (path.endsWith('/t/0.bin')) return new Response(encode(rows));
     if (path.endsWith('/w/0.bin')) return new Response(wordFile);
     if (path.endsWith('/ideas/k/0.bin')) return new Response(packKeyFile([['=coffee', 0]]));

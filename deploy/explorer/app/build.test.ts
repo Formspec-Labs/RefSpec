@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { build, createLogger, createServer } from 'vite';
 import { DATA_BASE, isExternalDataBase, resolveDataBase } from './src/config.ts';
 import type { Near, Ties } from './src/connect.ts';
+import { MANIFEST_FILE } from './src/data.ts';
 import { CITING, said } from './src/words.ts';
 
 const external = 'https://data.spicygov.ai/refspec-explorer/';
@@ -64,9 +65,9 @@ test('Vite embeds numbered manifests locally and leaves all data out of the exte
   });
   const differences = [];
   for (const name of ['manifest.json', 'manifest-.json', 'manifest-x.json', 'manifest-03.json',
-    'manifest-0.json', 'manifest-10.json', 'manifest-2.json', 'manifest-3.json']) {
+    'manifest-0.json', 'manifest-10.json', 'manifest-2.json', MANIFEST_FILE]) {
     const path = join(data, name);
-    writeFileSync(path, JSON.stringify({ version: 'v3' }));
+    writeFileSync(path, JSON.stringify({ version: 'v3', format: Number(name.match(/\d+/)?.[0]), avgLength: 1 }));
     const copiedBefore = /^manifest-.*\.json$/.test(name);
     await bundle();
     if (existsSync(join(outDir, 'data')) !== copiedBefore) differences.push(name);
@@ -76,23 +77,32 @@ test('Vite embeds numbered manifests locally and leaves all data out of the exte
   assert.ok(logger.hasWarned, 'Missing local data must trigger the warning checked below');
   assert.equal(readFileSync(join(outDir, 'data/v3/lists.bin'), 'utf8'), 'local shard');
 
-  writeFileSync(join(data, 'manifest-3.json'), JSON.stringify({ version: 'v3' }));
+  writeFileSync(join(data, MANIFEST_FILE), JSON.stringify({ version: 'v3', format: 3, avgLength: 1 }));
   process.env.VITE_DATA_BASE = external;
   const server = await uiServer(t);
   assert.equal((await server.ssrLoadModule('/src/config.ts')).DATA_BASE, external);
   await bundle();
   assert.ok(!existsSync(join(outDir, 'data')));
+  const chunkHasBase = () => readdirSync(join(outDir, 'assets')).some((name) =>
+    name.endsWith('.js') && readFileSync(join(outDir, 'assets', name), 'utf8').includes(external));
+  assert.ok(chunkHasBase());
   process.env.EXPLORER_DATA = join(root, 'missing');
+  process.env.VITE_DATA_BASE = external.slice(0, -1);
   logger.hasWarned = false;
   await bundle();
   assert.equal(logger.hasWarned, false);
   assert.ok(!existsSync(join(outDir, 'data')));
+  assert.ok(chunkHasBase());
   for (const page of ['index.html', 'search/index.html', '404.html']) assert.ok(existsSync(join(outDir, page)));
   const bytes = readdirSync(outDir, { recursive: true, withFileTypes: true })
     .filter((file) => file.isFile())
     .reduce((size, file) => size + statSync(join(file.parentPath, file.name)).size, 0);
   t.diagnostic(`External build size: ${bytes} bytes`);
   assert.ok(bytes < 1_500_000);
+  await assert.rejects(build({
+    configFile, envDir: root, build: { write: false }, logLevel: 'silent',
+    plugins: [{ name: 'remove-data-base', renderChunk: (code) => code.replaceAll(external, DATA_BASE) }],
+  }), /No JavaScript chunk uses VITE_DATA_BASE/);
   process.env.VITE_DATA_BASE = '//host/path';
   await assert.rejects(bundle, /VITE_DATA_BASE/);
 });

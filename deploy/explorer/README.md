@@ -95,8 +95,9 @@ publisher with its saved build and the ETag of the release you intend to replace
 ## Deploy the static app to GitHub Pages
 
 Before deploying, confirm that `app/src/data.ts` uses `DATA_BASE` from
-`src/config.ts` for both the manifest and shards, and that its manifest number
-matches the published format. A reader fixed to `/data/` cannot use an app-only build.
+`src/config.ts` for both the manifest and shards and that `manifest-3.json`
+is available at the configured address. The external build fails if its
+JavaScript omits that address.
 
 ```sh
 cd deploy/explorer/app
@@ -158,23 +159,31 @@ After `fetch`, update the pins of both files in `tools/build_registry_source_man
 ## Test
 
 ```sh
-cd deploy/explorer/app && EXPLORER_DATA=SITE_DATA npm test
-uv run --with orjson --with pytest pytest --noconftest deploy/explorer/data
+(cd deploy/explorer/app && EXPLORER_DATA=SITE_DATA npm test)
+EXPLORER_DATA=SITE_DATA uv run --frozen --with orjson --with duckdb --with pyarrow \
+  --with numpy --with pytest --with boto3 --with httpx python -m pytest --noconftest \
+  deploy/explorer/test_publish_r2.py deploy/explorer/data/
 ```
+
+Use an absolute path for `SITE_DATA`. To run the two historical regression
+checks in the same test run, set `EXPLORER_HISTORY` to a folder with
+`manifest-2.json` and `c5812b938ab7/d/` from the `data/` tree at `a15dbb4ed`,
+and `3fb932f09c3c/ideas-d8f50c28/graph.bin` from the `data/` tree at `ff25d91bd`.
 
 ## Data files
 
-`manifest-<N>.json` names a version folder and describes every list. The number
-identifies the data format, so older readers keep their own manifest. Records are
-numbered with the best first, so a search result is a list of numbers that is
-already in order.
+`manifest-3.json` names a version folder, describes every list, and gives the
+average preferred-label length used in search ranking. The number identifies
+the data format, so older readers keep their own manifest. Record numbers give
+search a starting order. Search also ranks words by the field they match.
 
 | Files | Hold |
 | --- | --- |
 | `t/` | One line for each record, 256 to a file |
 | `d/` | Whole records with their links |
 | `k/` | Hashes of record addresses, exact names and codes, each with its record number |
-| `w/` | Words, each with the numbers of the records that use it |
+| `w/` | Word indexes with separate record lists for primary and secondary fields |
+| `len.bin` | Preferred-label word counts, packed two per byte |
 | `b/` | Pages of each list in order |
 | `ideas-*/` | Ideas, name indexes, saved Path puzzles and the compact subject graph in `graph.bin` |
 | `ties-*.bin` | Every CFR part in force with its agencies, laws and subjects, in one file |

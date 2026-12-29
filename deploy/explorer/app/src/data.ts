@@ -1,3 +1,4 @@
+import { DATA_BASE } from './config.ts';
 import { citation, dice, fold, forms, place as filed, stem, tokens, yearOnly } from './text.ts';
 
 export type Group =
@@ -90,14 +91,14 @@ export type Row = [local: string, label: string, code: string | null, part: stri
 export const CACHE_SIZE = 400;
 const NAMES_PER_FILE = 256;
 const KEY_FILES = 2048;
-const BASE = '/data/';
+export const MANIFEST_FILE = 'manifest-3.json';
 
 export let manifest: Manifest;
 const numbers = new Map<string, number>();
 
 export async function start() {
   // The name carries the format, so that a page a browser kept from before a change of format stops instead of misreading.
-  const response = await fetch(`${BASE}manifest-3.json`, { cache: 'no-cache' });
+  const response = await fetch(`${DATA_BASE}${MANIFEST_FILE}`, { cache: 'no-cache' });
   if (!response.ok) throw new Error(`manifest: ${response.status}`);
   manifest = await response.json();
   numbers.clear();
@@ -116,7 +117,7 @@ export function bytes(name: string): Promise<ArrayBuffer> {
   let file = held.get(name);
   if (file) held.delete(name);
   else {
-    file = fetch(`${BASE}${manifest.version}/${name}.bin`).then((response) => {
+    file = fetch(`${DATA_BASE}${manifest.version}/${name}.bin`).then((response) => {
       if (!response.ok || !response.body) throw new Error(`${name}: ${response.status}`);
       return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     });
@@ -302,11 +303,12 @@ export async function nearest(word: string): Promise<string | null> {
     for (const [other, uses] of head) {
       if (other.length < 4 || uses <= 2 || /\d/.test(other)) continue;
       const far = distance(word, other, most);
-      if (far && far <= most && dice(word, other) >= 0.55) {
-        // The same letters in another order are one slip: "restaraunt" is "restaurant" and not "restraint".
-        const score = (letters(other) === own ? 1 : far) * 4 - Math.log2(uses);
-        if (!best || score < best[0]) best = [score, uses, other];
-      }
+      if (!far || far > most) continue;
+      // A swap can break several adjacent letter pairs, especially in a short word.
+      const reordered = letters(other) === own;
+      if (!reordered && dice(word, other) < 0.55) continue;
+      const score = (reordered ? 1 : far) * 4 - Math.log2(uses);
+      if (!best || score < best[0]) best = [score, uses, other];
     }
   }
   return best?.[2] ?? null;
