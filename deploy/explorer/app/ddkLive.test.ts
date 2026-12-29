@@ -309,6 +309,10 @@ test('Atlas refuses unknown schemes, conflicting scheme evidence and indetermina
     scheme: ATLAS_CONCEPT_SLUG_TO_SCHEME['bill-status'], notations_json: '["00","HOUSE"]',
     source_release: `urn:ref:atlas-release:v3:billstatus-summary-version-codes:${'0'.repeat(64)}`,
   }, { resource: 'urn:ref:source-concept:v2:billstatus-summary-version-codes:019fc919-efa0-7499-b9b1-56246ac67665' }), null);
+  assert.equal(explorerKeyForDataset('atlas-concepts', {
+    scheme: ATLAS_CONCEPT_SLUG_TO_SCHEME['bill-status'], notations_json: '["H14000"]',
+    source_release: `urn:ref:atlas-release:v3:billstatus-summary-version-codes:${'0'.repeat(64)}`,
+  }, { resource: 'urn:ref:source-concept:v2:billstatus-action-codes:019fc919-efa0-7036-a46e-b3d107589848' }), null);
   assert.equal(ddkNodeKey('court', 'nmd', POLICY_RESOURCE), null);
   assert.equal(ddkNodeKey('court', 'nysd', newMexico), null);
   assert.equal(ddkNodeKey('policy-area', '019fc4eb-9000-7002-b210-4fc16386726a', POLICY_RESOURCE), null);
@@ -344,16 +348,28 @@ test('a policy-area search drops out-of-scheme hits even when the server ignores
     [['policy-area/019fc9f2-c758-73a7-81e8-e1ae4dfc7689', 'policy-area']]);
 });
 
-test('a coded Atlas search reads Viewer facets and metadata and respects an explicit dataset', async () => {
+test('a coded Atlas search requires notation metadata, handles source_record-only Viewer payloads, and respects dataset', async () => {
   const scheme = ATLAS_CONCEPT_SLUG_TO_SCHEME['bill-status'];
   const resource = 'urn:ref:source-concept:v2:billstatus-action-codes:019fc919-efa0-7036-a46e-b3d107589848';
-  const row = {
+
+  // Older Viewer indexes exposing only metadata.source_record fail closed rather than emitting broken keys.
+  const currentViewerRow = {
     title: 'Introduced in House',
     facets: { scheme, source_release: `urn:ref:atlas-release:v3:billstatus-action-codes:${'0'.repeat(64)}` },
-    metadata: { notations_json: '["H14000"]' },
+    metadata: { source_record: 'urn:ref:atlas-source-record:8064dea811eee3c0631c5fcc620bd5ad8856e6e119938c83465e78aee4f8185b' },
     locator: { catalogId: 'refspec', dataset: 'atlas-concepts', primaryKey: { resource } },
   };
-  const fetchImpl = async () => Response.json({ results: [row], page: 1, limit: 20, hasMore: false });
+  assert.deepEqual(
+    await liveSearchRefSpec('introduced', {
+      dataset: 'atlas-concepts', scheme,
+      fetchImpl: async () => Response.json({ results: [currentViewerRow], page: 1, limit: 20, hasMore: false }),
+    }),
+    [],
+  );
+
+  // Once Viewer exposes metadata.notations_json, coded schemes resolve cleanly while still enforcing dataset & release parity.
+  const enrichedRow = { ...currentViewerRow, metadata: { ...currentViewerRow.metadata, notations_json: '["H14000"]' } };
+  const fetchImpl = async () => Response.json({ results: [enrichedRow], page: 1, limit: 20, hasMore: false });
   const hits = await liveSearchRefSpec('introduced', { dataset: 'atlas-concepts', scheme, fetchImpl });
   assert.deepEqual(hits?.map(({ key }) => key), ['bill-status/billstatus-action-codes.h14000']);
   assert.deepEqual(await liveSearchRefSpec('introduced', { dataset: 'usc-titles', scheme, fetchImpl }), []);

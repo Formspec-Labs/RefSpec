@@ -320,7 +320,7 @@ function atlasLocal(slug: string, resource: string, notation?: unknown, sourceRe
   if (token === 'billstatus-summary-version-codes' && local === '00') return null;
   if (!SPLIT_ATLAS.has(slug)) return local;
   const release = /^urn:ref:atlas-release:v3:([a-z0-9-]+):[a-f0-9]{64}$/.exec(cleanPart(sourceRelease));
-  return release ? `${release[1]}.${local}` : null;
+  return release && release[1] === token ? `${release[1]}.${local}` : null;
 }
 
 export function ddkNodeKey(slug: string, local: string, resourceUri?: string): (string | number)[] | null {
