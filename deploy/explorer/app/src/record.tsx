@@ -413,12 +413,9 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   const stated = across.filter((m) => !ruled(m.source) && !sided(m));
   const uneven = across.filter((m) => !ruled(m.source) && sided(m));
   const guessed = across.filter(({ source }) => ruled(source));
-  const allReviewedUneven = uneven.length > 0 && uneven.every(({ source }) => source.length > 0 && source.every(([kind]) => kind === 'review'));
-  const hasWider = uneven.some(({ group }) => group === 'wider');
-  const hasTighter = uneven.some(({ group }) => group === 'tighter');
-  const unevenLabel = allReviewedUneven
-    ? (hasWider && !hasTighter ? many(uneven.length, 'broader match', 'broader matches') : !hasWider && hasTighter ? many(uneven.length, 'narrower match', 'narrower matches') : many(uneven.length, 'broader or narrower match', 'broader or narrower matches'))
-    : many(uneven.length, 'broader or narrower match', 'broader or narrower matches');
+  const ways = new Set(uneven.map(({ group, source }) => matchDirection(group, source)));
+  const way = (ways.size === 1 && [...ways][0]) || 'broader or narrower';
+  const unevenLabel = many(uneven.length, `${way} match`, `${way} matches`);
   return (
     <Section title="What other lists call it">
       {stated.length > 0 && show(stated)}

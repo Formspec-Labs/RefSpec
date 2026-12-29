@@ -7525,7 +7525,28 @@ On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and
 The module sits outside `refspec.registry`, because a new registry module moves the pinned Federal Register release.
 
 <a id="ref-107"></a>
-## REF-107 — The Code's own words name its acts
+## REF-107 — The headings say which side of a Library of Congress match is narrower
+
+The Library of Congress's external links file gives "Trees" the broader authority "Trees--Research" in FAST. MADS defines
+`hasBroaderExternalAuthority` as a link to "a more broadly defined Authority", so the file has it backwards. In the live
+explorer data of 2026-12-29, 181,477 matches from LCSH to FAST say broader, and none say narrower:
+
+| What the two headings show | Matches |
+| --- | --- |
+| The FAST heading is the LCSH heading with further parts, so it is the narrower one | 176,307 |
+| The LCSH heading is the FAST heading with further parts, so the file is right | 108 |
+| Neither, such as "Isar River (Germany)" and "Germany--Isar River Region" | 5,062 |
+
+- Turning every match round would break the 108. `narrower_heading()` in `src/refspec/subdivided_headings.py` decides one
+  pair at a time: a heading that has all parts of the other, in the same order, and more, is the narrower one.
+- The Atlas keeps the publisher's claims word for word, and its own explorer now says "The publisher maps".
+- The standalone explorer puts a settled match on the right side, and says that the publisher has it the other way round.
+  A match that the words don't settle stays "broader or narrower".
+- Only LCSH and FAST are read this way, because both write a narrower subject as a subdivision. The Library's matches to YSO and
+  AGROVOC ran the right way in samples.
+
+<a id="ref-109"></a>
+## REF-109 — The Code's own words name its acts
 
 REF-106 left 4,463 Code sections with only a law's number, and gave 3,800 more the name of a large law whose parts have
 names of their own. The House's index of popular names misses many acts that the Code itself names, as in 16 U.S.C. 4201:
