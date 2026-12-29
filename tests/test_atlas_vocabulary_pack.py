@@ -4796,11 +4796,15 @@ def test_lcsh_filter_agrees_with_the_legacy_rule_except_for_changed_memberships(
             "control number only": [record.lccn],
             "similar code": ["collection_TopicSubdivisions"],
             "subdivision": [record.lccn, "collection_Subdivisions"],
+            "subdivision_and_authorized": [record.lccn, "collection_Subdivisions", "collection_LCSHAuthorizedHeadings"],
+            "subdivision_authorized_and_untraced": [
+                record.lccn, "collection_Subdivisions", "collection_LCSHAuthorizedHeadings", "collection_UntracedReference",
+            ],
             "untraced": [record.lccn, "collection_UntracedReference"],
         }
         old = legacy(resource.iri)
         changed = {name for name, codes in cases.items() if _exclude_lcsh_resource(resource.iri, codes) != old}
-        assert changed == {"subdivision", "untraced"}, resource.iri
+        assert changed == {"subdivision", "subdivision_authorized_and_untraced", "untraced"}, resource.iri
 
 
 @pytest.mark.parametrize("value", ["false", 1, None])

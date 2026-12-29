@@ -277,7 +277,9 @@ def _exclude_lcsh_resource(res_id: str, notations: Sequence[str | None] | None) 
     ):
         return False
     if notations and any(code and code.startswith("collection_") for code in notations):
-        return "collection_Subdivisions" in notations or "collection_UntracedReference" in notations
+        return "collection_UntracedReference" in notations or (
+            "collection_Subdivisions" in notations and "collection_LCSHAuthorizedHeadings" not in notations
+        )
     return is_lcsh_subdivision_or_untraced(key)
 
 
