@@ -13,7 +13,7 @@ export function Lists({ only }: { only: string }) {
   const lists = manifest.lists.filter((l) => l.collection === only).sort((a, b) => b.count - a.count);
   return (
     <>
-      <p class="crumb"><a href="/lists/">Sections</a></p>
+      <p class="crumb"><a href="/lists/">Browse all</a></p>
       <h1>{group[1]}</h1>
       <p class="try">{QUESTIONS.filter((q) => q.icon === only).map((q) => <a href={q.path}>{q.ask}</a>)}</p>
       <ul class="rows">{lists.map((list) => <ListRow list={list} />)}</ul>

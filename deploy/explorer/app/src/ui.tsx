@@ -145,20 +145,18 @@ export const Questions = () => (
       <a class="q" href={q.path}><Icon name={q.icon} /><b>{q.ask}</b><small>{q.hint}</small></a>
     ))}
     <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Pick any two things, such as an agency and a law, and see what ties them</small></a>
-    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text, then read it in medical, EU or foreign words</small></a>
+    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text, then read it in a doctor’s words, or in Japanese</small></a>
   </div>
 );
 
 export function Collections() {
   const sizes = COLLECTIONS.map(([id]) => manifest.lists.filter((l) => l.collection === id).reduce((sum, l) => sum + l.count, 0));
-  const most = Math.max(...sizes);
   return (
     <ul class="rows">
       {COLLECTIONS.map(([id, name, about], i) => (
         <li>
           <a class="thing" href={`/lists/?in=${id}`}>
             <span><b>{name}</b><small>{about}</small></span>
-            <i hidden={id === 'ids'} style={{ width: `${(sizes[i] / most) * 100}%` }} />
             <span>{id === 'ids' ? many(sizes[i], 'kind') : many(sizes[i], 'record')}</span>
           </a>
         </li>

@@ -5,7 +5,7 @@ import { StepName, Tags } from './idea.tsx';
 import { url, useLoad, useTitle, Wait } from './ui.tsx';
 import { many } from './words.ts';
 
-export const Goal = ({ from, to }: { from: string; to: string }) => (
+const Goal = ({ from, to }: { from: string; to: string }) => (
   <p class="goal"><b>{from}</b><svg viewBox="0 0 90 24" role="img" aria-label="to"><path d="M2 12h84M76 3l10 9-10 9" /></svg><b>{to}</b></p>
 );
 

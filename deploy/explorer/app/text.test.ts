@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { split } from './src/ideas.ts';
-import { citation, citationsIn, fold, place, tokens, yearOnly } from './src/text.ts';
+import { citation, citationsIn, fold, ownName, place, tokens, yearOnly } from './src/text.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../text-cases.json', import.meta.url), 'utf8'));
 
@@ -151,4 +151,14 @@ test('a year is neither a section nor a reason to suppress the rest of a query',
   assert.ok(yearOnly(' 42 U.S.C. (1988) '));
   assert.equal(yearOnly('42 U.S.C. (1988) civil rights'), false);
   assert.deepEqual([...citationsIn('42 U.S.C. (1988) and 40 CFR 112.')].map(([span]) => span), ['40 CFR 112']);
+});
+
+test('an agency goes by the name its own description writes out', () => {
+  const boemre = 'Ocean Energy Management, Regulation, and Enforcement Bureau';
+  assert.equal(ownName('Ocean Energy Management Bureau', 'BOEM', 'The Bureau of Ocean Energy Management (BOEM) was established in 2010.'), 'Bureau of Ocean Energy Management');
+  assert.equal(ownName(boemre, 'BOEMRE', 'The Minerals Management Service was renamed the Bureau of Ocean Energy Management, Regulation and Enforcement (BOEMRE).'), 'Bureau of Ocean Energy Management, Regulation and Enforcement');
+  // Other words before the initials, no initials, or no description leave the filed name alone.
+  assert.equal(ownName(boemre, 'BOEMRE', 'The Bureau of Ocean Energy Management (BOEMRE) was split.'), boemre);
+  assert.equal(ownName('Prisons Bureau', undefined, 'The Bureau of Prisons runs prisons.'), 'Prisons Bureau');
+  assert.equal(ownName('Prisons Bureau', 'BOP'), 'Prisons Bureau');
 });

@@ -80,7 +80,7 @@ const THINGS: Thing[] = [
     art: <><path class="o y" d="M322 548h30c0 10-7 14-15 14s-15-4-15-14z" /><path class="o w" d="M322 548c0-9 7-12 10-10 1-9 16-9 16 1 5 0 5 6 4 9z" /><path class="o" d="M331 565h12" /><circle class="r" cx="340" cy="530" r="3.5" /></>,
   },
 ];
-const FIRST = THINGS.findIndex((t) => t.name === 'Popcorn');
+const FIRST = THINGS.findIndex((t) => t.name === 'Refrigerator door');
 
 async function regulations({ topic, lead, says }: Thing) {
   const item = await record(`fr-topic/${topic}`);

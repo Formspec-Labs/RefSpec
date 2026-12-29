@@ -92,3 +92,19 @@ export function forms(word: string): string[] {
   const plural = /[^aeiou]y$/.test(word) ? word.slice(0, -1) + 'ies' : word + 's';
   return [word, plural, ...(word.endsWith('o') ? [word + 'es'] : [])];
 }
+
+const nameWords = (name: string) => (name.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => !['of', 'the', 'and', 'for', 'on'].includes(word)).sort().join(' ');
+
+/** The Federal Register files "Bureau of Prisons" as "Prisons Bureau". This finds the agency's own order of the same
+ * words where its description writes the name out before its initials, and otherwise keeps the filed name. */
+export function ownName(filed: string, initials = '', about = ''): string {
+  const before = initials ? about.split(`(${initials})`)[0].trim() : '';
+  if (before === about.trim()) return filed;
+  const words = before.split(/\s+/);
+  const furthest = Math.max(0, words.length - 2 * filed.split(' ').length - 3);
+  for (let i = words.length - 1; i >= furthest; i--) {
+    const name = words.slice(i).join(' ');
+    if (/^[A-Z]/.test(name) && nameWords(name) === nameWords(filed)) return name.replace(/^The /, '');
+  }
+  return filed;
+}
