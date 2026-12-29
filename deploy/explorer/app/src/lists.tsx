@@ -8,8 +8,8 @@ const ListRow = ({ list }: { list: List }) => (
 
 export function Lists({ only }: { only: string }) {
   const group = COLLECTIONS.find(([id]) => id === only);
-  useTitle(group ? group[1] : 'Everything in RefSpec');
-  if (!group) return <><h1>Everything in RefSpec</h1><Collections /></>;
+  useTitle(group ? group[1] : 'Browse all');
+  if (!group) return <><h1>Browse all</h1><Collections /></>;
   const lists = manifest.lists.filter((l) => l.collection === only).sort((a, b) => b.count - a.count);
   return (
     <>
@@ -44,7 +44,7 @@ export function ListPage({ slug, page }: { slug: string; page: number }) {
   useTitle(list?.name ?? 'List not found');
   const rows = useLoad(async () => (list ? browse(slug, page) : []), [slug, page]);
   const tops = useLoad(async () => (list?.roots ? roots(slug) : []), [slug]);
-  if (!list) return <><h1>There is no list with that name</h1><p><a href="/lists/">Look through the lists</a></p></>;
+  if (!list) return <><h1>There is no list with that name</h1><p><a href="/lists/">Browse all</a></p></>;
   const group = COLLECTIONS.find(([id]) => id === list.collection)!;
   const last = list.pages.length - 1;
   return (

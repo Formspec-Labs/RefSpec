@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { split } from './src/ideas.ts';
-import { citation, citationsIn, fold, place, tokens, yearOnly } from './src/text.ts';
+import { citation, citationsIn, fold, place, titled, tokens, yearOnly } from './src/text.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../text-cases.json', import.meta.url), 'utf8'));
 
@@ -151,4 +151,11 @@ test('a year is neither a section nor a reason to suppress the rest of a query',
   assert.ok(yearOnly(' 42 U.S.C. (1988) '));
   assert.equal(yearOnly('42 U.S.C. (1988) civil rights'), false);
   assert.deepEqual([...citationsIn('42 U.S.C. (1988) and 40 CFR 112.')].map(([span]) => span), ['40 CFR 112']);
+});
+
+test('a title has a word in either number, but not inside a longer word', () => {
+  assert.ok(titled('mattresses', 'Safety standard for crib mattresses'));
+  assert.ok(titled('mattresses', 'Standard for the flammability (open flame) of mattress sets'));
+  assert.ok(!titled('car', 'Carpets and rugs'));
+  assert.ok(!titled('crib toys', 'Safety standard for crib mattresses'));
 });

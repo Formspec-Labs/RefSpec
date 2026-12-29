@@ -185,7 +185,7 @@ function Game({ best, next, custom }: { best: Near[]; next: () => void; custom?:
         {won || shown ? (
           <h2>{shown ? `The short way takes ${many(least, 'step')}.` : steps <= least ? `${many(steps, 'step')}. Nobody can beat that.` : `You made it in ${many(steps, 'step')}. The shortest way takes ${least}.`}</h2>
         ) : (
-          <p class="quiet">{steps > 0 && `${many(steps, 'step')} so far. `}It can be done in {least}.</p>
+          <p class="quiet">{steps > 0 && `${many(steps, 'step')} so far. `}Shortest: {many(least, 'step')}.</p>
         )}
       </div>
       {won || shown ? (

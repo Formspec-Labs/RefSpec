@@ -1,4 +1,6 @@
-import { fits, listNumber, listsOfAll, manifest, search, titles, type Title } from './data.ts';
+import { fits, listNumber, listsOfAll, manifest, record, search, titles, type Title } from './data.ts';
+import { nearbySubjects } from './ideas.ts';
+import { titled } from './text.ts';
 import { Kind, Rows, SearchBox, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { many, type Question } from './words.ts';
 
@@ -52,15 +54,54 @@ async function answers(question: Question, text: string) {
   return { rows, suggestion };
 }
 
+/** A subject can have no regulations, and a regulation can name a thing that its subjects do not. So this answers with
+ * the subjects, the regulations that have the words in their titles, and, when no subject has any, others nearby. */
+async function covering(text: string) {
+  const [{ all, suggestion }, lists] = await Promise.all([search(text), listsOfAll()]);
+  const [topic, cfr] = [listNumber('fr-topic'), listNumber('cfr')];
+  const [found, parts] = await Promise.all([topic, cfr].map((list) => titles(all.filter((n) => lists[n] === list).slice(0, MOST))));
+  const subjects = await Promise.all(found.map(async (title) => {
+    const item = await record(`fr-topic/${title.local}`);
+    return { title, rules: (item?.e ?? []).filter(([group]) => group === 'regulations').reduce((sum, [, , rows]) => sum + rows.length, 0) };
+  }));
+  const filed = subjects.filter(({ rules }) => rules);
+  return {
+    subjects: filed,
+    parts: parts.filter((part) => !part.status && titled(text, part.label)),
+    nearby: filed.length ? [] : await nearbySubjects(text),
+    suggestion,
+  };
+}
+
+function Covering({ question, q }: { question: Question; q: string }) {
+  const found = useLoad(() => covering(q), [q]);
+  const subject = (key: string, label: string, rules: number): Line => ({ key, label, note: <small>{many(rules, 'regulation')}</small> });
+  return (
+    <Wait on={found}>
+      {({ subjects, parts, nearby, suggestion }) => (
+        <>
+          {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={subjects.map(({ title, rules }) => subject(`fr-topic/${title.local}`, title.label, rules))} /></>}
+          {!subjects.length && !parts.length && (
+            <p class="note stop">No regulation here is filed under “{q}” or has it in its title. {!nearby.length && <a href="/list/?id=fr-topic">Browse every subject</a>} {suggestion && <a href={`${question.path}?q=${encodeURIComponent(suggestion)}`}>Search for {suggestion}</a>}</p>
+          )}
+          {parts.length > 0 && <><h2>Regulations with “{q}” in the title</h2><Rows rows={parts.map((t) => lineOf(t, false))} /></>}
+          {nearby.length > 0 && <><h2>Nearby subjects with regulations</h2><Rows rows={nearby.map(({ key, name, rules }) => subject(key, name, rules))} /></>}
+        </>
+      )}
+    </Wait>
+  );
+}
+
 export function Ask({ question, q }: { question: Question; q: string }) {
   useTitle(q ? `${q}: ${question.ask}` : question.ask);
-  const found = useLoad(async () => (q ? answers(question, q) : null), [question, q]);
+  const covers = question.path === '/rules/';
+  const found = useLoad(async () => (q && !covers ? answers(question, q) : null), [question, q]);
   const guess = question.path === '/code/';
   return (
     <>
       <h1>{question.ask}</h1>
       <SearchBox value={q} label={question.box} action={question.path} go={question.go} />
-      <Wait on={found}>
+      {covers && q ? <Covering question={question} q={q} /> : <Wait on={found}>
         {(result) =>
           result ? (
             <>
@@ -77,7 +118,7 @@ export function Ask({ question, q }: { question: Question; q: string }) {
             <><h2>Try one of these</h2><Rows rows={question.try.map(([key, label]) => ({ key, label }))} /></>
           )
         }
-      </Wait>
+      </Wait>}
     </>
   );
 }

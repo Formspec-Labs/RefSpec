@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { manifest, record } from './data.ts';
 import { Rows, url, useLoad, Wait } from './ui.tsx';
 import { capital, count, many } from './words.ts';
@@ -83,10 +83,11 @@ const THINGS: Thing[] = [
 const FIRST = THINGS.findIndex((t) => t.name === 'Refrigerator door');
 
 async function regulations({ topic, lead, says }: Thing) {
-  const item = await record(`fr-topic/${topic}`);
+  const [item, first] = await Promise.all([record(`fr-topic/${topic}`), record(`cfr/${lead}`)]);
+  const writer = (first?.e ?? []).filter(([group]) => group === 'writtenby').flatMap(([, , all]) => all).find(([list]) => manifest.lists[list].slug === 'agency')?.[2];
   const parts = (item?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , all]) => all);
   parts.sort((a, b) => Number(b[1] === lead) - Number(a[1] === lead));
-  return { says, topic: item?.n ?? '', parts: parts.map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code })) };
+  return { says, writer, law: `cfr/${lead}`, topic: item?.n ?? '', parts: parts.map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code })) };
 }
 
 const Drawn = ({ thing: { name, box: [x, y, width, height], art }, picked, found, pick }: { thing: Thing; picked: boolean; found: boolean; pick: () => void }) => (
@@ -105,10 +106,19 @@ const found = new Set([FIRST]);
 export function House() {
   const [at, setAt] = useState(FIRST);
   const rules = useLoad(() => regulations(THINGS[at]), [at]);
+  const tell = useRef<HTMLDivElement>(null);
+  const picked = useRef(false);
+  // On a phone the answer is below the house, so a tap has to bring it into view.
+  useEffect(() => {
+    if (!picked.current || rules.state === 'wait') return;
+    picked.current = false;
+    tell.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [rules]);
   const all = found.size === THINGS.length;
   const total = useLoad(async () => all && new Set((await Promise.all(THINGS.map(regulations))).flatMap((r) => r.parts.map((p) => p.key))).size, [all]);
   const pick = (n: number) => {
     found.add(n);
+    picked.current = true;
     setAt(n);
   };
   return (
@@ -122,11 +132,12 @@ export function House() {
         <path class="o" d="M304 522h64" stroke-width="3" />
         {THINGS.map((t, n) => <Drawn thing={t} picked={n === at} found={found.has(n)} pick={() => pick(n)} />)}
       </svg>
-      <div class="tell" aria-live="polite">
+      <div class="tell" ref={tell} aria-live="polite">
         <Wait on={rules}>
-          {({ says, topic, parts }) => (
+          {({ says, writer, law, topic, parts }) => (
             <>
               <h2>{says}</h2>
+              <p>{writer && `The ${writer} writes this one. `}<a href={url.record(law)}>See the law behind it</a></p>
               <p class="quiet">{many(parts.length, 'regulation')} filed under “{topic}”.</p>
               <Rows rows={parts} start={1} key={topic} />
               <p class="below"><a href={url.search(topic)}>Look up “{topic}”</a></p>
@@ -134,7 +145,7 @@ export function House() {
           )}
         </Wait>
         <p class="quiet below">
-          {all ? `You found all ${THINGS.length}.` : `You have found ${found.size} of ${THINGS.length}. Tap something else.`}
+          {all ? `You found all ${THINGS.length}.` : `${found.size === 1 ? 'This is' : 'You have found'} ${found.size} of ${THINGS.length}. Tap another.`}
           {total.state === 'ready' && total.value && ` Together they lead to ${count(total.value)} regulations.`}
         </p>
       </div>
