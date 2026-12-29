@@ -35,7 +35,7 @@ export function Home() {
       <div class="front">
         <h1 class="big">What in your house has a federal rule?</h1>
         <div class="ask">
-          <p class="lead">Look up a US agency, law, regulation or subject. See what it connects to, and who says so.</p>
+          <p class="lead">RefSpec shows how US agencies, laws, regulations and subjects connect, and where each connection comes from.</p>
           <p class="hint">Tap anything in the house, or search.</p>
           <SearchBox label="Name, code or subject" />
           <p class="try">Try {['coffee', 'heart attack', 'MMS', '42 USC 18001', 'コーヒー'].map((q) => <a href={url.search(q)}>{q}</a>)}</p>
