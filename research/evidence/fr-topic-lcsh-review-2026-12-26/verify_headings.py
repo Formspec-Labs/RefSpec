@@ -11,8 +11,6 @@ import orjson
 HERE = Path(__file__).resolve().parent
 SHA256 = "b33adc284bfb98e39c1331927e9ffee3d73dd0b1b83342906b6ea52c408a5856"
 BASE = "http://id.loc.gov/authorities/subjects/"
-# These two existing MARC 150 authorities have only the general collection in this edition.
-GENERAL_ONLY = {"sh85040845", "sh85056061"}
 
 
 def verified(path):
@@ -36,12 +34,11 @@ def verified(path):
                 tag = node["bflc:marcKey"][:3]
                 refs = node["madsrdf:isMemberOfMADSCollection"]
                 collections = {ref["@id"].removeprefix(BASE) for ref in (refs if isinstance(refs, list) else [refs])}
-                general_only = code in GENERAL_ONLY and tag == "150" and collections == {"collection_LCSH_General"}
                 if (
                     "madsrdf:Authority" not in node["@type"]
                     or tag not in {"150", "151"}
                     or collections & {"collection_Subdivisions", "collection_UntracedReference"}
-                    or ("collection_LCSHAuthorizedHeadings" not in collections and not general_only)
+                    or "collection_LCSHAuthorizedHeadings" not in collections
                     or node["madsrdf:authoritativeLabel"]["@value"] != wanted[uri]
                 ):
                     raise ValueError(f"Check {code} at line {line}")

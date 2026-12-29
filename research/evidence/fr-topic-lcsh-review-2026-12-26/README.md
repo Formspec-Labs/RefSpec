@@ -1,8 +1,8 @@
 # Federal Register topics matched to Library of Congress headings, 2026-12-26
 
 A blind review of all 1,044 Federal Register topics against the Library of Congress Subject
-Headings (LCSH). No publisher states these matches (REF-036). `matches.tsv` holds 1,004
-matches for 900 topics, and `unmatched.tsv` lists the 144 topics left without one.
+Headings (LCSH). No publisher states these matches (REF-036). `matches.tsv` holds 1,002
+matches for 898 topics, and `unmatched.tsv` lists the 146 topics left without one.
 `deploy/explorer/data/subjects.py` reads `matches.tsv`. The decision is REF-092.
 
 ## How it was done
@@ -24,18 +24,18 @@ matches for 900 topics, and `unmatched.tsv` lists the 144 topics left without on
 
 | Relation, read from the topic | Matches |
 | --- | ---: |
-| `exactMatch` | 504 |
+| `exactMatch` | 502 |
 | `closeMatch` | 258 |
 | `narrowMatch` (the heading is one part of the topic) | 137 |
 | `broadMatch` (the heading contains the topic) | 105 |
 
-755 topics have an exact or close match. The `agreed` column distinguishes 857 first-round
+753 topics have an exact or close match. The `agreed` column distinguishes 855 first-round
 agreements (`both`), 123 agreements after settling (`settled`) and 24 directional matches
 (`weaker`). All stay in the explorer under REF-092.
 
 ## Recheck on 2026-12-28
 
-The prior file contained 986 rows. We removed six and added 24. Five topics lost their
+The prior file contained 986 rows. We removed eight and added 24. Seven topics lost their
 only match, and six previously unmatched topics gained one.
 
 ### Which records can stand alone?
@@ -60,11 +60,18 @@ persons and ethnic groups.” The name alone would have let it through. On line 
 `collection_UntracedReference`. Color additives retains its separate narrower match
 to Coloring matter in food. The other five topics now appear in `unmatched.tsv`.
 
-The build accepts only the 913 IDs in `verified-headings.tsv`. Of these, 911 belong to
-`collection_LCSHAuthorizedHeadings`. Two existing MARC 150 authorities, Economic statistics
-(`sh85040845`) and Government employees (`sh85056061`), have only `collection_LCSH_General`.
-Neither is a subdivision or an untraced reference. The verifier checks both exceptions by ID,
-collection and tag. To reproduce the check from this directory, run
+Two more topics moved to `unmatched.tsv`. The Library of Congress records for
+[Economic statistics](https://id.loc.gov/authorities/subjects/sh85040845.marcxml.xml)
+and [Government employees](https://id.loc.gov/authorities/subjects/sh85056061.marcxml.xml)
+both have a 150 label, but [MARC 008/09](https://www.loc.gov/marc/authority/ad008.html)
+marks them as traced references (`c`). Field 260 directs readers to use
+`Economic conditions--Statistics` under places and `Officials and employees` under
+jurisdictions. It also allows `Government employees` under specific subjects. The pinned
+records on lines 287885 and 302953 belong only to `collection_LCSH_General`.
+Both Federal Register topics remain available as separate ideas in the explorer.
+
+The build accepts only the 911 IDs in `verified-headings.tsv`. The verifier requires
+`collection_LCSHAuthorizedHeadings` for every ID. To reproduce the check from this directory, run
 
 ```sh
 uv run --with orjson python verify_headings.py /path/to/lcsh-subjects-madsrdf-2026-08-06.jsonld.gz | diff - verified-headings.tsv

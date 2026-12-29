@@ -56,6 +56,8 @@ def test_a_site_without_the_headings_still_builds():
         ("sh85000820", "Additives"),  # Untraced references can have the usual 150 tag.
         ("sh85127314", "Standards"),
         ("sh85022654", "Charitable contributions"),
+        ("sh85040845", "Economic statistics"),  # Traced references also carry a 150 tag.
+        ("sh85056061", "Government employees"),
     ],
 )
 def test_a_non_heading_stops_the_build_even_when_its_name_matches(tmp_path, monkeypatch, code, label):
@@ -79,7 +81,7 @@ def test_every_real_topic_is_accounted_for_once():
     real = {v["topic"] for v in topics.values() if v["kind"] == "real"}
     matched = {r["topic"] for r in MATCHES}
     unmatched = [r["topic"] for r in read_rows(root / "unmatched.tsv")]
-    assert (len(MATCHES), len(matched), len(unmatched)) == (1004, 900, 144)
+    assert (len(MATCHES), len(matched), len(unmatched)) == (1002, 898, 146)
     assert real - matched == set(unmatched)
     assert matched <= real and len(real) == len(matched) + len(unmatched) == 1044
 

@@ -80,6 +80,7 @@ SCHEMAS = {
     "cfr-subjects": [number("cfr_title"), *needed("cfr_part", "topic", "topic_resource", "rule", "date")],
     "county-succession": [
         *needed("county_fips", "name"), many("predecessors"), many("successors"),
+        # Keep each date and its sources together for row display. Look up the row by county_fips.
         many("events", pa.struct([
             *needed("original", "kind", "effective_on", "date_basis", "recorded_at"), many("results"), many("sources"),
         ])),

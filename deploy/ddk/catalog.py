@@ -452,7 +452,7 @@ TABLES = {
         ),
         row="One retired or replacement county or county-equivalent code.",
         technical_notes=(
-            "The list covers the recorded changes only. Events preserve effective dates and source lines. "
+            "Look up county_fips to see the nested change history in events. "
             "For Connecticut the date is the Census reference date, and planning regions can span former counties. "
             "Boundary adjustments that leave a code in use create no successor."
         ),
@@ -964,6 +964,12 @@ def table_spec(name, path, key):
     props = pyarrow_schema_to_odcs(schema, pa)
     for prop, field in zip(props, schema, strict=True):
         annotate(prop, field)
+        if name == "county-succession" and field.name == "events":
+            prop["description"] = (
+                "Change history for this county, displayed as a nested JSON array in the row. "
+                "Each event keeps the original and replacement codes, dates and Census sources together. "
+                "Use county_fips for lookups."
+            )
         if field.name in keys:
             prop.update(primaryKey=True, primaryKeyPosition=keys.index(field.name) + 1)
         if iri := CONCEPT.get((name, field.name)):

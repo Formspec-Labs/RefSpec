@@ -15,7 +15,7 @@ def read_matches(path=None):
     for match in matches:
         if match["heading"] not in headings:
             raise SystemExit(
-                f"Unverified LCSH heading {match['heading']}. Check for a subdivision or untraced reference."
+                f"Unverified LCSH heading {match['heading']}. Check membership in collection_LCSHAuthorizedHeadings."
             )
     return matches
 

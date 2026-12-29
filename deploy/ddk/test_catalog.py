@@ -140,6 +140,10 @@ def test_release(tmp_path):
     assert len(subjects) == 369 and all(topics[r["topic_resource"]] == r["topic"].casefold() for r in subjects)
     assert not {f"urn:ref:cfr-part:{r['cfr_title']}:{r['cfr_part']}" for r in subjects} & indexed
     assert pq.read_metadata(tmp_path / "data/county-succession.parquet").num_rows == 37
+    definitions = catalog["extensions"]["urn:ddk:catalog:assembly"]["datasetDefinitions"]
+    events = next(p for p in definitions["county-succession"]["properties"] if p["name"] == "events")
+    assert (events["logicalType"], events["items"]["logicalType"]) == ("array", "object")
+    assert "nested JSON" in events["description"] and "county_fips" in events["description"]
     slugs = set(pq.read_table(files_named(files, ORG), columns=["slug"])["slug"].to_pylist())
     for name, columns in {"ecfr-agencies": ("same_agency", "belongs_to"), "cfr-part-agencies": ("agency",)}.items():
         table = pq.read_table(tmp_path / f"data/{name}.parquet")

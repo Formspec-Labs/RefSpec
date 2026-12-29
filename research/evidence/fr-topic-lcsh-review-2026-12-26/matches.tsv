@@ -236,7 +236,6 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7c81-898f-f1b7d4e239d0	Dry cleaners	closeMatch	sh94005464	Dry cleaning industry	both
 019fc4eb-9000-7ffa-a866-3cad48a92912	Early learning and development	closeMatch	sh87007854	Early childhood education	settled
 019fc4eb-9000-7ffa-a866-3cad48a92912	Early learning and development	narrowMatch	sh85023357	Child development	weaker
-019fc4eb-9000-776d-85cb-799538716d8f	Economic statistics	exactMatch	sh85040845	Economic statistics	both
 019fc4eb-9000-76f5-82ad-67e66cb36042	Education	exactMatch	sh85040989	Education	both
 019fc4eb-9000-7dd5-86f0-9ab50e33d3cd	Education of disadvantaged	closeMatch	sh85124157	People with social disabilities--Education	both
 019fc4eb-9000-797a-b589-f89b22d88756	Education of individuals with disabilities	exactMatch	sh98006390	People with disabilities--Education	both
@@ -360,7 +359,6 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7bfa-90a4-79275e282675	Goats	exactMatch	sh85055494	Goats	both
 019fc4eb-9000-7e6f-817e-99b630aa0c4b	Gold	exactMatch	sh85055692	Gold	both
 019fc4eb-9000-7d14-947a-8f78f23b6442	Government contracts	exactMatch	sh85108628	Public contracts	both
-019fc4eb-9000-7cff-b6c4-ad0e6d15b4fb	Government employees	exactMatch	sh85056061	Government employees	both
 019fc4eb-9000-7adf-a139-c676027df93a	Government procurement	exactMatch	sh85056099	Government purchasing	both
 019fc4eb-9000-76fe-9c33-3bf2fcc38d20	Government property	exactMatch	sh85056093	Government property	both
 019fc4eb-9000-7ee7-8ff0-c0c647669fec	Government property management	broadMatch	sh85056093	Government property	weaker
