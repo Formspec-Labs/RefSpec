@@ -10,6 +10,7 @@ from write import join_links
 MATCHES = read_matches()
 AGENCIES = read_rows(subjects.AGENCY_MATCHES)
 PLACES = read_rows(subjects.PLACE_MATCHES)
+REVIEWS = {"MATCHES": MATCHES, "AGENCY_MATCHES": AGENCIES, "PLACE_MATCHES": PLACES}
 SOURCES = {("review", "RefSpec, blind", "2026-12-26"): 0, ("review", "RefSpec", "2026-12-28"): 1}
 
 
@@ -93,28 +94,76 @@ def test_omitting_one_list_keeps_all_other_links(without):
     assert len(records.edges) == len(expected)
 
 
+@pytest.fixture
+def assert_rejected(tmp_path, monkeypatch):
+    """Change one review file while keeping the original records at both ends."""
+
+    def check(evidence, rows, error, *, without=()):
+        path = tmp_path / getattr(subjects, evidence).name
+        if rows is None:
+            path.touch()
+        else:
+            write_rows(path, tuple(REVIEWS[evidence][0]), rows)
+        monkeypatch.setattr(subjects, evidence, path)
+        records = held(without=without)
+        add_entities(records, without=without)
+        with pytest.raises(SystemExit, match=error):
+            read_subjects(records, SOURCES)
+        assert not records.edges
+
+    return check
+
+
+@pytest.mark.parametrize("evidence", REVIEWS)
+@pytest.mark.parametrize("rows", [None, []], ids=["empty", "header-only"])
+def test_a_review_without_matches_stops_the_build(assert_rejected, evidence, rows):
+    assert_rejected(evidence, rows, f"No reviewed matches in {getattr(subjects, evidence).name}")
+
+
+@pytest.mark.parametrize("evidence", REVIEWS)
+@pytest.mark.parametrize("relation", ["exactMatch", "closeMatch"], ids=["duplicate", "conflicting"])
+def test_a_repeated_pair_stops_the_build(assert_rejected, evidence, relation):
+    first = next(row for row in REVIEWS[evidence] if row["relation"] == "exactMatch")
+    assert_rejected(evidence, [first, dict(first, relation=relation)], "Duplicate pair")
+
+
+@pytest.mark.parametrize(
+    ("evidence", "other"),
+    [("AGENCY_MATCHES", AGENCIES[1]), ("PLACE_MATCHES", PLACES[1]), ("PLACE_MATCHES", AGENCIES[0])],
+    ids=["two-agencies", "two-places", "agency-and-place"],
+)
+def test_a_topic_cannot_link_to_two_entities(assert_rejected, evidence, other):
+    rows = REVIEWS[evidence]
+    extra = dict(rows[0], topic=other["topic"], topic_name=other["topic_name"])
+    assert_rejected(evidence, [*rows, extra], "Multiple entities")
+
+
+@pytest.mark.parametrize("evidence", ["AGENCY_MATCHES", "PLACE_MATCHES"])
+@pytest.mark.parametrize("without", [(), ("lcsh",)], ids=["all-lists", "omitted-lcsh"])
+def test_a_topic_cannot_link_to_a_heading_and_an_entity(assert_rejected, evidence, without):
+    row = dict(REVIEWS[evidence][0], topic=MATCHES[0]["topic"], topic_name=MATCHES[0]["topic_name"])
+    assert_rejected(evidence, [row], "appears in both matches.tsv and", without=without)
+
+
+@pytest.mark.parametrize("relation", ["relatedMatch", "unknown"])
+def test_an_unreviewed_heading_relation_stops_the_build(assert_rejected, relation):
+    assert_rejected("MATCHES", [dict(MATCHES[0], relation=relation)], f"Invalid relation '{relation}'")
+
+
 @pytest.mark.parametrize("evidence", ["AGENCY_MATCHES", "PLACE_MATCHES"])
 @pytest.mark.parametrize(
     ("field", "error"),
     [
+        ("topic_name", "-changed' in fr-topic"),
         ("target_name", "-changed.*Review the match again"),
         ("target_iri", "-changed.*Review the match again"),
         ("relation", "Invalid relation 'broadMatch'"),
     ],
 )
-def test_a_tampered_entity_link_stops_the_build(tmp_path, monkeypatch, evidence, field, error):
-    original = getattr(subjects, evidence)
-    rows = read_rows(original)
-    first = rows[0]
+def test_a_tampered_entity_link_stops_the_build(assert_rejected, evidence, field, error):
+    first = REVIEWS[evidence][0].copy()
     first[field] = "broadMatch" if field == "relation" else first[field] + "-changed"
-    tampered = tmp_path / original.name
-    write_rows(tampered, tuple(first), rows)
-    monkeypatch.setattr(subjects, evidence, tampered)
-    records = Records()
-    add_entities(records)
-    with pytest.raises(SystemExit, match=error):
-        read_subjects(records, SOURCES)
-    assert not records.edges
+    assert_rejected(evidence, [first], error)
 
 
 def test_a_place_identifier_in_the_wrong_list_stops_the_build():
@@ -127,17 +176,10 @@ def test_a_place_identifier_in_the_wrong_list_stops_the_build():
     assert not records.edges
 
 
-def test_an_unknown_place_list_stops_the_build_even_when_one_place_list_is_omitted(tmp_path, monkeypatch):
-    records = Records()
-    add_entities(records, without=("mesh",))
-    tampered = tmp_path / subjects.PLACE_MATCHES.name
-    rows = read_rows(subjects.PLACE_MATCHES)
-    rows[0]["target_iri"] = "urn:unknown:place"
-    write_rows(tampered, tuple(rows[0]), rows)
-    monkeypatch.setattr(subjects, "PLACE_MATCHES", tampered)
-    with pytest.raises(SystemExit, match="Unknown target list for urn:unknown:place"):
-        read_subjects(records, SOURCES)
-    assert not records.edges
+@pytest.mark.parametrize("iri", ["urn:unknown:place", AGENCIES[0]["target_iri"]])
+def test_an_unknown_place_list_stops_the_build_even_when_one_place_list_is_omitted(assert_rejected, iri):
+    row = dict(PLACES[0], target_iri=iri)
+    assert_rejected("PLACE_MATCHES", [row], f"Unknown target list for {iri}", without=("mesh",))
 
 
 @pytest.mark.parametrize(
@@ -233,5 +275,6 @@ def test_weaker_matches_follow_both_rounds_and_never_reverse_direction():
         assert len(votes) == 1 and votes | {verdict} == {"near_same", direction}
         weaker.add(i)
     assert len(related) == 26
-    assert weaker == {1, 8, 28, 60, 74, 77, 79, 81, 86, 97, 104, 114, 124, 129, 139, 150, 168, 169, 176, 181, 188, 199, 213, 223}
+    want = {1, 8, 28, 60, 74, 77, 79, 81, 86, 97, 104, 114, 124, 129, 139, 150, 168, 169, 176, 181, 188, 199, 213, 223}
+    assert weaker == want
     assert len(weaker) == sum(m["agreed"] == "weaker" for m in MATCHES)

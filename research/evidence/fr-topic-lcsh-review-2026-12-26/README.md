@@ -105,9 +105,10 @@ The original packets, answers and key remain unchanged.
 ## Follow-up coverage
 
 The rechecked file had 146 unmatched topics. Four now have narrower LCSH links. The
-original packets and answers supplied the regulation examples. The pinned Library of
-Congress MADS/RDF records supplied the tags, exact labels and scope. The Library's
-MARC records also identify each new record as an established heading (`008/09=a`).
+original packets and answers supplied the regulation examples. In the pinned Library of
+Congress MADS/RDF file, `verify_headings.py` checks each heading's authoritative label,
+authority type, MARC tag and membership in `collection_LCSHAuthorizedHeadings`.
+[`verified-headings.tsv`](verified-headings.tsv) records tag 150 for all four.
 
 | Federal Register topic | Narrower LCSH heading | Scope in the source |
 | --- | --- | --- |
