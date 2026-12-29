@@ -241,6 +241,9 @@ def test_a_law_did_not_write_a_section_that_is_younger(records):
     # Two sections share 40 U.S.C. 3318, and this law wrote the older one. Title 51 is from 2010, so the table's
     # number for a law of 1990 can only be the number of today.
     assert "40-3318" in wrote("116-30") and "51-70901" in wrote("101-611")
+    # The law that wrote title 40 anew as "101-18304" is from 2002, and the old section 486 was gone by then.
+    assert "40-121" in wrote("107-217") and "40-486" not in wrote("107-217")
+    assert records.at("usc/40-486")["x"]["laws"] == []
 
 
 @pytest.mark.parametrize(

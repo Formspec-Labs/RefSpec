@@ -56,7 +56,7 @@ export const GROUPS: Record<Group, string> = {
   accounts: 'Treasury accounts under the same fiscal code',
   holders: 'Organizations under the same fiscal code',
   authority: 'The law behind it',
-  allows: 'Regulations that rely on it',
+  allows: 'Regulations that cite it directly',
   spans: 'Inside a range of sections it cites',
   spanned: 'Regulations that cite a range around it',
   cites: 'It also cites',
@@ -79,7 +79,7 @@ export const TIES: Record<Link, string> = {
   narrower: 'is broader than', related: 'is related to', members: 'includes', subjects: 'is filed under', regulations: 'is the subject of', cfrtitles: 'writes rules in',
   writers: 'has rules written by', accounts: 'shares a Treasury fiscal code with', holders: 'shares a Treasury fiscal code with',
   authority: 'cites', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', cites: 'cites', citedby: 'is cited by', writes: 'writes',
-  writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'was followed by', handing: 'began to hand over to', was: 'came after',
+  writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', named: 'is the House’s name for', namedby: 'goes by the name', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'was followed by', handing: 'began to hand over to', was: 'came after',
 };
 /** An agency that ended writes nothing now. */
 export const tie = (link: Link, ended?: boolean) => (ended && link === 'writes' ? 'wrote' : ended && link === 'writtenby' ? 'was written by' : TIES[link]);
@@ -91,22 +91,28 @@ export const CITING: Partial<Record<string, string>> = {
   cfr: 'These links cover other CFR parts and U.S. Code chapters or appendices cited in regulations’ authority notes. They exclude citations in the rule text.',
 };
 /** The kinds of link that a record page shows in a section of its own, as headings on the map. */
-export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What came after it', handing: 'What is taking over its work', was: 'What came before it' };
+export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', named: 'Code sections that go by this name', namedby: 'Names the House gives it', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What came after it', handing: 'What is taking over its work', was: 'What came before it' };
 /** One record of each list that a chain can hold. Others go by the name of their list. */
 export const KINDS: Record<string, string> = { agency: 'Agency', 'ecfr-agency': 'Agency', law: 'Law', usc: 'U.S. Code section', cfr: 'Regulation', eo: 'Executive order', 'fr-topic': 'Subject' };
 /** Why the House no longer counts a law's text at a Code section. The rest name the Revised Statutes or the 1939 tax code. */
 const STATES: [RegExp, string][] = [[/^Rep/, 'since repealed'], [/^Elim/, 'since left out of the Code'], [/^Rev\. T/, 'numbered before the title was rewritten'], [/^I\.R\.C/, 'in the tax code of 1939']];
 export const placeState = (state: string) => STATES.find(([mark]) => mark.test(state))?.[1] ?? state;
-export const uscStateText = (state?: string) => {
+/** "Section 5", or "Sections" for a range such as "101-105" and a list. "498c-5" is one section. */
+export const sectionsOf = (act: string) => {
+  const [, first, last] = act.match(/^(\d+)[^,]*?(?:-| to )(\d+)[^,]*$/) ?? [];
+  return `Section${act.includes(', ') && /, \d/.test(act) || Number(first) < Number(last) ? 's' : ''} ${act}`;
+};
+/** What became of a section. With `went`, the sentence is open, and the page ends it with the new places. */
+export const uscStateText = (state?: string, went = false) => {
   switch (state) {
     case 'current': return 'It is in the current U.S. Code.';
-    case 'repealed': return 'It was repealed and is no longer in the current U.S. Code.';
-    case 'transferred': return 'It was transferred to another place in the U.S. Code.';
-    case 'omitted': return 'It was omitted from the current U.S. Code.';
-    case 'renumbered': return 'It was renumbered in the U.S. Code.';
-    case 'vacant': return 'This section number is vacant in the current U.S. Code.';
-    case 'reserved': return 'This section number is reserved in the current U.S. Code.';
-    default: return 'It is not in force in the current U.S. Code.';
+    case 'repealed': return `It was repealed and is no longer in the current U.S. Code.${went ? ' Its text went to ' : ''}`;
+    case 'transferred': return went ? 'It was transferred to ' : 'It was transferred to another place in the U.S. Code. RefSpec does not have the new number.';
+    case 'omitted': return `It was omitted from the current U.S. Code.${went ? ' Its text went to ' : ''}`;
+    case 'renumbered': return went ? 'It was renumbered as ' : 'It was renumbered in the U.S. Code. RefSpec does not have the new number.';
+    case 'vacant': return `This section number is vacant in the current U.S. Code.${went ? ' Its text went to ' : ''}`;
+    case 'reserved': return `This section number is reserved in the current U.S. Code.${went ? ' Its text went to ' : ''}`;
+    default: return `It is not in force in the current U.S. Code.${went ? ' Its text went to ' : ''}`;
   }
 };
 /** Which way a match between lists runs. The Library of Congress publishes most of its own reversed, so only a review or the headings' own words settle it. */
@@ -176,7 +182,8 @@ export const about = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million
 export function said([kind, text, date]: Source): string {
   if (kind === 'review') return `${text.endsWith('blind') ? 'Matched by RefSpec AI reviewers who worked apart' : text.endsWith('one reader') ? 'Matched by one RefSpec AI reader' : 'Decided by RefSpec'}, ${day(date)}`;
   if (kind === 'rule') return `Worked out by a rule: ${text[0].toLowerCase()}${text.slice(1).replace(/\.$/, '')}`;
-  return `${text} says so, ${day(date)}`;
+  // Some lists have two publishers.
+  return `${text} ${/, and |National Archives and Office/.test(text) ? 'say' : 'says'} so, ${day(date)}`;
 }
 
 /** Who says that two records match, and which of the two they publish. `sides` names each end, as in "this list".
@@ -200,5 +207,5 @@ export function language(code: string): string {
 
 /** Printed wherever the site says that no regulation leads to a law. */
 export const ONLY_FIRST = 'Some regulations cite only the first section of a law, followed by “et seq.”, and RefSpec does not guess where that ends.';
-export const LIMIT = `That does not prove that none rests on it. ${ONLY_FIRST}`;
+export const LIMIT = `A regulation may still rest on it. ${ONLY_FIRST}`;
 export const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;

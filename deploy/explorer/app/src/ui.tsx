@@ -152,7 +152,7 @@ const Question = ({ path, icon, ask, hint }: Asked) => <a class="q" href={path}>
 export const Questions = () => (
   <div class="qs">
     {QUESTIONS.slice(0, 2).map((q) => <Question {...q} />)}
-    <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Such as the EPA and the Clean Water Act: 106 regulations</small></a>
+    <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Such as the EPA and the Clean Water Act of 1977: 106 regulations</small></a>
     {QUESTIONS.slice(2).map((q) => <Question {...q} />)}
     <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text to find its subjects, its agencies and the laws it cites</small></a>
   </div>
