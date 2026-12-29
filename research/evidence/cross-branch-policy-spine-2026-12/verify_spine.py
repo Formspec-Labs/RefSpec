@@ -4,8 +4,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import sys
+from collections import defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+if __name__ == "__main__" and not __package__:
+    script = Path(__file__).resolve()
+    sys.path.insert(0, str(script.parents[3]))
+    __package__ = f"research.evidence.{script.parent.name}"
 
 from refspec.atlas.v3_registry_alignments_civic import ADMITTED_SHA256, BUNDLE_SHA256, DEFERRED_SHA256, verify_graph
 from refspec.registry.infrastructure.artifact_serialization import canonical_json_bytes, sha256_digest
@@ -30,7 +37,7 @@ from .build_packets import (
     source_root,
 )
 from .fold_spine import MASKED_ABLATED_CONTROLS, input_answers, review
-from .run_adjudication import strict_json
+from .run_adjudication import JUDGES, gemini_hub_batches, strict_json
 
 TRACKS = {
     "crs-policy-area": {"fr-topic": 8, "lcsh": 10},
@@ -213,6 +220,52 @@ def verify_inventory(key: dict) -> None:
     verify_headings(wanted)
 
 
+def verify_session_ablation_exposure(key: dict, results: dict) -> None:
+    """Check removed controls against all packets visible in each receipt's session."""
+    shown_in_packet = {
+        name: {candidate["id"] for row in packet["rows"].values() for candidate in row["candidates"].values()}
+        for name, packet in key["packets"].items()
+    }
+    controls = [
+        (name, row_id, row["control"]["removed"])
+        for name, packet in key["packets"].items()
+        for row_id, row in packet["rows"].items()
+        if row.get("control", {}).get("kind") == "ablated"
+    ]
+    for judge, receipts in results.items():
+        sessions = {name: row.get("batchSession", row["session"]) for name, row in receipts.items()}
+        viewed = defaultdict(set)
+        for name, session in sessions.items():
+            viewed[session].add(name)
+        if judge == "gemini-neon-high":
+            # Retained batch verdicts saw the original batch, even when a
+            # sibling packet's receipt has since been replaced.
+            for _, session, _, names in gemini_hub_batches():
+                if session in viewed:
+                    viewed[session].update(names)
+        exposures = defaultdict(set)
+        for session, packets in viewed.items():
+            for name in packets:
+                exposures[session].update(shown_in_packet[name])
+        for name, row_id, removed in controls:
+            if name not in sessions:
+                continue
+            session = sessions[name]
+            if removed in exposures[session]:
+                leaked = sorted(other for other in viewed[session] if removed in shown_in_packet[other])
+                raise ValueError(
+                    f"Session-level ablation exposure: {judge} session {session}, "
+                    f"control {name}:{row_id}, removed target {removed} in {', '.join(leaked)}"
+                )
+
+
+def verify_answer_sessions(key: dict, results: dict) -> None:
+    answer_files = {path.name for path in (HERE / "answers").glob("*.jsonl")}
+    if unexpected := answer_files - {f"{judge}.jsonl" for judge in JUDGES}:
+        raise ValueError(f"Unknown judge answer files: {sorted(unexpected)}")
+    verify_session_ablation_exposure(key, results)
+
+
 def verify(*, unpinned: bool = False) -> dict:
     key = strict_json((HERE / "key.json").read_bytes())
     payloads = {
@@ -230,8 +283,10 @@ def verify(*, unpinned: bool = False) -> dict:
 
     verify_inventory(key)
     actual = strict_json(payloads["crosswalk-bundle-v2.json"])
+    results = input_answers(key)
+    verify_answer_sessions(key, results)
     bundle, controls, admitted, withheld = review(
-        key, input_answers(key), deferred_sha256=sha256_digest(payloads["deferred-entities.tsv"])
+        key, results, deferred_sha256=sha256_digest(payloads["deferred-entities.tsv"])
     )
     if actual.get("answersCanonicalSha256") != bundle["answersCanonicalSha256"]:
         raise ValueError("Civic spine answer artifacts differ from the bundle SHA-256 pins")
@@ -252,7 +307,9 @@ def main() -> None:
     parser.add_argument("--unpinned", action="store_true", help="verify a fresh bundle before setting external pins")
     options = parser.parse_args()
     bundle = verify(unpinned=options.unpinned)
-    print(f"Verified source authority, packet coverage, and controls. Release {bundle['status']}.")
+    print(
+        f"Verified source authority, packet coverage, session ablation exposure, and controls. Release {bundle['status']}."
+    )
     graph = bundle["graphGate"]
     print(f"Graph gate {graph['status']}. {graph.get('error', '')}".rstrip())
     if bundle["status"] != "passed" and not options.allow_blocked:

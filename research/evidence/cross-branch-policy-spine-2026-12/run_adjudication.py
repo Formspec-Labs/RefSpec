@@ -125,6 +125,34 @@ GEMINI_HUB_BATCHES = (
         "a2ae580de47bd4ad0c2c74aa7d41b715e25508d8a1455bbc0b961ab148430253",
     ),
 )
+# Reviewed exports for sessions that received exactly one sealed hub packet.
+GEMINI_ISOLATED_PACKETS = {
+    "fr-topic-03.json": (
+        "fr03",
+        "66025033-572c-491d-b7a9-2fd2327e3049",
+        "32a0945c36d31ee433a82af5474abbbaca29cd7c08da6016e1b2ce55d300ade8",
+    ),
+    "fr-topic-05.json": (
+        "fr05",
+        "3a2fadc7-8d2f-4ed2-9142-600c712e0651",
+        "c3842661dfb5018298544a6d0b00a7993f5a582c7d75f6eff8dcc03d7999c532",
+    ),
+    "fr-topic-06.json": (
+        "fr06",
+        "b07ce660-71a8-40cf-97bf-6c5bb4ac9e3a",
+        "d230f1f45d8585497d87821ea7bf31b314d64a0b2319dc1541b90b553a2e028a",
+    ),
+    "fr-topic-07.json": (
+        "fr07",
+        "9c2e1efa-a64c-4272-806d-4ebe506e4329",
+        "fccdf88ab5b4da94f54e0350f50c24d06e2ae364eed09358b9b9ec0268be36b0",
+    ),
+    "lcsh-08.json": (
+        "lcsh08",
+        "53e476ff-5289-40d4-ae5a-afab333d1a0f",
+        "8c5031e41ce5bf7f519d53fb7336680c67545c9e9143bae421db533fc926776f",
+    ),
+}
 SESSION_PREFIX = "refspec-civic-judge-"
 
 
@@ -264,7 +292,7 @@ def gemini_provenance(key: dict) -> dict[str, tuple[str, str]]:
     return provenance
 
 
-def seal_gemini(key: dict, batch_dir: Path, blind_dir: Path) -> list[dict]:
+def verify_gemini_stage(key: dict, blind_dir: Path) -> None:
     packets = {name: key["packets"][name] for _, _, _, names in gemini_hub_batches() for name in names}
     if {path.name for path in blind_dir.iterdir()} != {"brief.txt", *packets}:
         raise ValueError("Gemini staging directory differs from the sealed hub packet inventory")
@@ -272,32 +300,60 @@ def seal_gemini(key: dict, batch_dir: Path, blind_dir: Path) -> list[dict]:
         sealed = (HERE / "blind" / name).read_bytes()
         if sha256_digest(sealed) != expected or (blind_dir / name).read_bytes() != sealed:
             raise ValueError(f"Gemini staged input differs from the sealed input: {name}")
+
+
+def read_gemini_export(path: Path, digest: str) -> tuple[dict, str]:
+    with path.open("rb") as stream:
+        raw = stream.read()
+        attested_at = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, UTC).isoformat(timespec="seconds")
+    if sha256_digest(raw) != digest:
+        raise ValueError(f"Gemini export SHA-256 differs from its pin: {path.name}")
+    return strict_json(raw), attested_at
+
+
+def seal_isolated_gemini(key: dict, batch_dir: Path) -> dict[str, dict]:
+    receipts = {}
+    for name, (stem, session, digest) in GEMINI_ISOLATED_PACKETS.items():
+        digest = "sha256:" + digest
+        export, attested_at = read_gemini_export(batch_dir / f"w4b_gemini_iso_{stem}.json", digest)
+        if export.keys() != {name}:
+            raise ValueError(f"Isolated Gemini export covers different packets: {name}")
+        receipts[name] = {
+            **packet_receipt("gemini-neon-high", key, name, export[name], session, attested_at),
+            "rawExportSha256": digest,
+        }
+    return receipts
+
+
+def seal_gemini(key: dict, batch_dir: Path) -> list[dict]:
+    isolated = seal_isolated_gemini(key, batch_dir)
     receipts = []
     for index, session, digest, names in gemini_hub_batches():
-        path = batch_dir / f"w4b_gemini_v2_batch{index}.json"
-        with path.open("rb") as stream:
-            raw = stream.read()
-            attested_at = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, UTC).isoformat(timespec="seconds")
-        if sha256_digest(raw) != digest:
-            raise ValueError(f"Gemini raw batch {index} SHA-256 differs from its pin")
-        batch = strict_json(raw)
+        batch, attested_at = read_gemini_export(batch_dir / f"w4b_gemini_v2_batch{index}.json", digest)
         if batch.keys() != set(names):
             raise ValueError(f"Gemini batch {index} covers different packets")
         for name in names:
+            if name in isolated:
+                receipts.append(isolated[name])
+                continue
             receipt = packet_receipt("gemini-neon-high", key, name, batch[name], f"{session}:{name}", attested_at)
             receipts.append({**receipt, "batchSession": session, "rawBatchSha256": digest})
     return receipts
 
 
 def read_answers(path: Path, judge: str, key: dict, *, complete: bool) -> dict:
-    results = {}
-    sessions = set()
     if not path.exists():
         if complete:
             raise ValueError(f"Missing judge evidence: {judge}")
-        return results
+        return {}
+    return validate_answers(path.read_bytes(), judge, key, complete=complete)
+
+
+def validate_answers(data: bytes, judge: str, key: dict, *, complete: bool) -> dict:
+    results = {}
+    sessions = set()
     batches = gemini_provenance(key) if judge == "gemini-neon-high" else {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in data.splitlines():
         row = strict_json(line)
         name = row["packet"]
         if name not in key["packets"] or name in results or row["session"] in sessions or not row["session"]:
@@ -306,7 +362,16 @@ def read_answers(path: Path, judge: str, key: dict, *, complete: bool) -> dict:
             raise ValueError(f"Wrong judge identity for {judge}: {name}")
         if row["packetSha256"] != key["packets"][name]["sha256"] or row["briefSha256"] != key["briefSha256"]:
             raise ValueError(f"Judge evidence is for a different packet or brief: {name}")
-        if name in batches:
+        if name in batches and name in GEMINI_ISOLATED_PACKETS:
+            _, session, digest = GEMINI_ISOLATED_PACKETS[name]
+            if (
+                row["session"] != session
+                or row.get("rawExportSha256") != "sha256:" + digest
+                or "batchSession" in row
+                or "rawBatchSha256" in row
+            ):
+                raise ValueError(f"Incorrect isolated Gemini provenance: {name}")
+        elif name in batches:
             session, digest = batches[name]
             if (row.get("batchSession"), row.get("rawBatchSha256"), row["session"]) != (
                 session,
@@ -322,6 +387,23 @@ def read_answers(path: Path, judge: str, key: dict, *, complete: bool) -> dict:
     if complete and results.keys() != key["packets"].keys():
         raise ValueError(f"Incomplete judge evidence for {judge}: {len(results)}/{len(key['packets'])} packets")
     return results
+
+
+def replace_isolated_gemini(path: Path, key: dict, batch_dir: Path) -> None:
+    replacements = seal_isolated_gemini(key, batch_dir)
+    lines = path.read_bytes().splitlines(keepends=True)
+    names = [strict_json(line)["packet"] for line in lines]
+    if len(names) != len(key["packets"]) or set(names) != key["packets"].keys():
+        raise ValueError("Isolated Gemini replacement requires one existing receipt per sealed packet")
+    updated = b"".join(
+        canonical_json_bytes(replacements[name]) if name in replacements else line
+        for name, line in zip(names, lines, strict=True)
+    )
+    validate_answers(updated, "gemini-neon-high", key, complete=True)
+    with TemporaryDirectory(dir=path.parent) as directory:
+        replacement = Path(directory) / path.name
+        replacement.write_bytes(updated)
+        replacement.replace(path)
 
 
 def run_codex(key: dict, path: Path, workers: int) -> None:
@@ -361,16 +443,24 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--batch-dir", type=Path)
     parser.add_argument("--blind-dir", type=Path)
+    parser.add_argument(
+        "--replace-isolated", action="store_true", help="replace only the five re-reviewed Gemini packets"
+    )
     options = parser.parse_args()
     key = strict_json((HERE / "key.json").read_bytes())
     path = HERE / "answers" / f"{options.judge}.jsonl"
     if options.judge == "codex-sol":
-        if options.batch_dir or options.blind_dir:
+        if options.batch_dir or options.blind_dir or options.replace_isolated:
             parser.error("Batch and blind directories are only used for the Gemini import")
         run_codex(key, path, options.workers)
     else:
         if not options.batch_dir or not options.blind_dir:
             parser.error("The Gemini import requires --batch-dir and --blind-dir")
+        verify_gemini_stage(key, options.blind_dir)
+        if options.replace_isolated:
+            replace_isolated_gemini(path, key, options.batch_dir)
+            print(f"Replaced {len(GEMINI_ISOLATED_PACKETS)} Gemini receipts in packet order")
+            return
         existing = read_answers(path, options.judge, key, complete=False)
         preserved = [
             line
@@ -379,7 +469,7 @@ def main() -> None:
         ]
         if len(preserved) != 10 or sum(name.startswith("agency-") for name in existing) != 10:
             raise ValueError("Missing preserved Gemini agency receipts")
-        receipts = seal_gemini(key, options.batch_dir, options.blind_dir)
+        receipts = seal_gemini(key, options.batch_dir)
         path.write_bytes(b"".join(preserved) + canonical_jsonl_bytes(receipts))
         read_answers(path, options.judge, key, complete=True)
         print(f"Sealed {len(receipts)} Gemini hub packet receipts and preserved {len(preserved)} agency receipts")

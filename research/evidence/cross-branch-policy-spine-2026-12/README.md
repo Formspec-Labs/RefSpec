@@ -60,6 +60,27 @@ byte for byte. Gemini receipt timestamps come from the export files.
 | E | LCSH 05–08 | `5693f7e6-5b79-4825-9625-c3a70d7f67d7` | `666e4ee7d325f943adce7c3bf3589210fefebc74312cf3d3d13344b895031439` |
 | F | LCSH 09–11 | `daad730f-ade5-4c33-8821-af0d23978f70` | `a2ae580de47bd4ad0c2c74aa7d41b715e25508d8a1455bbc0b961ab148430253` |
 
+
+The audit found five ablation controls whose removed targets appeared in
+sibling packets in the original Gemini sessions. One target appeared in two
+siblings, for six exposures overall. The operator supplied new single-packet
+exports for all five affected controls.
+
+| Replaced Gemini packet | Single-packet conversation |
+| --- | --- |
+| `fr-topic-03.json` | `66025033-572c-491d-b7a9-2fd2327e3049` |
+| `fr-topic-05.json` | `3a2fadc7-8d2f-4ed2-9142-600c712e0651` |
+| `fr-topic-06.json` | `b07ce660-71a8-40cf-97bf-6c5bb4ac9e3a` |
+| `fr-topic-07.json` | `9c2e1efa-a64c-4272-806d-4ebe506e4329` |
+| `lcsh-08.json` | `53e476ff-5289-40d4-ae5a-afab333d1a0f` |
+
+The importer verified the five raw export digests and replaced their receipts
+in place. All 17 other hub receipts and 10 agency receipts are byte-identical.
+The verifier checks each control against its own packet and all inputs visible
+to its judge session. It includes the original sibling inputs for retained
+Gemini batch receipts, even when a sibling's receipt has been replaced. The
+final audit found zero exposures across both judges.
+
 Both judges called CRS Law and Federal Register Military law `related`
 in `fr-topic-06.json:r11:c`. The original positive label expected a strict
 narrower relation. The pinned CRS definition states:
@@ -80,8 +101,8 @@ for both judges together. [Control report](controls-v2.json)
 
 | Target track | Exact | Close | Broad | Narrow | Admitted | Withheld |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Federal Register Topics | 35 | 7 | 11 | 316 | 369 | 767 |
-| LCSH | 20 | 12 | 5 | 684 | 721 | 699 |
+| Federal Register Topics | 35 | 7 | 11 | 315 | 368 | 768 |
+| LCSH | 20 | 12 | 5 | 685 | 722 | 698 |
 | Agency Registry | 76 | 0 | 0 | 0 | 76 | 900 |
 | Total | 131 | 19 | 16 | 1,000 | 1,166 | 2,366 |
 
@@ -112,14 +133,14 @@ to promote a quarantined candidate.
 
 ## Reproduce and verify
 
-Run from the RefSpec worktree root. The defaults use this checkout's
+Run from the RefSpec worktree root with the project environment active.
+The defaults use this checkout's
 `output/registry-real-data-sources`. Set `CIVIC_SPINE_SOURCE_ROOT` for an
 external Federal Register and LCSH capture directory and
 `CIVIC_SPINE_ROSTER_ROOT` for a checkout with the pinned agency roster inputs.
 
 ```sh
-module=research.evidence.cross-branch-policy-spine-2026-12
-uv run --frozen python -m "$module.verify_spine"
+python3 research/evidence/cross-branch-policy-spine-2026-12/verify_spine.py
 ```
 
 The default verifier authenticates the pinned bundle and both pinned tables,

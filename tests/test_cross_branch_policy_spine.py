@@ -351,6 +351,7 @@ def test_sealed_revision_quarantines_only_the_animals_conflict():
     key = runner.strict_json((build.HERE / "key.json").read_bytes())
     judges = fold.input_answers(key)
     assert all(len(receipts) == len(key["packets"]) == 32 for receipts in judges.values())
+    verify.verify_session_ablation_exposure(key, judges)
     bundle, controls, admitted, withheld = fold.review(
         key, judges, deferred_sha256=sha256_digest((build.HERE / "deferred-entities.tsv").read_bytes())
     )
@@ -360,7 +361,15 @@ def test_sealed_revision_quarantines_only_the_animals_conflict():
     assert bundle["graphGate"]["provisionalMappingCount"] == 1170
     assert bundle["graphGate"]["status"] == "passed"
     assert bundle["graphGate"]["checkedMappingCount"] == 1166
-    assert len(admitted.splitlines()) == 1167
+    admitted_rows = list(csv.DictReader(io.StringIO(admitted.decode()), delimiter="\t"))
+    assert len(admitted_rows) == 1166
+    assert {
+        track: sum(row["targetScheme"] == track for row in admitted_rows) for track in ("fr-topic", "lcsh", "agency")
+    } == {
+        "fr-topic": 368,
+        "lcsh": 722,
+        "agency": 76,
+    }
 
     withheld_rows = list(csv.DictReader(io.StringIO(withheld.decode()), delimiter="\t"))
     assert len(withheld_rows) == 2366
@@ -390,6 +399,60 @@ def test_sealed_revision_quarantines_only_the_animals_conflict():
     assert commerce["adjudicatedRelation"] == "skos:relatedMatch"
     assert commerce["eligibility"] == "rkaf:notEligible"
     assert len(load_civic_policy_spine_mapping_records(build.HERE)["mappings"]) == 1166
+
+
+@pytest.mark.parametrize("batched", [False, True])
+def test_session_ablation_rejects_removed_target_in_another_packet(batched):
+    key = {
+        "packets": {
+            "control.json": {
+                "rows": {
+                    "r01": {
+                        "control": {"kind": "ablated", "removed": "urn:test:removed"},
+                        "candidates": {"a": {"id": "urn:test:alternative"}},
+                    }
+                }
+            },
+            "sibling.json": {"rows": {"r01": {"candidates": {"a": {"id": "urn:test:removed"}}}}},
+        }
+    }
+    if batched:
+        receipts = {name: {"session": f"shared:{name}", "batchSession": "shared"} for name in key["packets"]}
+    else:
+        receipts = {name: {"session": "shared"} for name in key["packets"]}
+    with pytest.raises(ValueError, match=r"control control.json:r01.*in sibling.json"):
+        verify.verify_session_ablation_exposure(key, {"test-judge": receipts})
+
+    receipts["control.json"] = {"session": "new-single-packet-session"}
+    verify.verify_session_ablation_exposure(key, {"test-judge": receipts})
+    key["packets"]["control.json"]["rows"]["r01"]["candidates"]["a"]["id"] = "urn:test:removed"
+    with pytest.raises(ValueError, match=r"control control.json:r01.*in control.json"):
+        verify.verify_session_ablation_exposure(key, {"test-judge": receipts})
+
+
+def test_session_ablation_checks_superseded_inputs_of_retained_batches(monkeypatch):
+    key = {
+        "packets": {
+            "control.json": {
+                "rows": {
+                    "r01": {
+                        "control": {"kind": "ablated", "removed": "urn:test:old"},
+                        "candidates": {"a": {"id": "urn:test:other"}},
+                    }
+                }
+            },
+            "sibling.json": {"rows": {"r01": {"candidates": {"a": {"id": "urn:test:old"}}}}},
+        }
+    }
+    monkeypatch.setattr(
+        verify, "gemini_hub_batches", lambda: iter([("test", "original", "digest", tuple(key["packets"]))])
+    )
+    receipts = {
+        "control.json": {"session": "original:control.json", "batchSession": "original"},
+        "sibling.json": {"session": "new-independent-session"},
+    }
+    with pytest.raises(ValueError, match=r"session original.*in sibling.json"):
+        verify.verify_session_ablation_exposure(key, {"gemini-neon-high": receipts})
 
 
 def test_shared_response_artifact_cannot_admit(perfect_controls):

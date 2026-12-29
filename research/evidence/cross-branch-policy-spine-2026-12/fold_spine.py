@@ -406,12 +406,14 @@ def input_answers(key):
 
 def fold() -> None:
     key = strict_json((HERE / "key.json").read_bytes())
+    from .verify_spine import verify_answer_sessions, verify_inventory
+
+    results = input_answers(key)
+    verify_answer_sessions(key, results)
     bundle, report, admitted, withheld = review(
-        key, input_answers(key), deferred_sha256=sha256_digest((HERE / "deferred-entities.tsv").read_bytes())
+        key, results, deferred_sha256=sha256_digest((HERE / "deferred-entities.tsv").read_bytes())
     )
     if report["status"] == "passed":
-        from .verify_spine import verify_inventory
-
         verify_inventory(key)
     write_json(HERE / "controls-v2.json", report)
     (HERE / "admitted-v2.tsv").write_bytes(admitted)
