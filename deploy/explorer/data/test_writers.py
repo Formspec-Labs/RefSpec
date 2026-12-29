@@ -1,6 +1,9 @@
 import json
+from collections import defaultdict
 
 import pytest
+import writers
+from read import Records
 from writers import EVIDENCE, chapter_agency, covers, load, normalize_review, read_agencies
 
 PART = {"title": "7", "part": "210", "subtitle": "B", "chapter": "II", "subchapter": "A"}
@@ -33,6 +36,38 @@ def test_every_part_in_force_has_a_writer():
     assert parts["2", "1900"] == {"united-states-agency-for-global-media"}
     assert review["united-states-agency-for-global-media"]["same"] == "united-states-agency-for-global-media"
     assert {slug for slugs in parts.values() for slug in slugs} <= set(review)
+
+
+@pytest.mark.parametrize("date", [None, "2026-12-29"])
+def test_documented_far_attribution_keeps_its_own_source_alongside_blind_matches(monkeypatch, date):
+    parts, references, review = load()
+    far, system = "federal-acquisition-regulation", "federal-acquisition-regulation-system"
+    usagm = "united-states-agency-for-global-media"
+    parts = [p for p in parts if (p["title"], p["chapter"]) in {("48", "1"), ("2", "XIX")}]
+    review[far] = {"same": None, "writer": system, "basis": "48 CFR chapter 1 and OMB code 9000"}
+    if date:
+        review[far]["date"] = date
+    monkeypatch.setattr(writers, "load", lambda: (parts, references, review))
+    records, sources = Records(), defaultdict(lambda: len(sources))
+    for slug, home in ((far, system), (usagm, usagm)):
+        records.add("ecfr-agency", slug, slug)
+        records.add("agency", home, home)
+    for part in parts:
+        records.add("cfr", f"{part['title']}-{part['part']}", part["heading"])
+    writers.read_writers(records, sources)
+
+    evidence = list(sources)
+    checked = ("review", "RefSpec", date or "2026-12-28")
+    blind = ("review", "RefSpec, blind", "2026-12-26")
+    attributed = set()
+    for a, b, group, _, source in records.edges:
+        if a == records.keys[f"agency/{system}"]:
+            assert group == "writes" and evidence[source] == checked
+            attributed.add(records.rows[b]["local"])
+        elif evidence[source][0] == "review":
+            assert records.rows[a]["local"] == usagm and evidence[source] == blind
+    assert len(attributed) == 51
+    assert blind in evidence
 
 
 def test_references_that_reach_no_part_are_the_known_ones():

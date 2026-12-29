@@ -169,7 +169,7 @@ def test_agency_codes_and_accounts_follow_only_reviewed_identity_links():
     from read import link_agencies
 
     records, sources = Records(), defaultdict(lambda: len(sources))
-    lists = {k: {"date": "2026-08-15", "publisher": k} for k in ("ecfr-agency", "sam-org", "opm-agency", "fcc-office")}
+    lists = {k: {"date": "2026-08-15", "publisher": k} for k in ("ecfr-agency", "sam-org", "fcc-office")}
 
     def add(key):
         records.add(*key.split("/"), key)
@@ -182,7 +182,6 @@ def test_agency_codes_and_accounts_follow_only_reviewed_identity_links():
     records.rows[marine]["x"]["codes"] = [["Treasury (CGAC)", "123"]]
     fcc, bureau = map(add, ["agency/federal-communications-commission", "fcc-office/space"])
     ambiguous, other = map(add, ["regsgov/XXX", "sam-org/other"])
-    parent, child, absent, short = map(add, ["opm-agency/DN00", "opm-agency/DNFE", "opm-agency/AF02", "opm-agency/DN"])
     records.edges = [
         (dol, department, "same", "same", 0),
         (department, labor, "same", "same", 0),
@@ -204,11 +203,35 @@ def test_agency_codes_and_accounts_follow_only_reviewed_identity_links():
         (dol, labor, "same"),
         (labor, account, "accounts"),
         (bureau, fcc, "parent"),
-        (child, parent, "parent"),
     }
-    assert added[dol, labor, "same"][0] == added[child, parent, "parent"][0] == "rule"
+    assert added[dol, labor, "same"][0] == "rule"
     assert added[bureau, fcc, "parent"][0] == "stated"
     assert "via SAM.gov" in added[labor, account, "accounts"][1]
     assert records.rows[labor]["x"]["codes"] == [["Regulations.gov", "DOL"]]
     assert records.rows[marine]["x"]["codes"] == [["Treasury (CGAC)", "123"], ["Regulations.gov", "MMA"]]
-    assert not {absent, short, cisa, ambiguous} & {a for a, _, _ in added}
+    assert not {cisa, ambiguous} & {a for a, _, _ in added}
+
+
+def test_opm_subelements_use_the_listed_department_without_linking_duplicate_departments():
+    from read import link_agencies
+
+    records, sources = Records(), defaultdict(lambda: len(sources))
+    codes = ["AF", "AF02", "LC00", "LCCO", "DN", "DN00", "DNFE", "ST", "ST00", "RH", "RH00", "GAGP"]
+    for code in codes:
+        records.add("opm-agency", code, code)
+    link_agencies(records, sources, {"opm-agency": {"date": "2026-08-04"}})
+
+    # The former lookup only used XX00. Keep those links when both spellings exist.
+    old = set()
+    for code in codes:
+        parent = code[:2] + "00"
+        if len(code) == 4 and parent in codes and parent != code:
+            old.add((code, parent))
+    assert old == {("LCCO", "LC00"), ("DNFE", "DN00")}
+    assert {(codes[a], codes[b]) for a, b, *_ in records.edges} == old | {("AF02", "AF")}
+    assert len(records.edges) == 3
+    for _, _, out, back, source in records.edges:
+        assert (out, back) == ("parent", "children")
+        kind, why, date = list(sources)[source]
+        assert (kind, date) == ("rule", "2026-08-04")
+        assert "first two characters" in why and "ending in 00" not in why

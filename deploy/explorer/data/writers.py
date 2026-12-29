@@ -1,7 +1,7 @@
 """Read which agency writes each CFR part, and the laws behind each agency's rules.
 
-The eCFR names the chapters each agency writes, and cfr/parts.tsv names the chapter of each part. Two
-blind reviewers matched its agencies to the Federal Register's.
+The eCFR names the chapters each agency writes, and cfr/parts.tsv names the chapter of each part.
+The review file distinguishes blind matches from later editorial decisions.
 """
 
 import json
@@ -121,7 +121,6 @@ def read_writers(records, sources):
     """
     in_force, references, review = load()
     stated = sources[("stated", "Electronic Code of Federal Regulations", max(part["edition"] for part in in_force))]
-    checked = sources[("review", "RefSpec, blind", REVIEWED)]
     joined = {frozenset(edge[:2]) for edge in records.edges if edge[2] == "same"}
     chapters = {(part["title"], part["part"]): part["chapter"] for part in in_force}
     homes = {}
@@ -129,6 +128,11 @@ def read_writers(records, sources):
         here = records.keys.get(f"ecfr-agency/{slug}")
         if here is None:  # The list was left out of this build.
             continue
+        checked = sources[
+            ("review", "RefSpec", found.get("date") or "2026-12-28")
+            if found.get("basis")
+            else ("review", "RefSpec, blind", REVIEWED)
+        ]
         same, writer = (records.keys[f"agency/{found[k]}"] if found[k] else None for k in ("same", "writer"))
         if same is not None and frozenset((here, same)) not in joined:
             records.edges.append((here, same, "same", "same", checked))

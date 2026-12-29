@@ -315,10 +315,14 @@ def link_agencies(records, sources, lists):
         if kind == "fcc-office" and fcc is not None:
             source = sources[("stated", lists[kind]["publisher"], lists[kind]["date"])]
             records.edges.append((index, fcc, "parent", "children", source))
-        elif kind == "opm-agency" and len(row["local"]) == 4:
-            parent = records.keys.get(f"opm-agency/{row['local'][:2]}00")
-            if parent is not None and parent != index:
-                why = "The OPM subelement shares its first two characters with this department's code ending in 00."
+        elif kind == "opm-agency":
+            code = row["local"]
+            if len(code) != 4 or code.endswith("00"):
+                continue  # DN and DN00 both name the Department of Energy.
+            prefix = f"opm-agency/{code[:2]}"
+            parent = records.keys.get(prefix + "00", records.keys.get(prefix))
+            if parent is not None:
+                why = "The first two characters of this OPM subelement code identify its parent agency."
                 records.edges.append((index, parent, "parent", "children", rule(why, kind)))
 
 
