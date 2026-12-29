@@ -226,8 +226,8 @@ def cited_acts(cited):
     acts = {}
     for section in cited:
         if of := section["x"].get("of"):
-            law, name, also, _ = of
-            acts.setdefault((law, name), [law, name, also, []])[3].append(section["local"])
+            law, name, also, _, within = of
+            acts.setdefault((law, name), [law, name, also, [], within])[3].append(section["local"])
     return sorted(acts.values(), key=lambda act: -len(act[3]))
 
 

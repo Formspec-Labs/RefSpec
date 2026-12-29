@@ -129,21 +129,21 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
       ['law/104-127', 'Commodity Promotion, Research, and Information Act of 1996', '', ['7-7411']],
       ['law/104-127', 'Popcorn Promotion, Research, and Consumer Information Act', '', ['7-7481']],
     ], 'law/104-127', 1),
-    '. Congress passed it in the same law as the Commodity Promotion, Research, and Information Act of 1996',
+    '. It is part of the same law as the Commodity Promotion, Research, and Information Act of 1996',
   );
   assert.equal(
     sameLawNote([
       ['law/106-468', "Kristen's Act", '', ['34-40504']],
       ['law/106-468', 'Public Law 106-468', '', ['34-40505']],
     ], 'law/106-468', 1),
-    ". Congress passed it in the same law as Kristen's Act",
+    ". It is part of the same law as Kristen's Act",
   );
   assert.equal(
     sameLawNote([
       ['law/115-232', 'Public Law 115-232', '', ['50-4801']],
       ['law/115-232', 'Export Control Reform Act of 2018', '', ['50-4811']],
     ], 'law/115-232', 1),
-    '. Congress passed it in the same law as Public Law 115-232',
+    '. It is part of the same law as Public Law 115-232',
   );
   const uscList = { slug: 'usc' } as List;
   const cfrList = { slug: 'cfr' } as List;
@@ -269,4 +269,23 @@ test('a cited range is one piece, and the acts named are not called the only one
   assert.equal(citing('29 U.S.C. 49k; 38 U.S.C. chapters 41 and 42.', ['38'], '29-49k'), 'It cites parts of Title 38 of the U.S. Code; and 29-49k.');
   assert.equal(citing('49 U.S.C. Subtitle I and Chapters 401, 411; 42 U.S.C. 4321', ['49'], '42-4321'), 'It cites parts of Title 49 of the U.S. Code; and 42-4321.');
   assert.equal(citing('5 U.S.C. app 3; 15 U.S.C. 636i', ['5'], '15-636i'), 'It cites 15-636i.');
+});
+
+test('an act that is one part of a larger law names that law too', async (t) => {
+  const server = await uiServer(t);
+  const { answerFor, sameLawNote } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const whole = 'Dodd-Frank Wall Street Reform and Consumer Protection Act';
+  const item: Item = { l: 0, k: '12-5511', n: '12 U.S.C. § 5511', x: { state: 'current', of: ['law/111-203', 'Consumer Financial Protection Act of 2010', '', '1021', whole] } };
+  assert.equal(
+    textOf(answerFor({ item, list: { slug: 'usc' } as List, edges: [], past: null }).content),
+    `It is in the current U.S. Code. It is section 1021 of the Consumer Financial Protection Act of 2010 (part of the ${whole}).`,
+  );
+  assert.equal(sameLawNote([['law/111-203', 'Consumer Financial Protection Act of 2010', '', ['12-5511'], whole]], 'law/111-203', 0), `. It is part of the ${whole}`);
+  assert.equal(
+    sameLawNote([
+      ['law/111-203', 'Consumer Financial Protection Act of 2010', '', ['12-5511'], whole],
+      ['law/111-203', whole, '', ['12-5301']],
+    ], 'law/111-203', 1),
+    '. It includes the Consumer Financial Protection Act of 2010',
+  );
 });

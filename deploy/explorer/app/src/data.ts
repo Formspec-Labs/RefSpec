@@ -54,10 +54,10 @@ export interface Extra {
   /** The last edition with a CFR part that is not in force, or the date of the index that alone names it. */
   gone?: string; indexed?: boolean;
   authority?: [text: string, scope: string | null, origin: string | null, date: string];
-  /** The act that a Code section is part of. The name falls back on the law's number. */
-  of?: [key: string, name: string, also: string, act: string];
+  /** The act that a Code section is part of. The name falls back on the law's number. `within` names the law that the act is one part of. */
+  of?: [key: string, name: string, also: string, act: string, within?: string];
   /** The acts that a CFR part's cited Code sections are part of, the most cited first. */
-  acts?: [key: string, name: string, also: string, sections: string[]][];
+  acts?: [key: string, name: string, also: string, sections: string[], within?: string][];
   /** The ranges of Code sections that a CFR part cites. `whole` means that one act holds all of the range, or none does. */
   ranges?: [first: string, last: string, whole: boolean][];
   /** Whether RefSpec links all that a CFR part cites, or only some of it. Absent when a reader could not tell. */

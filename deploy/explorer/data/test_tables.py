@@ -217,3 +217,9 @@ def test_library_headings_lead_to_topics_and_say_how_each_match_was_made(tables)
     named = {r["topic"].casefold(): r["topic_resource"] for r in rows}
     shared = [r for r in tables["cfr-subjects"] if r["topic"].casefold() in named]
     assert shared and all(named[r["topic"].casefold()] == r["topic_resource"] for r in shared)
+
+
+def test_usc_section_laws_emits_whole_law_only_for_sub_acts(tables):
+    by_section = {(r["title"], r["section"]): r for r in tables["usc-section-laws"]}
+    assert by_section[12, "5511"]["whole_law"] == "Dodd-Frank Wall Street Reform and Consumer Protection Act"
+    assert by_section[33, "1251"]["whole_law"] is None

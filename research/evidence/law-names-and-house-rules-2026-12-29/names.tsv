@@ -48,7 +48,7 @@ law	part	first	last	name	also	source
 111-203	title I			Financial Stability Act of 2010		12 U.S.C. 5311, short title note: "This subchapter known as" this act
 111-203	title VIII			Payment, Clearing, and Settlement Supervision Act of 2010		12 U.S.C. 5461, short title note: "This subchapter known as" this act
 91-173	title IV			Black Lung Benefits Act		30 U.S.C. 901(b): "This subchapter may be cited as" this act
-98-181	title IX			International Lending Supervision Act of 1983		12 U.S.C. 3901, short title note, title IX, § 901: "This title"
+98-181	title I, title IX			International Lending Supervision Act of 1983		12 U.S.C. 3901, short title note, title IX, § 901: "This title"
 104-127	title I			Agricultural Market Transition Act		7 U.S.C. 7201(a): "This chapter may be cited as" this act
 109-401	title II			United States Additional Protocol Implementation Act		22 U.S.C. 8101, short title note, § 201: "This title"
 110-53	title XIV			National Transit Systems Security Act of 2007		6 U.S.C. 1131, short title note, § 1401
@@ -62,6 +62,9 @@ law	part	first	last	name	also	source
 106-386	div. A			Trafficking Victims Protection Act of 2000		22 U.S.C. 7101, short title note, div. A, § 101
 106-120	title VIII			Foreign Narcotics Kingpin Designation Act		21 U.S.C. 1901, short title note, title VIII, § 801
 89-454	title III			Coastal Zone Management Act of 1972		16 U.S.C. 1451, short title note, title III, § 301
+89-454	title II	306	306	Coastal Zone Management Act of 1972		The credit of 16 U.S.C. 1455a prints title II, but § 306A is in title III, §§ 301 to 319
+97-98	title XIV	1542	1542	Farmland Protection Policy Act		The credit of 7 U.S.C. 4203 prints title XIV, but § 1542 is in title XV, §§ 1539 to 1549
+118-50	div. E			FEND Off Fentanyl Act		21 U.S.C. 2341, short title note, div. E, § 3001. The longer name there is misprinted
 100-86	title VI			Expedited Funds Availability Act		12 U.S.C. 4001, short title note, § 601: "This title"
 99-660	title IV			Health Care Quality Improvement Act of 1986		42 U.S.C. 11101, short title note, title IV, § 401
 103-206	title VIII			Atlantic Coastal Fisheries Cooperative Management Act		16 U.S.C. 5101, short title note, title VIII, § 801
@@ -124,7 +127,8 @@ law	part	first	last	name	also	source
 86-568						Has no checked name: the one the House's index gives looks like the name of one title of this law
 114-11						Has no checked name: the one the House's index gives looks like the name of one title of this law
 105-277	div. I			Chemical Weapons Convention Implementation Act of 1998		22 U.S.C. 6701, short title note, div. I, § 1
-106-387	title IX			Trade Sanctions Reform and Export Enhancement Act of 2000		22 U.S.C. 7201, short title note, § 901: "This title"
+106-387	§1(a), title IX			Trade Sanctions Reform and Export Enhancement Act of 2000		22 U.S.C. 7201, short title note, § 901: "This title"
 1950:1024				Internal Security Act of 1950		The House's index gives this name and Subversive Activities Control Act of 1950, which is title I
 113-54				Drug Quality and Security Act		The House's index gives this name and Compounding Quality Act, which is title I
 106-65	div. C, title XXXII			National Nuclear Security Administration Act		50 U.S.C. 2401, short title note, div. C, title XXXII, § 3201
+91-224						Has no checked name: the one the House's index gives looks like the name of one title of this law
