@@ -107,11 +107,14 @@ def test_writer_indexes_whole_laws_and_highways_but_keeps_riders_and_authority_c
     block = gzip.decompress((tmp_path / "w/0.bin").read_bytes())
     end = 4 + int.from_bytes(block[:4], "little")
     hits = {}
-    for word, count, length in json.loads(block[4:end]):
+    for word, count, *lengths in json.loads(block[4:end]):
         # This fixture fits in one byte per record number.
-        assert count == length
-        hits[word] = [rows[j]["k"] for j in accumulate(block[end : end + length])]
-        end += length
+        assert count == sum(lengths)
+        hits[word] = []
+        for length in lengths:
+            hits[word].extend(rows[j]["k"] for j in accumulate(block[end : end + length]))
+            end += length
+    assert end == len(block)
     assert (
         not {"sh85027699", "sh2006006840", "sh12345678", "sh123456789", "sh1234567890", "projects", "rider"}
         & hits.keys()
@@ -123,8 +126,8 @@ def test_writer_indexes_whole_laws_and_highways_but_keeps_riders_and_authority_c
     assert hits["beans"] == ["sh85027699"]
     assert hits["water"] == hits["pollution"] == ["1"]
     assert hits["appropriations"] == ["116-260"]
-    for name, key in (("sh85027699", "sh85027699"), ("water projects 52", "116-260")):
-        hashed = place("=" + name)
+    for name, key in (("=sh85027699", "sh85027699"), ("~water projects 52", "116-260")):
+        hashed = place(name)
         shard = tmp_path / f"k/{hashed[0] % write.KEY_FILES}.bin"
         table = struct.iter_unpack("<III", gzip.decompress(shard.read_bytes()))
         assert [rows[n]["k"] for a, b, n in table if (a, b) == hashed] == [key]

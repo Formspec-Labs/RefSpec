@@ -243,7 +243,8 @@ def test_s27_applies_to_fao_after_cycle_repair(tmp_path):
 
 def test_published_s27_divergences(tmp_path):
     """Freeze every intentional removal from origin/gh-pages at ff25d91bd."""
-    path = Path(os.getenv("EXPLORER_DATA", "")) / "3fb932f09c3c/ideas-d8f50c28/graph.bin"
+    data = os.getenv("EXPLORER_HISTORY") or os.getenv("EXPLORER_DATA", "")
+    path = Path(data) / "3fb932f09c3c/ideas-d8f50c28/graph.bin"
     if not path.is_file():
         pytest.skip("Needs the original 2026-12-28 Ideas graph")
     graph = unpack_ideas_csr(gzip.decompress(path.read_bytes()))
