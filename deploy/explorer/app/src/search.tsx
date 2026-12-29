@@ -1,12 +1,12 @@
 import { cloneElement } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { compoundSearch, type CompoundAnswer } from './compound.ts';
 import { abroad, additionalHits, fits, listNumber, listsOfAll, manifest, record, search, titles, type Title } from './data.ts';
 import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
-import { lineOf, OneThing, Titled, titledRules, Tries } from './question.tsx';
-import { rowItem, Rows, SearchBox, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { calledLine, lineOf, OneThing, Titled, titledRules, Tries } from './question.tsx';
+import { rowItem, Rows, SearchBox, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { citation, fold, isAppendix } from './text.ts';
 import { asks, meanings, tries } from './tries.ts';
 import { capital, count, many } from './words.ts';
@@ -84,14 +84,14 @@ export async function find(text: string, only: string, rule = '') {
   return { ...found, only, inScope, words: suggestions ?? [], rules, idea, from, checkCompound, exact, rest, exactCollections, sections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
-function More({ numbers }: { numbers: number[] }) {
+function More({ numbers, line = lineOf }: { numbers: number[]; line?: (title: Title) => Line }) {
   const [shown, setShown] = useState(STEP);
   const rows = useLoad(() => titles(numbers.slice(0, shown)), [numbers, shown]);
   return (
     <Wait on={rows}>
       {(found) => (
         <>
-          <Rows rows={found.map((t) => lineOf(t))} start={1000} key={shown} />
+          <Rows rows={found.map((t) => line(t))} start={1000} key={shown} />
           {numbers.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP * 2)}>Show more of {count(numbers.length)}</button>}
         </>
       )}
@@ -99,10 +99,13 @@ function More({ numbers }: { numbers: number[] }) {
   );
 }
 
-/** Keep the first row in search order and retain each record's own address. */
-export async function subjectWindow(numbers: number[], offset: number): Promise<Title[][]> {
-  const rows = await titles(numbers.slice(offset, offset + LOOKAHEAD));
-  const groups = new Map<string, Title[]>();
+type SubjectRow = Title & { number: number };
+
+/** Keep the first row in search order and retain each record's own address and number. */
+export async function subjectWindow(numbers: number[], offset: number): Promise<SubjectRow[][]> {
+  const window = numbers.slice(offset, offset + LOOKAHEAD);
+  const rows = (await titles(window)).map((title, i) => ({ ...title, number: window[i] }));
+  const groups = new Map<string, SubjectRow[]>();
   for (const row of rows) {
     const label = fold(row.label);
     if (!label || !SUBJECT_COLLECTIONS.has(manifest.lists[row.list].collection)) continue;
@@ -118,21 +121,24 @@ export async function subjectWindow(numbers: number[], offset: number): Promise<
   });
 }
 
-function SubjectPage({ numbers, offset, next }: { numbers: number[]; offset: number; next?: () => void }) {
+function SubjectPage({ numbers, offset, exact, q, next }: {
+  numbers: number[]; offset: number; exact: Set<number>; q: string; next?: () => void;
+}) {
   const [shown, setShown] = useState(STEP);
   const rows = useLoad(() => subjectWindow(numbers, offset), [numbers, offset]);
+  const item = (row: SubjectRow) => rowItem(exact.has(row.number) ? calledLine(row, q) : lineOf(row));
   return (
     <Wait on={rows}>
       {(groups) => (
         <>
           <ul class="rows">
             {groups.slice(0, shown).map(([first, ...others]) => {
-              const lead = rowItem(lineOf(first));
+              const lead = item(first);
               if (!others.length) return lead;
               return cloneElement(lead, {}, lead.props.children,
                 <details key="related-records">
                   <summary>Show {many(others.length, 'more record')} for “{first.label}”</summary>
-                  <ul class="rows">{others.map((row) => rowItem(lineOf(row)))}</ul>
+                  <ul class="rows">{others.map(item)}</ul>
                 </details>,
               );
             })}
@@ -146,9 +152,10 @@ function SubjectPage({ numbers, offset, next }: { numbers: number[]; offset: num
   );
 }
 
-function GroupedMore({ numbers }: { numbers: number[] }) {
+function GroupedMore({ numbers, exact, q }: { numbers: number[]; exact: number[]; q: string }) {
   const [windows, setWindows] = useState(1);
-  return <>{Array.from({ length: windows }, (_, i) => <SubjectPage key={i} numbers={numbers} offset={i * LOOKAHEAD}
+  const exactNumbers = useMemo(() => new Set(exact), [exact]);
+  return <>{Array.from({ length: windows }, (_, i) => <SubjectPage key={i} numbers={numbers} offset={i * LOOKAHEAD} exact={exactNumbers} q={q}
     next={i === windows - 1 && windows * LOOKAHEAD < numbers.length ? () => setWindows(windows + 1) : undefined} />)}</>;
 }
 
@@ -158,7 +165,7 @@ function RecordMatches({ exact, rest, q, inside = false }: { exact: number[]; re
     <>
       {exact.length > 0 && <>{isAppendix(q)
         ? <><Heading>U.S. Code title</Heading><p class="quiet">This edition has no separate appendix records.</p></>
-        : <Heading>Exact {exact.length === 1 ? 'match' : 'matches'}</Heading>}<More numbers={exact} /></>}
+        : <Heading>Exact {exact.length === 1 ? 'match' : 'matches'}</Heading>}<More numbers={exact} line={(title) => calledLine(title, q)} /></>}
       {rest.length > 0 && <><Heading>{exact.length ? 'Also contains' : 'Results for'} “{q}”</Heading><p class="quiet">{many(rest.length, 'record')}</p><More numbers={rest} /></>}
     </>
   );
@@ -270,7 +277,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
       {idea && ideaFirst && (
         <>
           <p class="try"><a href="#records">Skip to {many(exact.length + rest.length, 'record')}</a></p>
-          <IdeaView idea={idea} />
+          <IdeaView idea={idea} q={q} />
           <h2 id="records">Every record for “{matchedText}”</h2>
         </>
       )}
@@ -285,7 +292,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
           )}
           <section>
             <h2>Library &amp; subject vocabularies</h2>
-            <GroupedMore key={q} numbers={sections.library} />
+            <GroupedMore key={q} numbers={sections.library} exact={exact} q={matchedText} />
           </section>
         </>
         : <RecordMatches key={JSON.stringify([q, only])} q={matchedText} exact={exact} rest={rest} />}
@@ -299,7 +306,8 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
       )}
       {!exact.length && !rest.length && !hasLive && !compound && (
         <div class="note stop">
-          <p>No {scope && 'U.S. Civic Core '}record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>
+          {list ? <p>Nothing in this list says “{q}”.</p> :
+            <p>No {scope && 'U.S. Civic Core '}record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>}
           {(words.length > 0 || asks(q)) && <p>{words.length ? <Tries tries={words} /> : <OneThing />}</p>}
           {only && <p><a href={url.search(q)}>Search every list</a></p>}
         </div>

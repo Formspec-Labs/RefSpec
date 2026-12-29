@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { MANIFEST_FILE, additionalHits, search, start, titles, under } from './src/data.ts';
-import { fold, forms, place } from './src/text.ts';
+import { MANIFEST_FILE, additionalHits, fits, search, start, titles, under } from './src/data.ts';
+import { fold, forms, place, purpose } from './src/text.ts';
 import { COLLECTIONS, GROUPS, QUESTIONS, RIGHTS } from './src/words.ts';
 import { DATA_BASE } from './src/config.ts';
 
@@ -361,4 +361,18 @@ test('lengths rank short, medium and long primary labels ahead of a one-word sec
   assert.deepEqual(found.all, [130, 128, 131, ...Array.from({ length: 22 }, (_, i) => i)]);
   assert.equal(requests.filter((path) => path.endsWith('/len.bin')).length, 1);
   assert.ok(!requests.some((path) => path.endsWith('/w/1.bin')));
+});
+
+test('an agency’s page opens with a whole sentence on what it does', () => {
+  assert.equal(purpose('The U.S. Mint makes coins. It is old.'), 'The U.S. Mint makes coins.');
+  assert.equal(purpose('It was created by Pub. L. 91-190 in 1970.  \n\nIt protects the air.'), 'It protects the air.');
+  assert.equal(purpose('No end here'), '');
+  assert.equal(purpose(`${'long '.repeat(80)}. Short one.`), '');
+  assert.equal(purpose('It was created by act of 1977. The act provides one department.'), '');
+});
+
+test('a format that takes any word is loose', { skip }, async () => {
+  const shaped = (await fits('zzqx')).filter((f) => !f.exact && !f.loose);
+  assert.deepEqual(shaped, []);
+  assert.ok((await fits('01001')).some((f) => !f.loose));
 });

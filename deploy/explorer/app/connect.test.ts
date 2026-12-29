@@ -375,3 +375,13 @@ test('the front page’s questions each have an answer', { skip }, async () => {
     } else assert.fail(`${question} leads to a page that this test does not open`);
   }
 });
+
+test('an agency that ended wrote its regulations, and one of today writes them', { skip }, async () => {
+  const gone = 'agency/international-development-cooperation-agency';
+  const { tie } = await import('./src/words.ts');
+  const words = async (from: string, to: string) => { const near = (await linkOf(from, to))!; return tie(near.link, near.ended); };
+  assert.equal(await words(gone, 'cfr/22-1203'), 'wrote');
+  assert.equal(await words('cfr/22-1203', gone), 'was written by');
+  assert.equal(await words('agency/environmental-protection-agency', 'cfr/40-112'), 'writes');
+  assert.equal(await words('cfr/40-112', 'agency/environmental-protection-agency'), 'is written by');
+});

@@ -38,6 +38,7 @@ from extra import (
     read_rule_subjects,
 )
 from ideas import add_ideas
+from plain import speak_plainly
 from read import (
     ACT_NAMES,
     CODE_DATE,
@@ -194,6 +195,7 @@ def main():
     read_forms(records, sources)
     read_counties(args.counties, pins["counties"], records)
     read_closures(records)
+    speak_plainly(records)
     read_writers(records, sources)
     print("Reading links")
     read_subjects(records, sources)
@@ -225,6 +227,7 @@ def build_version(pins, without):
         *sorted(HERE.glob("*.py")),
         HERE / "lists.tsv",
         HERE / "usc-titles.json",
+        HERE / "plain.json",
         MATCHES,
         VERIFIED,
         AGENCY_MATCHES,

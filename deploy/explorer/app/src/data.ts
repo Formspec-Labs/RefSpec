@@ -30,6 +30,12 @@ export interface AgencyEvent {
   date: string; from: Ref[]; to: [string, string, string | null][]; why: string[]; basis: string | null; records: [string, string][];
   /** The registry says that the change closed no agency: the old ones still publish while their work moves. */
   open?: boolean;
+  /** The change was a rename. In any other, the work went to one or more agencies, some of them older than the change. */
+  became?: boolean;
+  /** The date is the day that the old agency closed, after its work had moved. */
+  closed?: boolean;
+  /** The agency that took the work had another name on the day. */
+  renamedSince?: boolean;
 }
 /** A place that text moved from or to, its record if there is one, and whether it was a note there, and on this page. */
 export type Move = [title: string | number, section: string, local: string | null, note: boolean, here: boolean];
@@ -55,6 +61,8 @@ export interface Extra {
   /** The ranges of Code sections that a CFR part cites. `whole` means that one act holds all of the range, or none does. */
   ranges?: [first: string, last: string, whole: boolean][];
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
+  /** What the Federal Register's own description says about how an agency ended. */
+  ended?: string;
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
   behind?: [key: string, label: string, parts: number][];
   requests?: [reference: string, status: string | null, concluded: string | null, expires: string | null][]; in2001?: boolean;
@@ -591,6 +599,9 @@ export const definitions = () => json<Definition[]>('ids');
 export const browse = (slug: string, page: number) => json<Row[]>(`b/${slug}/${page}`);
 export const roots = (slug: string) => json<[string, string, string | null, number][]>(`b/${slug}/roots`);
 
+/** A format that accepts a sentence, or any plain word, says nothing about a code. */
+const PLAIN_TEXT = ['Any words at all?', 'popcorn', 'word'];
+
 /** ID kinds whose written format accepts the value. An example that matches exactly comes first. */
 export async function fits(value: string): Promise<{ definition: Definition; exact: boolean; loose: boolean }[]> {
   const text = value.trim();
@@ -599,9 +610,18 @@ export async function fits(value: string): Promise<{ definition: Definition; exa
     .map((definition) => ({
       definition,
       exact: definition[3].includes(text),
-      loose: !definition[2] || new RegExp(`^(?:${definition[2]})$`, 'u').test('Any words at all?'),
+      loose: !definition[2] || PLAIN_TEXT.some((words) => new RegExp(`^(?:${definition[2]})$`, 'u').test(words)),
     }))
     .sort((a, b) => Number(b.exact) - Number(a.exact));
+}
+
+/** Whether an agency has ended, by the Federal Register's record of it. Its regulations can outlast it in the Code. */
+export async function hasEnded(item: Item): Promise<boolean> {
+  const slug = manifest.lists[item.l].slug;
+  if (slug === 'agency') return Boolean(item.s);
+  if (slug !== 'ecfr-agency') return false;
+  const same = (item.e ?? []).filter(([group]) => group === 'same').flatMap(([, , found]) => found).find(([list]) => manifest.lists[list].slug === 'agency');
+  return Boolean(same && (await record(`agency/${same[1]}`))?.s);
 }
 
 /** An agency that took two sets of functions is listed twice in the event, and named once here. */

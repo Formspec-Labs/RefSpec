@@ -757,6 +757,46 @@ ATTRIBUTE_CONCEPTS = {
 }
 
 
+# What each column of the two laws tables holds. The House's tables print these values without explaining them.
+LAW_KEY = (
+    'The law, by its number: "116-286" is Public Law 116-286. Older laws go by year and chapter, so "1948:758" is '
+    "chapter 758 of 1948. The House office uses it to match its list of names to Table III, its table of where laws went."
+)
+STATUTES = {
+    "statutes_at_large_volume": "Volume of the Statutes at Large, the official printing of new laws.",
+    "statutes_at_large_page": "Page in that volume.",
+}
+COLUMNS = {
+    "usc-popular-names": {
+        "name": "The name, as the House office prints it.",
+        "name_key": "The name in lower case with plain punctuation, for lookups.",
+        "content_type": (
+            'What the row gives. "cite" gives the law. "short-title-ref" gives the U.S. Code section where the name is '
+            'noted. "see" and "renamed" point to another name. "also-known-as" gives only the name.'
+        ),
+        "table3_key": LAW_KEY + " One law can hold many named acts.",
+        "usc_title": "Title of the U.S. Code.",
+        "usc_section": 'Section in that title. "note" means a note there, with no section number given.',
+        "see_also": "The other name to look up.",
+        "see_also_key": "That name in lower case with plain punctuation, to match `name_key`.",
+        "release_point": "The edition of the U.S. Code this came from, named for the last law it includes.",
+        "division": "The lettered part of the law that is this act, when one law holds several.",
+        **STATUTES,
+    },
+    "usc-act-sections": {
+        "table3_key": LAW_KEY,
+        "act_section": "Section number in the law itself.",
+        "usc_title": "Title of the U.S. Code where that section went.",
+        "usc_section": 'Section in that title. "nt" means a note under the section.',
+        "status": (
+            'Empty when the source gives no change. "Rep." is repealed, "Elim." is eliminated, and "Rev. T." means the '
+            "title was later rewritten, so the section number is the old one. Other values name an older law or code."
+        ),
+        **STATUTES,
+    },
+}
+
+
 def _peer_dataset_aliases(peer_catalog) -> set[str]:
     if peer_catalog is None:
         return set()
@@ -1006,6 +1046,8 @@ def table_spec(name, path, key):
     props = pyarrow_schema_to_odcs(schema, pa)
     for prop, field in zip(props, schema, strict=True):
         annotate(prop, field)
+        if text := COLUMNS.get(name, {}).get(field.name):
+            prop["description"] = text
         if name == "county-succession" and field.name == "events":
             prop["description"] = (
                 "Change history for this county, displayed as a nested JSON array in the row. "

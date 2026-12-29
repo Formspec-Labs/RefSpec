@@ -225,6 +225,7 @@ test('subject search groups labels within each 100-row window and keeps every un
   assert.deepEqual(keys(next.slice(0, 1)), ['agrovoc/r100', 'mesh/r101']);
   assert.deepEqual(new Set(keys([...first, ...next])), new Set(rows.map(([local, , list]) => `${lists[Number(list)].slug}/${local}`)));
   assert.equal(keys([...first, ...next]).length, rows.length);
+  for (const row of [...first, ...next].flat()) assert.equal(rows[row.number][0], row.local);
 });
 
 test('Fits shows standalone identifiers and skips years, section numbers, and whole citations', async (t) => {
@@ -296,6 +297,23 @@ test('exact matches keep active headings before retired headings across language
   assert.deepEqual(rows.map(({ local, list }) => `${data.manifest.lists[list].slug}/${local}`), [
     'lcsh/active', 'bncf/34785', 'fast-old/1007836', 'bncf/retired',
   ]);
+});
+
+test('scoped exact aliases explain the match and empty lists name the scope', async (t) => {
+  const { load, data, renderProps } = await searchFixture(t);
+  const q = 'coffee plants';
+  const found = await load.find(q, 'lcsh');
+  const view = load.SearchContents({ ...renderProps, q, found });
+  const [matches] = findNodes(view, (v) => typeof v.type === 'function' && v.type.name === 'RecordMatches');
+  const rows = (matches.type as FunctionComponent<Record<string, unknown>>)(matches.props);
+  const [more] = findNodes(rows, (v) => typeof v.type === 'function' && v.type.name === 'More');
+  const [title] = await data.titles(found.exact);
+  const line = more.props.line as (row: typeof title) => { note: unknown };
+  assert.match(textOf(line(title).note), /“coffee plants” leads here/);
+
+  const miss = 'coffee plants zqvxx';
+  const empty = load.SearchContents({ ...renderProps, q: miss, found: await load.find(miss, 'lcsh') });
+  assert.match(textOf(empty), /Nothing in this list says “coffee plants zqvxx”/);
 });
 
 test('static results settle without a ties request and a law card replaces the empty banner', async (t) => {

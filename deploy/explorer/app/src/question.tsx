@@ -13,10 +13,19 @@ export const lineOf = (title: Title, kind = true): Line => {
   };
 };
 
+/** Why an exact match does not say what was searched for. A code or a citation has many spellings, so digits are left alone. */
+export const calledLine = (title: Title, q: string): Line => {
+  const line = lineOf(title);
+  const same = [title.label, title.code].some((name) => name && fold(name) === fold(q));
+  if (same || /\d/.test(q)) return line;
+  // It can be another name, a wider thing or the whole that a part belongs to: "flu" leads to Infectious disease.
+  return { ...line, note: <>{line.note}<small>“{q}” leads here</small></> };
+};
+
 const idKey = (local: string) => `id/${local}`;
 
 /** Kinds of ID that a value could be. Listed examples are stronger than a matching format, so they come first. */
-export function Fits({ value }: { value: string }) {
+export function Fits({ value, none }: { value: string; none?: string }) {
   const found = useLoad(() => fits(value), [value]);
   return (
     <Wait on={found}>
@@ -29,6 +38,7 @@ export function Fits({ value }: { value: string }) {
         const shaped = all.filter((f) => !f.exact && !f.loose);
         return (
           <>
+            {none && !listed.length && !shaped.length && <p class="note stop">{none} <a href="/list/?id=id">See every kind of ID number</a>, or <a href={`/search/?q=${encodeURIComponent(value)}`}>search for “{value}”</a>.</p>}
             {listed.length > 0 && <><h2>{value} is a listed example of {many(listed.length, 'kind')} of ID</h2><Rows rows={listed.map(row)} /></>}
             {shaped.length > 0 && (
               <>
@@ -69,11 +79,12 @@ export const OneThing = ({ path = '/search/' }: { path?: string }) => (
   <>Search for one thing at a time, such as {['popcorn', 'toys'].map((word, i) => <>{i > 0 && ' or '}<a href={`${path}?q=${word}`}>{word}</a></>)}.</>
 );
 
-/** The regulations whose title has the words, then those whose title has another name for the same thing. */
-export async function titledRules(text: string, all: number[], lists: Uint8Array, ...ideas: (Idea | null)[]) {
+/** The regulations whose title has the words, then those whose title has a related name. A second meaning can be a wider thing, as
+ * Aircraft is for drones, so it counts only when the first has none. */
+export async function titledRules(text: string, all: number[], lists: Uint8Array, idea: Idea | null, second: Idea | null) {
   const said = await titleRules(text, all, lists);
   const known = new Set(said.map(({ local }) => local));
-  return { said, renamed: ideas.flatMap((idea) => idea?.p ?? []).filter(([part]) => !known.has(part) && known.add(part)) };
+  return { said, renamed: (idea?.p ?? second?.p ?? []).filter(([part]) => !known.has(part) && known.add(part)) };
 }
 
 export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<typeof titledRules>> & { q: string; start?: number }) => (
@@ -81,7 +92,7 @@ export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<type
     {said.length > 0 && <><h2>Regulations with “{q}” in the title</h2><Rows rows={said.map((t) => lineOf(t, false))} start={start} /></>}
     {renamed.length > 0 && (
       <>
-        <h2>Regulations that use another name for it</h2>
+        <h2>Regulations with a related name</h2>
         <Rows rows={renamed.map(([part, label, code, name]) => ({ key: `cfr/${part}`, label, code, note: <small>Matches “{name}”</small> }))} start={start} />
       </>
     )}
@@ -157,6 +168,8 @@ function Covering({ question, q }: { question: Question; q: string }) {
   );
 }
 
+const Examples = ({ question }: { question: Question }) => <><h2>Try one of these</h2><Rows rows={question.try.map(([key, label]) => ({ key, label }))} /></>;
+
 export function Ask({ question, q }: { question: Question; q: string }) {
   useTitle(q ? `${q}: ${question.ask}` : question.ask);
   const covers = question.path === '/rules/';
@@ -171,8 +184,11 @@ export function Ask({ question, q }: { question: Question; q: string }) {
           result ? (
             <>
               {result.rows.length > 0 && <><h2>{guess ? 'Records with exactly this name or code' : `Matches for “${q}”`}</h2><Rows rows={result.rows.map((t) => lineOf(t, question.lists.length !== 1))} start={guess ? 8 : 12} /></>}
-              {!result.rows.length && !guess && <p class="note stop">{question.none} <Tries tries={result.tries} path={question.path} /></p>}
-              {guess && <Fits value={q} />}
+              {!result.rows.length && !guess && <>
+                <p class="note stop">{question.none} <Tries tries={result.tries} path={question.path} /> <a href={url.search(q)}>Search everything for “{q}”</a>, or <a href={url.list(question.lists[0])}>browse the list</a>.</p>
+                <Examples question={question} />
+              </>}
+              {guess && <Fits value={q} none={result.rows.length ? undefined : question.none} />}
             </>
           ) : guess ? (
             <>
@@ -180,7 +196,7 @@ export function Ask({ question, q }: { question: Question; q: string }) {
               <p class="below"><a href="/list/?id=id">See every kind of ID number</a></p>
             </>
           ) : (
-            <><h2>Try one of these</h2><Rows rows={question.try.map(([key, label]) => ({ key, label }))} /></>
+            <Examples question={question} />
           )
         }
       </Wait>}

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { listOf, manifest, record, type Source } from './data.ts';
 import { connectStart, ideaOf, inList, listOfMember, memberKey, otherTopics, shares, tierOf, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
 import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait, type Line, type Loaded } from './ui.tsx';
+import { fold } from './text.ts';
 import { attested, capital, GRADE, many, NEAR, WORDS_ONLY } from './words.ts';
 
 /** The lists that name an idea in another language. */
@@ -185,7 +186,7 @@ function Behind({ idea }: { idea: Idea }) {
 }
 
 /** One idea in every list and language that has it. */
-export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h1' | 'h2' }) {
+export function IdeaView({ idea, title: Title = 'h2', q = '' }: { idea: Idea; title?: 'h1' | 'h2'; q?: string }) {
   const abroad = LANGUAGES.map(([slug, name, code]) => ({ name, code, words: inList(idea, slug) })).filter((l) => l.words.length);
   const asks = ASK.flatMap(([slug, what, link]) => inList(idea, slug).slice(0, 1).map((m) => ({ what, word: m[2].replaceAll('--', ' '), link, code: codeOf(slug), how: m[3] })));
   const near: [string, Near[] | undefined][] = [['Wider', idea.w], ['Narrower', idea.v], ['Related', idea.s]];
@@ -200,6 +201,7 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
     <>
       <div class="field">
         <Title class="name">{idea.n}</Title>
+        {q && fold(q) !== fold(idea.n) && <p class="quiet">“{q}” leads here</p>}
         {page && manifest.ideas.graph && <p class="crumb"><a href={url.path(idea.k)}>Play a path from here</a></p>}
         {idea.st && <p class="badge">{idea.st}</p>}
         {idea.also?.length ? (
@@ -225,6 +227,9 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
           </ul>
         )}
       </div>
+      {idea.r && <Rules rules={rules} />}
+      <Leads idea={idea} mentions={page} filed={idea.r ? (rules.state === 'ready' ? rules.value : null) : []} />
+      {start && <p class="below"><a href={url.connect(start[0])}>Connect to an agency or law</a>{start[1] !== idea.n && <small> through the Federal Register topic “{start[1]}”</small>}</p>}
       <div class="two">
         {idea.f && (
           <Section title="How each one sees it" side="The shelf each list puts it on">
@@ -245,9 +250,6 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
           </Section>
         )}
       </div>
-      {idea.r && <Rules rules={rules} />}
-      <Leads idea={idea} mentions={page} filed={idea.r ? (rules.state === 'ready' ? rules.value : null) : []} />
-      {start && <p class="below"><a href={url.connect(start[0])}>Connect to an agency or law</a>{start[1] !== idea.n && <small> through the Federal Register topic “{start[1]}”</small>}</p>}
       {near.some(([, to]) => to) && (
         <Section title="Keep going">{near.map(([name, to]) => to && <><h3 class="sub">{name}</h3><Tags key={idea.k + name} to={to} label={name} /></>)}</Section>
       )}
