@@ -1,0 +1,297 @@
+topic	topic_name	relation	heading	heading_name	reason	verdicts	historicalBasis	historicalRelation	adjudicatedRelation	usageEligibility
+019fc4eb-9000-7041-95e8-73173fa89891	Equal educational opportunity		sh85118341	School integration	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7064-8120-9dbdcca2a7a5	Voluntary standards	broadMatch	sh85127314	Standards	invalidAuthority	target_is_broader			skos:broadMatch	rkaf:notEligible
+019fc4eb-9000-7073-a9fd-c58526195ff6	Presidential documents		sh85056095	Government publications	verdictDisagreement	related,target_is_broader	settled	broadMatch		rkaf:notEligible
+019fc4eb-9000-7073-a9fd-c58526195ff6	Presidential documents		sh85106466	Presidents--United States--Archives	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7086-85bd-d91543e1333e	Security measures	exactMatch	sh99005297	Security measures	invalidAuthority	same			skos:exactMatch	rkaf:notEligible
+019fc4eb-9000-708b-ad41-7ba801f99e5b	Armed forces reserves		sh00006809	National Guard	invalidAuthority	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-70a7-8188-e79ff69d2f9d	Safety		sh2008002399	Public safety	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-70a7-8188-e79ff69d2f9d	Safety		sh85000371	Accidents--Prevention	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-70a7-8188-e79ff69d2f9d	Safety		sh85065936	Industrial safety	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-70a7-8188-e79ff69d2f9d	Safety		sh85107207	Product safety	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-70b6-ae2e-35da4116910d	Harry S Truman Scholarship Foundation		sh2021001391	Truman scholarships	verdictDisagreement	near_same,related	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-70c1-8b0d-5fa654d6d25e	Marketing agreements		sh85031620	Contracts	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-70c1-8b0d-5fa654d6d25e	Marketing agreements		sh85047243	Farm produce--Marketing--Law and legislation	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-70cc-8b32-c48a66d4d79d	National wild and scenic rivers system		sh85146655	Wild and scenic rivers	verdictDisagreement	near_same,same,target_is_broader	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-70d7-8a5a-ced2bd9ff51d	Intergovernmental relations		sh85047611	Federal government	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-70d7-8a5a-ced2bd9ff51d	Intergovernmental relations		sh85067266	Intergovernmental fiscal relations	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-70d7-8a5a-ced2bd9ff51d	Intergovernmental relations		sh96006853	Intergovernmental cooperation	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7102-bc43-11dc718a0292	Sugar		sh85131730	Syrups	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7102-bd11-380d1961522a	National forests		sh85050621	Forest reserves	verdictDisagreement	near_same,target_is_broader	settled	broadMatch		rkaf:notEligible
+019fc4eb-9000-710c-ae47-add480ab584a	Labor management relations		sh85027996	Collective bargaining	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7122-8981-812d73781e34	Multi-purpose lighters		sh85025949	Cigar lighters	verdictDisagreement	near_same,related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7124-8ac7-d3a2e18df3a7	Moving of household goods		sh85128357	Storage and moving trade	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7140-bc3c-446f0056c770	Currency		sh85027797	Coins	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7142-a2a5-d9e08f05952a	War risk insurance	closeMatch	sh85067046	War risk insurance	priorScopeExclusion	near_same,same			skos:closeMatch	rkaf:notEligible
+019fc4eb-9000-7152-893b-32880405880f	Defense communications		sh85029110	Communications, Military	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7152-893b-32880405880f	Defense communications		sh89004136	Military telecommunication	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-716a-93c8-44346f0a5b5c	Countervailing duties		sh85005664	Antidumping duties	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-716a-93c8-44346f0a5b5c	Countervailing duties		sh85132493	Tariff	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7196-b921-fa04935f7b26	Urban areas		sh85026130	Cities and towns	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-71a4-ac91-86aaa9704b6c	Maritime security		sh2010112986	Shipping--Security measures	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-71a9-9cd3-2536c3e450db	Ophthalmic goods and services		sh85046678	Eye--Surgery	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-71a9-9cd3-2536c3e450db	Ophthalmic goods and services		sh85095209	Optometry	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-71b1-af24-240487a5de48	Rabbits and rabbit products		sh85110200	Rabbit meat	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-71d2-ae3a-fa089a29e817	Alcohol and alcoholic beverages		sh85003283	Alcoholic beverages	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7228-bf4e-b27b434e2518	Employment	closeMatch	sh99005236	Employment	invalidAuthority	near_same,same			skos:closeMatch	rkaf:notEligible
+019fc4eb-9000-7246-aacf-857c3692fb96	Loan programs		sh85056074	Government lending	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7246-aacf-857c3692fb96	Loan programs		sh85077863	Loans	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-7256-a2d3-de71127e4c28	Public lands_rights-of-way		sh85108694	Public lands	verdictDisagreement	target_is_broader,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7256-a2d3-de71127e4c28	Public lands_rights-of-way		sh85114081	Right of way	verdictDisagreement	target_is_broader,target_is_narrower	settled	broadMatch		rkaf:notEligible
+019fc4eb-9000-726b-993c-4aef797202fc	Indians-lands		sh85065311	Indian land transfers	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7273-8254-24a5e4595ba6	Continental shelf		sh85094220	Offshore structures	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7280-8486-7854887395c7	Housing standards		sh85062639	Housing policy	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7294-b2ad-65a157bfc5d5	Fuel economy		sh85010260	Automobiles--Fuel consumption	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7294-b532-dd18b042a0ef	Customs duties and inspection		sh85034969	Customs administration	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-72a2-8ba3-6dadcf1e31c8	Public lands-mineral resources		sh85085565	Mineral lands	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-72a2-8ba3-6dadcf1e31c8	Public lands-mineral resources		sh85085614	Mines and mineral resources	verdictDisagreement	target_is_broader,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-72a2-8ba3-6dadcf1e31c8	Public lands-mineral resources		sh85108694	Public lands	verdictDisagreement	target_is_broader,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-72a3-9346-a0c03230d593	Employment taxes		sh85132846	Taxation	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-72ac-9278-e3e86ebc2480	Family planning, miscellaneous regulations		sh2009005770	Family planning	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-72fd-8c08-4cf1ebdfb5f1	HIV/AIDS		sh85002541	AIDS (Disease)	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-72fd-8c08-4cf1ebdfb5f1	HIV/AIDS		sh91004036	HIV infections	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-72fe-96f9-0d82cf4a7d0b	Eggs and egg products		sh85041229	Eggs	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7323-9a90-6fec2f666eaf	Code of Federal Regulations		sh99002105	Regulations	invalidAuthority	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7331-99ac-9d4ad9c2ba3e	Marine resources		sh85006210	Aquaculture	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7333-913f-ebfaf8576fbd	Waterways		sh2005006484	Navigable waters	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-735a-a207-4a64469dae04	Charitable contributions	exactMatch	sh99004967	Charitable contributions	invalidAuthority	same			skos:exactMatch	rkaf:notEligible
+019fc4eb-9000-7360-aedc-76d22d73115b	Estate taxes		sh85132846	Taxation	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-737d-bbfc-a14ee945c4e8	Swimming pool slides		sh85131230	Swimming pools	verdictDisagreement	related,target_is_broader	settled	broadMatch		rkaf:notEligible
+019fc4eb-9000-7380-a299-48d21adb6127	Cacao products		sh85027619	Cocoa	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7387-9b69-a013057c3121	Public lands_mineral resources		sh85085565	Mineral lands	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-738e-ace6-27b0345b9bfc	Land sales		sh85108693	Public land sales	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-738e-ace6-27b0345b9bfc	Land sales		sh85111712	Real estate business	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7390-851d-9d33d1f2e678	Computer technology		sh85042288	Electronic data processing	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7390-851d-9d33d1f2e678	Computer technology		sh87002293	Information technology	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-73b8-a886-3f295eae561a	Grazing lands		sh85056595	Grazing districts	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-73b8-a886-3f295eae561a	Grazing lands		sh85098618	Pastures	verdictDisagreement	near_same,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-73b8-a886-3f295eae561a	Grazing lands		sh85111368	Rangelands	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-73c3-b631-48de2e97ce43	Political activities (Government employees)		sh85140401	United States--Officials and employees--Political activity	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-73e7-ac01-2af687611257	Carbon oxides		sh85096314	Oxides	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-73ec-aef5-16a43d4433d4	Grants administration		sh85056428	Grants-in-aid	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-7405-9aa3-9af3ac1f27be	Plastics materials and synthetics		sh85131669	Synthetic products	verdictDisagreement	near_same,target_is_broader,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7406-b0ca-e1ead1a54edd	Wiretapping and electronic surveillance		sh85040643	Eavesdropping	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7406-b0ca-e1ead1a54edd	Wiretapping and electronic surveillance		sh85147077	Wiretapping	insufficientIndependence	target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7406-b0ca-e1ead1a54edd	Wiretapping and electronic surveillance		sh86006641	Electronic surveillance	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7407-8ff8-fb799128aa73	Airmen		sh85002673	Air pilots	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-742f-90b6-539b888e9c76	Sulfuric acid plants		sh85130393	Sulfuric acid industry	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7440-83b7-cf5e3228131d	Sunshine Act		sh85000904	Administrative agencies--Public meetings	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7440-83b7-cf5e3228131d	Sunshine Act		sh85108732	Public meetings	verdictDisagreement	near_same,target_is_broader	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7443-9241-b4ea7e11f26b	Grant programs-science and technology		sh2006006746	Science and technology librarians	verdictDisagreement	target_is_broader,unrelated				rkaf:notEligible
+019fc4eb-9000-745a-a454-f29ed019e03f	Buildings and facilities	narrowMatch	sh00005740	Facilities	invalidAuthority	target_is_narrower			skos:narrowMatch	rkaf:notEligible
+019fc4eb-9000-7468-b808-4005802a7659	Civil rights		sh85110237	Race discrimination	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7472-af46-2849cc149787	Marketing quotas		sh85047251	Farm production quotas	verdictDisagreement	near_same,related,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-74b3-8cee-8854dad67a21	Seals and insignia		sh85066714	Insignia	verdictDisagreement	near_same,target_is_broader,target_is_narrower	settled	narrowMatch		rkaf:notEligible
+019fc4eb-9000-74e0-956d-a65b8706cb60	Loan programs-social programs		sh85077863	Loans	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-74e4-a97a-4651ad5ebc81	Pensions		sh85005364	Annuities	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-74e8-9b4a-73bd08b9aba8	Investment companies		sh85067714	Mutual funds	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7506-991e-47a7ef9f3bdd	Animal foods		sh85005254	Animals--Food	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7512-8584-2103be475ce3	Grant programs-education		sh85047566	Federal aid to education	verdictDisagreement	near_same,target_is_broader	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7518-bf4a-29a8924559e9	Matchbooks		sh85082043	Matches	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7527-829a-58930565465d	Travel		sh85136255	Tourism	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7533-af8b-ab9bd8587846	Loan programs-foreign relations		sh85040767	Economic assistance	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7533-af8b-ab9bd8587846	Loan programs-foreign relations		sh85077872	Loans, Foreign	verdictDisagreement	near_same,target_is_broader,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7556-9809-1c541d277ade	Watersheds		sh85145514	Groundwater	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-758c-9259-3185f7ff4796	Guantanamo Bay Naval Station, Cuba		sh85090447	Navy-yards and naval stations	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-75ac-a37b-3a7b0e2d1454	Advance care planning		sh98000411	Advance directives (Medical care)	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-75b3-9a4d-b0b92046300c	Recreation and recreation areas		sh85061308	Hobbies	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-75b8-b315-195da3bbe1a7	Anchorage grounds		sh86001494	Harbors--Anchorage	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-75c7-858b-ae72b70947ab	Credit		sh85036130	Debt	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-75ee-a308-1b43898a6267	Marine safety		sh85083763	Merchant marine--Safety measures	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-75ee-a308-1b43898a6267	Marine safety		sh85090429	Navigation--Safety measures	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-75ee-a308-1b43898a6267	Marine safety		sh85121640	Ships--Safety regulations	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7607-a727-302e0c6cc482	Licensing and registration		sh85076763	Licenses	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7607-a727-302e0c6cc482	Licensing and registration		sh85111932	Recording and registration	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7640-a952-d97ea3b4a37d	Pesticides and pests		sh85100273	Pesticides	verdictDisagreement	near_same,target_is_narrower	settled	narrowMatch		rkaf:notEligible
+019fc4eb-9000-765b-a6d1-184f3fe8c2e5	Foreign trade		sh85040838	Economic sanctions	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-765b-a6d1-184f3fe8c2e5	Foreign trade		sh85050531	Foreign trade regulation	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7662-a789-bbcb0883a2e6	Carbon industry		sh85020119	Carbon fibers industry	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-766e-8d93-310b33213be2	Indians-business and finance		sh2002011369	Indigenous peoples--Finance	verdictDisagreement	near_same,related,target_is_broader	settled	broadMatch		rkaf:notEligible
+019fc4eb-9000-766e-8d93-310b33213be2	Indians-business and finance		sh85065265	Indians of North America--Finance	verdictDisagreement	near_same,target_is_broader,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7675-b45a-50547ae15cfa	Superfund		sh94006194	Hazardous waste site remediation	verdictDisagreement	near_same,related,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-7687-8115-8a01ee1354cf	Plant diseases and pests		sh85002385	Agricultural pests	insufficientIndependence	target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-76bc-add4-b0d0d498c30c	Relocation assistance		sh85112759	Relocation (Housing)	verdictDisagreement	near_same,related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7700-9664-a6b47145c388	Fees	exactMatch	sh00005654	Fees	invalidAuthority	same			skos:exactMatch	rkaf:notEligible
+019fc4eb-9000-7700-9664-a6b47145c388	Fees		sh85141551	User charges	insufficientIndependence	target_is_narrower	followup	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7720-bb73-37f3c8cf9408	International boundaries		sh85016091	Boundaries	verdictDisagreement	near_same,target_is_broader	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7743-bef6-46b1b9aa4cac	Motor vehicle pollution		sh85010310	Automobiles--Motors--Exhaust gas	noBlindValidation		followup	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7743-bef6-46b1b9aa4cac	Motor vehicle pollution		sh85087622	Motor vehicles--Pollution control devices	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-775d-8ba1-5829b48d2022	Antitrust		sh85067289	Interlocking directorates	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-776d-85cb-799538716d8f	Economic statistics	exactMatch	sh85040845	Economic statistics	invalidAuthority	same			skos:exactMatch	rkaf:notEligible
+019fc4eb-9000-777a-8e51-f0c915b92e95	Lead poisoning		sh85096623	Paint	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-777f-b111-776497cee241	Maritime carriers		sh85121579	Shipping	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7781-bc9e-c36f2f28428f	Cosmetics		sh85135819	Toilet preparations	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7787-84f4-353167578fcc	Reporting and recordkeeping requirements		sh85056089	Government paperwork	verdictDisagreement	near_same,related,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-77af-bca5-b7cd0ecb87ef	Grant programs-health		sh2010108907	Public health--Research grants--United States	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-77bd-a3ab-e192373e03f1	Dental health		sh85036920	Dental public health	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-77bd-a3ab-e192373e03f1	Dental health		sh85133209	Teeth--Care and hygiene	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-77d7-bd45-fab135e724a4	Common carriers		sh85020473	Carriers	verdictDisagreement	near_same,same,target_is_broader	both	exactMatch		rkaf:notEligible
+019fc4eb-9000-77de-be44-f4f15cd93d69	Indians-arts and crafts		sh85064972	Indian craft	verdictDisagreement	near_same,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-77de-be44-f4f15cd93d69	Indians-arts and crafts		sh85065027	Indian art	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-77de-be44-f4f15cd93d69	Indians-arts and crafts		sh85065204	Indian art--North America	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-780b-92b7-ca5c98dde18c	Assisted suicide		sh85045906	Euthanasia	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-784a-8c07-80f8873af728	Loan programs-business		sh86005105	Commercial loans	verdictDisagreement	near_same,related	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7855-ae25-82637e7a7805	Child welfare		sh85023348	Child abuse	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7858-91e6-adb7e12d8f65	Foreign claims		sh85026530	Claims	insufficientIndependence	target_is_broader	both	broadMatch		rkaf:notEligible
+019fc4eb-9000-7858-91e6-adb7e12d8f65	Foreign claims		sh85056078	Government liability (International law)	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-785d-9db8-2b7b5483a27f	Intermodal transportation		sh85031519	Containerization	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7869-9d68-0974ecb1e3dd	Electronic filing		sh2001000106	Electronic filing of tax returns	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7869-9d68-0974ecb1e3dd	Electronic filing		sh99005855	Electronic filing of court documents	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7873-a4e2-b260a64d9500	Space transportation and exploration		sh85008947	Astronautics	verdictDisagreement	near_same,target_is_broader	both	broadMatch		rkaf:notEligible
+019fc4eb-9000-7873-a4e2-b260a64d9500	Space transportation and exploration		sh85125923	Space flight	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7878-b5c3-90862af015ec	Loan programs-health		sh85077863	Loans	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-787b-967c-fd66ef4c9eff	Water resources		sh85145612	Water resources development	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7887-ac9e-1fbb94425e67	Day care		sh85023354	Child care	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7887-ac9e-1fbb94425e67	Day care		sh85023355	Child care services	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7887-ac9e-1fbb94425e67	Day care		sh85035951	Day care centers	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7887-ac9e-1fbb94425e67	Day care		sh85035959	Adult day care centers	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-789a-a6f1-ec4da4250dd3	Communications common carriers		sh88007934	Telephone companies	verdictDisagreement	near_same,target_is_narrower	settled	narrowMatch		rkaf:notEligible
+019fc4eb-9000-78a2-a425-e823344518a2	Minority businesses		sh85018285	Business enterprises	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-78ab-b355-d5b96ed1b773	Authority delegations (Government agencies)		sh85036562	Delegation of authority	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-78ab-b355-d5b96ed1b773	Authority delegations (Government agencies)		sh85036563	Delegation of powers	verdictDisagreement	near_same,related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-78ae-86dc-709138f78586	Pacific Islands Trust Territory		sh85084871	Micronesia	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-78af-9d9b-3b518223582a	Glass and glass products		sh85055102	Glass	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-78af-9d9b-3b518223582a	Glass and glass products		sh85055157	Glass manufacture	verdictDisagreement	near_same,target_is_broader,target_is_narrower	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-78c6-a7f8-4abe4bd3aab8	Loan programs-National defense		sh85056074	Government lending	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-78c6-a7f8-4abe4bd3aab8	Loan programs-National defense		sh85077863	Loans	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-78da-8192-3479664f5724	School breakfast and lunch programs		sh85118299	School children--Food	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-78e6-b478-622fc5d4dd26	Penalties		sh85048325	Fines (Penalties)	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-78e6-b478-622fc5d4dd26	Penalties		sh95002205	Civil penalties	verdictDisagreement	near_same,target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-78f6-b73b-43f0eee18a85	Water pollution control		sh85081247	Marine pollution	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-78f6-b73b-43f0eee18a85	Water pollution control		sh85145467	Water--Pollution	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-78f6-b73b-43f0eee18a85	Water pollution control		sh96004918	Pollution prevention	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7921-818c-fc3ddaf9aa7a	Loan programs-natural resources		sh85056074	Government lending	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-793f-88f4-98cf91a5ed32	Vessels		sh85081157	Marine engineering	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7949-8bf1-1e80b7fe022c	Disability benefits		sh85066881	Disability insurance	verdictDisagreement	near_same,related,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7963-931c-33876390506b	Manpower		sh85073724	Labor supply	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7963-931c-33876390506b	Manpower		sh85080626	Manpower policy	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7966-8192-2110867e8b94	Family planning		sh85014367	Birth control	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7967-98bf-8704af6ff7c6	Electric power		sh85145596	Water-power	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7971-bb0b-d9b6ebdfa9eb	Qualified financial contracts		sh85031620	Contracts	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7971-bb0b-d9b6ebdfa9eb	Qualified financial contracts		sh93005704	Derivative securities	insufficientIndependence	target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7983-83b2-441b09d3153c	Grant programs-environmental protection		sh85044203	Environmental protection	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7995-b5d2-51e800461dc1	Lie detector tests		sh85076784	Lie detectors and detection	verdictDisagreement	near_same,target_is_broader	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-79aa-b67f-1fc664be1c35	Scholarships and fellowships		sh00007932	Scholarships, fellowships, etc.	invalidAuthority	same				rkaf:notEligible
+019fc4eb-9000-79aa-b67f-1fc664be1c35	Scholarships and fellowships		sh85118243	Scholarships	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-79cc-a5d1-407c31a647ac	Uniform System of Accounts		sh85000422	Accounting--Standards	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7a04-a452-41c78bc0bd1c	Independent Counsel Office		sh85126382	Special prosecutors	verdictDisagreement	near_same,related,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7a14-abfb-d45a2bd45b26	Classified information		sh85036432	Defense information, Classified	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7a14-abfb-d45a2bd45b26	Classified information		sh85067175	Intelligence service	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7a2f-b714-7e2677cec10f	Beverages		sh85039606	Bottled water	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7a65-a88a-48d021625126	Gift taxes		sh85132846	Taxation	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7a6b-87d2-d5840e277817	Time		sh85135397	Time--Systems and standards	insufficientIndependence	target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7a76-b9b6-03d86a9358ce	Information		sh85056072	Government information	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7a85-a36f-ecd15d5e5ff8	Inventions and patents		sh85098655	Patents	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7a8f-b27a-b875ae525d82	Nuclear vessels		sh85092996	Nuclear icebreakers	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7a8f-b27a-b875ae525d82	Nuclear vessels		sh85121591	Ships	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7a90-9cbc-047dd3ce1cfc	Animal drugs		sh85039719	Drugs	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7aaa-9f4a-dd182c665cb9	Vice President of the U.S., Office of		sh85143157	Vice-presidents--United States	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7ab6-9122-7df0b99165a3	Industrial facilities		sh85046823	Factories	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7ad9-9dce-2a35668c75ee	Foreign relations	closeMatch	sh00005791	Foreign relations	invalidAuthority	near_same,same			skos:closeMatch	rkaf:notEligible
+019fc4eb-9000-7afb-bc94-ca83761e78fc	Archives and records		sh85006913	Archives	verdictDisagreement	near_same,target_is_narrower	settled	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7afe-b4e3-c10a0ff2e57a	Communications		sh85029027	Communication	verdictDisagreement	near_same,related	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7afe-b4e3-c10a0ff2e57a	Communications		sh85133270	Telecommunication	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7afe-b4e3-c10a0ff2e57a	Communications		sh99005282	Communications	invalidAuthority	insufficient_evidence,near_same,same				rkaf:notEligible
+019fc4eb-9000-7b10-8386-38440aa86646	Colleges and universities		sh85029211	Community colleges	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7b16-9445-c5c8bfc8e334	Watches and jewelry		sh85027100	Clocks and watches	insufficientIndependence	target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7b21-846c-5ed826904b0e	Metallic and nonmetallic mineral processing plants		sh85095415	Ore-dressing plants	verdictDisagreement	near_same,target_is_narrower	settled	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7b28-8703-94735b90e5e7	School construction		sh89001576	School construction contracts	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7b2b-9e53-1d551f613edb	Food grades and standards		sh85050256	Food adulteration and inspection	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7b2d-ab07-32c7bd6c8c35	Advisory committees		sh92002053	Citizens' advisory committees	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7b39-8bb8-2bd687173363	Seismic safety		sh85040493	Earthquake resistant design	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7b4d-af12-6ad44a6124ca	Low and moderate income housing		sh85104841	Low-income housing	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7b4d-be27-e28f8deef48a	Grant programs-transportation		sh85047600	Federal aid to transportation	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7b7a-a0d3-359bb6ec5e0f	Color additives	broadMatch	sh85000820	Additives	invalidAuthority	target_is_broader			skos:broadMatch	rkaf:notEligible
+019fc4eb-9000-7bbd-a88f-72fdad53b17a	Medical assistance program		sh85082862	Medical assistance	verdictDisagreement	near_same,related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7bde-88bf-eda6fbfa8364	Petroleum price regulations		sh85100451	Petroleum products--Prices	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-7be6-ac5b-62f1f0d48f90	Graphic arts industry		sh85056474	Graphic arts	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7be6-ac5b-62f1f0d48f90	Graphic arts industry		sh85106802	Printing industry	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7bea-8915-ce896353d1ff	Mattresses and mattress pads		sh85082267	Mattresses	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7bf2-931a-14f751d0247a	Decorations, medals, awards		sh85036303	Decorations of honor	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7bf2-931a-14f751d0247a	Decorations, medals, awards		sh85113526	Awards	verdictDisagreement	near_same,target_is_broader,target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7c0f-ba0b-7fa601b306b5	Trade practices		sh85016199	Boycotts	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7c0f-ba0b-7fa601b306b5	Trade practices		sh85029340	Competition, Unfair	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7c0f-ba0b-7fa601b306b5	Trade practices		sh85113277	Restraint of trade	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7c0f-ba0b-7fa601b306b5	Trade practices		sh85136505	Trade regulation	verdictDisagreement	near_same,related				rkaf:notEligible
+019fc4eb-9000-7c1a-9b5f-2b05e3ca3abe	Human research subjects		sh85062870	Human experimentation in medicine	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7c1a-9b5f-2b05e3ca3abe	Human research subjects		sh85062871	Human experimentation in medicine--Law and legislation	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7c26-9835-95d4f2332f04	Federal Prison Industries, Inc.		sh2010108325	Prison industries--United States	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-7c36-87a8-874968ddc9bc	Hazardous waste		sh85110658	Radioactive wastes	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7c3d-a394-64032a5b4b3d	Virgin Islands		sh85068598	Virgin Islands	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7c40-be68-812844cc0c59	Navigation (water)		sh85124813	Sonar	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7c41-b030-0383d92d1602	National Gallery of Art		sh85008026	Art museums	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7c58-a5b2-043e09ac1747	Foundations		sh85022656	Charitable uses, trusts, and foundations	verdictDisagreement	near_same,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7c58-a5b2-043e09ac1747	Foundations		sh85043107	Endowments	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7c5d-b5f5-bd54cb750450	Seizures and forfeitures		sh85119358	Searches and seizures	insufficientIndependence	target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7c6b-9319-6bc463285c6d	U.S. investments abroad		sh85067715	Investments	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7c87-aee7-775cca784306	Equal access to justice		sh85033237	Costs (Law)	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7c87-aee7-775cca784306	Equal access to justice		sh85044505	Equality before the law	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7c8e-af57-9781191a6a82	Lawn darts		sh85035823	Darts (Game)	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7ce5-b351-ae261ca0acd8	Miners		sh85027354	Coal miners	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7cfb-b33a-381aed2bede9	Mortgage insurance		sh85067000	Mortgage guarantee insurance	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7cff-b6c4-ad0e6d15b4fb	Government employees		sh85026387	Civil service	insufficientIndependence	near_same	followup	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7cff-b6c4-ad0e6d15b4fb	Government employees	exactMatch	sh85056061	Government employees	invalidAuthority	same			skos:exactMatch	rkaf:notEligible
+019fc4eb-9000-7d17-a989-418af621bc26	Longshore and harbor workers		sh85128067	Stevedores	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7d31-80a9-a7f2c548fef9	National defense		sh85007238	Military readiness	verdictDisagreement	near_same,target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7d31-80a9-a7f2c548fef9	National defense		sh85090122	National security	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7d37-a4d9-2edd9e31ff42	Fraud		sh2004003368	Identity theft	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7d42-a478-370949d0a1ab	Libraries and Information Science, National Commission		sh2009129725	Library commissions--United States	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7d42-b12e-be7fe4493050	Monuments and memorials		sh85083492	Memorials	verdictDisagreement	near_same,target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7d4c-8f05-1207b49d4742	Waste treatment and disposal	closeMatch	sh00005688	Waste disposal	invalidAuthority	near_same			skos:closeMatch	rkaf:notEligible
+019fc4eb-9000-7d4c-8f05-1207b49d4742	Waste treatment and disposal		sh85112316	Refuse and refuse disposal	noBlindValidation		both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7d71-97f6-5d2f438343de	Real property acquisition		sh85056101	Government purchasing of real property	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7d8e-be5c-7925e9e2757d	Freight		sh85078763	Luggage	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7da6-a393-fbff876bbeff	Search warrants		sh85145281	Warrants (Law)	verdictDisagreement	near_same,target_is_broader	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7dad-9a7d-3398b093c3e7	Signs and symbols		sh85122412	Signs and signboards	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7db8-b07d-f868aa4c0688	Historic Preservation Advisory Council		sh93009409	Advisory boards	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7dc7-86e6-4f5a1058c90f	Rural areas		sh85115895	Rural conditions	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7e05-8e7c-86b68cbed0e5	Community development block grants		sh85047560	Federal aid to community development	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-7e21-85ea-94dad5da45ac	Parking	closeMatch	sh00006920	Parking	invalidAuthority	near_same,same			skos:closeMatch	rkaf:notEligible
+019fc4eb-9000-7e21-85ea-94dad5da45ac	Parking		sh85010172	Automobile parking	insufficientIndependence	target_is_narrower	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7e3e-84c0-d1777a93b1fc	Petroleum allocation		sh85113168	Resource allocation	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7e4a-96a9-3bae924b4068	Community action programs		sh85029215	Community development	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7e73-ba2d-f66ec407c085	Specially Designated Nationals		sh85040838	Economic sanctions	verdictDisagreement	related,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7e94-b988-500c0f5a44e9	Military academies		sh85085189	Military education	insufficientIndependence	target_is_broader	both	broadMatch		rkaf:notEligible
+019fc4eb-9000-7e94-b988-500c0f5a44e9	Military academies		sh85090335	Nautical training-schools	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7eaf-aab4-a008922ac327	Oil pollution		sh85094349	Oil pollution of water	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7eaf-aab4-a008922ac327	Oil pollution		sh85094365	Oil spills	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7ec8-88bb-85ba4ebe0028	Seamen		sh85119329	Sailors	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7ee7-8ff0-c0c647669fec	Government property management		sh2009126023	Government property--United States--Management	insufficientIndependence	near_same				rkaf:notEligible
+019fc4eb-9000-7ee7-8ff0-c0c647669fec	Government property management		sh85056093	Government property	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-7ee7-9d9f-4d058997fcc4	Clothing	closeMatch	sh99005081	Clothing	invalidAuthority	near_same,same			skos:closeMatch	rkaf:notEligible
+019fc4eb-9000-7ef4-91b4-015ed4a0c07d	Towing vessels		sh85121591	Ships	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7ef4-91b4-015ed4a0c07d	Towing vessels		sh85138492	Tugboats	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7efe-bb71-a9d507cf4556	Uniformed Services		sh85007241	Armed Forces	verdictDisagreement	near_same,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7f18-9f89-2f60051ceb3c	Motor vehicle safety		sh85010362	Automobiles--Safety measures	noBlindValidation		followup	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7f18-9f89-2f60051ceb3c	Motor vehicle safety		sh85087597	Motor vehicles	insufficientIndependence	target_is_broader				rkaf:notEligible
+019fc4eb-9000-7f24-9471-0a102aeb28dd	Mine safety and health		sh85065884	Industrial hygiene	verdictDisagreement	related,target_is_broader,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7f24-9471-0a102aeb28dd	Mine safety and health		sh85085532	Mine safety	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7f48-9501-85b9261e6a20	Grant programs-foreign relations		sh85040767	Economic assistance	verdictDisagreement	near_same,related,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7f4a-b959-56dbbc42f5d1	Nuclear power plants and reactors		sh85093030	Nuclear power plants	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7f53-9cbe-c0e28ca7f259	Labeling	exactMatch	sh00006378	Labeling	invalidAuthority	same			skos:exactMatch	rkaf:notEligible
+019fc4eb-9000-7f53-9cbe-c0e28ca7f259	Labeling		sh85073623	Labels	noBlindValidation		both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7f61-9dbe-fd4e9378506f	Surety bonds		sh85130708	Suretyship and guaranty	verdictDisagreement	near_same,target_is_broader				rkaf:notEligible
+019fc4eb-9000-7f6e-a710-f075968f9311	Paving and roofing materials		sh85008701	Asphalt	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7f6e-a710-f075968f9311	Paving and roofing materials		sh85008705	Asphalt cement	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7f6e-a710-f075968f9311	Paving and roofing materials		sh85098835	Pavements	insufficientIndependence	target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7f6e-a710-f075968f9311	Paving and roofing materials		sh85114476	Road materials	verdictDisagreement	related,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7f6e-a710-f075968f9311	Paving and roofing materials		sh85115317	Roofing	insufficientIndependence	target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7f6e-a710-f075968f9311	Paving and roofing materials		sh85132442	Tar	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7f72-a3f9-7221a057d5d7	Maternal and child health		sh85023366	Child health services	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7f80-9c77-b0ea10954f1b	Carpools		sh85020035	Car pools	verdictDisagreement	same,target_is_narrower	both	exactMatch		rkaf:notEligible
+019fc4eb-9000-7f80-9c77-b0ea10954f1b	Carpools		sh85141996	Van pools	insufficientIndependence	target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7f86-94da-854618ebf8f3	Grant programs-law		sh85056431	Grants-in-aid--Law and legislation	verdictDisagreement	near_same,related				rkaf:notEligible
+019fc4eb-9000-7f90-9d86-74c6c75b4df9	Diving		sh85038599	Deep diving	insufficientIndependence	near_same	both	closeMatch		rkaf:notEligible
+019fc4eb-9000-7f9b-a724-b041a234029b	Infants and children		sh85023418	Children	verdictDisagreement	near_same,same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7f9b-a724-b041a234029b	Infants and children		sh85066022	Infants	insufficientIndependence	target_is_narrower	both	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7f9e-92c5-031e1d413b87	Public lands-rights-of-way		sh85108694	Public lands	verdictDisagreement	target_is_broader,target_is_narrower				rkaf:notEligible
+019fc4eb-9000-7f9e-92c5-031e1d413b87	Public lands-rights-of-way		sh85114081	Right of way	verdictDisagreement	target_is_broader,target_is_narrower	settled	broadMatch		rkaf:notEligible
+019fc4eb-9000-7fa5-adf3-30cd9a2742f8	Biobased products		sh85014231	Biomass energy	verdictDisagreement	related,target_is_narrower	settled	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7fa6-a23f-70bf087ef9af	Heaters		sh85059825	Heating--Equipment and supplies	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible
+019fc4eb-9000-7fa8-8ab8-dc6a2ace2575	Seashores		sh85012606	Beaches	verdictDisagreement	near_same,related,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7fa8-8ab8-dc6a2ace2575	Seashores		sh85119367	Seashore	verdictDisagreement	near_same,same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7fb2-888e-68c3a610d9e2	Foreign Service		sh85038182	Diplomatic and consular service	verdictDisagreement	near_same,target_is_broader	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7fb2-888e-68c3a610d9e2	Foreign Service		sh85140008	Diplomatic and consular service, American	insufficientIndependence	same				rkaf:notEligible
+019fc4eb-9000-7ffa-a866-3cad48a92912	Early learning and development		sh85023357	Child development	verdictDisagreement	near_same,target_is_broader,target_is_narrower	weaker	narrowMatch		rkaf:notEligible
+019fc4eb-9000-7ffa-a866-3cad48a92912	Early learning and development		sh87007854	Early childhood education	verdictDisagreement	near_same,target_is_narrower	settled	closeMatch		rkaf:notEligible
+019fc4eb-9000-7ffe-8f19-2c6b28903cad	National Arboretum		sh85006469	Arboretums--Washington (D.C.)	verdictDisagreement	near_same,target_is_broader	weaker	broadMatch		rkaf:notEligible

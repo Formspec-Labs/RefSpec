@@ -1,7 +1,10 @@
-"""Subject-ring mapping releases sourced from GEMET and Northwestern."""
+"""Subject-ring mapping releases sourced from GEMET, Northwestern and the FR topic review."""
 
 from __future__ import annotations
 
+import csv
+import io
+import json
 from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from functools import lru_cache
@@ -10,13 +13,14 @@ from types import MappingProxyType
 
 from rdflib.namespace import SKOS
 
-from refspec.atlas.v3_registry_alignments import GEMET_EUROVOC_S46_REFUSALS
+from refspec.atlas.v3_registry_alignments import GEMET_EUROVOC_S46_REFUSALS, _fast_lcsh_s46_conflicts
 from refspec.atlas.v3_registry_alignments_lc import (
     LC_EXTERNAL_TARGET_ATLAS_RELEASE_IRIS,
     LC_EXTERNAL_TARGET_COUNTS_BY_VOCABULARY,
 )
 from refspec.atlas.v3_registry_alignments_lcsh import (
     LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI,
+    _reaches,
     load_lcsh_consolidated_release,
 )
 from refspec.atlas.v3_registry_selection import normalize_only_keys, select_declared_group, wants_group
@@ -33,10 +37,12 @@ from refspec.atlas.v3_source_data import (
     canonical_digest,
     mapping_triple_digest,
 )
+from refspec.input_pin import read_verified_file_pin
 from refspec.registry import gemet_alignments as gemet
 from refspec.registry import lc_external_links as external
 from refspec.registry import lcsh_mesh_mapping as mesh_lcsh
 from refspec.registry import umthes_content as umthes
+from refspec.text_norm import iterative_tarjan_sccs
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SOURCE_ROOT = REPOSITORY_ROOT / "output" / "registry-real-data-sources"
@@ -591,12 +597,9 @@ def _umthes_assets(
         for relation in relations
         if relation.predicate == ATLAS_THESAURUS_RELATED
     }
-    transformed_s27_relation_count = sum(
-        relation.predicate == ATLAS_THESAURUS_RELATED for relation in relations
-    )
-    if (
-        transformed_s27_pairs != UMTHES_S27_RELATED_PAIRS
-        or transformed_s27_relation_count != 2 * len(UMTHES_S27_RELATED_PAIRS)
+    transformed_s27_relation_count = sum(relation.predicate == ATLAS_THESAURUS_RELATED for relation in relations)
+    if transformed_s27_pairs != UMTHES_S27_RELATED_PAIRS or transformed_s27_relation_count != 2 * len(
+        UMTHES_S27_RELATED_PAIRS
     ):
         raise ValueError("UMTHES frozen SKOS S27 transformation list drifted")
     endpoint_inputs = (endpoint_pin, mapping_pin)
@@ -901,6 +904,243 @@ def load_lcsh_mesh_mapping_release(
     return _lcsh_mesh_mapping_release(Path(source_root))
 
 
+FR_TOPIC_LCSH_MAPPING_RELEASE_KEY = "fr-topic-lcsh-adjudicated-2026-12"
+FR_TOPIC_LCSH_REVIEW = REPOSITORY_ROOT / "research/evidence/fr-topic-lcsh-review-2026-12-26"
+FR_TOPIC_LCSH_POLICY = "twoIndependentMachinesRelationAgreement"
+FR_TOPIC_PREFIX = "urn:ref:source-concept:v2:federal-register-api:"
+FR_TOPIC_RELEASE_IRI = (
+    "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:"
+    "fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d"
+)
+_LCSH_PREFIX = "http://id.loc.gov/authorities/subjects/"
+_FR_RELATIONS = {
+    frozenset({"same"}): "exactMatch",
+    frozenset({"same", "near_same"}): "closeMatch",
+    frozenset({"near_same"}): "closeMatch",
+    frozenset({"target_is_broader"}): "broadMatch",
+    frozenset({"target_is_narrower"}): "narrowMatch",
+    frozenset({"related"}): "relatedMatch",
+}
+
+
+def fr_topic_decision(validations: Sequence[Mapping[str, str]]) -> tuple[str | None, str | None]:
+    """Fold all explicit votes. Only the independence test may select a pair."""
+    if not validations:
+        return None, "noBlindValidation"
+    for vote in validations:
+        expected = {"unrelated": "rejects", "insufficient_evidence": "abstains"}.get(
+            vote["verdictRelation"], "supports"
+        )
+        if vote["outcome"] != expected:
+            raise ValueError("Inconsistent adjudication outcome")
+    verdicts = frozenset(v["verdictRelation"] for v in validations)
+    relation = _FR_RELATIONS.get(verdicts)
+    if not relation:
+        return None, "verdictDisagreement" if len(verdicts) > 1 else "noRelation"
+    axes = ("actor", "group", "provider", "model", "responseDigest")
+    independent = any(
+        a["provider"] == "anthropic"
+        and b["provider"] == "openai"
+        and a["questionDigest"]
+        and a["questionDigest"] == b["questionDigest"]
+        and all(a[field] and b[field] and a[field] != b[field] for field in axes)
+        for a in validations
+        for b in validations
+    )
+    if not independent:
+        return None, "insufficientIndependence"
+    return relation, "adjudicatedRelated" if relation == "relatedMatch" else None
+
+
+def fr_heading_valid(record: Mapping, label: str) -> bool:
+    """Apply verify_headings.py's standalone-heading checks to the sealed source facts."""
+    collections = record["collections"]
+    return (
+        record["label"] == label
+        and "madsrdf:Authority" in record["types"]
+        and record["marc"] in {"150", "151"}
+        and "collection_LCSHAuthorizedHeadings" in collections
+        and not {"collection_Subdivisions", "collection_UntracedReference"}.intersection(collections)
+    )
+
+
+def fr_topic_admission(
+    topic: str, heading: str, label: str, authority: Mapping, validations: Sequence[Mapping]
+) -> dict:
+    """Keep the relation vote separate from the decision to emit a mapping."""
+    relation, refusal = fr_topic_decision(validations)
+    if not fr_heading_valid(authority, label):
+        refusal = "invalidAuthority"
+    elif (topic, heading) == ("019fc4eb-9000-7142-a2a5-d9e08f05952a", "sh85067046"):
+        # The 2026-12-28 exclusion of pair 175 stands. LC lines 313875 and
+        # 313671 separate military life insurance from general war risk coverage.
+        refusal = "priorScopeExclusion"
+    return {
+        "adjudicatedRelation": "skos:" + relation if relation else None,
+        "usageEligibility": "rkaf:notEligible" if refusal else "rkaf:searchOnly",
+        "reason": refusal,
+    }
+
+
+def check_fr_topic_graph(triples: Sequence[tuple[str, str, str]]) -> None:
+    """Check this crosswalk before the producer's separate corpus-wide preflight."""
+    exact = [(s, o) for s, p, o in triples if p == "exactMatch"]
+    disjoint = [(s, o) for s, p, o in triples if p in {"broadMatch", "narrowMatch", "relatedMatch"}]
+    if _fast_lcsh_s46_conflicts(exact, disjoint):
+        raise ValueError("SKOS S46 exactMatch component conflict")
+    parents: dict[str, set[str]] = defaultdict(set)
+    for s, p, o in triples:
+        if p == "broadMatch":
+            parents[s].add(o)
+        elif p == "narrowMatch":
+            parents[o].add(s)
+    ids = {node: i for i, node in enumerate({x for s, _, o in triples for x in (s, o)})}
+    graph = {ids[s]: [ids[o] for o in targets] for s, targets in parents.items()}
+    if any(s in targets for s, targets in parents.items()) or iterative_tarjan_sccs(graph):
+        raise ValueError("SKOS S27 hierarchy cycle")
+    for s, p, o in triples:
+        if p == "relatedMatch" and (_reaches(parents, s, o) or _reaches(parents, o, s)):
+            raise ValueError("SKOS S27 association on a hierarchy path")
+
+
+def fr_topic_controls_pass(score: Mapping) -> bool:
+    """Use the specified negative-control rate and positive recall without rounding."""
+    return (
+        score["negativeCount"] == 40
+        and score["positiveCount"] == 47
+        and 0 <= score["falsePositives"] <= 2
+        and 45 <= score["truePositives"] <= 47
+        and score["threshold"] == 0.95
+        and score["precision"] == (40 - score["falsePositives"]) / 40
+        and score["recall"] == score["truePositives"] / 47
+    )
+
+
+# Keep this opt-in until the full producer can emit the proof set required
+# by twoMachineAdjudication. Adding the key to the default group prematurely
+# would break every full build, even those that never requested this review.
+_FR_SEALED_AT = "2026-12-29T14:27:25+00:00"
+_FR_BUNDLE_SHA256 = "sha256:798f77ab1dc37d8665a6efe4e909a0215d0ebae59c9585a4a3460e31d4804143"
+
+
+def _fr_input(root: Path, name: str, sha: str, size: int, role: str) -> tuple[RegistryInputPin, bytes]:
+    pin = RegistryInputPin(
+        path=root / name,
+        logical_path=(FR_TOPIC_LCSH_REVIEW / name).relative_to(REPOSITORY_ROOT).as_posix(),
+        sha256=sha,
+        byte_length=size,
+        source_iri="urn:ref:source-artifact:" + sha.removeprefix("sha256:"),
+        role=role,
+    )
+    return pin, read_verified_file_pin(
+        pin.path, expected_sha256=sha, expected_byte_length=size, logical_path=pin.logical_path
+    )
+
+
+def _fr_admitted(bundle: Mapping, table: bytes) -> list[dict]:
+    """Recompute each decision and require the TSV to contain exactly the approved claims."""
+    if (
+        bundle["schemaVersion"] != "2.0"
+        or bundle["protocol"] != "v2"
+        or bundle["eligibilityPolicy"] != FR_TOPIC_LCSH_POLICY
+        or bundle["inputs"][LCSH_BULK_FILENAME] != LCSH_BULK_SHA256
+        or not fr_topic_controls_pass(bundle["controlScore"])
+    ):
+        raise ValueError("FR topic protocol, authority pin or planted controls failed")
+    approved = []
+    for row in bundle["candidates"]:
+        code = row["heading"]
+        decision = fr_topic_admission(
+            row["topic"], code, row["heading_name"], bundle["authorities"][code], row["validations"]
+        )
+        if any(row[k] != v for k, v in decision.items()):
+            raise ValueError(f"Unlicensed FR topic decision for {row['topic']} and {code}: {decision['reason']}")
+        if not decision["reason"]:
+            approved.append(row)
+    expected = [
+        {k: r[k] for k in ("topic", "topic_name", "heading", "heading_name")}
+        | {"relation": r["adjudicatedRelation"].removeprefix("skos:")}
+        for r in approved
+    ]
+    if list(csv.DictReader(io.StringIO(table.decode("utf-8")), delimiter="\t")) != expected:
+        raise ValueError("Admitted TSV differs from the complete universal fold")
+    check_fr_topic_graph([(r["topic"], r["relation"], r["heading"]) for r in expected])
+    return approved
+
+
+def _fr_mapping(row: Mapping, source: RegistryInputPin) -> RegistryMapping:
+    subject = FR_TOPIC_PREFIX + row["topic"]
+    target = _LCSH_PREFIX + row["heading"]
+    predicate = str(SKOS[row["adjudicatedRelation"].removeprefix("skos:")])
+    triple = mapping_triple_digest(subject_iri=subject, predicate_iri=predicate, object_iri=target)
+    evidence = RegistryMappingEvidence(
+        source_locator=source.source_iri + "#" + row["topic"] + "-" + row["heading"],
+        source_digest=source.sha256,
+        native_payload={
+            "subjectIri": subject,
+            "objectIri": target,
+            "predicateIri": predicate,
+            "mappingTripleDigest": triple,
+            "usageEligibility": row["usageEligibility"],
+            "adjudicatedRelation": row["adjudicatedRelation"],
+            "validations": row["validations"],
+        },
+        review_warrant="twoMachineAdjudication",
+        reviewer_iri="urn:ref:actor:openai:gpt-6.2-sol",
+        attested_at=_FR_SEALED_AT,
+    )
+    return RegistryMapping(
+        subject=subject,
+        predicate=predicate,
+        object=target,
+        subject_atlas_release_iri=FR_TOPIC_RELEASE_IRI,
+        object_atlas_release_iri=LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI,
+        asserted_at=_FR_SEALED_AT,
+        evidence=(evidence,),
+    )
+
+
+def load_fr_topic_lcsh_mapping_release(source_root: Path = FR_TOPIC_LCSH_REVIEW) -> RegistryMappingRelease:
+    """Open the exact REF-092 review directory as an opt-in Atlas mapping release."""
+    root = Path(source_root)
+    source, raw = _fr_input(root, "crosswalk-bundle-v2.json", _FR_BUNDLE_SHA256, 3_490_053, "adjudicationBundle")
+    bundle = json.loads(raw)
+    table, tsv = _fr_input(root, "admitted-v2.tsv", bundle["inputs"]["admitted-v2.tsv"], 79_807, "admittedMappings")
+    controls, receipt = _fr_input(
+        root, "controls-v2.json", bundle["inputs"]["controls-v2.json"], 36_817, "controlReceipt"
+    )
+    control_record = json.loads(receipt)
+    if control_record["passed"] is not True or control_record["score"] != bundle["controlScore"]:
+        raise ValueError("Planted control receipt disagrees with the bundle")
+    mappings = tuple(_fr_mapping(row, source) for row in _fr_admitted(bundle, tsv))
+    return RegistryMappingRelease(
+        key=FR_TOPIC_LCSH_MAPPING_RELEASE_KEY,
+        resource_id="fr-topic-lcsh-adjudicated",
+        source_module=__name__,
+        ring="subject",
+        scope="captureSubset",
+        issued=_FR_SEALED_AT[:10],
+        source_release_iri="urn:ref:source-release:" + FR_TOPIC_LCSH_MAPPING_RELEASE_KEY,
+        source_release_digest=source.sha256,
+        inputs=(source, table, controls),
+        mappings=mappings,
+        editorial_policy={
+            "version": "fr-topic-lcsh-v2",
+            "admission": FR_TOPIC_LCSH_POLICY,
+            "direction": "Federal Register API topic to authorized LCSH heading",
+        },
+        metadata={
+            "resourceKind": "mappingReference",
+            "memberDisposition": "mappingAssertionsOnly",
+            "admittedMappingCount": len(mappings),
+            "candidateMappingCount": len(bundle["candidates"]),
+            "predicateCounts": dict(sorted(Counter(m.predicate for m in mappings).items())),
+            "sourceIdentifierCount": 0,
+            "withheldByReason": bundle["withheldByReason"],
+        },
+    )
+
+
 def load_subject_registry_alignment_endpoint_releases(
     source_root: Path = DEFAULT_SOURCE_ROOT,
     *,
@@ -936,23 +1176,23 @@ def load_subject_registry_mapping_releases(
     *,
     only_keys: Collection[str] | None = None,
 ) -> tuple[RegistryMappingRelease, ...]:
-    """Load selected GEMET and Northwestern subject mapping releases."""
+    """Load the registered releases, or an explicit selection including the offline review."""
 
     requested = normalize_only_keys(
         only_keys,
-        allowed_keys=REGISTRY_SUBJECT_MAPPING_RELEASE_KEYS,
+        allowed_keys=REGISTRY_SUBJECT_MAPPING_RELEASE_KEYS | {FR_TOPIC_LCSH_MAPPING_RELEASE_KEY},
         loader_name="load_subject_registry_mapping_releases",
     )
-    if not wants_group(requested, REGISTRY_SUBJECT_MAPPING_RELEASE_KEYS):
-        return ()
+    expected = REGISTRY_SUBJECT_MAPPING_RELEASE_KEYS if requested is None else requested
     loaders = (
         ("gemet-eurovoc-alignments-4.2.3", lambda: load_gemet_eurovoc_mapping_release(source_root)),
         (GEMET_AGROVOC_MAPPING_RELEASE_KEY, lambda: load_gemet_agrovoc_mapping_release(source_root)),
         (GEMET_UMTHES_MAPPING_RELEASE_KEY, lambda: load_gemet_umthes_mapping_release(source_root)),
         ("mesh-lcsh-mapping-2021-03-31", lambda: load_lcsh_mesh_mapping_release(source_root)),
+        # This pin lives in the repository, apart from the publisher captures in source_root.
+        (FR_TOPIC_LCSH_MAPPING_RELEASE_KEY, load_fr_topic_lcsh_mapping_release),
     )
-    loaded = tuple(loader() for key, loader in loaders if requested is None or key in requested)
-    expected = REGISTRY_SUBJECT_MAPPING_RELEASE_KEYS if requested is None else requested
+    loaded = tuple(loader() for key, loader in loaders if key in expected)
     observed = [release.key for release in loaded]
     if len(observed) != len(set(observed)) or set(observed) != set(expected):
         raise ValueError(
@@ -971,6 +1211,7 @@ __all__ = [
     "EXPECTED_LCSH_MESH_PREDICATE_COUNTS",
     "EXPECTED_LCSH_MESH_SUBJECT_COUNT",
     "EXPECTED_LCSH_MESH_UNAVAILABLE_MAPPING_COUNT",
+    "FR_TOPIC_LCSH_MAPPING_RELEASE_KEY",
     "GEMET_AGROVOC_MAPPING_RELEASE_KEY",
     "GEMET_ATLAS_RELEASE_IRI",
     "GEMET_MAPPING_POLICY",
@@ -985,6 +1226,7 @@ __all__ = [
     "REGISTRY_SUBJECT_MAPPING_RELEASE_KEYS",
     "UMTHES_ENDPOINT_ATLAS_RELEASE_IRI",
     "UMTHES_ENDPOINT_RELEASE_KEY",
+    "load_fr_topic_lcsh_mapping_release",
     "load_gemet_agrovoc_mapping_release",
     "load_gemet_eurovoc_mapping_release",
     "load_gemet_umthes_mapping_release",
