@@ -386,8 +386,11 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   );
   const sided = ({ group }: { group: Group }) => group === 'wider' || group === 'tighter';
   const stated = across.filter((m) => !ruled(m.source) && !sided(m));
-  const exact = stated.filter(({ group, source }) => group === 'same' && source.some(([kind]) => kind === 'stated'));
-  const weighed = stated.filter((m) => !exact.includes(m));
+  const exact: typeof stated = [], weighed: typeof stated = [];
+  for (const m of stated) {
+    const { group, source } = m;
+    (group === 'same' && source.some(([kind]) => kind === 'stated') ? exact : weighed).push(m);
+  }
   const uneven = across.filter((m) => !ruled(m.source) && sided(m));
   const guessed = across.filter(({ source }) => ruled(source));
   const allReviewedUneven = uneven.length > 0 && uneven.every(({ source }) => source.length > 0 && source.every(([kind]) => kind === 'review'));

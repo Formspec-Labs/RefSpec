@@ -91,6 +91,8 @@ test('a stated match names who says so and which of the two lists they publish',
     'Publications Office of the European Union, which publishes the other list, says so, Aug 6, 2026');
   assert.equal(attested(['stated', 'Galter Library, Northwestern University', '2026-08-15'], sides),
     'Galter Library, Northwestern University, which publishes neither, says so, Aug 15, 2026');
+  assert.equal(attested(['stated', 'Library of Congress', '2026-08-15'], [['Library of Congress', 'this list'], ['Library of Congress', 'the other list']]),
+    'Library of Congress, which publishes both lists, says so, Aug 15, 2026');
   // A review or a rule speaks from neither side, and keeps the words that say what it is.
   assert.equal(attested(['review', 'RefSpec, blind', '2026-12-26'], sides), 'Matched by RefSpec AI reviewers who worked apart, Dec 26, 2026');
   assert.equal(attested(['rule', 'Both lists use the same words, apart from case and punctuation.', '2026-12-26'], sides),
@@ -108,15 +110,16 @@ test('a connection starts from a Federal Register topic, never from a library he
   assert.equal(connectStart(beside), undefined);
   // A matched topic is a real address even while no regulation is filed under it.
   const matched: Idea = { ...heading, m: [...heading.m, [1, 'taxes', 'Taxes', 'close'], [1, 'duty', 'Customs duties', 'same']] };
-  assert.deepEqual(connectStart(matched), ['fr-topic/taxes', 'Taxes']);
+  assert.deepEqual(connectStart({ ...matched, t: [] }), ['fr-topic/duty', 'Customs duties']);
+  assert.deepEqual(connectStart({ ...matched, m: matched.m.slice(0, 2) }), ['fr-topic/taxes', 'Taxes']);
   // With regulations, the topic that holds the most. The thesaurus can send a name to a topic that is no member.
   assert.deepEqual(connectStart({ ...matched, t: [['few', 'Excise taxes', 4], ['most', 'Taxes', 39], ['sent', 'Revenue', 12, 1]] }), ['fr-topic/most', 'Taxes']);
   assert.deepEqual(connectStart({ ...heading, t: [['sent', 'Immunization', 10, 1]] }), ['fr-topic/sent', 'Immunization']);
 });
 
-test('a topic to try is not listed again under the wider idea that has its name', () => {
-  const o: Topic[] = [['a', 'Pesticides and pests', 34], ['b', 'Chemicals', 75]];
-  assert.deepEqual(otherTopics({ o, nr: [['fr-topic/a', 'pesticides and Pests', 34, 'w'], ['lcsh/c', 'Herbicides', 2, 'v']] }), [o[1]]);
+test('a topic to try is listed only once when a narrower lead has the same name', () => {
+  const o: Topic[] = [['a', 'Herbicides', 2], ['b', 'Chemicals', 75]];
+  assert.deepEqual(otherTopics({ o, nr: [['lcsh/a', 'herbicides', 2, 'v']] }), [o[1]]);
   assert.deepEqual(otherTopics({ o }), o);
   assert.deepEqual(otherTopics({ nr: [['lcsh/c', 'Herbicides', 2, 'v']] }), []);
 });

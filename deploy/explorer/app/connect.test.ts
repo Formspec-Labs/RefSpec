@@ -271,38 +271,46 @@ test('a question that finds nothing offers only words that do', { skip }, async 
   assert.deepEqual(await tries('zzqx', false), []);
 });
 
-test('an idea with no regulations of its own leads to the ideas one step away that have them', { skip }, async () => {
+test('rollup leads to direct narrower ideas with qualifying topics and preserves their page counts', { skip }, async () => {
   const found = async (text: string) => (await meanings(text)).idea!;
-  const names = (idea: Idea, dir: 'v' | 'w') => (idea.nr ?? []).filter((lead) => lead[3] === dir).map(([, name]) => name);
-  const expected: [text: string, below: string[], above: string[]][] = [
-    ['income', ['Wages', 'Pensions'], []], ['human rights', ['Consumer protection', 'Civil rights'], []],
-    ['economics', ['Investments', 'Taxation'], []], ['pesticides', [], ['Pesticides and pests']],
-  ];
-  for (const [text, below, above] of expected) {
+  const names = (idea: Idea) => (idea.nr ?? []).map(([, name]) => name);
+  for (const [text, ...below] of [
+    ['income', 'Wages', 'Pensions'], ['human rights', 'Consumer protection'], ['economics', 'Investments'],
+  ]) {
     const idea = await found(text);
     assert.equal(idea.r, undefined, `${text} has no regulations of its own`);
-    for (const name of below) assert.ok(names(idea, 'v').includes(name), `${text} leads down to ${name}`);
-    assert.deepEqual(names(idea, 'w'), above, text);
-    // Each count is the other idea's own, so it is the one that its page shows.
-    for (const [key, name, count] of idea.nr!) assert.deepEqual([(await ideaOf(key))!.n, (await ideaOf(key))!.r], [name, count]);
+    for (const name of below) assert.ok(names(idea).includes(name), `${text} leads down to ${name}`);
+    for (const [key, name, count, dir] of idea.nr!) {
+      const child = (await ideaOf(key))!;
+      assert.equal(dir, 'v');
+      assert.ok(idea.v!.some(([k, , via]) => k === key && via === undefined));
+      assert.deepEqual([child.n, child.r], [name, count]);
+    }
   }
   // Insurance is below Economics only through a heading that is no idea here. Such a link leads from salt to gemstones.
   const economics = await found('economics');
   assert.ok(economics.v!.some(([, name, via]) => name === 'Insurance' && via));
-  assert.ok(!names(economics, 'v').includes('Insurance'));
-  assert.deepEqual([names(await found('salt'), 'w'), names(await found('vaccines'), 'w')], [['Chemicals'], ['Biologicals']]);
-  // Wages is above Minimum wage, and too wide to say much about it. Below Income it is the place to look.
-  const minimum = await found('minimum wage');
-  assert.ok(minimum.w!.some(([, name, via]) => name === 'Wages' && !via));
-  assert.deepEqual(minimum.nr, undefined);
-  // Wine and Wine and wine making are both below Alcoholic beverages, filed under one topic. Its regulations are listed once.
+  assert.ok(!names(economics).includes('Insurance'));
+  for (const [subject, parent] of [['pesticides', 'Pesticides and pests'], ['salt', 'Chemicals'], ['vaccines', 'Biologicals'], ['minimum wage', 'Wages']]) {
+    const idea = await found(subject);
+    assert.ok(idea.w!.some(([, name, via]) => name === parent && via === undefined));
+    assert.ok(!names(idea).includes(parent));
+  }
+  const gasoline = (await ideaOf('lcsh/sh85053418'))!;
+  const economy = (await ideaOf('lcsh/sh85010260'))!;
+  assert.deepEqual(gasoline.v?.find(([key]) => key === economy.k), [economy.k, 'Fuel economy']);
+  assert.ok(gasoline.s?.some(([, name]) => name === 'Fuel additives'));
+  assert.equal(economy.r, 19);
+  assert.deepEqual(economy.m.filter(([i]) => manifest.lists[i].slug === 'fr-topic').map((m) => m[3]), ['close']);
+  assert.deepEqual(names(gasoline), ['Gasohol']);
+  // Both children count the Wine topic on their own pages. The same-concept match qualifies as a lead.
   const drinks = await found('alcoholic beverages');
   const twins = ['Wine', 'Wine and wine making'];
   assert.ok(twins.every((name) => drinks.v!.some(([, other, via]) => other === name && !via)));
   const [wine, making] = await Promise.all(twins.map(found));
   assert.ok(wine.t!.length === 1 && wine.r === making.r);
   assert.deepEqual(wine.t, making.t);
-  assert.deepEqual(names(drinks, 'v').filter((name) => twins.includes(name)), ['Wine']);
+  assert.deepEqual(names(drinks).filter((name) => twins.includes(name)), ['Wine']);
 });
 
 test('a near match keeps Cacao apart from Cocoa and Chocolate, as the path page says', { skip }, async () => {
@@ -322,6 +330,21 @@ test('a near match keeps Cacao apart from Cocoa and Chocolate, as the path page 
   const records = new Set(cacao.m.map(memberKey));
   assert.ok(cocoa.m.every((m) => !records.has(memberKey(m))));
   assert.ok(!beside(cacao).includes(cocoa.k) && !beside(cocoa).includes(cacao.k));
+});
+
+test('grouped near matches can omit published matches, and sharing one can coexist with a direct edge', { skip }, async () => {
+  const flood = (await ideaOf('lcsh/sh85066907'))!;
+  assert.ok(flood.m.every((m) => m[3] !== 'close'));
+  assert.ok((await record(flood.k))?.e?.some(([group, , links]) =>
+    group === 'close' && links.some(([, , label]) => label === 'Insurance, Flood')));
+
+  const family = (await ideaOf('lcsh/sh85098508'))!;
+  const sparrows = (await ideaOf('lcsh/sh85126325'))!;
+  for (const idea of [family, sparrows]) {
+    assert.ok(idea.m.some((m) => m[3] === 'close' && memberKey(m) === 'bne/XX531333'));
+  }
+  assert.deepEqual(family.w?.find(([key]) => key === sparrows.k), [sparrows.k, 'Sparrows']);
+  assert.deepEqual(await solveIdeaPath(family.k, sparrows.k), [[family.k, family.n], [sparrows.k, sparrows.n]]);
 });
 
 test('the front page’s questions each have an answer', { skip }, async () => {

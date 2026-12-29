@@ -67,7 +67,7 @@ summary{cursor:pointer;font-weight:600;padding-block:10px;line-height:1.4}detail
 .below{margin-top:14px}h3.sub{font:500 1.5rem/1.15 var(--serif);letter-spacing:-.018em;margin:28px 0 12px}h3.sub:first-child{margin-top:0}
 small.by{display:block;margin:8px 0 18px}.tl ul{margin-top:4px}.tl li.took{padding:0}.tl li.took::before{display:none}.places{columns:2 18rem;column-gap:40px;padding-bottom:10px}.places li{padding:3px 0;break-inside:avoid}
 form+.note{margin-top:24px}.row code,.flat code{display:inline-block}code{color:var(--ink)}
-.mark{width:32px;height:32px}.mark path{stroke:var(--mark);stroke-width:4.2;stroke-linecap:round}.mark .link{stroke:var(--accent)}nav a[aria-current]{text-decoration-color:var(--accent)}
+.mark{width:32px;height:32px}.mark path{stroke:var(--mark);stroke-width:4.2;stroke-linecap:round}.mark .link{stroke:var(--accent)}nav a[aria-current]{text-decoration-color:light-dark(#b57900,#f7f1e3)}
 .quote .more{display:block}
 /* One idea, set like a type specimen on a marigold field. */
 .field,.goal{background:#ffc83d;color:#1d1a14;margin-inline:calc(50% - 50vw);padding:clamp(24px,4vw,52px) max(var(--gutter),calc(50vw - 620px + var(--gutter)))}

@@ -7,8 +7,8 @@ export type How = '' | 'same' | 'close' | 'words' | 'derived_2hop';
 export type Member = [list: number, local: string, name: string, how: How];
 export type Near = [key: string, name: string, via?: string];
 export type Topic = [key: string, name: string, rules: number, see?: 1];
-/** An idea one direct step narrower (`v`) or wider (`w`) that regulations are filed under, with that idea's own count. */
-export type Lead = [key: string, name: string, count: number, dir: 'w' | 'v'];
+/** A direct narrower idea with regulations under a starting topic or a same-concept match, and its full count. */
+export type Lead = [key: string, name: string, count: number, dir: 'v'];
 /** One thing that several lists name. data/ideas.py groups them. */
 export interface Idea {
   k: string; n: string; m: Member[];
@@ -29,7 +29,7 @@ export interface Idea {
   o?: Topic[];
   /** Regulations whose title has one of its names, and that name. */
   p?: [part: string, title: string, code: string, name: string][];
-  /** Up to five ideas one direct step away that have regulations, the narrower ones first. None of these is counted in `r`. */
+  /** Up to five direct narrower ideas with regulations, ranked by count. Their counts belong to those ideas. */
   nr?: Lead[];
 }
 
@@ -227,12 +227,14 @@ export type Tier = 1 | 2 | 3;
 export const tierOf = (how: How, slug: string): Tier =>
   how === 'words' ? 3 : how === 'close' || how === 'derived_2hop' || (how === 'same' && slug === 'fr-topic') ? 2 : 1;
 
-/** The Federal Register topic to start a connection from: the one with the most regulations, or else a matched one.
+/** The Federal Register topic to start a connection from: the one with the most regulations, or a member topic.
  * A library heading alone is no start, because regulations are filed under topics. */
 export function connectStart(idea: Idea): [key: string, name: string] | undefined {
   const [most] = [...(idea.t ?? [])].sort((a, b) => b[2] - a[2]);
-  const [member] = topicMembers(idea);
-  return most ? [`fr-topic/${most[0]}`, most[1]] : member && [memberKey(member), member[2]];
+  if (most) return [`fr-topic/${most[0]}`, most[1]];
+  const topics = topicMembers(idea);
+  const member = topics.find((m) => m[3] === '' || m[3] === 'same') ?? topics[0];
+  return member && [memberKey(member), member[2]];
 }
 
 const links = (item: Item, slug: string, exact = false) => (item.e ?? [])
@@ -331,13 +333,13 @@ function phrases(text: string, find: (folded: string) => number | undefined): Ru
 
 export const NAMED_COLLECTIONS = new Set(['agencies', 'laws', 'regulations']);
 
-/** The topics to try that the ideas one step away do not already name. A topic one step up is often the wider idea itself. */
+/** The topics to try that the narrower ideas do not already name. */
 export function otherTopics({ o = [], nr = [] }: Pick<Idea, 'o' | 'nr'>): Topic[] {
   const named = new Set(nr.map(([, name]) => name.toLowerCase()));
   return o.filter(([, name]) => !named.has(name.toLowerCase()));
 }
 
-/** Whether an idea leads to regulations: its own, a topic that the Federal Register sends its name to, or an idea one step away. */
+/** Whether an idea leads to regulations of its own, under a topic the Federal Register sends it to, or under a narrower idea. */
 export const leadsToRules = ({ r, t, nr }: Pick<Idea, 'r' | 't' | 'nr'>) => Boolean(r || t?.length || nr?.length);
 
 /** A translation never displaces an English hit, including an exact name or code. Given the idea, one that leads to no

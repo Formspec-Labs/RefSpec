@@ -38,7 +38,6 @@ from agrovoc_links import add_definitions, reconcile_related
 from graph_csr_export import check_graph_size, pack_ideas_csr
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
-from ties import SUBJECT_PARTS
 from write import pack
 
 from refspec.atlas.vocabulary_pack_build import _iterative_tarjan_sccs
@@ -531,29 +530,26 @@ def rule_count(held, members):
 
 
 def rollup(held, ideas, near):
-    """For each idea, the ideas one step below and above it that have regulations: [address, name, how many, "v" or "w"].
+    """List up to five direct narrower ideas with regulations under a starting topic or a same-concept match.
 
-    Income has no regulations of its own, but Wages and Pensions below it do. This leads there and adds nothing to the
-    idea's own count. Each number is the other idea's own count, so it is the one that its page shows. Narrower ideas
-    come first, then wider ones, each with the most regulations first.
-
-    Links that skip a heading ("via") are left out, as in subjects(): they lead from salt to gemstones. So is a wider
-    idea with SUBJECT_PARTS regulations or more, because Administrative practice and procedure says little about any
-    one thing below it. And so is an idea with just the regulations of this one or of one already listed: Wine and
-    Wine and wine making are filed under one topic, and listing both would show the same regulations twice.
+    Each row holds the child's address, name, page count and direction ("v"). Rank by page count and list each
+    distinct set of regulations once. A child reached through a skipped heading is ineligible.
     """
     parts = [frozenset(filed(held, members)) for members in ideas]
+    eligible = [own_topics(held, ((i, how) for i, how in members if how in ("", "same"))) for members in ideas]
     labels = [(held.name(members[0][0]), held.key(members[0][0])) for members in ideas]
     for n, links in enumerate(near):
         shown, rows = {parts[n]}, []
-        for letter in "vw":
-            most = SUBJECT_PARTS if letter == "w" else math.inf
-            direct = [m for m, via in links[letter].items() if via is None and 0 < len(parts[m]) < most]
-            for m in sorted(direct, key=lambda m: (-len(parts[m]), labels[m])):
-                if parts[m] not in shown:
-                    shown.add(parts[m])
-                    rows.append([labels[m][1], labels[m][0], len(parts[m]), letter])
-        yield rows[:ROLLED]
+        direct = (m for m, via in links["v"].items() if via is None and eligible[m])
+        for m in sorted(direct, key=lambda m: (-len(parts[m]), labels[m])):
+            if parts[m] in shown:
+                continue
+            shown.add(parts[m])
+            name, key = labels[m]
+            rows.append([key, name, len(parts[m]), "v"])
+            if len(rows) == ROLLED:
+                break
+        yield rows
 
 
 def primary_names(held, ideas):

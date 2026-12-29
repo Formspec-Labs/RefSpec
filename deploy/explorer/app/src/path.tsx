@@ -156,17 +156,18 @@ function NearMatches({ at }: { at: Near }) {
   const found = useLoad(async () => (open ? ideaOf(at[0]) : null), [open, at[0]]);
   return (
     <details class="below" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Why aren’t some close terms linked directly?</summary>
-      <p>A step is a link that says one subject is wider than, narrower than or related to another. {NEAR}</p>
+      <summary>How near matches affect paths</summary>
+      <p>{NEAR}</p>
       <p>{NEAR_EXAMPLE}</p>
       {open && (
         <Wait on={found}>
           {(idea) => {
-            const near = (idea?.m ?? []).filter((m) => m[3] === 'close');
-            if (!near.length) return <p class="quiet">No list gives a near match for {at[1]}.</p>;
+            if (!idea) return null;
+            const near = idea.m.filter((m) => m[3] === 'close');
+            if (!near.length) return <p class="quiet">No near match is grouped with {at[1]}.</p>;
             return (
               <>
-                <h3 class="sub">Near matches of {at[1]}: listed with it, never a step</h3>
+                <h3 class="sub">Near matches grouped with {at[1]}</h3>
                 <ul class="wrapped">
                   {near.map((m) => {
                     const { slug, name } = listOfMember(m);

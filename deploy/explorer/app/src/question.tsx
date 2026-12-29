@@ -1,5 +1,5 @@
 import { fits, listNumber, listsOfAll, manifest, nearest, record, search, titles, type Title } from './data.ts';
-import { ideaOf, ideaSuggest, otherTopics, type Idea, type Lead, type Topic } from './ideas.ts';
+import { ideaOf, ideaSuggest, otherTopics, type Idea, type Topic } from './ideas.ts';
 import { fold, titled, tokens } from './text.ts';
 import { meanings, titleRules, tries } from './tries.ts';
 import { Kind, Rows, SearchBox, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
@@ -119,21 +119,10 @@ async function covering(text: string) {
   // Income has no regulations of its own, but Wages and Pensions, one step below it, do. A subject that only shares
   // a word with it, such as Income taxes, does not answer for it.
   const shown = new Set(filed.map(({ topic: [, name] }) => name.toLowerCase()));
-  const nearby = idea && !idea.r ? (idea.nr ?? []).filter(([, name]) => !shown.has(name.toLowerCase())) : [];
-  const none = !filed.length && !nearby.length && !rules.said.length && !rules.renamed.length;
-  return { subjects: filed, nearby, named: idea?.n ?? text, ...rules, others: filed.length ? [] : others, words: none ? await tries(text, true) : [] };
+  const narrower = idea && !idea.r ? (idea.nr ?? []).filter(([, name]) => !shown.has(name.toLowerCase())) : [];
+  const none = !filed.length && !narrower.length && !rules.said.length && !rules.renamed.length;
+  return { subjects: filed, narrower, named: idea?.n ?? text, ...rules, others: filed.length ? [] : others, words: none ? await tries(text, true) : [] };
 }
-
-/** Subjects one step from the one asked about, each with its own count of regulations. */
-const Nearby = ({ leads, dir, title }: { leads: Lead[]; dir: Lead[3]; title: string }) => {
-  const rows = leads.filter((lead) => lead[3] === dir);
-  return rows.length > 0 && (
-    <>
-      <h2>{title}</h2>
-      <ul class="rows">{rows.map(([key, name, rules]) => <li><a class="row" href={url.idea(key)}><b>{name}</b><small>{many(rules, 'regulation')}</small></a></li>)}</ul>
-    </>
-  );
-};
 
 function Covering({ question, q }: { question: Question; q: string }) {
   const found = useLoad(() => covering(q), [q]);
@@ -142,13 +131,17 @@ function Covering({ question, q }: { question: Question; q: string }) {
   }));
   return (
     <Wait on={found}>
-      {({ subjects, nearby, named, said, renamed, others, words }) => (
+      {({ subjects, narrower, named, said, renamed, others, words }) => (
         <>
           {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={lines(subjects)} /></>}
-          {nearby.length > 0 && <p class="note">No regulation is filed under “{named}” itself. Subjects one step from it have some.</p>}
-          <Nearby leads={nearby} dir="v" title="More specific subjects with federal regulations" />
-          <Nearby leads={nearby} dir="w" title="Broader subjects with federal regulations" />
-          {!subjects.length && !nearby.length && !said.length && !renamed.length && (
+          {narrower.length > 0 && (
+            <>
+              <p class="note">No regulation is filed under “{named}” itself.</p>
+              <h2>More specific subjects with federal regulations</h2>
+              <ul class="rows">{narrower.map(([key, name, rules]) => <li key={key}><a class="row" href={url.idea(key)}><b>{name}</b><small>{many(rules, 'regulation')}</small></a></li>)}</ul>
+            </>
+          )}
+          {!subjects.length && !narrower.length && !said.length && !renamed.length && (
             <p class="note stop">No regulation here matches “{q}”. The rules may use another word. <Tries tries={words} path={question.path} /> {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
           )}
           <Titled q={q} said={said} renamed={renamed} />

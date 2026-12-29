@@ -142,7 +142,7 @@ export const GRADE = { same: 'Same concept', close: 'Nearly the same — not ass
 /** For a record that joins a subject only because it uses the same words. data/ideas.py gives it no links and no regulations. */
 export const WORDS_ONLY = 'Same words only — not stated by either publisher; excluded from connections and regulation counts';
 /** Why a near match stands beside a subject and is still kept apart from it. */
-export const NEAR = 'A near match says that two terms mean nearly the same thing, not that they are the same. RefSpec keeps the difference. It lists a near match beside the subject. It does not make two subjects one, and it does not link two subjects that share a near match.';
+export const NEAR = 'A near match says that two terms mean nearly the same thing. A near match on its own never merges subjects or creates a step between them. Its own links to broader, narrower, or related subjects can still form a step.';
 /** The two ends of the first example on the path page. connect.test.ts checks each statement against the data. */
 export const NEAR_EXAMPLE = 'Take Cacao, the tree, and Chocolate. No list links the two directly. The Library of Congress does link Spanish and Italian headings spelled “Cacao” to Cocoa, the product, as nearly the same. That does not make the tree the product.';
 
@@ -181,7 +181,8 @@ export function said([kind, text, date]: Source): string {
 export function attested(source: Source, sides: [publisher: string, what: string][]): string {
   const [kind, text, date] = source;
   if (kind !== 'stated') return said(source);
-  const side = sides.find(([publisher]) => publisher === text)?.[1] ?? 'neither';
+  const publishers = sides.filter(([publisher]) => publisher === text);
+  const side = publishers.length === 2 ? 'both lists' : publishers[0]?.[1] ?? 'neither';
   return `${text}, which publishes ${side}, says so, ${day(date)}`;
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { listOf, manifest, record, type Source } from './data.ts';
-import { connectStart, ideaOf, inList, listOfMember, memberKey, otherTopics, shares, tierOf, topicMembers, type Idea, type Lead, type Member, type Near } from './ideas.ts';
+import { connectStart, ideaOf, inList, listOfMember, memberKey, otherTopics, shares, tierOf, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
 import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait, type Line, type Loaded } from './ui.tsx';
 import { attested, capital, GRADE, many, NEAR, WORDS_ONLY } from './words.ts';
 
@@ -89,23 +89,21 @@ const Counted = ({ to }: { to: [href: string, name: string, count: number][] }) 
 );
 
 /** Where the regulations near an idea are: under the topic that the Federal Register sends its name to, under a
- * subject one step away, or in a title that names it. None of them is filed under the idea itself, and the page says so.
+ * narrower subject, or in a title that names it.
  * `filed` holds the ones that are, once they have loaded, so that a title that names the idea is not listed twice. */
 function Leads({ idea, mentions, filed }: { idea: Idea; mentions: boolean; filed: Line[] | null }) {
   const sent = (idea.t ?? []).filter(([, , , see]) => see).map(([key, name, rules]) => (
     <p>The Federal Register puts “{idea.n}” under <a href={url.record(`fr-topic/${key}`)}>{name}</a>, with {many(rules, 'regulation')}.</p>
   ));
-  const step = (dir: Lead[3]) => (idea.nr ?? []).filter((lead) => lead[3] === dir).map(([key, name, count]): [string, string, number] => [url.idea(key), name, count]);
-  const [narrower, wider] = [step('v'), step('w')];
+  const narrower = (idea.nr ?? []).map(([key, name, count]): [string, string, number] => [url.idea(key), name, count]);
   const others = otherTopics(idea).map(([key, name, count]): [string, string, number] => [url.record(`fr-topic/${key}`), name, count]);
   const own = new Set(filed?.map((rule) => rule.key));
   const parts = mentions && filed ? (idea.p ?? []).filter(([part]) => !own.has(`cfr/${part}`)) : [];
-  const subjects = narrower.length + wider.length + others.length > 0;
+  const subjects = narrower.length + others.length > 0;
   if (!sent.length && !subjects && !parts.length) return null;
   const found = (
     <>
       {narrower.length > 0 && <><h3 class="sub">More specific subjects with federal regulations</h3><Counted to={narrower} /></>}
-      {wider.length > 0 && <><h3 class="sub">Broader subjects with federal regulations</h3><Counted to={wider} /></>}
       {others.length > 0 && <><h3 class="sub">Other subjects with regulations</h3><Counted to={others} /></>}
       {parts.length > 0 && (
         <>
@@ -130,8 +128,7 @@ async function statedBy(idea: Idea): Promise<Map<string, Source[]>> {
   return found;
 }
 
-/** The records behind an idea in three groups that never mix: what a publisher states to be the same, what a review,
- * a chain or a near match adds, and what only shares the words. The sources load when the reader opens the list. */
+/** The starting record and its matches by type. Sources load when the reader opens the list. */
 function Behind({ idea }: { idea: Idea }) {
   const [open, setOpen] = useState(false);
   const stated = useLoad(async () => (open ? statedBy(idea) : null), [open, idea.k]);
@@ -146,35 +143,44 @@ function Behind({ idea }: { idea: Idea }) {
       : list.slug === 'fr-topic' && member[3] ? REVIEWED : HOW[member[3]];
     return { key: memberKey(member), label: member[2], note: <small>{[list.name, GRADES[member[3]], says].filter(Boolean).join('. ')}</small> };
   };
-  const [stand, weighed, worded] = ([1, 2, 3] as const).map((tier) => idea.m.filter((m) => tierOf(m[3], listOfMember(m).slug) === tier));
+  const [root, ...matches] = idea.m;
+  const [stand, weighed, worded] = ([1, 2, 3] as const).map((tier) => matches.filter((m) => tierOf(m[3], listOfMember(m).slug) === tier));
   const near = weighed.filter((m) => m[3] === 'close');
   return (
-    <details class="below" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>The {many(idea.m.length, 'record')} behind this, and how each was matched</summary>
-      <div class="tier">
-        {idea.m.length > 1 && <h3 class="sub">Stated by a publisher as the same</h3>}
-        <Rows rows={stand.map(row)} start={30} />
-      </div>
-      {weighed.length > 0 && (
-        <div class="tier weighed">
-          <h3 class="sub">Reviewed, chained or nearly the same</h3>
-          <Rows rows={weighed.map(row)} start={30} />
-          {near.length > 0 && (
-            <details>
-              <summary>Why aren’t some close terms linked directly?</summary>
-              <p>{many(near.length, 'record')} above {near.length === 1 ? 'is a near match' : 'are near matches'}. {NEAR}</p>
-              {near.some((m) => listOfMember(m).slug === 'fr-topic') && <p>A Federal Register topic that reviewers matched as nearly the same still counts toward the regulations here, because regulations are filed under topics. Its row says who matched it.</p>}
-            </details>
-          )}
+    <Section title="Records behind this subject">
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>Show {many(idea.m.length, 'source record')}</summary>
+        <div class="tier">
+          {matches.length > 0 && <h3 class="sub">Starting record</h3>}
+          <Rows rows={[row(root)]} />
         </div>
-      )}
-      {worded.length > 0 && (
-        <details class="tier words">
-          <summary>{WORDS_ONLY} <span class="quiet">({many(worded.length, 'record')})</span></summary>
-          <Rows rows={worded.map(row)} start={30} />
-        </details>
-      )}
-    </details>
+        {stand.length > 0 && (
+          <div class="tier">
+            <h3 class="sub">Stated by a publisher as the same</h3>
+            <Rows rows={stand.map(row)} start={30} />
+          </div>
+        )}
+        {weighed.length > 0 && (
+          <div class="tier weighed">
+            <h3 class="sub">Reviewed, chained or nearly the same</h3>
+            <Rows rows={weighed.map(row)} start={30} />
+            {near.length > 0 && (
+              <details>
+                <summary>How near matches affect connections</summary>
+                <p>{NEAR}</p>
+                {near.some((m) => listOfMember(m).slug === 'fr-topic') && <p>When a Federal Register topic is a near match, regulations filed under that topic also count on this page.</p>}
+              </details>
+            )}
+          </div>
+        )}
+        {worded.length > 0 && (
+          <details class="tier words">
+            <summary>{WORDS_ONLY} <span class="quiet">({many(worded.length, 'record')})</span></summary>
+            <Rows rows={worded.map(row)} start={30} />
+          </details>
+        )}
+      </details>
+    </Section>
   );
 }
 
