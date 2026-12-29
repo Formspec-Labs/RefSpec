@@ -212,8 +212,9 @@ test('shared authorities require named links, even when a range also overlaps', 
   }
   const named = (await connect('law/96-129', 'cfr/49-192'))!;
   assert.deepEqual(namedAuthorities(named), new Set(['usc/49-60101']));
-  const range = (await connect('law/118-159', 'cfr/10-1013'))!;
+  // 10 CFR 1040 cites 20 U.S.C. 1681-1688 as a range, while P.L. 92-318 wrote 20 U.S.C. 1684.
+  const range = (await connect('law/92-318', 'cfr/10-1040'))!;
   assert.equal(range.found.kind, 'range');
-  assert.ok(middles(range.found).includes('usc/31-3802'));
+  assert.ok(middles(range.found).includes('usc/20-1684'));
   assert.equal(namedAuthorities(range).size, 0);
 });
