@@ -2,7 +2,7 @@ import re
 
 import duckdb
 import pytest
-from extra import cited_acts, closed_up, code_lists, in_run, normalize_authority_text, note_only_usc
+from extra import cited_acts, closed_up, code_lists, in_one_act, in_run, normalize_authority_text, note_only_usc
 from pages import Pages
 from read import Records, moved, passed_before, read_code_sections, read_enacted, read_laws, read_moves
 
@@ -308,6 +308,16 @@ def test_a_section_goes_by_its_number_and_heading(records):
     )
     assert name("2-31a") == "2 U.S.C. § 31a"
     assert "42 U.S.C. § 7401" in records.at("usc/42-7401")["also"]
+
+
+def test_a_cited_range_says_whether_one_act_holds_all_of_it(records):
+    def whole(first, last, *between):
+        return in_one_act(records, [f"7-{first}", f"7-{last}"], [records.keys[f"usc/7-{one}"] for one in between])
+
+    assert whole("7481", "7491", "7482", "7486")  # the Popcorn Act
+    assert not whole("7481", "7491", "7401")  # a section of the 1996 law that is not in that act
+    assert not whole("7481", "8301")  # and the Animal Health Protection Act
+    assert not whole("7481", "74910")  # no such section
 
 
 def test_the_three_acts_of_the_old_title_5_appendix_lead_to_the_code_of_today(records):

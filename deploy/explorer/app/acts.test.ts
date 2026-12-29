@@ -3,7 +3,7 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { VNode } from 'preact';
 import { createServer } from 'vite';
-import type { Item, List } from './src/data.ts';
+import type { Item, List, Neighbor } from './src/data.ts';
 
 async function uiServer(t: TestContext) {
   const server = await createServer({
@@ -20,7 +20,8 @@ function textOf(node: unknown): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(textOf).join('');
   if (typeof node === 'object' && 'props' in node) {
-    return textOf((node as VNode<{ children?: unknown }>).props.children);
+    const { type, props } = node as VNode<{ children?: unknown }>;
+    return textOf(typeof type === 'function' ? (type as (props: unknown) => unknown)(props) : props.children);
   }
   return '';
 }
@@ -159,6 +160,30 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
   };
   assert.equal(
     textOf(answerFor({ item: cfrWithLaw, list: cfrList, edges: [['authority', [], [[0, '93-637', 'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act', 0]]]], past: null }).content),
-    'It rests on Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
+    'It rests on the Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
   );
+});
+
+test('a cited range is one piece, and the acts named are not called the only ones when a note cites more', async (t) => {
+  const server = await uiServer(t);
+  const { answerFor } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const { start } = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }], sources: [] }));
+  await start();
+  const list = { slug: 'cfr' } as List;
+  const says = (x: Item['x'], ...laws: Neighbor[]) => {
+    const item: Item = { l: 2, k: '1-1', n: 'A rule', x: { authority: ['As cited', '', '', '2026-12-21'], ...x } };
+    return textOf(answerFor({ item, list, edges: [['authority', [], laws]], past: null }).content);
+  };
+  const section = (local: string): Neighbor => [1, local, local, 0];
+  const popcorn: [string, string, string, string[]] = ['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491']];
+  const ends = [section('7-7481'), section('7-7491')];
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', true]] }, ...ends), 'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
+  // Other acts lie between the ends, so the page does not say that the rule rests on this one.
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites sections of the U.S. Code. The acts it cites include the Popcorn Act.');
+  const more = ['7-1', '7-2', '7-3', '7-4'];
+  const seed: [string, string, string, string[]] = ['law/1-1', 'Seed Act', '', more.slice(0, 2)];
+  const feed: [string, string, string, string[]] = ['law/1-2', 'Feed Act', '', more.slice(2)];
+  assert.equal(says({ acts: [seed, feed] }, ...more.map(section)), 'It cites sections of the U.S. Code from the Seed Act and the Feed Act.');
+  assert.equal(says({ acts: [seed, feed] }, ...more.map(section), [0, '107-319', 'Public Law 107-319', 0]), 'It cites sections of the U.S. Code and laws by their number or page. The acts it cites include the Seed Act and the Feed Act.');
 });
