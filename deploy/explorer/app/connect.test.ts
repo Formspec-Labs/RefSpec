@@ -102,6 +102,12 @@ test('a law’s own count takes in the sections that many departments cite', { s
   assert.deepEqual(none.common, [['usc/5-301'], ['usc/5-552a']]);
 });
 
+test('a law’s name alone, and a law that wrote only a common section, lead to an agency’s rules', { skip }, async () => {
+  // The House lists the Freedom of Information Act only as a name for 5 U.S.C. 552.
+  assert.equal((await linkOf('law/freedom-of-information-act', 'usc/5-552'))!.link, 'named');
+  for (const law of ['law/freedom-of-information-act', 'law/93-579']) assert.equal((await ask(law, 'agency/justice-department')).kind, 'regulations', law);
+});
+
 test('an office inside a department, and an agency’s code, lead to each other', { skip }, async () => {
   const office = await ask('agency/commerce-department', 'agency/first-responder-network-authority');
   assert.ok(office.kind === 'inside' && office.outer === 'agency/commerce-department');

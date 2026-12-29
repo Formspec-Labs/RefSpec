@@ -71,7 +71,7 @@ export const TIES: Record<Link, string> = {
   narrower: 'is broader than', related: 'is related to', members: 'includes', subjects: 'is filed under', regulations: 'is the subject of', cfrtitles: 'writes rules in',
   writers: 'has rules written by', accounts: 'shares a Treasury fiscal code with', holders: 'shares a Treasury fiscal code with',
   authority: 'rests on', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', cites: 'cites', citedby: 'is cited by', writes: 'writes',
-  writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'became', handing: 'began to hand over to', was: 'came from',
+  writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', named: 'is the House’s name for', namedby: 'goes by the name', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'became', handing: 'began to hand over to', was: 'came from',
 };
 /** Where the citations on each kind of record come from. */
 export const CITING: Partial<Record<string, string>> = {
@@ -80,12 +80,17 @@ export const CITING: Partial<Record<string, string>> = {
   cfr: 'These links cover other CFR parts and U.S. Code chapters or appendices cited in regulations’ authority notes. They exclude citations in the rule text.',
 };
 /** The kinds of link that a record page shows in a section of its own, as headings on the map. */
-export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What it became', handing: 'What is taking over its work', was: 'What it came from' };
+export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', named: 'Code sections that go by this name', namedby: 'Names the House gives it', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What it became', handing: 'What is taking over its work', was: 'What it came from' };
 /** One record of each list that a chain can hold. Others go by the name of their list. */
 export const KINDS: Record<string, string> = { agency: 'Agency', 'ecfr-agency': 'Agency', law: 'Law', usc: 'U.S. Code section', cfr: 'Regulation', eo: 'Executive order', 'fr-topic': 'Subject' };
 /** Why the House no longer counts a law's text at a Code section. The rest name the Revised Statutes or the 1939 tax code. */
 const STATES: [RegExp, string][] = [[/^Rep/, 'since repealed'], [/^Elim/, 'since left out of the Code'], [/^Rev\. T/, 'numbered before the title was rewritten'], [/^I\.R\.C/, 'in the tax code of 1939']];
 export const placeState = (state: string) => STATES.find(([mark]) => mark.test(state))?.[1] ?? state;
+/** "Section 5", or "Sections" for a range such as "101-105" and a list. "498c-5" is one section. */
+export const sectionsOf = (act: string) => {
+  const [, first, last] = act.match(/^(\d+)[^,]*?(?:-| to )(\d+)[^,]*$/) ?? [];
+  return `Section${act.includes(', ') && /, \d/.test(act) || Number(first) < Number(last) ? 's' : ''} ${act}`;
+};
 /** What became of a section. With `went`, the sentence is open, and the page ends it with the new places. */
 export const uscStateText = (state?: string, went = false) => {
   switch (state) {

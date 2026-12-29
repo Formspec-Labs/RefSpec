@@ -6,8 +6,8 @@ import { ListFacts } from './lists.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
-import { cites, citing, nearOf } from './connect.ts';
-import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText } from './words.ts';
+import { cites, citing, isAct, nearOf } from './connect.ts';
+import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, sectionsOf, uscStateText } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
 const Links = ({ refs }: { refs: Ref[] }) => (
@@ -129,7 +129,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
   }
   if (list.slug === 'eo') {
     const [ended, back] = (['endedby', 'restoredby'] as const).map((group) => inGroup(edges, group).flatMap(([, , all]) => all));
-    return plain(<>{x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : x.president ? <>President {x.president} signed it. The National Archives’ table gives no day for its signing.</> : <>The National Archives’ tables of titles start in 1937, so RefSpec has only its number.{inGroup(edges, 'endedby', 'changedby').length > 0 && ' Later orders on this page may say more.'}</>}{ended.length > 0 && <> <Links refs={ended.map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</>);
+    return plain(<>{x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : x.president ? <>President {x.president} signed it. The National Archives’ table gives no day for its signing.</> : <>The National Archives’ tables of titles start in 1937, so RefSpec has only its number.{inGroup(edges, 'endedby', 'changedby').length > 0 && ' Later orders on this page may say more.'}</>}{ended.length > 0 && <> <Links refs={[...ended].sort((a, b) => parseInt(a[1]) - parseInt(b[1])).map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it{ended.length > 1 && ', or parts of it'}.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</>);
   }
   const rules = total(inGroup(edges, 'regulations'));
   if (rules) return plain(<>{many(rules, 'part')} of the Code of Federal Regulations {rules === 1 ? 'is' : 'are'} filed under this subject.</>);
@@ -201,7 +201,7 @@ function OnlyNamed({ item }: { item: Item }) {
 /** Whether any regulation leads back to a law. A law with none says what that does and does not mean. */
 function Rests({ item }: { item: Item }) {
   // A name that the House lists for part of the Code, with no act behind it, has nothing that it wrote.
-  if (!/^law\/\d+-|^law\/\d{4}-/.test(keyOf([item.l, item.k, item.n, 0]))) return <OnlyNamed item={item} />;
+  if (!isAct(`law/${item.k}`)) return <OnlyNamed item={item} />;
   const found = useLoad(() => cites(item), [item]);
   return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} may do so, through a range of sections or a section that was split up or partly repealed when its title was rewritten.`}{!all && ` ${LIMIT}`}{gone(item.x!) && ' This leaves out text since repealed, or moved to where RefSpec cannot follow it.'}</p>}</Wait>;
 }
@@ -236,10 +236,10 @@ function LawPlaces({ sections, moved = [], unheld = [] }: { sections: NonNullabl
             <summary>See each part of the law</summary>
             <ul class="places">
               {moves.map(([act, , section, state]) => (
-                <li>{act ? `Section ${act}` : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}{/^(Rev\. T|I\.R\.C)/.test(state ?? '') ? `§ ${one.replace(/ nts?$/, '')}` : <Placed title={title} place={one.replace(/ nts?$/, '')} none={none} />}{/ nts?$/.test(one) && ' as a note'}</>) : title === 'null' ? 'no title of the Code' : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}{today(title, section ?? '').length > 0 && <>. It is now {today(title, section).map((local, n) => <>{n > 0 && ', '}<a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></>)}</>}</li>
+                <li>{act ? sectionsOf(act) : 'The law'} went to {section ? section.split(', ').map((one: string, n: number) => <>{n > 0 && ', '}{/^(Rev\. T|I\.R\.C)/.test(state ?? '') ? `§ ${one.replace(/ nts?$/, '')}` : <Placed title={title} place={one.replace(/ nts?$/, '')} none={none} />}{/ nts?$/.test(one) && ' as a note'}</>) : title === 'null' ? 'no title of the Code' : 'this title, with no section named'}{state && <small> {placeState(state)}</small>}{today(title, section ?? '').length > 0 && <>. It is now {today(title, section).map((local, n) => <>{n > 0 && ', '}<a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></>)}</>}</li>
               ))}
               {/* The table names no section of the old appendix, but the Code's own notes do. */}
-              {title === '5 App.' && moved.filter(([, , old]) => old.endsWith('(5 U.S.C. App.)')).map(([local, act, old]) => <li>{act ? `Section ${act}` : 'The law'} wrote or changed {old}. It is now <a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></li>)}
+              {title === '5 App.' && moved.filter(([, , old]) => old.endsWith('(5 U.S.C. App.)')).map(([local, act, old]) => <li>{act ? sectionsOf(act) : 'The law'} wrote or changed {old}. It is now <a href={url.record(`usc/${local}`)}>{local.replace('-', ' U.S.C. § ')}</a></li>)}
             </ul>
           </details>
         </li>
@@ -260,11 +260,17 @@ const usc = ([title, section, local, note]: Move) => {
   return <>{note && 'a note under '}{local ? <a href={url.record(`usc/${local}`)}>{name}</a> : name}</>;
 };
 
-/** Each law once, by what it did to the text itself. The law that the section is part of comes first, and notes and dropped text last. */
+/** Laws in the order that Congress passed them. A law of one Congress goes by its number, and an older act by its year and chapter. */
+const age = (key: string) => {
+  const [, first, chapter, number] = key.match(/^law\/(\d+)-(ch)?(\d+)/) ?? [];
+  return first ? (chapter ? Number(first) : 1787 + 2 * Number(first)) + Number(number) / 1e4 : Infinity;
+};
+
+/** Each law once, by what it did to the text itself. The law that the section is part of comes first, and notes and dropped text last. Between them, the oldest comes first. */
 const lawsOf = ({ laws, of }: Extra) => {
   const still = ([, , , , note, state]: NonNullable<Extra['laws']>[number]) => Number(!note && !state);
   const once = new Map([...laws!].sort((a, b) => still(a) - still(b)).map((law) => [law[0], law]));
-  return [...once.values()].sort((a, b) => Number(b[0] === of?.[0]) - Number(a[0] === of?.[0]) || still(b) - still(a));
+  return [...once.values()].sort((a, b) => Number(b[0] === of?.[0]) - Number(a[0] === of?.[0]) || still(b) - still(a) || age(a[0]) - age(b[0]));
 };
 
 function CodeSection({ x, title }: { x: Extra; title: string }) {
@@ -276,12 +282,12 @@ function CodeSection({ x, title }: { x: Extra; title: string }) {
       </details>}
       {x.laws!.length > 0 && (
         <Section title="Laws that wrote or changed it">
-          <Rows rows={lawsOf(x).map(([key, label, code, act, note, state]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, note && 'printed as a note', state && placeState(state)].filter(Boolean).join(', ')}</small> }))} />
+          <Rows rows={lawsOf(x).map(([key, label, code, act, note, state]) => ({ key, label, code, note: <small>{[act && `${sectionsOf(act)} of the law`, note && 'printed as a note', state && placeState(state)].filter(Boolean).join(', ')}</small> }))} />
         </Section>
       )}
       {x.before && (
         <Section title="Laws behind its text, before it moved here">
-          <Rows rows={x.before.map(([key, label, code, act, old, parts]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, `then ${parts === 1 ? '' : 'part of '}${old}`].filter(Boolean).join(', ')}</small> }))} />
+          <Rows rows={x.before.map(([key, label, code, act, old, parts]) => ({ key, label, code, note: <small>{[act && `${sectionsOf(act)} of the law`, `then ${parts === 1 ? '' : 'part of '}${old}`].filter(Boolean).join(', ')}</small> }))} />
         </Section>
       )}
       {(x.from!.length > 0 || x.to!.length > 0) && (
@@ -293,7 +299,8 @@ function CodeSection({ x, title }: { x: Extra; title: string }) {
           </ul>
         </Section>
       )}
-      {x.years!.length > 0 && <Section title="Editions it appears in"><p>{x.years!.map(([a, b]) => (a === b ? a : `${a} to ${b}`)).join(', ')}, among the yearly editions RefSpec holds.</p></Section>}
+      {/* An edition also prints the number of a section that has moved or gone, so the years would mislead there. */}
+      {x.years!.length > 0 && (x.state === 'current' || x.state === 'gone') && <Section title="Editions it appears in"><p>{x.years!.map(([a, b]) => (a === b ? a : `${a} to ${b}`)).join(', ')}, among the yearly editions RefSpec holds.</p></Section>}
       <p class="pages">
         {x.prev && <a href={url.record(`usc/${title}-${x.prev.replaceAll(' ', '_')}`)}>Previous: § {x.prev}</a>}
         {x.next && <a href={url.record(`usc/${title}-${x.next.replaceAll(' ', '_')}`)}>Next: § {x.next}</a>}
@@ -571,7 +578,8 @@ export function Record({ id }: { id: string }) {
                 <p class="try">{item.c && item.c !== item.n && <code>{item.c}</code>}{item.p && <span>{item.p}</span>}{item.s && <span>{item.s}</span>}</p>
               )}
               {answer && <p class="state">{answer}</p>}
-              {item.u && ['laws', 'regulations'].includes(list.collection) && <p class="try"><a href={item.u}>Read it at {new URL(item.u).hostname.replace(/^www\./, '')}</a></p>}
+              {/* A vacant number has no text, and the Archives print a year's orders as one table of titles. */}
+              {item.u && ['laws', 'regulations'].includes(list.collection) && item.x?.state !== 'vacant' && <p class="try"><a href={item.u}>{list.slug === 'eo' ? 'See its entry' : 'Read it'} at {new URL(item.u).hostname.replace(/^www\./, '')}</a></p>}
               {rulesSaid(edges)}
               {['subjects', 'world'].includes(list.collection) && <IdeaLinks item={item} />}
               {list.slug === 'omb-form' && item.x && <FormHistory x={item.x} date={list.date} edges={edges} />}

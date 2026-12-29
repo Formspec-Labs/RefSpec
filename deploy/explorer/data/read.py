@@ -1076,8 +1076,13 @@ def read_code_sections(db, records, laws):
 
     firsts = read_firsts()
 
-    def could_write(law, target):
+    def could_write(law, passed, target, ranged):
         """A range such as "1-9834" takes in sections that Congress added long after the law, and numbers get reused."""
+        # A number whose last edition is older than the law was gone by then. Pub. L. 107-217 wrote title 40 anew as
+        # "101-18304" in 2002, and the old 40 U.S.C. 486 is not part of it.
+        last = target["x"]["years"][-1][1] if target["x"]["state"] == "gone" and ranged else None
+        if last and passed and last < int(passed[:4]):
+            return False
         since = firsts.get(tuple(target["local"].lower().split("-", 1)), ())
         return not since or any(not passed_before(law, first) for first in since)
 
@@ -1126,7 +1131,7 @@ def read_code_sections(db, records, laws):
                 if title and "prec." not in place and not records.at(f"usc/{name}"):
                     unheld.add(name)
                 for target in filled(title, place):
-                    if not could_write(row["local"], target):
+                    if not could_write(row["local"], (row["x"].get("act") or [""])[0], target, not state and not find(title, place)):
                         continue
                     target["x"]["laws"].append([*ref, act, note, state])
                     # A note is not the section. A row with a state is text since repealed or left out, or a number

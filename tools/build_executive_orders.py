@@ -130,7 +130,7 @@ def entries(page):
         head, _, rest = page[mark.end() : end].partition("<ul")
         # The anchor can name another order, as in "<a name=9819></a>9826". The printed number is the order's own.
         if rest and (found := HEADING.match(text(head))):
-            title = re.sub(r"^Executive Order No\. (?=Amendment)", "", found[4].strip()).replace("``", "“").replace("''", "”")
+            title = re.sub(r"^Executive Order No\. (?=[A-Z])", "", found[4].strip()).replace("``", "“").replace("''", "”")
             yield "-".join(filter(None, (found[1], (found[2] or found[3] or "").upper()))), mark[1], title, [
                 text(i) for i in ITEM.findall("<ul" + rest)
             ]

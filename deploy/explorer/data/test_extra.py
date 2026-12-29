@@ -53,6 +53,8 @@ def test_an_order_from_before_the_title_tables_is_only_a_number(linked):
         ("12773", "Revoked or replaced"),
         # The later order says in part, and nothing in this order's own note does. It stays open.
         ("8016", None),
+        # Four later orders each replaced it for one place, and it is too old to have a note of its own.
+        ("6910", "Revoked or replaced, at least in part"),
     ],
 )
 def test_an_order_is_revoked_when_its_own_note_says_so(linked, order, status):

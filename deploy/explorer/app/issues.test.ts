@@ -5,7 +5,7 @@ import { namesFor, pickWordFiles, samBridge, start, type Extra } from './src/dat
 import { englishNames, goalDistances, ideaGraph, ideaNamed, solveIdeaPath, ideasFor, shouldShowIdeaFirst, solution, split, type Idea } from './src/ideas.ts';
 import { agencyMatcher } from './src/passage.ts';
 import { fold, place } from './src/text.ts';
-import { GROUPS, MAP_GROUPS, matchDirection, namedLawLinks, TIES, uscStateText } from './src/words.ts';
+import { GROUPS, MAP_GROUPS, matchDirection, namedLawLinks, sectionsOf, TIES, uscStateText } from './src/words.ts';
 
 test('pickWordFiles skips LCSH numeric sh buckets for alphabetic words', () => {
   const words = [
@@ -54,6 +54,11 @@ test('uscStateText distinguishes repealed, transferred, omitted, and renumbered 
   assert.match(uscStateText('vacant'), /vacant/i);
   assert.match(uscStateText('reserved'), /reserved/i);
   assert.match(uscStateText('gone'), /not in force/i);
+});
+
+test('sectionsOf tells a range or a list from one section with a hyphen', () => {
+  for (const one of ['5', '603(a)', '498c-5', '6(c)-(g)', '201(d), (e)', '1601-1']) assert.equal(sectionsOf(one), `Section ${one}`);
+  for (const some of ['101-105', '302(b)-304', '303, 304', '101 to 105']) assert.equal(sectionsOf(some), `Sections ${some}`);
 });
 
 test('matchDirection names broader/narrower only for RefSpec-reviewed matches', () => {
