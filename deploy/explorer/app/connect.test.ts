@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
-import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
-import { MANIFEST_FILE, manifest, nearest, record, start } from './src/data.ts';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { CIVIC, CONNECTABLE_ROSTERS, cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
+import { MANIFEST_FILE, listNumber, manifest, nearest, record, start, type Item } from './src/data.ts';
 import { ideaOf, memberKey, solveIdeaPath, type Idea, type Topic } from './src/ideas.ts';
 import { asks, meanings, tries } from './src/tries.ts';
 import { ENTRIES, TIES } from './src/words.ts';
@@ -107,6 +108,53 @@ test('an office inside a department, and an agency’s code, lead to each other'
   const office = await ask('agency/commerce-department', 'agency/first-responder-network-authority');
   assert.ok(office.kind === 'inside' && office.outer === 'agency/commerce-department');
   assert.equal((await ask('regsgov/MMS', 'agency/marine-minerals-administration')).kind, 'changes');
+});
+
+test('the connection finder offers rosters after exact civic matches', { skip }, async () => {
+  assert.deepEqual(CIVIC, new Set(['agency', 'cfr', 'fr-topic', 'law', 'usc', 'eo']));
+  assert.equal(CIVIC.has('omb-form'), false);
+  assert.equal(CIVIC.has('sam-org'), false);
+  assert.deepEqual(CONNECTABLE_ROSTERS, new Set(['ecfr-agency', 'omb-form', 'regsgov', 'sam-org', 'opm-agency', 'treasury-account']));
+  const keys = (await suggest('EPA')).map(({ list, local }) => `${manifest.lists[list].slug}/${local}`);
+  assert.equal(keys[0], EPA);
+  assert.ok(keys.indexOf('regsgov/EPA') > 0, keys.join(', '));
+});
+
+test('a form reaches the agency that runs it', { skip }, async () => {
+  const answer = await connect('omb-form/0920-1198', WATER);
+  assert.equal(answer?.a.at, 'agency/centers-for-disease-control-and-prevention');
+  assert.equal(answer?.a.alias?.link, 'runby');
+});
+
+test('a Treasury account uses an agency holder only when the agency is unique', { skip }, async () => {
+  const account = 'treasury-account/047X0108';
+  const answer = await connect(account, WATER);
+  assert.equal(answer?.a.at, 'agency/general-services-administration');
+  assert.equal(answer?.a.alias?.link, 'holders');
+
+  const fetch = globalThis.fetch;
+  globalThis.fetch = async (...args) => {
+    const response = await fetch(...args);
+    if (!/\/d\/\d+\.bin$/.test(String(args[0]))) return response;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const rows: Item[] = JSON.parse(gunzipSync(bytes).toString());
+    const item = rows.find((row) => row.k === '047X0108' && row.l === listNumber('treasury-account'));
+    if (!item) return new Response(bytes);
+    const holders = item.e!.find(([group, , neighbors]) =>
+      group === 'holders' && neighbors.some(([list]) => list === listNumber('agency')))!;
+    holders[2].push([listNumber('agency'), 'environmental-protection-agency', 'Environmental Protection Agency', 'EPA']);
+    return new Response(new Uint8Array(gzipSync(JSON.stringify(rows))));
+  };
+  try {
+    await start();
+    const ambiguous = await connect(account, WATER);
+    assert.equal(ambiguous?.a.near.filter((link) => link.link === 'holders' && link.key.startsWith('agency/')).length, 2);
+    assert.equal(ambiguous?.a.at, account);
+    assert.equal(ambiguous?.a.alias, undefined);
+  } finally {
+    globalThis.fetch = fetch;
+    await start();
+  }
 });
 
 test('a law leads on through a title that was rewritten', { skip }, async () => {

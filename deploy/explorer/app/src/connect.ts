@@ -1,5 +1,5 @@
 import { bytes, hasEnded, history, listNumber, listOf, listsOfAll, manifest, record, results, samBridge, search, titles, type AgencyEvent, type Group, type Item, type Ref, type Source, type Title } from './data.ts';
-import { ddkNodeKey, DEFAULT_DDK_LIVE_TIMEOUT_MS, SLUG_TO_DDK_DATASET } from './ddkLive.ts';
+import { ddkNodeKey, ddkTargetForSlug, DEFAULT_DDK_LIVE_TIMEOUT_MS } from './ddkLive.ts';
 import { liveGraphPathsWithStatus, type LiveGraphPath, type LiveGraphPathsStatus } from './fastGraph.ts';
 import { ideaNamed, ideasFor, memberKey, topicMembers } from './ideas.ts';
 import { many } from './words.ts';
@@ -126,13 +126,29 @@ export async function cites(item: Item): Promise<[named: number, all: number]> {
 /** What a person picked, and the record that regulations know it by: MeSH's Coffee leads through the Federal Register's. */
 export interface End { key: string; item: Item; near: Near[]; at: string; alias?: Near; via?: Ref[]; ended?: boolean }
 const CIVIC = new Set(['agency', 'cfr', 'fr-topic', 'law', 'usc', 'eo']);
+export { CIVIC };
+export const CONNECTABLE_ROSTERS = new Set(['ecfr-agency', 'omb-form', 'regsgov', 'sam-org', 'opm-agency', 'treasury-account']);
 
 async function endOf(key: string): Promise<End | null> {
   const [item, all] = await Promise.all([record(key), ties()]);
   if (!item) return null;
   const near = nearOf(item);
   const end = { key, item, near, at: key };
-  if (CIVIC.has(slugOf(key))) return end;
+  const slug = slugOf(key);
+  if (CIVIC.has(slug)) return end;
+  if (CONNECTABLE_ROSTERS.has(slug)) {
+    const agencies = near.filter((n) => slugOf(n.key) === 'agency');
+    let alias: Near | undefined;
+    if (slug === 'omb-form') alias = agencies.find((n) => n.link === 'runby');
+    else if (slug === 'treasury-account') {
+      const holders = new Map(agencies.filter((n) => n.link === 'holders').map((n) => [n.key, n]));
+      if (holders.size === 1) [alias] = holders.values();
+    } else {
+      [alias] = agencies.filter((n) => n.link === 'same' || n.link === 'close')
+        .sort((x, y) => degree(all, y.key) - degree(all, x.key));
+    }
+    return alias ? { ...end, at: alias.key, alias } : end;
+  }
   // A heading can match two topics. The one with the most regulations says the most.
   const [alias] = near.filter((n) => ['agency', 'fr-topic'].includes(slugOf(n.key)) && (n.link === 'same' || n.link === 'close')).sort((x, y) => degree(all, y.key) - degree(all, x.key));
   if (alias) return { ...end, at: alias.key, alias };
@@ -181,9 +197,9 @@ export interface Answer { a: End; b: End; found: Found; names: Map<string, strin
 
 function catalogNode(key: string) {
   const slug = slugOf(key);
-  const dataset = SLUG_TO_DDK_DATASET[slug];
-  const parts = dataset && ddkNodeKey(slug, key.slice(slug.length + 1));
-  return parts ? { dataset, key: parts } : null;
+  const target = ddkTargetForSlug(slug);
+  const parts = target && ddkNodeKey(slug, key.slice(slug.length + 1));
+  return parts && target ? { dataset: target.dataset, key: parts } : null;
 }
 
 /** What a live search left open, in one sentence. Nothing when it read every route and held no link back. */
@@ -472,7 +488,9 @@ export async function shares(key: string, others: string[]): Promise<number[]> {
 /** Records to offer for what someone typed, the kinds that connect through regulations first. */
 export async function suggest(text: string): Promise<Title[]> {
   const [{ exact, all }, lists, idea] = await Promise.all([search(text), listsOfAll(), ideaNamed(text)]);
-  const kinds = new Set([...CIVIC].map(listNumber));
+  const kinds = new Set([...CIVIC, ...CONNECTABLE_ROSTERS].map(listNumber).filter((n) => n >= 0));
+  const civic = new Set([...CIVIC].map(listNumber));
+  const exactNumbers = new Set(exact);
   const numbers = all.filter((n) => kinds.has(lists[n])).slice(0, 60);
   const found = await titles(numbers);
   const topic = idea && topicMembers(idea)[0];
@@ -485,6 +503,10 @@ export async function suggest(text: string): Promise<Title[]> {
   }
   // An exact name or code, then names that hold the words typed, then records that only hold them somewhere.
   const words = text.trim().toLowerCase();
-  const order = (n: number, i: number) => (exact.includes(n) || (n < 0 && topic) ? 0 : found[i].label.toLowerCase().includes(words) ? 1 : 2);
+  const order = (n: number, i: number) => {
+    if (n < 0 && topic) return 0;
+    if (exactNumbers.has(n)) return civic.has(found[i].list) ? 0 : 1;
+    return found[i].label.toLowerCase().includes(words) ? 2 : 3;
+  };
   return numbers.map((n, i) => ({ title: found[i], at: order(n, i) })).sort((x, y) => x.at - y.at).slice(0, 8).map(({ title }) => title);
 }

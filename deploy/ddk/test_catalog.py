@@ -15,15 +15,34 @@ from catalog import (
     LOOKUPS,
     ORG,
     PREFIX,
+    PUBLISHERS,
     TABLES,
     build,
     discovery_record,
     relationships,
     table_spec,
 )
+from civic_lists import FR_TOPIC_PREFIX, PSC_WORKBOOK, source_directory, write_civic_tables
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
 from sources import PEERS, ROOT, digest, pinned
+
+from refspec.registry.naics_psc_codes import NAICS_CODES_2022_XLSX, NaicsPscSourceDriftError
+
+CIVIC_ROWS = {
+    "naics": 2_125,
+    "naics-hierarchy": 2_125,
+    "psc": 2_344,
+    "fec-codes": 129,
+    "usc-titles": 53,
+    "agency-crosswalks": 467,
+    "fr-topic-entity-links": 76,
+}
+ROSTER_SCHEMES = {
+    "sam-org": "urn:ref:atlas-resource-scheme:federal-hierarchy",
+    "opm-agency": "urn:ref:atlas-resource-scheme:opm-ehri-workforce-codes:agency-subelement",
+    "treasury-account": "urn:ref:atlas-resource-scheme:treasury-account-symbol-structure",
+}
 
 
 def test_cached_bytes_and_traversal_are_refused(tmp_path):
@@ -40,6 +59,58 @@ def test_agency_identity_requires_unique_nonnull_keys(tmp_path, keys):
     pq.write_table(pa.table({"resource_iri": keys}), path)
     with pytest.raises(ValueError, match="key"):
         table_spec(ORG, path, path.name)
+
+
+def test_agency_slug_must_be_a_unique_join_target(tmp_path):
+    path = tmp_path / "orgs.parquet"
+    pq.write_table(pa.table({"resource_iri": ["urn:example:a", "urn:example:b"], "slug": ["a", "a"]}), path)
+    with pytest.raises(ValueError, match="key.*slug"):
+        table_spec(ORG, path, path.name)
+
+
+def test_civic_workbook_digest_drift_is_refused_before_writing_tables(tmp_path):
+    path = tmp_path / NAICS_CODES_2022_XLSX.source.filename
+    path.write_bytes(b"x" * NAICS_CODES_2022_XLSX.expected_byte_length)
+    out = tmp_path / "out"
+    with pytest.raises(NaicsPscSourceDriftError, match="digest drift"):
+        list(write_civic_tables(out, tmp_path))
+    assert not out.exists()
+
+
+def test_civic_tables_have_pinned_rows_and_column_descriptions(tmp_path):
+    directory = source_directory()
+    if not all((directory / filename).is_file() for filename in (NAICS_CODES_2022_XLSX.source.filename, PSC_WORKBOOK)):
+        pytest.skip("Set REFSPEC_REGISTRY_SOURCES to the pinned NAICS and PSC workbooks")
+    files = dict(write_civic_tables(tmp_path, directory))
+    assert set(files) == CIVIC_ROWS.keys()
+    assert ROSTER_SCHEMES.keys().isdisjoint(TABLES)
+    for name, path in files.items():
+        spec = table_spec(name, path, path.name)
+        assert spec.members[0].rows == CIVIC_ROWS[name]
+        properties = spec.contract["schema"][0]["properties"]
+        assert {p["name"]: p.get("description") for p in properties} == COLUMNS[name]
+        key = sorted((p for p in properties if p.get("primaryKey")), key=lambda p: p["primaryKeyPosition"])
+        assert [p["name"] for p in key] == TABLES[name].keys.split()
+        discovery = discovery_record(spec)
+        assert discovery["publishers"] == PUBLISHERS[name]
+        if name in {"agency-crosswalks", "fr-topic-entity-links"}:
+            assert (spec.role, spec.origin) == ("derived", "model")
+            assert "AI reviewers" in discovery["cautions"][0]["summary"]
+        elif name == "naics-hierarchy":
+            assert (spec.role, spec.origin) == ("derived", "rule")
+        else:
+            assert (spec.role, spec.origin) == ("source_record", "publisher")
+        assert ("kind:linking" in spec.contract.get("tags", [])) == (name in {
+            "naics-hierarchy", "agency-crosswalks", "fr-topic-entity-links"
+        })
+    naics = set(pq.read_table(files["naics"])["code"].to_pylist())
+    hierarchy = pq.read_table(files["naics-hierarchy"])
+    assert set(hierarchy["code"].to_pylist()) == naics
+    assert {None} < set(hierarchy["parent_code"].to_pylist()) <= naics | {None}
+    assert set(hierarchy["sector_code"].to_pylist()) <= naics
+    titles = pq.read_table(files["usc-titles"])
+    assert titles.schema.field("title").type == pa.int32()
+    assert titles["title"].to_pylist() == [*range(1, 53), 54]
 
 
 def test_only_linking_tables_are_marked(tmp_path):
@@ -86,10 +157,10 @@ def test_tables_matched_by_models_say_so(tmp_path):
 
 def test_every_column_of_the_two_laws_tables_is_described():
     index = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
-    for name, texts in COLUMNS.items():
+    for name in ("usc-popular-names", "usc-act-sections"):
         path = index / f"{name}.parquet"
         (table,) = table_spec(name, path, path.name).contract["schema"]
-        assert {column["name"]: column.get("description") for column in table["properties"]} == texts
+        assert {column["name"]: column.get("description") for column in table["properties"]} == COLUMNS[name]
 
 
 def test_section_laws_and_laws_carry_model_check_cautions(tmp_path):
@@ -137,8 +208,15 @@ def test_release(tmp_path):
         assert digest(files[reference["remoteKey"]]) == reference["sha256"]
     rows = pq.read_table(tmp_path / "data/agency-anchors.parquet").to_pylist()
     assert {"resource_iri": "urn:ref:federal-register-agency:145", "fr_id": 145, "anchor": "fr_agency:145"} in rows
-    atlas = pq.read_table(tmp_path / "data/atlas-concepts.parquet", columns=["resource", "pref_label"])
+    atlas = pq.read_table(tmp_path / "data/atlas-concepts.parquet", columns=["resource", "pref_label", "scheme"])
     concepts = set(atlas["resource"].to_pylist())
+    # The selected civic pack omits the roster schemes except Treasury accounts.
+    # Two SAM entities appear only as retained agency endpoints.
+    schemes = atlas["scheme"].to_pylist()
+    assert {slug: schemes.count(scheme) for slug, scheme in ROSTER_SCHEMES.items()} == {
+        "sam-org": 0, "opm-agency": 0, "treasury-account": 3_581,
+    }
+    assert sum(resource.startswith("urn:ref:federal-hierarchy-org:") for resource in concepts) == 2
     edges = pq.read_table(tmp_path / "data/atlas-relations.parquet")
     assert set(edges["assertion_kind"].to_pylist()) == {
         "NativeRelationAssertion",
@@ -165,6 +243,15 @@ def test_release(tmp_path):
     assert (events["logicalType"], events["items"]["logicalType"]) == ("array", "object")
     assert "nested JSON" in events["description"] and "county_fips" in events["description"]
     slugs = set(pq.read_table(files_named(files, ORG), columns=["slug"])["slug"].to_pylist())
+    assert set(pq.read_table(files_named(files, "agency-crosswalks"))["agency_slug"].to_pylist()) <= slugs
+    titles = set(pq.read_table(files_named(files, "usc-titles"))["title"].to_pylist())
+    assert set(pq.read_table(files_named(files, "usc-section-names"), columns=["title"])["title"].to_pylist()) <= titles
+    entity_links = pq.read_table(files_named(files, "fr-topic-entity-links")).to_pylist()
+    assert all(row["topic_resource"] == FR_TOPIC_PREFIX + row["topic"] for row in entity_links)
+    assert {row["topic_resource"] for row in entity_links} <= concepts
+    assert sum(row["target_iri"] in concepts for row in entity_links) == 22
+    assert all(row["target_iri"].startswith(("http://eurovoc.europa.eu/", "https://id.nlm.nih.gov/mesh/"))
+               for row in entity_links if row["target_iri"] not in concepts)
     for name, columns in {"ecfr-agencies": ("same_agency", "belongs_to"), "cfr-part-agencies": ("agency",)}.items():
         table = pq.read_table(tmp_path / f"data/{name}.parquet")
         for column in columns:
@@ -250,7 +337,7 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
 def test_every_agency_and_atlas_table_names_its_own_sources_with_addresses():
     from catalog import AGENCY_SOURCES, VOCABULARY_SOURCES
 
-    assert set(AGENCY_SOURCES) == {name for name in TABLES if name.startswith("agency-")}
+    assert set(AGENCY_SOURCES) == {name for name in TABLES if name.startswith("agency-") and name not in PUBLISHERS}
     for sources in [*AGENCY_SOURCES.values(), VOCABULARY_SOURCES]:
         assert all(source["name"] and source["url"].startswith("https://") for source in sources)
         assert len({source["name"] for source in sources}) == len(sources)

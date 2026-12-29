@@ -27,6 +27,8 @@ ATLAS_RESOURCE = "urn:refspec:concept:atlas-resource"
 ORDER_NUMBER = "urn:ddk:regulatory:concept:executive-order-number"
 CFR_TITLE = "urn:refspec:concept:cfr-title-number"
 CFR_PART = "urn:refspec:concept:cfr-part-number"
+USC_TITLE = "urn:refspec:concept:usc-title"
+NAICS_CODE = "urn:refspec:concept:naics-code"
 
 
 # Tables whose rows only say that one thing goes with another. The viewer shows them
@@ -48,6 +50,9 @@ LINKING_TABLES = {
     "subject-headings",
     "usc-section-moves",
     "usc-section-references",
+    "naics-hierarchy",
+    "agency-crosswalks",
+    "fr-topic-entity-links",
 }
 
 
@@ -578,13 +583,65 @@ TABLES = {
         ),
         keys="agency_code",
     ),
+    "naics": Table(
+        "North American Industry Classification System codes",
+        "Industry codes and names from the Census Bureau's 2022 U.S. industry classification.",
+        "One industry classification code.",
+        "The digest identifies the 2022 Census workbook.",
+        "code",
+    ),
+    "naics-hierarchy": Table(
+        "Industry code hierarchy",
+        "Find the parent and sector for each 2022 industry code.",
+        "One industry code and its place in the hierarchy.",
+        "RefSpec follows code prefixes and the workbook's printed sector ranges.",
+        "code",
+    ),
+    "psc": Table(
+        "Product and Service Codes",
+        "Product and Service Codes for federal procurement from the April 2025 manual.",
+        "One code active in the pinned workbook.",
+        "The workbook retains old rows. The registry reader selects active four-character codes.",
+        "code",
+    ),
+    "fec-codes": Table(
+        "Federal Election Commission committee codes",
+        "Find codes for committee designations, committee types, political parties, filing frequencies and organization types.",
+        "One code within a committee data field.",
+        "Three Federal Election Commission documentation pages supply five code lists.",
+        "kind code",
+    ),
+    "usc-titles": Table(
+        "Titles of the United States Code",
+        "Find the official names of the 53 numbered titles in the United States Code.",
+        "One U.S. Code title and its name.",
+        "The checkout's title index contains titles 1 through 52 and title 54.",
+        "title",
+    ),
+    "agency-crosswalks": Table(
+        "SAM.gov and workforce agency matches",
+        "Find the Federal Register agency that RefSpec matched to a SAM.gov or workforce roster entry.",
+        "One reviewed roster entry and the agency it matches.",
+        "The evidence records the name, codes or other facts used to make each match.",
+        "source_key",
+    ),
+    "fr-topic-entity-links": Table(
+        "Federal Register topics matched to agencies and places",
+        "Find the agency or place that a Federal Register topic names.",
+        "One reviewed topic and its match.",
+        "The evidence keeps the target identifier and distinguishes exact and close matches.",
+        "topic target_iri",
+    ),
 }
 # Tables whose matches were made by models, not by a rule or a publisher.
-MODEL_TABLES = {"ecfr-agencies", "cfr-part-agencies", "omb-agency-codes", "subject-headings"}
+MODEL_TABLES = {
+    "ecfr-agencies", "cfr-part-agencies", "omb-agency-codes", "subject-headings",
+    "agency-crosswalks", "fr-topic-entity-links",
+}
 # Everything RefSpec works out from the sources. The rest are records as their source has them.
 DERIVED_TABLES = {
     name for name in TABLES if name.startswith("atlas-") or name in {"agency-anchors", "identifier-definitions", *SCHEMAS}
-}
+} | MODEL_TABLES | {"naics-hierarchy"}
 PRESETS = [
     {
         "id": "epa",
@@ -673,6 +730,18 @@ LOOKUPS = [
         ("omb-control-numbers", "agency_code"),
         ("omb-agency-codes", "agency_code"),
         ("omb-agency-codes", "agency"),
+        ("naics", "code"),
+        ("naics-hierarchy", "code"),
+        ("naics-hierarchy", "parent_code"),
+        ("naics-hierarchy", "sector_code"),
+        ("psc", "code"),
+        ("fec-codes", "kind code"),
+        ("usc-titles", "title"),
+        ("agency-crosswalks", "source_key"),
+        ("agency-crosswalks", "agency_slug"),
+        ("fr-topic-entity-links", "topic target_iri"),
+        ("fr-topic-entity-links", "topic_resource"),
+        ("fr-topic-entity-links", "target_iri"),
     ]
 ]
 CONCEPT = {
@@ -711,6 +780,8 @@ CONCEPT = {
     ("usc-oracle-annual-ranges", "hi"): "urn:refspec:concept:usc-section",
     ("usc-oracle-subsections", "sub"): "urn:refspec:concept:usc-subsection",
     ("usc-section-names", "citation"): "urn:refspec:concept:usc-citation",
+    ("usc-section-names", "title"): USC_TITLE,
+    ("usc-titles", "title"): USC_TITLE,
     ("usc-section-moves", "former_section"): "urn:refspec:concept:usc-former-section",
     ("usc-section-references", "cited_section"): "urn:refspec:concept:usc-cited-section",
     ("usc-popular-names", "table3_key"): "urn:refspec:concept:table3-act-key",
@@ -747,6 +818,16 @@ CONCEPT = {
     ("atlas-relations", "subject"): ATLAS_RESOURCE,
     ("atlas-relations", "object"): ATLAS_RESOURCE,
     ("identifier-definitions", "concept"): "urn:refspec:concept:identifier-concept",
+    ("naics", "code"): NAICS_CODE,
+    ("naics-hierarchy", "code"): NAICS_CODE,
+    ("naics-hierarchy", "parent_code"): NAICS_CODE,
+    ("naics-hierarchy", "sector_code"): NAICS_CODE,
+    ("psc", "code"): "urn:refspec:concept:product-service-code",
+    ("fec-codes", "code"): "urn:refspec:concept:fec-committee-field-code",
+    ("agency-crosswalks", "source_key"): "urn:refspec:concept:agency-roster-key",
+    ("agency-crosswalks", "agency_slug"): FR_AGENCY,
+    ("fr-topic-entity-links", "topic_resource"): ATLAS_RESOURCE,
+    ("fr-topic-entity-links", "target_iri"): ATLAS_RESOURCE,
 }
 ATTRIBUTE_CONCEPTS = {
     FR_AGENCY,
@@ -757,7 +838,7 @@ ATTRIBUTE_CONCEPTS = {
 }
 
 
-# What each column of the two laws tables holds. The House's tables print these values without explaining them.
+# The House's tables print these values without explaining them.
 LAW_KEY = (
     'The law, by its number: "116-286" is Public Law 116-286. Older laws go by year and chapter, so "1948:758" is '
     "chapter 758 of 1948. The House office uses it to match its list of names to Table III, its table of where laws went."
@@ -765,6 +846,12 @@ LAW_KEY = (
 STATUTES = {
     "statutes_at_large_volume": "Volume of the Statutes at Large, the official printing of new laws.",
     "statutes_at_large_page": "Page in that volume.",
+}
+INDUSTRY_COLUMNS = {
+    "label": "Name as printed in the workbook.",
+    "edition": "Edition of the publisher's code list.",
+    "source_url": "Publisher's address for the source.",
+    "source_sha256": "SHA-256 digest of the verified source workbook.",
 }
 COLUMNS = {
     "usc-popular-names": {
@@ -793,6 +880,53 @@ COLUMNS = {
             "title was later rewritten, so the section number is the old one. Other values name an older law or code."
         ),
         **STATUTES,
+    },
+    "naics": {
+        "code": "Census industry code or two-digit sector range.",
+        "level": "Classification level identified by the shape of the code.",
+        **INDUSTRY_COLUMNS,
+    },
+    "naics-hierarchy": {
+        "code": "Industry code whose position is described.",
+        "label": INDUSTRY_COLUMNS["label"],
+        "level": "Sector, subsector, industry group, NAICS industry or national industry.",
+        "parent_code": "Immediate parent code. Empty for a sector.",
+        "sector_code": "Top-level code or sector range.",
+        "depth": "Number of parent links to the sector. A sector has depth zero.",
+        "edition": INDUSTRY_COLUMNS["edition"],
+        "derivation_rule": "Version of the RefSpec rule that follows code prefixes and sector ranges.",
+        "source_sha256": INDUSTRY_COLUMNS["source_sha256"],
+    },
+    "psc": {
+        "code": "Four-character federal procurement code.",
+        "category": "Product, Service, or Research and Development as recorded by the publisher.",
+        **INDUSTRY_COLUMNS,
+    },
+    "fec-codes": {
+        "kind": "Committee data field in which this code has meaning.",
+        "code": "Code printed by the Federal Election Commission for this field.",
+        "label": "Publisher's label for the code.",
+        "description": "Publisher's explanation of the code.",
+        "source_url": "Federal Election Commission documentation page.",
+        "source_sha256": "SHA-256 digest of the captured documentation page.",
+    },
+    "usc-titles": {"title": "Number of the title in the United States Code.", "label": "Official title name."},
+    "agency-crosswalks": {
+        "source_key": "Explorer record key for the SAM.gov or workforce agency.",
+        "source_name": "Roster entry's name.",
+        "agency_name": "Federal Register agency name.",
+        "agency_slug": "Federal Register agency key used in the registry.",
+        "basis": "Type of evidence that supported the match.",
+        "evidence_note": "Reviewer's evidence for this match.",
+    },
+    "fr-topic-entity-links": {
+        "topic": "Stable identifier of the Federal Register topic.",
+        "topic_name": "Federal Register topic name.",
+        "relation": "Exact or close match, as recorded in the review.",
+        "topic_resource": "Atlas resource identifier of the topic.",
+        "target_iri": "Atlas resource identifier of the matched agency or place.",
+        "target_name": "Name of the matched agency or place.",
+        "provenance": "Source and evidence that supported the match.",
     },
 }
 
@@ -871,6 +1005,19 @@ def relationship(source, field, target, key, meaning, peer=None, cardinality="ma
 
 
 def relationships(peer_catalogs=None):
+    for field, meaning in [
+        ("code", "Open the published industry code."),
+        ("parent_code", "Open the code's immediate parent."),
+        ("sector_code", "Open the code's sector."),
+    ]:
+        yield relationship("naics-hierarchy", field, "naics", "code", meaning)
+    yield relationship("usc-section-names", "title", "usc-titles", "title", "Open the title containing this section.")
+    yield relationship("agency-crosswalks", "agency_slug", ORG, "slug", "Open the matched Federal Register agency.")
+    for field, meaning in [
+        ("topic_resource", "Open the Federal Register topic."),
+        ("target_iri", "Open the matched entity when this release includes it."),
+    ]:
+        yield relationship("fr-topic-entity-links", field, CONCEPTS, "resource", meaning)
     for table, field in [
         (ORG, "parent"),
         (PROJECTION, "org"),
@@ -1036,13 +1183,16 @@ def table_spec(name, path, key):
     schema = parquet.schema_arrow
     wording = TABLES[name]
     keys = wording.keys.split()
-    if keys:
-        columns = parquet.read(columns=keys)
+    key_sets = [keys] if keys else []
+    if name == ORG:
+        key_sets.append(["slug"])
+    for fields in key_sets:
+        columns = parquet.read(columns=fields)
         if (
             any(column.null_count for column in columns.columns)
-            or columns.group_by(keys).aggregate([]).num_rows != columns.num_rows
+            or columns.group_by(fields).aggregate([]).num_rows != columns.num_rows
         ):
-            raise ValueError(f"Missing or repeated key in {name}: {keys}")
+            raise ValueError(f"Missing or repeated key in {name}: {fields}")
     props = pyarrow_schema_to_odcs(schema, pa)
     for prop, field in zip(props, schema, strict=True):
         annotate(prop, field)
@@ -1128,6 +1278,10 @@ PUBLISHERS = {
     "county": [
         {"name": "U.S. Census Bureau", "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html"},
     ],
+    "naics": [{"name": "U.S. Census Bureau (NAICS)", "url": "https://www.census.gov/naics/"}],
+    "psc": [{"name": "General Services Administration (Product and Service Codes)", "url": "https://www.acquisition.gov/psc-manual/all"}],
+    "fec-codes": [{"name": "Federal Election Commission", "url": "https://www.fec.gov/campaign-finance-data/committee-master-file-description/"}],
+    "usc-titles": [LAWS[0]],
 }
 RULES = [{"name": "Office of the Federal Register (final rules)", "url": "https://www.federalregister.gov/documents/current"}]
 REFSPEC = {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"}
@@ -1139,6 +1293,17 @@ ECFR_AGENCIES = {"name": "Office of the Federal Register (eCFR agency list)", "u
 OPM = {"name": "Office of Personnel Management (workforce codes)", "url": "https://data.opm.gov/data-standards/ehri-data-standards"}
 USASPENDING = {"name": "USAspending.gov, U.S. Treasury", "url": "https://www.usaspending.gov/"}
 ROSTERS = [REGISTER_AGENCIES, FEDERAL_HIERARCHY, OPM, ECFR_AGENCIES, REGULATIONS_GOV]
+PUBLISHERS.update({
+    "naics-hierarchy": [*PUBLISHERS["naics"], REFSPEC],
+    "agency-crosswalks": [FEDERAL_HIERARCHY, OPM, REGISTER_AGENCIES, REFSPEC],
+    "fr-topic-entity-links": [
+        {"name": "Office of the Federal Register (topics)", "url": "https://www.federalregister.gov/topics"},
+        REGISTER_AGENCIES,
+        {"name": "Publications Office of the European Union (EuroVoc)", "url": "https://op.europa.eu/en/web/eu-vocabularies/eurovoc"},
+        {"name": "National Library of Medicine (MeSH)", "url": "https://www.nlm.nih.gov/mesh/meshhome.html"},
+        REFSPEC,
+    ],
+})
 # Where each agency table's facts come from, read from the code and the
 # reviewed files in plans/ that build it. A table missing here fails the build.
 AGENCY_SOURCES = {
@@ -1195,6 +1360,14 @@ MATCHED_HEADINGS = {
 CAUTIONS = {
     "omb-agency-codes": MATCHED_BY_ONE,
     "subject-headings": MATCHED_HEADINGS,
+    "agency-crosswalks": {
+        "summary": "AI reviewers matched SAM.gov and federal workforce entries to Federal Register agencies.",
+        "details": "Use basis and evidence_note to review each match before using it as an agency identifier.",
+    },
+    "fr-topic-entity-links": {
+        "summary": "AI reviewers matched Federal Register topics to agencies and places.",
+        "details": "The civic catalog includes the agency targets. EuroVoc and MeSH place targets remain in the evidence for use with the full Atlas.",
+    },
     "usc-section-laws": {
         "summary": "Some act names in this table were checked or dropped by a Claude model, not verified one by one by a person.",
         "details": (
@@ -1231,6 +1404,32 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
             "sourceSha256": source_sha256,
         },
     }
+    if name in PUBLISHERS and name not in SCHEMAS:
+        terms = [
+            {
+                "label": "U.S. federal government work (public domain under 17 U.S.C. § 105)",
+                "scope": "data",
+                "url": "https://www.law.cornell.edu/uscode/text/17/105",
+            }
+        ]
+        if name == "fr-topic-entity-links":
+            terms.append({
+                "label": "EuroVoc and MeSH place names retain their upstream reuse terms",
+                "scope": "data",
+                "url": "https://github.com/Formspec-Labs/RefSpec/blob/main/NOTICE",
+            })
+        if name in DERIVED_TABLES:
+            terms.append({
+                "label": "RefSpec links and matches — CC BY 4.0 (Formspec Labs LLC)",
+                "scope": "derivedView",
+                "url": "https://creativecommons.org/licenses/by/4.0/",
+            })
+        return {
+            "target": target,
+            "publishers": PUBLISHERS[name],
+            "terms": terms,
+            **({"cautions": [CAUTIONS[name]]} if name in CAUTIONS else {}),
+        }
     if name in SCHEMAS:
         return {
             "target": target,
@@ -1343,13 +1542,21 @@ def discovery_extension(tables: list[dp.ExternalTableSpec]) -> dict:
     }
 
 
-def build(cache: Path, out: Path, prior=None, expected=None):
+def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_dir: Path | None = None):
+    from itertools import chain
+
+    from civic_lists import write_civic_tables
+
     bound = peers(cache / "peers")
     imports = {
         alias: {"id": pin["id"], "audience": "public", "lockSha256": pin["lockSha256"]} for alias, pin in PEERS.items()
     }
     tables, paths = [], {}
-    for name, path, key in inputs(cache / "release", out / "data"):
+    civic = (
+        (name, path, f"{PREFIX}/data/{digest(path)}/{path.name}")
+        for name, path in write_civic_tables(out / "data", civic_sources_dir)
+    )
+    for name, path, key in chain(civic, inputs(cache / "release", out / "data")):
         tables.append(table_spec(name, path, key))
         paths[key] = path
     if {t.table_name for t in tables} != TABLES.keys():
@@ -1376,6 +1583,13 @@ def build(cache: Path, out: Path, prior=None, expected=None):
         local_parquet_paths=paths,
         imports=imports,
         peer_catalogs=bound,
+        identities=[{
+            "dataset": ORG,
+            "kind": "key",
+            "scope": "dataset_version",
+            "meaning": "Unique Federal Register agency slug in this registry version.",
+            "fields": [{"path": [{"field": "slug"}], "virtual": False, "physicalType": "string"}],
+        }],
         relationships=list(relationships(peer_catalogs=bound)),
         extensions={
             dp.LOOKUP_KEYS_EXT: LOOKUPS,
