@@ -7482,8 +7482,9 @@ split of REF-100. Two facts behind the subject question lived only in the site.
   to try, and which regulations use another name for it. The page only shows them.
   - The Federal Register's thesaurus counts: it sends "Vaccines" to Immunization, so vaccines lead to its 10 regulations.
   - Others come from one step up the hierarchy. The first version also took everything beside a thing and put the shortest
-    lists first, so vaccines led to Coffee. Two steps up led medicine to Scientists. A neighbor stays only when a publisher
-    gives it a name that holds the thing's own, as "Companion dogs" is a name for Pets.
+    lists first, so vaccines led to Coffee. Two steps up led medicine to Scientists, so that far counts only when two routes
+    meet, as at Medical devices for hearing aids, or when the step between shares a word with either end. A neighbor stays
+    only when a publisher gives it a name that holds the thing's own, as "Companion dogs" is a name for Pets.
   - A name can have a second meaning with regulations: medicine is a field with none, and also another name for Drugs. These
     names are kept apart, so /read/ never marks a word in a text by them.
   - "Drones" reaches 14 CFR 107 because EuroVoc also calls them "unmanned aircraft", which is in its title. A name of one word

@@ -24,39 +24,49 @@ export async function meanings(text: string): Promise<{ idea: Idea | null; secon
   return { idea, second: idea?.t || second?.k === idea?.k ? null : second };
 }
 
-/** How well a search would do: 3 for a subject with regulations, 2 for a title, 1 for a thing or record with this name. */
-async function worth(text: string): Promise<number> {
+/** How well a search would do: 3 for a subject with regulations or one to try, 2 for a title, 1 for a thing or record with this name. */
+async function worth(text: string): Promise<{ value: number; named: boolean }> {
   const { idea, second } = await meanings(text);
-  if (idea?.t || second) return 3;
+  const named = Boolean(idea ?? second);
+  if (idea?.t || idea?.o || second) return { value: 3, named };
   const { exact, all } = await search(text);
-  if (idea?.p || (await titleRules(text, all, await listsOfAll())).length) return 2;
-  return idea || (exact.length && text.includes(' ')) ? 1 : 0;
+  if (idea?.p || (await titleRules(text, all, await listsOfAll())).length) return { value: 2, named };
+  return { value: idea || (exact.length && text.includes(' ')) ? 1 : 0, named };
 }
 
-/** Parts of a question to search for instead: the best ones, in order. With `rules`, only those that lead to a regulation. */
+// Before a thing: "my dog", "on a plane". After "who" or "I" the next word is what someone does, as in "who checks".
+const BEFORE = new Set(('a about an and any are at by can could do does for from her his in into is many more much my no of off on or our out over some that the their these this those what with without your').split(' '));
+const AFTER = new Set('me my you your us our him his her it its them their the a an this that these those'.split(' '));
+
+/** Parts of a question to search for instead. With `rules`, only those that lead to a regulation. A wrong word is worse than none,
+ * so two words side by side stay together: "aids" is not what "hearing aids" are about. */
 export async function tries(text: string, rules: boolean): Promise<string[]> {
   const words = tokens(text).slice(0, 12);
   const least = rules ? 2 : 1;
-  const found: { at: number; to: number; word: string; value: number }[] = [];
-  for (let size = Math.min(LONGEST, words.length); size; size--) {
-    const starts = Array.from({ length: words.length - size + 1 }, (_, at) => at).filter((at) => size < words.length
-      && !SMALL.has(words[at]) && !SMALL.has(words[at + size - 1]) && !found.some((f) => at < f.to && f.at < at + size));
+  const small = (at: number) => at < 0 || at >= words.length || SMALL.has(words[at]);
+  const found: { at: number; to: number; word: string }[] = [];
+  const free = (at: number, to: number) => !found.some((f) => at < f.to && f.at < to);
+  for (let size = Math.min(LONGEST, words.length - 1); size > 1; size--) {
+    const starts = words.map((_, at) => at).filter((at) => at + size <= words.length && !small(at) && !small(at + size - 1) && free(at, at + size));
     const values = await Promise.all(starts.map((at) => worth(words.slice(at, at + size).join(' '))));
     starts.forEach((at, i) => {
-      if (values[i] >= least && !found.some((f) => at < f.to && f.at < at + size)) found.push({ at, to: at + size, word: words.slice(at, at + size).join(' '), value: values[i] });
+      if (values[i].value >= least && free(at, at + size)) found.push({ at, to: at + size, word: words.slice(at, at + size).join(' ') });
     });
   }
-  // A word that leads nowhere may do so in another form. Only a word alone may be a misspelling.
   for (const [at, word] of words.entries()) {
-    if (SMALL.has(word) || found.some((f) => at >= f.at && at < f.to)) continue;
-    const typo = words.length === 1 && !(await known(word));
-    for (const other of [await related(word), typo ? await nearest(word) : null]) {
-      const value = other ? await worth(other) : 0;
-      if (value < Math.max(2, least)) continue;
-      found.push({ at, to: at + 1, word: other!, value });
+    if (small(at) || !free(at, at + 1)) continue;
+    const alone = small(at - 1) && small(at + 1) && (at === 0 || BEFORE.has(words[at - 1]));
+    // What someone does, as in "my landlord evict me". It counts only when it isn't also the name of a thing, as "fire" is.
+    const done = at > 0 && !small(at - 1) && AFTER.has(words[at + 1]);
+    if (!alone && (!done || (await worth(word)).named)) continue;
+    // Only a word alone may be a misspelling. A word that leads nowhere may do so in another form.
+    const others = [...(words.length > 1 ? [word] : []), await related(word), ...(words.length === 1 && !(await known(word)) ? [await nearest(word)] : [])];
+    for (const other of others) {
+      if (!other) continue;
+      if ((await worth(other)).value < (other === word ? least : 2)) continue;
+      found.push({ at, to: at + 1, word: other });
       break;
     }
   }
-  const best = Math.max(...found.map(({ value }) => value));
-  return found.filter(({ value }) => value === best).sort((a, b) => a.at - b.at).slice(0, 3).map(({ word }) => word);
+  return found.sort((a, b) => a.at - b.at).slice(0, 3).map(({ word }) => word);
 }

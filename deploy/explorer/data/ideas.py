@@ -336,6 +336,7 @@ def neighbors(held, ideas):
 
 
 NEARBY = 5
+LINKING = {"and", "for", "in", "of", "the", "with"}
 PHRASE = 6
 TITLES = 40
 
@@ -345,8 +346,9 @@ def subjects(held, ideas, near):
 
     A topic counts as the idea's own when it is matched to the heading, or when the Federal Register's thesaurus sends
     the heading there, as in "Vaccines, see Immunization". Others are one step up, or else what a publisher relates to it.
-    Two steps up is too far: medicine led to Scientists. Links that skip a heading ("via") are left out,
-    because they lead from salt to gemstones. One kind of neighbor stays: a thing under the same wider idea with a name
+    Links that skip a heading ("via") are left out, because they lead from salt to gemstones. Two steps up led medicine to
+    Scientists, so a topic that far counts only when two routes meet there, as for hearing aids and Medical devices, or
+    when the step between shares a word with either end: chickens, Poultry, Poultry and poultry products. One kind of neighbor stays: a thing under the same wider idea with a name
     that holds this one, as Pets are "companion dogs" too.
     """
     see = defaultdict(set)
@@ -378,6 +380,18 @@ def subjects(held, ideas, near):
         if not found:
             beside = {k for m in parents for k, via in near[m]["v"].items() if via is None}
             kin = {i for k in beside if any(words in name for name in called[k]) for i in own[k]}
+            routes = defaultdict(set)
+            for m, via in near[n]["w"].items():
+                for i in own[m] if via else ():
+                    routes[i].add(m)
+                step = set(fold(held.name(ideas[m][0][0])).split()) - LINKING
+                for far in above(m) if via is None else ():
+                    for i in own[far]:
+                        routes[i].add((m, far))
+                        if step & {*words.split(), *fold(held.name(i)).split()}:
+                            found.add(i)
+            found |= {i for i, ways in routes.items() if len(ways) > 1}
+            found -= kin
         if not found and not kin:
             found = {i for m in near[n]["s"] for i in own[m]}
         yield [], (rows(kin) + rows(found))[:NEARBY]

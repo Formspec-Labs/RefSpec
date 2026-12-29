@@ -234,9 +234,11 @@ test('everyday words lead to subjects and to regulations that use another word',
     const { idea, second } = await meanings(text);
     return [names(idea?.t), names(second?.t), names(idea?.o), (idea?.p ?? []).map(([part]) => part)];
   };
-  assert.deepEqual(await found('dogs'), [[], [], ['Pets'], []]);
+  assert.deepEqual(await found('dogs'), [[], [], ['Pets', 'Animals'], []]);
   assert.deepEqual((await found('vaccines')).slice(0, 3), [['Immunization'], [], []]);
   assert.deepEqual((await found('salt'))[2], ['Chemicals']);
+  assert.deepEqual((await found('hearing aids'))[2], ['Medical devices']);
+  assert.deepEqual((await found('chicken'))[2], ['Poultry and poultry products']);
   assert.deepEqual((await found('allergies'))[2], ['Diseases']);
   assert.ok((await found('drones'))[3].includes('14-107'));
   assert.deepEqual((await found('baby formula'))[3].sort(), ['21-106', '21-107']);
@@ -255,9 +257,16 @@ test('a question that finds nothing offers only words that do', { skip }, async 
   assert.deepEqual(await tries('can my landlord evict me', true), ['evict']);
   assert.deepEqual(await tries('evicted', true), ['eviction']);
   assert.deepEqual(await tries('do food stamps cover pizza', true), ['food stamps']);
+  assert.deepEqual(await tries('how much sugar can be in cereal', true), ['sugar', 'cereal']);
   assert.ok(!(await tries('why is gas so expensive', true)).includes('extensive'));
   assert.deepEqual(await tries('expensive', true), []);
   assert.deepEqual(await tries('salt', true), []);
   assert.deepEqual(await tries('matress', true), ['mattress']);
+  // Half of a name means something else, and so does a word for what someone does.
+  assert.deepEqual(await tries('hearing aids', true), []);
+  assert.deepEqual(await tries('hot dog', true), []);
+  assert.deepEqual(await tries('can my boss fire me', true), []);
+  assert.deepEqual(await tries('who checks my elevator', true), []);
+  assert.deepEqual(await tries('can I bring my dog on a plane', true), ['dog', 'plane']);
   assert.deepEqual(await tries('zzqx', false), []);
 });

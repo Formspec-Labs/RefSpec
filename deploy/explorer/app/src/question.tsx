@@ -1,6 +1,6 @@
 import { fits, listNumber, listsOfAll, manifest, nearest, record, search, titles, type Title } from './data.ts';
 import { ideaOf, ideaSuggest, type Idea, type Topic } from './ideas.ts';
-import { titled, tokens } from './text.ts';
+import { fold, titled, tokens } from './text.ts';
 import { meanings, titleRules, tries } from './tries.ts';
 import { Kind, Rows, SearchBox, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { many, type Question } from './words.ts';
@@ -83,6 +83,12 @@ export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<type
   </>
 );
 
+/** Whether another name of a heading starts with the words, as "Daycare centers" does for "Day care centers". */
+async function alsoCalled(text: string, key: string) {
+  const start = `${fold(text)} `;
+  return ((await record(key))?.a ?? []).some(([name]) => `${fold(name)} `.startsWith(start));
+}
+
 /** `by` is the thing whose name led here, and `also` marks a second meaning of the words. */
 interface Subject { topic: Topic; by?: string; also?: boolean }
 
@@ -105,7 +111,7 @@ async function covering(text: string) {
   let others = idea?.o ?? [];
   if (!idea && !filed.length) {
     // An everyday word can be part of a longer name, as "phones" is of "Cell phones".
-    const near = await Promise.all((await ideaSuggest(text)).filter(([, name]) => titled(text, name)).map(([key]) => ideaOf(key)));
+    const near = await Promise.all((await ideaSuggest(text)).map(async ([key, name]) => (titled(text, name) || await alsoCalled(text, key) ? ideaOf(key) : null)));
     const every = near.flatMap((other) => [...(other?.t ?? []), ...(other?.o ?? [])]);
     others = [...new Map(every.map((t) => [t[0], t])).values()].slice(0, 5);
   }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { additionalHits, listNumber, listsOfAll, manifest, search, titles } from './data.ts';
+import { abroad, additionalHits, listNumber, listsOfAll, manifest, search, titles } from './data.ts';
 import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
@@ -18,11 +18,16 @@ async function find(text: string, only: string) {
   for (const n of found.all) sizes.set(lists[n], (sizes.get(lists[n]) ?? 0) + 1);
   const wanted = listNumber(only);
   const keep = (n: number) => wanted < 0 || lists[n] === wanted;
-  const exact = found.exact.filter(keep);
-  const rest = found.all.slice(found.exact.length).filter(keep);
+  // A word can be English and also foreign: "tag" is a day in German. The English records come first.
+  const english = (n: number) => !abroad(lists[n]);
+  let exact = found.exact.filter(keep);
+  let rest = found.all.slice(found.exact.length).filter(keep);
+  if (exact.some(english)) exact = [...exact.filter(english), ...exact.filter((n) => !english(n))];
+  else if (rest.some(english)) [exact, rest] = [[], [...rest.filter(english), ...exact, ...rest.filter((n) => !english(n))]];
   const exactCollections = exact.map((n) => manifest.lists[lists[n]].collection);
-  const rules = only ? null : await titledRules(text, found.all, lists, (await meanings(text)).idea);
-  const words = found.all.length ? [] : await tries(text, false);
+  const own = await meanings(text);
+  const rules = only ? null : await titledRules(text, found.all, lists, own.idea, own.second);
+  const words = found.all.every((n) => abroad(lists[n])) ? await tries(text, false) : [];
   return { ...found, words, rules, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
@@ -99,6 +104,7 @@ export function Search({ q, only }: { q: string; only: string }) {
             const absent = missing.filter((word) => !words.includes(word));
             return (
               <>
+                {all.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{q}”. <Tries tries={words} /></p>}
                 {rules && !named && <Titled q={q} {...rules} start={4} />}
                 {idea && ideaFirst && (
                   <>

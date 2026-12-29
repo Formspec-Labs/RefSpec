@@ -571,6 +571,14 @@ def test_a_thing_leads_to_its_own_topics_or_else_to_wider_ones(tmp_path):
             "lcsh/pets": ("Pets", {"broader": "lcsh/home", "same": "fr-topic/pets"}, {"a": [["Companion dogs"]]}),
             "lcsh/cows": ("Livestock", {"broader": "lcsh/home", "same": "fr-topic/cows"}),
             "lcsh/calf": ("Calves", {"broader": "lcsh/cows", "same": "fr-topic/calf"}),
+            "lcsh/spore": ("Cryptogams", {"broader": "lcsh/beast", "same": "fr-topic/calf"}),
+            "lcsh/mold": ("Fungi", {"broader": "lcsh/spore", "same": "fr-topic/calf"}),
+            "lcsh/bird": ("Birds", {"broader": "lcsh/fowl", "same": "fr-topic/bird"}),
+            "lcsh/hen": ("Hens", {"broader": "lcsh/bird", "same": "fr-topic/hen"}),
+            "lcsh/fowl": ("Birds and eggs", {"same": "fr-topic/fowl"}),
+            "fr-topic/bird": ("Birds", {}),
+            "fr-topic/hen": ("Hens", {}),
+            "fr-topic/fowl": ("Birds and eggs", {"regulations": "cfr/1"}),
             "lcsh/shots": ("Vaccines", {"broader": "lcsh/beast", "same": "fr-topic/shots"}),
             "fr-topic/beast": ("Animals", {"regulations": "cfr/1 cfr/2"}),
             "fr-topic/home": ("Domestic animals", {}),
@@ -585,11 +593,13 @@ def test_a_thing_leads_to_its_own_topics_or_else_to_wider_ones(tmp_path):
     )
     ideas = group(held)
     found = dict(zip((held.key(m[0][0]) for m in ideas), subjects(held, ideas, neighbors(held, ideas)), strict=True))
-    pets, cows = ["pets", "Pets", 1], ["cows", "Livestock", 3]
+    animals, pets, cows = ["beast", "Animals", 2], ["pets", "Pets", 1], ["cows", "Livestock", 3]
     assert found["lcsh/pets"] == ([pets], [])  # Its own is enough.
     assert found["lcsh/calf"] == ([], [cows])  # One step up.
-    # Pets are also called companion dogs. Livestock beside them says nothing of dogs, and Animals are two steps up.
-    assert found["lcsh/dogs"] == ([], [pets])
+    assert found["lcsh/hen"] == ([], [["fowl", "Birds and eggs", 1]])  # Two steps up, but named for the first one.
+    # Pets are also called companion dogs. Livestock beside them says nothing of dogs. Domestic animals are Animals.
+    assert found["lcsh/dogs"] == ([], [pets, animals])
+    assert found["lcsh/mold"] == ([], [])  # Two steps up by one route, with no word in common.
     assert found["lcsh/shots"] == ([["immune", "Immunization", 1, 1]], [])  # The thesaurus sends Vaccines there.
 
 

@@ -342,8 +342,12 @@ export async function search(text: string): Promise<Results> {
   return { exact: [...first], all, missing };
 }
 
-/** Whether any record says this word. A longer word that starts with it does not count. */
-export const known = async (word: string) => (await holding(word, false)).all.size > 0;
+/** Whether any record in English says this word. A longer word that starts with it does not count. */
+export async function known(word: string) {
+  const [{ all }, lists] = await Promise.all([holding(word, false), listsOfAll()]);
+  return [...all].some((n) => !abroad(lists[n]));
+}
+export const abroad = (list: number) => manifest.lists[list].collection === 'world';
 
 /** The most used word with the same stem: "eviction" for "evicted". */
 export async function related(word: string): Promise<string | null> {
