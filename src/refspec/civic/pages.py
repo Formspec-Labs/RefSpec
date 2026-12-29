@@ -5,11 +5,10 @@ from bisect import bisect_right
 from collections import defaultdict
 
 import duckdb
-from spicy_docs_citations.authority import find_public_law_citations, find_statute_citations
-from spicy_docs_citations.repair.timetable import damerau_levenshtein
 
 from refspec.civic.laws import ACTS, read_enacted
 from refspec.civic.records import in_quotes
+from refspec.registry.citation_grammar import damerau_levenshtein, find_public_law_citations, find_statute_citations
 
 # "Pub. L. 98-502, sec. 2, 88 Stat. 1561" gives one law two ways. "Pub. L. 90-247, as amended, 88 Stat. 559" does not.
 SAME_LAW = re.compile(r"(?!.*(?:amend|Stat|Pub))[^;]{0,60}", re.IGNORECASE)

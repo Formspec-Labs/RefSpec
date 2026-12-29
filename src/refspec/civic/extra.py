@@ -6,14 +6,12 @@ import re
 from csv import DictReader
 from urllib.parse import urlsplit
 
-from spicy_docs_citations.executive_orders import find_executive_order_citations
-
 from refspec.civic.cfr import INDEX, PARTS, REPO_ROOT, SUBJECTS, read_rows
 from refspec.civic.laws import law_address, section_order, sections_between
 from refspec.civic.pages import Pages
 from refspec.civic.records import slug
 from refspec.registry.cfr_authority_notes import note_body, read_note_citations
-from refspec.registry.citation_grammar import parse_authority_citation
+from refspec.registry.citation_grammar import find_executive_order_citations, parse_authority_citation
 from refspec.registry.executive_orders import executive_orders, order_changes, orders_ended
 from refspec.registry.omb_inventory import (
     AGENCY_REPORT_DATE,

@@ -268,13 +268,17 @@ def _normalize_languages(languages: Iterable[str]) -> tuple[str, ...]:
     return tuple(cleaned)
 
 
-def _is_lcsh_subdivision_or_untraced_uri(res_id: str) -> bool:
-    """Only the Library of Congress subject namespace uses this collection rule."""
+def _exclude_lcsh_resource(res_id: str, notations: Sequence[str | None] | None) -> bool:
+    """Use the row's collection codes, falling back to the frozen lookup for older views."""
     namespace, _, key = res_id.rpartition("/")
-    return namespace in (
+    if namespace not in (
         "http://id.loc.gov/authorities/subjects",
         "https://id.loc.gov/authorities/subjects",
-    ) and is_lcsh_subdivision_or_untraced(key)
+    ):
+        return False
+    if notations and any(code and code.startswith("collection_") for code in notations):
+        return "collection_Subdivisions" in notations or "collection_UntracedReference" in notations
+    return is_lcsh_subdivision_or_untraced(key)
 
 
 def _tokenize(text: str) -> list[str]:
@@ -934,7 +938,7 @@ def build_vocabulary_pack(
             res_insert: list[tuple[int, str, int, int, str | None, int, str, str | None, None, int, int]] = []
             for res_id, scheme_uri, rel_uri, defn, src_rec, notations, sem_ring in batch:
                 # All later label, term and edge writes require an assigned resource ID.
-                if exclude_lcsh_subdivisions and _is_lcsh_subdivision_or_untraced_uri(res_id):
+                if exclude_lcsh_subdivisions and _exclude_lcsh_resource(res_id, notations):
                     excluded_lcsh_subdivision_count += 1
                     continue
                 rid_counter += 1

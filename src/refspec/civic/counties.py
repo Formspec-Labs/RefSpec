@@ -47,9 +47,13 @@ def read_counties(path, pin, records):
         records.at(f"county/{code}")["status"] = "Code no longer used"
 
 
+def county_view_builder():
+    return load_script(REPO_ROOT / "tools/build_county_succession_view.py")
+
+
 def county_rows():
     """One row for each end of a replacement. Keep split dates and Census reference dates distinct."""
-    builder = load_script(REPO_ROOT / "tools/build_county_succession_view.py")
+    builder = county_view_builder()
     payload = builder.build()
     if sha256_digest(payload) != builder.VIEW_PIN:
         raise ValueError("County succession view changed")

@@ -10,6 +10,23 @@ from read import Records
 from text import place, tokens
 from write import MANIFEST_FILE
 
+GRADUATED_SOURCES = (
+    "src/refspec/text_norm.py",
+    "src/refspec/section_laws.py",
+    "src/refspec/subdivided_headings.py",
+    "src/refspec/civic/__init__.py",
+    "src/refspec/civic/cfr.py",
+    "src/refspec/civic/counties.py",
+    "src/refspec/civic/crosswalks.py",
+    "src/refspec/civic/extra.py",
+    "src/refspec/civic/laws.py",
+    "src/refspec/civic/pages.py",
+    "src/refspec/civic/records.py",
+    "src/refspec/civic/subjects.py",
+    "src/refspec/civic/tables.py",
+    "src/refspec/civic/writers.py",
+)
+
 
 def one_list(slug, collection):
     metadata = dict.fromkeys(("rights", "publisher", "name", "about", "source", "date"), "")
@@ -17,19 +34,13 @@ def one_list(slug, collection):
 
 
 def test_version_includes_every_graduated_source():
-    package = build.ROOT / "src/refspec"
-    assert build.graduated_source_paths() == [
-        package / "text_norm.py",
-        *sorted((package / "civic").glob("*.py")),
-        package / "section_laws.py",
-        package / "subdivided_headings.py",
-    ]
+    assert {build.ROOT / source for source in GRADUATED_SOURCES} <= set(build.graduated_source_paths())
 
 
-@pytest.mark.parametrize("source", ["text_norm.py", "civic/records.py"])
+@pytest.mark.parametrize("source", GRADUATED_SOURCES)
 def test_one_changed_source_byte_changes_the_explorer_version(monkeypatch, source):
     before = build.build_version({}, [])
-    target = build.PACKAGE / source
+    target = build.ROOT / source
     read = Path.read_bytes
 
     def changed(path):

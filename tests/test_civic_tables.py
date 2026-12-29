@@ -10,6 +10,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from deploy.ddk import sources
+from deploy.explorer.data import tables as explorer_tables
 from refspec.civic import counties, records, tables
 from refspec.civic.cfr import EXPLORER_DATA, REPO_ROOT
 from refspec.text_norm import iterative_tarjan_sccs
@@ -43,6 +44,8 @@ def test_record_addresses_follow_explorer_word_boundaries():
 
 def test_county_records_and_table_use_the_same_verified_changes(tmp_path, monkeypatch):
     builder = counties.load_script(ROOT / "tools/build_county_succession_view.py")
+    assert explorer_tables.VIEW_PIN == builder.VIEW_PIN
+    assert explorer_tables.build_county_view is builder.build
     payload = builder.build()
     path = tmp_path / "counties.json"
     path.write_bytes(payload)

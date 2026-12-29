@@ -41,6 +41,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--language", action="append", dest="languages")
     p_build.add_argument("--no-mappings", action="store_true")
     p_build.add_argument("--no-derived", action="store_true")
+    p_build.add_argument(
+        "--include-lcsh-subdivisions", action="store_true",
+        help="Keep Library of Congress subject subdivisions and untraced references in the pack",
+    )
     p_build.add_argument("--no-quarantine-cycles", action="store_true")
     p_build.add_argument("--verify-all", action="store_true")
 
@@ -145,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
             languages=args.languages or ("en",),
             include_mappings=not args.no_mappings,
             include_derived=not args.no_derived,
+            exclude_lcsh_subdivisions=not args.include_lcsh_subdivisions,
             quarantine_broader_cycles=not args.no_quarantine_cycles,
             verify_all_view_members=args.verify_all,
         )
