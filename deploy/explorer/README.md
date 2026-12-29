@@ -142,5 +142,5 @@ separately because catalog links alone do not establish legal authority.
 - Federal Register topics join by reviewed matches only. See the evidence for [Library of Congress headings](../../research/evidence/fr-topic-lcsh-review-2026-12-26/README.md) and [agencies and places](../../research/evidence/fr-topic-entity-links-2026-12-28/README.md). If the build says a record was renamed, review that match again.
 - The links under "Ask in their words" lead to other sites' search pages. Open each one after a change, because those sites move them.
 - A regulation's writer is the agency the eCFR names. `research/evidence/ecfr-agency-parts-2026-12-26/` holds that list and the review that matched its agencies to the Federal Register's.
-- The Library of Congress publishes some broader and narrower matches the wrong way round, so the site never says which side is broader.
+- The Library of Congress publishes some broader and narrower matches the wrong way round, so a page names the broader side only when a review settles it, or when one heading is the other plus a subdivision (REF-107). Otherwise it says "broader or narrower".
 - The look is about 70% DDK and 30% SpicyGov, with RefSpec's own logo and its ink and marigold colors. `app/src/style.css` holds all of it.

@@ -61,11 +61,14 @@ test('sectionsOf tells a range or a list from one section with a hyphen', () => 
   for (const some of ['101-105', '302(b)-304', '303, 304', '101 to 105']) assert.equal(sectionsOf(some), `Sections ${some}`);
 });
 
-test('matchDirection names broader/narrower only for RefSpec-reviewed matches', () => {
+test('matchDirection names a direction only when a review or the headings settle it', () => {
   assert.equal(matchDirection('wider', [['review', 'RefSpec, blind', '2026-12-26']]), 'broader');
   assert.equal(matchDirection('tighter', [['review', 'RefSpec, blind', '2026-12-26']]), 'narrower');
   assert.equal(matchDirection('wider', [['stated', 'Library of Congress', '2026-01-01']]), null);
   assert.equal(matchDirection('tighter', [['stated', 'Library of Congress', '2026-01-01']]), null);
+  const worded = ['rule', 'The heading with the extra subdivision is the narrower one.', '2026-08-15'] as const;
+  assert.equal(matchDirection('tighter', [['stated', 'Library of Congress', '2026-08-15'], [...worded]]), 'narrower');
+  assert.equal(matchDirection('wider', [['stated', 'Library of Congress', '2026-08-15'], [...worded]]), 'broader');
   assert.equal(matchDirection('close', [['stated', 'Library of Congress', '2026-01-01']]), 'nearly the same');
 });
 
