@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { manifest, type List } from './data.ts';
-import { COLLECTIONS, count, many, QUESTIONS } from './words.ts';
+import { listNumber, manifest, type List } from './data.ts';
+import { COLLECTIONS, count, many, QUESTIONS, type Question as Asked } from './words.ts';
 
 export const url = {
   search: (q: string, list = '') => `/search/?q=${encodeURIComponent(q)}${list && `&in=${list}`}`,
@@ -138,25 +138,28 @@ export const Kind = ({ list, more }: { list: List; more?: string | null }) => (
   <small class="kind"><Icon name={list.collection} /><span>{[list.name, more].filter(Boolean).join('. ')}</span></small>
 );
 
-/** Asks a question of one group of lists. */
+const Question = ({ path, icon, ask, hint }: Asked) => <a class="q" href={path}><Icon name={icon} /><b>{ask}</b><small>{hint}</small></a>;
+
+/** Asks a question of one group of lists. The first ones are about everyday things, for someone new here. */
 export const Questions = () => (
   <div class="qs">
-    {QUESTIONS.map((q) => (
-      <a class="q" href={q.path}><Icon name={q.icon} /><b>{q.ask}</b><small>{q.hint}</small></a>
-    ))}
-    <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Pick any two things, such as an agency and a law, and see what ties them</small></a>
-    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text, then read it in a doctor’s words, or in Japanese</small></a>
+    {QUESTIONS.slice(0, 2).map((q) => <Question {...q} />)}
+    <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Such as the EPA and the Clean Water Act: 106 regulations</small></a>
+    {QUESTIONS.slice(2).map((q) => <Question {...q} />)}
+    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text to find its subjects, agencies and laws</small></a>
   </div>
 );
 
 export function Collections() {
   const sizes = COLLECTIONS.map(([id]) => manifest.lists.filter((l) => l.collection === id).reduce((sum, l) => sum + l.count, 0));
+  const size = (slug: string) => count(manifest.lists[listNumber(slug)]?.count ?? 0);
+  const regulations = `${size('cfr')} CFR parts, ${size('omb-form')} government forms, and a few code lists`;
   return (
     <ul class="rows">
       {COLLECTIONS.map(([id, name, about], i) => (
         <li>
           <a class="thing" href={`/lists/?in=${id}`}>
-            <span><b>{name}</b><small>{about}</small></span>
+            <span><b>{name}</b><small>{id === 'regulations' ? regulations : about}</small></span>
             <span>{id === 'ids' ? many(sizes[i], 'kind') : many(sizes[i], 'record')}</span>
           </a>
         </li>

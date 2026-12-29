@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { manifest, record, start } from './src/data.ts';
+import { nearbySubjects } from './src/ideas.ts';
 import { TIES } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
@@ -217,4 +218,18 @@ test('shared authorities require named links, even when a range also overlaps', 
   assert.equal(range.found.kind, 'range');
   assert.ok(middles(range.found).includes('usc/20-1684'));
   assert.equal(namedAuthorities(range).size, 0);
+});
+
+test('the front page and the connection page state the ties between the EPA and the Clean Water Act', { skip }, async () => {
+  const found = await ask(EPA, WATER);
+  assert.ok(found.kind === 'regulations');
+  // These numbers are printed in ui.tsx and connected.tsx.
+  assert.deepEqual([found.ways.length, found.cited], [106, 30]);
+});
+
+test('a thing that no regulation is filed under leads to subjects nearby', { skip }, async () => {
+  const names = async (text: string) => (await nearbySubjects(text)).map(({ name }) => name);
+  assert.equal((await names('dogs'))[0], 'Pets');
+  assert.ok((await names('sunscreen')).includes('Cosmetics'));
+  assert.deepEqual(await names('zzzz'), []);
 });

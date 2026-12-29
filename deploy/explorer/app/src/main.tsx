@@ -18,7 +18,7 @@ import { QUESTIONS } from './words.ts';
 const NAV = [
   ['/', 'Home'],
   ['/lists/', 'Browse all'],
-  ['/read/', 'Paste a text'],
+  ['/read/', 'Paste text'],
   ['/path/', 'Play'],
 ];
 
@@ -34,7 +34,7 @@ function Missing() {
   return (
     <>
       <h1>There is no page here</h1>
-      <p>Search for what you need, or <a href="/lists/">look through the lists</a>.</p>
+      <p>Search for what you need, or <a href="/lists/">browse all</a>.</p>
     </>
   );
 }

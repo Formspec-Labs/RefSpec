@@ -92,3 +92,9 @@ export function forms(word: string): string[] {
   const plural = /[^aeiou]y$/.test(word) ? word.slice(0, -1) + 'ies' : word + 's';
   return [word, plural, ...(word.endsWith('o') ? [word + 'es'] : [])];
 }
+
+/** Whether a title has every word of the text, in one spelling or another. */
+export function titled(text: string, title: string): boolean {
+  const words = new Set(tokens(title));
+  return tokens(text).every((word) => forms(word).some((form) => words.has(form)));
+}
