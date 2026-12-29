@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { namesFor, pickWordFiles, samBridge, start, type Extra } from './src/data.ts';
-import { englishNames, goalDistances, ideaGraph, ideaNamed, solveIdeaPath, ideasFor, shouldShowIdeaFirst, solution, split, type Idea } from './src/ideas.ts';
+import { connectStart, englishNames, goalDistances, ideaGraph, ideaNamed, leadsToRules, otherTopics, solveIdeaPath, ideasFor, shouldShowIdeaFirst, solution, split, tierOf, type Idea, type Topic } from './src/ideas.ts';
 import { agencyMatcher } from './src/passage.ts';
 import { fold, place } from './src/text.ts';
-import { GROUPS, MAP_GROUPS, matchDirection, namedLawLinks, TIES, uscStateText } from './src/words.ts';
+import { attested, GRADE, GROUPS, MAP_GROUPS, matchDirection, namedLawLinks, TIES, uscStateText, WORDS_ONLY } from './src/words.ts';
 
 test('pickWordFiles skips LCSH numeric sh buckets for alphabetic words', () => {
   const words = [
@@ -43,6 +43,85 @@ test('shouldShowIdeaFirst puts exact agency, law, or regulation matches ahead of
   assert.equal(shouldShowIdeaFirst(true, []), true);
   assert.equal(shouldShowIdeaFirst(false, ['subjects']), false);
   assert.equal(shouldShowIdeaFirst(true, ['subjects'], 'gnd'), false);
+});
+
+test('an idea that leads to no regulation goes first only when no agency, law or regulation matches', () => {
+  const heading: Idea = { k: 'lcsh/a', n: 'Income', m: [] };
+  const leading: Idea[] = [
+    { ...heading, r: 3 },
+    { ...heading, t: [['sent', 'Immunization', 10, 1]] },
+    { ...heading, nr: [['lcsh/wages', 'Wages', 157, 'v']] },
+  ];
+  for (const idea of leading) {
+    assert.equal(leadsToRules(idea), true);
+    assert.equal(shouldShowIdeaFirst(true, ['subjects'], undefined, idea, 40), true);
+    assert.equal(shouldShowIdeaFirst(true, ['subjects'], undefined, idea), true);
+    // An exact agency, law or regulation still comes first, and so does English before a translation.
+    assert.equal(shouldShowIdeaFirst(true, ['regulations'], undefined, idea, 0), false);
+    assert.equal(shouldShowIdeaFirst(true, [], 'gnd', idea, 0), false);
+  }
+  // Topics to try and titles that name it are not regulations filed anywhere near it.
+  const empty: Idea[] = [heading, { ...heading, r: 0, t: [], nr: [] }, { ...heading, o: [['up', 'Finance', 9]], p: [['26-1', 'Income taxes', '26 CFR Part 1', 'Income']] }];
+  for (const idea of empty) {
+    assert.equal(leadsToRules(idea), false);
+    assert.equal(shouldShowIdeaFirst(true, ['subjects'], undefined, idea, 3), false);
+    assert.equal(shouldShowIdeaFirst(true, ['subjects'], undefined, idea, 0), true);
+    // Nobody counted the agencies, laws and regulations, so nobody may say that there were none.
+    assert.equal(shouldShowIdeaFirst(true, ['subjects'], undefined, idea), false);
+  }
+  // A caller that passes no idea gets the answer it always got.
+  assert.equal(shouldShowIdeaFirst(true, ['subjects'], undefined, null, 3), true);
+  assert.equal(shouldShowIdeaFirst(false, [], undefined, leading[0], 0), false);
+});
+
+test('a member stands in one of three groups by who vouches for it', () => {
+  assert.deepEqual([tierOf('', 'lcsh'), tierOf('', 'fr-topic'), tierOf('same', 'mesh'), tierOf('same', 'gnd')], [1, 1, 1, 1]);
+  // Only the Federal Register's topics are matched by review. A chain and a near match are not a publisher's word either.
+  assert.deepEqual([tierOf('same', 'fr-topic'), tierOf('close', 'fr-topic'), tierOf('close', 'gnd'), tierOf('derived_2hop', 'gemet')], [2, 2, 2, 2]);
+  assert.deepEqual([tierOf('words', 'nasa'), tierOf('words', 'fr-topic')], [3, 3]);
+  assert.equal(GRADE.same, 'Same concept');
+  assert.equal(GRADE.close, 'Nearly the same — not asserted identical');
+  assert.equal(WORDS_ONLY, 'Same words only — not stated by either publisher; excluded from connections and regulation counts');
+});
+
+test('a stated match names who says so and which of the two lists they publish', () => {
+  const sides: [string, string][] = [['Library of Congress', 'this list'], ['Publications Office of the European Union', 'the other list']];
+  assert.equal(attested(['stated', 'Library of Congress', '2026-08-15'], sides), 'Library of Congress, which publishes this list, says so, Aug 15, 2026');
+  assert.equal(attested(['stated', 'Publications Office of the European Union', '2026-08-06'], sides),
+    'Publications Office of the European Union, which publishes the other list, says so, Aug 6, 2026');
+  assert.equal(attested(['stated', 'Galter Library, Northwestern University', '2026-08-15'], sides),
+    'Galter Library, Northwestern University, which publishes neither, says so, Aug 15, 2026');
+  assert.equal(attested(['stated', 'Library of Congress', '2026-08-15'], [['Library of Congress', 'this list'], ['Library of Congress', 'the other list']]),
+    'Library of Congress, which publishes both lists, says so, Aug 15, 2026');
+  // A review or a rule speaks from neither side, and keeps the words that say what it is.
+  assert.equal(attested(['review', 'RefSpec, blind', '2026-12-26'], sides), 'Matched by RefSpec AI reviewers who worked apart, Dec 26, 2026');
+  assert.equal(attested(['rule', 'Both lists use the same words, apart from case and punctuation.', '2026-12-26'], sides),
+    'Worked out by a rule: both lists use the same words, apart from case and punctuation');
+  assert.equal(attested(['review', 'Library of Congress', '2026-12-26'], sides), 'Checked by RefSpec reviewers, Dec 26, 2026');
+});
+
+test('a connection starts from a Federal Register topic, never from a library heading alone', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'lcsh' }, { slug: 'fr-topic' }, { slug: 'nasa' }] }));
+  await start();
+  const heading: Idea = { k: 'lcsh/a', n: 'Taxation', m: [[0, 'a', 'Taxation', '']] };
+  assert.equal(connectStart(heading), undefined);
+  // Neither its neighbors, nor topics to try, nor a record that only shares its words gives it an address of its own.
+  const beside: Idea = { ...heading, m: [...heading.m, [2, 'n', 'Taxation', 'words'], [1, 'mint', 'Taxation', 'words']], o: [['up', 'Finance', 9]], nr: [['lcsh/b', 'Income tax', 73, 'v']] };
+  assert.equal(connectStart(beside), undefined);
+  // A matched topic is a real address even while no regulation is filed under it.
+  const matched: Idea = { ...heading, m: [...heading.m, [1, 'taxes', 'Taxes', 'close'], [1, 'duty', 'Customs duties', 'same']] };
+  assert.deepEqual(connectStart({ ...matched, t: [] }), ['fr-topic/duty', 'Customs duties']);
+  assert.deepEqual(connectStart({ ...matched, m: matched.m.slice(0, 2) }), ['fr-topic/taxes', 'Taxes']);
+  // With regulations, the topic that holds the most. The thesaurus can send a name to a topic that is no member.
+  assert.deepEqual(connectStart({ ...matched, t: [['few', 'Excise taxes', 4], ['most', 'Taxes', 39], ['sent', 'Revenue', 12, 1]] }), ['fr-topic/most', 'Taxes']);
+  assert.deepEqual(connectStart({ ...heading, t: [['sent', 'Immunization', 10, 1]] }), ['fr-topic/sent', 'Immunization']);
+});
+
+test('a topic to try is listed only once when a narrower lead has the same name', () => {
+  const o: Topic[] = [['a', 'Herbicides', 2], ['b', 'Chemicals', 75]];
+  assert.deepEqual(otherTopics({ o, nr: [['lcsh/a', 'herbicides', 2, 'v']] }), [o[1]]);
+  assert.deepEqual(otherTopics({ o }), o);
+  assert.deepEqual(otherTopics({ nr: [['lcsh/c', 'Herbicides', 2, 'v']] }), []);
 });
 
 test('uscStateText distinguishes repealed, transferred, omitted, and renumbered sections', () => {

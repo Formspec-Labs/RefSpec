@@ -269,9 +269,11 @@ function LiveStep({ hop, answer, end }: { hop: LiveGraphHop; answer: Answer; end
 
 function LiveGraphPaths({ answer }: { answer: Answer }) {
   const { a, b, found } = answer;
-  const [paths, show] = useState<LiveGraphPath[]>([]);
-  useEffect(() => watchLivePaths(a.key, b.key, found.kind, show), [a.key, b.key, found.kind]);
-  if (!paths.length) return null;
+  const [{ paths, note }, show] = useState<{ paths: LiveGraphPath[]; note?: string }>({ paths: [] });
+  useEffect(() => watchLivePaths(a.key, b.key, found.kind, (routes, left) => show({ paths: routes, note: left })), [a.key, b.key, found.kind]);
+  // A search that was cut short says so, and does not pass for one that found nothing.
+  const open = note && <p class="quiet below">{note}</p>;
+  if (!paths.length) return open || null;
   return (
     <Section title="Live catalog graph" side="These links show how catalog records connect. They do not establish legal authority.">
       {paths.map(({ hops }) => (
@@ -282,6 +284,7 @@ function LiveGraphPaths({ answer }: { answer: Answer }) {
           </ol>
         </div>
       ))}
+      {open}
     </Section>
   );
 }

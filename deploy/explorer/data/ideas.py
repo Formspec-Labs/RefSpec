@@ -338,6 +338,7 @@ def neighbors(held, ideas):
 
 
 NEARBY = 5
+ROLLED = 5
 LINKING = {"and", "for", "in", "of", "the", "with"}
 PHRASE = 6
 TITLES = 40
@@ -361,7 +362,7 @@ def subjects(held, ideas, near):
     own, sent, called = [], [], []
     for members in ideas:
         words = fold(held.name(members[0][0]))
-        own.append({i for i, how in members if held.slug(i) == TOPIC and how != "words" and held.regulations(i)})
+        own.append(own_topics(held, members))
         sent.append(see.get(words, set()) - own[-1])
         kept = [i for i, how in members if how in ("", "same") and held.slug(i) not in FOREIGN]
         called.append({f" {fold(name)} " for i in kept for name in held.others(i)} if own[-1] else set())
@@ -522,8 +523,41 @@ def qualified_heads(held, ideas):
             yield head, n
 
 
+def own_topics(held, members):
+    """An idea's topics that regulations are filed under. A record that joined by its words alone is not one of them."""
+    return {i for i, how in members if held.slug(i) == TOPIC and how != "words" and held.regulations(i)}
+
+
+def filed(held, members):
+    """The CFR parts filed under an idea's own topics. A part that two of them hold is there once."""
+    return {part for i in own_topics(held, members) for part in held.regulations(i)}
+
+
 def rule_count(held, members):
-    return len({part for i, _ in members if held.slug(i) == TOPIC for part in held.regulations(i)})
+    return len(filed(held, members))
+
+
+def rollup(held, ideas, near):
+    """List up to five direct narrower ideas with regulations under a starting topic or a same-concept match.
+
+    Each row holds the child's address, name, page count and direction ("v"). Rank by page count and list each
+    distinct set of regulations once. A child reached through a skipped heading is ineligible.
+    """
+    parts = [frozenset(filed(held, members)) for members in ideas]
+    eligible = [own_topics(held, ((i, how) for i, how in members if how in ("", "same"))) for members in ideas]
+    labels = [(held.name(members[0][0]), held.key(members[0][0])) for members in ideas]
+    for n, links in enumerate(near):
+        shown, rows = {parts[n]}, []
+        direct = (m for m, via in links["v"].items() if via is None and eligible[m])
+        for m in sorted(direct, key=lambda m: (-len(parts[m]), labels[m])):
+            if parts[m] in shown:
+                continue
+            shown.add(parts[m])
+            name, key = labels[m]
+            rows.append([key, name, len(parts[m]), "v"])
+            if len(rows) == ROLLED:
+                break
+        yield rows
 
 
 def primary_names(held, ideas):
@@ -674,9 +708,10 @@ def add_ideas(out):
     described = [describe(held, members, near[n], label, also.get(n)) for n, members in enumerate(ideas)]
     add_definitions(held, described)
     leads = list(subjects(held, ideas, near))
-    extra = zip(leads, titled(held, ideas, held.parts, [own for own, _ in leads]), strict=True)
-    for idea, ((own, others), parts) in zip(described, extra, strict=True):
-        idea |= {k: v for k, v in (("t", own), ("o", others), ("p", parts)) if v}
+    named = titled(held, ideas, held.parts, [own for own, _ in leads])
+    extra = zip(leads, named, rollup(held, ideas, near), strict=True)
+    for idea, ((own, others), parts, rolled) in zip(described, extra, strict=True):
+        idea |= {k: v for k, v in (("t", own), ("o", others), ("p", parts), ("nr", rolled)) if v}
     files = {"graph": pack_ideas_csr(described, compact=True)}
     for start in range(0, len(described), IDEAS_PER_FILE):
         files[str(start // IDEAS_PER_FILE)] = orjson.dumps(described[start : start + IDEAS_PER_FILE])

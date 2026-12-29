@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import { watchLivePaths } from './src/connect.ts';
+import { liveNote, watchLivePaths } from './src/connect.ts';
 import {
-  liveGraphNeighbors, liveGraphPaths, parseIdeasCsr,
-  type LiveGraphOptions, type LiveGraphPathsRequest,
+  liveGraphNeighbors, liveGraphPaths, liveGraphPathsWithStatus, parseIdeasCsr,
+  type LiveGraphOptions, type LiveGraphPathsRequest, type LiveGraphPathsStatus,
 } from './src/fastGraph.ts';
 
 // Frozen bytes from graph_csr_export.pack_ideas_csr(IDEAS) in test_graph_csr_export.py
@@ -348,4 +348,79 @@ test('LiveGraphPaths only augments eligible pairs and drops aborted, empty and o
   await setImmediate();
   assert.equal(calls.length, 4);
   assert.deepEqual(shown, [paths.paths]);
+});
+
+test('a status keeps an unread or filtered reply apart from a failed one, and the old reader still drops both', async () => {
+  const req = { start, target, maxHops: 1 };
+  const read = { paths: paths.paths, unread: false, filteredWithheld: 0 };
+  const none = { ...read, paths: [] };
+  const answers: [change: object, status: object, old: unknown][] = [
+    [{}, read, paths.paths],
+    [{ paths: [] }, none, []],
+    [{ unread: true }, { ...read, unread: true }, null],
+    [{ unread: true, paths: [], note: 'Partial results' }, { ...none, unread: true, note: 'Partial results' }, null],
+    [{ paths: [], filteredWithheld: 2 }, { ...none, filteredWithheld: 2 }, null],
+    [{ filteredWithheld: 2 }, { ...read, filteredWithheld: 2 }, paths.paths],
+    [{ unread: true, paths: [], filteredWithheld: 2 }, { ...none, unread: true, filteredWithheld: 2 }, null],
+  ];
+  for (const [change, status, old] of answers) {
+    assert.deepEqual(await liveGraphPathsWithStatus(req, reply({ ...paths, ...change })), status);
+    assert.deepEqual(await liveGraphPaths(req, reply({ ...paths, ...change })), old);
+  }
+  // Nothing well-formed came back, so there is no status to report. Being unread excuses no broken reply.
+  const failures: LiveGraphOptions[] = [
+    { fetchImpl: async () => { throw new TypeError('offline'); } },
+    ...[302, 409, 503].map((status) => ({ fetchImpl: async () => Response.json({ ...paths, unread: true }, { status }) })),
+    { fetchImpl: async () => new Response('{') },
+    { fetchImpl: async () => new Promise<Response>(() => {}), timeoutMs: 15 },
+    { ...reply({ ...paths, unread: true }), enabled: false },
+    ...[
+      { unread: null }, { unread: true, schema_version: 'old' }, { unread: true, start: target }, { unread: true, paths: null },
+      { unread: true, paths: [{ hops: [external] }] }, { unread: true, filteredWithheld: 0 }, { filteredWithheld: '2' }, { note: '' },
+    ].map((change) => reply({ ...paths, ...change })),
+  ];
+  for (const options of failures) {
+    assert.equal(await liveGraphPathsWithStatus(req, options), null);
+    assert.equal(await liveGraphPaths(req, options), null);
+  }
+  assert.equal(await liveGraphPathsWithStatus({ start, maxHops: 7 }, reply({ ...paths, unread: true })), null);
+});
+
+test('a live search that stopped early or held links back says so instead of showing nothing', async (t) => {
+  const early = 'The live catalog search stopped before it had checked every route.';
+  const held = 'The live catalog search held back 2 links under its filter.';
+  const unproven = 'That no route is shown here does not prove that none exists.';
+  const more = 'Other routes may exist, some of them shorter.';
+  const status = (change: Partial<LiveGraphPathsStatus>) => ({ paths: [], unread: false, filteredWithheld: 0, ...change });
+  assert.equal(liveNote(status({})), undefined);
+  assert.equal(liveNote(status({ paths: [{ hops: [] }] })), undefined);
+  assert.equal(liveNote(status({ unread: true })), `${early} ${unproven}`);
+  assert.equal(liveNote(status({ filteredWithheld: 2 })), `${held} ${unproven}`);
+  assert.equal(liveNote(status({ unread: true, filteredWithheld: 1 })),
+    `The live catalog search stopped before it had checked every route and held back 1 link under its filter. ${unproven}`);
+
+  const a = 'regsgov/EPA', b = 'agency/environmental-protection-agency';
+  let result: object | null = paths;
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (!result) throw new TypeError('offline');
+    return Response.json(result);
+  });
+  const shown: unknown[] = [];
+  const watch = async (next: object | null) => {
+    result = next;
+    watchLivePaths(a, b, 'none', (found, note) => shown.push([found, note]));
+    await setImmediate();
+  };
+  // A failed search, a broken reply, and a search that read every route and found none all stay silent.
+  for (const silent of [null, { ...paths, unread: true, start: target }, { ...paths, paths: [] }]) await watch(silent);
+  assert.deepEqual(shown, []);
+  await watch({ ...paths, unread: true, paths: [] });
+  await watch({ ...paths, paths: [], filteredWithheld: 2 });
+  await watch({ ...paths, unread: true });
+  await watch({ ...paths, filteredWithheld: 2 });
+  await watch(paths);
+  assert.deepEqual(shown, [
+    [[], `${early} ${unproven}`], [[], `${held} ${unproven}`],
+    [paths.paths, `${early} ${more}`], [paths.paths, `${held} ${more}`], [paths.paths, undefined],
+  ]);
 });

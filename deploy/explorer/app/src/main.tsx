@@ -17,6 +17,8 @@ import { QUESTIONS } from './words.ts';
 
 const NAV = [
   ['/', 'Home'],
+  ['/search/', 'Search'],
+  ['/connect/', 'Connect'],
   ['/lists/', 'Browse all'],
   ['/read/', 'Paste text'],
   ['/path/', 'Play'],
