@@ -34,6 +34,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import orjson
+from agrovoc_links import add_definitions, reconcile_related
 from graph_csr_export import check_graph_size, pack_ideas_csr
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
@@ -322,13 +323,14 @@ def neighbors(held, ideas):
                     related[owner[j]].add(n)
 
     repair_cycles(parents)
+    reconcile_related(held, ideas, parents, related)
     result = [{"w": {}, "v": {}, "s": {}} for _ in ideas]
     for child, above in enumerate(parents):
         for parent in sorted(above):
             via = above[parent][1]
             result[child]["w"][parent] = result[parent]["v"][child] = via
     for n, others in enumerate(related):
-        result[n]["s"] = dict.fromkeys(sorted(others - result[n]["w"].keys() - result[n]["v"].keys()))
+        result[n]["s"] = dict.fromkeys(sorted(others))
     return result
 
 
@@ -547,6 +549,7 @@ def add_ideas(out):
         return [held.key(i), held.name(i)]
 
     described = [describe(held, members, near[n], label, also.get(n)) for n, members in enumerate(ideas)]
+    add_definitions(held, described)
     files = {"graph": pack_ideas_csr(described, compact=True)}
     for start in range(0, len(described), IDEAS_PER_FILE):
         files[str(start // IDEAS_PER_FILE)] = orjson.dumps(described[start : start + IDEAS_PER_FILE])
