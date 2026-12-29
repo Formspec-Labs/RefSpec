@@ -8,6 +8,7 @@ semicolon only amended it, so it is left out.
 rules.json.xz: the text of the CFR part that each object in the house shows first, a paragraph a line.
 """
 
+import gzip
 import hashlib
 import html
 import json
@@ -15,6 +16,8 @@ import lzma
 import re
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -23,7 +26,7 @@ OUT = Path(__file__).resolve().parents[1]
 CODE = "https://uscode.house.gov/download/releasepoints/us/pl/119/102/xml_uscAll@119-102.zip"
 CODE_SHA256 = "55c8d19543c4a972a33e33532b592ac3984c83fdcb04de9f5a64ef1f8483d300"
 RULES_DATE = "2026-12-21"
-RULES = "7-1212 7-1214 7-1215 16-23 16-1500 16-1507 16-1512 16-1513 16-1630 16-1700 16-1750 21-118 21-135 21-740 21-1030 24-5 40-745 47-79"
+RULES = "7-1212 7-1214 7-1215 16-23 16-1250 16-1500 16-1507 16-1512 16-1513 16-1630 16-1700 16-1750 21-118 21-135 21-740 21-1030 24-5 24-960 40-745 47-79"
 START = re.compile(r'<section [^>]*?identifier="/us/usc/t(\d+)/s([^"/]+)"')
 CREDIT = re.compile(r"<sourceCredit[^>]*>(.*?)</sourceCredit>", re.S)
 
@@ -33,9 +36,17 @@ def flat(markup):
 
 
 def get(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(request, timeout=600) as response:
-        return response.read()
+    """eCFR answers 406 unless the request allows compression, and 429 when asked too fast."""
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Encoding": "gzip"})
+    for wait in (10, 30, 60, 120, None):
+        try:
+            with urllib.request.urlopen(request, timeout=600) as response:
+                body = response.read()
+                return gzip.decompress(body) if response.headers.get("Content-Encoding") == "gzip" else body
+        except urllib.error.HTTPError as error:
+            if wait is None or error.code not in (429, 500, 502, 503, 504):
+                raise
+            time.sleep(wait)
 
 
 def credits(path):
