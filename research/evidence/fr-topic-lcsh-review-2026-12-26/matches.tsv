@@ -287,6 +287,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-75c7-8023-af1553d88b41	Federal home loan banks	exactMatch	sh85047614	Federal home loan banks	both
 019fc4eb-9000-707f-bc22-8c27600f1fde	Feed grains	closeMatch	sh85056227	Grain as feed	both
 019fc4eb-9000-7ae4-8e1b-aef517f66ad1	Feedlots	exactMatch	sh85047657	Feedlots	both
+019fc4eb-9000-7700-9664-a6b47145c388	Fees	narrowMatch	sh85141551	User charges	followup
 019fc4eb-9000-70f2-9a4e-fcf160172d7b	Fertilizers	exactMatch	sh85047919	Fertilizers	both
 019fc4eb-9000-7ca7-8996-c6202efafb31	Fiduciaries	closeMatch	sh85138271	Trusts and trustees	both
 019fc4eb-9000-7dbe-bf9d-80e353ee8dcf	Filberts	exactMatch	sh96002269	Hazelnuts	both
@@ -359,6 +360,7 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7bfa-90a4-79275e282675	Goats	exactMatch	sh85055494	Goats	both
 019fc4eb-9000-7e6f-817e-99b630aa0c4b	Gold	exactMatch	sh85055692	Gold	both
 019fc4eb-9000-7d14-947a-8f78f23b6442	Government contracts	exactMatch	sh85108628	Public contracts	both
+019fc4eb-9000-7cff-b6c4-ad0e6d15b4fb	Government employees	narrowMatch	sh85026387	Civil service	followup
 019fc4eb-9000-7adf-a139-c676027df93a	Government procurement	exactMatch	sh85056099	Government purchasing	both
 019fc4eb-9000-76fe-9c33-3bf2fcc38d20	Government property	exactMatch	sh85056093	Government property	both
 019fc4eb-9000-7ee7-8ff0-c0c647669fec	Government property management	broadMatch	sh85056093	Government property	weaker
@@ -618,6 +620,8 @@ topic	topic_name	relation	heading	heading_name	agreed
 019fc4eb-9000-7f94-8011-d6733ac9e22b	Mortgages	exactMatch	sh85087395	Mortgages	both
 019fc4eb-9000-70fb-b6fb-24301b3f0288	Motion pictures	exactMatch	sh85088084	Motion pictures	both
 019fc4eb-9000-7bc8-8d4d-3b0a8b5aeff8	Motor carriers	closeMatch	sh85137053	Transportation, Automotive	both
+019fc4eb-9000-7743-bef6-46b1b9aa4cac	Motor vehicle pollution	narrowMatch	sh85010310	Automobiles--Motors--Exhaust gas	followup
+019fc4eb-9000-7f18-9f89-2f60051ceb3c	Motor vehicle safety	narrowMatch	sh85010362	Automobiles--Safety measures	followup
 019fc4eb-9000-700d-9d9b-a84877910aa4	Motor vehicles	exactMatch	sh85087597	Motor vehicles	both
 019fc4eb-9000-7124-8ac7-d3a2e18df3a7	Moving of household goods	closeMatch	sh85088023	Moving, Household	both
 019fc4eb-9000-7a2f-b8c8-6b97fe51857a	Museums	exactMatch	sh85088723	Museums	both

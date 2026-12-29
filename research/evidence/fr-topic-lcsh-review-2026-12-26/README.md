@@ -1,8 +1,10 @@
 # Federal Register topics matched to Library of Congress headings, 2026-12-26
 
 A blind review of all 1,044 Federal Register topics against the Library of Congress Subject
-Headings (LCSH). No publisher states these matches (REF-036). `matches.tsv` holds 1,002
-matches for 898 topics, and `unmatched.tsv` lists the 146 topics left without one.
+Headings (LCSH). RefSpec reviewed these matches (REF-036). The blind review and authority
+audit yielded 1,002 matches for 898 topics. The [follow-up review](#follow-up-coverage)
+raised that to 1,006 matches for 902 topics. `unmatched.tsv` lists the 66 topics that
+still have neither a heading nor a reviewed [agency or place link](../fr-topic-entity-links-2026-12-28/README.md).
 `deploy/explorer/data/subjects.py` reads `matches.tsv`. The decision is REF-092.
 
 ## How it was done
@@ -26,12 +28,13 @@ matches for 898 topics, and `unmatched.tsv` lists the 146 topics left without on
 | --- | ---: |
 | `exactMatch` | 502 |
 | `closeMatch` | 258 |
-| `narrowMatch` (the heading is one part of the topic) | 137 |
+| `narrowMatch` (the heading is one part of the topic) | 141 |
 | `broadMatch` (the heading contains the topic) | 105 |
 
 753 topics have an exact or close match. The `agreed` column distinguishes 855 first-round
-agreements (`both`), 123 agreements after settling (`settled`) and 24 directional matches
-(`weaker`). All stay in the explorer under REF-092.
+agreements (`both`), 123 agreements after settling (`settled`), 24 directional matches
+(`weaker`), and four narrower headings from the follow-up (`followup`). These links appear
+in Explorer under REF-092.
 
 ## Recheck on 2026-12-28
 
@@ -70,7 +73,7 @@ jurisdictions. It also allows `Government employees` under specific subjects. Th
 records on lines 287885 and 302953 belong only to `collection_LCSH_General`.
 Both Federal Register topics remain available as separate ideas in the explorer.
 
-The build accepts only the 911 IDs in `verified-headings.tsv`. The verifier requires
+At the end of that audit, 911 distinct IDs qualified for `verified-headings.tsv`. The verifier requires
 `collection_LCSHAuthorizedHeadings` for every ID. To reproduce the check from this directory, run
 
 ```sh
@@ -99,6 +102,25 @@ The other 32 omissions include all 26 `related` verdicts, one `unrelated` (193),
 `insufficient_evidence` (58) and four previously excluded pairs (119, 175, 182, 196).
 The original packets, answers and key remain unchanged.
 
+## Follow-up coverage
+
+The rechecked file had 146 unmatched topics. Four now have narrower LCSH links. The
+original packets and answers supplied the regulation examples. In the pinned Library of
+Congress MADS/RDF file, `verify_headings.py` checks each heading's authoritative label,
+authority type, MARC tag and membership in `collection_LCSHAuthorizedHeadings`.
+[`verified-headings.tsv`](verified-headings.tsv) records tag 150 for all four.
+
+| Federal Register topic | Narrower LCSH heading | Scope in the source |
+| --- | --- | --- |
+| Fees | `sh85141551` User charges | Line 388304 names `User fees` and `Fees and charges (User charges)` as variants. The packet includes rules titled “User fees” and “Certification program for access to the Death Master File.” The link covers fees for a service. |
+| Government employees | `sh85026387` Civil service | Line 273502 limits the heading to career government service and sends readers looking for broader government employment to jurisdiction-specific headings. The topic gives “Civil service system” as another name. |
+| Motor vehicle pollution | `sh85010310` Automobiles--Motors--Exhaust gas | Line 257337 lists `Automobile emissions` as a variant. The topic covers vehicle emissions, fuels and nonroad engines. The heading covers automobile exhaust. |
+| Motor vehicle safety | `sh85010362` Automobiles--Safety measures | Line 257389 cites accident prevention and narrower automobile safety headings. The topic also covers other vehicles. The similarly worded motor vehicle heading is specifically for congresses. |
+
+The audit kept the six authority exclusions above and the settling decisions for Lawn darts,
+Marketing agreements, Relocation assistance, and Equal access to justice. The remaining
+topic decisions are in the [follow-up evidence](../fr-topic-entity-links-2026-12-28/README.md#topics-without-a-link).
+
 ## Planted checks
 
 | Check | Rows | Result |
@@ -115,8 +137,8 @@ other agreed pairs did not get a third look.
 
 - All reviewers are Claude models, so they can share a blind spot. The gate's plan asks for two
   model families, and none other was available. No person has checked the matches.
-- Most unmatched topics are countries, states and agencies. The Library of Congress keeps those in
-  its name file, which RefSpec does not hold for them.
+- Agencies and places can have separate Explorer links from the follow-up. The reviewed LCSH
+  evidence covers the subject authority file. Many agency and place names belong to the name file.
 - Ten candidates and two suggestions for each topic do not prove that no better heading exists.
 
 ## Files
