@@ -15,9 +15,7 @@ RECORD_BYTES = 160_000
 WORD_BYTES = 48_000
 KEY_FILES = 2048
 BROWSE_ROWS = 500
-# A long popular-name index mostly names parts of a law (REF-104).
-LAW_ALIAS_LIMIT = 12
-LCSH_CODE = re.compile(r"sh\d+")
+LCSH_CODE = re.compile(r"sh\d{8,10}")
 
 GROUP_ORDER = [
     "use", "usedfor", "parent", "children", "same", "close", "wider", "tighter", "nearby", "group",
@@ -94,6 +92,36 @@ def varints(numbers):
             gap >>= 7
         out.append(gap)
     return bytes(out)
+
+
+def law_riders(row):
+    """Only suppress names cited inside the act. Its opening page can carry several whole-law titles."""
+    names = row["x"].get("names", ())
+    act = row["x"].get("act")
+    page = re.fullmatch(r"(\d+) Stat\. (\d+)", act[1] or "") if act else None
+    # As in read.own_name, use the first cited page when the act has no published start.
+    start = tuple(map(int, page.groups())) if page else min((tuple(p) for _, _, p in names if p), default=None)
+    if not start:
+        return set()
+    # Some older omnibus laws cite every division on the opening page. Look
+    # for separate Code titles, since two names of one law can cite different
+    # sections in the same title (the Tunney Act, 15 USC 1 and 16).
+    opening = defaultdict(set)
+    for name, places, cite in names:
+        if cite and tuple(cite) == start:
+            opening[name].update(title for title, _ in places)
+    filed = [titles for titles in opening.values() if titles]
+    divided = len(filed) > 1 and not set.intersection(*filed)
+    primary = opening.get(row["label"], set())
+    riders, whole = set(), set()
+    for name, _, cite in names:
+        later = cite and cite[0] == start[0] and cite[1] > start[1]
+        separate = divided and cite and tuple(cite) == start and primary.isdisjoint(opening[name])
+        if later or separate:
+            riders.add(name)
+        else:
+            whole.add(name)
+    return riders - whole
 
 
 def write(records, lists, sources, out, meta):
@@ -190,7 +218,7 @@ def write(records, lists, sources, out, meta):
     for n, i in enumerate(order):
         row = rows[i]
         primary = {row["label"], row["code"] or "", *row["also"]}
-        omnibus = row["list"] == "law" and len(row["alts"]) > LAW_ALIAS_LIMIT
+        riders = law_riders(row) - primary if row["list"] == "law" and row["alts"] else ()
         words = set()
         for text in primary.union(a[0] for a in row["alts"]):
             split = tokens(text)
@@ -200,8 +228,8 @@ def write(records, lists, sources, out, meta):
             # prefix index with half a million sh numbers or unrelated laws.
             if row["list"] == "lcsh":
                 if text != row["code"]:
-                    words.update(word for word in split if not LCSH_CODE.match(word))
-            elif not omnibus or text in primary:
+                    words.update(word for word in split if not LCSH_CODE.fullmatch(word))
+            elif text not in riders:
                 words.update(split)
         hashes.append((*place(f"{row['list']}/{row['local']}"), n))
         for word in words:

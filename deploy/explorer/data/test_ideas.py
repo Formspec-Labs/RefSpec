@@ -11,7 +11,7 @@ import orjson
 import pytest
 from ideas import Held, add_ideas, describe, group, names, neighbors, plain, puzzles, walk
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
-from text import place
+from text import fold, place
 from write import pack
 
 from refspec.atlas.vocabulary_pack_build import _iterative_tarjan_sccs
@@ -129,30 +129,71 @@ def test_primary_names_beat_member_names_and_untrusted_aliases(tmp_path):
         {
             "lcsh/a": ("Inflationary universe", {"same": "wikidata/a mesh/a fr-topic/a", "close": "eurovoc/b"}),
             "wikidata/a": ("Inflation", {}, {"a": [["Dubious"]]}),
-            "mesh/a": ("Arts", {}),
+            "mesh/a": ("Arts", {}, {"a": [["Inflation"], ["Agency"]]}),
             "eurovoc/b": ("Agency", {}, {"a": [["Unverified"]]}),
             "fr-topic/a": ("Cosmology", {}),
-            "lcsh/b": ("Inflation (Finance)", {"same": "fr-topic/b"}),
+            "lcsh/b": ("Inflation (Finance)", {"same": "fr-topic/b", "broader": "lcsh/finance"}),
+            "lcsh/finance": ("Finance", {}),
             "fr-topic/b": ("Economics", {}),
-            "lcsh/c": ("Agency (Law)", {"same": "fr-topic/c"}),
+            "lcsh/c": ("Agency (Law)", {"same": "fr-topic/c", "broader": "lcsh/law"}),
+            "lcsh/law": ("Commercial law", {}),
+            "lcsh/roman": ("Agency (Roman law)", {}),
             "fr-topic/c": ("Contracts", {}),
             "lcsh/d": ("Art", {"same": "fr-topic/d nalt/d"}),
             "nalt/d": ("Art", {}),
             "fr-topic/d": ("Fine art", {}),
-            "lcsh/e": ("Pointer (Dog breed)", {"same": "fr-topic/e"}),
+            "lcsh/e": ("Pointer (Dog breed)", {"same": "fr-topic/e", "close": "gnd/e wikidata/e"}),
+            "gnd/e": ("Pointer", {}),
+            "wikidata/e": ("Pointer", {}),
             "fr-topic/e": ("Dogs", {}),
             "lcsh/f": ("Arts", {"same": "fr-topic/f"}),
             "fr-topic/f": ("Humanities", {}),
         },
     )
     groups = group(held)
-    english, _ = names(held, groups)
+    english, foreign = names(held, groups)
     assert [held.key(groups[english[name]][0][0]) for name in ("inflation", "agency", "art")] == [
         "lcsh/b",
         "lcsh/c",
         "lcsh/d",
     ]
     assert not {"dubious", "unverified", "pointer"} & english.keys()
+    assert "pointer" not in foreign
+
+
+def test_bare_headings_beat_aliases_only_for_a_single_supported_sense(tmp_path):
+    targets = {
+        "Fines": ("Fines (Penalties)", "Penalties"),
+        "Warrants": ("Warrants (Law)", "Search warrants"),
+        "Black holes": ("Black holes (Astronomy)", "Gravity"),
+        "Operating systems": ("Operating systems (Computers)", "Software"),
+        "Deep space": ("Deep space (Astronomy)", "Space travel"),
+    }
+    records = {
+        "lcsh/other": ("Other", {"same": "mesh/other fr-topic/other"}),
+        "mesh/other": ("Something else", {}, {"a": [[name] for name in targets]}),
+        "fr-topic/other": ("Miscellany", {}),
+        "lcsh/roman": ("Fines (Penalties) (Roman law)", {}),
+        "lcsh/a": ("Hot springs (Geology)", {"close": "fr-topic/a"}),
+        "lcsh/b": ("Hot spring (Resorts)", {"close": "fr-topic/b"}),
+        "lcsh/c": ("Gas giants (Astronomy)", {"close": "fr-topic/c"}),
+        "lcsh/filtered": ("Gas giant (Fiction)", {}),
+        "lcsh/d": ("White papers (Government)", {"close": "fr-topic/d"}),
+        "lcsh/bare": ("White paper", {}),
+        "lcsh/e": ("Green lights (Signals)", {"close": "fr-topic/e"}),
+        "lcsh/primary": ("Green light", {"close": "fr-topic/f"}),
+        **{f"fr-topic/{k}": (k, {}) for k in "abcdef"},
+    }
+    for i, (name, topic) in enumerate(targets.values()):
+        records[f"lcsh/{i}"] = name, {"close": f"fr-topic/{i}"}
+        records[f"fr-topic/{i}"] = topic, {}
+    held = sample(tmp_path, records)
+    groups = group(held)
+    english, _ = names(held, groups)
+    for bare, (name, _) in targets.items():
+        assert english[fold(bare)] == english[fold(name)]
+    assert not {"hot spring", "gas giant", "white paper"} & english.keys()
+    assert held.key(groups[english["green light"]][0][0]) == "lcsh/primary"
 
 
 @pytest.mark.parametrize(("first", "second"), [("same", "same"), ("same", "close"), ("close", "same")])
@@ -269,6 +310,26 @@ def test_mesh_bridge_and_lower_authority_cycle_repair(tmp_path):
     assert not _iterative_tarjan_sccs({n: list(row["w"]) for n, row in enumerate(near)})
 
 
+def test_direct_mesh_witness_keeps_the_derived_lcsh_direction_without_a_via(tmp_path):
+    # If both directions were ranked as MeSH, the earlier A -> B would win.
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/a": ("A", {"same": "fr-topic/a mesh/a"}),
+            "lcsh/b": ("B", {"same": "fr-topic/b mesh/b", "broader": "lcsh/m"}),
+            "lcsh/m": ("Missing", {"broader": "lcsh/a"}),
+            "mesh/a": ("A", {"broader": "mesh/b"}),
+            "mesh/b": ("B", {"broader": "mesh/a"}),
+            "fr-topic/a": ("A", {}),
+            "fr-topic/b": ("B", {}),
+        },
+    )
+    result = described(held)
+    assert result["lcsh/b"]["w"] == [["lcsh/a", "A"]]
+    assert result["lcsh/a"]["v"] == [["lcsh/b", "B"]]
+    assert "w" not in result["lcsh/a"] and "v" not in result["lcsh/b"]
+
+
 def test_every_kept_child_has_a_way_back_even_at_large_hubs(tmp_path):
     records = {"lcsh/h": ("Hub", {"same": "fr-topic/h"}), "fr-topic/h": ("Hub", {})}
     for i in range(130):
@@ -322,3 +383,31 @@ def test_key_budget_splits_only_foreign_names_and_removes_stale_folders(tmp_path
     info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
     assert "foreignKeyFiles" not in info and not old.exists()
     assert place("~kaffee") in hashes("k") and not hashes("kf")
+
+
+@pytest.mark.parametrize("failure", ["shard", "manifest"])
+def test_failed_rebuild_keeps_the_published_manifest_and_shards(tmp_path, monkeypatch, failure):
+    sample(tmp_path, {"lcsh/a": ("Coffee", {"same": "fr-topic/a"}), "fr-topic/a": ("Coffee", {})})
+    monkeypatch.setattr(ideas, "KEY_FILES", 2)
+    add_ideas(tmp_path)
+    manifest = tmp_path / "manifest-2.json"
+    before = manifest.read_bytes()
+    old = tmp_path / "v" / orjson.loads(before)["ideas"]["at"]
+    published = {p: p.read_bytes() for p in old.rglob("*.bin")}
+    monkeypatch.setattr(ideas, "KEY_FILES", 3)  # new content hash
+    replace = Path.replace
+
+    def interrupt(path, target):
+        if (failure == "manifest" and target == manifest) or (failure == "shard" and target.name == "paths.bin"):
+            raise OSError("interrupted")
+        return replace(path, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", interrupt)
+        with pytest.raises(OSError, match="interrupted"):
+            add_ideas(tmp_path)
+    assert manifest.read_bytes() == before
+    assert all(p.read_bytes() == data for p, data in published.items())
+    add_ideas(tmp_path)
+    new = tmp_path / "v" / orjson.loads(manifest.read_bytes())["ideas"]["at"]
+    assert not old.exists() and (new / "k/2.bin").is_file()

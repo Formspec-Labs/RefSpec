@@ -28,6 +28,7 @@ from collections import Counter, defaultdict, deque
 from functools import cache
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import orjson
@@ -52,9 +53,7 @@ ENGLISH = [CENTER, "mesh", "eurovoc", "gemet", "nasa", "osti", "icpsr", "elsst",
 FOREIGN = ["ndl", "gnd", "rameau", "bne", "bncf", "yso"]
 SHELVES = [CENTER, "mesh", "eurovoc", "gemet", "nasa", "osti", "icpsr", "elsst"]
 AUTHORITY = {slug: rank for rank, slug in enumerate((CENTER, "mesh", "eurovoc", "gemet", TOPIC))}
-# Search defaults for two qualified headings with no bare English alias.
-# Stripping every qualifier would make "Pointer" mean the dog breed.
-SHORT_NAMES = {"Agency (Law)": "agency", "Inflation (Finance)": "inflation"}
+QUALIFIED = re.compile(r"([^()]+) \(([^()]+)\)")
 
 # Ideas most people know, to start and end a puzzle.
 FAMOUS = """Coffee|Volcanoes|Jazz|Bees|Bankruptcy|Pirates|Sleep|Moon|Chocolate|Democracy|Honey|Penguins|Happiness|Tea
@@ -289,9 +288,12 @@ def neighbors(held, ideas):
             return
         rank = AUTHORITY.get(slug, len(AUTHORITY))
         prior = parents[child].get(parent)
-        # A direct link always wins. Break ties by source, then by the intermediate's name.
-        if prior is None or (via is not None, rank, via) < (prior[1] is not None, *prior):
-            parents[child][parent] = rank, via
+        if prior is not None:
+            # A direct witness removes the display qualifier, never the stronger source's vote.
+            if prior[1] is None or (via is not None and prior < (rank, via)):
+                via = prior[1]
+            rank = min(rank, prior[0])
+        parents[child][parent] = rank, via
 
     for n, members in enumerate(ideas):
         for i, _ in members:
@@ -362,31 +364,80 @@ def puzzles(near, numbers):
     return sorted(found, key=len)
 
 
+def qualified_heads(held, ideas):
+    """Find a single general sense, checking even LCSH headings that didn't become ideas."""
+
+    def within(specific, general):
+        return specific == general or specific.endswith(" " + general)
+
+    candidates, contested = {}, set()
+    for n, members in enumerate(ideas):
+        root = members[0][0]
+        if held.slug(root) == CENTER and (match := QUALIFIED.fullmatch(held.name(root))):
+            head = fold(match[1])
+            if head in candidates:
+                contested.add(head)
+            candidates[head] = n, fold(match[2])
+
+    # A more specific field (Roman law) supports the general one (Law). An
+    # independent sense or a bare heading elsewhere in the catalog rules it out.
+    for i, row in enumerate(held.rows):
+        if held.slug(i) != CENTER or "--" in row["n"]:
+            continue
+        base, _, field = row["n"].partition(" (")
+        head = fold(base)
+        if head not in candidates or is_lcsh_subdivision_or_untraced(row["k"]):
+            continue
+        # Additional qualifiers narrow the first one, as in Fines (Penalties) (Roman law).
+        sense = fold(field.partition(")")[0])
+        if not within(sense, candidates[head][1]):
+            contested.add(head)
+
+    for head, (n, field) in candidates.items():
+        if head in contested:
+            continue
+        members = ideas[n]
+        # Exact English labels already qualify in names(). For an otherwise
+        # unsupported single word require a filing topic (Search warrants)
+        # or the field in a broader heading (Commercial law).
+        topics = [fold(held.name(i)) for i, _ in members if held.slug(i) == TOPIC]
+        broader = [fold(held.name(i)) for i in held.links(members[0][0], "broader") if held.slug(i) == CENTER]
+        if (
+            " " in head
+            or any(topic == field or within(topic, head) for topic in topics)
+            or any(within(parent, field) for parent in broader)
+        ):
+            yield head, n
+
+
 def names(held, ideas):
     """Primary English headings win over all aliases. Foreign labels have a separate fallback index."""
     english, foreign = {}, {}
     fallback = defaultdict(set)
     for n, members in enumerate(ideas):
-        root = members[0][0]
-        name = held.name(root)
-        words = fold(name)
-        english.setdefault(words, n)
-        if held.slug(root) == CENTER and name in SHORT_NAMES:
-            fallback[SHORT_NAMES[name]].add(n)
+        english.setdefault(fold(held.name(members[0][0])), n)
 
     def trusted(i, how):
         return how not in ("close", "words") and held.slug(i) != "wikidata"
 
+    bare = dict(qualified_heads(held, ideas))
     for n, members in enumerate(ideas):
+        root = held.name(members[0][0])
+        head = fold(match[1]) if (match := QUALIFIED.fullmatch(root)) else None
         for i, how in members[1:]:
             if held.slug(i) in FOREIGN:
                 # The foreign libraries publish even translations such as Kaffee as close matches.
-                foreign.setdefault(fold(clean(held.name(i))), n)
+                words = fold(clean(held.name(i)))
+                # Don't let the foreign fallback silently undo the bare-name check.
+                if words != head or bare.get(words) == n:
+                    foreign.setdefault(words, n)
             elif trusted(i, how):
                 english.setdefault(fold(clean(held.name(i))), n)
             elif held.slug(i) == TOPIC and how == "close" and held.regulations(i):
                 # The House uses reviewed filing terms such as "Eggs and egg products" to reach Eggs.
                 fallback[fold(held.name(i))].add(n)
+    for words, n in bare.items():
+        english.setdefault(words, n)
     # The heading's own other names are the most exact: MeSH files "Bigfoot" under mythical animals, too.
     for exact in (True, False):
         for n, members in enumerate(ideas):
@@ -478,13 +529,22 @@ def add_ideas(out):
     for name in sorted(files):
         stamp.update(name.encode() + files[name])
     at = f"ideas-{stamp.hexdigest()[:8]}"
+    # Replace even same-hash shards atomically. A failed rebuild must leave
+    # the currently published manifest and every file it names readable.
+    with TemporaryDirectory(dir=out) as staging:
+        temp = Path(staging) / "shard.bin"
+        for name, data in files.items():
+            target = folder / at / f"{name}.bin"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            pack(temp, data)
+            temp.replace(target)
+        manifest["ideas"] = {"at": at, **info}
+        pending = Path(staging) / "manifest-2.json"
+        pending.write_bytes(orjson.dumps(manifest))
+        pending.replace(out / pending.name)
     for old in folder.glob("ideas-*"):
-        if old.is_dir() and not old.is_symlink():
+        if old.name != at and old.is_dir() and not old.is_symlink():
             shutil.rmtree(old)
-    for name, data in files.items():
-        pack(folder / at / f"{name}.bin", data)
-    manifest["ideas"] = {"at": at, **info}
-    (out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
     print(f"{len(ideas):,} ideas with {len(texts) + len(translations):,} names and addresses, in {at}")
 
 
