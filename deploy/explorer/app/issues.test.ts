@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { namesFor, pickWordFiles, samBridge, start, type Extra } from './src/data.ts';
-import { englishNames, ideaNamed, shouldShowIdeaFirst, solution, split, type Idea } from './src/ideas.ts';
+import { englishNames, ideaNamed, ideasFor, shouldShowIdeaFirst, solution, split, type Idea } from './src/ideas.ts';
+import { agencyMatcher } from './src/passage.ts';
 import { fold, place } from './src/text.ts';
 import { matchDirection, namedLawLinks, uscStateText } from './src/words.ts';
 
@@ -96,7 +97,7 @@ test('namedLawLinks normalizes unbalanced and balanced subsection refs into vali
   );
 });
 
-test('split Idea keys keep translations out of the reader and preserve upgraded tuples', async (t) => {
+test('split Idea keys keep translations out of the reader and preserve EuroVoc and path bridges', async (t) => {
   const coffee: Idea = {
     k: 'lcsh/sh85027699', n: 'Coffee',
     m: [[0, 'sh85027699', 'Coffee', ''], [1, '4029189-3', 'Kaffee', 'close'], [2, 'drink', 'Coffee drink', 'derived_2hop']],
@@ -113,9 +114,13 @@ test('split Idea keys keep translations out of the reader and preserve upgraded 
   const requests: string[] = [];
   t.mock.method(globalThis, 'fetch', async (path: string) => {
     if (path === '/data/manifest-2.json') return Response.json({
-      version: 'fixture', ideas: { at: 'ideas', keyFiles: 1, foreignKeyFiles: 1, perFile: 64 },
-      lists: [{ slug: 'lcsh', collection: 'subjects' }, { slug: 'gnd', collection: 'world' }, { slug: 'gemet', collection: 'subjects' }],
+      version: 'fixture', firsts: [0], ideas: { at: 'ideas', keyFiles: 1, foreignKeyFiles: 1, perFile: 64 },
+      lists: [{ slug: 'lcsh', collection: 'subjects' }, { slug: 'gnd', collection: 'world' }, { slug: 'gemet', collection: 'subjects' }, { slug: 'eurovoc', collection: 'subjects' }],
     });
+    if (path.includes('/fixture/k/')) return new Response(gzipSync(new Uint8Array(shard('eurovoc/drink'))));
+    if (path.endsWith('/d/0.bin')) return new Response(gzipSync(JSON.stringify([
+      { l: 3, k: 'drink', n: 'Beverage', e: [['same', [], [[0, 'sh85027699', 'Coffee', 0]]]] },
+    ])));
     const file = path.slice('/data/fixture/ideas/'.length, -4);
     requests.push(file);
     return new Response(gzipSync(new Uint8Array(files.get(file)!)));
@@ -130,6 +135,13 @@ test('split Idea keys keep translations out of the reader and preserve upgraded 
   assert.deepEqual(requests, ['k/0', '0']);
   assert.equal((await ideaNamed('Kaffee'))?.foreign, 'gnd');
   assert.deepEqual(requests, ['k/0', '0', 'kf/0']);
+
+  // A direct close match must not hide the two exact links that justify this membership.
+  const matches = await ideasFor({ l: 2, k: 'drink', n: 'Coffee drink', e: [
+    ['close', [], [[0, 'sh85027699', 'Coffee', 0]]],
+    ['same', [], [[3, 'drink', 'Beverage', 0]]],
+  ] });
+  assert.deepEqual(matches, [{ idea: coffee, member: coffee.m[2], bridge: ['eurovoc/drink', 'Beverage'] }]);
 });
 
 test('only accounts bridged through SAM.gov get the attribution', () => {
@@ -149,4 +161,16 @@ test('agency review text cannot be read as a Statutes page or a Code section', (
   assert.deepEqual(namesFor('agency', names), { agency: [names[0]], section: [], laws: [] });
   assert.deepEqual(namesFor('law', names), { agency: [], section: [], laws: [names[1]] });
   assert.deepEqual(namesFor('usc', names), { agency: [], section: [names[2]], laws: [] });
+});
+
+test('state abbreviations, ambiguous initials and section numbers do not name agencies', () => {
+  const agencies = agencyMatcher([
+    ['denali', 'Denali Commission', 'DC', null, 0], ['energy', 'Nuclear Energy Office', 'NE', null, 0],
+    ['va', 'Veterans Affairs Department', 'VA', null, 0], ['presidio', 'Presidio Trust', 'PT', null, 0],
+    ['peace', 'Peace Corps', 'PC', null, 0], ['army', 'Army Department', 'USA', null, 0],
+    ['shipping', 'National Shipping Authority', 'NSA', null, 0], ['sec', 'Securities and Exchange Commission', 'SEC', null, 0],
+    ['epa', 'Environmental Protection Agency', 'EPA', null, 0],
+  ]);
+  const text = 'DC, NE, VA, PT, PC, USA, NSA. SEC. 101, SEC 12 and SEC.103. The SEC and EPA met the Army Department and Peace Corps.';
+  assert.deepEqual([...agencies(text)].map(({ start, end }) => text.slice(start, end)), ['SEC', 'EPA', 'Army Department', 'Peace Corps']);
 });

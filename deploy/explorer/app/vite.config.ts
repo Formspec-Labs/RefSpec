@@ -1,17 +1,21 @@
 import { cpSync, createReadStream, existsSync, mkdirSync } from 'node:fs';
-import { join, normalize, resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, normalizePath } from 'vite';
 
-// Node tests read the original sources. Send just their lookup tables to browsers.
+const root = fileURLToPath(new URL('./', import.meta.url));
+
+// Vite uses absolute IDs with forward slashes, even when launched from another directory.
 const lookups = new Map<string, () => Promise<{ default: unknown }>>([
-  [resolve('agencies.ts'), () => import('./agencies.ts')],
-  [resolve('statutes.ts'), () => import('./statutes.ts')],
+  [normalizePath(fileURLToPath(new URL('./agencies.ts', import.meta.url))), () => import('./agencies.ts')],
+  [normalizePath(fileURLToPath(new URL('./statutes.ts', import.meta.url))), () => import('./statutes.ts')],
 ]);
 
 const ROUTES = ['search', 'record', 'lists', 'list', 'about', 'agency', 'writes', 'rules', 'why', 'code', 'law', 'names', 'idea', 'read', 'path', 'connect'];
-const data = process.env.EXPLORER_DATA ?? 'site-data';
+const data = process.env.EXPLORER_DATA ?? join(root, 'site-data');
 
 export default defineConfig({
+  root,
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: { target: 'es2023', assetsInlineLimit: 0 },
   plugins: [

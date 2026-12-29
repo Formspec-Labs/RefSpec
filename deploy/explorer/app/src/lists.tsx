@@ -28,7 +28,7 @@ function Linked({ list }: { list: List }) {
   return (
     <Section title="Lists it links to">
       <div class="rows">
-        <Preview items={pairs} label="lists">{([a, b, n]) => {
+        <Preview key={list.slug} items={pairs} label="lists">{([a, b, n]) => {
           const other = manifest.lists[a === at ? b : a];
           return <a class="row" href={url.list(other.slug)}><b>{other.name}</b><small>{many(n, 'link')}</small></a>;
         }}</Preview>

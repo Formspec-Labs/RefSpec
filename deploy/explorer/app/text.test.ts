@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { split } from './src/ideas.ts';
-import { citation, fold, place, tokens } from './src/text.ts';
+import { citation, citationsIn, fold, place, tokens, yearOnly } from './src/text.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../text-cases.json', import.meta.url), 'utf8'));
 
@@ -125,4 +125,30 @@ test('published CFR parts retain their addresses except for the previously dropp
     if (/^\d+-\d+[a-z]$/i.test(local)) assert.deepEqual(previousCitation(text), [`cfr/${local.slice(0, -1)}`]);
     else assert.deepEqual(found, previousCitation(text), text);
   }
+});
+
+test('plural legal markers stay with their section or part throughout a passage', () => {
+  for (const marker of ['§§', '§', 'secs', 'secs.', 'sec.', 'section', 'sections', 's.']) {
+    const text = `42 U.S.C. ${marker} 18001-18005`;
+    assert.deepEqual(citation(text), ['usc/42-18001-18005', 'usc/42-18001'], text);
+    assert.deepEqual([...citationsIn(`See ${text} for details.`)].map(([span]) => span), [text]);
+  }
+  for (const marker of ['parts', 'part', 'pts.', 'pt', 'sections', 'section', 'secs.', 'sec', '§§', '§']) {
+    const text = `40 CFR ${marker} 112.1`;
+    assert.deepEqual(citation(text), ['cfr/40-112'], text);
+    assert.deepEqual([...citationsIn(`See ${text} for details.`)].map(([span]) => span), [text]);
+  }
+});
+
+test('only standalone searches may interpret a bare number pair as an OMB control number', () => {
+  assert.deepEqual(citation('0579-0146'), ['omb-form/0579-0146']);
+  assert.deepEqual(citation('1994-2024'), ['omb-form/1994-2024']);
+  const text = '1994-2024, 2020–2025, 0579-0146, OMB 0579-0146 and OMB Control No. 0579-0146.';
+  assert.deepEqual([...citationsIn(text)].map(([span]) => span), ['OMB 0579-0146', 'OMB Control No. 0579-0146']);
+});
+
+test('a year is neither a section nor a reason to suppress the rest of a query', () => {
+  assert.ok(yearOnly(' 42 U.S.C. (1988) '));
+  assert.equal(yearOnly('42 U.S.C. (1988) civil rights'), false);
+  assert.deepEqual([...citationsIn('42 U.S.C. (1988) and 40 CFR 112.')].map(([span]) => span), ['40 CFR 112']);
 });

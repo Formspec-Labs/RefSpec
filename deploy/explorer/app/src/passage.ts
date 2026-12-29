@@ -10,7 +10,8 @@ export function agencyMatcher(rows: Row[]) {
   for (const [local, label, code] of rows) {
     const key = `agency/${local}`;
     add(label.toLowerCase(), key);
-    if (code) add(code, key);
+    // These initials mean Army Department and National Shipping Authority in the list.
+    if (code && code.length > 2 && code !== 'USA' && code !== 'NSA') add(code, key);
     if (label.endsWith(' Department')) add('department of ' + label.slice(0, -11).toLowerCase(), key);
   }
   // Bound each lookup by the longest agency name. A single Unicode regexp
@@ -25,7 +26,7 @@ export function agencyMatcher(rows: Row[]) {
         const end = words[j].index + words[j][0].length;
         const name = text.slice(start, end).replace(/[ \t]+/g, ' ');
         const key = names.get(name) ?? names.get(name.toLowerCase());
-        if (!key) continue;
+        if (!key || (name === 'SEC' && /^\.?\s*\d/.test(text.slice(end)))) continue;
         yield { start, end, key };
         i = j;
         break;

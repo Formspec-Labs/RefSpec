@@ -118,7 +118,18 @@ test('all literal postings precede expansions, including hits below the first 20
   const found = await search('sh85027699');
   assert.equal((await titles(found.exact))[0].local, 'sh85027699');
   assert.ok((await titles((await search('volcano')).exact)).some((t) => t.label === 'Volcanoes'));
+});
+
+test('citation results survive plural markers and a year suppresses only a standalone query', { skip }, async () => {
+  for (const [q, key] of [['42 U.S.C. §§ 18001-18005', 'usc/42-18001'], ['40 CFR §§ 112.1', 'cfr/40-112'], ['0579-0146', 'omb-form/0579-0146']]) {
+    const [first] = await titles((await search(q)).exact);
+    assert.ok(first, q);
+    assert.equal(`${manifest.lists[first.list].slug}/${first.local}`, key, q);
+  }
   assert.deepEqual((await search('42 U.S.C. (1988)')).all, []);
+  const longer = await search('42 U.S.C. (1988) civil rights');
+  assert.equal(longer.exact.length, 0);
+  assert.ok((await titles(longer.all)).some((t) => t.local === '42-1988'));
 });
 
 test('foreign labels retain their source and an English name takes precedence', { skip }, async () => {
@@ -140,6 +151,13 @@ test('the reader preserves the passage and resolves citations before ideas with 
     requests.push(path);
     return fetchFile(path);
   });
+  const ranges = Array.from({ length: 40 }, (_, i) => `${1950 + i}-${1990 + i}`).join(', ');
+  const years = await readPassage(ranges);
+  assert.equal(years.limited, false);
+  assert.equal(requests.filter((path) => path.includes(`/${manifest.version}/k/`)).length, 0);
+  const afterYears = await readPassage(`${ranges}. OMB Control No. 0579-0146, 42 U.S.C. §§ 18001-18005 and 40 CFR §§ 112.1.`);
+  assert.equal(afterYears.limited, false);
+  assert.deepEqual(afterYears.pieces.flatMap((p) => p.key ?? []), ['omb-form/0579-0146', 'usc/42-18001', 'cfr/40-112']);
   const text = 'EPA and the Department of Energy cite Pub. L. 111-148, § 1301, 124 Stat. 119, OMB Control No. 0579-0146, 40 CFR 112 and 42 U.S.C. 18001. Drinking water.';
   const { pieces, limited } = await readPassage(text);
   assert.equal(limited, false);

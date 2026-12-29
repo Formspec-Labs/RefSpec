@@ -117,7 +117,7 @@ export async function ideasFor(item: Item): Promise<Membership[]> {
     const records = await Promise.all(via.map(record));
     records.forEach((other, i) => {
       if (other) for (const root of links(other, 'lcsh', true)) {
-        if (!roots.has(root)) roots.set(root, [via[i], other.n]);
+        if (!roots.get(root)) roots.set(root, [via[i], other.n]);
       }
     });
   }
