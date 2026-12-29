@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { additionalHits, listNumber, listsOfAll, manifest, search, titles } from './data.ts';
+import { abroad, additionalHits, listNumber, listsOfAll, manifest, search, titles } from './data.ts';
 import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
-import { ideaNamed, shouldShowIdeaFirst } from './ideas.ts';
+import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
 import { Fits, lineOf, Titled, titledRules, Tries } from './question.tsx';
 import { Rows, SearchBox, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { isAppendix } from './text.ts';
+import { meanings, tries } from './tries.ts';
 import { count, many } from './words.ts';
 
 const STEP = 25;
@@ -17,11 +18,17 @@ async function find(text: string, only: string) {
   for (const n of found.all) sizes.set(lists[n], (sizes.get(lists[n]) ?? 0) + 1);
   const wanted = listNumber(only);
   const keep = (n: number) => wanted < 0 || lists[n] === wanted;
-  const exact = found.exact.filter(keep);
-  const rest = found.all.slice(found.exact.length).filter(keep);
+  // A word can be English and also foreign: "tag" is a day in German. The English records come first.
+  const english = (n: number) => !abroad(lists[n]);
+  let exact = found.exact.filter(keep);
+  let rest = found.all.slice(found.exact.length).filter(keep);
+  if (exact.some(english)) exact = [...exact.filter(english), ...exact.filter((n) => !english(n))];
+  else if (rest.some(english)) [exact, rest] = [[], [...rest.filter(english), ...exact, ...rest.filter((n) => !english(n))]];
   const exactCollections = exact.map((n) => manifest.lists[lists[n]].collection);
-  const rules = idea ? await titledRules(text, found.all, lists, idea) : null;
-  return { ...found, rules, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
+  const own = await meanings(text);
+  const rules = only ? null : await titledRules(text, found.all, lists, own.idea, own.second);
+  const words = found.all.every((n) => abroad(lists[n])) ? await tries(text, false) : [];
+  return { ...found, words, rules, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
 function More({ numbers }: { numbers: number[] }) {
@@ -88,14 +95,19 @@ export function Search({ q, only }: { q: string; only: string }) {
       <SearchBox value={q} label="Name, code or subject" list={list && only} />
       {q && (
         <Wait on={found}>
-          {({ idea, exact, rest, exactCollections, all, sizes, rules, tries, missing }) => {
+          {({ idea, exact, rest, exactCollections, all, sizes, rules, words, missing }) => {
             const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign);
             const language = LANGUAGES.find(([slug]) => slug === idea?.foreign)?.[1];
+            // Regulations come first, except when the search names an agency, a law or a regulation.
+            const named = exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
+            // A word is not absent when a longer form of it finds something.
+            const absent = missing.filter((word) => !words.includes(word));
             return (
               <>
+                {all.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{q}”. <Tries tries={words} /></p>}
+                {rules && !named && <Titled q={q} {...rules} start={4} />}
                 {idea && ideaFirst && (
                   <>
-                    {rules && <Titled q={q} {...rules} start={4} />}
                     <p class="try"><a href="#records">Skip to {many(exact.length + rest.length, 'record')}</a></p>
                     <IdeaView idea={idea} />
                     <h2 id="records">Every record for “{q}”</h2>
@@ -123,8 +135,8 @@ export function Search({ q, only }: { q: string; only: string }) {
                 )}
                 {!exact.length && !rest.length && !hasLive && (
                   <div class="note stop">
-                    <p>No record has every word of “{q}”{missing.length > 0 && `. Nothing here says ${missing.map((w) => `“${w}”`).join(' or ')}`}.</p>
-                    {tries.length > 0 && <p><Tries tries={tries} /></p>}
+                    <p>No record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>
+                    {words.length > 0 && <p><Tries tries={words} /></p>}
                     {list && <p><a href={url.search(q)}>Search every list</a></p>}
                   </div>
                 )}

@@ -158,4 +158,6 @@ test('a title has a word in either number, but not inside a longer word', () => 
   assert.ok(titled('mattresses', 'Standard for the flammability (open flame) of mattress sets'));
   assert.ok(!titled('car', 'Carpets and rugs'));
   assert.ok(!titled('crib toys', 'Safety standard for crib mattresses'));
+  assert.ok(titled('evict', 'Evictions from certain subsidized projects'));
+  assert.ok(!titled('flu', 'Fluoride'));
 });

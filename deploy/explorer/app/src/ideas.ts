@@ -141,11 +141,19 @@ export async function ideaNamed(text: string): Promise<(Idea & { foreign?: strin
     const n = await numberOf(`=${other}`);
     if (n !== undefined) return ideaAt(n);
   }
+  const second = await secondIdea(text);
+  if (second) return second;
   const n = await numberOf(`~${name}`);
   if (n === undefined) return null;
   const idea = await ideaAt(n);
   const member = idea.m.find((m) => listOfMember(m).collection === 'world' && fold(m[2]) === name);
   return { ...idea, foreign: member ? listOfMember(member).slug : 'world' };
+}
+
+/** A thing with regulations that a name can also mean, when its first meaning has none. */
+export async function secondIdea(text: string): Promise<Idea | null> {
+  const n = await numberOf(`?${fold(text)}`);
+  return n === undefined ? null : ideaAt(n);
 }
 
 const headings = new WeakMap<IdeasGraph, string[]>();
@@ -303,7 +311,7 @@ function phrases(text: string, find: (folded: string) => number | undefined): Ru
   return runs;
 }
 
-const NAMED_COLLECTIONS = new Set(['agencies', 'laws', 'regulations']);
+export const NAMED_COLLECTIONS = new Set(['agencies', 'laws', 'regulations']);
 
 /** A translation never displaces an English hit, including an exact name or code. */
 export const shouldShowIdeaFirst = (hasIdea: boolean, exactCollections: string[], foreign?: string) =>

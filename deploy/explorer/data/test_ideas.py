@@ -10,7 +10,20 @@ import graph_csr_export as graph
 import ideas
 import orjson
 import pytest
-from ideas import Held, add_ideas, describe, group, names, neighbors, plain, puzzles, subjects, titled, walk
+from ideas import (
+    Held,
+    add_ideas,
+    describe,
+    group,
+    names,
+    neighbors,
+    plain,
+    puzzles,
+    second_names,
+    subjects,
+    titled,
+    walk,
+)
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
 from write import pack
@@ -558,6 +571,14 @@ def test_a_thing_leads_to_its_own_topics_or_else_to_wider_ones(tmp_path):
             "lcsh/pets": ("Pets", {"broader": "lcsh/home", "same": "fr-topic/pets"}, {"a": [["Companion dogs"]]}),
             "lcsh/cows": ("Livestock", {"broader": "lcsh/home", "same": "fr-topic/cows"}),
             "lcsh/calf": ("Calves", {"broader": "lcsh/cows", "same": "fr-topic/calf"}),
+            "lcsh/spore": ("Cryptogams", {"broader": "lcsh/beast", "same": "fr-topic/calf"}),
+            "lcsh/mold": ("Fungi", {"broader": "lcsh/spore", "same": "fr-topic/calf"}),
+            "lcsh/bird": ("Birds", {"broader": "lcsh/fowl", "same": "fr-topic/bird"}),
+            "lcsh/hen": ("Hens", {"broader": "lcsh/bird", "same": "fr-topic/hen"}),
+            "lcsh/fowl": ("Birds and eggs", {"same": "fr-topic/fowl"}),
+            "fr-topic/bird": ("Birds", {}),
+            "fr-topic/hen": ("Hens", {}),
+            "fr-topic/fowl": ("Birds and eggs", {"regulations": "cfr/1"}),
             "lcsh/shots": ("Vaccines", {"broader": "lcsh/beast", "same": "fr-topic/shots"}),
             "fr-topic/beast": ("Animals", {"regulations": "cfr/1 cfr/2"}),
             "fr-topic/home": ("Domestic animals", {}),
@@ -575,8 +596,10 @@ def test_a_thing_leads_to_its_own_topics_or_else_to_wider_ones(tmp_path):
     animals, pets, cows = ["beast", "Animals", 2], ["pets", "Pets", 1], ["cows", "Livestock", 3]
     assert found["lcsh/pets"] == ([pets], [])  # Its own is enough.
     assert found["lcsh/calf"] == ([], [cows])  # One step up.
-    # Two steps up. Pets are also called companion dogs, but Livestock beside them says nothing of dogs.
+    assert found["lcsh/hen"] == ([], [["fowl", "Birds and eggs", 1]])  # Two steps up, but named for the first one.
+    # Pets are also called companion dogs. Livestock beside them says nothing of dogs. Domestic animals are Animals.
     assert found["lcsh/dogs"] == ([], [pets, animals])
+    assert found["lcsh/mold"] == ([], [])  # Two steps up by one route, with no word in common.
     assert found["lcsh/shots"] == ([["immune", "Immunization", 1, 1]], [])  # The thesaurus sends Vaccines there.
 
 
@@ -594,3 +617,28 @@ def test_a_regulation_is_found_by_another_name_in_its_title(tmp_path):
     assert list(titled(held, group(held), held.parts)) == [
         [["14-107", "Small unmanned aircraft systems", "14 CFR Part 107", "Unmanned aircraft"]]
     ]
+
+
+def test_a_bare_name_leads_to_the_heading_that_claims_it_when_regulations_are_filed_there(tmp_path):
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/goats": ("Kids (Goats)", {"broader": "lcsh/goat", "same": "fr-topic/young"}),
+            "lcsh/goat": ("Goats", {"same": "fr-topic/goat"}),
+            "lcsh/child": ("Children", {"same": "fr-topic/child"}, {"a": [["Kids (Children)"]]}),
+            "lcsh/drugs": ("Drugs", {"same": "fr-topic/drugs"}, {"a": [["Medicine"], ["Remedies"]]}),
+            "lcsh/care": ("Medicine", {"same": "fr-topic/care"}),
+            "fr-topic/young": ("Young goats", {}),
+            "fr-topic/goat": ("Goats", {}),
+            "fr-topic/child": ("Children", {"regulations": "cfr/1"}),
+            "fr-topic/drugs": ("Drugs", {"regulations": "cfr/1"}),
+            "fr-topic/care": ("Medicine", {}),
+            "cfr/1": ("One", {}),
+        },
+    )
+    ideas = group(held)
+    english = names(held, ideas)[0]
+    own = [topics for topics, _ in subjects(held, ideas, neighbors(held, ideas))]
+    second = {name: held.name(ideas[n][0][0]) for name, n in second_names(held, ideas, english, own).items()}
+    assert "kid" not in english  # Two headings claim it, so a text never marks it.
+    assert second == {"kid": "Children", "medicine": "Drugs"}  # Remedies already lead to Drugs.

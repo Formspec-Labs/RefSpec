@@ -1,6 +1,7 @@
-import { fits, listNumber, listsOfAll, manifest, record, search, titles, type Title } from './data.ts';
-import { ideaNamed, ideaOf, ideaSuggest, type Idea, type Topic } from './ideas.ts';
-import { titled } from './text.ts';
+import { fits, listNumber, listsOfAll, manifest, nearest, record, search, titles, type Title } from './data.ts';
+import { ideaOf, ideaSuggest, type Idea, type Topic } from './ideas.ts';
+import { fold, titled, tokens } from './text.ts';
+import { meanings, titleRules, tries } from './tries.ts';
 import { Kind, Rows, SearchBox, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { many, type Question } from './words.ts';
 
@@ -46,12 +47,16 @@ export function Fits({ value }: { value: string }) {
 const MOST = 60;
 
 async function answers(question: Question, text: string) {
-  const { exact, all, tries } = await search(text);
+  const { exact, all, missing } = await search(text);
   const wanted = new Set(question.lists.map(listNumber));
   if (!wanted.size) return { rows: await titles(exact.slice(0, 200)), tries: [] };
   const lists = await listsOfAll();
-  const rows = await titles(all.filter((n) => wanted.has(lists[n])).slice(0, MOST));
-  return { rows, tries };
+  const here = (found: number[]) => found.filter((n) => wanted.has(lists[n]));
+  const rows = await titles(here(all).slice(0, MOST));
+  // Offer another spelling only when this page can answer it.
+  const words = missing.length ? await Promise.all(tokens(text).map((word) => (missing.includes(word) ? nearest(word) : word))) : [];
+  const other = words.join(' ');
+  return { rows, tries: words.length && words.every(Boolean) && here((await search(other)).all).length ? [other] : [] };
 }
 
 /** Other words to search for, when these find nothing. */
@@ -60,12 +65,10 @@ export const Tries = ({ tries, path = '/search/' }: { tries: string[]; path?: st
 );
 
 /** The regulations whose title has the words, then those whose title has another name for the same thing. */
-export async function titledRules(text: string, all: number[], lists: Uint8Array, idea?: Idea | null) {
-  const cfr = listNumber('cfr');
-  const found = await titles(all.filter((n) => lists[n] === cfr).slice(0, MOST));
-  const said = found.filter((part) => !part.status && titled(text, part.label));
+export async function titledRules(text: string, all: number[], lists: Uint8Array, ...ideas: (Idea | null)[]) {
+  const said = await titleRules(text, all, lists);
   const known = new Set(said.map(({ local }) => local));
-  return { said, renamed: (idea?.p ?? []).filter(([part]) => !known.has(part)) };
+  return { said, renamed: ideas.flatMap((idea) => idea?.p ?? []).filter(([part]) => !known.has(part) && known.add(part)) };
 }
 
 export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<typeof titledRules>> & { q: string; start?: number }) => (
@@ -80,45 +83,57 @@ export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<type
   </>
 );
 
+/** Whether another name of a heading starts with the words, as "Daycare centers" does for "Day care centers". */
+async function alsoCalled(text: string, key: string) {
+  const start = `${fold(text)} `;
+  return ((await record(key))?.a ?? []).some(([name]) => `${fold(name)} `.startsWith(start));
+}
+
+/** `by` is the thing whose name led here, and `also` marks a second meaning of the words. */
+interface Subject { topic: Topic; by?: string; also?: boolean }
+
 /** A subject can have no regulations, and a regulation can name a thing that its subjects do not. So this answers with
  * the subjects, the regulations that name it in their titles, and, when no subject has any, others to try. */
 async function covering(text: string) {
-  const [{ all, tries }, lists, idea] = await Promise.all([search(text), listsOfAll(), ideaNamed(text)]);
+  const [{ all }, lists, { idea, second }] = await Promise.all([search(text), listsOfAll(), meanings(text)]);
   const topic = listNumber('fr-topic');
-  const [found, rules] = await Promise.all([titles(all.filter((n) => lists[n] === topic).slice(0, MOST)), titledRules(text, all, lists, idea)]);
+  const [found, rules] = await Promise.all([titles(all.filter((n) => lists[n] === topic).slice(0, MOST)), titledRules(text, all, lists, idea, second)]);
   const subjects = new Map<string, Topic>();
   await Promise.all(found.map(async ({ local, label }) => {
     const item = await record(`fr-topic/${local}`);
     const sum = (item?.e ?? []).filter(([group]) => group === 'regulations').reduce((total, [, , rows]) => total + rows.length, 0);
     subjects.set(local, [local, label, sum]);
   }));
-  const filed = found.map(({ local }) => subjects.get(local)!).filter(([, , sum]) => sum);
-  for (const own of idea?.t ?? []) if (!subjects.get(own[0])?.[2]) filed.push(own);
+  const filed = found.filter(({ label }) => titled(text, label)).map(({ local }): Subject => ({ topic: subjects.get(local)! })).filter(({ topic: [, , sum] }) => sum);
+  for (const [by, also] of [[idea, false], [second, true]] as const) {
+    for (const topic of by?.t ?? []) if (!filed.some((f) => f.topic[0] === topic[0])) filed.push({ topic, by: by!.n, also });
+  }
   let others = idea?.o ?? [];
-  if (!idea && !filed.length && text.trim().length > 3) {
+  if (!idea && !filed.length) {
     // An everyday word can be part of a longer name, as "phones" is of "Cell phones".
-    const near = await Promise.all((await ideaSuggest(text)).map(([key]) => ideaOf(key)));
+    const near = await Promise.all((await ideaSuggest(text)).map(async ([key, name]) => (titled(text, name) || await alsoCalled(text, key) ? ideaOf(key) : null)));
     const every = near.flatMap((other) => [...(other?.t ?? []), ...(other?.o ?? [])]);
     others = [...new Map(every.map((t) => [t[0], t])).values()].slice(0, 5);
   }
-  return { subjects: filed, ...rules, others: filed.length ? [] : others, name: idea?.n, tries };
+  const none = !filed.length && !rules.said.length && !rules.renamed.length;
+  return { subjects: filed, ...rules, others: filed.length ? [] : others, words: none ? await tries(text, true) : [] };
 }
 
 function Covering({ question, q }: { question: Question; q: string }) {
   const found = useLoad(() => covering(q), [q]);
-  const lines = (topics: Topic[], name?: string) => topics.map(([key, label, rules, see]): Line => ({
-    key: `fr-topic/${key}`, label, note: <small>{many(rules, 'regulation')}{name && see && `. The Federal Register puts “${name}” under this subject`}</small>,
+  const lines = (subjects: Subject[]) => subjects.map(({ topic: [key, label, rules, see], by, also }): Line => ({
+    key: `fr-topic/${key}`, label, note: <small>{many(rules, 'regulation')}{also && `. One list puts “${q}” under ${by}`}{see && by && `. The Federal Register puts “${by}” under this subject`}</small>,
   }));
   return (
     <Wait on={found}>
-      {({ subjects, said, renamed, others, name, tries }) => (
+      {({ subjects, said, renamed, others, words }) => (
         <>
-          {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={lines(subjects, name)} /></>}
+          {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={lines(subjects)} /></>}
           {!subjects.length && !said.length && !renamed.length && (
-            <p class="note stop">No regulation here matches “{q}”. The rules may use another word. <Tries tries={tries} path={question.path} /> {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
+            <p class="note stop">No regulation here matches “{q}”. The rules may use another word. <Tries tries={words} path={question.path} /> {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
           )}
           <Titled q={q} said={said} renamed={renamed} />
-          {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={lines(others)} /></>}
+          {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={lines(others.map((topic) => ({ topic })))} /></>}
         </>
       )}
     </Wait>
