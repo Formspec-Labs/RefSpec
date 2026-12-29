@@ -112,7 +112,7 @@ class Held:
         return [self.at[n[0], n[1]] for n in found if (n[0], n[1]) in self.at]
 
     def reviewed(self, i, link):
-        """Broader and narrower matches between topics and headings. Publishers' own can run the wrong way round."""
+        """Broader and narrower matches between topics and headings. Publishers' own can run the wrong way round (REF-107)."""
         slug = self.slug(i)
         if slug not in (CENTER, TOPIC):
             return []
