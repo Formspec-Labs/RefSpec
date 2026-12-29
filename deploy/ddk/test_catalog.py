@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 from hashlib import sha256
@@ -31,6 +32,16 @@ from civic_lists import FR_TOPIC_PREFIX, PSC_WORKBOOK, committed_civic_tables, s
 from courts_nos_tables import COURTS_NOS_CAUTIONS, COURTS_NOS_TERMS, COURTS_NOS_UNKNOWNS
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
+from publisher_discovery import (
+    DISCOVERY,
+    PROJECT,
+    apply_review,
+    check_disclosure,
+    reviewed_discovery,
+)
+from publisher_discovery import (
+    ROOT as DDK_ROOT,
+)
 from sources import PEERS, ROOT, digest, pinned
 
 from refspec.registry.naics_psc_codes import NAICS_CODES_2022_XLSX, NaicsPscSourceDriftError
@@ -453,7 +464,9 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
     assert len(disc["records"]) == 2
     by_obj = {r["target"]["definition"]["object"]: r for r in disc["records"]}
     assert "17 U.S.C." in by_obj["usc-oracle-sections"]["terms"][0]["label"]
-    assert "DOE/OSTI" in by_obj["atlas-concepts"]["terms"][0]["label"]
+    atlas_terms = by_obj["atlas-concepts"]["terms"]
+    assert atlas_terms[0] == disc["defaults"]["terms"][0]
+    assert "DOE/OSTI" in atlas_terms[1]["label"]
     assert by_obj["atlas-concepts"]["cautions"]
     assert by_obj["atlas-concepts"]["unknowns"]
 
@@ -480,8 +493,10 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
     )
     loaded = load_catalog_artifacts(bundle.catalog_dir, expected_lock_sha256=bundle.lock_sha256, audience="public")
     assert loaded.report["decision"] == "passed"
+    check_disclosure(bundle.catalog_dir, disc)
     ds_by_alias = {row["alias"]: row for row in loaded.catalog["datasets"]}
-    proj_exts = loaded.catalog["extensions"]["urn:ddk:catalog:assembly"]["projectExtensions"]
+    raw = json.loads((bundle.catalog_dir / "catalog.ddk.json").read_bytes())
+    proj_exts = raw["extensions"]["urn:ddk:catalog:assembly"]["projectExtensions"]
     emitted = [
         row["extensions"][PUBLISHER_DISCOVERY_EXT] for row in proj_exts if PUBLISHER_DISCOVERY_EXT in row["extensions"]
     ]
@@ -491,6 +506,13 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
         ds = ds_by_alias[obj]
         assert rec["target"]["datasetId"] == ds["id"]
         assert rec["target"]["definition"]["sourceSha256"] == ds["definition"]["source"]["sha256"]
+
+    # Even a schema-valid omission would silently hide the mixed vocabulary terms.
+    atlas = next(r for r in emitted[0]["records"] if r["target"]["definition"]["object"] == "atlas-concepts")
+    del atlas["terms"]
+    (tmp_path / "catalog.ddk.json").write_text(json.dumps(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="changed the reviewed"):
+        check_disclosure(tmp_path, disc)
 
 
 def test_every_agency_and_atlas_table_names_its_own_sources_with_addresses():
@@ -760,3 +782,93 @@ def test_agency_registry_events_acyclicity_and_disjoint_check():
                 {"event_id": "e2", "originals": ["b"], "result": "a"},
             ]
         )
+
+
+def test_d36_public_files_match_the_reviewed_d3_bytes():
+    for filename, expected_sha in (
+        ("refspec.discovery.json", "a1fb0f7e5fa803c0370753af7228a15d96d1c183e2d5f86c80bdc802fe900d31"),
+        ("refspec.policy_grant.json", "4345d11ec627081e0df17eaecaa7ee7ecd1540e253138760dc7d663a1c02c9c9"),
+    ):
+        path = DDK_ROOT / filename
+        raw = path.read_bytes()
+        assert not path.is_symlink() and sha256(raw).hexdigest() == expected_sha
+        assert str(Path.home()).encode() + b"/" not in raw
+        assert not re.search(rb"(?i)file://|https?://[^/\s]+@|[?&](?:api[_-]?key|token|signature)=", raw)
+
+
+def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
+    from catalog import discovery_extension
+
+    expected = reviewed_discovery(DDK_ROOT)
+    records = [{"target": r["target"]} for r in expected["records"]]
+    assert apply_review(records, require_all=True) == expected
+    path = tmp_path / "empty.parquet"
+    specs = []
+    for name, table in TABLES.items():
+        cols = list(dict.fromkeys([*(table.keys.split() or ["id"]), *(["slug"] if name == ORG else [])]))
+        pq.write_table(pa.table({key: pa.array([], type=pa.string()) for key in cols}), path)
+        specs.append(table_spec(name, path, name + ".parquet"))
+    staged = discovery_extension(specs, require_all=True)
+    assert staged["defaults"] == expected["defaults"]
+    assert "No open license" in staged["defaults"]["terms"][0]["label"]
+    actual = {r["target"]["datasetId"]: r for r in staged["records"]}
+    assert len(actual) == len(TABLES)
+    held = set()
+    for prior in expected["records"]:
+        record = actual.pop(prior["target"]["datasetId"])
+        assert record["terms"] == prior["terms"]
+        assert record["publishers"] == prior["publishers"]
+        assert record.get("unknowns") == prior.get("unknowns")
+        if prior["target"]["definition"]["object"] in {"ecfr-agencies", "cfr-part-agencies"}:
+            current, earlier = record["cautions"]
+            assert "match_basis" in current["details"]
+            assert earlier["summary"].startswith("Earlier publisher warning.")
+            assert earlier["details"] == prior["cautions"][0]["details"]
+        if any(u["fact"] == "Redistribution clearance" for u in record.get("unknowns", [])):
+            held.add(prior["target"]["definition"]["object"])
+            assert record["cautions"] == prior["cautions"]
+    assert len(expected["records"]) == 40
+    assert held == {"atlas-concepts", "atlas-schemes", "atlas-labels", "atlas-relations"}
+    unreviewed = {
+        k: r for k, r in actual.items() if r["target"]["definition"]["object"] not in COURTS_NOS_TERMS
+    }
+    assert unreviewed and all("terms" not in r for r in unreviewed.values())
+    for name, expected_terms in COURTS_NOS_TERMS.items():
+        assert actual[f"urn:ddk:dataset:{name}"]["terms"] == expected_terms
+
+
+@pytest.mark.parametrize("damage", ["drop", "default", "grant"])
+def test_d36_rejects_altered_atlas_terms_or_missing_grant(tmp_path, damage):
+    from catalog import discovery_extension
+
+    data = reviewed_discovery(DDK_ROOT)
+    atlas = next(r for r in data["records"] if r["target"]["definition"]["object"] == "atlas-concepts")
+    grant = json.loads((DDK_ROOT / "refspec.policy_grant.json").read_bytes())
+    if damage == "grant":
+        grant["projectExtensions"].clear()
+    elif damage == "drop":
+        del atlas["terms"]
+    else:
+        atlas["terms"] = data["defaults"]["terms"]
+    raw = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+    (tmp_path / "refspec.discovery.json").write_text(raw, encoding="utf-8")
+    (tmp_path / "refspec.policy_grant.json").write_text(json.dumps(grant), encoding="utf-8")
+    with pytest.raises(ValueError, match="discovery grant" if damage == "grant" else "terms or holds"):
+        discovery_extension([], root=tmp_path, require_all=True)
+
+
+def test_d36_refuses_a_missing_target_changed_identity_and_withheld_extension(tmp_path):
+    data = reviewed_discovery(DDK_ROOT)
+    records = data["records"][1:]
+    with pytest.raises(ValueError, match="Missing reviewed datasets"):
+        apply_review(records, require_all=True)
+    records[0]["target"]["datasetId"] = "urn:other:dataset"
+    with pytest.raises(ValueError, match="identity changed"):
+        apply_review(records)
+    row = {"namespace": "", "project": PROJECT, "extensions": {"urn:ddk:catalog:lookup-keys": []}}
+    assembly = {"projectExtensions": [row]}
+    catalog = {"project": PROJECT, "extensions": {"urn:ddk:catalog:assembly": assembly}}
+    (tmp_path / "catalog.ddk.json").write_text(json.dumps(catalog), encoding="utf-8")
+    assert DISCOVERY not in row["extensions"]
+    with pytest.raises(ValueError, match="discovery grant"):
+        check_disclosure(tmp_path, data)
