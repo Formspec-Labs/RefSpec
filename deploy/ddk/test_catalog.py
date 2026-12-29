@@ -383,6 +383,14 @@ def test_release(tmp_path, monkeypatch, caplog):
     attested_at = [
         *(proof.attested_at for row in topic_release.mappings for proof in row.evidence),
         *(proof["attestedAt"] for row in spine_bundle["candidates"] for proof in row["validations"]),
+        *(
+            row["observedAt"]
+            for alias in PEERS
+            for row in json.loads(
+                (Path(os.environ["REFSPEC_DDK_CACHE"]) / "peers" / alias / "catalog.ddk.json").read_bytes()
+            ).get("selections", ())
+            if row.get("observedAt")
+        ),
     ]
     assert datetime.fromisoformat(observed_at) >= max(map(datetime.fromisoformat, attested_at))
     assert {row["alias"] for row in catalog["datasets"]} == TABLES.keys()
