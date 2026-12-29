@@ -21,9 +21,6 @@ class Table:
     row: str
     technical_notes: str
     keys: str
-    role: str
-    origin: str
-    tags: tuple[str, ...] = ()
 
 
 COURTS_NOS_TABLES = {
@@ -33,8 +30,6 @@ COURTS_NOS_TABLES = {
         row="One court or jurisdiction in the pinned CourtListener snapshot.",
         technical_notes="Court IDs are case-sensitive CourtListener abbreviations. Unknown dates are empty.",
         keys="court_id",
-        role="source_record",
-        origin="publisher",
     ),
     AUTHORITIES: Table(
         title="Authorities cited by nature-of-suit code",
@@ -43,11 +38,11 @@ COURTS_NOS_TABLES = {
         technical_notes="The shared citation grammar scans all 93 codes. The U.S. Code section oracle checks each "
         "matched section and both endpoints of explicit ranges. Only the first occurrence per field is kept.",
         keys="nos_code authority_type canonical_ref source_field",
-        role="derived",
-        origin="rule",
-        tags=("kind:linking",),
     ),
 }
+
+COURTS_NOS_DERIVED_TABLES = frozenset({AUTHORITIES})
+COURTS_NOS_LINKING_TABLES = frozenset({AUTHORITIES})
 
 COURTS_NOS_LOOKUPS = [
     {"dataset": dataset, "fields": fields.split(), "cardinality": "one-to-many"}
@@ -67,10 +62,10 @@ COURTS_NOS_CONCEPTS = {
     (AUTHORITIES, "usc_title"): "urn:refspec:concept:usc-citation-title",
     (AUTHORITIES, "usc_section"): "urn:refspec:concept:usc-citation-section",
     (AUTHORITIES, "usc_section_end"): "urn:refspec:concept:usc-citation-section",
+    (AUTHORITIES, "public_law"): "urn:ddk:legislative:concept:public-law",
 }
-# Cited title and section columns describe the citation. Their composite
-# relationship names the target without changing identifier properties there.
-COURTS_NOS_ATTRIBUTE_CONCEPTS = set(COURTS_NOS_CONCEPTS.values()) - {COURT_ID}
+# Classify by table and column so laws.law can use the same concept as an identifier.
+COURTS_NOS_ATTRIBUTE_CONCEPTS = set(COURTS_NOS_CONCEPTS) - {(COURTS, "court_id")}
 
 COURTS_NOS_COLUMNS = {
     COURTS: {
@@ -115,25 +110,66 @@ COURTS_NOS_PUBLISHERS = {
         {
             "name": "Free Law Project (CourtListener)",
             "url": COURTLISTENER_JURISDICTIONS_URL,
-            "rightsStatus": "notStated",
         }
     ],
     AUTHORITIES: [
         {
             "name": "Administrative Office of the U.S. Courts",
             "url": NATURE_OF_SUIT_CODE_DESCRIPTIONS_URL,
-        }
+        },
+        {"name": "RefSpec", "url": "https://ref.formspec.org"},
     ],
 }
 
-# Each list fits the catalog's discovery cautions for the named dataset.
-COURTS_NOS_CAUTIONS = {
+COURTS_NOS_TERMS = {
     COURTS: [
-        *({"summary": gap["kind"], "details": gap["reason"]} for gap in COURTLISTENER_JURISDICTIONS_GAPS),
         {
-            "summary": "Parent courts and reuse terms are unspecified.",
-            "details": "The Available Jurisdictions table has no parent-court column. Free Law Project reuse terms "
-            "for this capture are recorded as rightsStatus='notStated'.",
+            "label": "Free Law Project has not stated reuse terms for this CourtListener snapshot.",
+            "scope": "data",
+            "url": COURTLISTENER_JURISDICTIONS_URL,
+        },
+    ],
+    AUTHORITIES: [
+        {
+            "label": "Administrative Office of the U.S. Courts source text (public domain under 17 U.S.C. § 105)",
+            "scope": "data",
+            "url": "https://www.law.cornell.edu/uscode/text/17/105",
+        },
+        {
+            "label": "RefSpec citation extraction (CC BY 4.0)",
+            "scope": "derivedView",
+            "url": "https://creativecommons.org/licenses/by/4.0/",
+        },
+    ],
+}
+
+COURTS_NOS_UNKNOWNS = {
+    COURTS: [
+        {
+            "fact": "Reuse terms for the CourtListener jurisdictions snapshot",
+            "reason": "Free Law Project does not explicitly state reuse terms for this snapshot. "
+            "RefSpec records rightsStatus='notStated'.",
+        },
+    ],
+}
+
+COURTLISTENER_GAP_SUMMARIES = {
+    "officialCourtIdentifierUnavailable": "CourtListener supplies its own court identifiers.",
+    "opinionTypeListUnavailable": "Opinion type and status codes are unavailable here.",
+    "volatileWholePagePin": "Counts and modification times reflect one capture.",
+    "malformedJurisdictionCellsObserved": "Some jurisdiction types are missing or malformed.",
+}
+
+# Each list fits the catalog's discovery cautions for the named dataset.
+COURTS_NOS_CAUTIONS: dict[str, list[dict[str, str]]] = {
+    COURTS: [
+        *(
+            {"summary": COURTLISTENER_GAP_SUMMARIES[gap["kind"]], "details": gap["reason"]}
+            for gap in COURTLISTENER_JURISDICTIONS_GAPS
+        ),
+        {
+            "summary": "Parent court information is unavailable.",
+            "details": "The Available Jurisdictions table has no parent-court column.",
         },
     ],
     AUTHORITIES: [
@@ -145,9 +181,9 @@ COURTS_NOS_CAUTIONS = {
         },
         {
             "summary": "An open-ended citation identifies its starting section.",
-            "details": "In code 448, the Education description cites Title IX as '20 U.S.C. § 1681 et seq.' "
-            "The table records section 1681 with the parser's unresolved-end reason. Section checks establish "
-            "existence in the oracle's coverage and apply to the endpoints of explicit ranges.",
+            "details": "The table preserves the printed qualifiers in code 330 ('45 U.S.C. § 51, et. seq.') and "
+            "code 448 ('20 U.S.C. § 1681 et seq.'). Section checks establish existence for the starting section "
+            "and for both endpoints of explicit ranges.",
         },
     ],
 }

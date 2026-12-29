@@ -1,6 +1,7 @@
 """Read pinned CourtListener courts and explicit citations on the JS-044 form."""
 
 import os
+import re
 from heapq import merge
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -37,6 +38,7 @@ DEFAULT_SOURCES = REPO_ROOT / "output/registry-real-data-sources"
 JS_044_LAYOUT = REPO_ROOT / "tests/fixtures/nature_of_suit_codes/js_044_code_descriptions.layout.txt"
 JS_044_SHA256 = "sha256:dcb5ac0d1da85ad597d1e7ae07e91b6b8193e6eb19ae6403a050607eebfde1f2"
 OPEN_ENDED_REFUSAL = "usc_open_ended_reference_unresolved"
+OPEN_ENDED_TAIL = re.compile(r"\s*(?:,\s*)?et\.?\s+seq\b\.?", re.IGNORECASE)
 
 JURISDICTION_TYPES = frozenset(
     {
@@ -64,13 +66,13 @@ JURISDICTION_TYPES = frozenset(
 )
 
 
-def courtlistener_source_path(sources_dir: Path | None = None) -> Path:
-    """Resolve the per-file override, the requested source directory, or the default capture."""
-    if path := os.environ.get("REFSPEC_COURTLISTENER_JURISDICTIONS_PATH"):
+def courtlistener_source_path(sources_dir: Path | str | None = None) -> Path:
+    """Resolve the explicit directory, the configured input, or the default capture."""
+    if sources_dir is not None:
+        return Path(sources_dir) / COURTLISTENER_FILENAME
+    if path := os.environ.get("REFSPEC_COURTLISTENER_JURISDICTIONS_PATH", "").strip():
         return Path(path)
-    directory = (
-        sources_dir if sources_dir is not None else Path(os.environ.get("REFSPEC_REGISTRY_SOURCES") or DEFAULT_SOURCES)
-    )
+    directory = Path(os.environ.get("REFSPEC_REGISTRY_SOURCES", "").strip() or DEFAULT_SOURCES)
     return directory / COURTLISTENER_FILENAME
 
 
@@ -127,21 +129,33 @@ def extract_nature_of_suit_authorities(source: NatureOfSuitCodeDescriptions, ora
                 citation = hit.citation
                 title, section, last = citation.usc_title, citation.usc_section, citation.usc_section_end
                 pinpoint = refusal = oracle_verdict = None
+                char_end = hit.end
+                open_ended = False
                 if isinstance(hit, UscCitationOccurrence):
+                    refusal = hit.refusal
+                    if refusal not in (None, OPEN_ENDED_REFUSAL):
+                        raise ValueError(
+                            f"JS-044 {entry.code} {field}: U.S. Code citation {hit.text!r} has parser refusal {refusal!r}"
+                        )
                     if title is None or section is None:
                         continue
                     for endpoint in (section, last):
                         if endpoint is None:
                             continue
-                        verdict = oracle.section_verdict(title, endpoint).verdict
+                        verdict = oracle.section_verdict(title, endpoint, appendix=citation.usc_appendix).verdict
                         if verdict != "exists":
+                            location = "appendix section" if citation.usc_appendix else "section"
                             raise ValueError(
-                                f"JS-044 {entry.code} {field}: U.S. Code section {title}:{endpoint} "
+                                f"JS-044 {entry.code} {field}: U.S. Code {location} {title}:{endpoint} "
                                 f"has oracle verdict {verdict!r}"
                             )
                     oracle_verdict = "exists"
                     pinpoint = "".join(f"({part})" for part in hit.pinpoint) or None
-                    refusal = hit.refusal
+                    # Code 330 prints "45 U.S.C. § 51, et. seq." The grammar ends at 51.
+                    qualifier = OPEN_ENDED_TAIL.match(text, char_end)
+                    if qualifier is not None:
+                        char_end = qualifier.end()
+                    open_ended = refusal == OPEN_ENDED_REFUSAL or qualifier is not None
                     authority_type = "usc_range" if last is not None else "usc_section"
                     canonical_ref = f"{title}:{section}{pinpoint or ''}"
                     if last is not None:
@@ -170,13 +184,13 @@ def extract_nature_of_suit_authorities(source: NatureOfSuitCodeDescriptions, ora
                         "public_law": citation.public_law,
                         "statute_volume": citation.statute_volume,
                         "statute_page": citation.statute_page,
-                        "open_ended": refusal == OPEN_ENDED_REFUSAL,
+                        "open_ended": open_ended,
                         "parser_refusal": refusal,
                         "oracle_verdict": oracle_verdict,
                         "source_field": field,
-                        "source_text": text[hit.start : hit.end],
+                        "source_text": text[hit.start : char_end],
                         "char_start": hit.start,
-                        "char_end": hit.end,
+                        "char_end": char_end,
                         "source_sha256": source.source_sha256,
                     },
                 )

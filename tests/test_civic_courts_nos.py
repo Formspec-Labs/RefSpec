@@ -35,8 +35,9 @@ def courtlistener_capture():
     return path
 
 
-def test_real_courts_and_authorities_build_as_arrow_tables(courtlistener_capture):
-    tables = ddk.courts_nos_tables(sources_dir=courtlistener_capture.parent)
+@pytest.mark.usefixtures("courtlistener_capture")
+def test_real_courts_and_authorities_build_as_arrow_tables():
+    tables = ddk.courts_nos_tables()
     assert {name: table.num_rows for name, table in tables.items()} == {
         "courtlistener-courts": 3359,
         "nature-of-suit-authorities": 42,
@@ -98,10 +99,17 @@ def test_real_js_044_citations_keep_fields_spans_and_refusals(js_044, oracle):
     assert len({row["nos_code"] for row in usc}) == 29
     assert {row["oracle_verdict"] for row in usc} == {"exists"}
     assert {row["canonical_ref"] for row in usc if row["authority_type"] == "usc_range"} == {"40:3131-3134", "15:12-27"}
+    assert {row["nos_code"] for row in usc if row["open_ended"]} == {"330", "448"}
 
+    liability = by_key["330", "45:51", "description"]
+    printed = "45 U.S.C. § 51, et. seq."
+    description = js_044.entry_by_code("330").description
+    assert liability["source_text"] == printed
+    assert (liability["char_start"], liability["char_end"]) == (description.index(printed), len(description))
+    assert liability["parser_refusal"] is None
+    assert liability["usc_section_end"] is None
     education = by_key["448", "20:1681", "description"]
     assert education["source_text"] == "20 U.S.C. § 1681 et seq."
-    assert education["open_ended"] is True
     assert education["parser_refusal"] == "usc_open_ended_reference_unresolved"
     assert education["usc_section_end"] is None
     assert by_key["625", "21:881", "title"]["source_text"] == "21 U.S.C. § 881"
@@ -130,6 +138,20 @@ def test_js_044_refuses_unverified_sections_and_range_endpoints(js_044, oracle, 
     assert oracle.section_verdict(42, "999999").verdict != "exists"
     with pytest.raises(ValueError, match=r"JS-044 448 description: U.S. Code section 42:999999"):
         courts.extract_nature_of_suit_authorities(source, oracle)
+
+
+def test_js_044_checks_the_appendix_instead_of_the_main_title(js_044, oracle):
+    entry = replace(js_044.entry_by_code("448"), description="Action under 42 U.S.C. App. § 405")
+    assert oracle.section_verdict(42, "405").verdict == "exists"
+    assert oracle.section_verdict(42, "405", appendix=True).verdict != "exists"
+    with pytest.raises(ValueError, match=r"U.S. Code appendix section 42:405 has oracle verdict"):
+        courts.extract_nature_of_suit_authorities(replace(js_044, entries=(entry,)), oracle)
+
+
+def test_js_044_refuses_an_unparsed_range_instead_of_linking_its_start(js_044, oracle):
+    entry = replace(js_044.entry_by_code("448"), description="Action under 42 U.S.C. § 405 - 404zzzz")
+    with pytest.raises(ValueError, match="usc_range_unresolved"):
+        courts.extract_nature_of_suit_authorities(replace(js_044, entries=(entry,)), oracle)
 
 
 def test_js_044_does_not_infer_authorities_from_bare_prose(js_044, oracle):
@@ -178,12 +200,15 @@ def test_courts_reject_same_length_capture_digest_drift(courtlistener_capture, t
 
 
 def test_courts_resolve_source_directory_and_fail_on_missing_capture(tmp_path, monkeypatch):
-    monkeypatch.delenv("REFSPEC_COURTLISTENER_JURISDICTIONS_PATH", raising=False)
-    monkeypatch.delenv("REFSPEC_REGISTRY_SOURCES", raising=False)
+    monkeypatch.setenv("REFSPEC_COURTLISTENER_JURISDICTIONS_PATH", " \t")
+    monkeypatch.setenv("REFSPEC_REGISTRY_SOURCES", "\t ")
     assert courts.courtlistener_source_path() == courts.DEFAULT_SOURCES / courts.COURTLISTENER_FILENAME
-    monkeypatch.setenv("REFSPEC_REGISTRY_SOURCES", str(tmp_path))
+    monkeypatch.setenv("REFSPEC_REGISTRY_SOURCES", f" {tmp_path} \t")
     assert courts.courtlistener_source_path() == tmp_path / courts.COURTLISTENER_FILENAME
-    assert courts.courtlistener_source_path(Path("override")) == Path("override") / courts.COURTLISTENER_FILENAME
+    capture = tmp_path / "configured.html"
+    monkeypatch.setenv("REFSPEC_COURTLISTENER_JURISDICTIONS_PATH", f" \t{capture} ")
+    assert courts.courtlistener_source_path() == capture
+    assert courts.courtlistener_source_path("override") == Path("override") / courts.COURTLISTENER_FILENAME
     with pytest.raises(CourtListenerAcquisitionError, match="local jurisdictions source is not a regular file"):
         courts.read_courtlistener_courts()
 
@@ -191,32 +216,16 @@ def test_courts_resolve_source_directory_and_fail_on_missing_capture(tmp_path, m
 def test_ddk_metadata_matches_columns_and_relationships():
     courts_name, authorities = "courtlistener-courts", "nature-of-suit-authorities"
     court_spec, nos_spec = (ddk.COURTS_NOS_TABLES[name] for name in (courts_name, authorities))
-    assert (court_spec.role, court_spec.origin, court_spec.tags, court_spec.keys) == (
-        "source_record",
-        "publisher",
-        (),
-        "court_id",
-    )
-    assert (nos_spec.role, nos_spec.origin, nos_spec.tags, nos_spec.keys) == (
-        "derived",
-        "rule",
-        ("kind:linking",),
-        "nos_code authority_type canonical_ref source_field",
-    )
+    assert court_spec.keys == "court_id"
+    assert nos_spec.keys == "nos_code authority_type canonical_ref source_field"
     for name, schema in ddk.COURTS_NOS_SCHEMAS.items():
         assert set(ddk.COURTS_NOS_COLUMNS[name]) == set(schema.names)
         assert all(ddk.COURTS_NOS_COLUMNS[name].values())
     assert ddk.COURTS_NOS_SCHEMAS[courts_name].field("source_ordinal") == pa.field("source_ordinal", pa.int32(), False)
     assert ddk.COURTS_NOS_SCHEMAS[authorities].field("usc_title") == pa.field("usc_title", pa.int32())
-    assert ddk.COURTS_NOS_PUBLISHERS[courts_name][0]["rightsStatus"] == "notStated"
-    assert {gap["reason"] for gap in COURTLISTENER_JURISDICTIONS_GAPS} <= {
-        caution["details"] for caution in ddk.COURTS_NOS_CAUTIONS[courts_name]
-    }
-    assert {
-        field for field, concept in ddk.COURTS_NOS_CONCEPTS.items() if concept not in ddk.COURTS_NOS_ATTRIBUTE_CONCEPTS
-    } == {
-        (courts_name, "court_id"),
-    }
+    assert ddk.COURTS_NOS_CONCEPTS[authorities, "public_law"] == "urn:ddk:legislative:concept:public-law"
+    assert (authorities, "public_law") in ddk.COURTS_NOS_ATTRIBUTE_CONCEPTS
+    assert set(ddk.COURTS_NOS_CONCEPTS) - ddk.COURTS_NOS_ATTRIBUTE_CONCEPTS == {(courts_name, "court_id")}
     assert [(link["source"], link["target"]) for link in ddk.COURTS_NOS_RELATIONSHIPS] == [
         (
             {"dataset": authorities, "paths": [[{"field": "usc_title"}], [{"field": "usc_section"}]]},
@@ -229,3 +238,32 @@ def test_ddk_metadata_matches_columns_and_relationships():
     ]
     for link in ddk.COURTS_NOS_RELATIONSHIPS:
         assert (link["cardinality"], link["resolution"], link["nulls"]) == ("many_to_one", "unresolved_allowed", "skip")
+
+
+def test_ddk_discovery_metadata_shows_dataset_specific_reuse_terms():
+    publishers = ddk.COURTS_NOS_PUBLISHERS
+    terms = ddk.COURTS_NOS_TERMS
+    unknowns = ddk.COURTS_NOS_UNKNOWNS
+    assert all(set(publisher) == {"name", "url"} for group in publishers.values() for publisher in group)
+    assert {"name": "RefSpec", "url": "https://ref.formspec.org"} in publishers[ddk.AUTHORITIES]
+    assert all(set(term) == {"label", "scope", "url"} for group in terms.values() for term in group)
+    assert [term["scope"] for term in terms[ddk.COURTS]] == ["data"]
+    assert "has not stated reuse terms" in terms[ddk.COURTS][0]["label"]
+    assert "public domain" not in terms[ddk.COURTS][0]["label"].lower()
+    assert [term["scope"] for term in terms[ddk.AUTHORITIES]] == ["data", "derivedView"]
+    assert "public domain" in terms[ddk.AUTHORITIES][0]["label"]
+    assert terms[ddk.AUTHORITIES][1]["url"] == "https://creativecommons.org/licenses/by/4.0/"
+    assert set(unknowns[ddk.COURTS][0]) == {"fact", "reason"}
+    assert "rightsStatus='notStated'" in unknowns[ddk.COURTS][0]["reason"]
+    assert ddk.COURTS_NOS_DERIVED_TABLES == frozenset({ddk.AUTHORITIES})
+    assert ddk.COURTS_NOS_LINKING_TABLES == frozenset({ddk.AUTHORITIES})
+    assert all(
+        set(caution) == {"summary", "details"} for group in ddk.COURTS_NOS_CAUTIONS.values() for caution in group
+    )
+    summaries = {caution["details"]: caution["summary"] for caution in ddk.COURTS_NOS_CAUTIONS[ddk.COURTS]}
+    assert [summaries[gap["reason"]] for gap in COURTLISTENER_JURISDICTIONS_GAPS] == [
+        "CourtListener supplies its own court identifiers.",
+        "Opinion type and status codes are unavailable here.",
+        "Counts and modification times reflect one capture.",
+        "Some jurisdiction types are missing or malformed.",
+    ]
