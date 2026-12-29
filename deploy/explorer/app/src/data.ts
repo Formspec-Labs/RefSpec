@@ -342,6 +342,9 @@ export async function search(text: string): Promise<Results> {
   return { exact: [...first], all, missing };
 }
 
+/** Whether any record says this word. A longer word that starts with it does not count. */
+export const known = async (word: string) => (await holding(word, false)).all.size > 0;
+
 /** The most used word with the same stem: "eviction" for "evicted". */
 export async function related(word: string): Promise<string | null> {
   const root = stem(word);

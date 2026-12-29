@@ -1,4 +1,4 @@
-import { listNumber, listsOfAll, nearest, related, search, titles, type Title } from './data.ts';
+import { known, listNumber, listsOfAll, nearest, related, search, titles, type Title } from './data.ts';
 import { ideaNamed, secondIdea, type Idea } from './ideas.ts';
 import { titled, tokens } from './text.ts';
 
@@ -49,7 +49,7 @@ export async function tries(text: string, rules: boolean): Promise<string[]> {
   // A word that leads nowhere may do so in another form. Only a word alone may be a misspelling.
   for (const [at, word] of words.entries()) {
     if (SMALL.has(word) || found.some((f) => at >= f.at && at < f.to)) continue;
-    const typo = words.length === 1 && (await search(word)).missing.length;
+    const typo = words.length === 1 && !(await known(word));
     for (const other of [await related(word), typo ? await nearest(word) : null]) {
       const value = other ? await worth(other) : 0;
       if (value < Math.max(2, least)) continue;
