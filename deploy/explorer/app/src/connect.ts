@@ -12,7 +12,7 @@ export interface Near { key: string; name: string; code?: string; link: Link; so
 
 export const slugOf = (key: string) => key.slice(0, key.indexOf('/'));
 /** Whether a law is one act of Congress. The House lists others only as a name for part of the Code. */
-export const isAct = (key: string) => /^law\/(\d+|\d{4})-/.test(key);
+export const isAct = (key: string) => /^law\/\d+-(?:\d+|ch)/.test(key);
 export const keyOf = (item: Item) => `${manifest.lists[item.l].slug}/${item.k}`;
 
 const HOUSE = (): Source[] => {
@@ -121,7 +121,10 @@ function reach(all: Ties, key: string, near: Near[], { loose = false, common = f
 }
 
 /** Whether every section that a law wrote is one that many departments cite. */
-const onlyCommon = (all: Ties, key: string, near: Near[]) => slugOf(key) === 'law' && placesOf(key, near).every((place) => all.wide.has(place));
+export const onlyCommon = (all: Ties, key: string, near: Near[]) => {
+  const places = placesOf(key, near);
+  return slugOf(key) === 'law' && places.length > 0 && places.every((place) => all.wide.has(place));
+};
 
 /** How many regulations cite a law or a Code section that it wrote or changed, and how many with the ones that cite a range around one. */
 export async function cites(item: Item): Promise<[named: number, all: number]> {
@@ -363,7 +366,7 @@ export async function connect(first: string, second: string): Promise<Answer | n
   const shared = both(ends[0], ends[1]).map((key) => ({ chain: whole([a.at, key, b.at]) }));
   if (!shared.length && (a.through || b.through)) shared.push(...both(a.near, b.near).map((key) => ({ chain: [a.key, key, b.key] })));
   if (shared.length) return answer({ kind: 'shared', ways: rank(all, shared) });
-  const range = meet(reach(all, a.at, ends[0], { loose: true }), reach(all, b.at, ends[1], { loose: true })).best;
+  const range = meet(reach(all, a.at, ends[0], { loose: true, common: meets[0] }), reach(all, b.at, ends[1], { loose: true, common: meets[1] })).best;
   if (range.size) return answer({ kind: 'range', ways: rank(all, [...range.values()]) });
   const latest = await Promise.all(items.map(async (item, n) => {
     const at = keyOf(item);
@@ -373,7 +376,7 @@ export async function connect(first: string, second: string): Promise<Answer | n
     for (const event of (await history(item)).events) if (event.from.some(([key]) => line.has(key))) for (const [key, name] of results(event)) line.set(key, name);
     return [...line].filter(([other]) => other !== at && reach(all, other, []).size);
   }));
-  const common = [a, b].map(({ at }, n) => (isAct(at) ? placesOf(at, ends[n]).filter((place) => all.wide.has(place)) : []));
+  const common = [a, b].map(({ at }, n) => (isAct(at) && !meets[n] ? placesOf(at, ends[n]).filter((place) => all.wide.has(place)) : []));
   return answer({ kind: 'none', counts: [left.size, right.size], latest, common });
 }
 

@@ -585,7 +585,7 @@ def read_code_sections(db, records, laws):
         """A range such as "1-9834" takes in sections that Congress added long after the law, and numbers get reused."""
         # A number whose last edition is older than the law was gone by then. Pub. L. 107-217 wrote title 40 anew as
         # "101-18304" in 2002, and the old 40 U.S.C. 486 is not part of it.
-        last = target["x"]["years"][-1][1] if target["x"]["state"] == "gone" and ranged else None
+        last = target["x"]["years"][-1][1] if target["x"]["state"] == "gone" and ranged and target["x"]["years"] else None
         if last and passed and last < int(passed[:4]):
             return False
         since = firsts.get(tuple(target["local"].lower().split("-", 1)), ())
