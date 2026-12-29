@@ -6,6 +6,7 @@ capture's predicate and refusal accounting.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,7 @@ from refspec.registry import oclc_fast_external_links as fast
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "oclc_fast_external_links" / "fast-external-links-mini.nt"
-SOURCE = ROOT / "output" / "registry-real-data-sources" / fast.FAST_EXTERNAL_LINKS_FILENAME
+SOURCE = Path(os.environ.get("REFSPEC_REGISTRY_SOURCE_ROOT", ROOT / "output" / "registry-real-data-sources")) / fast.FAST_EXTERNAL_LINKS_FILENAME
 HAS_SOURCE = SOURCE.is_file()
 
 
@@ -137,3 +138,22 @@ def test_file_reader_refuses_source_drift(tmp_path: Path) -> None:
 
     with pytest.raises(fast.OclcFastExternalLinksError, match="input pin differs"):
         fast.parse_oclc_fast_external_links_file(changed)
+
+
+@pytest.mark.parametrize("target", ['"2"', "<http://example.org/fast/2>", "<http://id.worldcat.org/fast/x>"])
+def test_endpoint_reader_rejects_malformed_or_foreign_replacements(tmp_path, monkeypatch, target) -> None:
+    import zipfile
+
+    subject = fast.FAST_URI_PREFIX + "1"
+    path = tmp_path / "mini.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(
+            fast.FAST_EXTERNAL_LINKS_MEMBER,
+            f'<{subject}> <http://www.w3.org/2004/02/skos/core#prefLabel> "Obsolete heading" .\n'
+            f"<{subject}> <{fast.DCT_IS_REPLACED_BY}> {target} .\n",
+        )
+    digest, size = fast._digest_file(path)
+    monkeypatch.setattr(fast, "FAST_EXTERNAL_LINKS_SHA256", digest)
+    monkeypatch.setattr(fast, "FAST_EXTERNAL_LINKS_BYTE_LENGTH", size)
+    with pytest.raises(fast.OclcFastExternalLinksError, match="FAST replacement.*line 2"):
+        fast.capture_oclc_fast_endpoint_records(path, endpoint_iris={subject})

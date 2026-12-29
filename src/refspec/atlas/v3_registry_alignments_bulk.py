@@ -8,7 +8,8 @@ explicitly rather than filtered silently.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections import Counter
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
 
@@ -20,13 +21,20 @@ from refspec.atlas.v3_registry_alignments import (
     FAST_LCSH_ADOPTION_REVIEWER_IRI,
     FAST_LCSH_PUBLISHER_ASSERTION_REVIEWER_IRI,
     GEMET_EUROVOC_S46_REFUSALS,
+    _fast_lcsh_s46_conflicts,
 )
+from refspec.atlas.v3_registry_alignments_lc import LC_EXTERNAL_TARGET_ATLAS_RELEASE_IRIS
 from refspec.atlas.v3_registry_alignments_lcsh import LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI
-from refspec.atlas.v3_registry_large import load_fast_topical_release
+from refspec.atlas.v3_registry_alignments_lcsh import _cached_fast_topical_release as load_fast_topical_release
+from refspec.atlas.v3_registry_alignments_subject import (
+    UMTHES_ENDPOINT_ATLAS_RELEASE_IRI,
+    gemet_member_iris,
+    lc_target_index,
+)
+from refspec.atlas.v3_registry_large import ATLAS_THESAURUS_USE
 from refspec.atlas.v3_registry_selection import normalize_only_keys, wants_group
 from refspec.atlas.v3_registry_vocabularies import (
     load_eurovoc_4_24_releases,
-    load_gemet_release,
     load_mesh_2026_release,
 )
 from refspec.atlas.v3_source_data import (
@@ -41,17 +49,22 @@ from refspec.atlas.v3_source_data import (
     canonical_digest,
     mapping_triple_digest,
 )
+from refspec.registry import gemet_alignments as gemet
+from refspec.registry import lcsh_mesh_mapping as mesh_lcsh
 from refspec.registry import oclc_fast_external_links as fast_bulk
+from refspec.registry import umthes_content as umthes
 from refspec.registry.eurovoc_alignment_portfolio import (
     EUROVOC_ALIGNMENT_CATALOGUE_URL,
     EUROVOC_ALIGNMENT_GENERAL_REUSE_BASIS_URL,
     EUROVOC_ALIGNMENT_LICENSE_STATEMENT,
+    EUROVOC_ALIGNMENT_PINS,
     EUROVOC_ALIGNMENT_THIRD_PARTY_RIGHTS_EXCLUSION,
     EXPECTED_COMPLETE_CATALOGUE_ASSERTION_COUNT,
     EXPECTED_PORTFOLIO_ASSERTION_COUNT,
     EuroVocAlignmentCapture,
     EuroVocAlignmentPin,
     EuroVocAlignmentPortfolio,
+    EuroVocPortfolioMapping,
     load_eurovoc_alignment_portfolio,
 )
 from refspec.registry.eurovoc_lcsh_alignment import (
@@ -81,7 +94,7 @@ FAST_SEE_ALSO_WIKIPEDIA_ASSERTION_COUNT = 76_190
 FAST_SEE_ALSO_ENDPOINT_COUNT = 45_929
 FAST_SEE_ALSO_MISSING_ENDPOINT_COUNT = 668
 FAST_SEE_ALSO_CONTENT_BACKED_ASSERTION_COUNT = 47_049
-FAST_SEE_ALSO_EMITTED_ASSERTION_COUNT = 0
+FAST_SEE_ALSO_EMITTED_ASSERTION_COUNT = 46_859
 FAST_SEE_ALSO_MISSING_ENDPOINT_ASSERTION_COUNT = 31_932
 FAST_SEE_ALSO_S27_CONFLICT_PAIR_COUNT = 0
 FAST_SEE_ALSO_S27_CONFLICT_PAIR_DIGEST = "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
@@ -137,7 +150,7 @@ FAST_BULK_DELTA_CLAIMS = frozenset(
 )
 
 # REF-035: a publisherAssertion must be attested by an endpoint scheme's
-# atlas:sourceDescriptor (EuroVoc owns the subject endpoint for both alignments).
+# atlas:sourceDescriptor (EuroVoc owns the subject endpoint throughout the portfolio).
 EUROVOC_PUBLISHER_ATTESTOR_IRI = "urn:ref:atlas-source-descriptor:eurovoc"
 EUROVOC_GEMET_MAPPING_REVIEWER_IRI = EUROVOC_PUBLISHER_ATTESTOR_IRI
 EUROVOC_MESH_MAPPING_REVIEWER_IRI = EUROVOC_PUBLISHER_ATTESTOR_IRI
@@ -149,16 +162,12 @@ MESH_ATLAS_RELEASE_IRI = "urn:ref:atlas-release:3:mesh-descriptors:2026"
 FAST_BULK_MAPPING_POLICY = MappingProxyType(
     {
         "admission": (
-            "retain OCLC schema:sameAs only through the recorded exactMatch operator adoption; "
-            "retain skos:relatedMatch verbatim; the separate seeAlso endpoint release preserves endpoint "
-            "content but emits no rdfs:seeAlso relation because Atlas 3.1 has no matching semantic predicate; "
-            "refuse owl:sameAs"
+            "Adopt schema:sameAs as exactMatch and preserve relatedMatch for active FAST subjects "
+            "with held targets. Refuse owl:sameAs and S46 conflicts."
         ),
         "direction": "one OCLC assertion in its published FAST-to-target direction; no inverse",
-        "reconciliation": (
-            "emit only held-endpoint bulk claims absent from the later MARC-derived FAST mapping release"
-        ),
-        "version": "atlas-3-fast-bulk-external-links-delta-v2",
+        "reconciliation": "Exclude claims already covered by the current FAST-to-LCSH adoption.",
+        "version": "atlas-3-fast-bulk-external-links-delta-v3",
     }
 )
 EUROVOC_PORTFOLIO_MAPPING_POLICY = MappingProxyType(
@@ -175,27 +184,29 @@ EUROVOC_PORTFOLIO_MAPPING_POLICY = MappingProxyType(
 )
 FAST_SEE_ALSO_RELATION_POLICY = MappingProxyType(
     {
-        "admission": (
-            "retain publisher content for both FAST endpoints selected by topical rdfs:seeAlso; emit no "
-            "relation because rdfs:seeAlso is navigational and none of the held pairs has the hierarchy path "
-            "required for atlas:thesaurusRelated"
-        ),
-        "direction": "preserve OCLC's published direction; no inverse and no closure",
-        "refusal": (
-            "all rdfs:seeAlso links remain counted source navigation; owl:sameAs remains refused; Wikipedia "
-            "anyURI targets and unlabeled FAST targets are counted but receive no target resource"
-        ),
-        "version": "atlas-3-fast-bulk-see-also-navigation-v2",
+        "admission": "Require owl:deprecated, matching dct:isReplacedBy and rdfs:seeAlso, and a current FAST target.",
+        "direction": "obsolete heading to authorized form via atlas:thesaurusUse",
+        "refusal": "Navigation alone does not establish a replacement or equivalence.",
+        "version": "atlas-3-fast-bulk-replacements-v1",
     }
 )
 
-BULK_REGISTRY_MAPPING_RELEASE_KEYS = frozenset(
-    {
-        "fast-bulk-external-links-delta-2026-07-27",
-        "eurovoc-gemet-alignment-20201218",
-        "eurovoc-mesh-alignment-20171215",
-    }
-)
+_FAST_KEY = "fast-bulk-external-links-delta-2026-07-27"
+_EUROVOC_HELD_COUNTS = {
+    "gemet": 2_035,
+    "mesh": 5,
+    "agrovoc": 103,
+    "gnd": 156,
+    "rameau": 251,
+    "umt": 15,
+    "wikidata": 793,
+}
+_EUROVOC_KEYS = {
+    pin.key: f"eurovoc-{pin.key}-alignment-{pin.version[:8]}"
+    for pin in EUROVOC_ALIGNMENT_PINS
+    if pin.key in _EUROVOC_HELD_COUNTS
+}
+BULK_REGISTRY_MAPPING_RELEASE_KEYS = frozenset({_FAST_KEY, *_EUROVOC_KEYS.values()})
 BULK_REGISTRY_ALIGNMENT_ENDPOINT_RELEASE_KEYS = frozenset({FAST_SEE_ALSO_ENDPOINT_RELEASE_KEY})
 
 
@@ -269,13 +280,16 @@ def _lcsh_endpoint_input(source_root: Path) -> RegistryInputPin:
 
 
 def _current_fast_lcsh_claims(
-    fast_release: object,
+    fast_release: RegistryRelease,
     target_iris: frozenset[str],
-) -> set[tuple[str, str, str]]:
+) -> tuple[set[tuple[str, str, str]], list[tuple[str, str]], set[str]]:
     """Collect current FAST-to-LCSH claims within ``target_iris``, refusing a predicate this module does not adopt."""
 
     claims: set[tuple[str, str, str]] = set()
-    for resource in fast_release.resources:  # type: ignore[attr-defined]
+    exact = []
+    subjects = set()
+    for resource in fast_release.resources:
+        subjects.add(resource.iri)
         raw_links = resource.native_payload["lcshLinks"]
         if not isinstance(raw_links, list):
             raise TypeError(f"FAST resource {resource.iri} has malformed LCSH links")
@@ -286,6 +300,8 @@ def _current_fast_lcsh_claims(
             publisher_predicate = raw_link.get("publisherPredicateIri")
             if not isinstance(object_iri, str) or not isinstance(publisher_predicate, str):
                 raise TypeError(f"FAST resource {resource.iri} has a malformed LCSH link")
+            if publisher_predicate == FAST_SCHEMA_SAME_AS:
+                exact.append((resource.iri, object_iri))
             if object_iri not in target_iris:
                 continue
             if publisher_predicate == FAST_SCHEMA_SAME_AS:
@@ -295,7 +311,7 @@ def _current_fast_lcsh_claims(
             else:
                 raise ValueError(f"FAST resource {resource.iri} has unsupported LCSH predicate {publisher_predicate}")
             claims.add((resource.iri, predicate_iri, object_iri))
-    return claims
+    return claims, exact, subjects
 
 
 def _fast_bulk_evidence(
@@ -303,16 +319,25 @@ def _fast_bulk_evidence(
     *,
     mapping_predicate: str,
     source_pin: RegistryInputPin,
+    resolution: tuple[str, str | None] | None = None,
 ) -> RegistryMappingEvidence:
     """Evidence for one bulk FAST link, recording the operator adoption on ``schema:sameAs`` rows."""
 
+    target, method = resolution or (link.object_iri, None)
+    if (target != link.object_iri) != bool(method):
+        raise ValueError("FAST endpoint changes require an explicit resolution rule")
+    if (link.predicate_iri, mapping_predicate) not in {
+        (fast_bulk.SCHEMA_SAME_AS, str(SKOS.exactMatch)),
+        (fast_bulk.SKOS_RELATED_MATCH, str(SKOS.relatedMatch)),
+    }:
+        raise ValueError("Unsupported FAST publisher predicate or adoption")
     native_payload: dict[str, object] = {
         "mappingTripleDigest": mapping_triple_digest(
             subject_iri=link.subject_iri,
             predicate_iri=mapping_predicate,
-            object_iri=link.object_iri,
+            object_iri=target,
         ),
-        "objectIri": link.object_iri,
+        "objectIri": target,
         "predicateIri": mapping_predicate,
         "publisherClaim": {
             "nativeStatement": link.native_statement,
@@ -324,6 +349,13 @@ def _fast_bulk_evidence(
         },
         "subjectIri": link.subject_iri,
     }
+    if method:
+        native_payload["endpointResolution"] = _resolution(
+            link.object_iri,
+            target,
+            method,
+            predicate_changed=link.predicate_iri != mapping_predicate,
+        )
     if link.predicate_iri == fast_bulk.SCHEMA_SAME_AS:
         native_payload["operatorAdoption"] = {
             "adoptedBy": FAST_LCSH_ADOPTION_REVIEWER_IRI,
@@ -345,18 +377,34 @@ def _fast_bulk_evidence(
     )
 
 
+def _fast_s46_refusals(
+    claims: Collection[tuple[str, str, str]],
+    exact: Sequence[tuple[str, str]],
+) -> frozenset[tuple[str, str]]:
+    """Consider both orientations and every exact path, never a closeMatch path."""
+    adopted = [(s, o) for s, p, o in claims if p == str(SKOS.exactMatch)]
+    related = [(s, o) for s, p, o in claims if p == str(SKOS.relatedMatch)]
+    return frozenset(_fast_lcsh_s46_conflicts([*exact, *adopted], related))
+
+
 def load_fast_bulk_external_links_delta_release(
     source_root: Path = DEFAULT_SOURCE_ROOT,
 ) -> RegistryMappingRelease:
-    """Emit the nine held-endpoint bulk claims not repeated by current FAST."""
+    """Resolve S46 against the same EuroVoc claims used by the group loader."""
+    return _fast_delta(Path(source_root), load_eurovoc_portfolio_mapping_releases(source_root))
+
+
+def _fast_delta(source_root: Path, eurovoc: Sequence[RegistryMappingRelease]) -> RegistryMappingRelease:
+    """Reconcile the LCSH delta separately from the five other held target vocabularies."""
 
     source_root = Path(source_root)
     fast_release = load_fast_topical_release(source_root)
+    fast_release.verify_inputs()
     endpoint_pin = _lcsh_endpoint_input(source_root)
     endpoint_pin.verify()
-    target_iris = parse_eurovoc_lcsh_alignment_file(endpoint_pin.path).lcsh_concept_iris
-    held_subjects = frozenset(resource.iri for resource in fast_release.resources)
-    current_claims = _current_fast_lcsh_claims(fast_release, target_iris)
+    alignment = parse_eurovoc_lcsh_alignment_file(endpoint_pin.path)
+    target_iris = alignment.lcsh_concept_iris
+    current_claims, exact, held_subjects = _current_fast_lcsh_claims(fast_release, target_iris)
     if len(current_claims) != FAST_BULK_EXPECTED_CURRENT_COUNT:
         raise ValueError(
             f"current FAST held-endpoint mapping count differs: expected {FAST_BULK_EXPECTED_CURRENT_COUNT}, "
@@ -364,18 +412,46 @@ def load_fast_bulk_external_links_delta_release(
         )
 
     bulk_pin = _fast_bulk_input(source_root)
+    targets, lc_exact = lc_target_index(source_root)
+    # Filter in publisher spelling during the existing verified scan. Resolve
+    # again against the target vocabulary before constructing any assertion.
+    selected = set(target_iris)
+    for key, iris in targets.items():
+        selected.update(iris)
+        for prefix, replacement, _ in _ENDPOINT_ALIASES.get(key, ()):
+            selected.update(prefix + iri.removeprefix(replacement) for iri in iris if iri.startswith(replacement))
     capture = fast_bulk.parse_oclc_fast_external_links_file(
         bulk_pin.path,
-        retained_subject_iris=held_subjects,
-        retained_target_iris=target_iris,
+        retained_target_iris=selected,
+        retained_predicate_iris={fast_bulk.SCHEMA_SAME_AS, fast_bulk.SKOS_RELATED_MATCH},
     )
-    links_by_claim: dict[tuple[str, str, str], fast_bulk.OclcFastExternalLink] = {}
+    links_by_claim = {}
+    bulk_claims = set()
+    external_claims = set()
+    inactive = 0
     for link in capture.retained_links:
-        mapping_predicate = (
-            str(SKOS.exactMatch) if link.predicate_iri == fast_bulk.SCHEMA_SAME_AS else str(SKOS.relatedMatch)
+        key = "rameau" if link.target_vocabulary == "bnf-rameau" else link.target_vocabulary
+        if link.subject_iri not in held_subjects:
+            inactive += key != "lcsh"
+            continue
+        if key == "lcsh":
+            resolution = (link.object_iri, None)
+            target_release = LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI
+        else:
+            resolution = _resolve_endpoint(key, link.object_iri, targets[key])
+            if resolution is None:
+                raise ValueError(f"FAST target selection differs from resolution: {link.object_iri}")
+            target_release = LC_EXTERNAL_TARGET_ATLAS_RELEASE_IRIS[key]
+        predicate = str(SKOS.exactMatch) if link.predicate_iri == fast_bulk.SCHEMA_SAME_AS else str(SKOS.relatedMatch)
+        claim = (link.subject_iri, predicate, resolution[0])
+        if claim in links_by_claim:
+            raise ValueError(f"FAST endpoint resolution collapsed multiple publisher claims: {claim}")
+        links_by_claim[claim] = (link, resolution, target_release)
+        (bulk_claims if key == "lcsh" else external_claims).add(claim)
+    if (len(external_claims), inactive) != (96_297, 90):
+        raise ValueError(
+            f"FAST external endpoint selection drifted: {len(external_claims)} active, {inactive} inactive"
         )
-        links_by_claim[(link.subject_iri, mapping_predicate, link.object_iri)] = link
-    bulk_claims = set(links_by_claim)
     overlap = bulk_claims & current_claims
     bulk_only = bulk_claims - current_claims
     current_only = current_claims - bulk_claims
@@ -427,26 +503,53 @@ def load_fast_bulk_external_links_delta_release(
             f"observed={reconciliation_predicate_counts!r}"
         )
 
-    mappings = tuple(
-        RegistryMapping(
-            subject=subject_iri,
-            predicate=predicate_iri,
-            object=object_iri,
-            subject_atlas_release_iri=fast_release.atlas_release_iri,
-            object_atlas_release_iri=LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI,
-            asserted_at=FAST_BULK_MAPPING_DECIDED_AT,
-            evidence=(
-                _fast_bulk_evidence(
-                    links_by_claim[(subject_iri, predicate_iri, object_iri)],
-                    mapping_predicate=predicate_iri,
-                    source_pin=bulk_pin,
-                ),
-            ),
-        )
-        for subject_iri, predicate_iri, object_iri in sorted(bulk_only)
+    # REF-040: a local FAST-only intersection misses multi-hop paths via
+    # EuroVoc, MeSH, GEMET and LC. Candidate exact links are conservative:
+    # require the same refusal set measured against the admitted Atlas graph.
+    exact.extend(lc_exact)
+    exact.extend(
+        (m.subject, m.object) for release in eurovoc for m in release.mappings if m.predicate == str(SKOS.exactMatch)
     )
+    for rows in (
+        alignment.mappings,
+        mesh_lcsh.load_lcsh_mesh_mapping(source_root / mesh_lcsh.LCSH_MESH_MAPPING_FILENAME).mappings,
+        gemet.load_gemet_alignments(source_root / gemet.GEMET_ALIGNMENT_FILENAME).mappings,
+    ):
+        exact.extend((row.subject_iri, row.object_iri) for row in rows if row.predicate_iri == str(SKOS.exactMatch))
+    candidates = external_claims | bulk_only
+    refusals = _fast_s46_refusals(candidates, exact)
+    refusal_digest = canonical_digest(sorted(refusals))
+    if (
+        len(refusals) != 1_004
+        or refusal_digest != "sha256:997d6346dd83414d3a44ed94141d485be4ff8ff9136205c1d32e94fa487736a5"
+    ):
+        raise ValueError(f"FAST S46 refusal set drifted: {len(refusals)} {refusal_digest}")
+    mappings = []
+    for subject, predicate, target in sorted(candidates):
+        if predicate == str(SKOS.relatedMatch) and (subject, target) in refusals:
+            continue
+        link, resolution, target_release = links_by_claim[subject, predicate, target]
+        mappings.append(
+            RegistryMapping(
+                subject=subject,
+                predicate=predicate,
+                object=target,
+                subject_atlas_release_iri=fast_release.atlas_release_iri,
+                object_atlas_release_iri=target_release,
+                asserted_at=FAST_BULK_MAPPING_DECIDED_AT,
+                evidence=(
+                    _fast_bulk_evidence(
+                        link,
+                        mapping_predicate=predicate,
+                        source_pin=bulk_pin,
+                        resolution=resolution,
+                    ),
+                ),
+            )
+        )
+    predicate_counts = Counter(m.predicate for m in mappings)
     return RegistryMappingRelease(
-        key="fast-bulk-external-links-delta-2026-07-27",
+        key=_FAST_KEY,
         resource_id="fast-bulk-external-links-delta",
         source_module="refspec.registry.oclc_fast_external_links",
         ring="subject",
@@ -460,16 +563,21 @@ def load_fast_bulk_external_links_delta_release(
         # the selected LCSH release are endpoint dependencies, which the
         # construction seed derives from the mapping endpoints.
         inputs=(bulk_pin,),
-        mappings=mappings,
+        mappings=tuple(mappings),
         editorial_policy=FAST_BULK_MAPPING_POLICY,
         metadata={
             "assertionComposition": {
+                "adoptedSameAs": {
+                    "assertionCount": predicate_counts[str(SKOS.exactMatch)],
+                    "evidenceWarrant": "operatorAdoption",
+                    "predicateIri": str(SKOS.exactMatch),
+                },
                 "publisherVerbatimRelatedMatch": {
-                    "assertionCount": len(mappings),
+                    "assertionCount": predicate_counts[str(SKOS.relatedMatch)],
                     "evidenceWarrant": "publisherAssertion",
                     "predicateIri": str(SKOS.relatedMatch),
                     "promotion": "none",
-                }
+                },
             },
             "bulkCapture": {
                 "assertionCount": capture.assertion_count,
@@ -478,6 +586,23 @@ def load_fast_bulk_external_links_delta_release(
                 "refusedPredicateCounts": capture.refused_predicate_counts,
                 "targetPredicateCounts": capture.target_predicate_counts,
             },
+            "externalEndpointAccounting": {
+                "heldTargetCount": len(external_claims) + inactive,
+                "inactiveSubjectCount": inactive,
+                "emittedAssertionCount": len(mappings) - len(bulk_only),
+                "skosS46RefusalCount": len(refusals),
+                "skosS46RefusalDigest": refusal_digest,
+                "targetReleaseCounts": dict(
+                    sorted(
+                        Counter(
+                            m.object_atlas_release_iri
+                            for m in mappings
+                            if m.object_atlas_release_iri != LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI
+                        ).items()
+                    )
+                ),
+            },
+            "endpointAccountingScope": "FAST-to-LCSH reconciliation",
             "endpointAccounting": {
                 "bothEndpointsHeldUniqueAssertionCount": FAST_BULK_EXPECTED_HELD_COUNT,
                 "externalObjectStatementCount": 714_716,
@@ -529,14 +654,49 @@ def load_fast_bulk_external_links_delta_release(
     )
 
 
+def _replacement_relations(
+    records: Mapping[str, fast_bulk.OclcFastEndpointRecord],
+    links: Sequence[fast_bulk.OclcFastExternalLink],
+    active: Collection[str],
+) -> tuple[RegistryRelation, ...]:
+    """A seeAlso link is only corroboration. The replacement assertion supplies the meaning."""
+    navigation = {
+        (link.subject_iri, link.object_iri): link for link in links if link.predicate_iri == fast_bulk.RDFS_SEE_ALSO
+    }
+    return tuple(
+        RegistryRelation(
+            subject=record.iri,
+            predicate=ATLAS_THESAURUS_USE,
+            object=claim.object_iri,
+            source_payload={
+                "nativeStatement": claim.native_statement,
+                "sourceRecordDigest": claim.source_record_digest,
+                "lineNumber": claim.line_number,
+                "publisherPredicateIri": claim.predicate_iri,
+                "targetIri": claim.object_iri,
+                "seeAlsoLineNumber": corroboration.line_number,
+                "seeAlsoDigest": corroboration.source_record_digest,
+            },
+        )
+        for record in records.values()
+        if record.deprecated and record.iri not in active
+        for claim in record.replacements
+        if claim.predicate_iri == fast_bulk.DCT_IS_REPLACED_BY
+        and claim.subject_iri == record.iri
+        and claim.object_iri in active
+        if (corroboration := navigation.get((record.iri, claim.object_iri))) is not None
+    )
+
+
 def _fast_bulk_see_also_assets(
     source_root: Path,
 ) -> RegistryRelease:
-    """Build the contentful FAST-endpoint release, which emits no relation because ``rdfs:seeAlso`` has no Atlas 3.1 predicate."""
+    """Keep endpoint content and link obsolete FAST headings to their current replacements."""
 
     source_root = Path(source_root)
     bulk_pin = _fast_bulk_input(source_root)
     fast_release = load_fast_topical_release(source_root)
+    fast_release.verify_inputs()
     active_iris = frozenset(resource.iri for resource in fast_release.resources)
     capture = fast_bulk.parse_oclc_fast_external_links_file(
         bulk_pin.path,
@@ -565,6 +725,13 @@ def _fast_bulk_see_also_assets(
         or any(record.publisher_language_tag is not None for record in endpoint_records.values())
     ):
         raise ValueError("FAST seeAlso endpoint content shape drifted")
+    relations = _replacement_relations(endpoint_records, internal_links, active_iris)
+    if len(relations) != FAST_SEE_ALSO_EMITTED_ASSERTION_COUNT:
+        raise ValueError("FAST current replacement count drifted")
+    # Native relation evidence is the subject's source record in the writer.
+    by_subject: dict[str, list[Mapping[str, object]]] = {}
+    for relation in relations:
+        by_subject.setdefault(relation.subject, []).append(relation.source_payload)
     endpoint_resources = tuple(
         RegistryResource(
             iri=record.iri,
@@ -578,6 +745,7 @@ def _fast_bulk_see_also_assets(
             ),
             native_payload={
                 "deprecated": record.deprecated,
+                "authorizedReplacements": by_subject.get(record.iri, []),
                 "label": {
                     "languageDeterminedBy": record.language_determined_by,
                     "lineNumber": record.label_line_number,
@@ -592,7 +760,11 @@ def _fast_bulk_see_also_assets(
             source_locator=(
                 f"{bulk_pin.source_iri}#{fast_bulk.FAST_EXTERNAL_LINKS_MEMBER}-line-{record.label_line_number}"
             ),
-            source_digest=record.label_statement_digest,
+            source_digest=(
+                canonical_digest([record.label_statement_digest, by_subject[record.iri]])
+                if record.iri in by_subject
+                else record.label_statement_digest
+            ),
             status=("deprecatedAlignmentEndpoint" if record.deprecated else "alignmentEndpoint"),
         )
         for record in endpoint_records.values()
@@ -606,7 +778,6 @@ def _fast_bulk_see_also_assets(
     omitted_internal = len(internal_links) - len(content_backed_links)
     if omitted_internal != FAST_SEE_ALSO_MISSING_ENDPOINT_ASSERTION_COUNT:
         raise ValueError("FAST seeAlso missing-endpoint assertion count drifted")
-    relations: tuple[RegistryRelation, ...] = ()
     endpoint_inputs = (bulk_pin, *fast_release.inputs)
     return RegistryRelease(
         key=FAST_SEE_ALSO_ENDPOINT_RELEASE_KEY,
@@ -632,10 +803,17 @@ def _fast_bulk_see_also_assets(
             "assertionComposition": {
                 "publisherSeeAlso": {
                     "contentBackedAssertionCount": len(content_backed_links),
-                    "emittedAssertionCount": len(relations),
+                    "emittedAssertionCount": 0,
                     "predicateIri": fast_bulk.RDFS_SEE_ALSO,
-                    "semanticDisposition": "counted source navigation; no Atlas 3.1 semantic predicate",
-                }
+                    "semanticDisposition": "navigation corroborates the replacement claim",
+                },
+                "publisherReplacement": {
+                    "emittedAssertionCount": len(relations),
+                    "predicateIri": fast_bulk.DCT_IS_REPLACED_BY,
+                    "normalizedPredicateIri": ATLAS_THESAURUS_USE,
+                    "subjectCount": len(by_subject),
+                    "inactiveTargetCount": len(content_backed_links) - len(relations),
+                },
             },
             "bulkCapture": {
                 "assertionCount": capture.assertion_count,
@@ -669,7 +847,7 @@ def _fast_bulk_see_also_assets(
             "publisherLanguageTagPresent": False,
             "resourceCount": len(endpoint_resources),
             "relationPolicy": dict(FAST_SEE_ALSO_RELATION_POLICY),
-            "representation": "contentful FAST endpoints with rdfs:seeAlso counted as source navigation",
+            "representation": "FAST endpoint content and direct authorized replacements",
             "sourceCapture": _source_capture_payload(
                 bulk_pin,
                 retrieved_at=fast_bulk.FAST_EXTERNAL_LINKS_RETRIEVED_AT,
@@ -716,6 +894,50 @@ def _subject_release_map(source_root: Path) -> dict[str, str]:
     }
 
 
+# Prefixes are vocabulary-specific. Never infer equivalence from a shared
+# suffix, arbitrary host replacement, or a live redirect.
+_HTTPS_REDIRECT = "publisherIdentifierHttpToHttpsRedirect"
+_STABLE_ID = "publisherNamespaceMigrationByStableLocalIdentifier"
+_ENDPOINT_ALIASES = {
+    "mesh": ((MESH_HTTP_IRI_PREFIX, MESH_HTTPS_IRI_PREFIX, _HTTPS_REDIRECT),),
+    "gnd": (("http://d-nb.info/gnd/", "https://d-nb.info/gnd/", _HTTPS_REDIRECT),),
+    "nalt": (("http://lod.nal.usda.gov/nalt/", "https://lod.nal.usda.gov/nalt/", _HTTPS_REDIRECT),),
+    "wikidata": (("https://www.wikidata.org/entity/", "http://www.wikidata.org/entity/", _STABLE_ID),),
+    "rameau": (
+        ("http://catalogue.bnf.fr/ark:/12148/", "http://data.bnf.fr/ark:/12148/", _STABLE_ID),
+        ("https://catalogue.bnf.fr/ark:/12148/", "http://data.bnf.fr/ark:/12148/", _STABLE_ID),
+    ),
+    "umt": (
+        (
+            umthes.UMTHES_LEGACY_PREFIX,
+            umthes.UMTHES_CURRENT_PREFIX,
+            _STABLE_ID,
+        ),
+        ("http://sns.uba.de/umthes/", umthes.UMTHES_CURRENT_PREFIX, _HTTPS_REDIRECT),
+    ),
+}
+
+
+def _resolve_endpoint(
+    key: str,
+    iri: str,
+    held: Collection[str],
+) -> tuple[str, str | None] | None:
+    """Return the held IRI and, only for an alias, its recorded resolution rule."""
+    if key != "mesh" and iri in held:
+        return iri, None
+    for prefix, replacement, method in _ENDPOINT_ALIASES.get(key, ()):
+        if iri.startswith(prefix):
+            candidate = replacement + iri.removeprefix(prefix)
+            if candidate in held:
+                return candidate, method
+    return None
+
+
+def _resolution(original: str, target: str, method: str, *, predicate_changed: bool = False) -> dict[str, object]:
+    return {"fromObjectIri": original, "method": method, "predicateChanged": predicate_changed, "toObjectIri": target}
+
+
 def _portfolio_accounting(
     portfolio: EuroVocAlignmentPortfolio,
     subject_releases: Mapping[str, str],
@@ -726,23 +948,11 @@ def _portfolio_accounting(
     accounting: list[dict[str, object]] = []
     for alignment in portfolio.alignments:
         held_targets = held_target_iris_by_key.get(alignment.pin.key, ())
-        held_target_count = sum(
-            (
-                mapping.object_iri in held_targets
-                if alignment.pin.key != "mesh"
-                else _mesh_held_iri(mapping.object_iri, held_targets) is not None
-            )
-            for mapping in alignment.mappings
-        )
-        both_held_count = sum(
-            mapping.subject_iri in subject_releases
-            and (
-                mapping.object_iri in held_targets
-                if alignment.pin.key != "mesh"
-                else _mesh_held_iri(mapping.object_iri, held_targets) is not None
-            )
-            for mapping in alignment.mappings
-        )
+        held_target_count = both_held_count = 0
+        for mapping in alignment.mappings:
+            if _resolve_endpoint(alignment.pin.key, mapping.object_iri, held_targets):
+                held_target_count += 1
+                both_held_count += mapping.subject_iri in subject_releases
         accounting.append(
             {
                 "assertionCount": len(alignment.mappings),
@@ -771,7 +981,7 @@ def _portfolio_accounting(
 
 
 def _eurovoc_evidence(
-    mapping: object,
+    mapping: EuroVocPortfolioMapping,
     *,
     emitted_object_iri: str,
     pin: EuroVocAlignmentPin,
@@ -815,7 +1025,7 @@ def _common_eurovoc_metadata(
     subject_releases: Mapping[str, str],
     held_target_iris_by_key: Mapping[str, Collection[str]],
 ) -> dict[str, object]:
-    """The catalogue, reuse-basis, and portfolio-accounting block shared by both EuroVoc releases."""
+    """The catalogue, reuse-basis, and portfolio-accounting block shared by all EuroVoc releases."""
 
     return {
         "catalogueAssertionCountIncludingLcsh": EXPECTED_COMPLETE_CATALOGUE_ASSERTION_COUNT,
@@ -836,202 +1046,105 @@ def _common_eurovoc_metadata(
     }
 
 
-def _alignment_by_key(portfolio: EuroVocAlignmentPortfolio, key: str) -> EuroVocAlignmentCapture:
-    """Return the one portfolio capture whose key is ``key``."""
-
-    return next(alignment for alignment in portfolio.alignments if alignment.pin.key == key)
-
-
-def _load_eurovoc_gemet_release(
+def _eurovoc_release(
     source_root: Path,
-    portfolio: EuroVocAlignmentPortfolio,
+    alignment: EuroVocAlignmentCapture,
     subject_releases: Mapping[str, str],
-    held_target_iris_by_key: Mapping[str, Collection[str]],
+    held_objects: Collection[str],
+    target_release: str,
+    common: Mapping[str, object],
 ) -> RegistryMappingRelease:
-    """Build the EuroVoc--GEMET release, refusing unless the frozen counts and SKOS S46 refusals hold."""
-
-    alignment = _alignment_by_key(portfolio, "gemet")
-    held_objects = held_target_iris_by_key["gemet"]
-    held_claims = tuple(
-        mapping
-        for mapping in alignment.mappings
-        if mapping.subject_iri in subject_releases and mapping.object_iri in held_objects
-    )
-    if len(held_claims) != 2_035:
-        raise ValueError(f"EuroVoc--GEMET held publisher count differs: expected 2035, observed {len(held_claims)}")
-    s46_refusals = GEMET_EUROVOC_S46_REFUSALS["eurovoc"]
-    observed_claims = {(mapping.subject_iri, mapping.predicate_iri, mapping.object_iri) for mapping in held_claims}
-    if not s46_refusals <= observed_claims:
+    """Keep each file's own publisher version, issued date, digest and assertions."""
+    pin = alignment.pin
+    key = pin.key
+    source = _eurovoc_input(source_root, pin)
+    selected = [
+        (row, *resolution)
+        for row in alignment.mappings
+        if row.subject_iri in subject_releases
+        if (resolution := _resolve_endpoint(key, row.object_iri, held_objects)) is not None
+    ]
+    if len(selected) != _EUROVOC_HELD_COUNTS[key]:
+        raise ValueError(f"EuroVoc--{key} held publisher count drifted: {len(selected)}")
+    refusals = GEMET_EUROVOC_S46_REFUSALS["eurovoc"] if key == "gemet" else frozenset()
+    if not refusals <= {(row.subject_iri, row.predicate_iri, target) for row, target, _ in selected}:
         raise ValueError("EuroVoc--GEMET frozen SKOS S46 refusal list drifted")
-    emitted = tuple(
-        mapping
-        for mapping in held_claims
-        if (mapping.subject_iri, mapping.predicate_iri, mapping.object_iri) not in s46_refusals
+    mappings = tuple(
+        RegistryMapping(
+            subject=row.subject_iri,
+            predicate=row.predicate_iri,
+            object=target,
+            subject_atlas_release_iri=subject_releases[row.subject_iri],
+            object_atlas_release_iri=target_release,
+            asserted_at=f"{pin.issued}T00:00:00+00:00",
+            evidence=(
+                _eurovoc_evidence(
+                    row,
+                    emitted_object_iri=target,
+                    pin=pin,
+                    reviewer_iri=EUROVOC_PUBLISHER_ATTESTOR_IRI,
+                    endpoint_resolution=_resolution(row.object_iri, target, method) if method else None,
+                ),
+            ),
+        )
+        for row, target, method in selected
+        if (row.subject_iri, row.predicate_iri, target) not in refusals
     )
-    if len(emitted) != 1_998:
+    if key == "gemet" and len(mappings) != 1_998:
         raise ValueError("EuroVoc--GEMET emitted count drifted after SKOS S46 refusals")
-    source = _eurovoc_input(source_root, alignment.pin)
-    mappings = tuple(
-        RegistryMapping(
-            subject=mapping.subject_iri,
-            predicate=mapping.predicate_iri,
-            object=mapping.object_iri,
-            subject_atlas_release_iri=subject_releases[mapping.subject_iri],
-            object_atlas_release_iri=GEMET_ATLAS_RELEASE_IRI,
-            asserted_at=f"{alignment.pin.issued}T00:00:00+00:00",
-            evidence=(
-                _eurovoc_evidence(
-                    mapping,
-                    emitted_object_iri=mapping.object_iri,
-                    pin=alignment.pin,
-                    reviewer_iri=EUROVOC_GEMET_MAPPING_REVIEWER_IRI,
+    accounting = next(item for item in common["portfolioCapture"] if item["key"] == key)
+    metadata = {
+        **common,
+        "assertionCounts": alignment.predicate_counts,
+        "bothEndpointsHeldCount": len(selected),
+        "emittedAssertionCount": len(mappings),
+        "externalEuroVocSubjectCount": accounting["externalEuroVocSubjectCount"],
+        "externalTargetCount": accounting["externalTargetAssertionCount"],
+        "publisherAssertionCount": len(selected),
+        "retrievedAt": pin.retrieved_at,
+        "sourceCapture": accounting["sourceCapture"],
+        "sourceHasVersionedUrl": True,
+        "sourceIdentifierCount": 0,
+        "totalPublisherAssertionCount": len(alignment.mappings),
+    }
+    if key == "mesh":
+        metadata.update(
+            {
+                "heldTargetAfterHttpToHttpsResolutionCount": accounting["heldTargetAssertionCount"],
+                "objectIriResolution": (
+                    "The alignment uses NLM's http identifier spelling; the held MeSH descriptor release uses "
+                    "the same publisher identifiers with https. Evidence retains each published http IRI."
                 ),
-            ),
+                "unemittedHeldTargetWithExternalEuroVocSubjectCount": accounting["heldTargetAssertionCount"]
+                - len(selected),
+            }
         )
-        for mapping in emitted
-    )
+    if refusals:
+        metadata.update(
+            {
+                "skosS46RefusalCount": len(refusals),
+                "skosS46RefusedPublisherClaims": [
+                    {"subjectIri": subject, "predicateIri": predicate, "objectIri": obj}
+                    for subject, predicate, obj in sorted(refusals)
+                ],
+                "skosS46RefusalReason": (
+                    "non-exact publisher claim conflicts with the combined GEMET/EuroVoc exactMatch component"
+                ),
+            }
+        )
     return RegistryMappingRelease(
-        key="eurovoc-gemet-alignment-20201218",
-        resource_id="eurovoc-gemet-alignment",
+        key=_EUROVOC_KEYS[key],
+        resource_id=f"eurovoc-{key}-alignment",
         source_module="refspec.registry.eurovoc_alignment_portfolio",
         ring="subject",
         scope="captureSubset",
-        issued=alignment.pin.issued,
-        source_release_iri=alignment.pin.source_release_iri,
-        source_release_digest=alignment.pin.expected_sha256,
+        issued=pin.issued,
+        source_release_iri=pin.source_release_iri,
+        source_release_digest=pin.expected_sha256,
         inputs=(source,),
         mappings=mappings,
         editorial_policy=EUROVOC_PORTFOLIO_MAPPING_POLICY,
-        metadata={
-            **_common_eurovoc_metadata(
-                portfolio,
-                subject_releases,
-                held_target_iris_by_key,
-            ),
-            "assertionCounts": alignment.predicate_counts,
-            "bothEndpointsHeldCount": len(held_claims),
-            "emittedAssertionCount": len(mappings),
-            "externalEuroVocSubjectCount": 1,
-            "externalTargetCount": 0,
-            "publisherAssertionCount": len(held_claims),
-            "retrievedAt": alignment.pin.retrieved_at,
-            "sourceCapture": _source_capture_payload(
-                source,
-                retrieved_at=alignment.pin.retrieved_at,
-                source_version_note="Versioned Cellar distribution URL.",
-            ),
-            "sourceHasVersionedUrl": True,
-            "sourceIdentifierCount": 0,
-            "skosS46RefusalCount": len(s46_refusals),
-            "skosS46RefusedPublisherClaims": [
-                {
-                    "objectIri": object_iri,
-                    "predicateIri": predicate_iri,
-                    "subjectIri": subject_iri,
-                }
-                for subject_iri, predicate_iri, object_iri in sorted(s46_refusals)
-            ],
-            "skosS46RefusalReason": (
-                "non-exact publisher claim conflicts with the combined GEMET/EuroVoc exactMatch component"
-            ),
-            "totalPublisherAssertionCount": len(alignment.mappings),
-        },
-    )
-
-
-def _mesh_held_iri(object_iri: str, held_objects: Collection[str]) -> str | None:
-    """Resolve an alignment's http MeSH IRI to the held https spelling, or None when not held."""
-
-    if not object_iri.startswith(MESH_HTTP_IRI_PREFIX):
-        return None
-    candidate = MESH_HTTPS_IRI_PREFIX + object_iri.removeprefix(MESH_HTTP_IRI_PREFIX)
-    return candidate if candidate in held_objects else None
-
-
-def _load_eurovoc_mesh_release(
-    source_root: Path,
-    portfolio: EuroVocAlignmentPortfolio,
-    subject_releases: Mapping[str, str],
-    held_target_iris_by_key: Mapping[str, Collection[str]],
-) -> RegistryMappingRelease:
-    """Build the EuroVoc--MeSH release, refusing unless exactly five held mappings survive resolution."""
-
-    alignment = _alignment_by_key(portfolio, "mesh")
-    held_objects = held_target_iris_by_key["mesh"]
-    selected = tuple(
-        (mapping, held_iri)
-        for mapping in alignment.mappings
-        if mapping.subject_iri in subject_releases
-        if (held_iri := _mesh_held_iri(mapping.object_iri, held_objects)) is not None
-    )
-    if len(selected) != 5:
-        raise ValueError(f"EuroVoc--MeSH held mapping count differs: expected 5, observed {len(selected)}")
-    source = _eurovoc_input(source_root, alignment.pin)
-    mappings = tuple(
-        RegistryMapping(
-            subject=mapping.subject_iri,
-            predicate=mapping.predicate_iri,
-            object=held_iri,
-            subject_atlas_release_iri=subject_releases[mapping.subject_iri],
-            object_atlas_release_iri=MESH_ATLAS_RELEASE_IRI,
-            asserted_at=f"{alignment.pin.issued}T00:00:00+00:00",
-            evidence=(
-                _eurovoc_evidence(
-                    mapping,
-                    emitted_object_iri=held_iri,
-                    pin=alignment.pin,
-                    reviewer_iri=EUROVOC_MESH_MAPPING_REVIEWER_IRI,
-                    endpoint_resolution={
-                        "fromObjectIri": mapping.object_iri,
-                        "method": "publisherIdentifierHttpToHttpsRedirect",
-                        "predicateChanged": False,
-                        "toObjectIri": held_iri,
-                    },
-                ),
-            ),
-        )
-        for mapping, held_iri in selected
-    )
-    return RegistryMappingRelease(
-        key="eurovoc-mesh-alignment-20171215",
-        resource_id="eurovoc-mesh-alignment",
-        source_module="refspec.registry.eurovoc_alignment_portfolio",
-        ring="subject",
-        scope="captureSubset",
-        issued=alignment.pin.issued,
-        source_release_iri=alignment.pin.source_release_iri,
-        source_release_digest=alignment.pin.expected_sha256,
-        inputs=(source,),
-        mappings=mappings,
-        editorial_policy=EUROVOC_PORTFOLIO_MAPPING_POLICY,
-        metadata={
-            **_common_eurovoc_metadata(
-                portfolio,
-                subject_releases,
-                held_target_iris_by_key,
-            ),
-            "assertionCounts": alignment.predicate_counts,
-            "bothEndpointsHeldCount": len(mappings),
-            "emittedAssertionCount": len(mappings),
-            "externalEuroVocSubjectCount": 1,
-            "externalTargetCount": 5,
-            "heldTargetAfterHttpToHttpsResolutionCount": 6,
-            "objectIriResolution": (
-                "The alignment uses NLM's http identifier spelling; the held MeSH descriptor release uses "
-                "the same publisher identifiers with https. Evidence retains each published http IRI."
-            ),
-            "publisherAssertionCount": len(mappings),
-            "retrievedAt": alignment.pin.retrieved_at,
-            "sourceCapture": _source_capture_payload(
-                source,
-                retrieved_at=alignment.pin.retrieved_at,
-                source_version_note="Versioned Cellar distribution URL.",
-            ),
-            "sourceHasVersionedUrl": True,
-            "sourceIdentifierCount": 0,
-            "totalPublisherAssertionCount": len(alignment.mappings),
-            "unemittedHeldTargetWithExternalEuroVocSubjectCount": 1,
-        },
+        metadata=metadata,
     )
 
 
@@ -1040,14 +1153,8 @@ def load_eurovoc_portfolio_mapping_releases(
     *,
     only_keys: Collection[str] | None = None,
 ) -> tuple[RegistryMappingRelease, ...]:
-    """Load the held-endpoint GEMET and MeSH portions of the 17-file capture."""
-
-    allowed = frozenset(
-        {
-            "eurovoc-gemet-alignment-20201218",
-            "eurovoc-mesh-alignment-20171215",
-        }
-    )
+    """Account for all 17 files, emitting only the seven with held endpoint pairs."""
+    allowed = frozenset(_EUROVOC_KEYS.values())
     requested = normalize_only_keys(
         only_keys,
         allowed_keys=allowed,
@@ -1057,38 +1164,30 @@ def load_eurovoc_portfolio_mapping_releases(
         return ()
     source_root = Path(source_root)
     portfolio = load_eurovoc_alignment_portfolio(source_root)
-    subject_releases = _subject_release_map(source_root)
-    gemet_release = load_gemet_release(source_root)
-    mesh_release = load_mesh_2026_release(source_root)
-    if gemet_release.atlas_release_iri != GEMET_ATLAS_RELEASE_IRI:
-        raise ValueError("EuroVoc--GEMET target release IRI differs from its exact pin")
-    if mesh_release.atlas_release_iri != MESH_ATLAS_RELEASE_IRI:
+    subjects = _subject_release_map(source_root)
+    mesh = load_mesh_2026_release(source_root)
+    if mesh.atlas_release_iri != MESH_ATLAS_RELEASE_IRI:
         raise ValueError("EuroVoc--MeSH target release IRI differs from its exact pin")
-    held_target_iris_by_key = {
-        "gemet": frozenset(resource.iri for resource in gemet_release.resources),
-        "mesh": frozenset(resource.iri for resource in mesh_release.resources),
+    lc_targets, _ = lc_target_index(source_root)
+    umt = umthes.load_umthes_content_capture(source_root / umthes.UMTHES_CAPTURE_FILENAME)
+    targets = {
+        **{key: lc_targets[key] for key in ("agrovoc", "gnd", "rameau", "wikidata")},
+        "gemet": gemet_member_iris(source_root),
+        "mesh": frozenset(resource.iri for resource in mesh.resources),
+        "umt": frozenset(record.concept_iri for record in umt.records),
     }
-    loaders = (
-        (
-            "eurovoc-gemet-alignment-20201218",
-            lambda: _load_eurovoc_gemet_release(
-                source_root,
-                portfolio,
-                subject_releases,
-                held_target_iris_by_key,
-            ),
-        ),
-        (
-            "eurovoc-mesh-alignment-20171215",
-            lambda: _load_eurovoc_mesh_release(
-                source_root,
-                portfolio,
-                subject_releases,
-                held_target_iris_by_key,
-            ),
-        ),
+    releases = {
+        **LC_EXTERNAL_TARGET_ATLAS_RELEASE_IRIS,
+        "gemet": GEMET_ATLAS_RELEASE_IRI,
+        "mesh": MESH_ATLAS_RELEASE_IRI,
+        "umt": UMTHES_ENDPOINT_ATLAS_RELEASE_IRI,
+    }
+    common = _common_eurovoc_metadata(portfolio, subjects, targets)
+    return tuple(
+        _eurovoc_release(source_root, alignment, subjects, targets[key], releases[key], common)
+        for alignment in portfolio.alignments
+        if (key := alignment.pin.key) in targets and (requested is None or _EUROVOC_KEYS[key] in requested)
     )
-    return tuple(loader() for key, loader in loaders if requested is None or key in requested)
 
 
 def load_all_registry_bulk_mapping_releases(
@@ -1105,18 +1204,10 @@ def load_all_registry_bulk_mapping_releases(
     )
     if not wants_group(requested, BULK_REGISTRY_MAPPING_RELEASE_KEYS):
         return ()
-    loaded: list[RegistryMappingRelease] = []
-    fast_key = "fast-bulk-external-links-delta-2026-07-27"
-    if requested is None or fast_key in requested:
-        loaded.append(load_fast_bulk_external_links_delta_release(source_root))
-    eurovoc_keys = frozenset(BULK_REGISTRY_MAPPING_RELEASE_KEYS - {fast_key})
-    eurovoc_requested = None if requested is None else requested & eurovoc_keys
-    loaded.extend(
-        load_eurovoc_portfolio_mapping_releases(
-            source_root,
-            only_keys=eurovoc_requested,
-        )
-    )
+    need_fast = requested is None or _FAST_KEY in requested
+    eurovoc = load_eurovoc_portfolio_mapping_releases(source_root, only_keys=None if need_fast else requested)
+    loaded = [_fast_delta(Path(source_root), eurovoc)] if need_fast else []
+    loaded.extend(release for release in eurovoc if requested is None or release.key in requested)
     expected = BULK_REGISTRY_MAPPING_RELEASE_KEYS if requested is None else requested
     observed = [release.key for release in loaded]
     if len(observed) != len(set(observed)) or set(observed) != set(expected):

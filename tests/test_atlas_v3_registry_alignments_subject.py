@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import os
 import shutil
 import sys
 from collections import Counter
@@ -22,7 +23,7 @@ from refspec.registry import lcsh_mesh_mapping as mesh_lcsh
 from refspec.registry import umthes_content as umthes
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_ROOT = adapters.DEFAULT_SOURCE_ROOT
+SOURCE_ROOT = Path(os.environ.get("REFSPEC_REGISTRY_SOURCE_ROOT", adapters.DEFAULT_SOURCE_ROOT))
 REQUIRED_SOURCES = (
     SOURCE_ROOT / gemet.GEMET_ALIGNMENT_FILENAME,
     SOURCE_ROOT / mesh_lcsh.LCSH_MESH_MAPPING_FILENAME,
@@ -98,6 +99,7 @@ def test_gemet_release_emits_only_the_immediately_joinable_held_pair(gemet_relea
     }
     assert sum(gemet_release.metadata["externalEndpointCounts"].values()) == 7_720
     assert gemet_release.metadata["externalEndpointDisposition"] == {
+        "agrovoc": "heldSubsetEmittedBySeparateMappingRelease",
         "umthes": "emittedBySeparateContentfulEndpointAndMappingReleases",
         "remaining": "capturedByReaderPendingSourceFaithfulEndpointReleases",
     }
@@ -380,3 +382,40 @@ def test_adapter_refuses_gemet_source_drift(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="input pin differs"):
         adapters.load_gemet_eurovoc_mapping_release(tmp_path)
+
+
+@pytest.mark.slow
+def test_gemet_agrovoc_joins_only_held_targets_and_keeps_publisher_direction() -> None:
+    if not HAS_REAL_SOURCES:
+        missing_pinned_input("pinned subject-mapping sources are not cached")
+    (release,) = adapters.load_subject_registry_mapping_releases(
+        SOURCE_ROOT, only_keys={adapters.GEMET_AGROVOC_MAPPING_RELEASE_KEY}
+    )
+    capture = gemet.load_gemet_alignments(SOURCE_ROOT / gemet.GEMET_ALIGNMENT_FILENAME)
+    targets = adapters.lc_target_index(SOURCE_ROOT)[0]["agrovoc"]
+    expected = {
+        (row.subject_iri, row.predicate_iri, row.object_iri)
+        for row in capture.mappings
+        if row.target_system == "agrovoc" and row.object_iri in targets
+    }
+    assert {(m.subject, m.predicate, m.object) for m in release.mappings} == expected
+    assert Counter(m.predicate for m in release.mappings) == {str(SKOS.exactMatch): 88, str(SKOS.closeMatch): 1}
+    assert release.metadata["externalEndpointCount"] == 1_110
+    assert release.metadata["totalPublisherAssertionCount"] == 1_199
+    generator = _generator_module()
+    generator._validate_registry_mapping_release_descriptors((release,))
+    for mapping in release.mappings:
+        assert mapping.object_atlas_release_iri == "urn:ref:atlas-release:3:lc-external-agrovoc-endpoints:2026-08-15"
+        assert mapping.subject_atlas_release_iri == adapters.GEMET_ATLAS_RELEASE_IRI
+        (evidence,) = mapping.evidence
+        assert evidence.reviewer_iri == adapters.GEMET_PUBLISHER_ATTESTOR_IRI
+        assert evidence.native_payload["publisherClaim"]["objectIri"] == mapping.object
+        generator._mapping_evidence(release, mapping, evidence)
+        generator.ATLAS_VALIDATE._validate_mapping_claim_payload(
+            evidence.native_payload,
+            source_record=evidence.source_locator,
+            mapping_subject=mapping.subject,
+            mapping_predicate=mapping.predicate,
+            mapping_object=mapping.object,
+            attestor=evidence.reviewer_iri,
+        )

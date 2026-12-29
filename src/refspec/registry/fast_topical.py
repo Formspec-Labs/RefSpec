@@ -31,7 +31,7 @@ import tempfile
 import zipfile
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
@@ -419,6 +419,8 @@ class FASTTopicalNativeRow:
     broader_ids: tuple[str, ...]
     lcsh_links: tuple[FASTLcshLink, ...] = ()
     source_filename: str = "FASTTopical.nt.zip"
+    # Direct RDF assertions, independently of later MARC label/hierarchy edits.
+    related_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -457,6 +459,8 @@ class ParsedFASTTopicalNativeSnapshot:
     facet_migration_count: int
     rows: tuple[FASTTopicalNativeRow, ...]
     tombstones: tuple[FASTTopicalTombstone, ...]
+    base_related_count: int = 0
+    inactive_related_subject_count: int = 0
 
     def by_numeric_id(self) -> dict[str, FASTTopicalNativeRow]:
         return {row.numeric_id: row for row in self.rows}
@@ -466,6 +470,7 @@ _NT_TRIPLE = re.compile(r'^<([^>]+)>\s+<([^>]+)>\s+(?:<([^>]+)>|"((?:[^"\\]|\\.)
 _NT_BLANK_NODE_OBJECT = re.compile(r"^<[^>]+>\s+<[^>]+>\s+_:[^\s]+\s+\.$")
 _SKOS_PREF = "http://www.w3.org/2004/02/skos/core#prefLabel"
 _SKOS_ALT = "http://www.w3.org/2004/02/skos/core#altLabel"
+_SKOS_RELATED = "http://www.w3.org/2004/02/skos/core#related"
 _SKOS_BROADER = "http://www.w3.org/2004/02/skos/core#broader"
 FAST_SCHEMA_SAME_AS = "http://schema.org/sameAs"
 FAST_SKOS_RELATED_MATCH = "http://www.w3.org/2004/02/skos/core#relatedMatch"
@@ -539,7 +544,8 @@ def _legacy_fst_id(numeric_id: str) -> str:
     return f"fst{int(numeric_id):08d}"
 
 
-def _parse_native_base(path: Path) -> dict[str, FASTTopicalNativeRow]:
+def _parse_native_base(path: Path) -> tuple[dict[str, FASTTopicalNativeRow], dict[str, list[str]]]:
+    related_ids: dict[str, list[str]] = {}
     labels: dict[str, str] = {}
     identifiers: dict[str, str] = {}
     alt_labels: dict[str, list[str]] = {}
@@ -572,6 +578,11 @@ def _parse_native_base(path: Path) -> dict[str, FASTTopicalNativeRow]:
                     labels.setdefault(numeric_id, _unescape_ntriples_literal(literal))
                 elif predicate == _SKOS_ALT and literal is not None:
                     alt_labels.setdefault(numeric_id, []).append(_unescape_ntriples_literal(literal))
+                elif predicate == _SKOS_RELATED:
+                    target = (iri_object or "").removeprefix(FAST_URI_BASE)
+                    if not iri_object or not iri_object.startswith(FAST_URI_BASE) or not target.isdecimal():
+                        raise FASTTopicalSourceDriftError(f"FAST related target at line {line_number} is not a FAST ID")
+                    related_ids.setdefault(numeric_id, []).append(target)
                 elif predicate == _SKOS_BROADER and iri_object is not None and iri_object.startswith(FAST_URI_BASE):
                     broader_ids.setdefault(numeric_id, []).append(str(int(iri_object.removeprefix(FAST_URI_BASE))))
                 elif (
@@ -616,7 +627,7 @@ def _parse_native_base(path: Path) -> dict[str, FASTTopicalNativeRow]:
         raise FASTTopicalSourceDriftError(
             f"FAST native base active count drift: expected {FAST_TOPICAL_BASE_ACTIVE_COUNT}, got {len(rows)}"
         )
-    return rows
+    return rows, related_ids
 
 
 def _marc_numeric_id(record: Any) -> str:
@@ -777,7 +788,7 @@ def parse_fast_topical_native_snapshot(
     if len(change_paths) != len(FAST_TOPICAL_CHANGE_PINS):
         raise FASTTopicalAcquisitionError(f"expected {len(FAST_TOPICAL_CHANGE_PINS)} chronological FAST change files")
     base_digest, base_length = _verify_native_source(base_archive_path, FAST_TOPICAL_NATIVE_BASE_PIN)
-    rows = _parse_native_base(Path(base_archive_path))
+    rows, related_ids = _parse_native_base(Path(base_archive_path))
     base_active_count = len(rows)
     latest_status: dict[str, str] = {}
     tombstones: dict[str, FASTTopicalTombstone] = {}
@@ -849,6 +860,14 @@ def parse_fast_topical_native_snapshot(
             )
         )
 
+    # Keep the bulk statement's own provenance even for a heading whose
+    # current record comes from MARC. Never infer a reverse link or a 5XX mapping.
+    inactive_related = 0
+    for subject, targets in related_ids.items():
+        if subject in rows:
+            rows[subject] = replace(rows[subject], related_ids=tuple(dict.fromkeys(targets)))
+        else:
+            inactive_related += len(targets)
     current_rows = tuple(sorted(rows.values(), key=lambda row: int(row.numeric_id)))
     current_tombstones = tuple(sorted(tombstones.values(), key=lambda row: int(row.numeric_id)))
     if len(current_rows) != FAST_TOPICAL_CURRENT_ACTIVE_COUNT:
@@ -859,6 +878,8 @@ def parse_fast_topical_native_snapshot(
         base_sha256=base_digest,
         base_byte_length=base_length,
         base_active_count=base_active_count,
+        base_related_count=sum(map(len, related_ids.values())),
+        inactive_related_subject_count=inactive_related,
         change_summaries=tuple(change_summaries),
         topical_event_count=topical_event_count,
         unique_changed_id_count=len(changed_ids),

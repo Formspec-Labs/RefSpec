@@ -44,6 +44,7 @@ FAST_EXTERNAL_LINKS_LICENSE_ARCHIVE_STATEMENT = (
 FAST_URI_PREFIX = "http://id.worldcat.org/fast/"
 SCHEMA_SAME_AS = "http://schema.org/sameAs"
 SKOS_RELATED_MATCH = "http://www.w3.org/2004/02/skos/core#relatedMatch"
+DCT_IS_REPLACED_BY = "http://purl.org/dc/terms/isReplacedBy"
 RDFS_SEE_ALSO = "http://www.w3.org/2000/01/rdf-schema#seeAlso"
 OWL_SAME_AS = "http://www.w3.org/2002/07/owl#sameAs"
 
@@ -132,6 +133,7 @@ class OclcFastEndpointRecord:
     label_native_statement: str
     label_statement_digest: str
     deprecated: bool
+    replacements: tuple[OclcFastExternalLink, ...] = ()
 
 
 def _sha256(payload: bytes) -> str:
@@ -401,6 +403,8 @@ def capture_oclc_fast_endpoint_records(
     requested = frozenset(endpoint_iris)
     labels: dict[str, tuple[str, str | None, str | None, int, str, str]] = {}
     deprecated: set[str] = set()
+    replacements: dict[str, list[OclcFastExternalLink]] = {}
+    replacement_predicate = f" <{DCT_IS_REPLACED_BY}> ".encode("ascii")
     with zipfile.ZipFile(source) as archive, archive.open(FAST_EXTERNAL_LINKS_MEMBER) as handle:
         for line_number, raw_line in enumerate(handle, start=1):
             if not raw_line.startswith(b"<"):
@@ -415,6 +419,25 @@ def capture_oclc_fast_endpoint_records(
             if subject_iri not in requested:
                 continue
             statement = raw_line.rstrip(b"\r\n")
+            if replacement_predicate in statement:
+                match = _MAPPING_TRIPLE.fullmatch(statement)
+                if match is None or match[2].decode("ascii") != DCT_IS_REPLACED_BY:
+                    raise OclcFastExternalLinksError(f"malformed FAST replacement on line {line_number}")
+                target = match[3].decode("ascii")
+                if not target.startswith(FAST_URI_PREFIX) or not target.removeprefix(FAST_URI_PREFIX).isdigit():
+                    raise OclcFastExternalLinksError(f"invalid FAST replacement target on line {line_number}")
+                replacements.setdefault(subject_iri, []).append(
+                    OclcFastExternalLink(
+                        subject_iri,
+                        DCT_IS_REPLACED_BY,
+                        target,
+                        "fast",
+                        line_number,
+                        statement.decode("ascii"),
+                        _sha256(raw_line),
+                    )
+                )
+                continue
             deprecated_match = _FAST_DEPRECATED.fullmatch(statement)
             if deprecated_match is not None:
                 deprecated.add(subject_iri)
@@ -456,6 +479,7 @@ def capture_oclc_fast_endpoint_records(
             label_native_statement=value[4],
             label_statement_digest=value[5],
             deprecated=iri in deprecated,
+            replacements=tuple(replacements.get(iri, ())),
         )
         for iri, value in sorted(labels.items())
     }
@@ -463,6 +487,7 @@ def capture_oclc_fast_endpoint_records(
 
 
 __all__ = [
+    "DCT_IS_REPLACED_BY",
     "EXPECTED_ASSERTION_COUNT",
     "EXPECTED_PREDICATE_COUNTS",
     "EXPECTED_REFUSED_PREDICATE_COUNTS",
