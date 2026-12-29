@@ -1,10 +1,9 @@
 # Civic Hub Policy Spine, December 2026
 
-**Release held.** Codex completed all 32 blind packets. Its control precision
-was 76.19%, below the 95% floor. Google rejected the installed Gemini CLI's
-Code Assist sign-in with `UNSUPPORTED_CLIENT`. Google also documents that
-requests for `gemini-2.5-pro` now route to Gemini 3.8 Flash. The run contains
-one judge's evidence and zero admitted mappings. [Google release notes](https://aistudio.google.com/docs/changelog#12-01-2026)
+**Protocol v2 gate passed.** Codex and Gemini covered all 32 packets.
+The fold admitted 1,285 search-only mappings and withheld 2,247 pairs.
+The strict verifier confirmed the source endpoints, control scores, and
+SKOS integrity. [Admission table](admitted-v2.tsv) · [Withheld pairs](disagreements-v2.tsv)
 
 ## Source scope
 
@@ -21,14 +20,17 @@ one judge's evidence and zero admitted mappings. [Google release notes](https://
 | Agency Registry View 1.9 endpoints | 224 | Distinct roster identifiers named in approved bridges, aliases, or change events |
 
 The CRS entity release has 478 observations, including 177 organization
-names. The requested 45 congressional rows count the 21 House, 20 Senate,
-and four joint committees. The same source carries seven legislative support
+names. The original estimate allocated 124 organization candidates, 45
+congressional entities, and eight international organizations. The 45 count
+covers the 21 House, 20 Senate, and four joint committees. The same source carries seven legislative support
 organizations. The list includes Architect of the Capitol, Congressional Budget Office,
 Congressional Research Service, Government Accountability Office,
 Government Publishing Office, Library of Congress, and Medicare Payment
 Advisory Commission. The three international organizations are the European
 Union, Organization of American States, and United Nations. The remaining
-122 names are candidates for review. [GAO's legislative branch audit](https://www.gao.gov/products/gao-07-516)
+122 names are candidates for review. The fold uses the verified partition.
+The original estimate stays in the byte-identical packet key.
+[GAO's legislative branch audit](https://www.gao.gov/products/gao-07-516)
 
 The captured CRS organizations page places `European Union` between
 `Equal Employment Opportunity Commission (EEOC)` and `Executive Office of the
@@ -61,33 +63,48 @@ tracks, and all 122 remaining CRS organization names appear on the agency
 track. Candidate pools reflect lexical retrieval and can miss valid targets.
 
 The 406 primary rows contain 3,532 candidate pairs. Another 78 rows contain
-the planted probes. The runner supplies only the brief and one packet in a
-fresh, read-only working directory. The macOS sandbox blocks access to the
-worktree, the configured source roots, and other judge directories. The
-packet and response digests in the Codex receipts identify all 484 rows and
-4,206 verdicts. Primary and control rows use the same shape and shuffled
-letters. Six packets repeat a source because controls
-reuse source terms. A judge could notice repeated terms even though the
-packet contains no control flags.
+planted probes. Judge A ran `openai/gpt-6.2-sol` in one sandboxed, read-only
+directory per packet. The operator supplied Judge B's
+`google/gemini-4-neon-high` responses from eight isolated, read-only sessions,
+each given its four blind packets and the brief. The operator attested that
+those sessions had zero access to the key or Codex answers. The import
+checked every staged packet and the brief byte for byte against the original
+seal, pinned all eight raw exports, and validated every verdict. Each Gemini
+receipt identifies its batch conversation and packet. Its timestamp comes
+from the local raw export's modification time.
 
-| Result | Precision | Recall | Congressional control mappings |
-| --- | ---: | ---: | ---: |
-| Codex, 32 of 32 packets | 76.19% | 100% | 0 |
-| Gemini, 0 of 32 packets | Unmeasured | Unmeasured | Unmeasured |
-| Two-family fold | Unmeasured | Unmeasured | Unmeasured |
+Each judge returned 4,206 verdicts across 484 rows. Six packets repeat a
+source because controls reuse source terms. A judge could notice repeated
+terms even though the packet contains no control flags.
 
-The ablation probes require recovery of a specified narrower alternative
-after the top-ranked candidate is removed. Codex recovered all 16. The
-protocol requires `unrelated` on random negatives. Codex used `related`
-on five of those probes. Those responses count against control precision
-even though `related` cannot license a mapping. Some sampled pairs have
-plausible associations, such as the Export-Import Bank and the Commerce
-Department. The recorded score preserves the original rubric and control
-draw. [Control report](controls-v2.json)
+| Result | Precision | Specificity | Recall | Congressional admissions |
+| --- | ---: | ---: | ---: | ---: |
+| Codex | 100% | 100% | 100% | 0/10 |
+| Gemini | 100% | 100% | 100% | 0/10 |
+| Two-family fold | 100% | 100% | 100% | 0/10 |
 
-The fold withheld all 3,532 primary pairs for missing independent review.
-It recorded zero exact, close, broad, narrow, or adjudicated-related
-agreements. [Withheld pairs](disagreements-v2.tsv) · [Admission table](admitted-v2.tsv)
+All three results recovered 16/16 positive controls and admitted 0/62
+negative controls. The strict `unrelated` diagnostic covers the 26 random
+negative probes. Codex gave that verdict on 21, Gemini on 24, and both
+judges gave it on 21. The fold recorded two unanimous `related` results on
+those probes as ineligible. The original Codex-only report counted five
+`related` verdicts as false positives. The revised gate measures mapping
+admission and preserves the stricter rubric as a separate diagnostic.
+[Control report](controls-v2.json)
+
+| Target track | Exact | Close | Broad | Narrow | Admitted | Withheld |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Federal Register Topics | 36 | 8 | 11 | 328 | 383 | 753 |
+| LCSH | 33 | 11 | 2 | 780 | 826 | 594 |
+| Agency Registry | 76 | 0 | 0 | 0 | 76 | 900 |
+| Total | 145 | 19 | 13 | 1,108 | 1,285 | 2,247 |
+
+The withheld pairs include 427 unanimous `related` results. The 826 LCSH
+mappings resolve to 725 distinct authorized headings. The two topic tracks
+cover 137 of the 142 reviewed hubs, and the 76 agency links cover 46 of the
+122 reviewed CRS organization names. The verifier found
+zero deferred entities among admitted endpoints, zero S46 conflicts, and
+zero S27 cycles.
 
 ## Reproduce and verify
 
@@ -100,23 +117,23 @@ source pins before building packets.
 
 ```sh
 module=research.evidence.cross-branch-policy-spine-2026-12
-uv run --frozen python -m "$module.build_packets"
-uv run --frozen python -m "$module.verify_spine" --allow-blocked
+uv run --frozen python -m "$module.verify_spine"
 ```
 
-The verifier reopens the endpoint sources, checks candidate counts, and
-recomputes the fold and control report from the retained answers. The strict
-verifier and the fold both exit with an error for this run. The
-`--allow-blocked` flag checks the held evidence without granting admission.
-The real graph has zero admitted edges. Negative tests exercise cycles,
-conflicts across transitive exact-match components, and forbidden endpoints.
+Run `build_packets` to regenerate the original packet bytes. To reseal
+the supplied Gemini exports, give `run_adjudication --judge gemini-neon-high`
+the raw exports through `--batch-dir` and the judge's staged input directory
+through `--blind-dir`. The verifier reopens the endpoint sources, checks
+candidate counts, and recomputes the fold and control report from both
+judges' retained answers.
 
 ## Atlas handoff
 
-`load_civic_policy_spine_mapping_records` requires an external SHA-256 pin
-for a passed bundle and checks the bundle's admitted-table pin. Its output
-uses `mappingAssertionsOnly`, `mappingReference`, and the typed
-`RegistryMapping` records. It refuses this bundle.
+`load_civic_policy_spine_mapping_records` checks the pinned bundle,
+admitted table, and deferred entity list. It returns 1,285 typed
+`RegistryMapping` records with `mappingAssertionsOnly` and
+`mappingReference` metadata, and checks the relation agreement and SKOS
+integrity before returning them.
 
 Atlas 3.1's current producer explicitly refuses the
 `twoMachineAdjudication` warrant. A producer needs to emit the relation

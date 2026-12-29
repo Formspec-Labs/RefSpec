@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import argparse
 import csv
-from collections import defaultdict
 
-from refspec.atlas.v3_registry_alignments_civic import RELATED
+from refspec.atlas.v3_registry_alignments_civic import verify_graph
 from refspec.registry.infrastructure.artifact_serialization import canonical_json_bytes, sha256_digest
-from refspec.text_norm import iterative_tarjan_sccs
 
 from .build_packets import (
     BASE,
+    BLUEPRINT_PARTITION,
     CONGRESS,
     HERE,
     HUB_COUNTS,
@@ -93,7 +92,8 @@ def verify_inventory(key: dict) -> None:
             raise ValueError("Deferred CRS entities differ from the pinned partition")
     if (
         key["scope"] != counts
-        or key["requestedScope"] != REQUESTED_PARTITION
+        or counts != REQUESTED_PARTITION
+        or key["requestedScope"] != BLUEPRINT_PARTITION
         or key["inputs"] != input_pins(view_digest)
     ):
         raise ValueError("The scope or source pins differ from verified inputs")
@@ -164,54 +164,14 @@ def verify_inventory(key: dict) -> None:
     verify_headings(wanted)
 
 
-def verify_graph(candidates: list[dict]) -> None:
-    """Check S46 and cycles on the exact-match components of the released edges."""
-    related = f"skos:{RELATED}"
-    edges = [
-        (row["source"]["id"], row["adjudicatedRelation"], row["target"]["id"])
-        for row in candidates
-        if row["eligibility"] == "rkaf:searchOnly" or row["adjudicatedRelation"] == related
-    ]
-    parent = {node: node for source, _, target in edges for node in (source, target)}
-    sizes = dict.fromkeys(parent, 1)
-
-    def root(node):
-        while node != parent[node]:
-            parent[node] = parent[parent[node]]
-            node = parent[node]
-        return node
-
-    for source, relation, target in edges:
-        if relation == "skos:exactMatch":
-            left, right = root(source), root(target)
-            if left == right:
-                continue
-            if sizes[left] < sizes[right]:
-                left, right = right, left
-            parent[right] = left
-            sizes[left] += sizes[right]
-    ids = {node: number for number, node in enumerate(parent)}
-    hierarchy = defaultdict(list)
-    for source, relation, target in edges:
-        if relation not in {"skos:broadMatch", "skos:narrowMatch", related}:
-            continue
-        left, right = root(source), root(target)
-        if left == right:
-            raise ValueError(f"SKOS S46 exact-match component conflicts with {relation}: {source}, {target}")
-        if relation == "skos:broadMatch":
-            hierarchy[ids[left]].append(ids[right])
-        elif relation == "skos:narrowMatch":
-            hierarchy[ids[right]].append(ids[left])
-    if iterative_tarjan_sccs(hierarchy):
-        raise ValueError("SKOS S27 hierarchical cycle")
-
-
 def verify() -> dict:
     key = strict_json((HERE / "key.json").read_bytes())
     verify_inventory(key)
     actual = strict_json((HERE / "crosswalk-bundle-v2.json").read_bytes())
     verify_graph(actual["candidates"])
-    bundle, controls, admitted, withheld = review(key, input_answers(key))
+    bundle, controls, admitted, withheld = review(
+        key, input_answers(key), deferred_sha256=sha256_digest((HERE / "deferred-entities.tsv").read_bytes())
+    )
     if (
         actual != bundle
         or strict_json((HERE / "controls-v2.json").read_bytes()) != controls

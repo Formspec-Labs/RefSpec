@@ -1,4 +1,4 @@
-"""Run fresh blind packet sessions and retain model and packet provenance."""
+"""Run blind Codex packets or seal the independently collected Gemini batches."""
 
 from __future__ import annotations
 
@@ -36,10 +36,10 @@ JUDGES = {
         "model": "gpt-6.2-sol",
         "actor": "urn:ref:judge:openai:gpt-6.2-sol",
     },
-    "gemini-pro": {
+    "gemini-neon-high": {
         "provider": "google",
-        "model": "gemini-2.5-pro",
-        "actor": "urn:ref:judge:google:gemini-2.5-pro",
+        "model": "gemini-4-neon-high",
+        "actor": "urn:ref:judge:google:gemini-4-neon-high",
     },
 }
 CODEX = (
@@ -68,21 +68,15 @@ CODEX = (
     "--json",
     "-",
 )
-GEMINI = (
-    "gemini",
-    "--skip-trust",
-    "-m",
-    JUDGES["gemini-pro"]["model"],
-    "--approval-mode",
-    "plan",
-    "--extensions",
-    "none",
-    "--allowed-mcp-server-names",
-    "none",
-    "--output-format",
-    "stream-json",
-    "-p",
-    "",
+GEMINI_BATCHES = (
+    ("c1e43080-a26f-4df3-9b24-cfcc1b9bcaca", "99acafa0967efba958442d1a791e0a6423bd04131775ba549992a99fdfcbf52f"),
+    ("6a3b268c-24df-49d0-bf49-290a79bc93aa", "58025be0f12071a9a791376037e2ff023e09da0ba61a39e8cd0bb3376798fd2a"),
+    ("265fa89a-9490-48fa-8963-ad0fd740bbb8", "94c4b1464e9a964e1207203b618a60a85427d2e0779f62b4d8bb1b58f8e1dc32"),
+    ("105960d0-51a4-4cb2-af4e-376f4bab2f81", "621fe4201bece16fd44b96b01653bf01465bfe2f751eee1424626e7e567b1757"),
+    ("2526b6be-cf2d-487a-a896-ca0e65f14bcd", "50ea9ba5c79894ac8082e41f80e2fb35b5ac686d343b2ec99b5f69f60950959d"),
+    ("49773aa7-017c-432e-a004-d182dd0f7751", "6102e9338b18465fed1d6075fff31b9a16137453352ae8d9e06fa948c85f0bc9"),
+    ("93d1adf8-a874-49e6-91e6-1aa7ecefc013", "9125eb56e13787527789c5da37ca2488ba74d7e28ba892d151813bd5edfd7510"),
+    ("0bb1a99f-1c3b-4eb4-8dc7-56023b6e45b5", "9b9c7e80fb9d929f82479e3808d19392141c56cb0f832bff44b5265f722adb28"),
 )
 SESSION_PREFIX = "refspec-civic-judge-"
 
@@ -116,7 +110,7 @@ def validate_response(answer, expected: dict[str, list[str]]) -> None:
             raise ValueError(f"Invalid verdict coverage for {row}")
 
 
-def fresh_session(judge: str, brief: bytes, packet: bytes) -> tuple[str, str]:
+def fresh_session(brief: bytes, packet: bytes) -> tuple[str, str]:
     """Permit only this session's packet and keep all private project inputs out of reach."""
     with TemporaryDirectory(prefix=SESSION_PREFIX, dir="/private/tmp") as directory:
         workspace = Path(directory)
@@ -141,30 +135,11 @@ def fresh_session(judge: str, brief: bytes, packet: bytes) -> tuple[str, str]:
         env = {
             name: value
             for name, value in os.environ.items()
-            if name
-            in {
-                "PATH",
-                "HOME",
-                "USER",
-                "LOGNAME",
-                "TERM",
-                "LANG",
-                "TMPDIR",
-                "CODEX_HOME",
-                "GEMINI_API_KEY",
-                "GOOGLE_API_KEY",
-                "GOOGLE_CLOUD_PROJECT",
-                "GOOGLE_CLOUD_LOCATION",
-                "GOOGLE_APPLICATION_CREDENTIALS",
-                "GOOGLE_GENAI_USE_VERTEXAI",
-                "GEMINI_DEFAULT_AUTH_TYPE",
-            }
+            if name in {"PATH", "HOME", "USER", "LOGNAME", "TERM", "LANG", "TMPDIR", "CODEX_HOME"}
         }
-        if judge == "gemini-pro":
-            env["GEMINI_CLI_TRUST_WORKSPACE"] = "true"
         try:
             result = subprocess.run(
-                ["/usr/bin/sandbox-exec", "-p", profile, *(CODEX if judge == "codex-sol" else GEMINI)],
+                ["/usr/bin/sandbox-exec", "-p", profile, *CODEX],
                 cwd=workspace,
                 env=env,
                 input=brief + b"\n\n" + packet,
@@ -175,57 +150,81 @@ def fresh_session(judge: str, brief: bytes, packet: bytes) -> tuple[str, str]:
         finally:
             workspace.chmod(0o755)
     if result.returncode:
-        if b"UNSUPPORTED_CLIENT" in result.stderr:
-            raise ValueError("Google rejected the Gemini CLI Code Assist sign-in (UNSUPPORTED_CLIENT)")
-        raise ValueError(f"{judge} exited with status {result.returncode}")
+        raise ValueError(f"Codex exited with status {result.returncode}")
     events = [strict_json(line) for line in result.stdout.splitlines() if line]
-    if judge == "codex-sol":
-        if any(
-            event["type"] in {"error", "turn.failed"}
-            or event.get("item", {}).get("type")
-            in {"command_execution", "mcp_tool_call", "web_search", "collab_tool_call", "file_change"}
-            for event in events
-        ):
-            raise ValueError("Codex ran a tool or the session failed")
-        if sum(event["type"] == "turn.completed" for event in events) != 1:
-            raise ValueError("Codex did not complete the turn")
-        messages = [
-            event["item"]["text"]
-            for event in events
-            if event["type"] == "item.completed" and event["item"]["type"] == "agent_message"
-        ]
-        if not messages:
-            raise ValueError("Codex produced no final response")
-        return messages[-1], next(event["thread_id"] for event in events if event["type"] == "thread.started")
-
-    if any(event["type"] in {"tool_use", "tool_result", "error"} for event in events):
-        raise ValueError("Gemini ran a tool or the session failed")
-    # Requested-model labels are insufficient because Google routes this model ID
-    # to a different backend. Require the provider's actual served-model field.
-    served = {event["modelVersion"] for event in events if "modelVersion" in event}
-    if served != {JUDGES[judge]["model"]}:
-        raise ValueError("Gemini CLI did not attest the exact served gemini-2.5-pro model")
-    if sum(event["type"] == "result" and event["status"] == "success" for event in events) != 1:
-        raise ValueError("Gemini did not complete the turn")
-    return "".join(
-        event["content"] for event in events if event["type"] == "message" and event["role"] == "assistant"
-    ), next(event["session_id"] for event in events if event["type"] == "init")
+    if any(
+        event["type"] in {"error", "turn.failed"}
+        or event.get("item", {}).get("type")
+        in {"command_execution", "mcp_tool_call", "web_search", "collab_tool_call", "file_change"}
+        for event in events
+    ):
+        raise ValueError("Codex ran a tool or the session failed")
+    if sum(event["type"] == "turn.completed" for event in events) != 1:
+        raise ValueError("Codex did not complete the turn")
+    messages = [
+        event["item"]["text"]
+        for event in events
+        if event["type"] == "item.completed" and event["item"]["type"] == "agent_message"
+    ]
+    if not messages:
+        raise ValueError("Codex produced no final response")
+    return messages[-1], next(event["thread_id"] for event in events if event["type"] == "thread.started")
 
 
-def run_packet(judge: str, name: str, brief: bytes, packet: bytes, expected: dict) -> dict:
-    reply, session = fresh_session(judge, brief, packet)
-    answer = strict_json(reply)
-    validate_response(answer, expected)
+def packet_receipt(judge: str, key: dict, name: str, answer: dict, session: str, attested_at: str) -> dict:
+    packet = key["packets"][name]
+    validate_response(answer, expected_pairs(packet))
     return {
         **JUDGES[judge],
         "packet": name,
-        "packetSha256": sha256_digest(packet),
-        "briefSha256": sha256_digest(brief),
+        "packetSha256": packet["sha256"],
+        "briefSha256": key["briefSha256"],
         "responseSha256": sha256_digest(canonical_json_bytes(answer)),
         "session": session,
-        "attestedAt": datetime.now(UTC).isoformat(timespec="seconds"),
+        "attestedAt": attested_at,
         "answers": answer,
     }
+
+
+def run_packet(key: dict, name: str, brief: bytes, packet: bytes) -> dict:
+    reply, session = fresh_session(brief, packet)
+    return packet_receipt(
+        "codex-sol", key, name, strict_json(reply), session, datetime.now(UTC).isoformat(timespec="seconds")
+    )
+
+
+def gemini_batches(key: dict):
+    names = sorted(key["packets"])
+    for index, ((session, digest), offset) in enumerate(zip(GEMINI_BATCHES, range(0, len(names), 4), strict=True), 1):
+        packets = names[offset : offset + 4]
+        if len(packets) != 4:
+            raise ValueError("Gemini batch is missing sealed packets")
+        yield index, session, "sha256:" + digest, packets
+
+
+def seal_gemini(key: dict, batch_dir: Path, blind_dir: Path) -> list[dict]:
+    packets = key["packets"]
+    if {path.name for path in blind_dir.iterdir()} != {"brief.txt", *packets}:
+        raise ValueError("Gemini staging directory differs from the sealed blind inventory")
+    for name, expected in [("brief.txt", key["briefSha256"]), *((n, p["sha256"]) for n, p in packets.items())]:
+        sealed = (HERE / "blind" / name).read_bytes()
+        if sha256_digest(sealed) != expected or (blind_dir / name).read_bytes() != sealed:
+            raise ValueError(f"Gemini staged input differs from the sealed input: {name}")
+    receipts = []
+    for index, session, digest, names in gemini_batches(key):
+        path = batch_dir / f"w4b_gemini_batch{index}.json"
+        with path.open("rb") as stream:
+            raw = stream.read()
+            attested_at = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, UTC).isoformat(timespec="seconds")
+        if sha256_digest(raw) != digest:
+            raise ValueError(f"Gemini raw batch {index} SHA-256 differs from its pin")
+        batch = strict_json(raw)
+        if batch.keys() != set(names):
+            raise ValueError(f"Gemini batch {index} covers different packets")
+        for name in names:
+            receipt = packet_receipt("gemini-neon-high", key, name, batch[name], f"{session}:{name}", attested_at)
+            receipts.append({**receipt, "batchSession": session, "rawBatchSha256": digest})
+    return receipts
 
 
 def read_answers(path: Path, judge: str, key: dict, *, complete: bool) -> dict:
@@ -235,6 +234,11 @@ def read_answers(path: Path, judge: str, key: dict, *, complete: bool) -> dict:
         if complete:
             raise ValueError(f"Missing judge evidence: {judge}")
         return results
+    batches = (
+        {name: (session, digest) for _, session, digest, names in gemini_batches(key) for name in names}
+        if judge == "gemini-neon-high"
+        else {}
+    )
     for line in path.read_text(encoding="utf-8").splitlines():
         row = strict_json(line)
         name = row["packet"]
@@ -244,6 +248,14 @@ def read_answers(path: Path, judge: str, key: dict, *, complete: bool) -> dict:
             raise ValueError(f"Wrong judge identity for {judge}: {name}")
         if row["packetSha256"] != key["packets"][name]["sha256"] or row["briefSha256"] != key["briefSha256"]:
             raise ValueError(f"Judge evidence is for a different packet or brief: {name}")
+        if name in batches:
+            session, digest = batches[name]
+            if (row.get("batchSession"), row.get("rawBatchSha256"), row["session"]) != (
+                session,
+                digest,
+                f"{session}:{name}",
+            ):
+                raise ValueError(f"Incorrect Gemini batch provenance: {name}")
         if row["responseSha256"] != sha256_digest(canonical_json_bytes(row["answers"])):
             raise ValueError(f"Corrupted response for {judge}: {name}")
         validate_response(row["answers"], expected_pairs(key["packets"][name]))
@@ -254,57 +266,57 @@ def read_answers(path: Path, judge: str, key: dict, *, complete: bool) -> dict:
     return results
 
 
-def run(judge_names: list[str], workers: int) -> None:
-    key = strict_json((HERE / "key.json").read_bytes())
+def run_codex(key: dict, path: Path, workers: int) -> None:
     brief = (HERE / "blind/brief.txt").read_bytes()
     if sha256_digest(brief) != key["briefSha256"]:
         raise ValueError("Wrong blind brief")
-    for judge in judge_names:
-        if judge == "gemini-pro":
-            # Probe the actual model before scheduling any live evidence packets.
-            reply, _ = fresh_session(judge, b"Reply with only OK.", b"{}")
-            if reply.strip() != "OK":
-                raise ValueError("Gemini smoke check did not answer OK")
-    answers = HERE / "answers"
-    answers.mkdir(exist_ok=True)
+    existing = read_answers(path, "codex-sol", key, complete=False)
     failures = []
     with ThreadPoolExecutor(max_workers=workers) as pool:
         tasks = {}
-        for judge in judge_names:
-            path = answers / f"{judge}.jsonl"
-            existing = read_answers(path, judge, key, complete=False)
-            for name, settings in key["packets"].items():
-                if name in existing:
-                    continue
-                packet = (HERE / "blind" / name).read_bytes()
-                if sha256_digest(packet) != settings["sha256"]:
-                    raise ValueError(f"Wrong blind packet: {name}")
-                future = pool.submit(run_packet, judge, name, brief, packet, expected_pairs(settings))
-                tasks[future] = (judge, name, path)
+        for name, settings in key["packets"].items():
+            if name in existing:
+                continue
+            packet = (HERE / "blind" / name).read_bytes()
+            if sha256_digest(packet) != settings["sha256"]:
+                raise ValueError(f"Wrong blind packet: {name}")
+            tasks[pool.submit(run_packet, key, name, brief, packet)] = name
         for future in as_completed(tasks):
-            judge, name, path = tasks[future]
+            name = tasks[future]
             try:
                 receipt = future.result()
-            except (ValueError, KeyError, TimeoutError, subprocess.TimeoutExpired) as error:
-                failures.append(f"{judge} {name}: {type(error).__name__} ({error})")
+            except (ValueError, KeyError, subprocess.TimeoutExpired) as error:
+                failures.append(f"codex-sol {name}: {type(error).__name__} ({error})")
                 continue
             with path.open("ab") as stream:
                 stream.write(canonical_json_bytes(receipt))
-            print(f"Sealed {judge} {name}", flush=True)
+            print(f"Sealed codex-sol {name}", flush=True)
     if failures:
         raise ValueError("\n".join(failures))
-    for judge in judge_names:
-        path = answers / f"{judge}.jsonl"
-        receipts = read_answers(path, judge, key, complete=True)
-        path.write_bytes(canonical_jsonl_bytes([receipts[name] for name in sorted(receipts)]))
+    receipts = read_answers(path, "codex-sol", key, complete=True)
+    path.write_bytes(canonical_jsonl_bytes([receipts[name] for name in sorted(receipts)]))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--judge", choices=JUDGES)
+    parser.add_argument("--judge", choices=JUDGES, default="codex-sol")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--batch-dir", type=Path)
+    parser.add_argument("--blind-dir", type=Path)
     options = parser.parse_args()
-    run([options.judge] if options.judge else list(JUDGES), options.workers)
+    key = strict_json((HERE / "key.json").read_bytes())
+    path = HERE / "answers" / f"{options.judge}.jsonl"
+    if options.judge == "codex-sol":
+        if options.batch_dir or options.blind_dir:
+            parser.error("Batch and blind directories are only used for the Gemini import")
+        run_codex(key, path, options.workers)
+    else:
+        if not options.batch_dir or not options.blind_dir:
+            parser.error("The Gemini import requires --batch-dir and --blind-dir")
+        receipts = seal_gemini(key, options.batch_dir, options.blind_dir)
+        path.write_bytes(canonical_jsonl_bytes(receipts))
+        read_answers(path, options.judge, key, complete=True)
+        print(f"Sealed {len(receipts)} Gemini packet receipts")
 
 
 if __name__ == "__main__":

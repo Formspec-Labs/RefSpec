@@ -9,6 +9,8 @@ import pytest
 
 from refspec.atlas.v3_registry_alignments_civic import (
     ADMITTED_FIELDS,
+    ADMITTED_SHA256,
+    BUNDLE_SHA256,
     RELEASE_KEY,
     admitted_row,
     agreed_relation,
@@ -102,6 +104,8 @@ def test_release_builder_checks_external_bundle_and_tsv_pins(tmp_path: Path):
         "Energy", "Solar energy", "narrowMatch", validations=two_proofs("target_is_narrower", "target_is_narrower")
     )
     tsv = fold.tsv_bytes(ADMITTED_FIELDS, [admitted_row(row)])
+    deferred = b"id\tlabel\tcategory\tsourceObservation\treason\n"
+    (tmp_path / "deferred-entities.tsv").write_bytes(deferred)
     scope = build.REQUESTED_PARTITION
     bundle = {
         "schemaVersion": "2.0",
@@ -111,6 +115,7 @@ def test_release_builder_checks_external_bundle_and_tsv_pins(tmp_path: Path):
         "observedScope": scope,
         "requestedScope": scope,
         "admittedSha256": sha256_digest(tsv),
+        "deferredEntitiesSha256": sha256_digest(deferred),
         "candidates": [row],
     }
     bundle_path = tmp_path / "crosswalk-bundle-v2.json"
@@ -133,6 +138,15 @@ def test_release_builder_checks_external_bundle_and_tsv_pins(tmp_path: Path):
     tsv_path.write_bytes(tsv + b"\n")
     with pytest.raises(ValueError, match="TSV SHA-256"):
         load_civic_policy_spine_mapping_records(tmp_path, expected_bundle_sha256=pin)
+
+    tsv_path.write_bytes(tsv)
+    deferred += (f"{row['source']['id']}\tCongress\torganizationName\tobs\t{build.CONGRESS}\n").encode()
+    (tmp_path / "deferred-entities.tsv").write_bytes(deferred)
+    bundle["deferredEntitiesSha256"] = sha256_digest(deferred)
+    bundle_bytes = json.dumps(bundle).encode()
+    bundle_path.write_bytes(bundle_bytes)
+    with pytest.raises(ValueError, match="admits a deferred"):
+        load_civic_policy_spine_mapping_records(tmp_path, expected_bundle_sha256=sha256_digest(bundle_bytes))
 
 
 @pytest.mark.parametrize("reason", [build.CONGRESS, build.GEO, build.INTERNATIONAL])
@@ -212,21 +226,57 @@ def test_controls_gate_passes_at_full_agreement_and_refuses_a_missed_positive():
     assert failed["status"] == "failed"
 
 
-def test_checked_in_run_recomputes_held_gate_and_loader_refuses():
+def test_checked_in_run_recomputes_both_control_scores_and_loads_all_records():
     key = runner.strict_json((build.HERE / "key.json").read_bytes())
     results = fold.input_answers(key)
     _, controls = fold.candidate_rows(key, results)
     report = fold.control_report(key, results, controls)
     assert report == json.loads((build.HERE / "controls-v2.json").read_bytes())
-    assert report["reviewers"]["codex-sol"]["packets"] == len(key["packets"])
-    scores = report["reviewers"]["codex-sol"]["metrics"]
-    assert scores["precision"] < report["threshold"]
-    assert scores["recall"] >= report["threshold"]
-    assert report["folded"] is None
+    assert report["status"] == "passed"
+    assert report["strictRandomUnrelated"] == {
+        "total": 26,
+        "codex": 21,
+        "gemini": 24,
+        "foldedBothUnrelated": 21,
+        "foldedAdjudicatedRelatedOnRandom": 2,
+    }
+    for reviewer in report["reviewers"].values():
+        assert reviewer["packets"] == len(key["packets"])
+    for scores in [report["folded"], *(reviewer["metrics"] for reviewer in report["reviewers"].values())]:
+        assert (scores["fp"], scores["tn"], scores["tp"], scores["forbiddenAgencyAdmissions"]) == (0, 62, 16, 0)
+        assert scores["precision"] == scores["recall"] == scores["specificity"] == 1.0
 
-    pin = sha256_digest((build.HERE / "crosswalk-bundle-v2.json").read_bytes())
-    with pytest.raises(ValueError, match="gate has not passed"):
-        load_civic_policy_spine_mapping_records(build.HERE, expected_bundle_sha256=pin)
+    assert sha256_digest((build.HERE / "crosswalk-bundle-v2.json").read_bytes()) == BUNDLE_SHA256
+    assert sha256_digest((build.HERE / "admitted-v2.tsv").read_bytes()) == ADMITTED_SHA256
+    result = load_civic_policy_spine_mapping_records(build.HERE)
+    assert len(result["mappings"]) == 1285
+    assert all(len(mapping.evidence) == 2 for mapping in result["mappings"])
+
+
+def test_random_related_is_diagnostic_but_random_mappings_fail_the_gate():
+    key = runner.strict_json((build.HERE / "key.json").read_bytes())
+    results = fold.input_answers(key)
+    _, controls = fold.candidate_rows(key, results)
+    control, alternatives = next(item for item in controls if item[0]["kind"] == "hub_random")
+    planted = fold.planted_candidate(control, alternatives)
+    for validation in planted["validations"]:
+        validation["verdictRelation"] = "same"
+    planted["adjudicatedRelation"] = "skos:exactMatch"
+    report = fold.control_report(key, results, controls)
+    assert report["status"] == "failed"
+    scores = report["folded"]
+    assert (scores["fp"], scores["tn"], scores["precision"]) == (1, 61, 16 / 17)
+
+
+def test_gemini_intake_refuses_misattributed_batch_session(tmp_path: Path):
+    key = runner.strict_json((build.HERE / "key.json").read_bytes())
+    source = build.HERE / "answers/gemini-neon-high.jsonl"
+    receipt = runner.strict_json(source.read_bytes().splitlines()[0])
+    receipt["session"] = "other-session:" + receipt["packet"]
+    path = tmp_path / "gemini-neon-high.jsonl"
+    path.write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Incorrect Gemini batch provenance"):
+        runner.read_answers(path, "gemini-neon-high", key, complete=False)
 
 
 def test_response_requires_every_candidate_and_unique_json_keys():

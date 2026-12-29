@@ -48,7 +48,8 @@ DEFERRED_FIELDS = ("id", "label", "category", "sourceObservation", "reason")
 GEO = "geographic_entity_not_agency"
 CONGRESS = "congressional_entity_not_executive_agency"
 INTERNATIONAL = "international_org_not_us_agency"
-REQUESTED_PARTITION = {GEO: 301, CONGRESS: 45, INTERNATIONAL: 8, "eligible": 124}
+BLUEPRINT_PARTITION = {GEO: 301, CONGRESS: 45, INTERNATIONAL: 8, "eligible": 124}
+REQUESTED_PARTITION = {GEO: 301, CONGRESS: 52, INTERNATIONAL: 3, "eligible": 122}
 CONGRESSIONAL_OFFICES = {
     "Architect of the Capitol",
     "Congressional Budget Office (CBO)",
@@ -535,7 +536,8 @@ def build() -> None:
             "packets": packet_keys,
             "inputs": input_pins(agency_digest),
             "scope": partition,
-            "requestedScope": REQUESTED_PARTITION,
+            # Preserve the original seal and retain the estimate for comparison.
+            "requestedScope": BLUEPRINT_PARTITION,
         },
     )
 

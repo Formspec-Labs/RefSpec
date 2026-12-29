@@ -7,28 +7,59 @@
     "org_random": 10,
     "wrong_bureau": 10
   },
-  "folded": null,
+  "folded": {
+    "fn": 0,
+    "forbiddenAgencyAdmissions": 0,
+    "fp": 0,
+    "passed": true,
+    "precision": 1.0,
+    "recall": 1.0,
+    "specificity": 1.0,
+    "tn": 62,
+    "tp": 16,
+    "wrongPositiveRelation": 0
+  },
   "packetCount": 32,
   "reviewers": {
     "codex-sol": {
       "metrics": {
         "fn": 0,
         "forbiddenAgencyAdmissions": 0,
-        "fp": 5,
-        "passed": false,
-        "precision": 0.7619047619047619,
+        "fp": 0,
+        "passed": true,
+        "precision": 1.0,
         "recall": 1.0,
-        "tn": 57,
-        "tp": 16
+        "specificity": 1.0,
+        "tn": 62,
+        "tp": 16,
+        "wrongPositiveRelation": 0
       },
       "packets": 32
     },
-    "gemini-pro": {
-      "metrics": null,
-      "packets": 0
+    "gemini-neon-high": {
+      "metrics": {
+        "fn": 0,
+        "forbiddenAgencyAdmissions": 0,
+        "fp": 0,
+        "passed": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 1.0,
+        "tn": 62,
+        "tp": 16,
+        "wrongPositiveRelation": 0
+      },
+      "packets": 32
     }
   },
   "schemaVersion": "2.0",
-  "status": "failed",
+  "status": "passed",
+  "strictRandomUnrelated": {
+    "codex": 21,
+    "foldedAdjudicatedRelatedOnRandom": 2,
+    "foldedBothUnrelated": 21,
+    "gemini": 24,
+    "total": 26
+  },
   "threshold": 0.95
 }

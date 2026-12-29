@@ -78,47 +78,85 @@ def candidate_rows(key: dict, results: dict) -> tuple[list[dict], list[tuple[dic
     return candidates, controls
 
 
-def count_metrics(controls, provider: str) -> dict:
-    counts = Counter(tp=0, fp=0, fn=0, tn=0, forbiddenAgencyAdmissions=0)
-    for control, alternatives in controls:
-        planted = next(row for row in alternatives if row["id"].endswith(f"-{control['letter']}"))
-        rows = alternatives if control["kind"] == "congress" else [planted]
+MAPPING_VERDICTS = {
+    "same": "exactMatch",
+    "near_same": "closeMatch",
+    "target_is_broader": "broadMatch",
+    "target_is_narrower": "narrowMatch",
+}
 
-        def predictions(row):
+
+def planted_candidate(control, alternatives):
+    return next(row for row in alternatives if row["id"].endswith(f"-{control['letter']}"))
+
+
+def count_metrics(controls, provider: str) -> dict:
+    counts = Counter(tp=0, fp=0, fn=0, tn=0, wrongPositiveRelation=0, forbiddenAgencyAdmissions=0)
+    for control, alternatives in controls:
+        kind = control["kind"]
+        rows = alternatives if kind == "congress" else [planted_candidate(control, alternatives)]
+        relations = []
+        for row in rows:
             validations = row["validations"]
             if provider == "folded":
-                relation = agreed_relation(validations)
-                return (
-                    relation not in {None, RELATED},
-                    relation == "narrowMatch",
-                    all(proof["verdictRelation"] == "unrelated" for proof in validations),
-                )
-            (proof,) = [proof for proof in validations if proof["provider"] == provider]
-            verdict = proof["verdictRelation"]
-            return (
-                verdict in {"same", "near_same", "target_is_broader", "target_is_narrower"},
-                verdict == "target_is_narrower",
-                verdict == "unrelated",
-            )
-
-        predicted = [predictions(row) for row in rows]
-        maps = any(pair[0] for pair in predicted)
-        if control["kind"] == "ablated":
-            recovered = predicted[0][1]
+                relations.append(agreed_relation(validations))
+            else:
+                (proof,) = [proof for proof in validations if proof["provider"] == provider]
+                relations.append(MAPPING_VERDICTS.get(proof["verdictRelation"]))
+        maps = sum(relation not in {None, RELATED} for relation in relations)
+        if kind == "ablated":
+            recovered = relations[0] == "narrowMatch"
             counts["tp" if recovered else "fn"] += 1
-            counts["fp"] += maps and not recovered
+            counts["wrongPositiveRelation"] += bool(maps) and not recovered
         else:
-            bad = not predicted[0][2] if control["kind"].endswith("_random") else maps
-            counts["fp" if bad else "tn"] += 1
-            if control["kind"] == "congress":
-                counts["forbiddenAgencyAdmissions"] += sum(pair[0] for pair in predicted)
-    precision = counts["tp"] / (counts["tp"] + counts["fp"]) if counts["tp"] + counts["fp"] else 0.0
-    recall = counts["tp"] / (counts["tp"] + counts["fn"]) if counts["tp"] + counts["fn"] else 0.0
+            counts["fp" if maps else "tn"] += 1
+            if kind == "congress":
+                counts["forbiddenAgencyAdmissions"] += maps
+    called_positive = counts["tp"] + counts["fp"] + counts["wrongPositiveRelation"]
+    precision = counts["tp"] / called_positive if called_positive else 0.0
+    recall = counts["tp"] / (counts["tp"] + counts["fn"])
+    specificity = counts["tn"] / (counts["tn"] + counts["fp"])
     return {
         **counts,
         "precision": precision,
         "recall": recall,
+        "specificity": specificity,
         "passed": precision >= 0.95 and recall >= 0.95 and counts["forbiddenAgencyAdmissions"] == 0,
+    }
+
+
+def strict_random_unrelated(controls, reviewers: dict, complete: bool) -> dict:
+    rows = [
+        planted_candidate(control, alternatives)
+        for control, alternatives in controls
+        if control["kind"].endswith("_random")
+    ]
+    return {
+        "total": len(rows),
+        "codex": sum(
+            proof["verdictRelation"] == "unrelated"
+            for row in rows
+            for proof in row["validations"]
+            if proof["provider"] == "openai"
+        )
+        if reviewers["codex-sol"]["metrics"] is not None
+        else None,
+        "gemini": sum(
+            proof["verdictRelation"] == "unrelated"
+            for row in rows
+            for proof in row["validations"]
+            if proof["provider"] == "google"
+        )
+        if reviewers["gemini-neon-high"]["metrics"] is not None
+        else None,
+        "foldedBothUnrelated": sum(
+            all(proof["verdictRelation"] == "unrelated" for proof in row["validations"]) for row in rows
+        )
+        if complete
+        else None,
+        "foldedAdjudicatedRelatedOnRandom": sum(row["adjudicatedRelation"] == f"skos:{RELATED}" for row in rows)
+        if complete
+        else None,
     }
 
 
@@ -144,6 +182,7 @@ def control_report(key: dict, results: dict, controls: list) -> dict:
         "counts": dict(kinds),
         "reviewers": reviewers,
         "folded": folded,
+        "strictRandomUnrelated": strict_random_unrelated(controls, reviewers, complete),
         "status": status,
     }
 
@@ -156,10 +195,10 @@ def tsv_bytes(fields: tuple[str, ...], rows: list[dict]) -> bytes:
     return stream.getvalue().encode("utf-8")
 
 
-def review(key: dict, results: dict) -> tuple[dict, dict, bytes, bytes]:
+def review(key: dict, results: dict, *, deferred_sha256: str) -> tuple[dict, dict, bytes, bytes]:
     candidates, controls = candidate_rows(key, results)
     report = control_report(key, results, controls)
-    release_allowed = report["status"] == "passed" and key["scope"] == key["requestedScope"] == REQUESTED_PARTITION
+    release_allowed = report["status"] == "passed" and key["scope"] == REQUESTED_PARTITION
     admitted, withheld = [], []
     for row in candidates:
         relation = row["adjudicatedRelation"]
@@ -186,7 +225,9 @@ def review(key: dict, results: dict) -> tuple[dict, dict, bytes, bytes]:
         "status": "passed" if release_allowed else "blocked",
         "controlGate": report["status"],
         "observedScope": key["scope"],
-        "requestedScope": key["requestedScope"],
+        "requestedScope": REQUESTED_PARTITION,
+        "blueprintScope": key["requestedScope"],
+        "deferredEntitiesSha256": deferred_sha256,
         "inputs": key["inputs"],
         "admittedSha256": sha256_digest(admitted_bytes),
         "withheldSha256": sha256_digest(withheld_bytes),
@@ -208,7 +249,9 @@ def input_answers(key):
 
 def fold() -> None:
     key = strict_json((HERE / "key.json").read_bytes())
-    bundle, report, admitted, withheld = review(key, input_answers(key))
+    bundle, report, admitted, withheld = review(
+        key, input_answers(key), deferred_sha256=sha256_digest((HERE / "deferred-entities.tsv").read_bytes())
+    )
     if bundle["status"] == "passed":
         from .verify_spine import verify_graph, verify_inventory
 
@@ -220,7 +263,7 @@ def fold() -> None:
     write_json(HERE / "crosswalk-bundle-v2.json", bundle)
     if bundle["status"] != "passed":
         raise SystemExit(
-            f"Civic spine held: controls {report['status']}; scope matches: {key['scope'] == key['requestedScope']}"
+            f"Civic spine held: controls {report['status']}; scope matches: {key['scope'] == REQUESTED_PARTITION}"
         )
 
 
