@@ -14,7 +14,7 @@ def test_every_line_in_the_house_has_the_words_of_its_rule():
     parts = json.loads(lzma.decompress(ACT_NAMES.with_name("rules.json.xz").read_bytes()))["parts"]
     with ACT_NAMES.with_name("house.tsv").open(encoding="utf8") as file:
         rows = list(csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE))
-    shown = re.findall(r"name: '([^']+)', topic: '[^']+', lead: '([^']+)', says: '([^']+)'", HOUSE.read_text("utf8"))
+    shown = re.findall(r"name: '([^']+)', topic: '[^']+', lead: '([^']+)',(?: law: '[^']+',)? says: '([^']+)'", HOUSE.read_text("utf8"))
     assert {(name, says) for name, _, says in shown} == {(row["thing"], row["line"]) for row in rows}
     assert len(shown) == HOUSE.read_text("utf8").count("says: '") == 18
     for row in rows:

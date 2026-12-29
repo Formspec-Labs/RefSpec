@@ -3,8 +3,9 @@ import { manifest, record } from './data.ts';
 import { Act, Rows, url, useLoad, Wait } from './ui.tsx';
 import { capital, count } from './words.ts';
 
-/** `topic` is the Federal Register topic that its regulations are filed under, and `lead` the CFR part to show first. */
-interface Thing { name: string; topic: string; lead: string; says: string; box: [x: number, y: number, width: number, height: number]; art: preact.JSX.Element }
+/** `topic` is the Federal Register topic that its regulations are filed under, and `lead` the CFR part to show first.
+ * `law` is the law behind the line, where the part cites another one more. */
+interface Thing { name: string; topic: string; lead: string; law?: string; says: string; box: [x: number, y: number, width: number, height: number]; art: preact.JSX.Element }
 
 const THINGS: Thing[] = [
   {
@@ -40,7 +41,7 @@ const THINGS: Thing[] = [
     art: <><path class="o w" d="M168 430c-4-22 2-34 18-36l14-20 6 8 16 3c4 8-2 13-12 13l-2 32h-8l-2-16-12 1-2 15z" /><path class="o r" d="M194 392l18 6" /><path class="o" d="M168 420c-8-2-10-8-8-14" /><circle class="k" cx="207" cy="385" r="2" /></>,
   },
   {
-    name: 'Lead paint', topic: '019fc4eb-9000-783d-8224-ce4769eac44f', lead: '40-745', says: 'Sellers of most homes built before 1978 have to tell buyers about any lead paint they know of.', box: [236, 310, 62, 98],
+    name: 'Lead paint', topic: '019fc4eb-9000-783d-8224-ce4769eac44f', lead: '40-745', law: 'law/102-550', says: 'Sellers of most homes built before 1978 have to tell buyers about any lead paint they know of.', box: [236, 310, 62, 98],
     art: <><path class="r" d="M246 326h42v32h-42z" /><path class="o y" d="M244 316h46v16h-46z" /><path class="o" d="M290 324h5v22h-28v10" /><path class="o w" d="M263 356h8v24h-8z" /></>,
   },
   {
@@ -68,7 +69,7 @@ const THINGS: Thing[] = [
     art: <><path class="o w" d="M212 530h36l-5 35h-26z" /><path class="r" d="M220 531h6l1 33h-5zM234 531h6l-2 33h-5z" /><path class="o y" d="M212 530c-4-8 4-12 8-9 0-8 10-9 12-3 4-5 12-2 10 4 8-1 9 6 6 8z" /></>,
   },
   {
-    name: 'Eggs', topic: '019fc4eb-9000-72fe-96f9-0d82cf4a7d0b', lead: '21-118', says: 'Most eggs have to be kept at 45°F or colder, starting 36 hours after they are laid.', box: [256, 526, 48, 40],
+    name: 'Eggs', topic: '019fc4eb-9000-72fe-96f9-0d82cf4a7d0b', lead: '21-118', says: 'Big egg farms have to keep eggs at 45°F or colder, starting 36 hours after they are laid.', box: [256, 526, 48, 40],
     art: <><path class="o w" d="M262 552c0-20 12-20 12 0zM275 552c0-20 12-20 12 0zM288 552c0-20 12-20 12 0z" /><path class="o y" d="M259 551h42l-4 14h-34z" /></>,
   },
   {
@@ -82,12 +83,17 @@ const THINGS: Thing[] = [
 ];
 const FIRST = THINGS.findIndex((t) => t.name === 'Refrigerator door');
 
-async function regulations({ topic, lead, says }: Thing) {
+async function regulations({ topic, lead, law, says }: Thing) {
   const [item, first] = await Promise.all([record(`fr-topic/${topic}`), record(`cfr/${lead}`)]);
   const writer = (first?.e ?? []).filter(([group]) => group === 'writtenby').flatMap(([, , all]) => all).find(([list]) => manifest.lists[list].slug === 'agency')?.[2];
+  const acts = first?.x?.acts ?? [];
+  const act = acts.find(([key]) => key === law) ?? acts[0];
+  const cited = (first?.e ?? []).filter(([group]) => group === 'authority').flatMap(([, , all]) => all).filter(([list]) => manifest.lists[list].slug === 'law').map(([, key]) => `law/${key}`);
+  // One law can hold several acts, so this counts laws.
+  const others = act ? new Set([...acts.map(([key]) => key), ...cited]).size - 1 : 0;
   const parts = (item?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , all]) => all);
   parts.sort((a, b) => Number(b[1] === lead) - Number(a[1] === lead));
-  return { says, writer, acts: first?.x?.acts ?? [], law: `cfr/${lead}`, topic: item?.n ?? '', parts: parts.map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code })) };
+  return { says, writer, act, others, rule: `cfr/${lead}`, topic: item?.n ?? '', parts: parts.map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code })) };
 }
 
 const Drawn = ({ thing: { name, box: [x, y, width, height], art }, picked, found, pick }: { thing: Thing; picked: boolean; found: boolean; pick: () => void }) => (
@@ -134,11 +140,11 @@ export function House() {
       </svg>
       <div class="tell" ref={tell} aria-live="polite">
         <Wait on={rules}>
-          {({ says, writer, acts, law, topic, parts }) => (
+          {({ says, writer, act, others, rule, topic, parts }) => (
             <>
               <h2>{says}</h2>
               <Rows rows={parts.slice(0, 1)} />
-              <p>{writer && `Written by the ${writer}. `}{acts.length ? <>It rests on <Act act={acts[0]} />{acts.length > 1 && ' and other laws'}.</> : <a href={url.record(law)}>See the law behind it</a>}</p>
+              <p>{writer && `Written by the ${writer}`}{act ? <> under <Act act={act} />{others > 0 && (others === 1 ? ' and another law' : ' and other laws')}.</> : <>. <a href={url.record(rule)}>See the law behind it</a></>}</p>
               <p class="quiet">{parts.length > 1 ? `This is one of ${count(parts.length)} regulations` : 'This is the only regulation'} filed under “{topic}”.</p>
               <Rows rows={parts.slice(1)} start={0} key={topic} />
               <p class="below"><a href={url.search(topic)}>Look up “{topic}”</a></p>

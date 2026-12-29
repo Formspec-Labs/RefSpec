@@ -20,6 +20,10 @@ const edgesOf = (item: Item): Edge[] => (item.e ?? []).map(([group, sources, fou
 const inGroup = (edges: Edge[], ...groups: Group[]) => edges.filter(([group]) => groups.includes(group));
 const total = (edges: Edge[]) => new Set(edges.flatMap(([, , all]) => all.map((n) => keyOf(n)))).size;
 
+const codeCite = (local: string) => local.replace('-', ' U.S.C. § ').replaceAll('_', ' ');
+/** Whether a note cites a section "et seq.", so that the rule rests on more than that section. */
+const onward = (note = '', local: string) => note.replaceAll(/[()]/g, ' ').split(/\bet\.? seq/i).slice(0, -1).some((before) => before.trimEnd().replace(/,$/, '').endsWith(` ${local.split('-').slice(1).join('-')}`));
+
 const places = (sections: NonNullable<Extra['sections']>) => new Set(sections.map(([, title, section]) => `${title} ${section}`)).size;
 
 /** Whether a record page's top answer sentence already displayed `item.d`. */
@@ -69,11 +73,19 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
     const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
     const writer = agencies.length > 0 && <><Links refs={(known.length ? known : agencies).map((n) => [keyOf(n), n[2]])} /> {(known.length || agencies.length) === 1 ? 'writes' : 'write'} it. </>;
-    // An act that the note also cites by its own number is in the list of links already.
-    const acts = (x.acts ?? []).filter(([key]) => laws.length > 3 || !laws.some((n) => keyOf(n) === key));
-    const parts = acts.length > 0 && <> {laws.length === 1 ? 'That section is part of ' : acts.length > 3 ? 'The acts it cites most are ' : acts.length > 1 ? 'The acts it cites are ' : 'The act it cites is '}{acts.slice(0, 3).map((act, i, { length }) => <>{i > 0 && (i === length - 1 ? '; and ' : '; ')}<Act act={act} /></>)}.</>;
-    if (laws.length && laws.length < 4) return plain(<>{writer}It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.{parts}</>);
-    if (x.authority) return plain(laws.length ? <>{writer}It cites {count(laws.length)} laws, orders and Code sections as its authority.{parts}</> : <>{writer}Its authority note is below.</>);
+    const acts = x.acts ?? [];
+    if (laws.length && laws.length < 4) {
+      // Each section comes with its act. What is left is a law cited by its number, an order, or a title that is itself a law.
+      const rest = laws.filter((n) => !acts.some(([act, , , sections]) => keyOf(n) === act || (manifest.lists[n[0]].slug === 'usc' && sections.includes(n[1]))));
+      const refs = [
+        ...acts.map((act) => <><Act act={act} />, {onward(x.authority?.[0], act[3][0]) ? 'starting at' : 'at'} <Links refs={act[3].map((one) => [`usc/${one}`, codeCite(one)])} /></>),
+        ...rest.map((n) => <a href={url.record(keyOf(n))}>{laws.length > 1 && manifest.lists[n[0]].slug === 'usc' ? codeCite(n[1]) : lined(n[2])}</a>),
+      ];
+      return plain(<>{writer}It rests on {refs.map((ref, i) => <>{i > 0 && (i === refs.length - 1 ? '; and ' : '; ')}{ref}</>)}.</>);
+    }
+    const what = laws.every(([n]) => manifest.lists[n].slug === 'usc') ? 'sections of the U.S. Code' : 'laws, orders and Code sections';
+    const named = acts.length > 0 && <> {acts.length > 3 ? 'The acts it cites most are ' : acts.length > 1 ? 'The acts it cites are ' : 'The act it cites is '}{acts.slice(0, 3).map((act, i, { length }) => <>{i > 0 && (i === length - 1 ? '; and ' : '; ')}<Act act={act} /></>)}.</>;
+    if (x.authority) return plain(laws.length ? <>{writer}It cites {count(laws.length)} {what} as its authority.{named}</> : <>{writer}Its authority note is below.</>);
     if (writer) return plain(writer);
   }
   if (list.slug === 'omb-form') {
@@ -280,7 +292,7 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           <Says>The Code of Federal Regulations says so, {day(x.authority[3])}</Says>
           {Boolean(x.acts?.length) && <>
             <h3 class="sub">The laws behind those numbers</h3>
-            <Rows start={6} rows={x.acts!.map(([key, name, also, sections]) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {sections.slice(0, 4).map((one) => one.replace('-', ' U.S.C. § ').replaceAll('_', ' ')).join(', ')}{sections.length > 4 && ` and ${count(sections.length - 4)} more of the sections cited`}</small> }))} />
+            <Rows start={6} rows={x.acts!.map(([key, name, also, sections], n, all) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {sections.slice(0, 4).map(codeCite).join(', ')}{sections.length > 4 && ` and ${count(sections.length - 4)} more of the sections cited`}{all.findIndex(([other]) => other === key) < n && `. Congress passed it in the same law as the ${all.find(([other]) => other === key)![1]}`}</small> }))} />
             <Says>The U.S. Code says which law each section is part of. The names come from the House’s index or a RefSpec AI reader</Says>
           </>}
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
