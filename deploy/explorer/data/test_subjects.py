@@ -1,12 +1,13 @@
 import json
 
 import pytest
-import subjects
 from build import Sources
 from cfr import read_rows, write_rows
 from read import Records
 from subjects import read_matches, read_subjects
 from write import join_links
+
+from refspec.civic import subjects
 
 MATCHES = read_matches()
 AGENCIES = read_rows(subjects.AGENCY_MATCHES)

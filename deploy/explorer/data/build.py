@@ -220,11 +220,22 @@ def main():
     print(f"{len(files):,} files, {sum(p.stat().st_size for p in files) / 1e6:.0f} MB, version {version}")
 
 
+def graduated_source_paths() -> list[Path]:
+    """Shared Python sources that affect the files served by Explorer."""
+    return [
+        PACKAGE / "text_norm.py",
+        *sorted((PACKAGE / "civic").glob("*.py")),
+        PACKAGE / "section_laws.py",
+        PACKAGE / "subdivided_headings.py",
+    ]
+
+
 def build_version(pins, without):
     """Hash the pinned inputs, local sources and excluded lists that determine the site."""
     stamp = sha256(json.dumps(pins, sort_keys=True).encode())
     for path in [
         *sorted(HERE.glob("*.py")),
+        *graduated_source_paths(),
         HERE / "lists.tsv",
         HERE / "usc-titles.json",
         HERE / "plain.json",
@@ -252,7 +263,9 @@ def build_version(pins, without):
         PACKAGE / omb_inventory.AGENCY_RESOURCE,
         PACKAGE / section_laws.RESOURCE,
     ]:
-        stamp.update(f"\0{path.name}\0".encode())
+        # Distinguish same-named shims and readers without hashing the checkout location.
+        label = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name
+        stamp.update(f"\0{label}\0".encode())
         stamp.update(path.read_bytes())
     stamp.update(" ".join(sorted(without)).encode())
     return stamp.hexdigest()[:12]

@@ -4752,6 +4752,77 @@ def _packed_cross_ring_edges(pack_path: Path) -> set[tuple[str, str, str]]:
         ))
 
 
+def test_default_filter_only_excludes_untraced_subjects_in_the_lcsh_namespace(tmp_path: Path) -> None:
+    # The Library lists Additives as an untraced reference despite its ordinary 150 tag.
+    untraced = "https://id.loc.gov/authorities/subjects/sh85000820"
+    other = "http://id.loc.gov/authorities/names/sh85000820"
+    rows = [_resource_row(iri, S_LCSH, "subject", "Additives") for iri in (untraced, other)]
+    view, digest = _write_compact_fixture(
+        tmp_path / "view", extra_resources=tuple(r for r, _ in rows), extra_labels=tuple(label for _, label in rows),
+    )
+    manifest = build_vocabulary_pack(view, tmp_path / "default.sqlite", trusted_manifest_digest=digest)
+    assert manifest.exclude_lcsh_subdivisions and manifest.excluded_lcsh_subdivision_count == 1
+    with sqlite3.connect(manifest.pack_path) as con:
+        assert con.execute("SELECT id FROM resources WHERE pref_label = 'Additives'").fetchall() == [(other,)]
+
+
+def test_pack_filters_lcsh_before_indexing_and_linking(tmp_path: Path) -> None:
+    base = "http://id.loc.gov/authorities/subjects/"
+    subdivision, geographic = base + "sh99005716", base + "sh85000001-781"
+    heading, deprecated = base + "sh85062603", base + "sh00002850-781"
+    # The authorized heading and the standalone subdivision have identical labels.
+    labels = {subdivision: "Housing", geographic: "Geotest", heading: "Housing", deprecated: "Québec (Province)--Mauricie"}
+    part, scheme = "https://example.org/part/123-781", "urn:ref:atlas-resource-scheme:cfr-subject-index"
+    rows = []
+    for iri, name in labels.items():
+        resource, label = _resource_row(iri, S_LCSH, "subject", name)
+        if iri == deprecated:
+            resource["record_status"] = "deprecated"
+        rows.append((resource, label))
+    rows.append(_resource_row(part, scheme, "legalIdentity", "Water--Pollution"))
+    view, digest = _write_compact_fixture(
+        tmp_path / "view",
+        extra_resources=tuple(r for r, _ in rows),
+        extra_labels=tuple(label for _, label in rows),
+        extra_statements=tuple(
+            _cross_ring_row(i, part, iri, source_release=f"{scheme}:r1", target_release=f"{S_LCSH}:r1")
+            for i, iri in enumerate(labels)
+        ),
+    )
+    for exclude in (True, False):
+        path = tmp_path / f"pack-{exclude}.sqlite"
+        manifest = build_vocabulary_pack(
+            view, path, trusted_manifest_digest=digest, schemes=(scheme, S_LCSH), exclude_lcsh_subdivisions=exclude,
+        )
+        expected = {heading, deprecated} if exclude else set(labels)
+        count = 2 if exclude else 0
+        assert manifest.exclude_lcsh_subdivisions is exclude
+        assert manifest.excluded_lcsh_subdivision_count == count
+        assert manifest.to_dict()["excludeLcshSubdivisions"] is exclude
+        assert manifest.to_dict()["counts"]["excludedLcshSubdivisions"] == count
+        assert _packed_cross_ring_edges(path) == {(part, HAS_INDEXED_SUBJECT, iri) for iri in expected}
+        with sqlite3.connect(path) as con:
+            meta = dict(con.execute("SELECT key, value FROM pack_meta"))
+            assert meta["exclude_lcsh_subdivisions"] == str(int(exclude))
+            assert meta["excluded_lcsh_subdivision_count"] == str(count)
+            resources = dict(con.execute("SELECT id, rid FROM resources"))
+            assert resources.keys() & labels.keys() == expected
+            rids = {resources[iri] for iri in expected}
+            exact = "SELECT rid FROM label_exact WHERE value_lower IN (?, ?, ?, ?)"
+            bm25 = "SELECT rowid FROM concepts_bm25 WHERE concepts_bm25 MATCH 'housing OR geotest OR mauricie'"
+            values = tuple(map(normalize_text, labels.values()))
+            assert {rid for (rid,) in con.execute(exact, values)} == rids
+            assert {rid for (rid,) in con.execute(bm25)} == rids
+            terms = dict(con.execute("SELECT term, doc_freq FROM vocab_terms"))
+            assert terms["housing"] == (1 if exclude else 2)
+            assert ("geotest" in terms) is not exclude
+            (blob,) = con.execute("SELECT payload FROM pack_meta_blobs WHERE key = 'structural_prior_f32'").fetchone()
+            priors = array("f", blob)
+            if sys.byteorder != "little":
+                priors.byteswap()
+            assert priors[resources[part]] == pytest.approx(-DEFAULT_STRUCTURAL_SUBDIVISION_PENALTY)
+
+
 def test_pack_carries_regulation_subject_links_without_widening_search(tmp_path: Path) -> None:
     scheme = "urn:ref:atlas-resource-scheme:cfr-subject-index"
     part, release, medicare = "urn:ref:cfr-part:42:405", f"{scheme}:r1", "urn:ref:fr:medicare"

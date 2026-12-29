@@ -92,7 +92,7 @@ def test_every_kind_of_change_is_reported():
 def test_fetch_asks_for_the_whole_hyphenated_part_offline(tmp_path, monkeypatch):
     import json
 
-    import cfr
+    from refspec.civic import cfr
 
     tree = node(
         "title",
@@ -125,8 +125,9 @@ def test_neither_subject_source_revives_a_retired_part(monkeypatch):
     from collections import defaultdict
 
     import duckdb
-    import extra
     from read import SCHEME, Records, read_atlas_links
+
+    from refspec.civic import extra
 
     records, sources = Records(), defaultdict(lambda: len(sources))
     records.add("cfr", "1-1", "Old", ids=["old"])["x"]["gone"] = "2025-01-01"

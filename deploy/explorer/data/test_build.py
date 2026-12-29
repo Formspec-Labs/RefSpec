@@ -1,6 +1,7 @@
 import gzip
 import json
 import struct
+from pathlib import Path
 
 import build
 import pytest
@@ -13,6 +14,30 @@ from write import MANIFEST_FILE
 def one_list(slug, collection):
     metadata = dict.fromkeys(("rights", "publisher", "name", "about", "source", "date"), "")
     return {slug: {**metadata, "slug": slug, "collection": collection}}
+
+
+def test_version_includes_every_graduated_source():
+    package = build.ROOT / "src/refspec"
+    assert build.graduated_source_paths() == [
+        package / "text_norm.py",
+        *sorted((package / "civic").glob("*.py")),
+        package / "section_laws.py",
+        package / "subdivided_headings.py",
+    ]
+
+
+@pytest.mark.parametrize("source", ["text_norm.py", "civic/records.py"])
+def test_one_changed_source_byte_changes_the_explorer_version(monkeypatch, source):
+    before = build.build_version({}, [])
+    target = build.PACKAGE / source
+    read = Path.read_bytes
+
+    def changed(path):
+        data = read(path)
+        return bytes([data[0] ^ 1]) + data[1:] if path == target else data
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    assert build.build_version({}, []) != before
 
 
 def test_format_three_separates_names_fields_and_packed_lengths(tmp_path, monkeypatch):

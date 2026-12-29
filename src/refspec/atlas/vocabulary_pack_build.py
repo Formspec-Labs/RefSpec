@@ -30,6 +30,13 @@ from refspec.atlas.vocabulary_protocols import (
     VocabularyPackError,
     normalize_text,
 )
+from refspec.text_norm import (
+    LCSH_SUBDIVISIONS_SOURCE_SHA256,
+    is_lcsh_subdivision_or_untraced,
+    iterative_tarjan_sccs,
+)
+
+_iterative_tarjan_sccs = iterative_tarjan_sccs
 
 PACK_RECORD_TYPE = "AtlasVocabularyPack"
 PACK_SCHEMA_VERSION = "3"
@@ -165,6 +172,8 @@ class VocabularyPackManifest:
     agency_projection_count: int = 0
     source_view_kind: str = "parquet-search-view"
     cross_ring_edge_count: int = 0
+    exclude_lcsh_subdivisions: bool = True
+    excluded_lcsh_subdivision_count: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -182,8 +191,10 @@ class VocabularyPackManifest:
             "languages": list(self.languages),
             "includeMappings": self.include_mappings,
             "includeDerived": self.include_derived,
+            "excludeLcshSubdivisions": self.exclude_lcsh_subdivisions,
             "counts": {
                 "resources": self.resource_count,
+                "excludedLcshSubdivisions": self.excluded_lcsh_subdivision_count,
                 "labeledResources": self.labeled_resource_count,
                 "labels": self.label_count,
                 "nativeEdges": self.native_edge_count,
@@ -257,6 +268,15 @@ def _normalize_languages(languages: Iterable[str]) -> tuple[str, ...]:
     return tuple(cleaned)
 
 
+def _is_lcsh_subdivision_or_untraced_uri(res_id: str) -> bool:
+    """Only the Library of Congress subject namespace uses this collection rule."""
+    namespace, _, key = res_id.rpartition("/")
+    return namespace in (
+        "http://id.loc.gov/authorities/subjects",
+        "https://id.loc.gov/authorities/subjects",
+    ) and is_lcsh_subdivision_or_untraced(key)
+
+
 def _tokenize(text: str) -> list[str]:
     return _TOKEN_RE.findall(normalize_text(text))
 
@@ -299,59 +319,6 @@ def _to_little_endian_bytes(arr: array) -> bytes:
         swapped.byteswap()
         return swapped.tobytes()
     return arr.tobytes()
-
-
-def _iterative_tarjan_sccs(adj: Mapping[int, Sequence[int]]) -> list[list[int]]:
-    """Strictly iterative Tarjan's SCC over directed integer graph; returns SCCs of size >= 2."""
-
-    index_counter = 0
-    index: dict[int, int] = {}
-    lowlink: dict[int, int] = {}
-    on_stack: set[int] = set()
-    tarjan_stack: list[int] = []
-    cycle_sccs: list[list[int]] = []
-
-    for start in adj:
-        if start in index:
-            continue
-        call_stack: list[list[int]] = [[start, 0]]
-        index[start] = lowlink[start] = index_counter
-        index_counter += 1
-        tarjan_stack.append(start)
-        on_stack.add(start)
-
-        while call_stack:
-            frame = call_stack[-1]
-            v = frame[0]
-            nbrs = adj.get(v)
-            if nbrs is not None and frame[1] < len(nbrs):
-                w = nbrs[frame[1]]
-                frame[1] += 1
-                if w not in index:
-                    index[w] = lowlink[w] = index_counter
-                    index_counter += 1
-                    tarjan_stack.append(w)
-                    on_stack.add(w)
-                    call_stack.append([w, 0])
-                elif w in on_stack and index[w] < lowlink[v]:
-                    lowlink[v] = index[w]
-            else:
-                call_stack.pop()
-                if call_stack:
-                    parent = call_stack[-1][0]
-                    if lowlink[v] < lowlink[parent]:
-                        lowlink[parent] = lowlink[v]
-                if lowlink[v] == index[v]:
-                    scc: list[int] = []
-                    while True:
-                        w = tarjan_stack.pop()
-                        on_stack.remove(w)
-                        scc.append(w)
-                        if w == v:
-                            break
-                    if len(scc) >= 2:
-                        cycle_sccs.append(scc)
-    return cycle_sccs
 
 
 def _detect_and_quarantine_hierarchy_cycles(
@@ -719,6 +686,7 @@ def build_vocabulary_pack(
     languages: Iterable[str] = ("en",),
     include_mappings: bool = True,
     include_derived: bool = True,
+    exclude_lcsh_subdivisions: bool = True,
     quarantine_broader_cycles: bool = True,
     include_agency_tables: bool | None = None,
     verify_all_view_members: bool = False,
@@ -731,7 +699,8 @@ def build_vocabulary_pack(
     ``parquet-search-view`` directory (``search-view-manifest.json``, verified via
     ``refspec.atlas.parquet_search_view``). Streams DuckDB batches into normalized
     ``WITHOUT ROWID`` tables with lossless URI prefix compression, skips resources
-    with zero labels in the selected languages, drops reflexive self-loops, runs
+    with zero labels in the selected languages, excludes LCSH subdivisions and
+    untraced references by default, drops reflexive self-loops, runs
     strictly iterative Tarjan's SCC cycle detection over both ``skos:broader`` and
     ``skos:narrower``, persists neutral structural prior and ``sid_by_rid_u16`` blobs
     in ``pack_meta_blobs``, and ingests ``lifecycle-events.parquet`` and
@@ -744,6 +713,8 @@ def build_vocabulary_pack(
 
     if include_agency_tables is not None and not isinstance(include_agency_tables, bool):
         raise VocabularyInputError("invalid_option", "include_agency_tables must be a bool or None")
+    if not isinstance(exclude_lcsh_subdivisions, bool):
+        raise VocabularyInputError("invalid_option", "exclude_lcsh_subdivisions must be a bool")
 
     civic = pack_profile == US_CIVIC_CORE_PROFILE
     if pack_profile is not None and not civic:
@@ -955,12 +926,17 @@ def build_vocabulary_pack(
             """
         )
         rid_counter = 0
+        excluded_lcsh_subdivision_count = 0
         while True:
             batch = res_cur.fetchmany(_STREAM_BATCH_SIZE)
             if not batch:
                 break
             res_insert: list[tuple[int, str, int, int, str | None, int, str, str | None, None, int, int]] = []
             for res_id, scheme_uri, rel_uri, defn, src_rec, notations, sem_ring in batch:
+                # All later label, term and edge writes require an assigned resource ID.
+                if exclude_lcsh_subdivisions and _is_lcsh_subdivision_or_untraced_uri(res_id):
+                    excluded_lcsh_subdivision_count += 1
+                    continue
                 rid_counter += 1
                 if sem_ring == "entity":
                     has_entity_ring = True
@@ -1522,6 +1498,12 @@ def build_vocabulary_pack(
             "broader_cycles": broader_cycle_count,
             "quarantined_cycle_edges": quarantined_cycle_edges,
         }
+        # Bind the source of changed membership without renaming unaffected packs.
+        if excluded_lcsh_subdivision_count:
+            pack_id_parts.update(
+                lcsh_subdivisions_source_sha256=LCSH_SUBDIVISIONS_SOURCE_SHA256,
+                excluded_lcsh_subdivision_count=excluded_lcsh_subdivision_count,
+            )
         if n_cross_ring_edges:
             pack_id_parts["cross_ring_edges"] = n_cross_ring_edges
         if narrower_cycle_count:
@@ -1547,6 +1529,8 @@ def build_vocabulary_pack(
             "languages_json": json.dumps(list(norm_languages), separators=(",", ":")),
             "include_mappings": "1" if include_mappings else "0",
             "include_derived": "1" if include_derived else "0",
+            "exclude_lcsh_subdivisions": "1" if exclude_lcsh_subdivisions else "0",
+            "excluded_lcsh_subdivision_count": str(excluded_lcsh_subdivision_count),
             "resource_count": str(n_resources),
             "labeled_resource_count": str(n_labeled),
             "label_count": str(n_labels),
@@ -1596,6 +1580,8 @@ def build_vocabulary_pack(
             policy_version=PACK_POLICY_VERSION,
             include_mappings=include_mappings,
             include_derived=include_derived,
+            exclude_lcsh_subdivisions=exclude_lcsh_subdivisions,
+            excluded_lcsh_subdivision_count=excluded_lcsh_subdivision_count,
             resource_count=n_resources,
             labeled_resource_count=n_labeled,
             label_count=n_labels,

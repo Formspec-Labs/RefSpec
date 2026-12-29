@@ -3,7 +3,6 @@
 import json
 import re
 import sqlite3
-import sys
 import urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -14,11 +13,11 @@ from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
-from ddk.catalog_delivery import OUTPUT_SET, load_catalog_artifacts
+
+from refspec.civic.tables import read_tables
+from refspec.text_norm import iterative_tarjan_sccs
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "deploy/explorer/data"))
-from tables import read_tables
 
 BASE = "https://data.spicygov.ai"
 AGENT = "RefSpec-DDK/1.0"
@@ -49,6 +48,8 @@ def pinned(root, url, name, expected):
 
 
 def load_peer(item):
+    from ddk.catalog_delivery import OUTPUT_SET, load_catalog_artifacts
+
     folder, pin = item
     lock = pinned(folder, pin["url"], "catalog.lock.json", pin["lockSha256"])
     for output in json.loads(lock.read_bytes())["extensions"][OUTPUT_SET]:
@@ -189,7 +190,7 @@ def backfill_atlas_relation_effective_periods(columns, rows):
 
 def validate_agency_registry_events(rows):
     """Fail-closed check: original ∩ resulting == empty and 0 Tarjan SCC cycles."""
-    adjacency = defaultdict(list)
+    adjacency = defaultdict(set)
     for row in rows:
         event_id = row.get("event_id")
         raw_originals = row.get("originals")
@@ -211,54 +212,14 @@ def validate_agency_registry_events(rows):
                 f"agency-registry-events row {event_id!r} violates original ∩ resulting == empty: {norm_result!r}"
             )
         for orig in norm_originals:
-            adjacency[orig].append(norm_result)
+            adjacency[orig].add(norm_result)
 
-    # Pure-Python iterative Tarjan SCC (zero recursion).
+    # Keep lexical traversal and diagnostics while using the pack's integer graph.
+    # The overlap check above already rejects single-node cycles.
     nodes = sorted(set(adjacency) | {dst for dsts in adjacency.values() for dst in dsts})
-    adj = {n: sorted(set(adjacency.get(n, ()))) for n in nodes}
-    index_counter = 0
-    indices = {}
-    lowlink = {}
-    on_stack = set()
-    stack = []
-    cycles = []
-    for root in nodes:
-        if root in indices:
-            continue
-        call_stack = [(root, 0)]
-        indices[root] = lowlink[root] = index_counter
-        index_counter += 1
-        stack.append(root)
-        on_stack.add(root)
-        while call_stack:
-            node, nbr_i = call_stack[-1]
-            nbrs = adj[node]
-            if nbr_i < len(nbrs):
-                call_stack[-1] = (node, nbr_i + 1)
-                nbr = nbrs[nbr_i]
-                if nbr not in indices:
-                    indices[nbr] = lowlink[nbr] = index_counter
-                    index_counter += 1
-                    stack.append(nbr)
-                    on_stack.add(nbr)
-                    call_stack.append((nbr, 0))
-                elif nbr in on_stack:
-                    lowlink[node] = min(lowlink[node], indices[nbr])
-            else:
-                call_stack.pop()
-                if call_stack:
-                    parent = call_stack[-1][0]
-                    lowlink[parent] = min(lowlink[parent], lowlink[node])
-                if lowlink[node] == indices[node]:
-                    comp = []
-                    while True:
-                        member = stack.pop()
-                        on_stack.remove(member)
-                        comp.append(member)
-                        if member == node:
-                            break
-                    if len(comp) > 1 or node in adj[node]:
-                        cycles.append(sorted(comp))
+    ids = {node: i for i, node in enumerate(nodes)}
+    adj = {i: sorted(ids[dst] for dst in adjacency.get(node, ())) for i, node in enumerate(nodes)}
+    cycles = [[nodes[i] for i in sorted(component)] for component in iterative_tarjan_sccs(adj)]
     if cycles:
         raise ValueError(f"agency-registry-events contains cycle(s): {cycles}")
 

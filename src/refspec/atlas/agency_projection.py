@@ -21,8 +21,6 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
-import re
-import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -38,6 +36,7 @@ from refspec.atlas.v3_source_data import (
 )
 from refspec.immutable import deep_freeze_json
 from refspec.registry.infrastructure.artifact_serialization import plain_json
+from refspec.text_norm import NAME_KEY_VERSION, ORGANIZATION_WORDS, name_key, word_order_key
 
 ATLAS_SAME_ENTITY_AS = "https://refspec.org/ns/atlas/v3#sameEntityAs"
 REF_038_DECISION_RECORD = "docs/decisions.md#ref-038"
@@ -57,41 +56,6 @@ AgencyRegistryNonEmissionReason = Literal[
     "noCounterpartInHeldRosters",
 ]
 AGENCY_REGISTRY_NON_EMISSION_REASONS = frozenset(get_args(AgencyRegistryNonEmissionReason))
-
-# The match key every agency alias is published under (D6 of plans/agency-registry-alias-plan.md); a
-# consumer keys its own strings with ``name_key`` and looks the key up. A change moves the contract.
-NAME_KEY_VERSION = "1"
-# The organization words FR names put last ("Land Management Bureau"); word_order_key moves one to the front.
-ORGANIZATION_WORDS = (
-    "administration", "agency", "board", "bureau", "center", "commission", "corps", "council", "department",
-    "institute", "office", "service",
-)
-_WORD_ORDER = re.compile(rf"^(?P<head>.+) (?P<word>{'|'.join(ORGANIZATION_WORDS)})$")
-
-
-def name_key(text: str) -> str:
-    """The match key every alias is published under: case-folded words, qualifiers and "the" dropped.
-
-    NFKC and case-folded; "&" read as "and"; parentheticals dropped; every run
-    of other characters one space; then the words "the", "u s", "us", "united
-    states" and "of america" dropped wherever they stand. Two strings name the
-    same alias exactly when their keys are equal, so a consumer applies this
-    function to its own strings and looks the key up. It is congressional-tech's
-    em-fedagency normalizer with one repair: runs collapse before the qualifier
-    words are dropped, so "U. S. Fish and Wildlife Service" loses its "u s".
-    """
-
-    folded = unicodedata.normalize("NFKC", text).casefold().replace("&", " and ")
-    folded = " ".join(re.sub(r"[^a-z0-9]+", " ", re.sub(r"\([^)]*\)", " ", folded)).split())
-    return " ".join(re.sub(r"\b(the|u s|us|united states|of america)\b", " ", folded).split())
-
-
-def word_order_key(name: str) -> str | None:
-    """An FR name's key with its trailing organization word moved to the front, or None if it ends otherwise."""
-
-    match = _WORD_ORDER.fullmatch(name_key(name))
-    return None if match is None else f"{match['word']} of {match['head']}"
-
 
 FR_RELEASE_KEY = "federal-register-agencies-roster-2026-08-15"
 FH_RELEASE_KEY = "federal-hierarchy-orgs-complete-2026-08-15"
