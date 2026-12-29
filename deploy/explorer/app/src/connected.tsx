@@ -114,9 +114,15 @@ function source({ sources, event, act, old, parts }: Near) {
   return <>{act && `Section ${act} of the law. `}{old && `It was ${parts === 1 ? '' : 'part of '}${old} until the title was rewritten. `}{sources.map(said).join('. ')}</>;
 }
 
-/** A name as it stands in a sentence: "the Clean Water Act of 1977", but "Public Law 103-272". */
-const nameOf = ({ key, item }: End) => {
-  const name = lined(item.n, key);
+function associatedAgency({ through }: End) {
+  return through?.link === 'runby' || through?.link === 'holders' ? through : undefined;
+}
+
+/** Name the agency when its regulations or history supply the connection. */
+const nameOf = (end: End) => {
+  const agency = associatedAgency(end);
+  const key = agency?.key ?? end.key;
+  const name = lined(agency?.name ?? end.item.n, key);
   const the = slugOf(key) === 'agency' ? !/^(The|U\.S\. Codification)/.test(name) : slugOf(key) === 'law' && /\b(Act|Amendments|Code|Reform)\b/.test(name) && !/^(The|An) |’s |'s /.test(name);
   return the ? `the ${name}` : name;
 };
@@ -141,7 +147,8 @@ function between({ chain }: Way, { a, b }: Answer) {
 function told(answer: Answer, named: Set<string>): string {
   const { a, b, found, names } = answer;
   const [x, y] = isAgency(b) && !isAgency(a) ? [b, a] : [a, b];
-  const [one, other] = [x, y].map((end) => slugOf(end.at) === 'fr-topic' && end.alias ? end.alias.name : nameOf(end));
+  const [one, other] = [x, y].map((end) => slugOf(end.at) === 'fr-topic' && end.through ? end.through.name : nameOf(end));
+  const usesAssociatedAgency = Boolean(associatedAgency(a) || associatedAgency(b));
   if (named.size) {
     if (slugOf(a.key) === 'law' || slugOf(b.key) === 'law') {
       return `The regulation cites ${many(named.size, 'U.S. Code section')} that the law wrote or changed.`;
@@ -151,12 +158,16 @@ function told(answer: Answer, named: Set<string>): string {
   switch (found.kind) {
     case 'direct': return found.ways[0].chain.length > 2 ? 'Through the matches shown below.' : 'Directly.';
     case 'changes': {
-      const steps = found.ways[0].chain.length - 1 - Number(Boolean(a.alias)) - Number(Boolean(b.alias));
+      const steps = found.ways[0].chain.length - 1 - Number(Boolean(a.through)) - Number(Boolean(b.through));
+      if (usesAssociatedAgency && steps > 0) return `Agency history connects ${one} and ${other} in ${many(steps, 'step')}.`;
       return steps === 1 ? 'One came from the other.' : `One led to the other in ${steps} steps.`;
     }
     case 'inside': return `${lined(names.get(found.inner)!, found.inner)} is part of ${lined(names.get(found.outer)!, found.outer)}.`;
     case 'shared': {
       const mid = between(found.ways[0], answer)[0];
+      if (usesAssociatedAgency) return found.ways.length === 1
+        ? `The connection goes through ${lined(names.get(mid)!, mid)}.`
+        : `The connection goes through ${count(found.ways.length)} shared records.`;
       return found.ways.length === 1 ? `They share one thing: ${lined(names.get(mid)!, mid)}.` : `They share ${count(found.ways.length)} things.`;
     }
     case 'range': return 'Only loosely.';
@@ -166,7 +177,7 @@ function told(answer: Answer, named: Set<string>): string {
   const own = [x, y].find((end) => slugOf(end.at) === 'cfr');
   if (own) return `Through ${many(n, isAgency(x) ? 'office' : 'U.S. Code section')}.`;
   const rules = many(n, 'regulation');
-  if (isAgency(x) && isAgency(y)) return `They ${x.ended || y.ended ? 'wrote' : 'write'} ${rules} together.`;
+  if (isAgency(x) && isAgency(y)) return `${usesAssociatedAgency ? `${one} and ${other}` : 'They'} ${x.ended || y.ended ? 'wrote' : 'write'} ${rules} together.`;
   if (isAgency(x)) return `${one} ${x.ended ? 'wrote' : 'writes'} ${rules} that ${does(y, other).replace(/^are/, n === 1 ? 'is' : 'are').replace(/^rest /, n === 1 ? 'rests ' : 'rest ')}.`;
   if (slugOf(x.at) === slugOf(y.at) && slugOf(x.at) === 'fr-topic') return `${rules} ${n === 1 ? 'is' : 'are'} filed under both.`;
   if (slugOf(x.at) !== 'fr-topic' && slugOf(y.at) !== 'fr-topic') return `${rules} ${n === 1 ? 'rests' : 'rest'} on both.`;
@@ -231,7 +242,7 @@ function Nothing({ answer: { a, b, found } }: { answer: Answer }) {
       {empty.length ? empty.map((line) => <p>{line}</p>)
         : <p>{count(found.counts[0])} {found.counts[0] === 1 ? 'regulation leads' : 'regulations lead'} to {nameOf(a)}, and {count(found.counts[1])} to {nameOf(b)}. None of them leads to both.</p>}
       {found.latest.map((all, n) => all.length > 0 && (
-        <p>{all.length > 1 ? 'Its work went to others that write regulations today. Ask about one of them instead:' : 'Its work went to another agency that writes regulations today. Ask about it instead:'} {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
+        <p>{associatedAgency(n ? b : a) ? `${capital(nameOf(n ? b : a))} handed work over to ` : 'Its work went to '}{all.length > 1 ? 'others that write regulations today. Ask about one of them instead:' : 'another agency that writes regulations today. Ask about it instead:'} {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
       ))}
       {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>A regulation may still rest on {[a, b].every(({ at }) => ['law', 'usc'].includes(slugOf(at))) ? 'both' : [a, b].some(({ at }) => slugOf(at) === 'law') ? 'this law' : 'this section'}. {ONLY_FIRST}</p>}
       <p>The lists show direct links and shared records. Longer chains can connect almost any two records.</p>
@@ -289,13 +300,27 @@ function LiveGraphPaths({ answer }: { answer: Answer }) {
   );
 }
 
+export function ConnectionSummary({ answer, named }: { answer: Answer; named: Set<string> }) {
+  return <>
+    <h2>{capital(told(answer, named))}</h2>
+    {[answer.a, answer.b].map((end) => {
+      const agency = associatedAgency(end);
+      if (!agency) return null;
+      const name = lined(agency.name, agency.key);
+      return <p class="lead below" key={end.key}>{agency.link === 'runby'
+        ? `Form filed by ${name}.`
+        : `Fiscal account code associated with ${name} (shared code does not establish program administration).`}</p>;
+    })}
+  </>;
+}
+
 function Result({ answer }: { answer: Answer }) {
   const { found } = answer;
   const named = namedAuthorities(answer);
   const ways = found.kind === 'none' ? [] : found.ways;
   return (
     <>
-      <h2>{capital(told(answer, named))}</h2>
+      <ConnectionSummary answer={answer} named={named} />
       <Fine answer={answer} />
       <Nothing answer={answer} />
       {ways.length > 0 && <div class="below"><Chain way={ways[0]} answer={answer} /></div>}

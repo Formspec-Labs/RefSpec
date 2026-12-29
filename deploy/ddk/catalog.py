@@ -835,6 +835,7 @@ ATTRIBUTE_CONCEPTS = {
     CFR_PART,
     "urn:ddk:common:concept:publisher-date-text",
     "urn:ddk:fiscal:concept:omb-agency-code",
+    "urn:refspec:concept:fec-committee-field-code",
 }
 
 
@@ -899,7 +900,7 @@ COLUMNS = {
     },
     "psc": {
         "code": "Four-character federal procurement code.",
-        "category": "Product, Service, or Research and Development as recorded by the publisher.",
+        "category": "Level 1 procurement category (or parent category code where Level 1 is absent) as recorded in the April 2025 PSC manual.",
         **INDUSTRY_COLUMNS,
     },
     "fec-codes": {

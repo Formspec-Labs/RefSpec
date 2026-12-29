@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import type { VNode } from 'preact';
+import { createServer } from 'vite';
 import { CIVIC, CONNECTABLE_ROSTERS, cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { MANIFEST_FILE, listNumber, manifest, nearest, record, start, type Item } from './src/data.ts';
 import { ideaOf, memberKey, solveIdeaPath, type Idea, type Topic } from './src/ideas.ts';
@@ -34,6 +37,25 @@ const ask = async (a: string, b: string) => {
   return answer.found;
 };
 const middles = (found: Answer['found']) => (found.kind === 'none' ? [] : found.ways.map((way) => way.chain.slice(1, -1).join(' ')));
+
+async function withRecordPatch(patches: ReadonlyMap<string, (item: Item) => void>, check: () => Promise<void>) {
+  const fetch = globalThis.fetch;
+  globalThis.fetch = async (...args) => {
+    const response = await fetch(...args);
+    if (!/\/d\/\d+\.bin$/.test(String(args[0]))) return response;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const rows: Item[] = JSON.parse(gunzipSync(bytes).toString());
+    for (const item of rows) patches.get(`${manifest.lists[item.l].slug}/${item.k}`)?.(item);
+    return new Response(new Uint8Array(gzipSync(JSON.stringify(rows))));
+  };
+  try {
+    await start();
+    await check();
+  } finally {
+    globalThis.fetch = fetch;
+    await start();
+  }
+}
 
 test('a regulation ties an agency, a law and a subject to each other', { skip }, async () => {
   for (const [a, b, part] of [[EPA, WATER, 'cfr/40-136'], ['law/111-148', HEALTH, 'cfr/45-155'], [EPA, 'fr-topic/019fc4eb-9000-7eaf-aab4-a008922ac327', 'cfr/40-112']]) {
@@ -123,38 +145,83 @@ test('the connection finder offers rosters after exact civic matches', { skip },
 test('a form reaches the agency that runs it', { skip }, async () => {
   const answer = await connect('omb-form/0920-1198', WATER);
   assert.equal(answer?.a.at, 'agency/centers-for-disease-control-and-prevention');
-  assert.equal(answer?.a.alias?.link, 'runby');
+  assert.equal(answer?.a.through?.link, 'runby');
 });
 
 test('a Treasury account uses an agency holder only when the agency is unique', { skip }, async () => {
   const account = 'treasury-account/047X0108';
   const answer = await connect(account, WATER);
   assert.equal(answer?.a.at, 'agency/general-services-administration');
-  assert.equal(answer?.a.alias?.link, 'holders');
+  assert.equal(answer?.a.through?.link, 'holders');
 
-  const fetch = globalThis.fetch;
-  globalThis.fetch = async (...args) => {
-    const response = await fetch(...args);
-    if (!/\/d\/\d+\.bin$/.test(String(args[0]))) return response;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    const rows: Item[] = JSON.parse(gunzipSync(bytes).toString());
-    const item = rows.find((row) => row.k === '047X0108' && row.l === listNumber('treasury-account'));
-    if (!item) return new Response(bytes);
+  await withRecordPatch(new Map([[account, (item) => {
     const holders = item.e!.find(([group, , neighbors]) =>
       group === 'holders' && neighbors.some(([list]) => list === listNumber('agency')))!;
     holders[2].push([listNumber('agency'), 'environmental-protection-agency', 'Environmental Protection Agency', 'EPA']);
-    return new Response(new Uint8Array(gzipSync(JSON.stringify(rows))));
-  };
-  try {
-    await start();
+  }]]), async () => {
     const ambiguous = await connect(account, WATER);
     assert.equal(ambiguous?.a.near.filter((link) => link.link === 'holders' && link.key.startsWith('agency/')).length, 2);
     assert.equal(ambiguous?.a.at, account);
-    assert.equal(ambiguous?.a.alias, undefined);
-  } finally {
-    globalThis.fetch = fetch;
-    await start();
-  }
+    assert.equal(ambiguous?.a.through, undefined);
+  });
+});
+
+test('a roster parent is never treated as an agency identity', { skip }, async () => {
+  const roster = 'opm-agency/HS';
+  const parent = 'agency/homeland-security-department';
+  assert.equal((await connect(roster, WATER))?.a.through?.link, 'same');
+  await withRecordPatch(new Map([[roster, (item) => {
+    item.n = 'Cybersecurity and Infrastructure Security Agency';
+    item.e = [['parent', [], [[listNumber('agency'), parent.slice(7), 'Homeland Security Department', 'DHS']]]];
+  }]]), async () => {
+    const answer = (await connect(roster, WATER))!;
+    assert.ok(answer.a.near.some(({ key, link }) => key === parent && link === 'parent'));
+    assert.equal(answer.a.at, roster);
+    assert.equal(answer.a.through, undefined);
+  });
+});
+
+test('form and fiscal links keep their direction when read from the agency', { skip }, async () => {
+  const form = 'omb-form/2040-0226';
+  const account = 'treasury-account/047X0108';
+  const gsa = 'agency/general-services-administration';
+  const strip = (group: 'forms' | 'accounts') => (item: Item) => {
+    item.e = item.e?.filter(([link]) => link !== group);
+  };
+  await withRecordPatch(new Map([[EPA, strip('forms')], [gsa, strip('accounts')]]), async () => {
+    assert.equal((await linkOf(form, EPA))?.link, 'runby');
+    assert.equal((await linkOf(EPA, form))?.link, 'forms');
+    assert.equal((await linkOf(account, gsa))?.link, 'holders');
+    assert.equal((await linkOf(gsa, account))?.link, 'accounts');
+  });
+});
+
+test('Connect renders regulation counts for the resolved agency and explains why it is shown', { skip }, async (t) => {
+  const server = await createServer({
+    root: fileURLToPath(new URL('./', import.meta.url)),
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  const { ConnectionSummary } = await server.ssrLoadModule('/src/connected.tsx') as typeof import('./src/connected.tsx');
+  const textOf = (node: unknown): string => {
+    if (typeof node === 'string') return node;
+    if (Array.isArray(node)) return node.map(textOf).join(' ');
+    return node && typeof node === 'object' && 'props' in node ? textOf((node as VNode<{ children?: unknown }>).props.children) : '';
+  };
+  const form = (await connect('omb-form/2040-0226', WATER))!;
+  assert.equal(form.a.through?.link, 'runby');
+  const formText = textOf(ConnectionSummary({ answer: form, named: namedAuthorities(form) }));
+  assert.match(formText, /^The Environmental Protection Agency writes 106 regulations/);
+  assert.match(formText, /Form filed by Environmental Protection Agency\./);
+  assert.ok(!formText.includes(form.a.item.n));
+
+  const account = (await connect('treasury-account/047X0108', 'law/104-316'))!;
+  assert.equal(account.a.through?.link, 'holders');
+  const accountText = textOf(ConnectionSummary({ answer: account, named: namedAuthorities(account) }));
+  assert.match(accountText, /^The General Services Administration writes 36 regulations/);
+  assert.match(accountText, /Fiscal account code associated with General Services Administration \(shared code does not establish program administration\)\./);
+  assert.ok(!accountText.includes(account.a.item.n));
 });
 
 test('a law leads on through a title that was rewritten', { skip }, async () => {

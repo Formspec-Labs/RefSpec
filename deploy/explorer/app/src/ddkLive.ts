@@ -270,12 +270,15 @@ const CODED_ATLAS_TOKENS = new Map([
 ]);
 const SPLIT_ATLAS = new Set(['bill-status', 'cra-form', 'assistance', 'budget-code', 'ferc']);
 const SOURCE_CONCEPT = /^urn:ref:source-concept:v2:([a-z0-9-]+):([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/;
+const INVALID_LOCAL = /[\s\p{Cc}\p{Cs}]/u;
 
-function localPart(value: string): string | null {
-  return value && !/[/\\?#\x00-\x20\x7f]/.test(value) && value !== '.' && value !== '..' ? value : null;
+function localPart(value: string, spending = false): string | null {
+  if (!value || INVALID_LOCAL.test(value)) return null;
+  // Spending terms can include quoted punctuation, including slashes in the local ID.
+  return spending || (!/[/\\?#]/.test(value) && value !== '.' && value !== '..') ? value : null;
 }
 
-function atlasLocal(slug: string, resource: string, row: Record<string, unknown>): string | null {
+function atlasLocal(slug: string, resource: string, notation?: unknown, sourceRelease?: unknown): string | null {
   const prefix = NATIVE_ATLAS_PREFIX.get(slug);
   if (prefix) {
     if (!resource.startsWith(prefix)) return null;
@@ -284,8 +287,7 @@ function atlasLocal(slug: string, resource: string, row: Record<string, unknown>
     else if (tail.includes(':')) return null;
     try {
       const local = decodeURIComponent(tail).replaceAll(' ', '_');
-      // Spending terms can include quoted punctuation, including slashes in the local ID.
-      return slug.startsWith('spending-') && local && !/[\x00-\x20\x7f]/.test(local) ? local : localPart(local);
+      return localPart(local, slug.startsWith('spending-'));
     } catch {
       return null;
     }
@@ -299,7 +301,7 @@ function atlasLocal(slug: string, resource: string, row: Record<string, unknown>
   if (slug === 'unified-agenda') return id;
 
   // Match the static reader's notation and release rules. Missing metadata can change the URL.
-  let notes: unknown = row.notations_json;
+  let notes = notation;
   if (typeof notes === 'string') {
     try {
       notes = JSON.parse(notes);
@@ -317,13 +319,13 @@ function atlasLocal(slug: string, resource: string, row: Record<string, unknown>
   // Both chambers use summary version 00. Explorer disambiguates by release-wide record order.
   if (token === 'billstatus-summary-version-codes' && local === '00') return null;
   if (!SPLIT_ATLAS.has(slug)) return local;
-  const release = /^urn:ref:atlas-release:v3:([a-z0-9-]+):[a-f0-9]{64}$/.exec(cleanPart(row.source_release));
+  const release = /^urn:ref:atlas-release:v3:([a-z0-9-]+):[a-f0-9]{64}$/.exec(cleanPart(sourceRelease));
   return release ? `${release[1]}.${local}` : null;
 }
 
 export function ddkNodeKey(slug: string, local: string, resourceUri?: string): (string | number)[] | null {
   const target = ddkTargetForSlug(slug);
-  if (!target || !local || (!slug.startsWith('spending-') && !localPart(local))) return null;
+  if (!target || !localPart(local, slug.startsWith('spending-'))) return null;
   if (slug === 'agency') {
     const id = agencyNumbers.get(local);
     return id ? [FR + id] : null;
@@ -337,21 +339,21 @@ export function ddkNodeKey(slug: string, local: string, resourceUri?: string): (
     return /^[1-9][0-9]?$/.test(local) && (title <= 52 || title === 54) ? [title] : null;
   }
   if (slug === 'psc') return /^[a-z0-9]{4}$/i.test(local) ? [local.toUpperCase()] : null;
-  if (slug === 'naics') return /^(?:[0-9]{2,6}|[0-9]{2}-[0-9]{2})$/.test(local) ? [local] : null;
+  if (slug === 'naics') {
+    const range = /^([0-9]{2})-([0-9]{2})$/.exec(local);
+    return (range ? range[1] < range[2] : /^[0-9]{2,6}$/.test(local)) ? [local] : null;
+  }
   if (slug === 'county') return /^[0-9]{5}$/.test(local) ? [local] : null;
   if (slug === 'fec') {
     const [prefix, code, ...rest] = local.split('.');
     const kind = FEC_KIND.get(prefix);
     if (kind === 'party' && code === 'd-c' && !rest.length) return [kind, 'D/C'];
-    return kind && /^[a-z0-9]+$/.test(code) && !rest.length ? [kind, code.toUpperCase()] : null;
+    return kind && typeof code === 'string' && /^[a-z0-9]+$/.test(code) && !rest.length ? [kind, code.toUpperCase()] : null;
   }
   if (target.scheme) {
-    if (resourceUri) {
-      // When the IRI itself supplies a local key, reject an inconsistent pair.
-      const known = atlasLocal(slug, resourceUri, {});
-      if (known) return known === local ? [resourceUri] : null;
-      const concept = SOURCE_CONCEPT.exec(resourceUri);
-      return concept && CODED_ATLAS_TOKENS.get(slug)?.test(concept[1]) ? [resourceUri] : null;
+    if (resourceUri !== undefined) {
+      // Opaque coded identifiers need the source row's notation to establish a match.
+      return atlasLocal(slug, resourceUri) === local ? [resourceUri] : null;
     }
     const prefix = NATIVE_ATLAS_PREFIX.get(slug);
     // These native IDs have a reversible Explorer spelling without extra row metadata.
@@ -378,7 +380,7 @@ export function explorerKeyForDataset(
   const arr = Array.isArray(rawKey) ? rawKey.map(cleanPart) : [];
   const str = typeof rawKey === 'string' ? rawKey.trim() : '';
   const field = (name: string, index = 0) =>
-    cleanPart(primaryKey?.[name]) || cleanPart(row[name]) || arr[index] || (index === 0 ? str : '');
+    cleanPart(primaryKey?.[name]) || arr[index] || (index === 0 ? str : '') || cleanPart(row[name]);
 
   const simple = SIMPLE_KEYS.get(dataset);
   if (simple) {
@@ -397,12 +399,18 @@ export function explorerKeyForDataset(
       return prefix && /^[a-z0-9]+$/.test(code) ? { key: `fec/${prefix}.${code}`, listSlug: 'fec' } : null;
     }
     case 'atlas-concepts': {
-      const scheme = cleanPart(row.scheme);
+      const facets = isRecord(row.facets) ? row.facets : null;
+      const metadata = isRecord(row.metadata) ? row.metadata : null;
+      const scheme = cleanPart(facets?.scheme ?? row.scheme);
       const keyScheme = cleanPart(primaryKey?.scheme);
       if (scheme && keyScheme && scheme !== keyScheme) return null;
       const listSlug = SCHEME_TO_ATLAS_SLUG.get(scheme || keyScheme);
       if (!listSlug) return null;
-      const local = atlasLocal(listSlug, field('resource'), row);
+      const local = atlasLocal(
+        listSlug, field('resource'),
+        metadata && Object.hasOwn(metadata, 'notations_json') ? metadata.notations_json : row.notations_json,
+        facets?.source_release ?? row.source_release,
+      );
       return local ? { key: `${listSlug}/${local}`, listSlug } : null;
     }
     case 'agency-registry-organizations': {
@@ -465,7 +473,7 @@ export async function liveSearchRefSpec(
       catalogId,
       query: clean,
       ...(options.dataset ? { dataset: options.dataset } : {}),
-      ...(options.scheme ? { scheme: options.scheme } : {}),
+      ...(options.scheme ? { filters: { scheme: [options.scheme] } } : {}),
       limit: options.limit ?? 20,
       page: 1,
     },
@@ -485,6 +493,7 @@ export async function liveSearchRefSpec(
       : typeof row.dataset === 'string'
         ? row.dataset
         : '';
+    if (options.dataset && dataset !== options.dataset) continue;
     const primaryKey = locator && isRecord(locator.primaryKey) ? locator.primaryKey : null;
     const resolved = explorerKeyForDataset(dataset, row, primaryKey);
     if (!resolved || seen.has(resolved.key)) continue;

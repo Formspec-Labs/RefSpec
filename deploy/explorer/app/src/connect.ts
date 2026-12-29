@@ -123,8 +123,8 @@ export async function cites(item: Item): Promise<[named: number, all: number]> {
   return [named, ranged];
 }
 
-/** What a person picked, and the record that regulations know it by: MeSH's Coffee leads through the Federal Register's. */
-export interface End { key: string; item: Item; near: Near[]; at: string; alias?: Near; via?: Ref[]; ended?: boolean }
+/** The record a person picked, and the relationship used to reach its agency or topic. */
+export interface End { key: string; item: Item; near: Near[]; at: string; through?: Near; via?: Ref[]; ended?: boolean }
 const CIVIC = new Set(['agency', 'cfr', 'fr-topic', 'law', 'usc', 'eo']);
 export { CIVIC };
 export const CONNECTABLE_ROSTERS = new Set(['ecfr-agency', 'omb-form', 'regsgov', 'sam-org', 'opm-agency', 'treasury-account']);
@@ -138,20 +138,20 @@ async function endOf(key: string): Promise<End | null> {
   if (CIVIC.has(slug)) return end;
   if (CONNECTABLE_ROSTERS.has(slug)) {
     const agencies = near.filter((n) => slugOf(n.key) === 'agency');
-    let alias: Near | undefined;
-    if (slug === 'omb-form') alias = agencies.find((n) => n.link === 'runby');
+    let through: Near | undefined;
+    if (slug === 'omb-form') through = agencies.find((n) => n.link === 'runby');
     else if (slug === 'treasury-account') {
       const holders = new Map(agencies.filter((n) => n.link === 'holders').map((n) => [n.key, n]));
-      if (holders.size === 1) [alias] = holders.values();
+      if (holders.size === 1) [through] = holders.values();
     } else {
-      [alias] = agencies.filter((n) => n.link === 'same' || n.link === 'close')
+      [through] = agencies.filter((n) => n.link === 'same' || n.link === 'close')
         .sort((x, y) => degree(all, y.key) - degree(all, x.key));
     }
-    return alias ? { ...end, at: alias.key, alias } : end;
+    return through ? { ...end, at: through.key, through } : end;
   }
   // A heading can match two topics. The one with the most regulations says the most.
-  const [alias] = near.filter((n) => ['agency', 'fr-topic'].includes(slugOf(n.key)) && (n.link === 'same' || n.link === 'close')).sort((x, y) => degree(all, y.key) - degree(all, x.key));
-  if (alias) return { ...end, at: alias.key, alias };
+  const [through] = near.filter((n) => ['agency', 'fr-topic'].includes(slugOf(n.key)) && (n.link === 'same' || n.link === 'close')).sort((x, y) => degree(all, y.key) - degree(all, x.key));
+  if (through) return { ...end, at: through.key, through };
   // Keep each published or reviewed hop in the chain. A close match is not
   // transitive, and an identical spelling alone gives us no path (REF-104).
   const candidates: End[] = [];
@@ -172,7 +172,7 @@ async function endOf(key: string): Promise<End | null> {
     for (const topic of topics) {
       const at = memberKey(topic);
       const edge = root.find((n) => n.key === at && (n.link === 'same' || n.link === 'close'));
-      if (edge) candidates.push({ ...end, at, alias: edge, via });
+      if (edge) candidates.push({ ...end, at, through: edge, via });
     }
   }
   return candidates.sort((a, b) => degree(all, b.at) - degree(all, a.at))[0] ?? end;
@@ -277,18 +277,18 @@ export async function connect(first: string, second: string): Promise<Answer | n
   const [a, b, all] = await Promise.all([endOf(first), endOf(second), ties()]);
   if (!a || !b) return null;
   const names = new Map(all.names);
-  for (const { near, item, key, alias, via } of [a, b]) {
+  for (const { near, item, key, through, via } of [a, b]) {
     for (const [k, label] of via ?? []) names.set(k, label);
     for (const n of near) names.set(n.key, n.name);
-    if (alias) names.set(alias.key, alias.name);
+    if (through) names.set(through.key, through.name);
     names.set(key, item.n);
   }
-  const lead = (end: End) => end.alias ? [end.key, ...(end.via ?? []).map(([k]) => k)] : [];
+  const lead = (end: End) => end.through ? [end.key, ...(end.via ?? []).map(([k]) => k)] : [];
   const whole = (chain: string[]) => [...lead(a), ...chain, ...lead(b).reverse()];
   const answer = (found: Found): Answer => ({ a, b, found, names });
 
   if (a.near.some((n) => n.key === b.key) || b.near.some((n) => n.key === a.key)) return answer({ kind: 'direct', ways: [{ chain: [a.key, b.key] }] });
-  // The same subject in two lists, or one list's name for the other.
+  // Both selections lead to the same record. Keep the relationship from each selection.
   if (a.at === b.at) {
     const left = [...lead(a), a.at];
     const right = [...lead(b), b.at];
@@ -297,7 +297,7 @@ export async function connect(first: string, second: string): Promise<Answer | n
     return answer({ kind: 'direct', ways: [{ chain }] });
   }
   // An agency's code or a library heading stands for the record that holds its history and its rules.
-  const items = await Promise.all([a, b].map(async (end) => (end.alias ? (await record(end.at))! : end.item)));
+  const items = await Promise.all([a, b].map(async (end) => (end.through ? (await record(end.at))! : end.item)));
   [a.ended, b.ended] = await Promise.all(items.map(hasEnded));
   const ends = items.map(nearOf);
   for (const n of ends.flat()) if (!names.has(n.key)) names.set(n.key, n.name);
@@ -344,7 +344,7 @@ export async function connect(first: string, second: string): Promise<Answer | n
     return [...mine].filter((key) => theirs.has(key) && !all.wide.has(key) && !['cfr-title', 'cfr'].includes(slugOf(key)));
   };
   const shared = both(ends[0], ends[1]).map((key) => ({ chain: whole([a.at, key, b.at]) }));
-  if (!shared.length && (a.alias || b.alias)) shared.push(...both(a.near, b.near).map((key) => ({ chain: [a.key, key, b.key] })));
+  if (!shared.length && (a.through || b.through)) shared.push(...both(a.near, b.near).map((key) => ({ chain: [a.key, key, b.key] })));
   if (shared.length) return answer({ kind: 'shared', ways: rank(all, shared) });
   const range = meet(reach(all, a.at, ends[0], { loose: true }), reach(all, b.at, ends[1], { loose: true })).best;
   if (range.size) return answer({ kind: 'range', ways: rank(all, [...range.values()]) });
@@ -372,6 +372,7 @@ export async function linkOf(from: string, to: string): Promise<Near | undefined
 const BACK: Partial<Record<Link, Link>> = {
   places: 'laws', laws: 'places', moved: 'before', before: 'moved', became: 'was', handing: 'was', was: 'became', parent: 'children', children: 'parent', writes: 'writtenby', writtenby: 'writes',
   authority: 'allows', allows: 'authority', spans: 'spanned', spanned: 'spans', cites: 'citedby', citedby: 'cites', subjects: 'regulations', regulations: 'subjects', broader: 'narrower', narrower: 'broader', use: 'usedfor', usedfor: 'use',
+  runby: 'forms', forms: 'runby', accounts: 'holders', holders: 'accounts',
 };
 
 /** A record worth picking next, with how many regulations it shares and, for a surprise, the one that ties it. */
@@ -426,7 +427,7 @@ const SURPRISES = 4;
 export async function offers(key: string): Promise<Offers> {
   const [end, all] = await Promise.all([endOf(key), ties()]);
   if (!end) return { strong: [], odd: [] };
-  const near = end.alias ? nearOf((await record(end.at))!) : end.near;
+  const near = end.through ? nearOf((await record(end.at))!) : end.near;
   const { of, reach: reached, routine } = homesOf(all);
   const mine = new Set(reach(all, end.at, near).keys());
   // Next to one regulation, what it cites and who writes it are the ties worth showing.
@@ -481,7 +482,7 @@ export async function openers(): Promise<Offer[]> {
 /** How many regulations each of these records shares with the one already picked. */
 export async function shares(key: string, others: string[]): Promise<number[]> {
   const [all, ...ends] = await Promise.all([ties(), ...[key, ...others].map(endOf)]);
-  const sets = await Promise.all(ends.map(async (end) => new Set(end ? reach(all, end.at, end.alias ? nearOf((await record(end.at))!) : end.near).keys() : [])));
+  const sets = await Promise.all(ends.map(async (end) => new Set(end ? reach(all, end.at, end.through ? nearOf((await record(end.at))!) : end.near).keys() : [])));
   return sets.slice(1).map((set) => [...set].filter((part) => sets[0].has(part)).length);
 }
 

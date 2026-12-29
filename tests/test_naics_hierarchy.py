@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import missing_pinned_input
 from refspec.civic.naics_hierarchy import NAICS_DERIVATION_RULE, derive_naics_hierarchy
 from refspec.registry.naics_psc_codes import NAICS_CODES_2022_XLSX, acquire_naics_psc_source, parse_naics_codes
 
@@ -15,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
     ("codes", "error"),
     [
         (["31-33", "3111"], "Orphan.*3111.*311"),
+        (["311"], "Orphan.*311.*31"),
         (["33-31"], "Inverted"),
+        (["31-31"], "Inverted or empty"),
         (["31-33", "33-35"], "Overlapping"),
         (["31-33", "33"], "Overlapping"),
         (["11", "11"], "Duplicate"),
@@ -44,11 +47,11 @@ def test_range_parent_and_deepest_industry_are_deterministic():
 
 
 def test_real_2022_workbook_is_a_forest(tmp_path):
-    directory = Path(os.environ.get("REFSPEC_REGISTRY_SOURCES", ROOT / "output/registry-real-data-sources"))
     pin = NAICS_CODES_2022_XLSX
-    path = directory / pin.source.filename
+    directory = Path(os.environ.get("REFSPEC_REGISTRY_SOURCES") or ROOT / "output/registry-real-data-sources")
+    path = Path(os.environ.get("REFSPEC_NAICS_2022_XLSX_PATH") or directory / pin.source.filename)
     if not path.is_file():
-        pytest.skip("Set REFSPEC_REGISTRY_SOURCES to the pinned 2022 NAICS workbook directory")
+        missing_pinned_input("full official Census NAICS workbook is not materialized")
     source = parse_naics_codes(acquire_naics_psc_source(pin, tmp_path, source_path=path))
     rows = derive_naics_hierarchy(
         [(code, row.publisher_label) for code, row in source.by_code().items()],
