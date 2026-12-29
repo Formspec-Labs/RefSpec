@@ -7520,7 +7520,8 @@ On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and
   regulation. A chain through a Code section "leads back to" a law, because the law may only have changed the section.
 - A note's range, such as 7 U.S.C. 7481-7491, is kept with whether one act holds all of it. A page prints the range and
   gives no count of sections. "It rests on" is only for a note with everything in it linked. The builder records that in
-  `linked`, and a note that also cites a chapter, a plan or a delegation gets "It cites X, among others".
+  `linked`, and a note that also cites a plan or a delegation gets "It cites X, among others". A cited chapter leads to its
+  title, as "parts of Title 38 of the U.S. Code". A note printed under one subpart's heading gets "It cites" too.
 - Congress reuses section numbers. 32 CFR 655 cites 10 U.S.C. 3013 for the Secretary of the Army, and since 2021 that
   section is on technical data. A date can't settle it: the acquisition rules cite the new 10 U.S.C. 3016 on purpose. A
   Claude model read each note that cites a reused number, and `cfr/reused.tsv` holds the ones that mean the older text. The

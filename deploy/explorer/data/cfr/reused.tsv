@@ -1,9 +1,15 @@
 part	title	first	last	then	moved	now	why
 14-201	5	1008		licenses, in the Administrative Procedure Act	5-558	Advisory committees	The note is from 1992. The present text came in 2022, with Pub. L. 117-286
 19-4	46	12108		fishing by US vessels	46-12113	Extending a vessel's certificate	The present text came in 2021, with Pub. L. 116-283
+23-260	23	321		the National Highway Institute		Signs identifying funding sources	The old section was repealed in 1998, and the present text came in 2005, with Pub. L. 109-59
 23-1240	23	157		grants for seat belt use		Reporting on environmental reviews	The rule is on seat belt grants of 1998. The present text came in 2021
+26-509	26	62		the power to make tax rules	26-7805	Adjusted gross income	The note uses the numbers of the 1939 tax code, whose section 62 went to 7805 in 1954
+26-513	26	62		the power to make tax rules	26-7805	Adjusted gross income	The rule is from 1952, under the 1939 tax code, whose section 62 went to 7805 in 1954
+26-521	26	62		the power to make tax rules	26-7805	Adjusted gross income	The note uses the numbers of the 1939 tax code, whose section 62 went to 7805 in 1954
+26-521	26	143	144	withholding tax from people and companies abroad	26-1441 26-1442	Mortgage and small issue bonds	The note uses the numbers of the 1939 tax code, and the rule is on a tax treaty
+26-521	26	211		tax on people abroad who are not citizens	26-871	Allowance of deductions	The note uses the numbers of the 1939 tax code, and the rule is on a tax treaty
 27-72	40	304		forfeited property		Federal information centers	Title 40 was rewritten in 2002, and the present section has no (k)
-29-520	5	1001	1011	the Administrative Procedure Act		Advisory committees	The note also cites 60 Stat. 237-244. The present text came in 2022, with Pub. L. 117-286
+29-520	5	1001	1011	making rules and deciding cases, in the Administrative Procedure Act		Advisory committees	The note also cites 60 Stat. 237-244. The present text came in 2022, with Pub. L. 117-286
 31-308	31	752	754	borrowing under the Second Liberty Bond Act		The GAO's Personnel Appeals Board	The rule is on Treasury securities. Title 31 was rewritten in 1982
 31-309	31	754		borrowing under the Second Liberty Bond Act		The GAO's Personnel Appeals Board	The rule is on Treasury bills. Title 31 was rewritten in 1982
 31-328	31	752	754	borrowing under the Second Liberty Bond Act		The GAO's Personnel Appeals Board	The note cites the act's pages, such as 40 Stat. 288. Title 31 was rewritten in 1982
@@ -11,32 +17,46 @@ part	title	first	last	then	moved	now	why
 31-340	31	752	754	borrowing under the Second Liberty Bond Act		The GAO's Personnel Appeals Board	The note cites the act's pages, such as 40 Stat. 288. Title 31 was rewritten in 1982
 32-70	38	3103		who may not get veterans’ benefits	38-5303	Periods of eligibility for job training	The section at 38 U.S.C. 5303 was numbered 3103 until 1991
 32-74	10	8294		appointing medical officers		Silver star medal	The rule is from 1960. The present section was numbered 6244 until Pub. L. 115-232 in 2018
+32-142	10	133		the Secretary of Defense	10-113	An Under Secretary of Defense (repealed)	The rule is from 1984. The section became 113 in 1986, with Pub. L. 99-433
 32-153	10	301				Definitions for help to foreign security forces	No yearly edition from 1994 to 2015 has a section 301, and the rule is from 2006. The number may be a slip for 5 U.S.C. 301
+32-187	10	131		the Department of Defense	10-111	Office of the Secretary of Defense	The rule is from 1979. The section became 111 in 1986, with Pub. L. 99-433
+32-510	10	238		chaplains’ duties	10-7217	Cyber mission forces	The note also cites R.S. 1125. The old section 238 became 3547 in 1956 and 7217 in 2018. The present text came in 2014
+32-516	10	2036				Grants for science education	The rule is from 1994, and no edition had this section until Pub. L. 116-283 added it in 2021
 32-534	10	3012		the Secretary of the Army	10-7013	Competitive procedures	The note also cites 70A Stat. 157. The present text came in 2021, with Pub. L. 116-283
 32-536	10	4801		the Army’s claims for damage at sea	10-7801	Definitions for the industrial base	The section at 10 U.S.C. 7801 was numbered 4801 until Pub. L. 115-232 in 2018
 32-552	10	3012		the Secretary of the Army	10-7013	Competitive procedures	The present text came in 2021, with Pub. L. 116-283
 32-553	10	3013		the Secretary of the Army	10-7013	Technical data	The present text came in 2021, with Pub. L. 116-283
-32-581	10	3013	3016	the Secretary of the Army and the Army’s headquarters	10-7013 10-7014 10-7016	Contracting	The rule is on a personnel review board. The present text came in 2021, with Pub. L. 116-283
+32-581	10	3013	3014	the Secretary of the Army and the Army’s headquarters	10-7013 10-7014	Technical data and contracting	The rule is on a personnel review board. The present text came in 2021, with Pub. L. 116-283
+32-581	10	3016		the Assistant Secretaries of the Army	10-7016	Contracting	The rule is on a personnel review board. The present text came in 2021, with Pub. L. 116-283
 32-581	38	3103		who may not get veterans’ benefits	38-5303	Periods of eligibility for job training	The section at 38 U.S.C. 5303 was numbered 3103 until 1991
 32-621	10	4506	4507	selling Army property		Buying services	The rule is from 1979, and its subject is loans and sales. The present sections came to these numbers after 2018
 32-621	10	4655		arms for other federal agencies	10-7655	Sales by subcontractors	The section at 10 U.S.C. 7655 was numbered 4655 until Pub. L. 115-232 in 2018
 32-631	10	3012		the Secretary of the Army	10-7013	Competitive procedures	The present text came in 2021, with Pub. L. 116-283
 32-655	10	3013		the Secretary of the Army	10-7013	Technical data	The present text came in 2021, with Pub. L. 116-283
-32-752	10	7621		the Navy’s claims for damage at sea	10-8821	Quartermaster supplies	The section at 10 U.S.C. 8821 was numbered 7621 until Pub. L. 115-232 in 2018
+32-752	10	7621	7623	the Navy’s claims for damage at sea	10-8821 10-8822 10-8823	Quartermaster supplies	The sections at 10 U.S.C. 8821 to 8823 were numbered 7621 to 7623 until Pub. L. 115-232 in 2018
+32-765	10	133		the Secretary of Defense	10-113	An Under Secretary of Defense (repealed)	The note also cites 76 Stat. 517, of 1962. The section became 113 in 1986, with Pub. L. 99-433
 32-809a	10	332	333	using troops against rebellion	10-252 10-253	Help to foreign security forces	The rule is on civil disturbances. The present text came in 2016, with Pub. L. 114-328
 32-811	10	8013		the Secretary of the Air Force	10-9013	Secretary of the Navy	The section at 10 U.S.C. 9013 was numbered 8013 until Pub. L. 115-232 in 2018
 32-842	10	8013		the Secretary of the Air Force	10-9013	Secretary of the Navy	The section at 10 U.S.C. 9013 was numbered 8013 until Pub. L. 115-232 in 2018. The note also cites 100 Stat. 1053
 32-845	10	8012		the Secretary of the Air Force	10-9013	The Navy's seal	The note also cites 70A Stat. 488. The rule is from 1979, and the section became 8013 in 1986
 32-861	10	8013		the Secretary of the Air Force	10-9013	Secretary of the Navy	The section at 10 U.S.C. 9013 was numbered 8013 until Pub. L. 115-232 in 2018
 32-865	10	8012		the Secretary of the Air Force	10-9013	The Navy's seal	The note also cites 70A Stat. 488. The section became 8013 in 1986
+32-1905	5	403				Appointments of Inspectors General	The rule is from 1991. The present text came in 2022, with Pub. L. 117-286. The number may be a slip for 50 U.S.C. 403
 33-49	37	351	354	pay due to members who cannot manage it		Special pay	The note also cites 64 Stat. 249. The present sections 351 to 353 came in 2008, with Pub. L. 110-181
 33-209	10	3012		the Secretary of the Army	10-7013	Competitive procedures	The present text came in 2021, with Pub. L. 116-283
 33-245	10	3012		the Secretary of the Army	10-7013	Competitive procedures	The present text came in 2021, with Pub. L. 116-283
 33-385	10	3013		the Secretary of the Army	10-7013	Technical data	The present text came in 2021, with Pub. L. 116-283
-41-101-17	40	601		the Public Buildings Act of 1959		Motor vehicle pools	The note's other numbers, 285 and 304c, are also from before title 40 was rewritten in 2002
-41-101-19	40	601	611	the Public Buildings Act of 1959		Motor vehicle pools	Title 40 was rewritten in 2002
-45-2101	40	121		the look of private buildings near federal ones	40-8104	Powers of the General Services Administration	Title 40 was rewritten in 2002
+41-101-17	40	601		federal buildings, in the Public Buildings Act of 1959		Motor vehicle pools	The note's other numbers, 285 and 304c, are also from before title 40 was rewritten in 2002
+41-101-19	40	601	611	federal buildings, in the Public Buildings Act of 1959		Motor vehicle pools	Title 40 was rewritten in 2002
 45-2101	36	124		monuments and the Commission of Fine Arts	36-2105	National Freedom Day	Title 36 was rewritten in 1998
+45-2101	40	121		the look of private buildings near federal ones	40-8104	Powers of the General Services Administration	Title 40 was rewritten in 2002
 45-2103	40	121		the look of private buildings near federal ones	40-8104	Powers of the General Services Administration	Title 40 was rewritten in 2002
+46-26	46	8105		the Coast Guard’s power to make rules on crews		Fishing vessel exemption	The old section was repealed in 1990, with Pub. L. 101-595. The present text, an exemption for fishing vessels, came in 1996
+46-62	46	8105		the Coast Guard’s power to make rules on crews		Fishing vessel exemption	The old section was repealed in 1990, with Pub. L. 101-595. The present text, an exemption for fishing vessels, came in 1996
+46-68	46	8105		the Coast Guard’s power to make rules on crews		Fishing vessel exemption	The old section was repealed in 1990, with Pub. L. 101-595. The present text, an exemption for fishing vessels, came in 1996
+46-166	46	8105		the Coast Guard’s power to make rules on crews		Fishing vessel exemption	The old section was repealed in 1990, with Pub. L. 101-595. The present text, an exemption for fishing vessels, came in 1996
+46-167	46	8105		the Coast Guard’s power to make rules on crews		Fishing vessel exemption	The old section was repealed in 1990, with Pub. L. 101-595. The present text, an exemption for fishing vessels, came in 1996
+46-401	46	8105		the Coast Guard’s power to make rules on crews		Fishing vessel exemption	The old section was repealed in 1990, with Pub. L. 101-595. The present text, an exemption for fishing vessels, came in 1996
+46-402	46	8105		the Coast Guard’s power to make rules on crews		Fishing vessel exemption	The old section was repealed in 1990, with Pub. L. 101-595. The present text, an exemption for fishing vessels, came in 1996
 46-550	46	301		the Federal Maritime Commission		Automatic conforming changes	The rule is on foreign shipping. The present text came after 2019
 46-551	46	301		the Federal Maritime Commission		Automatic conforming changes	The rule is on foreign shipping. The present text came after 2019

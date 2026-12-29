@@ -101,19 +101,28 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     const agencies = inGroup(edges, 'writtenby').flatMap(([, , all]) => all);
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
     const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
-    const who = known.length ? known : agencies;
+    // The Treasury's rules name both the bureau and the Fiscal Service it is part of, which sounds like one agency twice.
+    const bureau = known.some(([, local]) => local === 'bureau-of-the-fiscal-service');
+    const who = known.length ? known.filter(([, local]) => !bureau || local !== 'fiscal-service') : agencies;
     const writer = who.length > 0 && <>{/^(U\.S\. Customs|Federal Prison Industries)/.test(who[0][2]) ? '' : 'The '}<Links refs={who.map((n) => [keyOf(n), n[2]])} /> {who.length === 1 ? 'writes' : 'write'} it. </>;
     const acts = x.acts ?? [];
     const ranges = x.ranges ?? [];
+    const note = x.authority?.[0];
     const inCode = laws.filter(([n]) => manifest.lists[n].slug === 'usc').map(([, local]) => local);
     const whole = ranges.every(([, , one]) => one) && (x.ranges || !inGroup(edges, 'spans').length);
+    // Other acts can lie between two sections of one act. The page still names the act and the range as the note prints them.
+    const plainRanges = whole || (x.ranges && ranges.every(([first, last]) => acts.some(([, , , sections]) => sections.includes(first) && sections.includes(last))));
+    const titled = inGroup(edges, 'cites').flatMap(([, , all]) => all).filter(([n]) => manifest.lists[n].slug === 'usc-title').map(([, title]) => title);
+    // A note can cite whole chapters, as in "47 U.S.C. chs. 1, 2". The other titles here are cited for their appendix.
+    const chapters = titled.filter((title) => new RegExp(`\\b${title} U\\.? ?S\\.? ?C\\.?,? (Subtitle [IVX]+ and )?(chapters?|chs?\\.)`, 'i').test(note ?? '')).map((title) => <>parts of <CodeTitleName title={title} /></>);
     // Each section comes with its act. What is left is a law cited by its number, an order, or a title that is itself a law.
     const loose = inCode.filter((one) => !acts.some(([, , , sections]) => sections.includes(one)));
     const rest = laws.filter(([n, local]) => manifest.lists[n].slug !== 'usc' && !acts.some(([act]) => act === `${manifest.lists[n].slug}/${local}`));
-    const note = x.authority?.[0];
-    const among = x.linked === 'some' && ', among others';
-    if (laws.length && laws.length < 4 && whole) {
+    // Pages name the title of a cited chapter only when the note cites few laws.
+    const among = (x.linked === 'some' || (x.linked === 'chapters' && laws.length > 3)) && ', among others';
+    if (laws.length && laws.length < 4 && plainRanges) {
       const refs = [
+        ...chapters,
         ...acts.map((act) => {
           const only = act[3].length === 1 && onward(note, act[3][0]);
           return <><Act act={act} />, {only ? 'starting at' : 'at'} <Cited sections={act[3]} ranges={ranges} note={only ? '' : note} /></>;
@@ -121,8 +130,8 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
         ...(loose.length === 1 && !among && !onward(note, loose[0]) ? laws.filter(([n, local]) => manifest.lists[n].slug === 'usc' && local === loose[0]).map((n) => <Links refs={[[keyOf(n), n[2]]]} />) : loose.length ? [<Cited sections={loose} ranges={ranges} note={note} />] : []),
         ...rest.map(([n, local, name]) => (manifest.lists[n].slug === 'eo' ? <><a href={url.record(`eo/${local}`)}>Executive Order {local}</a>{!/^Executive Order/.test(name) && <>, “{name}”</>}</> : lawNamed(local, name))),
       ];
-      // Only a note with nothing left unlinked can say what the whole rule rests on.
-      return plain(<>{writer}{x.linked === 'all' ? 'It rests on ' : 'It cites '}{listed(refs, true)}{among}.</>);
+      // Only a note with nothing left unlinked, for the whole rule and not one subpart, can say what the rule rests on.
+      return plain(<>{writer}{x.linked === 'all' && whole && !x.authority?.[1] ? 'It rests on ' : 'It cites '}{listed(refs, true)}{among}.</>);
     }
     if (laws.length && note) {
       const cited = rest.filter(([n]) => manifest.lists[n].slug === 'law');
@@ -138,7 +147,6 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
       const others = among || !whole || cited.length < rest.length || named.length > 3;
       return plain(<>{writer}It cites {nodes.length ? listed(nodes, long) : 'executive orders'}{others && nodes.length > 0 && ', among others'}{!nodes.length && among && ' and other authorities'}.</>);
     }
-    const titled = inGroup(edges, 'cites').flatMap(([, , all]) => all).filter(([n]) => manifest.lists[n].slug === 'usc-title').map(([, title]) => title);
     if (x.authority && titled.length && titled.length < 4) return plain(<>{writer}It cites {listed(titled.map((title) => <CodeTitleName title={title} />))}{among}.</>);
     if (x.authority) return plain(<>{writer}Its authority note is below.</>);
     if (writer) return plain(writer);
@@ -332,7 +340,7 @@ function CodeTitle({ x }: { x: Extra }) {
 function Former({ one: [title, first, last, then, moved] }: { one: NonNullable<Extra['former']>[number] }) {
   const cited = `${title} U.S.C. ${last ? `§§ ${first} ${Number(last) - Number(first) === 1 ? 'and' : 'to'} ${last}` : `§ ${first}`}`;
   if (!then) return <p class="below">The U.S. Code had no {cited} when this regulation was written. The section with that number today is newer, so RefSpec does not link it.</p>;
-  return <p class="below">In this note, {cited} {last ? 'mean older laws' : 'means an older law'} about {then}. {moved.length > 0 && <>{last ? 'They are' : 'It is'} now {listed(moved.map((key) => <a href={url.record(`usc/${key}`)}>{key.replace('-', ' U.S.C. § ')}</a>), false)}. </>}{last ? 'Other laws have those numbers' : 'Another law has that number'} today, so RefSpec does not link {last ? 'them' : 'it'}.</p>;
+  return <p class="below">In this note, {cited} {last ? 'mean older laws' : 'means an older law'} about {then}. {moved.length > 0 && <>{last ? 'They are' : 'It is'} now {listed(moved.map((key) => <a href={url.record(`usc/${key}`)}>{key.replace('-', ' U.S.C. § ')}</a>), false)}. </>}{last ? 'Other laws have had those numbers' : 'Another law has had that number'} since, so RefSpec does not link {last ? 'them' : 'it'}.</p>;
 }
 
 /** The sections that only some kinds of record have. */

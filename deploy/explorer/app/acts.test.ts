@@ -184,8 +184,12 @@ test('a cited range is one piece, and the acts named are not called the only one
   assert.equal(says({ linked: 'all', authority: ['31 U.S.C. 3701, et seq.', '', '', '2026-12-21'] }, section('31-3701')), 'It rests on 31 U.S.C. § 3701 onward.');
   const social: [string, string, string, string[]] = ['law/1935-ch531', 'Social Security Act', '', ['42-670', '42-1302']];
   assert.equal(says({ acts: [social], linked: 'all', authority: ['42 U.S.C. 670(a)(1) et seq.; 42 U.S.C. 1302.', '', '', '2026-12-21'] }, section('42-670'), section('42-1302')), 'It rests on the Social Security Act, at 42 U.S.C. § 670 onward and 42 U.S.C. § 1302.');
-  // Other acts lie between the ends, so the page does not say that the rule rests on this one.
-  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites the Popcorn Act, among others.');
+  // Other acts lie between the ends, so the page names the act and the range, and does not say that the rule rests on this one.
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]], linked: 'all' }, ...ends), 'It cites the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
+  // The ends are parts of two acts.
+  assert.equal(says({ acts: [[...popcorn.slice(0, 3), ['7-7481']] as typeof popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites the Popcorn Act and Title 7 of the U.S. Code, among others.');
+  // A note under "Subpart a" does not speak for the whole rule.
+  assert.equal(says({ linked: 'all', authority: ['38 U.S.C. 501(a).', 'Subpart a', '', '2026-12-21'] }, section('38-501')), 'It cites 38-501.');
   const more = ['7-1', '7-2', '7-3', '7-4'];
   const seed: [string, string, string, string[]] = ['law/1-1', 'Seed Act', '', more.slice(0, 2)];
   const feed: [string, string, string, string[]] = ['law/1-2', 'Feed Act', '', more.slice(2)];
@@ -228,7 +232,21 @@ test('a cited range is one piece, and the acts named are not called the only one
     'U.S. Customs and Border Protection writes it. It rests on Executive Order 7523.',
   );
   assert.equal(
+    withEdges({ linked: 'all' }, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'bureau-of-the-fiscal-service', 'Bureau of the Fiscal Service', 0], [3, 'fiscal-service', 'Fiscal Service', 0]]),
+    'The Bureau of the Fiscal Service writes it. It rests on Executive Order 7523.',
+  );
+  assert.equal(
     withEdges({ linked: 'all' }, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'fpi', 'Federal Prison Industries, Inc.', 0]]),
     'Federal Prison Industries, Inc. writes it. It rests on Executive Order 7523.',
   );
+  // A note can cite whole chapters. An appendix cited beside sections is not a chapter.
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }, { slug: 'usc-title' }], sources: [] }));
+  await start();
+  const citing = (text: string, titles: string[], ...local: string[]) => {
+    const item: Item = { l: 3, k: '1-4', n: 'A rule', x: { authority: [text, '', '', '2026-12-21'] } };
+    return textOf(answerFor({ item, list, edges: [['authority', [], local.map(section)], ['cites', [], titles.map((title): Neighbor => [2, title, title, 0])]], past: null }).content);
+  };
+  assert.equal(citing('29 U.S.C. 49k; 38 U.S.C. chapters 41 and 42.', ['38'], '29-49k'), 'It cites parts of Title 38 of the U.S. Code; and 29-49k.');
+  assert.equal(citing('49 U.S.C. Subtitle I and Chapters 401, 411; 42 U.S.C. 4321', ['49'], '42-4321'), 'It cites parts of Title 49 of the U.S. Code; and 42-4321.');
+  assert.equal(citing('5 U.S.C. app 3; 15 U.S.C. 636i', ['5'], '15-636i'), 'It cites 15-636i.');
 });

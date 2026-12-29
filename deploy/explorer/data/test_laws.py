@@ -2,6 +2,7 @@ import re
 
 import duckdb
 import pytest
+from cfr import REUSED, read_rows
 from extra import (
     cited_acts,
     closed_up,
@@ -348,7 +349,11 @@ def test_a_cited_range_says_whether_one_act_holds_all_of_it(records):
         ("5 U.S.C. 552; E.O. 12600, 52 FR 23781, 3 CFR, 1987 Comp., p. 235, unless otherwise noted.", "552", "all"),
         ("21 U.S.C. 821. Link to an amendment published at 91 FR 77731, Dec. 2, 2026.", "821", "all"),
         # 14 CFR 201, 46 CFR 349, 40 CFR 1 and 48 CFR 1303 each cite something that no list here holds.
-        ("5 U.S.C. 1008; 49 U.S.C. Chapters 401, 411, 413, 415, 417.", "1008", "some"),
+        ("5 U.S.C. 1008; 49 U.S.C. Chapters 401, 411, 413, 415, 417; 14 CFR 1.", "1008", "some"),
+        ("10 U.S.C. chapter 4 and 10 U.S.C. chapter 137 legacy provisions; 51 U.S.C. 20113.", "20113", "some"),
+        # Whole chapters lead to their title.
+        ("5 U.S.C. 1008; 49 U.S.C. Subtitle I and Chapters 401, 411, 413, and 415.", "1008", "chapters"),
+        ("29 U.S.C. 49k; 38 U.S.C. chapters 41 and 42, 29 U.S.C. 49k", "49k", "chapters"),
         ("Merchant Marine Act, 1936 (46 App. U.S.C. 1114(b)); 38 U.S.C. 4301 et seq.; 49 CFR 1.66", "4301", "some"),
         ("5 U.S.C. 552; Reorganization Plan No. 3 of 1970, 84 Stat. 2086 (July 9, 1970).", "552", "some"),
         ("12 U.S.C. 1851; 1811 et seq.; and 5412.", "1851 5412", "some"),
@@ -377,6 +382,9 @@ def test_a_note_is_wholly_linked_only_when_nothing_else_is_left_in_it(note, sect
         ("16 U.S.C. 470aa-mm; 470aaa-aaa-11", "16 U.S.C. 470aa to 470mm; 470aaa to 470aaa-11"),
         ("16 U.S.C. 742j-l; 42 U.S.C. 1973aa-la", "16 U.S.C. 742j-1; 42 U.S.C. 1973aa-1a"),
         ("5 U.S.C. 301; Pub. L. 101-1, and § 5.", "5 U.S.C. 301; Pub. L. 101-1, and § 5."),
+        # 17 CFR 240. Section 781 is on energy planning, and 78l is section 12 of the Securities Exchange Act.
+        ("also issued under secs. 12, 15 U.S.C. 781, and 14", "also issued under secs. 12, 15 U.S.C. 78l, and 14"),
+        ("15 U.S.C. 764, 781.", "15 U.S.C. 764, 781."),
     ],
 )
 def test_a_note_is_read_as_it_was_meant(note, read):
@@ -384,11 +392,14 @@ def test_a_note_is_read_as_it_was_meant(note, read):
 
 
 def test_an_old_section_number_is_in_use_and_its_text_has_a_new_place(records):
+    ended = {f"{row['title']}-{row['first']}" for row in read_rows(REUSED) if row["now"].endswith("(repealed)")}
+    assert ended == {"10-133"}
     for told in read_reused().values():
         for numbers, (*_, places) in told:
             for one in [*(number.replace(":", "-") for number in numbers), *places]:
                 section = records.at(f"usc/{one}")
-                assert section is None or section["x"]["state"] == "current", one
+                # The range 10 U.S.C. 7621 to 7623 takes in a number that nothing holds now.
+                assert section is None or section["x"]["state"] == "current" or one in ended | {"10-7623"}, one
 
 
 def test_sections_are_in_the_order_of_the_code():

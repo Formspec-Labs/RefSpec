@@ -69,6 +69,7 @@ def read_orders(records, sources):
 APART = re.compile(r"(?<=\d) ?((?:[ilo]{1,2}|[ax](?=-\d)))(?![a-z])(?: ?- ?(?=\d))?(?: (?=\())?", re.IGNORECASE)
 CODE = re.compile(r"\b(\d+)\s*(App\.?\s*)?U\.?\s?S\.?\s?C\b(\.?\s+App\b\.?)?", re.IGNORECASE)
 CHAPTER = re.compile(r"\.?\s*(?:Subtitle [IVX]+ and )?(?:chapters?\b|chs?\.)\s*(\d+[a-z]*)", re.IGNORECASE)
+WHOLE_CHAPTERS = re.compile(rf"{CODE.pattern}{CHAPTER.pattern}(?:(?:,? and |, )\d+[a-z]*\b(?! U))*", re.IGNORECASE)
 ASIDE = re.compile(r"\((?![^()]*U\.?\s?S\.?\s?C)[^()]*\)", re.IGNORECASE)
 ELSEWHERE = re.compile(
     r"\bPub\b|Public|\bStat\.|\bFR\b|\bF\.\s?R|\bCFR|Order|\bE\.\s?O|\bL\.|\bsecs?\.|\bsections?\b|\bAct\b|Plan|Title|\bparts?\b|D\.C|Appendix",
@@ -88,6 +89,8 @@ SECOND_SIGN = re.compile(r"(\bU\.S\.C\.[^;A-Z]*?(?:,| and) )§+\s*(?=\d)")
 # 36 CFR 79 prints "16 U.S.C. 470aa-mm", for sections 470aa to 470mm.
 LETTER_RANGE = re.compile(r"\b(\d+)([a-z]{1,3})-([a-z]{1,3}(?:-\d+)?)\b")
 # 50 CFR 12 prints 16 U.S.C. 742j-1 as "742j-l", with a letter l. So do all seven notes that print one this way.
+# 17 CFR 240 prints "secs. 12, 15 U.S.C. 781", with a digit 1, for section 12 of the Securities Exchange Act, 78l.
+DIGIT_ONE = re.compile(r"(?<=\bsecs\. 12, 15 U\.S\.C\. )781\b")
 LETTER_L = re.compile(r"\b(\d+[a-z]{1,3})-l([a-z]?)\b")
 PAREN_NOTE = re.compile(r"\(\s*notes?\s*\)", re.IGNORECASE)
 GLUED_NOTE = re.compile(r"(?<=\d)nt\b", re.IGNORECASE)
@@ -103,7 +106,7 @@ def closed_up(text):
 
 
 def normalize_authority_text(text):
-    text = LETTER_L.sub(r"\1-1\2", text)
+    text = LETTER_L.sub(r"\1-1\2", DIGIT_ONE.sub("78l", text))
     text = LETTER_RANGE.sub(r"\1\2 to \1\3", text)
     text = SECOND_SIGN.sub(r"\1", GLUED_CODE.sub(r"\1 ", text))
     return HYPHEN_RANGE.sub(r"\1 to \2", closed_up(MOVED_HYPHEN.sub(r"\1\2-\3", text)))
@@ -258,11 +261,16 @@ SECTION_NUMBER = re.compile(r"(?<![\w.-])\d+[a-z]*(?:-\d+[a-z]*)*(?![\w-]|\.\d)"
 def what_is_linked(text, names, pages, sections):
     """"all" when a note cites nothing besides the linked laws, sections and orders, "some" when it does, else None.
 
+    "chapters" is for a note that is "all" but for whole chapters of the Code, which lead to their title.
+
     `names` are the names of the linked laws, and `sections` the numbers of the linked Code sections. None means that words are left over that may or may not name another law, so
     a page must not say either thing.
     """
-    if any(CHAPTER.match(text, head.end()) or head[2] or head[3] for head in CODE.finditer(text)) or UNHELD.search(text):
+    if any(head[2] or head[3] for head in CODE.finditer(text)) or UNHELD.search(text):
         return "some"
+    if any(CHAPTER.match(text, head.end()) for head in CODE.finditer(text)):
+        rest = WHOLE_CHAPTERS.sub(" ", text)
+        return "chapters" if rest != text and what_is_linked(rest, names, pages, sections) == "all" else "some"
     if any(number.lower() not in sections for number in RESUMED.findall(text)) or LETTERS.search(text):
         return "some"
     for clause in text.split(";"):
