@@ -10,7 +10,7 @@ import graph_csr_export as graph
 import ideas
 import orjson
 import pytest
-from ideas import Held, add_ideas, describe, group, names, neighbors, plain, puzzles, walk
+from ideas import Held, add_ideas, describe, group, names, neighbors, plain, puzzles, topics_near, walk
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
 from write import pack
@@ -546,3 +546,31 @@ def test_failed_rebuild_keeps_the_published_manifest_and_shards(tmp_path, monkey
     add_ideas(tmp_path)
     new = tmp_path / "v" / orjson.loads(manifest.read_bytes())["ideas"]["at"]
     assert not old.exists() and (new / "k/2.bin").is_file()
+
+
+def test_an_idea_without_regulations_leads_to_the_nearest_topics_that_have_some(tmp_path):
+    parts = {f"cfr/{n}": (str(n), {}) for n in range(4)}
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/pet": ("Domestic animals", {"same": "fr-topic/none"}),
+            "lcsh/dogs": ("Dogs", {"broader": "lcsh/pet", "same": "fr-topic/dogs"}),
+            "lcsh/pets": ("Pets", {"broader": "lcsh/pet", "same": "fr-topic/pets"}),
+            "lcsh/cows": ("Livestock", {"broader": "lcsh/pet", "same": "fr-topic/cows"}),
+            "lcsh/calf": ("Calves", {"broader": "lcsh/cows", "same": "fr-topic/calf"}),
+            "fr-topic/none": ("Domestic animals", {}),
+            "fr-topic/dogs": ("Dogs", {}),
+            "fr-topic/pets": ("Pets", {"regulations": "cfr/0"}),
+            "fr-topic/cows": ("Livestock", {"regulations": "cfr/1 cfr/2 cfr/3"}),
+            "fr-topic/calf": ("Calves", {}),
+            **parts,
+        },
+    )
+    ideas = group(held)
+    near = neighbors(held, ideas)
+    found = {held.key(m[0][0]): t for m, t in zip(ideas, topics_near(held, ideas, near), strict=True)}
+    pets, cows = ["pets", "Pets", 1], ["cows", "Livestock", 3]
+    assert found["lcsh/dogs"] == [pets, cows]  # Beside it, the narrower topic first.
+    assert found["lcsh/calf"] == [cows]  # Above it. Topics under a wider idea's own neighbors are too far.
+    assert found["lcsh/pets"] == [pets]  # Its own is enough.
+    assert found["lcsh/pet"] == []  # Nothing above it.

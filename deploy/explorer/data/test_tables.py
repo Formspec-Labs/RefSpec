@@ -201,3 +201,17 @@ def test_orders_and_forms_say_what_is_known_of_each(tables):
     assert old["in_2001_inventory"] and old["title"] is None and old["agency_code"] == old["control_number"][:4]
     # Other agencies' requests to use this form of the credit union regulator do not make it theirs.
     assert forms["3133-0196"]["agency_code"] == "3133" and forms["3133-0196"]["latest_request"] == "202412-3064-001CF"
+
+
+def test_library_headings_lead_to_topics_and_say_how_each_match_was_made(tables):
+    rows = tables["subject-headings"]
+    assert len(rows) == 1002 and len({r["topic_resource"] for r in rows}) == 898
+    assert {r["relation"] for r in rows} == {"exactMatch", "closeMatch", "broadMatch", "narrowMatch"}
+    pets = [r for r in rows if r["topic"] == "Pets"]
+    assert [(r["heading"], r["heading_name"], r["relation"]) for r in pets] == [
+        ("http://id.loc.gov/authorities/subjects/sh85100482", "Pets", "exactMatch")
+    ]
+    # Topics have the identifiers that the other subject table uses.
+    named = {r["topic"].casefold(): r["topic_resource"] for r in rows}
+    shared = [r for r in tables["cfr-subjects"] if r["topic"].casefold() in named]
+    assert shared and all(named[r["topic"].casefold()] == r["topic_resource"] for r in shared)
