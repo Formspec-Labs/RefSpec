@@ -24,35 +24,46 @@ def read_matches(path=None):
     return matches
 
 
-def checked(records, index, key, label, lists):
-    if index is None or records.rows[index]["list"] not in lists or records.rows[index]["label"] != label:
-        raise SystemExit(f"{key} is no longer {label!r} in {', '.join(lists)}. Review the match again.")
+def checked(records, index, key, label, list_):
+    if index is None or records.rows[index]["list"] != list_ or records.rows[index]["label"] != label:
+        raise SystemExit(f"{key} is no longer {label!r} in {list_}. Review the match again.")
     return index
 
 
 def read_subjects(records, sources):
     """Add links only after both endpoints of every match pass their label and list checks."""
-    if not records.rows:
+    present = {row["list"] for row in records.rows}
+    if "fr-topic" not in present:
         return
     links = []
 
-    def link(match, target, locator, label, lists, source):
+    def link(match, target, locator, label, list_, source):
         topic = f"fr-topic/{match['topic']}"
-        here = checked(records, records.keys.get(topic), topic, match["topic_name"], ("fr-topic",))
-        there = checked(records, target, locator, label, lists)
+        here = checked(records, records.keys.get(topic), topic, match["topic_name"], "fr-topic")
+        there = checked(records, target, locator, label, list_)
         out, back = GROUPS[f"core#{match['relation']}"]
         links.append((here, there, out, back, sources[source]))
 
-    if any(key.startswith("lcsh/") for key in records.keys):
+    if "lcsh" in present:
         for match in read_matches():
             key = f"lcsh/{match['heading']}"
             source = FOLLOWUP if match["agreed"] == "followup" else ("review", "RefSpec, blind", REVIEWED)
-            link(match, records.keys.get(key), key, match["heading_name"], ("lcsh",), source)
+            link(match, records.keys.get(key), key, match["heading_name"], "lcsh", source)
 
-    for path, lists in ((AGENCY_MATCHES, ("agency",)), (PLACE_MATCHES, ("eurovoc", "mesh"))):
+    for path, by_prefix in (
+        (AGENCY_MATCHES, {"urn:ref:federal-register-agency:": "agency"}),
+        (PLACE_MATCHES, {"http://eurovoc.europa.eu/": "eurovoc", "https://id.nlm.nih.gov/mesh/": "mesh"}),
+    ):
+        if present.isdisjoint(by_prefix.values()):
+            continue
         for match in read_rows(path):
             iri = match["target_iri"]
+            list_ = next((slug for prefix, slug in by_prefix.items() if iri.startswith(prefix)), None)
+            if list_ is None:
+                raise SystemExit(f"Unknown target list for {iri} in {path.name}. Review the match again.")
+            if list_ not in present:
+                continue
             if match["relation"] not in {"exactMatch", "closeMatch"}:
                 raise SystemExit(f"Invalid relation {match['relation']!r} for {iri} in {path.name}")
-            link(match, records.ids.get(iri), iri, match["target_name"], lists, FOLLOWUP)
+            link(match, records.ids.get(iri), iri, match["target_name"], list_, FOLLOWUP)
     records.edges.extend(links)

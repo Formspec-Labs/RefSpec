@@ -2,7 +2,7 @@ import json
 
 import pytest
 import subjects
-from cfr import read_rows
+from cfr import read_rows, write_rows
 from read import Records
 from subjects import read_matches, read_subjects
 from write import join_links
@@ -10,26 +10,26 @@ from write import join_links
 MATCHES = read_matches()
 AGENCIES = read_rows(subjects.AGENCY_MATCHES)
 PLACES = read_rows(subjects.PLACE_MATCHES)
-SOURCES = {("review", "RefSpec, blind", "2026-12-26"): 0, subjects.FOLLOWUP: 1}
+SOURCES = {("review", "RefSpec, blind", "2026-12-26"): 0, ("review", "RefSpec", "2026-12-28"): 1}
 
 
-def held(rename=None):
+def held(rename=None, *, without=()):
     records = Records()
     for match in MATCHES:
         for side, list_ in (("topic", "fr-topic"), ("heading", "lcsh")):
-            if f"{list_}/{match[side]}" not in records.keys:
+            if list_ not in without and f"{list_}/{match[side]}" not in records.keys:
                 records.add(list_, match[side], rename or match[f"{side}_name"])
     return records
 
 
-def add_entities(records):
+def add_entities(records, without=()):
     for family, matches in (("agency", AGENCIES), ("place", PLACES)):
         for match in matches:
-            if f"fr-topic/{match['topic']}" not in records.keys:
+            if "fr-topic" not in without and f"fr-topic/{match['topic']}" not in records.keys:
                 records.add("fr-topic", match["topic"], match["topic_name"])
             iri = match["target_iri"]
-            if iri not in records.ids:
-                list_ = family if family == "agency" else ("mesh" if "nlm.nih.gov" in iri else "eurovoc")
+            list_ = family if family == "agency" else ("mesh" if "nlm.nih.gov" in iri else "eurovoc")
+            if list_ not in without and iri not in records.ids:
                 records.add(list_, iri.rsplit("/" if family == "place" else ":", 1)[1], match["target_name"], ids=[iri])
 
 
@@ -47,6 +47,12 @@ def test_every_match_becomes_a_link_seen_from_both_ends():
     slides = records.keys["fr-topic/" + next(m["topic"] for m in MATCHES if m["topic_name"] == "Swimming pool slides")]
     assert [(out, back) for here, _, out, back, _ in records.edges if here == slides] == [("wider", "tighter")]
     links = join_links(records)
+    for match in MATCHES:
+        here = records.keys[f"fr-topic/{match['topic']}"]
+        there = records.keys[f"lcsh/{match['heading']}"]
+        source = 1 if match["agreed"] == "followup" else 0
+        assert links[here][there, "x"][1] == links[there][here, "x"][1] == (source,)
+    assert sum(m["agreed"] == "followup" for m in MATCHES) == 4
     for match in AGENCIES + PLACES:
         here = records.keys[f"fr-topic/{match['topic']}"]
         there = records.ids[match["target_iri"]]
@@ -59,26 +65,77 @@ def test_a_renamed_record_stops_the_build():
         read_subjects(held(rename="Something else"), SOURCES)
 
 
-def test_a_site_without_the_headings_still_builds():
+def test_an_empty_site_has_no_links():
     records = Records()
-    add_entities(records)
+    read_subjects(records, {})
+    assert records.edges == []
+
+
+@pytest.mark.parametrize("without", ["lcsh", "fr-topic", "agency", "mesh", "eurovoc"])
+def test_omitting_one_list_keeps_all_other_links(without):
+    records = held(without=(without,))
+    add_entities(records, without=(without,))
     read_subjects(records, SOURCES)
-    assert len(records.edges) == len(AGENCIES) + len(PLACES)
+    if without == "fr-topic":
+        assert records.edges == []
+        return
+    actual = {(a, b) for a, b, *_ in records.edges}
+    expected = set()
+    for match in MATCHES:
+        heading = records.keys.get(f"lcsh/{match['heading']}")
+        if heading is not None:
+            expected.add((records.keys[f"fr-topic/{match['topic']}"], heading))
+    for match in AGENCIES + PLACES:
+        target = records.ids.get(match["target_iri"])
+        if target is not None:
+            expected.add((records.keys[f"fr-topic/{match['topic']}"], target))
+    assert actual == expected
+    assert len(records.edges) == len(expected)
 
 
 @pytest.mark.parametrize("evidence", ["AGENCY_MATCHES", "PLACE_MATCHES"])
-@pytest.mark.parametrize("field", ["target_name", "target_iri"])
-def test_a_tampered_entity_link_stops_the_build(tmp_path, monkeypatch, evidence, field):
+@pytest.mark.parametrize(
+    ("field", "error"),
+    [
+        ("target_name", "-changed.*Review the match again"),
+        ("target_iri", "-changed.*Review the match again"),
+        ("relation", "Invalid relation 'broadMatch'"),
+    ],
+)
+def test_a_tampered_entity_link_stops_the_build(tmp_path, monkeypatch, evidence, field, error):
     original = getattr(subjects, evidence)
-    header, first, *rest = original.read_text().splitlines()
-    columns = first.split("\t")
-    columns[header.split("\t").index(field)] += "-changed"
+    rows = read_rows(original)
+    first = rows[0]
+    first[field] = "broadMatch" if field == "relation" else first[field] + "-changed"
     tampered = tmp_path / original.name
-    tampered.write_text("\n".join([header, "\t".join(columns), *rest]) + "\n")
+    write_rows(tampered, tuple(first), rows)
     monkeypatch.setattr(subjects, evidence, tampered)
     records = Records()
     add_entities(records)
-    with pytest.raises(SystemExit, match="-changed.*Review the match again"):
+    with pytest.raises(SystemExit, match=error):
+        read_subjects(records, SOURCES)
+    assert not records.edges
+
+
+def test_a_place_identifier_in_the_wrong_list_stops_the_build():
+    records = Records()
+    add_entities(records)
+    first = PLACES[0]
+    records.add("mesh", "misfiled", first["target_name"], ids=[first["target_iri"]])
+    with pytest.raises(SystemExit, match="no longer 'Afghanistan' in eurovoc"):
+        read_subjects(records, SOURCES)
+    assert not records.edges
+
+
+def test_an_unknown_place_list_stops_the_build_even_when_one_place_list_is_omitted(tmp_path, monkeypatch):
+    records = Records()
+    add_entities(records, without=("mesh",))
+    tampered = tmp_path / subjects.PLACE_MATCHES.name
+    rows = read_rows(subjects.PLACE_MATCHES)
+    rows[0]["target_iri"] = "urn:unknown:place"
+    write_rows(tampered, tuple(rows[0]), rows)
+    monkeypatch.setattr(subjects, "PLACE_MATCHES", tampered)
+    with pytest.raises(SystemExit, match="Unknown target list for urn:unknown:place"):
         read_subjects(records, SOURCES)
     assert not records.edges
 

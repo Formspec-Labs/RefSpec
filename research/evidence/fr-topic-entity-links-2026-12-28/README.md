@@ -20,7 +20,7 @@ scope differences documented below. RefSpec reviewed these links for Explorer.
 - `place-matches.tsv` uses `resources.parquet` and `labels.parquet` from the full
   Atlas view pinned in Explorer's inputs. It uses one geography per topic, with
   EuroVoc 4.24 where it supplies the geographic match and Medical Subject Headings
-  (MeSH) 2026 for Alaska, the District of Columbia and Vietnam. The target labels
+  (MeSH) 2026 for Alaska and the District of Columbia. The target labels
   are the preferred English forms held by Atlas. Publisher alternate labels support
   matches such as `Burma` to `Myanmar/Burma` and `Russian Federation` to `Russia`.
 - The [LCSH evidence](../fr-topic-lcsh-review-2026-12-26/README.md#follow-up-coverage)
@@ -28,8 +28,8 @@ scope differences documented below. RefSpec reviewed these links for Explorer.
 
 The build checks both ends of each link. It uses the held target identifier and
 checks the target list and both labels before adding the two directions to the
-record data. The agency and place links also load when LCSH is excluded. A build
-using these links requires the Federal Register, agency, EuroVoc and MeSH records.
+record data. The link reader skips a match when its source or target list is
+absent. A missing or renamed record in a present list stops the build.
 The record and connection views use these direct links. Idea membership still
 depends on the Library of Congress grouping, and search ranks matching records by
 their indexed names and words.

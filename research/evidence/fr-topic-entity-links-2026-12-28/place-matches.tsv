@@ -49,7 +49,7 @@ topic	topic_name	relation	target_iri	target_name	provenance
 019fc4eb-9000-7971-bc9e-fe3cc616af7b	Turkey	exactMatch	http://eurovoc.europa.eu/4580	Türkiye	urn:ref:atlas-release:3:eurovoc:4.24. English alternate label Turkey
 019fc4eb-9000-7410-ac03-6d622a4fb6bd	Ukraine	exactMatch	http://eurovoc.europa.eu/5946	Ukraine	urn:ref:atlas-release:3:eurovoc:4.24. Preferred English place label
 019fc4eb-9000-781a-aa05-740fbf2512a5	Venezuela	exactMatch	http://eurovoc.europa.eu/4662	Venezuela	urn:ref:atlas-release:3:eurovoc:4.24. Preferred English place label
-019fc4eb-9000-7a24-a4d5-a28200f85296	Vietnam	exactMatch	https://id.nlm.nih.gov/mesh/D014744	Vietnam	urn:ref:atlas-release:3:mesh-descriptors:2026. Preferred English place label
+019fc4eb-9000-7a24-a4d5-a28200f85296	Vietnam	exactMatch	http://eurovoc.europa.eu/4707	Viet Nam	urn:ref:atlas-release:3:eurovoc:4.24. Preferred English place label Viet Nam
 019fc4eb-9000-7283-ab77-e26fe570d368	Yemen	exactMatch	http://eurovoc.europa.eu/4775	Yemen	urn:ref:atlas-release:3:eurovoc:4.24. Preferred English place label
 019fc4eb-9000-7476-919c-6bf9061db866	Yugoslavia	closeMatch	http://eurovoc.europa.eu/4778	Yugoslavia	urn:ref:atlas-release:3:eurovoc:4.24. Alternate label territories of the former Yugoslavia covers a wider historical area
 019fc4eb-9000-72cc-b1f2-caa01bc2a7bd	Zimbabwe	exactMatch	http://eurovoc.europa.eu/4782	Zimbabwe	urn:ref:atlas-release:3:eurovoc:4.24. Preferred English place label
