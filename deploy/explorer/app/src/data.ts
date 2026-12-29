@@ -351,7 +351,8 @@ export async function known(word: string) {
   const [{ all }, lists] = await Promise.all([holding(word, false), listsOfAll()]);
   return [...all].some((n) => !abroad(lists[n]));
 }
-export const abroad = (list: number) => manifest.lists[list].collection === 'world';
+const FOREIGN = new Set(['ndl', 'ndl-name', 'gnd', 'rameau', 'bne', 'bncf', 'yso', 'umthes']);
+export const abroad = (list: number) => FOREIGN.has(manifest.lists[list].slug);
 
 /** The most used word with the same stem: "eviction" for "evicted". */
 export async function related(word: string): Promise<string | null> {
