@@ -171,7 +171,7 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
   };
   assert.equal(
     textOf(answerFor({ item: cfrWithLaw, list: cfrList, edges: [['authority', [], [[0, '93-637', 'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act', 0]]]], past: null }).content),
-    'It rests on the Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
+    'It cites the Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
   );
 });
 
@@ -192,30 +192,42 @@ test('a cited range is one piece, and the acts named are not called the only one
   const section = (local: string): Neighbor => [1, local, local, 0];
   const popcorn: [string, string, string, string[]] = ['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491']];
   const ends = [section('7-7481'), section('7-7491')];
-  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', true]] }, ...ends), 'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
-  // Other acts lie between the ends, so the page does not say that the rule rests on this one.
-  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites sections of the U.S. Code. The acts it cites include the Popcorn Act.');
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', true]], linked: 'all' }, ...ends), 'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
+  // "It rests on" is only for a note with nothing left unlinked.
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', true]], linked: 'some' }, ...ends), 'It cites the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491, among others.');
+  assert.equal(says({ linked: 'all', authority: ['31 U.S.C. 3701, et seq.', '', '', '2026-12-21'] }, section('31-3701')), 'It rests on 31 U.S.C. § 3701 onward.');
+  const social: [string, string, string, string[]] = ['law/1935-ch531', 'Social Security Act', '', ['42-670', '42-1302']];
+  assert.equal(says({ acts: [social], linked: 'all', authority: ['42 U.S.C. 670(a)(1) et seq.; 42 U.S.C. 1302.', '', '', '2026-12-21'] }, section('42-670'), section('42-1302')), 'It rests on the Social Security Act, at 42 U.S.C. § 670 onward and 42 U.S.C. § 1302.');
+  // Other acts lie between the ends, so the page names the act and the range, and does not say that the rule rests on this one.
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]], linked: 'all' }, ...ends), 'It cites the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
+  // The ends are parts of two acts.
+  assert.equal(says({ acts: [[...popcorn.slice(0, 3), ['7-7481']] as typeof popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites the Popcorn Act and Title 7 of the U.S. Code, among others.');
+  // A note under "Subpart a" does not speak for the whole rule.
+  assert.equal(says({ linked: 'all', authority: ['38 U.S.C. 501(a).', 'Subpart a', '', '2026-12-21'] }, section('38-501')), 'It cites 38-501.');
   const more = ['7-1', '7-2', '7-3', '7-4'];
   const seed: [string, string, string, string[]] = ['law/1-1', 'Seed Act', '', more.slice(0, 2)];
   const feed: [string, string, string, string[]] = ['law/1-2', 'Feed Act', '', more.slice(2)];
-  assert.equal(says({ acts: [seed, feed] }, ...more.map(section)), 'It cites sections of the U.S. Code from the Seed Act and the Feed Act.');
-  assert.equal(says({ acts: [seed, feed] }, ...more.map(section), [0, '107-319', 'Public Law 107-319', 0]), 'It cites sections of the U.S. Code and laws by their number or page. The acts it cites include the Seed Act and the Feed Act.');
+  assert.equal(says({ acts: [seed, feed] }, ...more.map(section)), 'It cites sections of the Seed Act and the Feed Act.');
+  assert.equal(says({ acts: [seed, feed] }, ...more.map(section), [0, '107-319', 'Public Law 107-319', 0]), 'It cites the Seed Act; the Feed Act; and Public Law 107-319.');
+  // The act that the note is about comes first: the one cited "et seq.", then the one with the most sections. Loose sections go by their title.
+  const note = { authority: ['7 U.S.C. 1, 2; 7 U.S.C. 3 et seq.; 26 U.S.C. 21, 25, 7805', '', '', '2026-12-21'] as [string, string, string, string] };
+  assert.equal(says({ acts: [seed, ['law/1-2', 'Feed Act', '', ['7-3']]], ...note }, ...['7-1', '7-2', '7-3', '26-21', '26-25', '26-7805'].map(section)), 'It cites sections of the Feed Act; the Internal Revenue Code; and the Seed Act.');
   // Two acts where one carries an "also called" alias or comma need semicolon separation.
   const cwa: [string, string, string, string[]] = ['law/1948-ch758', 'Federal Water Pollution Control Act', 'Clean Water Act', ['33-1251', '33-1321']];
   const caa: [string, string, string, string[]] = ['law/1955-ch360', 'Clean Air Act', '', ['42-7401', '42-7402']];
   assert.equal(
     says({ acts: [cwa, caa] }, ...['33-1251', '33-1321', '42-7401', '42-7402'].map(section)),
-    'It cites sections of the U.S. Code from the Federal Water Pollution Control Act, also called the Clean Water Act; and the Clean Air Act.',
+    'It cites sections of the Federal Water Pollution Control Act, also called the Clean Water Act; and the Clean Air Act.',
   );
   // Pre-rebuild records lack x.ranges; a spans edge still prevents claiming every section is from the named acts.
   const preRebuild: Item = { l: 2, k: '1-2', n: 'Legacy rule', x: { authority: ['As cited', '', '', '2026-12-21'], acts: [popcorn] } };
   assert.equal(
     textOf(answerFor({ item: preRebuild, list, edges: [['authority', [], ends], ['spans', [], [section('7-7482')]]], past: null }).content),
-    'It cites sections of the U.S. Code. The acts it cites include the Popcorn Act.',
+    'It cites the Popcorn Act, among others.',
   );
   // Chained range whose second endpoint is absent from sections must not repeat the middle endpoint, and underscores display as spaces.
   assert.equal(
-    says({ acts: [['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491_a']]], ranges: [['7-7481', '7-7491_a', true], ['7-7491_a', '7-7499', true]] }, section('7-7481'), section('7-7491_a')),
+    says({ acts: [['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491_a']]], ranges: [['7-7481', '7-7491_a', true], ['7-7491_a', '7-7499', true]], linked: 'all' }, section('7-7481'), section('7-7491_a')),
     'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491 a.',
   );
   // Executive order formatting (titled vs bare) and agency writer "The " prefix / exemptions.
@@ -229,15 +241,32 @@ test('a cited range is one piece, and the acts named are not called the only one
     return textOf(answerFor({ item, list, edges: [['authority', [], authority], ['writtenby', [], writers]], past: null }).content);
   };
   assert.equal(
-    withEdges({}, [[2, '12866', 'Regulatory Planning and Review', 0]], [[3, 'epa', 'Environmental Protection Agency', 0]]),
+    withEdges({ linked: 'all' }, [[2, '12866', 'Regulatory Planning and Review', 0]], [[3, 'epa', 'Environmental Protection Agency', 0]]),
     'The Environmental Protection Agency writes it. It rests on Executive Order 12866, “Regulatory Planning and Review”.',
   );
   assert.equal(
-    withEdges({}, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'cbp', 'U.S. Customs and Border Protection', 0]]),
+    withEdges({ linked: 'all' }, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'cbp', 'U.S. Customs and Border Protection', 0]]),
     'U.S. Customs and Border Protection writes it. It rests on Executive Order 7523.',
   );
   assert.equal(
-    withEdges({}, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'fpi', 'Federal Prison Industries, Inc.', 0]]),
+    withEdges({ linked: 'all' }, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'bureau-of-the-fiscal-service', 'Bureau of the Fiscal Service', 0], [3, 'fiscal-service', 'Fiscal Service', 0]]),
+    'The Bureau of the Fiscal Service writes it. It rests on Executive Order 7523.',
+  );
+  assert.equal(
+    withEdges({ linked: 'all' }, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'fpi', 'Federal Prison Industries, Inc.', 0]]),
     'Federal Prison Industries, Inc. writes it. It rests on Executive Order 7523.',
   );
+  // A note can cite whole chapters. An appendix cited beside sections is not a chapter.
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    assert.equal(path, `${DATA_BASE}${MANIFEST_FILE}`);
+    return Response.json({ format: 3, avgLength: 1, version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }, { slug: 'usc-title' }], sources: [] });
+  });
+  await start();
+  const citing = (text: string, titles: string[], ...local: string[]) => {
+    const item: Item = { l: 3, k: '1-4', n: 'A rule', x: { authority: [text, '', '', '2026-12-21'] } };
+    return textOf(answerFor({ item, list, edges: [['authority', [], local.map(section)], ['cites', [], titles.map((title): Neighbor => [2, title, title, 0])]], past: null }).content);
+  };
+  assert.equal(citing('29 U.S.C. 49k; 38 U.S.C. chapters 41 and 42.', ['38'], '29-49k'), 'It cites parts of Title 38 of the U.S. Code; and 29-49k.');
+  assert.equal(citing('49 U.S.C. Subtitle I and Chapters 401, 411; 42 U.S.C. 4321', ['49'], '42-4321'), 'It cites parts of Title 49 of the U.S. Code; and 42-4321.');
+  assert.equal(citing('5 U.S.C. app 3; 15 U.S.C. 636i', ['5'], '15-636i'), 'It cites 15-636i.');
 });

@@ -120,12 +120,18 @@ const nameOf = ({ key, item }: End) => {
   const the = slugOf(key) === 'agency' ? !/^(The|U\.S\. Codification)/.test(name) : slugOf(key) === 'law' && /\b(Act|Amendments|Code|Reform)\b/.test(name) && !/^(The|An) |’s |'s /.test(name);
   return the ? `the ${name}` : name;
 };
+/** A regulation cites a Code section or an order. It leads back to a law that changed the section, unless it cites the law itself. */
+const verb = (ends: End[], n: number, direct: boolean) => {
+  const cites = direct || ends.every(({ at }) => slugOf(at) !== 'law');
+  return `${cites ? 'cite' : 'lead'}${n === 1 ? 's' : ''}${cites ? '' : ' back to'}`;
+};
 /** What a regulation does with one of the two, after "regulations that". */
-const does = ({ at }: End, name: string) => {
+const does = (end: End, name: string, n: number, direct: boolean) => {
+  const { at } = end;
   switch (slugOf(at)) {
     case 'agency': case 'ecfr-agency': return `${name} writes`;
-    case 'fr-topic': return `are filed under “${name}”`;
-    default: return `rest on ${name}`;
+    case 'fr-topic': return `${n === 1 ? 'is' : 'are'} filed under “${name}”`;
+    default: return `${verb([end], n, direct)} ${name}`;
   }
 };
 const isAgency = ({ at }: End) => /agency$/.test(slugOf(at));
@@ -169,18 +175,19 @@ function told(answer: Answer, named: Set<string>): string {
   const own = [x, y].find((end) => slugOf(end.at) === 'cfr');
   if (own) return `Through ${many(n, isAgency(x) ? 'office' : 'U.S. Code section')}.`;
   const rules = many(n, 'regulation');
+  const direct = found.kind === 'regulations' && found.cited === n;
   if (isAgency(x) && isAgency(y)) return `They ${x.ended || y.ended ? 'wrote' : 'write'} ${rules} together.`;
-  if (isAgency(x)) return `${one} ${x.ended ? 'wrote' : 'writes'} ${rules} that ${does(y, other).replace(/^are/, n === 1 ? 'is' : 'are').replace(/^rest /, n === 1 ? 'rests ' : 'rest ')}.`;
+  if (isAgency(x)) return `${one} ${x.ended ? 'wrote' : 'writes'} ${rules} that ${does(y, other, n, direct)}.`;
   if (slugOf(x.at) === slugOf(y.at) && slugOf(x.at) === 'fr-topic') return `${rules} ${n === 1 ? 'is' : 'are'} filed under both.`;
-  if (slugOf(x.at) !== 'fr-topic' && slugOf(y.at) !== 'fr-topic') return `${rules} ${n === 1 ? 'rests' : 'rest'} on both.`;
+  if (slugOf(x.at) !== 'fr-topic' && slugOf(y.at) !== 'fr-topic') return `${rules} ${verb([x, y], n, direct)} both.`;
   const [topic, law] = slugOf(x.at) === 'fr-topic' ? [one, other] : [other, one];
-  return `${rules} on “${topic}” ${n === 1 ? 'rests' : 'rest'} on ${law}.`;
+  return `${rules} on “${topic}” ${verb([x, y], n, direct)} ${law}.`;
 }
 
 /** What the sentence leaves out: offices and Code sections on the way. */
 function Fine({ answer }: { answer: Answer }) {
   const { a, b, found } = answer;
-  if (found.kind === 'range') return <p class="lead below">{many(new Set(found.ways.map((way) => way.part)).size, 'regulation')} may rest on {[a, b].filter((end) => ['law', 'usc', 'eo'].includes(slugOf(end.at))).map(nameOf).join(' and ')}, but the sources do not settle it. The regulation cites a range of U.S. Code sections without naming each one, or the law’s old section was split up or partly repealed when its title was rewritten.</p>;
+  if (found.kind === 'range') return <p class="lead below">{many(new Set(found.ways.map((way) => way.part)).size, 'regulation')} may lead back to {[a, b].filter((end) => ['law', 'usc', 'eo'].includes(slugOf(end.at))).map(nameOf).join(' and ')}, but the sources do not settle it. The regulation cites a range of U.S. Code sections without naming each one, or the law’s old section was split up or partly repealed when its title was rewritten.</p>;
   if (found.kind !== 'regulations' || [a, b].some((end) => slugOf(end.at) === 'cfr')) return null;
   const { ways, cited } = found;
   const through = ways.length - cited;
