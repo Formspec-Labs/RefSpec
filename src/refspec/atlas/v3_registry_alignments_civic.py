@@ -31,6 +31,10 @@ RELATIONS = {
 ADMITTED_FIELDS = ("candidate", "sourceScheme", "source", "targetScheme", "target", "relation", "eligibility")
 RELATED = "relatedMatch"
 CONTROL_CRITERION = "mapping_admission_v2_related_not_eligible"
+# The sealed Animals contradiction consists of all three exact links and the
+# opposing broad link. Withhold the whole witness without changing its verdicts.
+GRAPH_CONFLICT_WITHHELD_IDS = frozenset({"fr-topic-01-r10-h", "fr-topic-05-r07-c", "lcsh-11-r05-i", "lcsh-02-r07-d"})
+GRAPH_CONFLICT_WITHHELD_REASON = "skos_s46_component_conflict_withheld"
 OUTCOMES = {
     "same": "supports",
     "near_same": "supports",
@@ -41,8 +45,8 @@ OUTCOMES = {
     "insufficient_evidence": "abstains",
 }
 _SHA256 = re.compile(r"sha256:[0-9a-f]{64}")
-BUNDLE_SHA256 = "sha256:eb496e20164309f38ec306970c17d2f644ebdeb4ca3d3087604c5b0352e2dba9"
-ADMITTED_SHA256 = "sha256:3ad1476c266e4fc3661a272c541ad1fac89aad0f416fad08dd18f598b024e38a"
+BUNDLE_SHA256 = "sha256:3959822b5f9363e60b2f366cfa7a5e5f1c8e035270d7a298f1c756a0edbc66bc"
+ADMITTED_SHA256 = "sha256:79c8d853575fb81222d772c1d4dae0737900543c604fa01d7525949ca4692ff3"
 
 
 DEFERRED_SHA256 = "sha256:b8eb414f6e04c6fa7d60934f792d5e80cb9b618135d402fea92091d91194bd99"
@@ -155,7 +159,7 @@ def mapping_records(bundle: Mapping, bundle_digest: str) -> tuple[RegistryMappin
         stated = row.get("adjudicatedRelation")
         if stated != (f"skos:{relation}" if relation else None):
             raise ValueError(f"Unsupported adjudicated relation: {row['id']}")
-        eligible = relation is not None and relation != RELATED
+        eligible = relation not in {None, RELATED} and row["id"] not in GRAPH_CONFLICT_WITHHELD_IDS
         if row["eligibility"] != ("rkaf:searchOnly" if eligible else "rkaf:notEligible"):
             raise ValueError(f"Unsupported eligibility: {row['id']}")
         if not eligible:

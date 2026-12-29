@@ -1,13 +1,12 @@
 # Civic Hub Policy Spine, December 2026
 
-**Calibration passed and the release is blocked.** The
-`mapping_admission_v2_related_not_eligible` criterion passed for both
-judges and the fold after excluding one source-invalid positive control.
-All three recovered 15/15 valid positives. The unmasked result stays
-15/16, or 93.75% recall. The judges agreed on 1,170 provisional
-mappings. The graph gate held all of them because the “Animals” links
-contain one S46 conflict and two S27 conflicts. The admitted table is
-empty. [Control report](controls-v2.json) · [Withheld pairs](disagreements-v2.tsv)
+**The revised civic spine admits 1,166 mappings.** The fold quarantined
+all four links in the “Animals” S46 contradiction and verified the
+remaining graph with no S46 conflicts, hierarchy cycles, or S27 conflicts.
+The `mapping_admission_v2_related_not_eligible` controls passed with 15/15
+recall after the documented Law control exclusion. The unmasked result
+remains 15/16 (93.75%). [Admitted mappings](admitted-v2.tsv) ·
+[Withheld pairs](disagreements-v2.tsv) · [Control report](controls-v2.json)
 
 ## Source scope
 
@@ -77,14 +76,14 @@ negative abstentions, and 0/10 congressional admissions. The original strict
 random-unrelated diagnostic was 23/26 for Codex, 24/26 for Gemini, and 22/26
 for both judges together. [Control report](controls-v2.json)
 
-## Provisional mappings and graph hold
+## Admitted mappings and graph quarantine
 
-| Target track | Exact | Close | Broad | Narrow | Provisional | Other pairs withheld |
+| Target track | Exact | Close | Broad | Narrow | Admitted | Withheld |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Federal Register Topics | 37 | 7 | 11 | 316 | 371 | 765 |
-| LCSH | 21 | 12 | 6 | 684 | 723 | 697 |
+| Federal Register Topics | 35 | 7 | 11 | 316 | 369 | 767 |
+| LCSH | 20 | 12 | 5 | 684 | 721 | 699 |
 | Agency Registry | 76 | 0 | 0 | 0 | 76 | 900 |
-| Total | 134 | 19 | 17 | 1,000 | 1,170 | 2,362 |
+| Total | 131 | 19 | 16 | 1,000 | 1,166 | 2,366 |
 
 Both revised judges returned `related` for CRS Commerce and LCSH Commerce
 at `lcsh-04.json:r05:g`. The new packet gives the CRS definition covering
@@ -102,9 +101,14 @@ term is in the same exact-match component and has narrower mappings to those
 headings (`lcsh-11-r05-j` and `lcsh-11-r05-e`).
 [W3C SKOS integrity conditions](https://www.w3.org/TR/skos-reference/#semantic-relations)
 
-The fold records 1,170 pairs held by the graph gate and 2,362 other withheld
-pairs. It emits zero admissions. The release pins authenticate the blocked
-bundle and empty admission table, and the Atlas loader refuses the bundle.
+The fixed quarantine withholds all four links in the S46 contradiction
+under `skos_s46_component_conflict_withheld`. Their original relations and
+both judges' validations remain in the bundle with `rkaf:notEligible`.
+Removing that full set breaks the conflicting exact-match component and
+resolves the two S27 overlaps. The strict verifier still checks every
+remaining admitted mapping and association. The release pins authenticate
+the bundle and the 1,166 admissions. The Atlas loader refuses any attempt
+to promote a quarantined candidate.
 
 ## Reproduce and verify
 
@@ -120,7 +124,7 @@ uv run --frozen python -m "$module.verify_spine"
 
 The default verifier authenticates the pinned bundle and both pinned tables,
 rebuilds the packet key, and recomputes the control and graph decisions from
-both families' receipts. It exits 1 after confirming the graph hold.
+both families' receipts. It exits 0 for the revised, quarantined graph.
 
 Atlas 3.1's current producer also requires separate work to emit
 `twoMachineAdjudication` proof records. Its same-ring requirements affect

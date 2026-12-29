@@ -9,6 +9,8 @@ from collections import Counter
 from refspec.atlas.v3_registry_alignments_civic import (
     ADMITTED_FIELDS,
     CONTROL_CRITERION,
+    GRAPH_CONFLICT_WITHHELD_IDS,
+    GRAPH_CONFLICT_WITHHELD_REASON,
     OUTCOMES,
     RELATED,
     RELEASE_KEY,
@@ -318,16 +320,25 @@ def review(key: dict, results: dict, *, deferred_sha256: str) -> tuple[dict, dic
     report = control_report(key, results, controls)
     preconditions_met = report["status"] == "passed" and key["scope"] == REQUESTED_PARTITION
     trial = Counter()
+    quarantined = set()
     for row in candidates:
         relation = row["adjudicatedRelation"]
         eligible = preconditions_met and relation not in {None, f"skos:{RELATED}"}
-        row["eligibility"] = "rkaf:searchOnly" if eligible else "rkaf:notEligible"
         if eligible:
             trial[(row["target"]["scheme"], relation)] += 1
+            if row["id"] in GRAPH_CONFLICT_WITHHELD_IDS:
+                quarantined.add(row["id"])
+                eligible = False
+        row["eligibility"] = "rkaf:searchOnly" if eligible else "rkaf:notEligible"
+
+    if preconditions_met and quarantined != GRAPH_CONFLICT_WITHHELD_IDS:
+        raise ValueError("Graph quarantine differs from the sealed Animals candidates")
 
     graph = {
         "status": "not_run",
         "provisionalMappingCount": sum(trial.values()),
+        "quarantinedCandidateIds": sorted(quarantined),
+        "checkedMappingCount": sum(trial.values()) - len(quarantined),
         "provisionalByTrackAndRelation": [
             {"track": scheme, "relation": relation, "count": count}
             for (scheme, relation), count in sorted(trial.items())
@@ -349,7 +360,9 @@ def review(key: dict, results: dict, *, deferred_sha256: str) -> tuple[dict, dic
             admitted.append(admitted_row(row))
             continue
         row["eligibility"] = "rkaf:notEligible"
-        if len(row["validations"]) != len(JUDGES):
+        if row["id"] in quarantined:
+            reason = GRAPH_CONFLICT_WITHHELD_REASON
+        elif len(row["validations"]) != len(JUDGES):
             reason = "missing_independent_review"
         elif relation == f"skos:{RELATED}":
             reason = "related_not_eligible"

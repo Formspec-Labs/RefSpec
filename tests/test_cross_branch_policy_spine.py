@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 import json
 from copy import deepcopy
 from dataclasses import replace
@@ -12,6 +14,8 @@ import pytest
 from refspec.atlas.v3_registry_alignments_civic import (
     ADMITTED_FIELDS,
     CONTROL_CRITERION,
+    GRAPH_CONFLICT_WITHHELD_IDS,
+    GRAPH_CONFLICT_WITHHELD_REASON,
     OUTCOMES,
     RELEASE_KEY,
     admitted_row,
@@ -343,7 +347,7 @@ def test_masked_law_control_keeps_raw_denominator(perfect_controls):
         fold.control_report(key, results, controls)
 
 
-def test_sealed_revision_holds_graph_conflict_and_preserves_related_verdicts():
+def test_sealed_revision_quarantines_only_the_animals_conflict():
     key = runner.strict_json((build.HERE / "key.json").read_bytes())
     judges = fold.input_answers(key)
     assert all(len(receipts) == len(key["packets"]) == 32 for receipts in judges.values())
@@ -352,18 +356,40 @@ def test_sealed_revision_holds_graph_conflict_and_preserves_related_verdicts():
     )
     assert controls["mappingAdmission"]["passed"]
     assert controls["unmaskedMappingAdmission"]["recall"] == 15 / 16
-    assert bundle["status"] == "blocked"
+    assert bundle["status"] == "passed"
     assert bundle["graphGate"]["provisionalMappingCount"] == 1170
-    assert bundle["graphGate"]["status"] == "failed"
-    assert "SKOS S46" in bundle["graphGate"]["error"]
-    assert len(admitted.splitlines()) == 1
-    assert len(withheld.splitlines()) == 3533
+    assert bundle["graphGate"]["status"] == "passed"
+    assert bundle["graphGate"]["checkedMappingCount"] == 1166
+    assert len(admitted.splitlines()) == 1167
+
+    withheld_rows = list(csv.DictReader(io.StringIO(withheld.decode()), delimiter="\t"))
+    assert len(withheld_rows) == 2366
+    assert {
+        row["candidate"] for row in withheld_rows if row["reason"] == GRAPH_CONFLICT_WITHHELD_REASON
+    } == GRAPH_CONFLICT_WITHHELD_IDS
+
+    quarantine = [row for row in bundle["candidates"] if row["id"] in GRAPH_CONFLICT_WITHHELD_IDS]
+    assert all(
+        row["eligibility"] == "rkaf:notEligible"
+        and row["adjudicatedRelation"] == f"skos:{agreed_relation(row['validations'])}"
+        for row in quarantine
+    )
+    restored = [
+        {**row, "eligibility": "rkaf:searchOnly"} if row["id"] in GRAPH_CONFLICT_WITHHELD_IDS else row
+        for row in bundle["candidates"]
+    ]
+    with pytest.raises(ValueError, match="SKOS S46"):
+        verify.verify_graph(restored)
+
+    for row in quarantine:
+        promoted = {**row, "eligibility": "rkaf:searchOnly"}
+        with pytest.raises(ValueError, match="Unsupported eligibility"):
+            mapping_records({"candidates": [promoted]}, sha256_digest(b"bundle"))
+
     commerce = next(row for row in bundle["candidates"] if row["id"] == "lcsh-04-r05-g")
     assert commerce["adjudicatedRelation"] == "skos:relatedMatch"
     assert commerce["eligibility"] == "rkaf:notEligible"
-
-    with pytest.raises(ValueError, match="gate has not passed"):
-        load_civic_policy_spine_mapping_records(build.HERE)
+    assert len(load_civic_policy_spine_mapping_records(build.HERE)["mappings"]) == 1166
 
 
 def test_shared_response_artifact_cannot_admit(perfect_controls):
