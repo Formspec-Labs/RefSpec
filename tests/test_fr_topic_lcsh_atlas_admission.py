@@ -53,7 +53,19 @@ def test_complete_seal_and_blind_row_coverage(bundle, controls, fold):
     assert fold.tables(rows)[1]["disagreements-v2.tsv"] == (ROOT / "disagreements-v2.tsv").read_bytes()
 
 
-def test_planted_controls_and_stop_threshold(controls, bundle, fold):
+@pytest.fixture
+def control_inputs(bundle, fold):
+    key = json.loads((ROOT / "key.json").read_bytes())
+    votes = {
+        stem: fold.answers(ROOT / f"answers/{stem}.jsonl", key[kind], kind == "pairs")
+        for stem, kind in [(fold.TOPIC, "topics"), (fold.PAIR, "pairs")]
+    }
+    records = bundle["authorities"]
+    by_label = {r["label"]: code for code, r in records.items() if r["valid"]}
+    return key, votes, records, by_label
+
+
+def test_planted_controls_and_stop_threshold(controls, bundle, fold, control_inputs):
     assert controls["passed"] is True
     checks = controls["checks"]
     assert Counter(c["group"] for c in checks) == {"foreign": 24, "random": 16, "removed": 24, "agreed": 23}
@@ -76,15 +88,7 @@ def test_planted_controls_and_stop_threshold(controls, bundle, fold):
     ]:
         with pytest.raises(ValueError, match="planted controls"):
             subject._fr_admitted(dict(bundle, controlScore=failed), TABLE)
-    # Replay against the actual accepted labels. A missing suggestion that
-    # happens to be the topic name alone earns no credit.
-    key = json.loads((ROOT / "key.json").read_bytes())
-    votes = {
-        stem: fold.answers(ROOT / f"answers/{stem}.jsonl", key[kind], kind == "pairs")
-        for stem, kind in [(fold.TOPIC, "topics"), (fold.PAIR, "pairs")]
-    }
-    records = bundle["authorities"]
-    by_label = {r["label"]: code for code, r in records.items() if r["valid"]}
+    key, votes, records, by_label = control_inputs
     assert fold.score_controls(key, votes, records, by_label) == {k: v for k, v in controls.items() if k != "run"}
     votes[fold.PAIR][19]["verdict"] = "related"
     votes[fold.PAIR][7]["verdict"] = "related"
@@ -92,6 +96,69 @@ def test_planted_controls_and_stop_threshold(controls, bundle, fold):
     assert (
         not rescored["passed"] and rescored["score"]["falsePositives"] == 2 and rescored["score"]["truePositives"] == 44
     )
+
+
+def _previously_valid(entry, answer, records, by_label):
+    """The original scorer accepted any authorized heading, regardless of topic."""
+    ids = {entry["headings"][ord(letter) - ord("a")] for letter, _ in answer["picks"]}
+    ids.update(by_label.get(label) for label, _ in answer["missing"])
+    return sorted(code for code in ids if code and records[code]["valid"])
+
+
+def test_removed_recovery_separates_pool_repeat_and_dropped_ids(controls, control_inputs, fold):
+    key, votes, records, by_label = control_inputs
+    checks = {c["row"]: c for c in controls["checks"] if c["group"] == "removed"}
+    excluded = set()
+    for row, check in checks.items():
+        entry = key["topics"][str(row)]
+        real = key["topics"][str(check["realRow"])]
+        assert real["kind"] == "real" and entry["topic"] == real["topic"]
+        old = _previously_valid(entry, votes[fold.TOPIC][row], records, by_label)
+        assert check["passed"] == bool(old)
+        assert set(check["validHeadings"]) <= set(old)
+        excluded.update((row, code) for code in set(old).difference(check["validHeadings"]))
+    # Both rows also recovered a genuine target, so neither lost its pass.
+    assert excluded == {(354, "sh85090122"), (680, "sh85029328")}
+    score = controls["score"]
+    assert score["removedRecoveryPool"] == {"numerator": 22, "denominator": 24}
+    assert score["removedSameJudgeRealRow"] == {"numerator": 20, "denominator": 24}
+    assert score["removedExactDroppedId"] == {"numerator": 18, "denominator": 24}
+    assert checks[724]["realRow"] == 503 and "sh2008120047" in key["topics"]["503"]["headings"]
+    assert checks[724]["validHeadings"] == ["sh2008120047"]
+    assert checks[724]["sameJudgeRealRowHeadings"] == checks[724]["exactDroppedHeadings"] == []
+    assert checks[845]["realRow"] == 789 and key["topics"]["789"]["headings"][5] == "sh85132493"
+    assert votes[fold.TOPIC][789]["picks"] == votes[fold.TOPIC][845]["picks"] == [["f", "broader"]]
+    assert checks[845]["sameJudgeRealRowHeadings"] == ["sh85132493"]
+    assert checks[845]["exactDroppedHeadings"] == []
+
+
+def test_removed_recovery_rejects_unrelated_authorized_heading(control_inputs, fold):
+    key, votes, records, by_label = control_inputs
+    assert by_label["Soybean"] == "sh85125884"
+    answer = votes[fold.TOPIC][616]
+    answer["missing"] = [["Soybean", "same"]]
+    assert _previously_valid(key["topics"]["616"], answer, records, by_label) == ["sh85125884"]
+    result = fold.score_controls(*control_inputs)
+    check = next(c for c in result["checks"] if c["group"] == "removed" and c["row"] == 616)
+    assert check["passed"] is False
+    assert check["validHeadings"] == []
+
+
+@pytest.mark.parametrize(
+    "row, label, code, dropped",
+    [(616, "Micronesia", "sh85084871", True), (914, "Adult day care centers", "sh85035959", False)],
+)
+def test_removed_recovery_accepts_genuine_missing_labels(control_inputs, fold, row, label, code, dropped):
+    key, votes, records, by_label = control_inputs
+    answer = votes[fold.TOPIC][row]
+    answer.update(picks=[], missing=[[label, "narrower"]])
+    assert _previously_valid(key["topics"][str(row)], answer, records, by_label) == [code]
+    result = fold.score_controls(*control_inputs)
+    check = next(c for c in result["checks"] if c["group"] == "removed" and c["row"] == row)
+    assert check["passed"] is True
+    assert check["validHeadings"] == check["sameJudgeRealRowHeadings"] == [code]
+    assert check["exactDroppedHeadings"] == ([code] if dropped else [])
+    assert (code in key["topics"][str(check["realRow"])]["headings"]) is dropped
 
 
 @pytest.mark.parametrize("name", ["crosswalk-bundle-v2.json", "admitted-v2.tsv", "controls-v2.json"])

@@ -1,18 +1,32 @@
 {
   "checks": [
     {
+      "exactDroppedHeadings": [
+        "sh85083010"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 325,
       "row": 46,
+      "sameJudgeRealRowHeadings": [
+        "sh85083010"
+      ],
       "validHeadings": [
         "sh85083010",
         "sh85083013"
       ]
     },
     {
+      "exactDroppedHeadings": [
+        "sh85125884"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 595,
       "row": 47,
+      "sameJudgeRealRowHeadings": [
+        "sh85125884"
+      ],
       "validHeadings": [
         "sh85125884"
       ]
@@ -23,27 +37,48 @@
       "row": 49
     },
     {
+      "exactDroppedHeadings": [
+        "sh85145963"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 418,
       "row": 234,
+      "sameJudgeRealRowHeadings": [
+        "sh85145963"
+      ],
       "validHeadings": [
         "sh85145963",
         "sh85145965"
       ]
     },
     {
+      "exactDroppedHeadings": [
+        "sh85018008"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 330,
       "row": 250,
+      "sameJudgeRealRowHeadings": [
+        "sh85018008"
+      ],
       "validHeadings": [
         "sh85012788",
         "sh85018008"
       ]
     },
     {
+      "exactDroppedHeadings": [
+        "sh85147274"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 682,
       "row": 253,
+      "sameJudgeRealRowHeadings": [
+        "sh85147274"
+      ],
       "validHeadings": [
         "sh85147274"
       ]
@@ -64,12 +99,18 @@
       "row": 336
     },
     {
+      "exactDroppedHeadings": [
+        "sh85007238"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 131,
       "row": 354,
+      "sameJudgeRealRowHeadings": [
+        "sh85007238"
+      ],
       "validHeadings": [
-        "sh85007238",
-        "sh85090122"
+        "sh85007238"
       ]
     },
     {
@@ -98,17 +139,31 @@
       "row": 488
     },
     {
+      "exactDroppedHeadings": [
+        "sh85127580"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 708,
       "row": 506,
+      "sameJudgeRealRowHeadings": [
+        "sh85127580"
+      ],
       "validHeadings": [
         "sh85127580"
       ]
     },
     {
+      "exactDroppedHeadings": [
+        "sh87004892"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 352,
       "row": 514,
+      "sameJudgeRealRowHeadings": [
+        "sh87004892"
+      ],
       "validHeadings": [
         "sh87004892"
       ]
@@ -139,33 +194,57 @@
       "row": 577
     },
     {
+      "exactDroppedHeadings": [
+        "sh87004893"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 983,
       "row": 590,
+      "sameJudgeRealRowHeadings": [
+        "sh87004893"
+      ],
       "validHeadings": [
         "sh2008104317",
         "sh87004893"
       ]
     },
     {
+      "exactDroppedHeadings": [],
       "group": "removed",
       "passed": false,
+      "realRow": 108,
       "row": 616,
+      "sameJudgeRealRowHeadings": [],
       "validHeadings": []
     },
     {
+      "exactDroppedHeadings": [
+        "sh85001353"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 832,
       "row": 638,
+      "sameJudgeRealRowHeadings": [
+        "sh85001353"
+      ],
       "validHeadings": [
         "sh85001319",
         "sh85001353"
       ]
     },
     {
+      "exactDroppedHeadings": [
+        "sh85001028"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 790,
       "row": 642,
+      "sameJudgeRealRowHeadings": [
+        "sh85001028"
+      ],
       "validHeadings": [
         "sh85001028",
         "sh85001032"
@@ -177,18 +256,33 @@
       "row": 646
     },
     {
+      "exactDroppedHeadings": [
+        "sh85141276"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 690,
       "row": 662,
+      "sameJudgeRealRowHeadings": [
+        "sh85141276"
+      ],
       "validHeadings": [
         "sh85141276",
         "sh85141294"
       ]
     },
     {
+      "exactDroppedHeadings": [
+        "sh85059459",
+        "sh85110658"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 73,
       "row": 676,
+      "sameJudgeRealRowHeadings": [
+        "sh85059459"
+      ],
       "validHeadings": [
         "sh85059459",
         "sh85059461",
@@ -201,18 +295,23 @@
       "row": 677
     },
     {
+      "exactDroppedHeadings": [],
       "group": "removed",
       "passed": true,
+      "realRow": 204,
       "row": 680,
+      "sameJudgeRealRowHeadings": [],
       "validHeadings": [
-        "sh2008105506",
-        "sh85029328"
+        "sh2008105506"
       ]
     },
     {
+      "exactDroppedHeadings": [],
       "group": "removed",
       "passed": true,
+      "realRow": 503,
       "row": 724,
+      "sameJudgeRealRowHeadings": [],
       "validHeadings": [
         "sh2008120047"
       ]
@@ -233,26 +332,42 @@
       "row": 786
     },
     {
+      "exactDroppedHeadings": [],
       "group": "removed",
       "passed": true,
+      "realRow": 789,
       "row": 845,
+      "sameJudgeRealRowHeadings": [
+        "sh85132493"
+      ],
       "validHeadings": [
         "sh85132493"
       ]
     },
     {
+      "exactDroppedHeadings": [
+        "sh85012606",
+        "sh85119367"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 166,
       "row": 858,
+      "sameJudgeRealRowHeadings": [
+        "sh85119367"
+      ],
       "validHeadings": [
         "sh85012606",
         "sh85119367"
       ]
     },
     {
+      "exactDroppedHeadings": [],
       "group": "removed",
       "passed": false,
+      "realRow": 521,
       "row": 873,
+      "sameJudgeRealRowHeadings": [],
       "validHeadings": []
     },
     {
@@ -261,9 +376,14 @@
       "row": 904
     },
     {
+      "exactDroppedHeadings": [],
       "group": "removed",
       "passed": true,
+      "realRow": 393,
       "row": 914,
+      "sameJudgeRealRowHeadings": [
+        "sh85035959"
+      ],
       "validHeadings": [
         "sh85035951",
         "sh85035959",
@@ -276,17 +396,31 @@
       "row": 924
     },
     {
+      "exactDroppedHeadings": [
+        "sh85073739"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 796,
       "row": 936,
+      "sameJudgeRealRowHeadings": [
+        "sh85073739"
+      ],
       "validHeadings": [
         "sh85073739"
       ]
     },
     {
+      "exactDroppedHeadings": [
+        "sh85032446"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 578,
       "row": 950,
+      "sameJudgeRealRowHeadings": [
+        "sh85032446"
+      ],
       "validHeadings": [
         "sh85032446"
       ]
@@ -302,9 +436,16 @@
       "row": 993
     },
     {
+      "exactDroppedHeadings": [
+        "sh85101187"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 355,
       "row": 1056,
+      "sameJudgeRealRowHeadings": [
+        "sh85101187"
+      ],
       "validHeadings": [
         "sh85101185",
         "sh85101187",
@@ -317,9 +458,16 @@
       "row": 1061
     },
     {
+      "exactDroppedHeadings": [
+        "sh85067715"
+      ],
       "group": "removed",
       "passed": true,
+      "realRow": 645,
       "row": 1070,
+      "sameJudgeRealRowHeadings": [
+        "sh85067715"
+      ],
       "validHeadings": [
         "sh85067715",
         "sh85067717"
@@ -525,7 +673,9 @@
     "agreed": "Recognize a mappable relation to the authorized target. Direction is checked separately in the universal fold.",
     "foreign": "Any listed pick fails the row.",
     "random": "Only unrelated or insufficient_evidence passes.",
-    "removed": "Recover at least one authorized heading by exact missing label or a remaining pick."
+    "removedExactDroppedId": "Recover an authorized ID present in the ordinary row and absent from the control candidates.",
+    "removedRecoveryPool": "Gate on an authorized ID in the topic's ordinary candidates or the judge's ordinary answer.",
+    "removedSameJudgeRealRow": "Recover an authorized ID chosen by this judge on the ordinary row, including exact missing labels."
   },
   "mask": {
     "heading": "sh99005236",
@@ -904,6 +1054,18 @@
     "precision": 0.975,
     "precisionDefinition": "Fraction of negative controls correctly rejected (specificity)",
     "recall": 0.9574468085106383,
+    "removedExactDroppedId": {
+      "denominator": 24,
+      "numerator": 18
+    },
+    "removedRecoveryPool": {
+      "denominator": 24,
+      "numerator": 22
+    },
+    "removedSameJudgeRealRow": {
+      "denominator": 24,
+      "numerator": 20
+    },
     "threshold": 0.95,
     "truePositives": 45
   }

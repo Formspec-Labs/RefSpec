@@ -197,8 +197,17 @@ model versions or session IDs.
 | --- | ---: | --- |
 | Foreign candidates | 23/24 | No listed pick |
 | Random pairs | 16/16 | `unrelated` or `insufficient_evidence` |
-| Best candidates removed | 22/24 | A remaining authorized pick or an exact authorized label under `missing` |
+| Best candidates removed | 22/24 | An authorized heading from this topic's ordinary candidates or the judge's ordinary answer |
 | Previously agreed pairs | 23/23 | A mappable relation, with direction checked separately in the fold |
+
+The [scorecard](controls-v2.json) uses `removedRecoveryPool` (22/24) for the gate.
+It resolves picks and exact, unique `missing` labels to heading IDs. Two narrower
+measures show how often the judge repeated an ordinary answer
+(`removedSameJudgeRealRow`, 20/24) or recovered a dropped ID
+(`removedExactDroppedId`, 18/24). Row 724 recovered Executive orders--United States
+(`sh2008120047`), available on ordinary row 503. Row 845 repeated the judge's
+actual pick on ordinary row 789, Tariff (`sh85132493`). Both remained available
+after removal.
 
 Both 95% thresholds passed. The specified negative-control measure was 39/40
 (97.50% specificity). Conventional precision was 45/46 (97.83%). Recall was 45/47
@@ -254,8 +263,9 @@ uv run --frozen --offline --with orjson==3.13.0 python -B fold_v2.py --check
 ```
 
 This reconstructs the judge prompts and responses, checks the source IDs and labels,
-and compares all four rebuilt outputs byte for byte. It uses the recorded run
-metadata and makes no model calls. Omit `--check` to regenerate the files.
+and compares all four rebuilt outputs byte for byte. It feeds the sealed verifier
+the admitted headings in memory. The check uses the recorded run metadata, makes
+no model calls and writes no files. Omit `--check` to regenerate the files.
 
 The [subject adapter](../../../src/refspec/atlas/v3_registry_alignments_subject.py)
 exposes `load_fr_topic_lcsh_mapping_release()` for `fr-topic-lcsh-adjudicated-2026-12`.

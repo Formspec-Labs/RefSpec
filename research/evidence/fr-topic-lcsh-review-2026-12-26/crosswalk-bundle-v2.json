@@ -87256,6 +87256,18 @@
     "precision": 0.975,
     "precisionDefinition": "Fraction of negative controls correctly rejected (specificity)",
     "recall": 0.9574468085106383,
+    "removedExactDroppedId": {
+      "denominator": 24,
+      "numerator": 18
+    },
+    "removedRecoveryPool": {
+      "denominator": 24,
+      "numerator": 22
+    },
+    "removedSameJudgeRealRow": {
+      "denominator": 24,
+      "numerator": 20
+    },
     "threshold": 0.95,
     "truePositives": 45
   },
@@ -87279,7 +87291,7 @@
     "blind/packet-8.md": "sha256:e4e8af0f51877092b419e3c2e45af96e7925d7b88b5183712d3a2db427b9113c",
     "blind/pairs-1.md": "sha256:2e973a2a8d95ec6a59d42754ac6a80322eda1fbd99ef0175f5c737d1c6735e59",
     "blind/pairs-2.md": "sha256:777a2bff3e4969f317e23e75bcbcecb12bcd4c5dcfeaa793da741ffd1a158cdd",
-    "controls-v2.json": "sha256:733266b0db1b1d23169a719e4cc5f4b3a47a6a31675ff4a0b6aef62aeec0d55a",
+    "controls-v2.json": "sha256:fddfc9ca3f02e6d6314366c9654d62fba6b9c19059c04ff1b525f25e48eda6ef",
     "disagreements-v2.tsv": "sha256:98452f6cfc17459f87c0df83ca9bfb341543afe6126036a3456845306f436ada",
     "federal-register-topics-zyte.json": "sha256:aba80a4dcacbffc7c9ec29eb88ea385ec313510fc8331d0f69078d940d1da35b",
     "key.json": "sha256:d2ea0a4de23ebdece943d11205b3ebe92a56f415ca0ef638623405a46291c3e2",

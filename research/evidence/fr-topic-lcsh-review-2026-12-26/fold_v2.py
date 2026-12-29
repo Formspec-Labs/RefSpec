@@ -11,7 +11,7 @@ import io
 import json
 import os
 import re
-import tempfile
+import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -225,13 +225,15 @@ def read_authorities(path, labels, suggested):
 
 
 def verify_admitted(path, admitted, records):
-    """Run the original verifier unchanged against a temporary matches.tsv of the new IDs."""
+    """Give the sealed verifier its expected path entirely in memory."""
     spec = importlib.util.spec_from_file_location("verified_lcsh", HERE / "verify_headings.py")
     verifier = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(verifier)
-    with tempfile.TemporaryDirectory() as folder:
-        verifier.HERE = Path(folder)
-        (verifier.HERE / "matches.tsv").write_bytes(tsv(admitted, "heading heading_name"))
+    # zipfile.Path supports the verifier's (HERE / "matches.tsv").open()
+    # without changing its code, patching global I/O or creating a directory.
+    with zipfile.ZipFile(io.BytesIO(), "w") as archive:
+        archive.writestr("matches.tsv", tsv(admitted, "heading heading_name"))
+        verifier.HERE = zipfile.Path(archive)
         verified = csv.DictReader(io.StringIO(verifier.verified(path)), delimiter="\t")
         actual = {r["heading"]: (r["marc"], int(r["line"])) for r in verified}
     expected = {r["heading"]: (records[r["heading"]]["marc"], records[r["heading"]]["line"]) for r in admitted}
@@ -247,7 +249,28 @@ def choices(row, entry, by_label):
         yield by_label.get(label), relation, "missing", label
 
 
+def removed_recovery(entry, row, real_id, real, ordinary_answer, records, by_label):
+    """Count each authorized answer only against this topic's ordinary question."""
+    candidates = set(real["headings"])
+    dropped = candidates.difference(entry["headings"])
+    chosen = {code for code, *_ in choices(ordinary_answer, real, by_label) if code}
+    authorized = {code for code, *_ in choices(row, entry, by_label) if code and records[code]["valid"]}
+    # Dropped IDs already belong to candidates. A real-row suggestion may be outside it.
+    return {
+        "realRow": real_id,
+        "validHeadings": sorted(authorized & (candidates | chosen)),
+        "sameJudgeRealRowHeadings": sorted(authorized & chosen),
+        "exactDroppedHeadings": sorted(authorized & dropped),
+    }
+
+
 def score_controls(key, votes, records, by_label):
+    real_rows = {}
+    for row_id, entry in key["topics"].items():
+        if entry["kind"] == "real":
+            if entry["topic"] in real_rows:
+                raise ValueError(f"Duplicate ordinary topic at row {row_id}")
+            real_rows[entry["topic"]] = (int(row_id), entry)
     checks = []
     for kind, stem in (("topics", TOPIC), ("pairs", PAIR)):
         for i, row in votes[stem].items():
@@ -259,26 +282,35 @@ def score_controls(key, votes, records, by_label):
                 if group != "agreed" or entry["heading"] != MASK["heading"] or records[entry["heading"]]["valid"]:
                     raise ValueError("Employment control mask drifted")
                 continue
+            check = {"group": group, "row": i}
             if group == "foreign":
                 passed = not row["picks"]
             elif group == "removed":
-                valid = sorted({code for code, *_ in choices(row, entry, by_label) if code and records[code]["valid"]})
-                passed = bool(valid)
+                real_id, real = real_rows[entry["topic"]]
+                check.update(removed_recovery(entry, row, real_id, real, votes[TOPIC][real_id], records, by_label))
+                passed = bool(check["validHeadings"])
             elif group == "random":
                 passed = row["verdict"] in OUTCOMES
             elif group == "agreed":
                 passed = records[entry["heading"]]["valid"] and row["verdict"] in RELATIONS
             else:
                 raise ValueError(f"Unexpected control group {group}")
-            check = {"group": group, "row": i, "passed": passed}
-            if group == "removed":
-                check["validHeadings"] = valid
+            check["passed"] = passed
             checks.append(check)
     if Counter(x["group"] for x in checks) != {"removed": 24, "foreign": 24, "random": 16, "agreed": 23}:
         raise ValueError("Planted controls changed")
     fp = sum(not x["passed"] for x in checks if x["group"] in {"random", "foreign"})
-    tp = sum(x["passed"] for x in checks if x["group"] in {"agreed", "removed"})
+    removed = [x for x in checks if x["group"] == "removed"]
+
+    def recovery(field):
+        return {"numerator": sum(bool(x[field]) for x in removed), "denominator": len(removed)}
+
+    pool = recovery("validHeadings")
+    tp = pool["numerator"] + sum(x["passed"] for x in checks if x["group"] == "agreed")
     score = {
+        "removedRecoveryPool": pool,
+        "removedSameJudgeRealRow": recovery("sameJudgeRealRowHeadings"),
+        "removedExactDroppedId": recovery("exactDroppedHeadings"),
         "negativeCount": 40,
         "falsePositives": fp,
         "precision": (40 - fp) / 40,
@@ -297,7 +329,9 @@ def score_controls(key, votes, records, by_label):
         "criteria": {
             "foreign": "Any listed pick fails the row.",
             "random": "Only unrelated or insufficient_evidence passes.",
-            "removed": "Recover at least one authorized heading by exact missing label or a remaining pick.",
+            "removedRecoveryPool": "Gate on an authorized ID in the topic's ordinary candidates or the judge's ordinary answer.",
+            "removedSameJudgeRealRow": "Recover an authorized ID chosen by this judge on the ordinary row, including exact missing labels.",
+            "removedExactDroppedId": "Recover an authorized ID present in the ordinary row and absent from the control candidates.",
             "agreed": "Recognize a mappable relation to the authorized target. Direction is checked separately in the universal fold.",
         },
     }
