@@ -207,9 +207,7 @@ def validate_agency_registry_events(rows):
         norm_originals = []
         for orig in raw_originals:
             if not isinstance(orig, str) or not orig.strip():
-                raise ValueError(
-                    f"agency-registry-events row {event_id!r} contains invalid/empty original: {orig!r}"
-                )
+                raise ValueError(f"agency-registry-events row {event_id!r} contains invalid/empty original: {orig!r}")
             norm_originals.append(orig.strip())
         norm_result = result.strip()
         if norm_result in norm_originals:

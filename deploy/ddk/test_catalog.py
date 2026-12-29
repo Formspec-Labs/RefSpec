@@ -52,7 +52,9 @@ ROSTER_SCHEMES = {
 def test_publisher_imports_shared_civic_tables_in_a_clean_process():
     subprocess.run(
         [
-            sys.executable, "-E", "-c",
+            sys.executable,
+            "-E",
+            "-c",
             """
 import sys
 import publish, catalog, sources
@@ -110,7 +112,9 @@ def check_civic_tables(files):
         key = sorted((p for p in properties if p.get("primaryKey")), key=lambda p: p["primaryKeyPosition"])
         assert [p["name"] for p in key] == TABLES[name].keys.split()
         schema = pq.read_schema(path)
-        assert {field.name for field in schema if field.nullable} == ({"parent_code"} if name == "naics-hierarchy" else set())
+        assert {field.name for field in schema if field.nullable} == (
+            {"parent_code"} if name == "naics-hierarchy" else set()
+        )
         discovery = discovery_record(spec)
         assert discovery["publishers"] == PUBLISHERS[name]
         if name in {"agency-crosswalks", "fr-topic-entity-links"}:
@@ -120,9 +124,9 @@ def check_civic_tables(files):
             assert (spec.role, spec.origin) == ("derived", "rule")
         else:
             assert (spec.role, spec.origin) == ("source_record", "publisher")
-        assert ("kind:linking" in spec.contract.get("tags", [])) == (name in {
-            "naics-hierarchy", "agency-crosswalks", "fr-topic-entity-links"
-        })
+        assert ("kind:linking" in spec.contract.get("tags", [])) == (
+            name in {"naics-hierarchy", "agency-crosswalks", "fr-topic-entity-links"}
+        )
 
 
 def test_committed_civic_tables_have_pinned_rows_and_column_descriptions(tmp_path, monkeypatch):
@@ -156,11 +160,19 @@ def test_blank_registry_source_directory_uses_default(monkeypatch):
         ("agency-crosswalks", "sam-org", lambda h, a, b: (h, a.rsplit("\t", 1)[0] + "\t ", b), "evidence_note"),
         ("agency-crosswalks", "sam-org", lambda h, a, b: (h, a + "\textra", b), "surplus columns"),
         ("agency-crosswalks", "opm-agency", lambda h, a, b: (h, a.rsplit("\t", 1)[0], b), "truncated columns"),
-        ("agency-crosswalks", "opm-agency", lambda h, a, b: (h, a.replace("exact_official_name", "unreviewed"), b),
-         "Unknown crosswalk basis"),
+        (
+            "agency-crosswalks",
+            "opm-agency",
+            lambda h, a, b: (h, a.replace("exact_official_name", "unreviewed"), b),
+            "Unknown crosswalk basis",
+        ),
         ("agency-crosswalks", "sam-org", lambda h, a, b: (h, a, a), "Duplicate source key"),
-        ("fr-topic-entity-links", "agency", lambda h, a, b: (h, a.replace("exactMatch", "broadMatch"), b),
-         "Invalid relation.*broadMatch"),
+        (
+            "fr-topic-entity-links",
+            "agency",
+            lambda h, a, b: (h, a.replace("exactMatch", "broadMatch"), b),
+            "Invalid relation.*broadMatch",
+        ),
         ("fr-topic-entity-links", "place", lambda h, a, b: (h.replace("provenance", "notes"), a, b), "TSV header"),
         ("fr-topic-entity-links", "place", lambda h, a, b: (h, a, a), "Duplicate Federal Register topic"),
     ],
@@ -319,7 +331,9 @@ def test_release(tmp_path):
     # Two SAM entities appear only as retained agency endpoints.
     schemes = atlas["scheme"].to_pylist()
     assert {slug: schemes.count(scheme) for slug, scheme in ROSTER_SCHEMES.items()} == {
-        "sam-org": 0, "opm-agency": 0, "treasury-account": 3_581,
+        "sam-org": 0,
+        "opm-agency": 0,
+        "treasury-account": 3_581,
     }
     assert sum(resource.startswith("urn:ref:federal-hierarchy-org:") for resource in concepts) == 2
     edges = pq.read_table(tmp_path / "data/atlas-relations.parquet")
@@ -355,8 +369,11 @@ def test_release(tmp_path):
     assert all(row["topic_resource"] == FR_TOPIC_PREFIX + row["topic"] for row in entity_links)
     assert {row["topic_resource"] for row in entity_links} <= concepts
     assert sum(row["target_iri"] in concepts for row in entity_links) == 22
-    assert all(row["target_iri"].startswith(("http://eurovoc.europa.eu/", "https://id.nlm.nih.gov/mesh/"))
-               for row in entity_links if row["target_iri"] not in concepts)
+    assert all(
+        row["target_iri"].startswith(("http://eurovoc.europa.eu/", "https://id.nlm.nih.gov/mesh/"))
+        for row in entity_links
+        if row["target_iri"] not in concepts
+    )
     for name, columns in {"ecfr-agencies": ("same_agency", "belongs_to"), "cfr-part-agencies": ("agency",)}.items():
         table = pq.read_table(tmp_path / f"data/{name}.parquet")
         for column in columns:
@@ -430,7 +447,9 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
     assert loaded.report["decision"] == "passed"
     ds_by_alias = {row["alias"]: row for row in loaded.catalog["datasets"]}
     proj_exts = loaded.catalog["extensions"]["urn:ddk:catalog:assembly"]["projectExtensions"]
-    emitted = [row["extensions"][PUBLISHER_DISCOVERY_EXT] for row in proj_exts if PUBLISHER_DISCOVERY_EXT in row["extensions"]]
+    emitted = [
+        row["extensions"][PUBLISHER_DISCOVERY_EXT] for row in proj_exts if PUBLISHER_DISCOVERY_EXT in row["extensions"]
+    ]
     assert len(emitted) == 1
     for rec in emitted[0]["records"]:
         obj = rec["target"]["definition"]["object"]
@@ -523,7 +542,16 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
                 dp.ExternalTableSpec(
                     ds_name,
                     contract,
-                    (dp.ExternalParquetObjectSpec(ds_name, rel_key, digest(pq_file), pq_file.stat().st_size, tbl.num_rows, url=f"https://data.spicygov.ai/{rel_key}"),),
+                    (
+                        dp.ExternalParquetObjectSpec(
+                            ds_name,
+                            rel_key,
+                            digest(pq_file),
+                            pq_file.stat().st_size,
+                            tbl.num_rows,
+                            url=f"https://data.spicygov.ai/{rel_key}",
+                        ),
+                    ),
                 )
             )
         peer_bundle = dp.build_external_generation_bundle(
@@ -544,8 +572,14 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
             local_parquet_paths=local_peer_paths,
             synthesize_iceberg=False,
         )
-        loaded_peer = load_catalog_artifacts(peer_bundle.catalog_dir, expected_lock_sha256=peer_bundle.lock_sha256, audience="public")
-        se2_rels = [r for r in relationships(peer_catalogs={"spicyentities": loaded_peer}) if r["target"].get("catalog") == "spicyentities"]
+        loaded_peer = load_catalog_artifacts(
+            peer_bundle.catalog_dir, expected_lock_sha256=peer_bundle.lock_sha256, audience="public"
+        )
+        se2_rels = [
+            r
+            for r in relationships(peer_catalogs={"spicyentities": loaded_peer})
+            if r["target"].get("catalog") == "spicyentities"
+        ]
         assert len(se2_rels) == 1
         rel = se2_rels[0]
         assert rel["source"]["dataset"] == ORG
@@ -570,12 +604,20 @@ def test_se2_relationship_adapts_to_both_v1_and_se2_bound_peers(tmp_path):
             bundle_dir=pdir / "ref_bundle",
             observed_at="2026-12-28T00:00:00Z",
             local_parquet_paths={"refspec/org.parquet": org_path},
-            imports={"spicyentities": {"id": loaded_peer.catalog["id"], "audience": "public", "lockSha256": peer_bundle.lock_sha256}},
+            imports={
+                "spicyentities": {
+                    "id": loaded_peer.catalog["id"],
+                    "audience": "public",
+                    "lockSha256": peer_bundle.lock_sha256,
+                }
+            },
             peer_catalogs={"spicyentities": loaded_peer},
             relationships=[rel],
             synthesize_iceberg=False,
         )
-        ref_loaded = load_catalog_artifacts(ref_bundle.catalog_dir, expected_lock_sha256=ref_bundle.lock_sha256, audience="public")
+        ref_loaded = load_catalog_artifacts(
+            ref_bundle.catalog_dir, expected_lock_sha256=ref_bundle.lock_sha256, audience="public"
+        )
         assert ref_loaded.report["decision"] == "passed"
         assert len(ref_loaded.catalog["relationships"]) == 1
         assert all(c["status"] == "passed" for c in ref_loaded.report["checks"])
@@ -607,7 +649,17 @@ def test_atlas_relation_effective_period_backfill_and_guards():
         "source_release",
     ]
     rows = [
-        ("s1", "a", "p", "b", "NativeRelationAssertion", None, "2024-01-01T00:00:00+00:00", "2024-12-31T00:00:00+00:00", "urn:rel:2026-01-01"),
+        (
+            "s1",
+            "a",
+            "p",
+            "b",
+            "NativeRelationAssertion",
+            None,
+            "2024-01-01T00:00:00+00:00",
+            "2024-12-31T00:00:00+00:00",
+            "urn:rel:2026-01-01",
+        ),
         ("s2", "a", "p", "c", "NativeRelationAssertion", None, "   ", "", "urn:rel:fr-topics:2025-06-15"),
         ("s3", "a", "p", "d", "NativeRelationAssertion", None, None, None, "urn:rel:undated"),
     ]
@@ -626,7 +678,19 @@ def test_atlas_relation_effective_period_backfill_and_guards():
     with pytest.raises(ValueError, match="< start"):
         backfill_atlas_relation_effective_periods(
             cols,
-            [("s5", "a", "p", "b", "NativeRelationAssertion", None, "2025-05-01T01:00:00+00:00", "2025-05-01T00:30:00Z", None)],
+            [
+                (
+                    "s5",
+                    "a",
+                    "p",
+                    "b",
+                    "NativeRelationAssertion",
+                    None,
+                    "2025-05-01T01:00:00+00:00",
+                    "2025-05-01T00:30:00Z",
+                    None,
+                )
+            ],
         )
     # Invalid calendar dates must be rejected even on pre-existing strings.
     with pytest.raises(ValueError, match="valid ISO"):

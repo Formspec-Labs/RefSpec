@@ -170,8 +170,11 @@ def test_blocked_geography_remains_searchable(tmp_path):
 @pytest.mark.parametrize(("filename", "format_number"), [(MANIFEST_FILE, FORMAT), ("manifest-2.json", 2)])
 def test_the_binary_counts_range_members_but_keeps_them_out_of_named_links(tmp_path, filename, format_number):
     manifest = {
-        "version": "v", "format": format_number, "avgLength": 1,
-        "firsts": [0], "lists": [{"slug": name} for name in ("cfr", "agency", "usc")],
+        "version": "v",
+        "format": format_number,
+        "avgLength": 1,
+        "firsts": [0],
+        "lists": [{"slug": name} for name in ("cfr", "agency", "usc")],
     }
     rows = [
         {
@@ -199,7 +202,13 @@ def test_reviewed_writers_and_acronyms_are_in_the_current_manifest_only(tmp_path
     old = tmp_path / "manifest-2.json"
     old.write_text("stale")
     slugs = ("agency", "ecfr-agency", "cfr")
-    manifest = {"version": "v", "format": FORMAT, "avgLength": 1, "firsts": [0], "lists": [{"slug": name} for name in slugs]}
+    manifest = {
+        "version": "v",
+        "format": FORMAT,
+        "avgLength": 1,
+        "firsts": [0],
+        "lists": [{"slug": name} for name in slugs],
+    }
     path.write_text(json.dumps(manifest))
     epa = "environmental-protection-agency"
     office = "office-of-secretary-of-labor"

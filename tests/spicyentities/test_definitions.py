@@ -134,7 +134,7 @@ def test_packaged_definition_shapes_and_examples() -> None:
 def test_wikidata_congress_member_authority() -> None:
     capture = json.loads((FIXTURES / "wikidata-bioguide-P1157.json").read_bytes())
     assert capture["meta"] == [{"id": "P1157", "name": "US Congress Bio ID"}]
-    member_id, = capture["rows"]["Q809210"]["P1157"]
+    (member_id,) = capture["rows"]["Q809210"]["P1157"]
     assert member_id["str"] == "S001045"
     assert re.fullmatch(BIOGUIDE_DEFINITION["logicalTypeOptions"]["pattern"], member_id["str"])
     assert WIKIDATA_BIOGUIDE_ID == "https://www.wikidata.org/entity/P1157"
@@ -267,7 +267,7 @@ def test_slice1_wheel_install_and_excluded_surfaces(tmp_path: Path) -> None:
         check=True,
     )
     site_packages = tmp_path / "site-packages"
-    wheel, = tmp_path.glob("refspec-*.whl")
+    (wheel,) = tmp_path.glob("refspec-*.whl")
     resource_prefix = "refspec/resources/spicyentities/"
     module_prefix = "refspec/spicyentities/"
     with ZipFile(wheel) as archive:
@@ -283,7 +283,9 @@ def test_slice1_wheel_install_and_excluded_surfaces(tmp_path: Path) -> None:
 
     subprocess.run(
         [
-            sys.executable, "-B", "-c",
+            sys.executable,
+            "-B",
+            "-c",
             """
 from pathlib import Path
 
@@ -401,29 +403,99 @@ def test_identifier_scheme_registry_fields() -> None:
             assert resolver.startswith("https://") and "$1" in resolver, name
 
     # The merge-guard anchors the design review named, pinned explicitly.
-    for safe in ("gov-unit-id", "bioguide-id", "sec-cik", "uei", "npi", "fjc-nid", "wikidata-qid", "lei", "ipeds-unitid",
-                 "thomas-committee-id", "pacer-pcl-court-id", "courtlistener-person-id", "courtlistener-docket-id",
-                 "scdb-justice-id", "state-abbr", "state-fips", "county-fips-2020", "county-fips-2022",
-                 "cd-118", "cd-119", "cd-120", "sldl", "sldu", "zcta5", "ocd-division-id"):
+    for safe in (
+        "gov-unit-id",
+        "bioguide-id",
+        "sec-cik",
+        "uei",
+        "npi",
+        "fjc-nid",
+        "wikidata-qid",
+        "lei",
+        "ipeds-unitid",
+        "thomas-committee-id",
+        "pacer-pcl-court-id",
+        "courtlistener-person-id",
+        "courtlistener-docket-id",
+        "scdb-justice-id",
+        "state-abbr",
+        "state-fips",
+        "county-fips-2020",
+        "county-fips-2022",
+        "cd-118",
+        "cd-119",
+        "cd-120",
+        "sldl",
+        "sldu",
+        "zcta5",
+        "ocd-division-id",
+    ):
         assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
     # Phase 2 evidence: LDA House IDs collide upstream (ss-cx8b); Bioguide re-issues
     # retired IDs (ss-azfz); ICPSR changes on party switch; page titles rename;
     # LDA lobbyist IDs repeat across filings and Senate nominations are event-keys (REF-086);
     # CT towns span two 10-digit COUSUB GEOIDs across legacy counties and 2022+ Planning Regions.
-    for unsafe in ("census-cog-id", "fec-candidate-id", "ein", "house-committee-code", "lda-client-id", "lda-lobbyist-id",
-                   "federal-register-document-number", "lda-registrant-id", "bioguide-previous-id",
-                   "ct-town-fips", "ct-witness-appearance-key", "senate-nomination-id",
-                   "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id",
-                   "fpds-agency-code", "omb-agency-bureau-code", "federal-hierarchy-org-id", "lcnaf-id"):
+    for unsafe in (
+        "census-cog-id",
+        "fec-candidate-id",
+        "ein",
+        "house-committee-code",
+        "lda-client-id",
+        "lda-lobbyist-id",
+        "federal-register-document-number",
+        "lda-registrant-id",
+        "bioguide-previous-id",
+        "ct-town-fips",
+        "ct-witness-appearance-key",
+        "senate-nomination-id",
+        "icpsr-id",
+        "wikipedia-title",
+        "ballotpedia-title",
+        "house-history-id",
+        "sec-series-id",
+        "fpds-agency-code",
+        "omb-agency-bureau-code",
+        "federal-hierarchy-org-id",
+        "lcnaf-id",
+    ):
         assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
     # The schemes whose values are reused or shared say so.
-    for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id", "lda-lobbyist-id",
-                  "lda-registrant-id", "bioguide-id", "bioguide-previous-id", "icpsr-id", "ipeds-unitid",
-                  "wikipedia-title", "ballotpedia-title", "lcnaf-id", "federal-hierarchy-org-id", "fjc-court-id",
-                  "ct-witness-appearance-key", "courtlistener-docket-id", "courtlistener-person-id",
-                  "scdb-justice-id", "senate-nomination-id", "state-abbr", "state-fips",
-                  "county-fips-2020", "county-fips-2022", "ct-town-fips", "cd-118", "cd-119", "cd-120",
-                  "sldu", "sldl", "census-cog-id", "zcta5", "ocd-division-id"):
+    for noted in (
+        "uei",
+        "ein",
+        "house-committee-code",
+        "fjc-nid",
+        "lda-client-id",
+        "lda-lobbyist-id",
+        "lda-registrant-id",
+        "bioguide-id",
+        "bioguide-previous-id",
+        "icpsr-id",
+        "ipeds-unitid",
+        "wikipedia-title",
+        "ballotpedia-title",
+        "lcnaf-id",
+        "federal-hierarchy-org-id",
+        "fjc-court-id",
+        "ct-witness-appearance-key",
+        "courtlistener-docket-id",
+        "courtlistener-person-id",
+        "scdb-justice-id",
+        "senate-nomination-id",
+        "state-abbr",
+        "state-fips",
+        "county-fips-2020",
+        "county-fips-2022",
+        "ct-town-fips",
+        "cd-118",
+        "cd-119",
+        "cd-120",
+        "sldu",
+        "sldl",
+        "census-cog-id",
+        "zcta5",
+        "ocd-division-id",
+    ):
         assert _refspec_props(definitions[noted], "usageNote"), noted
 
 
@@ -435,12 +507,23 @@ def test_fiscal_codes_are_namespaced_and_shared_codes_are_attributes() -> None:
     definitions = load_all_definitions()
     attributes = ("cgac", "frec", "omb-agency-code", "treasury-agency-code", "fjc-court-id")
     for name in attributes:
-        assert [p["value"] for p in definitions[name]["customProperties"] if p["property"] == "conceptKind"] == ["attribute"]
-    for name in ("cgac", "frec", "omb-agency-code", "treasury-agency-code", "fpds-agency-code", "omb-agency-bureau-code"):
-        note, = _refspec_props(definitions[name], "usageNote")
+        assert [p["value"] for p in definitions[name]["customProperties"] if p["property"] == "conceptKind"] == [
+            "attribute"
+        ]
+    for name in (
+        "cgac",
+        "frec",
+        "omb-agency-code",
+        "treasury-agency-code",
+        "fpds-agency-code",
+        "omb-agency-bureau-code",
+    ):
+        (note,) = _refspec_props(definitions[name], "usageNote")
         assert "never store a bare code" in note and "urn:ref:" in note, name
     same_digits = re.compile(definitions["cgac"]["logicalTypeOptions"]["pattern"])
-    assert same_digits.fullmatch("020") and re.fullmatch(definitions["omb-agency-code"]["logicalTypeOptions"]["pattern"], "020")
+    assert same_digits.fullmatch("020") and re.fullmatch(
+        definitions["omb-agency-code"]["logicalTypeOptions"]["pattern"], "020"
+    )
 
 
 def test_house_committee_code_admits_published_lcnaf_system_codes() -> None:
@@ -471,10 +554,7 @@ def test_bioguide_pattern_is_a_superset_of_wikidata_p1157_constraint() -> None:
     p1157_constraint = re.compile(r"[A-Z]00[01]\d{3}", re.ASCII)
     ours = re.compile(BIOGUIDE_DEFINITION["logicalTypeOptions"]["pattern"])
     samples = [
-        f"{letter}00{fourth}{tail:03d}"
-        for letter in ("A", "M", "Z")
-        for fourth in (0, 1)
-        for tail in (0, 1, 197, 999)
+        f"{letter}00{fourth}{tail:03d}" for letter in ("A", "M", "Z") for fourth in (0, 1) for tail in (0, 1, 197, 999)
     ]
     for value in samples:
         assert p1157_constraint.fullmatch(value)
@@ -503,9 +583,19 @@ def test_ref086_person_scheme_patterns_match_identically_in_duckdb_re2_and_pytho
         "senate-nomination-id": (
             ["108-pn-1", "108-pn-1019-1", "117-pn-1783", "119-pn-730-68"],
             [
-                "", "117-PN-1783", " 117-pn-1783", "117-pn-1783 ", "117-pn-1783\n",
-                "0-pn-1", "117-pn-0", "117-pn-01", "117-pn-1-0", "117-pn-1-00",
-                "117-pn-1-01", "PN1783", "117-hr-1",
+                "",
+                "117-PN-1783",
+                " 117-pn-1783",
+                "117-pn-1783 ",
+                "117-pn-1783\n",
+                "0-pn-1",
+                "117-pn-0",
+                "117-pn-01",
+                "117-pn-1-0",
+                "117-pn-1-00",
+                "117-pn-1-01",
+                "PN1783",
+                "117-hr-1",
             ],
         ),
     }
@@ -645,8 +735,16 @@ def test_census_geography_and_docket_definitions_authorities_and_ring_isolation(
     from refspec.spicyentities import CENSUS_GEOID_GUIDANCE_URL, CENSUS_TIGER_GEOGRAPHY_AUTHORITY_URI
 
     census_geoid_schemes = (
-        "state-fips", "county-fips-2020", "county-fips-2022",
-        "ct-town-fips", "cd-118", "cd-119", "cd-120", "sldu", "sldl", "zcta5",
+        "state-fips",
+        "county-fips-2020",
+        "county-fips-2022",
+        "ct-town-fips",
+        "cd-118",
+        "cd-119",
+        "cd-120",
+        "sldu",
+        "sldl",
+        "zcta5",
     )
     for stem in census_geoid_schemes:
         defn = load_definition(stem)
@@ -657,7 +755,10 @@ def test_census_geography_and_docket_definitions_authorities_and_ring_isolation(
     assert CENSUS_TIGER_GEOGRAPHY_AUTHORITY_URI in ct_urls
 
     cd120_urls = {entry["url"] for entry in load_definition("cd-120")["authoritativeDefinitions"]}
-    assert "https://www2.census.gov/programs-surveys/decennial/rdo/mapping-files/2027/120-congressional-district-befs/" in cd120_urls
+    assert (
+        "https://www2.census.gov/programs-surveys/decennial/rdo/mapping-files/2027/120-congressional-district-befs/"
+        in cd120_urls
+    )
     assert all("120th-congressional-district-files.html" not in url for url in cd120_urls)
 
     ocd_urls = {entry["url"] for entry in load_definition("ocd-division-id")["authoritativeDefinitions"]}

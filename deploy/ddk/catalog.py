@@ -636,13 +636,23 @@ TABLES = {
 }
 # Tables whose matches were made by models, not by a rule or a publisher.
 MODEL_TABLES = {
-    "ecfr-agencies", "cfr-part-agencies", "omb-agency-codes", "subject-headings",
-    "agency-crosswalks", "fr-topic-entity-links",
+    "ecfr-agencies",
+    "cfr-part-agencies",
+    "omb-agency-codes",
+    "subject-headings",
+    "agency-crosswalks",
+    "fr-topic-entity-links",
 }
 # Everything RefSpec works out from the sources. The rest are records as their source has them.
-DERIVED_TABLES = {
-    name for name in TABLES if name.startswith("atlas-") or name in {"agency-anchors", "identifier-definitions", *SCHEMAS}
-} | MODEL_TABLES | {"naics-hierarchy"}
+DERIVED_TABLES = (
+    {
+        name
+        for name in TABLES
+        if name.startswith("atlas-") or name in {"agency-anchors", "identifier-definitions", *SCHEMAS}
+    }
+    | MODEL_TABLES
+    | {"naics-hierarchy"}
+)
 PRESETS = [
     {
         "id": "epa",
@@ -939,11 +949,7 @@ def _peer_dataset_aliases(peer_catalog) -> set[str]:
     doc = getattr(peer_catalog, "catalog", peer_catalog)
     if not isinstance(doc, dict):
         return set()
-    return {
-        str(ds.get("alias"))
-        for ds in (doc.get("datasets") or ())
-        if isinstance(ds, dict) and ds.get("alias")
-    }
+    return {str(ds.get("alias")) for ds in (doc.get("datasets") or ()) if isinstance(ds, dict) and ds.get("alias")}
 
 
 def _peer_dataset_columns(doc: dict, alias: str) -> set[str]:
@@ -956,11 +962,7 @@ def _peer_dataset_columns(doc: dict, alias: str) -> set[str]:
     )
     if isinstance(props, dict):
         return {str(name) for name in props}
-    return {
-        str(item["name"])
-        for item in props
-        if isinstance(item, dict) and item.get("name")
-    }
+    return {str(item["name"]) for item in props if isinstance(item, dict) and item.get("name")}
 
 
 def spicyentities_target(peer_catalog=None):
@@ -1145,9 +1147,7 @@ def relationships(peer_catalogs=None):
             "Inspect docket, comment and document counts by Regulations.gov code.",
             peer,
         )
-    se_target, se_key, se_when = spicyentities_target(
-        peer_catalogs.get("spicyentities") if peer_catalogs else None
-    )
+    se_target, se_key, se_when = spicyentities_target(peer_catalogs.get("spicyentities") if peer_catalogs else None)
     yield relationship(
         ORG,
         "slug",
@@ -1268,7 +1268,10 @@ LAWS = [
 REGULATIONS = [{"name": "Office of the Federal Register (eCFR)", "url": "https://www.ecfr.gov/"}]
 ORDERS = [
     {"name": "National Archives", "url": "https://www.archives.gov/federal-register/executive-orders/disposition"},
-    {"name": "Office of the Federal Register", "url": "https://www.federalregister.gov/presidential-documents/executive-orders"},
+    {
+        "name": "Office of the Federal Register",
+        "url": "https://www.federalregister.gov/presidential-documents/executive-orders",
+    },
 ]
 FORMS = [{"name": "Office of Information and Regulatory Affairs", "url": "https://www.reginfo.gov/public/do/PRAXML"}]
 PUBLISHERS = {
@@ -1276,36 +1279,71 @@ PUBLISHERS = {
         {"name": "Office of the Federal Register (topics)", "url": "https://www.federalregister.gov/topics"},
         {"name": "Library of Congress (Subject Headings)", "url": "https://id.loc.gov/authorities/subjects.html"},
     ],
-    "cfr": REGULATIONS, "ecfr": REGULATIONS, "executive": ORDERS, "omb": FORMS, "law": LAWS, "laws": LAWS, "usc": LAWS,
+    "cfr": REGULATIONS,
+    "ecfr": REGULATIONS,
+    "executive": ORDERS,
+    "omb": FORMS,
+    "law": LAWS,
+    "laws": LAWS,
+    "usc": LAWS,
     "county": [
-        {"name": "U.S. Census Bureau", "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html"},
+        {
+            "name": "U.S. Census Bureau",
+            "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html",
+        },
     ],
     "naics": [{"name": "U.S. Census Bureau (NAICS)", "url": "https://www.census.gov/naics/"}],
-    "psc": [{"name": "General Services Administration (Product and Service Codes)", "url": "https://www.acquisition.gov/psc-manual/all"}],
-    "fec-codes": [{"name": "Federal Election Commission", "url": "https://www.fec.gov/campaign-finance-data/committee-master-file-description/"}],
+    "psc": [
+        {
+            "name": "General Services Administration (Product and Service Codes)",
+            "url": "https://www.acquisition.gov/psc-manual/all",
+        }
+    ],
+    "fec-codes": [
+        {
+            "name": "Federal Election Commission",
+            "url": "https://www.fec.gov/campaign-finance-data/committee-master-file-description/",
+        }
+    ],
     "usc-titles": [LAWS[0]],
 }
-RULES = [{"name": "Office of the Federal Register (final rules)", "url": "https://www.federalregister.gov/documents/current"}]
+RULES = [
+    {"name": "Office of the Federal Register (final rules)", "url": "https://www.federalregister.gov/documents/current"}
+]
 REFSPEC = {"name": "Formspec Labs LLC (RefSpec)", "url": "https://github.com/Formspec-Labs/RefSpec"}
-REGISTER_AGENCIES = {"name": "Office of the Federal Register (agency list)", "url": "https://www.federalregister.gov/agencies"}
+REGISTER_AGENCIES = {
+    "name": "Office of the Federal Register (agency list)",
+    "url": "https://www.federalregister.gov/agencies",
+}
 GOVINFO = {"name": "U.S. Government Publishing Office (GovInfo)", "url": "https://www.govinfo.gov/"}
 REGULATIONS_GOV = {"name": "Regulations.gov (agency list)", "url": "https://api.regulations.gov/v4/agencies"}
-FEDERAL_HIERARCHY = {"name": "General Services Administration (SAM.gov Federal Hierarchy)", "url": "https://open.gsa.gov/api/fh-public-api/"}
+FEDERAL_HIERARCHY = {
+    "name": "General Services Administration (SAM.gov Federal Hierarchy)",
+    "url": "https://open.gsa.gov/api/fh-public-api/",
+}
 ECFR_AGENCIES = {"name": "Office of the Federal Register (eCFR agency list)", "url": "https://www.ecfr.gov/agencies"}
-OPM = {"name": "Office of Personnel Management (workforce codes)", "url": "https://data.opm.gov/data-standards/ehri-data-standards"}
+OPM = {
+    "name": "Office of Personnel Management (workforce codes)",
+    "url": "https://data.opm.gov/data-standards/ehri-data-standards",
+}
 USASPENDING = {"name": "USAspending.gov, U.S. Treasury", "url": "https://www.usaspending.gov/"}
 ROSTERS = [REGISTER_AGENCIES, FEDERAL_HIERARCHY, OPM, ECFR_AGENCIES, REGULATIONS_GOV]
-PUBLISHERS.update({
-    "naics-hierarchy": [*PUBLISHERS["naics"], REFSPEC],
-    "agency-crosswalks": [FEDERAL_HIERARCHY, OPM, REGISTER_AGENCIES, REFSPEC],
-    "fr-topic-entity-links": [
-        {"name": "Office of the Federal Register (topics)", "url": "https://www.federalregister.gov/topics"},
-        REGISTER_AGENCIES,
-        {"name": "Publications Office of the European Union (EuroVoc)", "url": "https://op.europa.eu/en/web/eu-vocabularies/eurovoc"},
-        {"name": "National Library of Medicine (MeSH)", "url": "https://www.nlm.nih.gov/mesh/meshhome.html"},
-        REFSPEC,
-    ],
-})
+PUBLISHERS.update(
+    {
+        "naics-hierarchy": [*PUBLISHERS["naics"], REFSPEC],
+        "agency-crosswalks": [FEDERAL_HIERARCHY, OPM, REGISTER_AGENCIES, REFSPEC],
+        "fr-topic-entity-links": [
+            {"name": "Office of the Federal Register (topics)", "url": "https://www.federalregister.gov/topics"},
+            REGISTER_AGENCIES,
+            {
+                "name": "Publications Office of the European Union (EuroVoc)",
+                "url": "https://op.europa.eu/en/web/eu-vocabularies/eurovoc",
+            },
+            {"name": "National Library of Medicine (MeSH)", "url": "https://www.nlm.nih.gov/mesh/meshhome.html"},
+            REFSPEC,
+        ],
+    }
+)
 # Where each agency table's facts come from, read from the code and the
 # reviewed files in plans/ that build it. A table missing here fails the build.
 AGENCY_SOURCES = {
@@ -1330,15 +1368,24 @@ AGENCY_SOURCES = {
 # The publishers of the vocabularies that US_CIVIC_CORE_SCHEMES and
 # us_civic_pack.SCHEME_LABELS select. The atlas tables hold no others.
 VOCABULARY_SOURCES = [
-    {"name": "Library of Congress and Congressional Research Service (Congress.gov)", "url": "https://www.congress.gov/help/field-values"},
+    {
+        "name": "Library of Congress and Congressional Research Service (Congress.gov)",
+        "url": "https://www.congress.gov/help/field-values",
+    },
     *LAWS,
     {"name": "Office of the Federal Register", "url": "https://www.federalregister.gov/"},
     *REGULATIONS,
     {"name": "Government Accountability Office", "url": "https://www.gao.gov/"},
-    {"name": "Office of Management and Budget (Circular A-11)", "url": "https://www.whitehouse.gov/omb/information-resources/guidance/circulars/"},
+    {
+        "name": "Office of Management and Budget (Circular A-11)",
+        "url": "https://www.whitehouse.gov/omb/information-resources/guidance/circulars/",
+    },
     {"name": "Bureau of the Fiscal Service, U.S. Treasury", "url": "https://fiscal.treasury.gov/accounting/"},
     USASPENDING,
-    {"name": "General Services Administration (SAM.gov Assistance Listings)", "url": "https://open.gsa.gov/api/assistance-listings-api/"},
+    {
+        "name": "General Services Administration (SAM.gov Assistance Listings)",
+        "url": "https://open.gsa.gov/api/assistance-listings-api/",
+    },
     {"name": "Office of Information and Regulatory Affairs (Unified Agenda)", "url": "https://www.reginfo.gov/"},
     {"name": "Federal Energy Regulatory Commission (eLibrary)", "url": "https://www.ferc.gov/"},
     {"name": "U.S. Congress lobbying disclosures (LDA.gov)", "url": "https://lda.gov/"},
@@ -1416,17 +1463,21 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
             }
         ]
         if name == "fr-topic-entity-links":
-            terms.append({
-                "label": "EuroVoc and MeSH place names retain their upstream reuse terms",
-                "scope": "data",
-                "url": "https://github.com/Formspec-Labs/RefSpec/blob/main/NOTICE",
-            })
+            terms.append(
+                {
+                    "label": "EuroVoc and MeSH place names retain their upstream reuse terms",
+                    "scope": "data",
+                    "url": "https://github.com/Formspec-Labs/RefSpec/blob/main/NOTICE",
+                }
+            )
         if name in DERIVED_TABLES:
-            terms.append({
-                "label": "RefSpec links and matches — CC BY 4.0 (Formspec Labs LLC)",
-                "scope": "derivedView",
-                "url": "https://creativecommons.org/licenses/by/4.0/",
-            })
+            terms.append(
+                {
+                    "label": "RefSpec links and matches — CC BY 4.0 (Formspec Labs LLC)",
+                    "scope": "derivedView",
+                    "url": "https://creativecommons.org/licenses/by/4.0/",
+                }
+            )
         return {
             "target": target,
             "publishers": PUBLISHERS[name],
@@ -1452,7 +1503,11 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
                     "url": "https://creativecommons.org/licenses/by/4.0/",
                 },
             ],
-            **({"cautions": [CAUTIONS.get(name, MATCHED_BY_MODELS)]} if name in MODEL_TABLES or name in CAUTIONS else {}),
+            **(
+                {"cautions": [CAUTIONS.get(name, MATCHED_BY_MODELS)]}
+                if name in MODEL_TABLES or name in CAUTIONS
+                else {}
+            ),
         }
     if name.startswith("usc-"):
         return {
@@ -1508,7 +1563,10 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
         "target": target,
         "publishers": [
             *VOCABULARY_SOURCES,
-            {"name": "Formspec Labs LLC (RefSpec US Civic Core Vocabulary Pack)", "url": "https://github.com/Formspec-Labs/RefSpec"}
+            {
+                "name": "Formspec Labs LLC (RefSpec US Civic Core Vocabulary Pack)",
+                "url": "https://github.com/Formspec-Labs/RefSpec",
+            },
         ],
         "terms": [
             {
@@ -1578,13 +1636,15 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
         local_parquet_paths=paths,
         imports=imports,
         peer_catalogs=bound,
-        identities=[{
-            "dataset": ORG,
-            "kind": "key",
-            "scope": "dataset_version",
-            "meaning": "Unique Federal Register agency slug in this registry version.",
-            "fields": [{"path": [{"field": "slug"}], "virtual": False, "physicalType": "string"}],
-        }],
+        identities=[
+            {
+                "dataset": ORG,
+                "kind": "key",
+                "scope": "dataset_version",
+                "meaning": "Unique Federal Register agency slug in this registry version.",
+                "fields": [{"path": [{"field": "slug"}], "virtual": False, "physicalType": "string"}],
+            }
+        ],
         relationships=list(relationships(peer_catalogs=bound)),
         extensions={
             dp.LOOKUP_KEYS_EXT: LOOKUPS,
