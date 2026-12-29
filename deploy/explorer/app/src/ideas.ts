@@ -6,6 +6,7 @@ import { citationsIn, fold, forms, place, tokens } from './text.ts';
 export type How = '' | 'same' | 'close' | 'words' | 'derived_2hop';
 export type Member = [list: number, local: string, name: string, how: How];
 export type Near = [key: string, name: string, via?: string];
+export type Topic = [key: string, name: string, rules: number, see?: 1];
 /** One thing that several lists name. data/ideas.py groups them. */
 export interface Idea {
   k: string; n: string; m: Member[];
@@ -20,8 +21,12 @@ export interface Idea {
   /** How many regulations are filed under it. */
   r?: number;
   w?: Near[]; v?: Near[]; s?: Near[];
-  /** Federal Register topics with regulations: its own, or else the nearest that data/ideas.py found. */
-  t?: [topic: string, name: string, rules: number][];
+  /** Federal Register topics that its regulations are filed under. With `see`, the Register's thesaurus sends this name there. */
+  t?: Topic[];
+  /** Without any, others to try. data/ideas.py finds them. */
+  o?: Topic[];
+  /** Regulations whose title has one of its names, and that name. */
+  p?: [part: string, title: string, code: string, name: string][];
 }
 
 const file = (name: string | number) => `${manifest.ideas.at}/${name}`;

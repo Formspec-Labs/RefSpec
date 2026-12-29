@@ -65,7 +65,7 @@ export function Read() {
   return (
     <>
       <h1>What is this text about?</h1>
-      <p class="lead">Paste a passage to find subjects, agencies and legal references. Then read it in a doctor’s words, or in Japanese.</p>
+      <p class="lead">Paste a passage to find subjects, agencies and legal references. Then swap them into medical or Japanese terms.</p>
       <label class="over" for="text">Your text</label>
       <textarea id="text" maxLength={6000} defaultValue={draft} onInput={(e) => (draft = e.currentTarget.value)} />
       <p class="pages"><button type="button" class="go" onClick={() => setText(draft)}>Find the ideas</button></p>

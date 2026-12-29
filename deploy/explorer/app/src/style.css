@@ -108,4 +108,4 @@ ol.strand{list-style:none;margin:0;padding:0}.tie b{display:block;color:var(--in
 .free .more{font:inherit;font-weight:500;color:var(--mark)}.pages.moves{margin-top:4px;max-width:none}
 @media(max-width:640px){.free form{display:grid;grid-template-columns:1fr auto}.subject:first-child{grid-column:1/-1;border-bottom:var(--line)}.subject+.subject{border-left:0}.subject label{min-width:62px}}
 .hint{margin-bottom:12px}
-.tell h2+p{margin-bottom:6px}.tell h2+p+p{margin-bottom:14px}
+.tell .rows+p{margin:12px 0 4px}.tell .rows+p+p{margin:0 0 14px}.tell .rows:empty{border:0}

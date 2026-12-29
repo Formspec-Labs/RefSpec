@@ -7478,10 +7478,15 @@ split of REF-100. Two facts behind the subject question lived only in the site.
   of Congress headings. It follows `ecfr-agencies`, which also holds matches by Claude models: a table of its own, marked
   as made by a model, with the way each match was agreed in `match_basis`. REF-092's reason still keeps the matches out
   of every Atlas mapping release.
-- `deploy/explorer/data/ideas.py` now works out which topics with regulations are nearest to a thing that has none, so
-  "dogs" leads to Pets. The page only shows them. The rule takes the ideas just above a thing and those beside it under the
-  same wider idea, and puts topics with the fewest regulations first. It needs the Library's hierarchy, which the
-  checkout does not hold, so the catalog has no table of it.
+- `deploy/explorer/data/ideas.py` now works out, for each thing, which topics its regulations are filed under, which others
+  to try, and which regulations use another name for it. The page only shows them.
+  - The Federal Register's thesaurus counts: it sends "Vaccines" to Immunization, so vaccines lead to its 10 regulations.
+  - Others come from one or two steps up the hierarchy. The first version also took everything beside a thing and put the
+    shortest lists first, so vaccines led to Coffee and salt to Gemstones. A neighbor now stays only when a publisher gives
+    it a name that holds the thing's own, as "Companion dogs" is a name for Pets.
+  - "Drones" reaches 14 CFR 107 because EuroVoc also calls them "unmanned aircraft", which is in its title. A name of one word
+    counts only when it is the heading, because "Regulation" is another name for Social control.
+  - All of this needs the libraries' lists, which the checkout does not hold, so the catalog has no table of it.
 
 "Mattresses" finds its three regulations by the words of their headings, which are in `cfr-parts`. That is a search and not
 a link: the Federal Register files no regulation under its topic "Mattresses and mattress pads", and RefSpec does not say
