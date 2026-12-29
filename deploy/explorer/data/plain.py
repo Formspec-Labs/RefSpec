@@ -74,6 +74,8 @@ def speak(slug, local, x, about, *, matched=False):
         event["became"] = note.get("became", False)
         if note.get("closed"):  # The work had moved before the day that the agency closed.
             event["closed"] = True
+        if note.get("renamed_since"):  # The agency that took the work had another name then.
+            event["renamedSince"] = True
         took = note.get("took", {})
         names = {there: name for there, name, *_ in event["to"]}
         event["to"] = [[there, name, took.get(there.partition("/")[2])] for there, name in names.items()]

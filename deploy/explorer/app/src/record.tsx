@@ -65,7 +65,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     const to = results(next);
     if (next.open) return plain(<>Its work began to move to <Named refs={to} /> on {day(next.date)}, but it is still in place. {writes}</>);
     const latest = past.latest.filter(([k]) => k !== key && !to.some(([t]) => t === k));
-    const said = list.slug === 'county' ? <>Census data has used <Named refs={to} state={stateOf(item.n)} /> in its place since {day(next.date)}.</> : next.became ? <>It became <Named refs={to} /> on {day(next.date)}.</> : next.closed ? <>It closed on {day(next.date)}. Its work had gone to <Named refs={to} />.</> : <>Its work went to <Named refs={to} /> on {day(next.date)}.</>;
+    const said = list.slug === 'county' ? <>Census data has used <Named refs={to} state={stateOf(item.n)} /> in its place since {day(next.date)}.</> : next.became ? <>It became <Named refs={to} /> on {day(next.date)}.</> : next.closed ? <>It closed on {day(next.date)}. Its work had gone to <Named refs={to} />.</> : <>Its work went to {next.renamedSince && 'what is now '}<Named refs={to} /> on {day(next.date)}.</>;
     return plain(<>{said}{latest.length > 0 && latest.length < 4 && <> That line now leads to <Named refs={latest} />.</>}</>);
   }
   if (x.closed) return plain(<>It ended on {day(x.closed[0])}.</>);
@@ -134,7 +134,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     const agency = inGroup(edges, 'runby').flatMap(([, , all]) => all).map((n): Ref => [keyOf(n), n[2]]);
     const whose = x.office ? <>{x.office}{agency.length > 0 && <>, part of <Links refs={agency} /></>}</> : agency.length > 0 && <Links refs={agency} />;
     const over = Boolean(x.pastApprovalDate || (now?.[3] && now[3] < list.date));
-    return plain(now ? <>{whose && (now[1] ? <>Agency: {whose}. </> : <>Its number starts with the code of {whose}. </>)}{now[1] ? (now[3] ? <>{over ? 'Its approval ran' : 'Approved'} through {day(now[3])}.</> : <>The latest request is listed as {now[1].toLowerCase()}.</>) : <>RefSpec holds only other agencies’ requests to use it{now[3] ? <>, the latest approved through {day(now[3])}</> : ''}.</>}</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {whose}.</>}</>);
+    return plain(now ? <>{whose && (now[1] ? <>Agency: {whose}. </> : <>Its number starts with the code of {agency.length > 0 && !x.office && 'the '}{whose}. </>)}{now[1] ? (now[3] ? <>{over ? 'Its approval ran' : 'Approved'} through {day(now[3])}.</> : <>The latest request is listed as {now[1].toLowerCase()}.</>) : <>RefSpec holds only other agencies’ requests to use it{now[3] ? <>, the latest approved through {day(now[3])}</> : ''}.</>}</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {agency.length > 0 && !x.office && 'the '}{whose}.</>}</>);
   }
   if (list.slug === 'eo') {
     const [ended, back] = (['endedby', 'restoredby'] as const).map((group) => inGroup(edges, group).flatMap(([, , all]) => all));
@@ -147,7 +147,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
 };
 
 /** What a dated change did, between the old names and the new ones. */
-const change = (e: AgencyEvent, county: boolean) => (county ? 'gave way in Census data to' : e.open ? 'began to hand over to' : e.closed ? 'closed. Its work had gone to' : e.became ? 'became' : 'handed over to');
+const change = (e: AgencyEvent, county: boolean) => (county ? 'gave way in Census data to' : e.open ? 'began to hand over to' : e.closed ? 'closed. Its work had gone to' : e.became ? 'became' : e.renamedSince ? 'handed over to what is now' : 'handed over to');
 
 function Timeline({ events, county }: { events: AgencyEvent[]; county: boolean }) {
   return (
@@ -425,12 +425,9 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   const nearby = across.filter((m) => !ruled(m.source) && m.group === 'nearby');
   const uneven = across.filter((m) => !ruled(m.source) && sided(m));
   const guessed = across.filter(({ source }) => ruled(source));
-  const allReviewedUneven = uneven.length > 0 && uneven.every(({ source }) => source.length > 0 && source.every(([kind]) => kind === 'review'));
-  const hasWider = uneven.some(({ group }) => group === 'wider');
-  const hasTighter = uneven.some(({ group }) => group === 'tighter');
-  const unevenLabel = allReviewedUneven
-    ? (hasWider && !hasTighter ? many(uneven.length, 'broader match', 'broader matches') : !hasWider && hasTighter ? many(uneven.length, 'narrower match', 'narrower matches') : many(uneven.length, 'broader or narrower match', 'broader or narrower matches'))
-    : many(uneven.length, 'broader or narrower match', 'broader or narrower matches');
+  const ways = new Set(uneven.map(({ group, source }) => matchDirection(group, source)));
+  const way = (ways.size === 1 && [...ways][0]) || 'broader or narrower';
+  const unevenLabel = many(uneven.length, `${way} match`, `${way} matches`);
   return (
     <Section title="What other lists call it">
       {stated.length > 0 && show(stated)}
@@ -571,7 +568,7 @@ export function Record({ id }: { id: string }) {
                 <p class="try">{item.c && item.c !== item.n && <code>{item.c}</code>}{item.p && <span>{item.p}</span>}{item.s && <span>{item.s}</span>}</p>
               )}
               {lead && <><p class="state">{lead}</p><Says>The {list.publisher} describes it this way</Says></>}
-              {answer ? <p class="state">{answer}</p> : !lead && !item.d && <p class="quiet">{list.name}: {list.about}</p>}
+              {answer ? <p class="state">{answer}</p> : !lead && !item.d && <p class="quiet">{list.about.split(' ')[0] === list.name.split(' ')[0] ? list.about : `${list.name}: ${list.about}`}</p>}
               {rulesSaid(edges)}
               {['subjects', 'world'].includes(list.collection) && <IdeaLinks item={item} />}
               {list.slug === 'omb-form' && item.x && <FormHistory x={item.x} date={list.date} edges={edges} />}

@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from refspec.section_laws import section_laws
+from refspec.subdivided_headings import narrower_heading
 
 USC = ROOT / "research/evidence/usc-section-oracle-2026-08-24"
 ACTS = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
@@ -68,6 +69,12 @@ SPEAKERS = {
     ("eurovoc-domain", None): "Publications Office of the European Union",
     ("gemet", None): "European Environment Agency",
 }
+# LCSH and FAST build a narrower heading by adding a subdivision, so the words can settle a direction (REF-107).
+SUBDIVIDED = {"lcsh", "fast", "fast-old", "fast-lc"}
+AS_PUBLISHED = "The heading with the extra subdivision is the narrower one."
+TURNED_ROUND = (
+    "The heading with the extra subdivision is the narrower one, though the publisher has it the other way round."
+)
 RETIRED = {
     "deprecated": "Retired by its publisher",
     "deprecatedAlignmentEndpoint": "Retired by its publisher",
@@ -275,9 +282,24 @@ def read_atlas_links(db, records, lists, sources):
             else:
                 who = SPEAKERS.get((a, b)) or (SPEAKERS.get((a, None)) if a != b else None) or lists[a]["publisher"]
                 source = ("stated", who, date)
-            records.edges.append((records.ids[subject], records.ids[object_], out, back, sources[source]))
+            here, there = records.ids[subject], records.ids[object_]
+            if out in ("wider", "tighter") and a != b and {a, b} <= SUBDIVIDED:
+                way = worded_direction(records.rows[here]["label"], records.rows[there]["label"])
+                if way:
+                    how = AS_PUBLISHED if way == (out, back) else TURNED_ROUND
+                    out, back = way
+                    records.edges.append((here, there, out, back, sources[("rule", how, date)]))
+            records.edges.append((here, there, out, back, sources[source]))
     read_agency_crosswalks(records, sources)
     link_agencies(records, sources, lists)
+
+
+def worded_direction(here, there):
+    """The groups that two subdivided headings belong in, seen from each, or None when their words don't say."""
+    narrower = narrower_heading(here, there)
+    if narrower is None:
+        return None
+    return ("wider", "tighter") if narrower == here else ("tighter", "wider")
 
 
 def link_agencies(records, sources, lists):

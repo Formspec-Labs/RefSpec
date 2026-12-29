@@ -93,7 +93,7 @@ export function IdeaView({ idea, title: Title = 'h2', q = '' }: { idea: Idea; ti
     <>
       <div class="field">
         <Title class="name">{idea.n}</Title>
-        {q && fold(q) !== fold(idea.n) && <p class="quiet">Listed under “{q}”</p>}
+        {q && fold(q) !== fold(idea.n) && <p class="quiet">“{q}” leads here</p>}
         {Title === 'h1' && manifest.ideas.graph && <p class="crumb"><a href={url.path(idea.k)}>Play a path from here</a></p>}
         {idea.st && <p class="badge">{idea.st}</p>}
         {idea.also?.length ? (

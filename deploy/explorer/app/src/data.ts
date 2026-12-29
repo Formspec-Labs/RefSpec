@@ -32,6 +32,8 @@ export interface AgencyEvent {
   became?: boolean;
   /** The date is the day that the old agency closed, after its work had moved. */
   closed?: boolean;
+  /** The agency that took the work had another name on the day. */
+  renamedSince?: boolean;
 }
 /** A place that text moved from or to, its record if there is one, and whether it was a note there, and on this page. */
 export type Move = [title: string | number, section: string, local: string | null, note: boolean, here: boolean];

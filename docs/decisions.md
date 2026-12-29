@@ -7524,6 +7524,27 @@ On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and
 
 The module sits outside `refspec.registry`, because a new registry module moves the pinned Federal Register release.
 
+<a id="ref-107"></a>
+## REF-107 — The headings say which side of a Library of Congress match is narrower
+
+The Library of Congress's external links file gives "Trees" the broader authority "Trees--Research" in FAST. MADS defines
+`hasBroaderExternalAuthority` as a link to "a more broadly defined Authority", so the file has it backwards. In the live
+explorer data of 2026-12-29, 181,477 matches from LCSH to FAST say broader, and none say narrower:
+
+| What the two headings show | Matches |
+| --- | --- |
+| The FAST heading is the LCSH heading with further parts, so it is the narrower one | 176,307 |
+| The LCSH heading is the FAST heading with further parts, so the file is right | 108 |
+| Neither, such as "Isar River (Germany)" and "Germany--Isar River Region" | 5,062 |
+
+- Turning every match round would break the 108. `narrower_heading()` in `src/refspec/subdivided_headings.py` decides one
+  pair at a time: a heading that has all parts of the other, in the same order, and more, is the narrower one.
+- The Atlas keeps the publisher's claims word for word, and its own explorer now says "The publisher maps".
+- The standalone explorer puts a settled match on the right side, and says that the publisher has it the other way round.
+  A match that the words don't settle stays "broader or narrower".
+- Only LCSH and FAST are read this way, because both write a narrower subject as a subdivision. The Library's matches to YSO and
+  AGROVOC ran the right way in samples.
+
 <a id="ref-108"></a>
 ## REF-108 — The registry's notes stay as they are, and `plain.json` holds what a visitor reads
 
@@ -7533,10 +7554,10 @@ to each other, such as "no held entity roster contains a same-entity resource".
 - Those notes record how a decision was made, and they are in sealed releases. They do not change.
 - `deploy/explorer/data/plain.json` holds the words for visitors, and `plain.py` puts them in place during the build. A
   new agency change with no words, or a note that would still print a maintainer's term, stops the build.
-- An agency change is marked as a rename (`became`) or not. In 16 of the 27, the work went to agencies that often existed
+- An agency change is marked as a rename (`became`) or not. In 17 of the 27, the work went to agencies that often existed
   already: the Thrift Supervision Office did not become the Federal Reserve System.
 - An agency is "Closed" when the Federal Register's own description says that it ended. `plain.json` quotes that sentence
-  for 30 agencies, and the build stops when the description no longer has it. The National Institute for Literacy's
+  for 31 agencies, and the build stops when the description no longer has it. The National Institute for Literacy's
   description does not say so, and it stays as it is until a source is in hand.
 - A rename is "Renamed", and the Thrift Supervision Office "closed" on a day after its work had moved.
 - "Checked by RefSpec reviewers" is now "Decided by RefSpec". The records name the owner for the registry's matches and AI

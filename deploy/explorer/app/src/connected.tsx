@@ -231,9 +231,9 @@ function Nothing({ answer: { a, b, found } }: { answer: Answer }) {
       {empty.length ? empty.map((line) => <p>{line}</p>)
         : <p>{count(found.counts[0])} {found.counts[0] === 1 ? 'regulation leads' : 'regulations lead'} to {nameOf(a)}, and {count(found.counts[1])} to {nameOf(b)}. None of them leads to both.</p>}
       {found.latest.map((all, n) => all.length > 0 && (
-        <p>Its work went to others that write regulations today. Ask about one of them instead: {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
+        <p>{all.length > 1 ? 'Its work went to others that write regulations today. Ask about one of them instead:' : 'Its work went to another agency that writes regulations today. Ask about it instead:'} {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
       ))}
-      {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>A regulation may still rest on {[a, b].filter(({ at }) => ['law', 'usc'].includes(slugOf(at))).map(nameOf).join(' or ')}. {ONLY_FIRST}</p>}
+      {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>A regulation may still rest on {[a, b].every(({ at }) => ['law', 'usc'].includes(slugOf(at))) ? 'both' : [a, b].some(({ at }) => slugOf(at) === 'law') ? 'this law' : 'this section'}. {ONLY_FIRST}</p>}
       <p>The lists show direct links and shared records. Longer chains can connect almost any two records.</p>
     </div>
   );

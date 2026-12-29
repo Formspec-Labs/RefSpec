@@ -18,8 +18,8 @@ export const calledLine = (title: Title, q: string): Line => {
   const line = lineOf(title);
   const same = [title.label, title.code].some((name) => name && fold(name) === fold(q));
   if (same || /\d/.test(q)) return line;
-  // It can be another name, a wider thing or the whole that a part belongs to: "flu" is listed under Infectious disease.
-  return { ...line, note: <>{line.note}<small>Listed under “{q}”</small></> };
+  // It can be another name, a wider thing or the whole that a part belongs to: "flu" leads to Infectious disease.
+  return { ...line, note: <>{line.note}<small>“{q}” leads here</small></> };
 };
 
 const idKey = (local: string) => `id/${local}`;
