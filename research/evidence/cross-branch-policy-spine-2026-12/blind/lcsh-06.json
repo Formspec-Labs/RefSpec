@@ -1,0 +1,1170 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Emergencies, Otolaryngologic"
+          ],
+          "label": "Otolaryngologic emergencies"
+        },
+        "b": {
+          "alternate": [
+            "Emergencies, Neurological",
+            "Neurologic emergencies"
+          ],
+          "label": "Neurological emergencies"
+        },
+        "c": {
+          "alternate": [
+            "Emergencies, Pulmonary",
+            "Emergencies, Respiratory",
+            "Pulmonary emergencies"
+          ],
+          "label": "Respiratory emergencies"
+        },
+        "d": {
+          "alternate": [
+            "Consequence management (Emergency management)",
+            "Disaster planning",
+            "Disaster preparedness",
+            "Disaster prevention",
+            "Disaster relief--Management",
+            "Disaster relief--Planning",
+            "Disasters--Planning",
+            "Disasters--Preparedness",
+            "Disasters--Prevention",
+            "Emergencies--Management",
+            "Emergencies--Planning",
+            "Emergency management--Planning",
+            "Emergency planning",
+            "Emergency preparedness"
+          ],
+          "label": "Emergency management"
+        },
+        "e": {
+          "alternate": [
+            "Emergencies, Gastrointestinal"
+          ],
+          "label": "Gastrointestinal emergencies"
+        },
+        "f": {
+          "alternate": [
+            "Emergencies, Toxicological",
+            "Toxicologic emergencies"
+          ],
+          "label": "Toxicological emergencies"
+        },
+        "g": {
+          "label": "Emergencies"
+        },
+        "h": {
+          "alternate": [
+            "Genitourinary emergencies",
+            "Urinary emergencies"
+          ],
+          "label": "Urological emergencies"
+        },
+        "i": {
+          "alternate": [
+            "Emergencies, Gynecologic"
+          ],
+          "label": "Gynecologic emergencies"
+        },
+        "j": {
+          "alternate": [
+            "Cardiac emergencies",
+            "Cardiologic emergencies",
+            "Emergencies, Cardiovascular",
+            "Emergency cardiology"
+          ],
+          "label": "Cardiovascular emergencies"
+        }
+      },
+      "source": {
+        "label": "Disaster Planning/Emergencies"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Libraries, Real estate"
+          ],
+          "label": "Real estate libraries"
+        },
+        "b": {
+          "alternate": [
+            "Council tax",
+            "Land tax",
+            "Land use--Taxation",
+            "Real estate tax",
+            "Real property--Taxation",
+            "Taxation of real property"
+          ],
+          "label": "Real property tax"
+        },
+        "c": {
+          "alternate": [
+            "Development, Real estate",
+            "Developments (Real estate)",
+            "Land development"
+          ],
+          "label": "Real estate development"
+        },
+        "d": {
+          "alternate": [
+            "Listings, Real estate"
+          ],
+          "label": "Real estate listings"
+        },
+        "e": {
+          "alternate": [
+            "Land valuation",
+            "Real estate appraisal",
+            "Valuation of land"
+          ],
+          "label": "Real property--Valuation"
+        },
+        "f": {
+          "alternate": [
+            "Energy conservation and land use"
+          ],
+          "label": "Land use and energy conservation"
+        },
+        "g": {
+          "alternate": [
+            "Real estate companies",
+            "Real estate industry"
+          ],
+          "label": "Real estate business"
+        },
+        "h": {
+          "alternate": [
+            "Developers, Real estate"
+          ],
+          "label": "Real estate developers"
+        },
+        "i": {
+          "alternate": [
+            "Division of land",
+            "Land division",
+            "Real estate subdivision",
+            "Subdivision of land"
+          ],
+          "label": "Land subdivision"
+        },
+        "j": {
+          "alternate": [
+            "Agents, Real estate",
+            "Brokers, Real estate",
+            "Estate agents (Real estate agents)",
+            "Real estate brokers",
+            "Real estate salespersons",
+            "Realtors"
+          ],
+          "label": "Real estate agents"
+        }
+      },
+      "source": {
+        "label": "Real Estate/Land Use/Conservation"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Admissions, Taxation of",
+            "Gate receipts, Taxation of",
+            "Taxation of admissions",
+            "Tickets of admission, Taxation of"
+          ],
+          "label": "Amusements--Taxation"
+        },
+        "b": {
+          "alternate": [
+            "United States--Revenue",
+            "United States--Taxation"
+          ],
+          "label": "Taxation--United States"
+        },
+        "c": {
+          "alternate": [
+            "Taxation of aliens",
+            "Taxation of noncitizens"
+          ],
+          "label": "Noncitizens--Taxation"
+        },
+        "d": {
+          "alternate": [
+            "Duties",
+            "Fee system (Taxation)",
+            "Tax policy",
+            "Tax reform",
+            "Taxation, Incidence of",
+            "Taxes"
+          ],
+          "label": "Taxation"
+        },
+        "e": {
+          "alternate": [
+            "Pistols--Taxation",
+            "Revolvers--Taxation"
+          ],
+          "label": "Firearms--Taxation"
+        },
+        "f": {
+          "alternate": [
+            "Municipal taxation",
+            "Taxation, Local",
+            "Taxation, Municipal"
+          ],
+          "label": "Local taxation"
+        },
+        "g": {
+          "label": "Taxation--United States--States"
+        },
+        "h": {
+          "alternate": [
+            "Double taxation--Law and legislation",
+            "International taxation (Double taxation)",
+            "Taxation, Double"
+          ],
+          "label": "Double taxation"
+        },
+        "i": {
+          "alternate": [
+            "Graduated taxation",
+            "Proportional taxation",
+            "Taxation, Progressive"
+          ],
+          "label": "Progressive taxation"
+        },
+        "j": {
+          "alternate": [
+            "Islamic taxation",
+            "Muslim taxation",
+            "Taxation, Islamic",
+            "Taxation, Muslim"
+          ],
+          "label": "Taxation--Islamic countries"
+        }
+      },
+      "source": {
+        "label": "Taxation"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Animals--Cannibalism",
+            "Cannibalism (Animals)",
+            "Cannibalistic behavior in animals"
+          ],
+          "label": "Cannibalism in animals"
+        },
+        "b": {
+          "alternate": [
+            "Animals in research",
+            "Animals, Experimental",
+            "Animals, Laboratory",
+            "Experimental animals",
+            "Lab animals"
+          ],
+          "label": "Laboratory animals"
+        },
+        "c": {
+          "alternate": [
+            "Animals, Pottery",
+            "Ceramic animals"
+          ],
+          "label": "Pottery animals"
+        },
+        "d": {
+          "alternate": [
+            "Protection animals",
+            "Sentry animals",
+            "Watch animals"
+          ],
+          "label": "Guard animals"
+        },
+        "e": {
+          "alternate": [
+            "Axenic animals",
+            "Germ-free animals",
+            "Gnotobiotes (Animals)",
+            "Gnotobiotic animals",
+            "Pathogen-free animals"
+          ],
+          "label": "Germfree animals"
+        },
+        "f": {
+          "alternate": [
+            "Fungivorous animals",
+            "Mycetophages",
+            "Mycetophagous animals",
+            "Mycophages (Animals)",
+            "Mycophagists (Animals)",
+            "Mycophagous animals"
+          ],
+          "label": "Fungivores"
+        },
+        "g": {
+          "alternate": [
+            "Overwintering in animals",
+            "Wintering in animals",
+            "Wintering-over in animals"
+          ],
+          "label": "Animals--Wintering"
+        },
+        "h": {
+          "alternate": [
+            "Bloodsuckers (Animals)",
+            "Haematophagous animals",
+            "Hematophagous animals",
+            "Sanguivorous animals"
+          ],
+          "label": "Bloodsucking animals"
+        },
+        "i": {
+          "alternate": [
+            "Animal hermaphroditism",
+            "Animal intersexuality",
+            "Animals--Intersexuality",
+            "Hermaphrodites (Animals)",
+            "Hermaphroditic animals",
+            "Intersex animals",
+            "Intersexed animals",
+            "Intersexual animals"
+          ],
+          "label": "Intersexuality in animals"
+        },
+        "j": {
+          "alternate": [
+            "Abuse of animals",
+            "Animal cruelty",
+            "Animals, Cruelty to",
+            "Animals, Protection of",
+            "Animals, Treatment of",
+            "Animals--Abuse of",
+            "Cruelty to animals",
+            "Humane treatment of animals",
+            "Kindness to animals",
+            "Mistreatment of animals",
+            "Neglect of animals",
+            "Prevention of cruelty to animals",
+            "Protection of animals",
+            "Treatment of animals",
+            "Welfare, Animal"
+          ],
+          "label": "Animal welfare"
+        }
+      },
+      "source": {
+        "label": "Animals"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Communication in foreign trade"
+          ],
+          "label": "Communication in international trade"
+        },
+        "b": {
+          "label": "International finance--History"
+        },
+        "c": {
+          "label": "International finance--Congresses"
+        },
+        "d": {
+          "alternate": [
+            "International crimes--Finance (International law)"
+          ],
+          "label": "International crimes--Finance--Law and legislation"
+        },
+        "e": {
+          "alternate": [
+            "External trade",
+            "Foreign commerce",
+            "Foreign trade",
+            "Global commerce",
+            "Global trade",
+            "Trade, International",
+            "World trade"
+          ],
+          "label": "International trade"
+        },
+        "f": {
+          "alternate": [
+            "Employment and foreign trade",
+            "Labor market--Effect of international trade on"
+          ],
+          "label": "Foreign trade and employment"
+        },
+        "g": {
+          "alternate": [
+            "Foreign trade policy",
+            "International trade policy",
+            "International trade--Government policy",
+            "Trade policy"
+          ],
+          "label": "Commercial policy"
+        },
+        "h": {
+          "alternate": [
+            "International financial institutions"
+          ],
+          "label": "Financial institutions, International"
+        },
+        "i": {
+          "label": "International finance--Periodicals"
+        },
+        "j": {
+          "alternate": [
+            "Export and import controls",
+            "Foreign trade control",
+            "Foreign trade regulation--Law and legislation",
+            "Import and export controls",
+            "International trade control",
+            "International trade regulation",
+            "International trade--Law and legislation",
+            "Prohibited exports and imports"
+          ],
+          "label": "Foreign trade regulation"
+        }
+      },
+      "source": {
+        "label": "Foreign Trade and International Finance"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Law enforcement--Germany"
+        },
+        "b": {
+          "alternate": [
+            "Race discrimination in law enforcement"
+          ],
+          "label": "Discrimination in law enforcement"
+        },
+        "c": {
+          "label": "Law enforcement in literature"
+        },
+        "d": {
+          "label": "Discrimination in law enforcement--United States"
+        },
+        "e": {
+          "label": "Law enforcement--California"
+        },
+        "f": {
+          "label": "Law enforcement--Terminology"
+        },
+        "g": {
+          "label": "Law enforcement--Indonesia"
+        },
+        "h": {
+          "label": "Law enforcement--United States"
+        },
+        "i": {
+          "alternate": [
+            "Enforcement of law",
+            "Policing"
+          ],
+          "label": "Law enforcement"
+        },
+        "j": {
+          "alternate": [
+            "Field stop (Law enforcement)",
+            "Investigatory stop (Law enforcement)",
+            "Stop, Field (Law enforcement)",
+            "Stop, Investigatory (Law enforcement)",
+            "Stop, Terry (Law enforcement)",
+            "Stop, question, and frisk (Law enforcement)",
+            "Terry stop (Law enforcement)"
+          ],
+          "label": "Stop and frisk (Law enforcement)"
+        }
+      },
+      "source": {
+        "definition": "The justice system, including courts, crime, corrections, immigration, lawsuits, trials, judges, and attorneys. Law enforcement agencies and officers.",
+        "label": "Justice and Law Enforcement"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Telecommunications libraries"
+        },
+        "b": {
+          "alternate": [
+            "3GPP Long-Term Evolution (Telecommunications)",
+            "LTE (Telecommunications)"
+          ],
+          "label": "Long-Term Evolution (Telecommunications)"
+        },
+        "c": {
+          "alternate": [
+            "Electric communication",
+            "Mass communication",
+            "Telecom",
+            "Telecommunication industry",
+            "Telecommunications"
+          ],
+          "label": "Telecommunication"
+        },
+        "d": {
+          "label": "Telecommunications engineers--Certification--Study guides"
+        },
+        "e": {
+          "alternate": [
+            "Cross-layer optimizations (Telecommunications)",
+            "Cross-layer techniques (Telecommunications)",
+            "Designs, Cross-layer (Telecommunications)",
+            "Optimizations, Cross-layer (Telecommunications)",
+            "Techniques, Cross-layer (Telecommunications)"
+          ],
+          "label": "Cross-layer designs (Telecommunications)"
+        },
+        "f": {
+          "label": "Telecommunications engineers--Certification"
+        },
+        "g": {
+          "alternate": [
+            "Telecommunications devices for the deaf--Law and legislation"
+          ],
+          "label": "Telecommunications devices for deaf people--Law and legislation"
+        },
+        "h": {
+          "label": "Streaming technology (Telecommunications)--Law and legislation"
+        },
+        "i": {
+          "alternate": [
+            "TDD (Telecommunications devices for the deaf)",
+            "TTY/TDD (Telecommunications devices for the deaf)",
+            "Telecommunications devices for the deaf",
+            "Teletypewriters for deaf people",
+            "Teletypewriters for the deaf",
+            "Text telephones (Telecommunications devices for deaf people)",
+            "Text telephones (Telecommunications devices for the deaf)"
+          ],
+          "label": "Telecommunications devices for deaf people"
+        },
+        "j": {
+          "alternate": [
+            "Relay Service, Telecommunications",
+            "TRS (Telecommunications Relay Service)"
+          ],
+          "label": "Telecommunications Relay Service"
+        }
+      },
+      "source": {
+        "label": "Telecommunications"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Minority rights"
+          ],
+          "label": "Minorities--Civil rights"
+        },
+        "b": {
+          "alternate": [
+            "Basic rights",
+            "Civil liberties",
+            "Civil rights--Law and legislation",
+            "Constitutional rights",
+            "Fundamental rights",
+            "Rights, Civil"
+          ],
+          "label": "Civil rights"
+        },
+        "c": {
+          "alternate": [
+            "Civil rights of juristic persons",
+            "Corporate civil rights",
+            "Corporations--Civil rights",
+            "Human rights of corporations",
+            "Juristic persons--Civil rights"
+          ],
+          "label": "Civil rights of corporations"
+        },
+        "d": {
+          "alternate": [
+            "United States--Public works"
+          ],
+          "label": "Public works--United States"
+        },
+        "e": {
+          "alternate": [
+            "Freedom marches (Civil rights)",
+            "Sit-ins (Civil rights)"
+          ],
+          "label": "Civil rights demonstrations"
+        },
+        "f": {
+          "alternate": [
+            "Patients' rights"
+          ],
+          "label": "Patients--Civil rights"
+        },
+        "g": {
+          "alternate": [
+            "Civil liberation movements",
+            "Liberation movements (Civil rights)",
+            "Protest movements (Civil rights)"
+          ],
+          "label": "Civil rights movements"
+        },
+        "h": {
+          "alternate": [
+            "Church and civil rights",
+            "Civil rights (Christian theology)"
+          ],
+          "label": "Civil rights--Religious aspects--Christianity"
+        },
+        "i": {
+          "alternate": [
+            "Civil rights and communism",
+            "Communism and civil rights"
+          ],
+          "label": "Civil rights and socialism"
+        },
+        "j": {
+          "label": "Civil rights--United States"
+        }
+      },
+      "source": {
+        "label": "Civil Rights/Civil Liberties"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Drink industry"
+          ],
+          "label": "Beverage industry"
+        },
+        "b": {
+          "label": "Sotol (Beverage) industry"
+        },
+        "c": {
+          "label": "Beverage industry--Employees"
+        },
+        "d": {
+          "label": "Carbonated beverage industry"
+        },
+        "e": {
+          "label": "Carbonated beverage industry--Accidents"
+        },
+        "f": {
+          "label": "Alcoholic beverage industry--United States"
+        },
+        "g": {
+          "label": "Beverage industry--United States"
+        },
+        "h": {
+          "label": "Carbonated beverage industry--Accidents--United States"
+        },
+        "i": {
+          "label": "Chicory beverage industry"
+        },
+        "j": {
+          "label": "Beverage container industry"
+        }
+      },
+      "source": {
+        "label": "Beverage Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Welfare recipients--United States"
+        },
+        "b": {
+          "alternate": [
+            "State, Welfare"
+          ],
+          "label": "Welfare state"
+        },
+        "c": {
+          "label": "Industrial welfare--United States"
+        },
+        "d": {
+          "alternate": [
+            "Public welfare recipients"
+          ],
+          "label": "Welfare recipients"
+        },
+        "e": {
+          "alternate": [
+            "Welfare racism"
+          ],
+          "label": "Racism in public welfare"
+        },
+        "f": {
+          "label": "Child welfare--United States"
+        },
+        "g": {
+          "alternate": [
+            "Health and welfare federations",
+            "Social planning councils",
+            "Welfare councils",
+            "Welfare federations"
+          ],
+          "label": "Community welfare councils"
+        },
+        "h": {
+          "label": "Child welfare--United States--States"
+        },
+        "i": {
+          "label": "Animal welfare--United States"
+        },
+        "j": {
+          "label": "Public welfare--United States--States"
+        }
+      },
+      "source": {
+        "label": "Welfare"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Government ownership of railroads",
+            "Government regulation of railroads",
+            "Nationalization of railroads",
+            "Railroads, Nationalization of",
+            "Railroads--Government ownership",
+            "Railroads--Government policy",
+            "Railroads--Regulation",
+            "Railroads--State supervision",
+            "State and railroads",
+            "State ownership of railroads"
+          ],
+          "label": "Railroads and state"
+        },
+        "b": {
+          "alternate": [
+            "Railroads--Consolidation"
+          ],
+          "label": "Railroads--Mergers"
+        },
+        "c": {
+          "alternate": [
+            "Railroads--Shunting",
+            "Shunting (Railroads)",
+            "Switching (Railroads)"
+          ],
+          "label": "Railroads--Switching"
+        },
+        "d": {
+          "alternate": [
+            "Dieselization of railroads"
+          ],
+          "label": "Railroads--Dieselization"
+        },
+        "e": {
+          "alternate": [
+            "Aerial railroads",
+            "Atmospheric railroads"
+          ],
+          "label": "Railroads, Atmospheric"
+        },
+        "f": {
+          "alternate": [
+            "Railroads--Selling"
+          ],
+          "label": "Selling--Railroads"
+        },
+        "g": {
+          "alternate": [
+            "Cable railroads",
+            "Funicular railroads",
+            "Railroads, Funicular"
+          ],
+          "label": "Railroads, Cable"
+        },
+        "h": {
+          "label": "Railroads--United States"
+        },
+        "i": {
+          "alternate": [
+            "Clearances (Railroads)"
+          ],
+          "label": "Railroads--Clearances"
+        },
+        "j": {
+          "alternate": [
+            "Cog railroads",
+            "Railroads, Cog",
+            "Railroads, Rack"
+          ],
+          "label": "Rack-railroads"
+        }
+      },
+      "source": {
+        "label": "Railroads"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Taxation--United States--States"
+        },
+        "b": {
+          "alternate": [
+            "Municipal taxation",
+            "Taxation, Local",
+            "Taxation, Municipal"
+          ],
+          "label": "Local taxation"
+        },
+        "c": {
+          "alternate": [
+            "Crime and taxation"
+          ],
+          "label": "Taxation and crime"
+        },
+        "d": {
+          "alternate": [
+            "Islamic taxation",
+            "Muslim taxation",
+            "Taxation, Islamic",
+            "Taxation, Muslim"
+          ],
+          "label": "Taxation--Islamic countries"
+        },
+        "e": {
+          "alternate": [
+            "United States--Revenue",
+            "United States--Taxation"
+          ],
+          "label": "Taxation--United States"
+        },
+        "f": {
+          "alternate": [
+            "Pistols--Taxation",
+            "Revolvers--Taxation"
+          ],
+          "label": "Firearms--Taxation"
+        },
+        "g": {
+          "alternate": [
+            "Taxation of aliens",
+            "Taxation of noncitizens"
+          ],
+          "label": "Noncitizens--Taxation"
+        },
+        "h": {
+          "alternate": [
+            "Admissions, Taxation of",
+            "Gate receipts, Taxation of",
+            "Taxation of admissions",
+            "Tickets of admission, Taxation of"
+          ],
+          "label": "Amusements--Taxation"
+        },
+        "i": {
+          "alternate": [
+            "Graduated taxation",
+            "Proportional taxation",
+            "Taxation, Progressive"
+          ],
+          "label": "Progressive taxation"
+        },
+        "j": {
+          "alternate": [
+            "Double taxation--Law and legislation",
+            "International taxation (Double taxation)",
+            "Taxation, Double"
+          ],
+          "label": "Double taxation"
+        }
+      },
+      "source": {
+        "label": "Taxation"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Literature, Gambling"
+          ],
+          "label": "Gambling literature"
+        },
+        "b": {
+          "alternate": [
+            "Indian gaming"
+          ],
+          "label": "Gambling on Indian reservations"
+        },
+        "c": {
+          "alternate": [
+            "Casino chips",
+            "Chips, Casino",
+            "Chips, Gambling"
+          ],
+          "label": "Gambling chips"
+        },
+        "d": {
+          "alternate": [
+            "Indian gaming",
+            "Indians--Gambling"
+          ],
+          "label": "Indigenous peoples--Gambling"
+        },
+        "e": {
+          "alternate": [
+            "Casino industry",
+            "Gambling casinos"
+          ],
+          "label": "Casinos"
+        },
+        "f": {
+          "alternate": [
+            "Pathological gambling",
+            "Problem gambling"
+          ],
+          "label": "Compulsive gambling"
+        },
+        "g": {
+          "alternate": [
+            "Cybercasino gambling",
+            "Internet casino gambling",
+            "Online casino gambling",
+            "Online gambling",
+            "Virtual casino gambling"
+          ],
+          "label": "Internet gambling"
+        },
+        "h": {
+          "alternate": [
+            "Betting",
+            "Chance, Games of",
+            "Games of chance",
+            "Gaming (Gambling)"
+          ],
+          "label": "Gambling"
+        },
+        "i": {
+          "label": "Gambling--United States"
+        },
+        "j": {
+          "alternate": [
+            "Crime and gambling"
+          ],
+          "label": "Gambling and crime"
+        }
+      },
+      "source": {
+        "label": "Gaming/Gambling/Casino"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Medicare beneficiaries--United States"
+          ],
+          "label": "Medicare beneficiaries"
+        },
+        "b": {
+          "label": "Medicaid--Periodicals"
+        },
+        "c": {
+          "alternate": [
+            "Administration of medicare claims",
+            "Claims administration in medicare",
+            "Claims processing in medicare",
+            "Processing of medicare claims"
+          ],
+          "label": "Medicare--Claims administration"
+        },
+        "d": {
+          "alternate": [
+            "Medicaid fraud--United States"
+          ],
+          "label": "Medicaid fraud"
+        },
+        "e": {
+          "alternate": [
+            "Medicare fraud--United States"
+          ],
+          "label": "Medicare fraud"
+        },
+        "f": {
+          "label": "Medicaid--Finance"
+        },
+        "g": {
+          "alternate": [
+            "Medicare--United States"
+          ],
+          "label": "Medicare"
+        },
+        "h": {
+          "label": "Medicaid--Virginia"
+        },
+        "i": {
+          "alternate": [
+            "Medicaid clients",
+            "Medicaid recipients"
+          ],
+          "label": "Medicaid beneficiaries"
+        },
+        "j": {
+          "alternate": [
+            "Medicaid--United States"
+          ],
+          "label": "Medicaid"
+        }
+      },
+      "source": {
+        "label": "Medicare/Medicaid"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Public works projects"
+          ],
+          "label": "Public works"
+        },
+        "b": {
+          "label": "Public works--Cuba"
+        },
+        "c": {
+          "label": "Public works--Japan"
+        },
+        "d": {
+          "alternate": [
+            "United States--Public works"
+          ],
+          "label": "Public works--United States"
+        },
+        "e": {
+          "alternate": [
+            "Public works research"
+          ],
+          "label": "Public works--Research"
+        },
+        "f": {
+          "alternate": [
+            "Public works equipment"
+          ],
+          "label": "Public works--Equipment and supplies"
+        },
+        "g": {
+          "alternate": [
+            "Public transportation",
+            "Transport",
+            "Transportation companies",
+            "Transportation industry",
+            "Transportation, Primitive",
+            "Transportation--Economic aspects"
+          ],
+          "label": "Transportation"
+        },
+        "h": {
+          "alternate": [
+            "Public relations--Transportation"
+          ],
+          "label": "Transportation--Public relations"
+        },
+        "i": {
+          "label": "Public works--Italy"
+        },
+        "j": {
+          "label": "Public works--Argentina"
+        }
+      },
+      "source": {
+        "label": "Transportation and Public Works"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Public financial institutions"
+          ],
+          "label": "Government financial institutions"
+        },
+        "b": {
+          "label": "Financial institutions--United States"
+        },
+        "c": {
+          "alternate": [
+            "International financial institutions"
+          ],
+          "label": "Financial institutions, International"
+        },
+        "d": {
+          "label": "Religious institutions--Investments"
+        },
+        "e": {
+          "alternate": [
+            "Financial intermediaries",
+            "Lending institutions"
+          ],
+          "label": "Financial institutions"
+        },
+        "f": {
+          "label": "Financial institutions--Real estate investments"
+        },
+        "g": {
+          "label": "Financial institutions--Investments"
+        },
+        "h": {
+          "alternate": [
+            "Financial institutions--Rankings",
+            "Financial institutions--Ratings",
+            "Rankings of financial institutions",
+            "Ratings of financial institutions"
+          ],
+          "label": "Financial institutions--Ratings and rankings"
+        },
+        "i": {
+          "label": "Financial institutions--China"
+        },
+        "j": {
+          "alternate": [
+            "FID (Financial institutions duty)",
+            "Financial institutions duty"
+          ],
+          "label": "Financial institutions--Taxation"
+        }
+      },
+      "source": {
+        "label": "Financial Institutions/Investments/Securities"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

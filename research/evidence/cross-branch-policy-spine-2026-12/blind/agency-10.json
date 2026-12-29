@@ -1,0 +1,474 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "U.S. Immigration and Customs Enforcement"
+          ],
+          "label": "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+        },
+        "b": {
+          "alternate": [
+            "ICE",
+            "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+          ],
+          "label": "U.S. Immigration and Customs Enforcement"
+        },
+        "c": {
+          "alternate": [
+            "BOEMRE"
+          ],
+          "label": "Ocean Energy Management, Regulation, and Enforcement Bureau"
+        },
+        "d": {
+          "alternate": [
+            "OSM",
+            "office of surface mining reclamation and enforcement"
+          ],
+          "label": "Surface Mining Reclamation and Enforcement Office"
+        },
+        "e": {
+          "alternate": [
+            "national cemetery administration"
+          ],
+          "label": "NATIONAL CEMETERY ADMINISTRATION"
+        },
+        "f": {
+          "alternate": [
+            "General Services Administration"
+          ],
+          "label": "GENERAL SERVICES ADMINISTRATION"
+        },
+        "g": {
+          "alternate": [
+            "BSEE",
+            "bureau of safety and environmental enforcement"
+          ],
+          "label": "Safety and Environmental Enforcement Bureau"
+        },
+        "h": {
+          "alternate": [
+            "veterans benefits administration"
+          ],
+          "label": "VETERANS BENEFITS ADMINISTRATION"
+        }
+      },
+      "source": {
+        "label": "Drug Enforcement Administration (DEA)"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "DFC",
+            "development finance corporation"
+          ],
+          "label": "U.S. International Development Finance Corporation"
+        },
+        "b": {
+          "alternate": [
+            "GENERAL SERVICES ADMINISTRATION",
+            "GSA"
+          ],
+          "label": "General Services Administration"
+        },
+        "c": {
+          "alternate": [
+            "RTC"
+          ],
+          "label": "Resolution Trust Corporation"
+        },
+        "d": {
+          "alternate": [
+            "MCC",
+            "MILLENNIUM CHALLENGE CORPORATION"
+          ],
+          "label": "Millennium Challenge Corporation"
+        },
+        "e": {
+          "alternate": [
+            "Federal Deposit Insurance Corporation"
+          ],
+          "label": "FEDERAL DEPOSIT INSURANCE CORPORATION"
+        },
+        "f": {
+          "alternate": [
+            "Millennium Challenge Corporation"
+          ],
+          "label": "MILLENNIUM CHALLENGE CORPORATION"
+        },
+        "g": {
+          "alternate": [
+            "General Services Administration"
+          ],
+          "label": "GENERAL SERVICES ADMINISTRATION"
+        },
+        "h": {
+          "alternate": [
+            "FDIC",
+            "FEDERAL DEPOSIT INSURANCE CORPORATION"
+          ],
+          "label": "Federal Deposit Insurance Corporation"
+        }
+      },
+      "source": {
+        "label": "Legal Services Corporation"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "MCC",
+            "MILLENNIUM CHALLENGE CORPORATION"
+          ],
+          "label": "Millennium Challenge Corporation"
+        },
+        "b": {
+          "alternate": [
+            "PBRB",
+            "PUBLIC BUILDINGS REFORM BOARD"
+          ],
+          "label": "Public Buildings Reform Board"
+        },
+        "c": {
+          "alternate": [
+            "BBG"
+          ],
+          "label": "Broadcasting Board of Governors"
+        },
+        "d": {
+          "alternate": [
+            "Federal Deposit Insurance Corporation"
+          ],
+          "label": "FEDERAL DEPOSIT INSURANCE CORPORATION"
+        },
+        "e": {
+          "alternate": [
+            "Partnerships and Public Engagement Office"
+          ],
+          "label": "OFFICE OF PARTNERSHIPS AND PUBLIC ENGAGEMENT"
+        },
+        "f": {
+          "alternate": [
+            "Millennium Challenge Corporation"
+          ],
+          "label": "MILLENNIUM CHALLENGE CORPORATION"
+        },
+        "g": {
+          "alternate": [
+            "Public Buildings Reform Board"
+          ],
+          "label": "PUBLIC BUILDINGS REFORM BOARD"
+        },
+        "h": {
+          "alternate": [
+            "OFFICE OF PARTNERSHIPS AND PUBLIC ENGAGEMENT",
+            "OPPE"
+          ],
+          "label": "Partnerships and Public Engagement Office"
+        }
+      },
+      "source": {
+        "label": "Corporation for Public Broadcasting"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "DOT"
+          ],
+          "label": "Transportation Department"
+        },
+        "b": {
+          "alternate": [
+            "transportation command"
+          ],
+          "label": "U.S. TRANSPORTATION COMMAND.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES."
+        },
+        "c": {
+          "alternate": [
+            "COMMERCE, DEPARTMENT OF",
+            "DOC"
+          ],
+          "label": "Commerce Department"
+        },
+        "d": {
+          "alternate": [
+            "Commerce Department"
+          ],
+          "label": "COMMERCE, DEPARTMENT OF"
+        },
+        "e": {
+          "alternate": [
+            "NCLIS"
+          ],
+          "label": "National Commission on Libraries and Information Science"
+        },
+        "f": {
+          "alternate": [
+            "OSTP",
+            "office of science and technology policy"
+          ],
+          "label": "Science and Technology Policy Office"
+        },
+        "g": {
+          "alternate": [
+            "STB"
+          ],
+          "label": "Surface Transportation Board"
+        },
+        "h": {
+          "alternate": [
+            "ICC"
+          ],
+          "label": "Interstate Commerce Commission"
+        }
+      },
+      "source": {
+        "label": "Senate Committee on Commerce, Science, and Transportation"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "FCC",
+            "FEDERAL COMMUNICATIONS COMMISSION"
+          ],
+          "label": "Federal Communications Commission"
+        },
+        "b": {
+          "alternate": [
+            "Federal Maritime Commission"
+          ],
+          "label": "FEDERAL MARITIME COMMISSION"
+        },
+        "c": {
+          "alternate": [
+            "Federal Election Commission"
+          ],
+          "label": "FEDERAL ELECTION COMMISSION"
+        },
+        "d": {
+          "alternate": [
+            "Federal Communications Commission"
+          ],
+          "label": "FEDERAL COMMUNICATIONS COMMISSION"
+        },
+        "e": {
+          "alternate": [
+            "Federal Trade Commission"
+          ],
+          "label": "FEDERAL TRADE COMMISSION"
+        },
+        "f": {
+          "alternate": [
+            "FEDERAL MARITIME COMMISSION",
+            "FMC"
+          ],
+          "label": "Federal Maritime Commission"
+        },
+        "g": {
+          "alternate": [
+            "FEC",
+            "FEDERAL ELECTION COMMISSION"
+          ],
+          "label": "Federal Election Commission"
+        },
+        "h": {
+          "alternate": [
+            "National Endowment for the Arts"
+          ],
+          "label": "NATIONAL ENDOWMENT FOR THE ARTS"
+        }
+      },
+      "source": {
+        "label": "Federal Prison Industries, Inc."
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Administrative Conference of the United States"
+          ],
+          "label": "ADMINISTRATIVE CONFERENCE OF THE U. S."
+        },
+        "b": {
+          "alternate": [
+            "ICE",
+            "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+          ],
+          "label": "U.S. Immigration and Customs Enforcement"
+        },
+        "c": {
+          "alternate": [
+            "USCBP"
+          ],
+          "label": "U.S. Customs and Border Protection"
+        },
+        "d": {
+          "alternate": [
+            "cyber command"
+          ],
+          "label": "U.S. CYBER COMMAND"
+        },
+        "e": {
+          "alternate": [
+            "USCIS"
+          ],
+          "label": "U.S. Citizenship and Immigration Services"
+        },
+        "f": {
+          "alternate": [
+            "commission on international religious freedom"
+          ],
+          "label": "U.S. COMMISSION ON INTERNATIONAL RELIGIOUS FREEDOM"
+        },
+        "g": {
+          "alternate": [
+            "U.S. Immigration and Customs Enforcement"
+          ],
+          "label": "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+        },
+        "h": {
+          "alternate": [
+            "DFC",
+            "development finance corporation"
+          ],
+          "label": "U.S. International Development Finance Corporation"
+        }
+      },
+      "source": {
+        "label": "U.S. Commission on International Religious Freedom"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "ICE",
+            "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+          ],
+          "label": "U.S. Immigration and Customs Enforcement"
+        },
+        "b": {
+          "alternate": [
+            "U.S. Immigration and Customs Enforcement"
+          ],
+          "label": "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+        },
+        "c": {
+          "alternate": [
+            "NAGB",
+            "NATIONAL ASSESSMENT GOVERNING BOARD"
+          ],
+          "label": "National Assessment Governing Board"
+        },
+        "d": {
+          "alternate": [
+            "Administrative Conference of the United States"
+          ],
+          "label": "ADMINISTRATIVE CONFERENCE OF THE U. S."
+        },
+        "e": {
+          "alternate": [
+            "cyber command"
+          ],
+          "label": "U.S. CYBER COMMAND"
+        },
+        "f": {
+          "alternate": [
+            "USCBP"
+          ],
+          "label": "U.S. Customs and Border Protection"
+        },
+        "g": {
+          "alternate": [
+            "USCIS"
+          ],
+          "label": "U.S. Citizenship and Immigration Services"
+        },
+        "h": {
+          "alternate": [
+            "trustee program"
+          ],
+          "label": "U.S. TRUSTEE PROGRAM"
+        }
+      },
+      "source": {
+        "label": "U.S. Institute of Peace"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Community Living Administration"
+          ],
+          "label": "ADMINISTRATION FOR COMMUNITY LIVING (ACL)"
+        },
+        "b": {
+          "alternate": [
+            "veterans benefits administration"
+          ],
+          "label": "VETERANS BENEFITS ADMINISTRATION"
+        },
+        "c": {
+          "alternate": [
+            "veterans health administration"
+          ],
+          "label": "VETERANS HEALTH ADMINISTRATION"
+        },
+        "d": {
+          "alternate": [
+            "National Credit Union Administration"
+          ],
+          "label": "NATIONAL CREDIT UNION ADMINISTRATION"
+        },
+        "e": {
+          "alternate": [
+            "national cemetery administration"
+          ],
+          "label": "NATIONAL CEMETERY ADMINISTRATION"
+        },
+        "f": {
+          "alternate": [
+            "General Services Administration"
+          ],
+          "label": "GENERAL SERVICES ADMINISTRATION"
+        },
+        "g": {
+          "alternate": [
+            "GENERAL SERVICES ADMINISTRATION",
+            "GSA"
+          ],
+          "label": "General Services Administration"
+        },
+        "h": {
+          "alternate": [
+            "NATIONAL CREDIT UNION ADMINISTRATION",
+            "NCUA"
+          ],
+          "label": "National Credit Union Administration"
+        }
+      },
+      "source": {
+        "label": "Farm Credit Administration"
+      },
+      "sourceVocabulary": "CRS organization names"
+    }
+  },
+  "targetVocabulary": "RefSpec Agency Registry"
+}

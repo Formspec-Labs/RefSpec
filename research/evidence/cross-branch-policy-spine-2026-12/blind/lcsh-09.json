@@ -1,0 +1,1145 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Housing allowances",
+            "Subsidized housing"
+          ],
+          "label": "Housing subsidies"
+        },
+        "b": {
+          "alternate": [
+            "Abandonment of housing"
+          ],
+          "label": "Housing--Abandonment"
+        },
+        "c": {
+          "alternate": [
+            "Affordable housing",
+            "Homes",
+            "Houses",
+            "Housing needs",
+            "Housing--Social aspects",
+            "Residences",
+            "Slum clearance",
+            "Urban housing"
+          ],
+          "label": "Housing"
+        },
+        "d": {
+          "alternate": [
+            "College housing",
+            "Students--Housing"
+          ],
+          "label": "Student housing"
+        },
+        "e": {
+          "alternate": [
+            "Fair housing",
+            "Housing, Discrimination in",
+            "Open housing",
+            "Race discrimination in housing",
+            "Segregation in housing"
+          ],
+          "label": "Discrimination in housing"
+        },
+        "f": {
+          "alternate": [
+            "Rural housing"
+          ],
+          "label": "Housing, Rural"
+        },
+        "g": {
+          "alternate": [
+            "Housing research"
+          ],
+          "label": "Housing--Research"
+        },
+        "h": {
+          "alternate": [
+            "Co-housing",
+            "Co-ops (Housing)",
+            "Cohousing",
+            "Cooperative housing",
+            "Housing cooperatives",
+            "Mutual housing"
+          ],
+          "label": "Housing, Cooperative"
+        },
+        "i": {
+          "alternate": [
+            "Housing and state",
+            "Housing--Government policy",
+            "State and housing"
+          ],
+          "label": "Housing policy"
+        },
+        "j": {
+          "label": "Housing--United States"
+        }
+      },
+      "source": {
+        "definition": "Housing finance, such as mortgages, insurance, and related regulations. Federally-assisted housing, housing types (e.g., rental, public, or low-income), and homelessness.",
+        "label": "Housing"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Torts, Constitutional"
+          ],
+          "label": "Constitutional torts"
+        },
+        "b": {
+          "label": "Torts--United States"
+        },
+        "c": {
+          "label": "Torts--Argentina"
+        },
+        "d": {
+          "label": "Torts--Brazil"
+        },
+        "e": {
+          "label": "Toxic torts--United States"
+        },
+        "f": {
+          "label": "Torts--Italy"
+        },
+        "g": {
+          "label": "Torts--Australia"
+        },
+        "h": {
+          "label": "Torts--France"
+        },
+        "i": {
+          "label": "Torts--United States--Cases"
+        },
+        "j": {
+          "label": "Torts--Japan"
+        }
+      },
+      "source": {
+        "label": "Torts"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Tourism--United States"
+        },
+        "b": {
+          "alternate": [
+            "Space travel"
+          ],
+          "label": "Space tourism"
+        },
+        "c": {
+          "alternate": [
+            "Tourism--Posters",
+            "Travel--Posters",
+            "Voyages and travels--Posters"
+          ],
+          "label": "Travel posters"
+        },
+        "d": {
+          "alternate": [
+            "Black tourism (Dark tourism)",
+            "Grief tourism",
+            "Thanatourism"
+          ],
+          "label": "Dark tourism"
+        },
+        "e": {
+          "alternate": [
+            "Culinary tourism",
+            "Gastronomic tourism",
+            "Gastronomy and tourism",
+            "Gastronomy tourism",
+            "Tourism and gastronomy"
+          ],
+          "label": "Food tourism"
+        },
+        "f": {
+          "alternate": [
+            "Tourism and music"
+          ],
+          "label": "Music and tourism"
+        },
+        "g": {
+          "alternate": [
+            "Tourism and architecture"
+          ],
+          "label": "Architecture and tourism"
+        },
+        "h": {
+          "alternate": [
+            "Health tourism"
+          ],
+          "label": "Medical tourism"
+        },
+        "i": {
+          "alternate": [
+            "Eco-tourism",
+            "Eco-travel",
+            "Ecological tourism",
+            "Ecotravel",
+            "Environmental tourism",
+            "Green tourism",
+            "Nature tourism"
+          ],
+          "label": "Ecotourism"
+        },
+        "j": {
+          "alternate": [
+            "P2P travel",
+            "Peer-to-peer tourism",
+            "Social travel (Peer-to-peer)"
+          ],
+          "label": "Peer-to-peer travel"
+        }
+      },
+      "source": {
+        "label": "Travel/Tourism"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "International relations and religion",
+            "International relations--Religious aspects",
+            "Religion and international affairs"
+          ],
+          "label": "Religion and international relations"
+        },
+        "b": {
+          "label": "Morocco--Politics and government"
+        },
+        "c": {
+          "alternate": [
+            "Christianity and international affairs",
+            "Church and international relations",
+            "International relations and Christianity",
+            "International relations--Religious aspects--Christianity"
+          ],
+          "label": "Christianity and international relations"
+        },
+        "d": {
+          "label": "Consumer affairs directors"
+        },
+        "e": {
+          "label": "Student affairs administrators--United States"
+        },
+        "f": {
+          "alternate": [
+            "International relations and technology",
+            "Technology and international affairs"
+          ],
+          "label": "Technology and international relations"
+        },
+        "g": {
+          "alternate": [
+            "Buddhism and international affairs",
+            "International relations and Buddhism",
+            "International relations--Religious aspects--Buddhism"
+          ],
+          "label": "Buddhism and international relations"
+        },
+        "h": {
+          "label": "Consumer affairs departments"
+        },
+        "i": {
+          "alternate": [
+            "Coexistence",
+            "Foreign affairs",
+            "Foreign policy",
+            "Foreign relations",
+            "Global governance",
+            "Interdependence of nations",
+            "International affairs",
+            "Peaceful coexistence",
+            "World order"
+          ],
+          "label": "International relations"
+        },
+        "j": {
+          "alternate": [
+            "International relations and science",
+            "Science and international affairs"
+          ],
+          "label": "Science and international relations"
+        }
+      },
+      "source": {
+        "definition": "Government interests in international politics, law, finance, economics, trade, commerce, and immigration. International treaties, foreign aid, investments, and diplomacy.",
+        "label": "International Affairs"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Gas-turbines--Fuel"
+        },
+        "b": {
+          "alternate": [
+            "Fuel oil",
+            "Mazut",
+            "Oil as fuel",
+            "Oil-fuel"
+          ],
+          "label": "Petroleum as fuel"
+        },
+        "c": {
+          "label": "Heavy oil as fuel"
+        },
+        "d": {
+          "alternate": [
+            "Caps, Fuel",
+            "Gas caps"
+          ],
+          "label": "Fuel caps"
+        },
+        "e": {
+          "alternate": [
+            "Gas and oil leases",
+            "Gas leases",
+            "Oil and gas leases--Law and legislation",
+            "Oil leases",
+            "Oil royalties"
+          ],
+          "label": "Oil and gas leases"
+        },
+        "f": {
+          "label": "Oil gas"
+        },
+        "g": {
+          "label": "Oil and gas leases--United States"
+        },
+        "h": {
+          "alternate": [
+            "Natural gas as fuel"
+          ],
+          "label": "Gas as fuel"
+        },
+        "i": {
+          "alternate": [
+            "Acid gas injection",
+            "Cycling, Gas (Oil wells)",
+            "Gas cycling (Oil wells)",
+            "Gas injection (Oil wells)",
+            "Gas reinjection (Oil wells)",
+            "Gas-lift (Petroleum)",
+            "Injection, Acid gas (Oil wells)",
+            "Injection, Gas (Oil wells)",
+            "Petroleum--Pumping",
+            "Reinjection (Oil wells)"
+          ],
+          "label": "Oil wells--Gas lift"
+        },
+        "j": {
+          "alternate": [
+            "Fuel oil burners"
+          ],
+          "label": "Oil burners"
+        }
+      },
+      "source": {
+        "label": "Fuel/Gas/Oil"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Community development--India"
+        },
+        "b": {
+          "label": "Community development--Indonesia"
+        },
+        "c": {
+          "label": "Theater in community development"
+        },
+        "d": {
+          "label": "Community development--Japan"
+        },
+        "e": {
+          "label": "Community development--United States"
+        },
+        "f": {
+          "label": "Community development, Urban--United States"
+        },
+        "g": {
+          "label": "Community development--Congresses"
+        },
+        "h": {
+          "alternate": [
+            "Development, Housing",
+            "Residential development",
+            "Residential subdivisions"
+          ],
+          "label": "Housing development"
+        },
+        "i": {
+          "label": "Housing development--United States"
+        },
+        "j": {
+          "alternate": [
+            "Community development--Citizen participation",
+            "Community development--Government policy",
+            "Development, Community",
+            "Development, Regional",
+            "Regional development"
+          ],
+          "label": "Community development"
+        }
+      },
+      "source": {
+        "label": "Housing and Community Development"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Mass media--Information storage and retrieval systems"
+          ],
+          "label": "Information storage and retrieval systems--Mass media"
+        },
+        "b": {
+          "alternate": [
+            "Publishers and publishing--Information storage and retrieval systems"
+          ],
+          "label": "Information storage and retrieval systems--Publishers and publishing"
+        },
+        "c": {
+          "alternate": [
+            "Newspapers--Publishing",
+            "Publishing of newspapers"
+          ],
+          "label": "Newspaper publishing"
+        },
+        "d": {
+          "alternate": [
+            "Historical publishing",
+            "History--Publishing"
+          ],
+          "label": "History publishing"
+        },
+        "e": {
+          "alternate": [
+            "Digital publishing",
+            "Online publishing"
+          ],
+          "label": "Electronic publishing"
+        },
+        "f": {
+          "alternate": [
+            "Literary publishing",
+            "Literature--Publishing"
+          ],
+          "label": "Literature publishing"
+        },
+        "g": {
+          "alternate": [
+            "Almanacs--Publishing"
+          ],
+          "label": "Almanac publishing"
+        },
+        "h": {
+          "alternate": [
+            "Book publishing",
+            "Books--Publishing"
+          ],
+          "label": "Publishers and publishing"
+        },
+        "i": {
+          "alternate": [
+            "Digital media--Information storage and retrieval systems"
+          ],
+          "label": "Information storage and retrieval systems--Digital media"
+        },
+        "j": {
+          "alternate": [
+            "Journal publishing",
+            "Magazine publishing",
+            "Periodical publishing",
+            "Periodicals, Publishing of"
+          ],
+          "label": "Periodicals--Publishing"
+        }
+      },
+      "source": {
+        "label": "Media (information/publishing)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Intelligence, Computational"
+          ],
+          "label": "Computational intelligence"
+        },
+        "b": {
+          "alternate": [
+            "Counter intelligence",
+            "Counterespionage",
+            "Counterintelligence",
+            "Intelligence community",
+            "Secret police (Intelligence service)"
+          ],
+          "label": "Intelligence service"
+        },
+        "c": {
+          "alternate": [
+            "IQ (Intelligence quotient)",
+            "Intelligence quotient"
+          ],
+          "label": "Intelligence levels"
+        },
+        "d": {
+          "alternate": [
+            "Intelligence, Social"
+          ],
+          "label": "Social intelligence"
+        },
+        "e": {
+          "alternate": [
+            "Human intelligence",
+            "Intelligence",
+            "Mind"
+          ],
+          "label": "Intellect"
+        },
+        "f": {
+          "alternate": [
+            "Intelligence agents"
+          ],
+          "label": "Intelligence officers"
+        },
+        "g": {
+          "alternate": [
+            "ELINT (Electronic intelligence)",
+            "Electronic spying",
+            "Intelligence, Electronic"
+          ],
+          "label": "Electronic intelligence"
+        },
+        "h": {
+          "alternate": [
+            "AmI (Ambient intelligence)",
+            "Intelligence, Ambient"
+          ],
+          "label": "Ambient intelligence"
+        },
+        "i": {
+          "alternate": [
+            "Bellevue Intelligence Scales",
+            "WAIS (Intelligence test)",
+            "Wechsler Intelligence Scales",
+            "Wechsler-Bellevue Intelligence Scales"
+          ],
+          "label": "Wechsler Adult Intelligence Scale"
+        },
+        "j": {
+          "alternate": [
+            "Collective intelligence"
+          ],
+          "label": "Swarm intelligence"
+        }
+      },
+      "source": {
+        "label": "Intelligence"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Montenegro--Politics and government"
+        },
+        "b": {
+          "label": "Singapore--Politics and government"
+        },
+        "c": {
+          "label": "Mexican states--Politics and government"
+        },
+        "d": {
+          "label": "Rwanda--Politics and government"
+        },
+        "e": {
+          "label": "Mongolia--Politics and government"
+        },
+        "f": {
+          "label": "Morocco--Politics and government"
+        },
+        "g": {
+          "alternate": [
+            "Europe--Politics"
+          ],
+          "label": "Europe--Politics and government"
+        },
+        "h": {
+          "alternate": [
+            "England--Politics and government"
+          ],
+          "label": "Great Britain--Politics and government"
+        },
+        "i": {
+          "alternate": [
+            "America--Politics"
+          ],
+          "label": "America--Politics and government"
+        },
+        "j": {
+          "label": "Burundi--Politics and government"
+        }
+      },
+      "source": {
+        "label": "Government Operations and Politics"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Banking, Interstate"
+          ],
+          "label": "Interstate banking"
+        },
+        "b": {
+          "alternate": [
+            "Banks and banking--Law and legislation",
+            "Law, Banking"
+          ],
+          "label": "Banking law"
+        },
+        "c": {
+          "alternate": [
+            "Banking, Time",
+            "Timebanking"
+          ],
+          "label": "Time banking"
+        },
+        "d": {
+          "alternate": [
+            "Electronic banking"
+          ],
+          "label": "Internet banking"
+        },
+        "e": {
+          "alternate": [
+            "Banks and banking--Nonpar banking"
+          ],
+          "label": "Nonpar banking"
+        },
+        "f": {
+          "alternate": [
+            "International banking",
+            "Offshore banking (Finance)",
+            "Transnational banking"
+          ],
+          "label": "Banks and banking, International"
+        },
+        "g": {
+          "alternate": [
+            "Banking, Wetland mitigation",
+            "Mitigation banking, Wetland",
+            "WMB (Wetland mitigation banking)",
+            "Wetland banking",
+            "Wetlands mitigation banking"
+          ],
+          "label": "Wetland mitigation banking"
+        },
+        "h": {
+          "alternate": [
+            "Agricultural banks",
+            "Banking",
+            "Banking industry",
+            "Commercial banks",
+            "Depository institutions"
+          ],
+          "label": "Banks and banking"
+        },
+        "i": {
+          "alternate": [
+            "Banking research"
+          ],
+          "label": "Banks and banking--Research"
+        },
+        "j": {
+          "alternate": [
+            "Drive-up banking"
+          ],
+          "label": "Drive-in banking"
+        }
+      },
+      "source": {
+        "label": "Banking"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Biological constitution of human beings",
+            "Body constitution, Human",
+            "Constitution of human beings",
+            "Physical constitution of human beings"
+          ],
+          "label": "Human beings--Constitution"
+        },
+        "b": {
+          "label": "Matter--Constitution--Juvenile literature"
+        },
+        "c": {
+          "label": "Constitution (Philosophy)"
+        },
+        "d": {
+          "label": "Stars--Constitution"
+        },
+        "e": {
+          "alternate": [
+            "Bicentennial of the United States Constitution, 1987-1991"
+          ],
+          "label": "United States Constitution Bicentennial, 1987-1991"
+        },
+        "f": {
+          "label": "Constitution Week (U.S.)"
+        },
+        "g": {
+          "alternate": [
+            "Constitution of supermassive stars"
+          ],
+          "label": "Supermassive stars--Constitution"
+        },
+        "h": {
+          "alternate": [
+            "Constitution of matter",
+            "Corpuscular theory of matter"
+          ],
+          "label": "Matter--Constitution"
+        },
+        "i": {
+          "alternate": [
+            "Economic due process (U.S. Constitution)"
+          ],
+          "label": "Economic liberties (U.S. Constitution)"
+        },
+        "j": {
+          "alternate": [
+            "Physical constitution of children"
+          ],
+          "label": "Children--Constitution"
+        }
+      },
+      "source": {
+        "label": "Constitution"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Women, Alaska Native"
+          ],
+          "label": "Alaska Native women"
+        },
+        "b": {
+          "alternate": [
+            "Children, Alaska Native"
+          ],
+          "label": "Alaska Native children"
+        },
+        "c": {
+          "alternate": [
+            "Veterans, Alaska Native"
+          ],
+          "label": "Alaska Native veterans"
+        },
+        "d": {
+          "alternate": [
+            "Arts, Alaska Native"
+          ],
+          "label": "Alaska Native arts"
+        },
+        "e": {
+          "alternate": [
+            "American Indians",
+            "American aborigines",
+            "First Nations (North America)",
+            "Indians of North America--Culture",
+            "Indians of North America--Ethnology",
+            "Indians of North America--United States",
+            "Indians of the United States",
+            "Indigenous peoples--United States",
+            "Native Americans",
+            "North American Indians"
+          ],
+          "label": "Indians of North America"
+        },
+        "f": {
+          "alternate": [
+            "Parents, Alaska Native"
+          ],
+          "label": "Alaska Native parents"
+        },
+        "g": {
+          "alternate": [
+            "Youth, Alaska Native"
+          ],
+          "label": "Alaska Native youth"
+        },
+        "h": {
+          "alternate": [
+            "Philosophy, Alaska Native"
+          ],
+          "label": "Alaska Native philosophy"
+        },
+        "i": {
+          "alternate": [
+            "Students, Alaska Native"
+          ],
+          "label": "Alaska Native students"
+        },
+        "j": {
+          "alternate": [
+            "Art, Alaska Native"
+          ],
+          "label": "Alaska Native art"
+        }
+      },
+      "source": {
+        "label": "Native Americans"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "First issues of Korean periodicals"
+          ],
+          "label": "Korean periodicals--First issues"
+        },
+        "b": {
+          "alternate": [
+            "English periodicals--Bibliography--First issues",
+            "First issues of English periodicals"
+          ],
+          "label": "English periodicals--First issues"
+        },
+        "c": {
+          "alternate": [
+            "Periodicals--Special issues",
+            "Special issues of periodicals",
+            "Special numbers of periodicals"
+          ],
+          "label": "Periodicals--Special numbers"
+        },
+        "d": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        },
+        "e": {
+          "alternate": [
+            "First issues of Japanese periodicals"
+          ],
+          "label": "Japanese periodicals--First issues"
+        },
+        "f": {
+          "label": "Special issues"
+        },
+        "g": {
+          "alternate": [
+            "Bond issues",
+            "Debentures"
+          ],
+          "label": "Bonds"
+        },
+        "h": {
+          "alternate": [
+            "Commercial paper issues--Rankings",
+            "Commercial paper issues--Ratings",
+            "Rankings of commercial paper issues",
+            "Ratings of commercial paper issues"
+          ],
+          "label": "Commercial paper issues--Ratings and rankings"
+        },
+        "i": {
+          "alternate": [
+            "English periodicals--Bibliography--First issues"
+          ],
+          "label": "English periodicals--First issues--Bibliography"
+        },
+        "j": {
+          "alternate": [
+            "CP issues (Promissory notes)",
+            "Commercial paper market",
+            "Prime paper"
+          ],
+          "label": "Commercial paper issues"
+        }
+      },
+      "source": {
+        "label": "Health Issues"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Aircraft insurance",
+            "Insurance, Aviation"
+          ],
+          "label": "Aviation insurance"
+        },
+        "b": {
+          "alternate": [
+            "Insurance salespeople",
+            "Insurance--Agents"
+          ],
+          "label": "Insurance agents"
+        },
+        "c": {
+          "alternate": [
+            "Renter insurance",
+            "Tenant insurance",
+            "Tenants insurance"
+          ],
+          "label": "Renters insurance"
+        },
+        "d": {
+          "alternate": [
+            "Catastrophe insurance",
+            "Insurance, Disaster"
+          ],
+          "label": "Disaster insurance"
+        },
+        "e": {
+          "alternate": [
+            "Funeral insurance",
+            "Insurance, Burial"
+          ],
+          "label": "Burial insurance"
+        },
+        "f": {
+          "alternate": [
+            "Burglary insurance",
+            "Insurance, Burglary",
+            "Robbery insurance"
+          ],
+          "label": "Theft insurance"
+        },
+        "g": {
+          "alternate": [
+            "Insurance, Windstorm",
+            "Storm insurance",
+            "Tornado insurance"
+          ],
+          "label": "Windstorm insurance"
+        },
+        "h": {
+          "alternate": [
+            "Assurance (Insurance)",
+            "Coverage, Insurance",
+            "Indemnity insurance",
+            "Insurance coverage",
+            "Insurance industry",
+            "Insurance protection",
+            "Mutual insurance",
+            "Underwriting"
+          ],
+          "label": "Insurance"
+        },
+        "i": {
+          "alternate": [
+            "Businessowner's insurance",
+            "Commercial insurance",
+            "Company insurance",
+            "Corporate insurance",
+            "Insurance, Business"
+          ],
+          "label": "Business insurance"
+        },
+        "j": {
+          "alternate": [
+            "Insurance--Self-insurance",
+            "Self-funding (Insurance)"
+          ],
+          "label": "Self-insurance"
+        }
+      },
+      "source": {
+        "label": "Insurance"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Children--Education",
+            "Education of children",
+            "Education, Primitive",
+            "Human resource development",
+            "Instruction",
+            "Pedagogy",
+            "Schooling",
+            "Students--Education",
+            "Youth--Education"
+          ],
+          "label": "Education"
+        },
+        "b": {
+          "alternate": [
+            "Education secretaries",
+            "Ministers of education",
+            "Secretaries of education"
+          ],
+          "label": "Education ministers"
+        },
+        "c": {
+          "alternate": [
+            "Buddhism--Education",
+            "Education and Buddhism"
+          ],
+          "label": "Buddhism and education"
+        },
+        "d": {
+          "alternate": [
+            "Education, Islamic",
+            "Education, Muslim",
+            "Islam--Education",
+            "Muslim education"
+          ],
+          "label": "Islamic education"
+        },
+        "e": {
+          "alternate": [
+            "Education, Jewish",
+            "Judaism--Education"
+          ],
+          "label": "Jews--Education"
+        },
+        "f": {
+          "alternate": [
+            "Corporations and education",
+            "Education and business",
+            "Education and corporations",
+            "Education and industry",
+            "Industry and education"
+          ],
+          "label": "Business and education"
+        },
+        "g": {
+          "alternate": [
+            "Education and nationalism",
+            "Nationalism in education"
+          ],
+          "label": "Nationalism and education"
+        },
+        "h": {
+          "alternate": [
+            "Adults, Education of",
+            "Education of adults"
+          ],
+          "label": "Adult education"
+        },
+        "i": {
+          "alternate": [
+            "Character education",
+            "Ethical education"
+          ],
+          "label": "Moral education"
+        },
+        "j": {
+          "alternate": [
+            "Education, Liberal",
+            "Humanistic education",
+            "Liberal arts education",
+            "Liberal education"
+          ],
+          "label": "Education, Humanistic"
+        }
+      },
+      "source": {
+        "label": "Education"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Sci-tech libraries",
+            "Science libraries",
+            "Scientific libraries",
+            "Technical libraries",
+            "Technology libraries"
+          ],
+          "label": "Science and technology libraries"
+        },
+        "b": {
+          "alternate": [
+            "Symbols (in science, technology, etc.)"
+          ],
+          "label": "Technology--Abbreviations"
+        },
+        "c": {
+          "alternate": [
+            "Symbols (in science, technology, etc.)"
+          ],
+          "label": "Science--Abbreviations"
+        },
+        "d": {
+          "label": "Science and technology libraries--Collection development"
+        },
+        "e": {
+          "label": "Science and technology libraries--Mergers"
+        },
+        "f": {
+          "alternate": [
+            "Technology intermediary organizations"
+          ],
+          "label": "Science and technology intermediary organizations"
+        },
+        "g": {
+          "label": "Science and technology libraries--Reference services"
+        },
+        "h": {
+          "label": "Science and Technology Intern Program"
+        },
+        "i": {
+          "label": "Science and technology libraries--Circulation and loans"
+        },
+        "j": {
+          "alternate": [
+            "Food technology"
+          ],
+          "label": "Food science"
+        }
+      },
+      "source": {
+        "label": "Science/Technology"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

@@ -1,0 +1,521 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "c": {
+          "label": "Administrative practice and procedure"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Federal Procurement Policy Office, Cost Accounting Standards Board"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Adhesives"
+        }
+      },
+      "source": {
+        "label": "Accounting"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Personally identifiable information"
+        },
+        "b": {
+          "label": "Freedom of information"
+        },
+        "c": {
+          "label": "Science and technology"
+        },
+        "d": {
+          "label": "Technology Administration, Commerce Department"
+        },
+        "e": {
+          "label": "Information"
+        },
+        "f": {
+          "label": "Computer technology"
+        },
+        "g": {
+          "label": "Classified information"
+        },
+        "h": {
+          "label": "Confidential business information"
+        }
+      },
+      "source": {
+        "definition": "Federal information technology (IT) policy, laws, investment, and strategy. Acquisition, enterprise architecture, integration, and security of civilian and military systems.",
+        "label": "Information Technology"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Administrative practice and procedure"
+        },
+        "c": {
+          "label": "Adhesives"
+        },
+        "d": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "e": {
+          "label": "Telecommunications"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Acid rain"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "definition": "Internet and data services and privacy, broadband access, public safety communications, communication security, television and radio, and voice services.",
+        "label": "Telecommunications"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Geothermal energy"
+        },
+        "b": {
+          "label": "Energy conservation"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Renewable energy"
+        },
+        "e": {
+          "label": "Grant programs-energy"
+        },
+        "f": {
+          "label": "Nuclear energy"
+        },
+        "g": {
+          "label": "Solar Energy and Energy Conservation Bank"
+        },
+        "h": {
+          "label": "Solar energy"
+        }
+      },
+      "source": {
+        "label": "Energy"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Military law"
+        },
+        "b": {
+          "label": "Loan programs-National defense"
+        },
+        "c": {
+          "label": "National defense"
+        },
+        "d": {
+          "label": "Civil defense"
+        },
+        "e": {
+          "label": "Defense communications"
+        },
+        "f": {
+          "label": "Military personnel"
+        },
+        "g": {
+          "label": "Military air transportation"
+        },
+        "h": {
+          "label": "Military academies"
+        }
+      },
+      "source": {
+        "label": "Defense"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Grant programs-housing and community development"
+        },
+        "b": {
+          "label": "Housing"
+        },
+        "c": {
+          "label": "Fair housing"
+        },
+        "d": {
+          "label": "Low and moderate income housing"
+        },
+        "e": {
+          "label": "Loan programs-housing and community development"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Public housing"
+        },
+        "h": {
+          "label": "Housing standards"
+        }
+      },
+      "source": {
+        "definition": "Housing finance, such as mortgages, insurance, and related regulations. Federally-assisted housing, housing types (e.g., rental, public, or low-income), and homelessness.",
+        "label": "Housing"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Accounting"
+        },
+        "b": {
+          "label": "Acid rain"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Administrative practice and procedure"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Adhesives"
+        },
+        "g": {
+          "label": "Tobacco"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Tobacco"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Woodrow Wilson International Center for Scholars"
+        },
+        "b": {
+          "label": "International boundaries"
+        },
+        "c": {
+          "label": "International Joint Commission, U.S. and Canada"
+        },
+        "d": {
+          "label": "Travel"
+        },
+        "e": {
+          "label": "International Bank for Reconstruction and Development"
+        },
+        "f": {
+          "label": "International organizations"
+        },
+        "g": {
+          "label": "International Finance Corporation"
+        },
+        "h": {
+          "label": "International financial institutions"
+        }
+      },
+      "source": {
+        "label": "International Affairs"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Science and technology"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Technology Administration, Commerce Department"
+        },
+        "e": {
+          "label": "Computer technology"
+        },
+        "f": {
+          "label": "Libraries and Information Science, National Commission"
+        },
+        "g": {
+          "label": "Grant programs-science and technology"
+        },
+        "h": {
+          "label": "Scientific equipment"
+        }
+      },
+      "source": {
+        "label": "Science/Technology"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Government transparency"
+        },
+        "b": {
+          "label": "Government procurement"
+        },
+        "c": {
+          "label": "Government securities"
+        },
+        "d": {
+          "label": "Government property"
+        },
+        "e": {
+          "label": "Government employees"
+        },
+        "f": {
+          "label": "United States Government Manual"
+        },
+        "g": {
+          "label": "Government publications"
+        },
+        "h": {
+          "label": "Government contracts"
+        }
+      },
+      "source": {
+        "label": "Government Issues"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Leprosy (Hansen's Disease)"
+        },
+        "b": {
+          "label": "Medical research"
+        },
+        "c": {
+          "label": "Research"
+        },
+        "d": {
+          "label": "Agricultural research"
+        },
+        "e": {
+          "label": "Medical assistance program"
+        },
+        "f": {
+          "label": "Educational research"
+        },
+        "g": {
+          "label": "Medical devices"
+        },
+        "h": {
+          "label": "Emergency medical services"
+        }
+      },
+      "source": {
+        "label": "Medical/Disease Research/Clinical Labs"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Administrative practice and procedure"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Adhesives"
+        },
+        "d": {
+          "label": "Acreage allotments"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Gambling"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "label": "Gaming/Gambling/Casino"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Immigration Review, Executive Office for"
+        },
+        "f": {
+          "label": "Acreage allotments"
+        },
+        "g": {
+          "label": "Immigration and Naturalization"
+        },
+        "h": {
+          "label": "Immigration"
+        }
+      },
+      "source": {
+        "label": "Immigration"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Administrative practice and procedure"
+        },
+        "b": {
+          "label": "Acreage allotments"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Telecommunications"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        }
+      },
+      "source": {
+        "label": "Telecommunications"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Dental health"
+        },
+        "b": {
+          "label": "Health care"
+        },
+        "c": {
+          "label": "Health statistics"
+        },
+        "d": {
+          "label": "Health professions"
+        },
+        "e": {
+          "label": "Health facilities"
+        },
+        "f": {
+          "label": "Health insurance"
+        },
+        "g": {
+          "label": "Health"
+        },
+        "h": {
+          "label": "Public health"
+        }
+      },
+      "source": {
+        "label": "Health"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Maritime security"
+        },
+        "b": {
+          "label": "Supplemental Security Income (SSI)"
+        },
+        "c": {
+          "label": "Social security"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Acreage allotments"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Security measures"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "definition": "National security policy and practice (e.g., transportation security, immigration, emergency response). Preventing terrorism and preparing for weapons of mass destruction.",
+        "label": "Homeland Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

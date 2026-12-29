@@ -1,0 +1,1156 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Surgical operations"
+          ],
+          "label": "Operations, Surgical"
+        },
+        "b": {
+          "alternate": [
+            "Icebreaking operations"
+          ],
+          "label": "Ice breaking operations"
+        },
+        "c": {
+          "alternate": [
+            "Covert investigation (Criminal investigation)",
+            "Covert operations (Criminal investigation)",
+            "Operations, Undercover",
+            "Sting operations"
+          ],
+          "label": "Undercover operations"
+        },
+        "d": {
+          "alternate": [
+            "Operations, Concrete (Psychology)"
+          ],
+          "label": "Concrete operations (Psychology)"
+        },
+        "e": {
+          "label": "Undercover operations--United States"
+        },
+        "f": {
+          "alternate": [
+            "Operations (Algebraic topology)"
+          ],
+          "label": "Cohomology operations"
+        },
+        "g": {
+          "alternate": [
+            "Operations, Calculus of"
+          ],
+          "label": "Calculus of operations"
+        },
+        "h": {
+          "alternate": [
+            "Operations, Word processing"
+          ],
+          "label": "Word processing operations"
+        },
+        "i": {
+          "alternate": [
+            "Operations, Dyer-Lashof"
+          ],
+          "label": "Dyer-Lashof operations"
+        },
+        "j": {
+          "label": "Contractors' operations"
+        }
+      },
+      "source": {
+        "definition": "Federal government organization, management, and regulation, plus intergovernmental issues. Census and elections, as well as government efficiency and effectiveness.",
+        "label": "Government Operations"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Science and Technology Intern Program"
+        },
+        "b": {
+          "alternate": [
+            "Sci-tech libraries",
+            "Science libraries",
+            "Scientific libraries",
+            "Technical libraries",
+            "Technology libraries"
+          ],
+          "label": "Science and technology libraries"
+        },
+        "c": {
+          "alternate": [
+            "Symbols (in science, technology, etc.)"
+          ],
+          "label": "Science--Abbreviations"
+        },
+        "d": {
+          "label": "Science and technology libraries--Collection development"
+        },
+        "e": {
+          "label": "Science and technology libraries--Reference services"
+        },
+        "f": {
+          "alternate": [
+            "Food technology"
+          ],
+          "label": "Food science"
+        },
+        "g": {
+          "label": "Science and technology libraries--Mergers"
+        },
+        "h": {
+          "label": "Science and technology libraries--Circulation and loans"
+        },
+        "i": {
+          "alternate": [
+            "Technology intermediary organizations"
+          ],
+          "label": "Science and technology intermediary organizations"
+        },
+        "j": {
+          "alternate": [
+            "Symbols (in science, technology, etc.)"
+          ],
+          "label": "Technology--Abbreviations"
+        }
+      },
+      "source": {
+        "label": "Science and Technology"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Budget--Canada"
+        },
+        "b": {
+          "alternate": [
+            "Budget, Heat (Geophysics)",
+            "Thermal budget (Geophysics)"
+          ],
+          "label": "Heat budget (Geophysics)"
+        },
+        "c": {
+          "alternate": [
+            "Baseline budget projections",
+            "Baselines, Budget",
+            "Cost baselines"
+          ],
+          "label": "Budget baselines"
+        },
+        "d": {
+          "alternate": [
+            "Analysts, Budget"
+          ],
+          "label": "Budget analysts"
+        },
+        "e": {
+          "alternate": [
+            "Deficits, Budget"
+          ],
+          "label": "Budget deficits"
+        },
+        "f": {
+          "alternate": [
+            "Federal defense budget (U.S.)"
+          ],
+          "label": "United States--Armed Forces--Appropriations and expenditures"
+        },
+        "g": {
+          "label": "Budget--United States"
+        },
+        "h": {
+          "alternate": [
+            "Budget functional classification",
+            "Functional classification (Budget)"
+          ],
+          "label": "Budget function classification"
+        },
+        "i": {
+          "label": "Budget deficits--United States"
+        },
+        "j": {
+          "alternate": [
+            "Low budget motion pictures",
+            "Low budget movies",
+            "Low budget pictures"
+          ],
+          "label": "Low budget films"
+        }
+      },
+      "source": {
+        "label": "Budget/Appropriations"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Bicentennial of the District of Columbia Month, 1991"
+        },
+        "b": {
+          "alternate": [
+            "Commercial paper issues--Rankings",
+            "Commercial paper issues--Ratings",
+            "Rankings of commercial paper issues",
+            "Ratings of commercial paper issues"
+          ],
+          "label": "Commercial paper issues--Ratings and rankings"
+        },
+        "c": {
+          "alternate": [
+            "English periodicals--Bibliography--First issues",
+            "First issues of English periodicals"
+          ],
+          "label": "English periodicals--First issues"
+        },
+        "d": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        },
+        "e": {
+          "alternate": [
+            "First issues of Japanese periodicals"
+          ],
+          "label": "Japanese periodicals--First issues"
+        },
+        "f": {
+          "alternate": [
+            "Consumer products",
+            "Consumers' goods",
+            "Goods, Consumer"
+          ],
+          "label": "Consumer goods"
+        },
+        "g": {
+          "alternate": [
+            "Activism, Consumer",
+            "Consumer activism",
+            "Movements, Consumer"
+          ],
+          "label": "Consumer movements"
+        },
+        "h": {
+          "alternate": [
+            "Commercial products--Safety measures"
+          ],
+          "label": "Product safety"
+        },
+        "i": {
+          "label": "Special issues"
+        },
+        "j": {
+          "alternate": [
+            "First issues of Korean periodicals"
+          ],
+          "label": "Korean periodicals--First issues"
+        }
+      },
+      "source": {
+        "label": "Consumer Issues/Safety/Products"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Money--United States"
+        },
+        "b": {
+          "alternate": [
+            "Exchange standard, Gold",
+            "Gold exchange standard",
+            "Standard, Gold"
+          ],
+          "label": "Gold standard"
+        },
+        "c": {
+          "alternate": [
+            "Gold sluicing",
+            "Panning, Gold",
+            "Sluicing, Gold"
+          ],
+          "label": "Gold panning"
+        },
+        "d": {
+          "label": "Community development--Thailand"
+        },
+        "e": {
+          "alternate": [
+            "Laundering of money",
+            "Money washing",
+            "Washing of money"
+          ],
+          "label": "Money laundering"
+        },
+        "f": {
+          "alternate": [
+            "Minting of gold"
+          ],
+          "label": "Gold--Minting"
+        },
+        "g": {
+          "label": "Gold standard--History"
+        },
+        "h": {
+          "alternate": [
+            "Currency",
+            "Monetary question",
+            "Money, Primitive",
+            "Specie",
+            "Standard of value"
+          ],
+          "label": "Money"
+        },
+        "i": {
+          "alternate": [
+            "Money, Primitive",
+            "Origin of money"
+          ],
+          "label": "Money--Origin"
+        },
+        "j": {
+          "alternate": [
+            "Money stock",
+            "Quantity of money",
+            "Supply of money"
+          ],
+          "label": "Money supply"
+        }
+      },
+      "source": {
+        "label": "Minting/Money/Gold Standard"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Criminal law (Primitive law)"
+          ],
+          "label": "Criminal law (Customary law)"
+        },
+        "b": {
+          "alternate": [
+            "Basuto law",
+            "Law, Basuto",
+            "Sotho law"
+          ],
+          "label": "Law, Sotho"
+        },
+        "c": {
+          "alternate": [
+            "Ethics and law",
+            "Law and morals",
+            "Morals and law"
+          ],
+          "label": "Law and ethics"
+        },
+        "d": {
+          "alternate": [
+            "Customs (Law)",
+            "Folk law",
+            "Law, Primitive",
+            "Traditional law",
+            "Usage and custom (Law)"
+          ],
+          "label": "Customary law"
+        },
+        "e": {
+          "alternate": [
+            "Daughters-in-law and mothers-in-law"
+          ],
+          "label": "Mothers-in-law and daughters-in-law"
+        },
+        "f": {
+          "alternate": [
+            "Franconian law",
+            "Frankish law",
+            "Law, Franconian",
+            "Law--Franks"
+          ],
+          "label": "Law, Frankish"
+        },
+        "g": {
+          "alternate": [
+            "Acts, Legislative",
+            "Enactments, Legislative",
+            "Laws (Statutes)",
+            "Legislative acts",
+            "Legislative enactments"
+          ],
+          "label": "Law"
+        },
+        "h": {
+          "alternate": [
+            "Civil law (Islamic law)",
+            "Law in the Qurʼan",
+            "Law, Arab",
+            "Law, Islamic",
+            "Qurʼan--Law",
+            "Sharia (Islamic law)",
+            "Shariʻah (Islamic law)"
+          ],
+          "label": "Islamic law"
+        },
+        "i": {
+          "alternate": [
+            "Bible--Law",
+            "Biblical law",
+            "Civil law (Jewish law)",
+            "Halacha",
+            "Halakha",
+            "Halakhah",
+            "Hebrew law",
+            "Jews--Law",
+            "Law in the Bible",
+            "Law, Hebrew",
+            "Law, Jewish",
+            "Law, Mosaic",
+            "Mosaic law",
+            "Torah law"
+          ],
+          "label": "Jewish law"
+        },
+        "j": {
+          "alternate": [
+            "Anglo-American law",
+            "Law, Anglo-American",
+            "United States--Law"
+          ],
+          "label": "Law--United States"
+        }
+      },
+      "source": {
+        "label": "Law"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Consumer products",
+            "Consumers' goods",
+            "Goods, Consumer"
+          ],
+          "label": "Consumer goods"
+        },
+        "b": {
+          "alternate": [
+            "Commercial products--Safety measures"
+          ],
+          "label": "Product safety"
+        },
+        "c": {
+          "alternate": [
+            "English periodicals--Bibliography--First issues",
+            "First issues of English periodicals"
+          ],
+          "label": "English periodicals--First issues"
+        },
+        "d": {
+          "alternate": [
+            "Commercial paper issues--Rankings",
+            "Commercial paper issues--Ratings",
+            "Rankings of commercial paper issues",
+            "Ratings of commercial paper issues"
+          ],
+          "label": "Commercial paper issues--Ratings and rankings"
+        },
+        "e": {
+          "label": "Special issues"
+        },
+        "f": {
+          "alternate": [
+            "Recycled commercial products",
+            "Recycled consumer goods",
+            "Recycled goods",
+            "Recycled manufactures",
+            "Secondary materials (Recycled products)"
+          ],
+          "label": "Recycled products"
+        },
+        "g": {
+          "alternate": [
+            "First issues of Japanese periodicals"
+          ],
+          "label": "Japanese periodicals--First issues"
+        },
+        "h": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        },
+        "i": {
+          "alternate": [
+            "First issues of Korean periodicals"
+          ],
+          "label": "Korean periodicals--First issues"
+        },
+        "j": {
+          "alternate": [
+            "Activism, Consumer",
+            "Consumer activism",
+            "Movements, Consumer"
+          ],
+          "label": "Consumer movements"
+        }
+      },
+      "source": {
+        "label": "Consumer Issues/Safety/Products"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Religion and psychiatry"
+          ],
+          "label": "Psychiatry and religion"
+        },
+        "b": {
+          "alternate": [
+            "Religion and psychoanalysis"
+          ],
+          "label": "Psychoanalysis and religion"
+        },
+        "c": {
+          "alternate": [
+            "Religion and architecture"
+          ],
+          "label": "Architecture and religion"
+        },
+        "d": {
+          "alternate": [
+            "Religion and women",
+            "Women in religion"
+          ],
+          "label": "Women and religion"
+        },
+        "e": {
+          "alternate": [
+            "Religion, Civil"
+          ],
+          "label": "Civil religion"
+        },
+        "f": {
+          "alternate": [
+            "Religion in drama",
+            "Religion in poetry"
+          ],
+          "label": "Religion in literature"
+        },
+        "g": {
+          "alternate": [
+            "Religion and communism"
+          ],
+          "label": "Communism and religion"
+        },
+        "h": {
+          "alternate": [
+            "Origin of religion"
+          ],
+          "label": "Religion--Origin"
+        },
+        "i": {
+          "label": "United States--Religion"
+        },
+        "j": {
+          "alternate": [
+            "Secular religion"
+          ],
+          "label": "Implicit religion"
+        }
+      },
+      "source": {
+        "label": "Religion"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Field screening of hazardous waste sites",
+            "Hazardous waste sites--In situ screening",
+            "Hazardous waste sites--On-site screening",
+            "In situ screening of hazardous waste sites",
+            "On-site screening of hazardous waste sites"
+          ],
+          "label": "Hazardous waste sites--Field screening"
+        },
+        "b": {
+          "alternate": [
+            "Storage of hazardous waste in art"
+          ],
+          "label": "Hazardous waste storage in art"
+        },
+        "c": {
+          "alternate": [
+            "Cleanup of hazardous waste sites",
+            "Hazardous substances--Cleanup",
+            "Hazardous waste cleanup",
+            "Hazardous waste site cleanup",
+            "Hazardous waste sites--Cleaning",
+            "Remediation of hazardous waste sites"
+          ],
+          "label": "Hazardous waste site remediation"
+        },
+        "d": {
+          "label": "Hazardous waste site remediation--United States"
+        },
+        "e": {
+          "label": "Hazardous waste sites--Idaho"
+        },
+        "f": {
+          "alternate": [
+            "Closing of hazardous waste sites",
+            "Closings of hazardous waste sites",
+            "Closure of hazardous waste sites",
+            "Closures of hazardous waste sites",
+            "Hazardous waste site closings",
+            "Hazardous waste sites--Closures"
+          ],
+          "label": "Hazardous waste site closures"
+        },
+        "g": {
+          "alternate": [
+            "Hazardous waste sites--Selling"
+          ],
+          "label": "Selling--Hazardous waste sites"
+        },
+        "h": {
+          "label": "Hazardous waste sites--United States"
+        },
+        "i": {
+          "label": "Hazardous waste management industry--United States"
+        },
+        "j": {
+          "alternate": [
+            "Integrated waste management"
+          ],
+          "label": "Integrated solid waste management"
+        }
+      },
+      "source": {
+        "label": "Waste (hazardous/solid/interstate/nuclear)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Workplace language"
+          ],
+          "label": "Language in the workplace"
+        },
+        "b": {
+          "alternate": [
+            "Lesbianism in the workplace"
+          ],
+          "label": "Homosexuality in the workplace"
+        },
+        "c": {
+          "alternate": [
+            "Workplace suicide"
+          ],
+          "label": "Suicide in the workplace"
+        },
+        "d": {
+          "alternate": [
+            "Smoke-free workplace",
+            "Smoke-free workplaces",
+            "Smoking and employment"
+          ],
+          "label": "Smoking in the workplace"
+        },
+        "e": {
+          "alternate": [
+            "Workplace racism"
+          ],
+          "label": "Racism in the workplace"
+        },
+        "f": {
+          "label": "Special issues"
+        },
+        "g": {
+          "alternate": [
+            "Workplace violence"
+          ],
+          "label": "Violence in the workplace"
+        },
+        "h": {
+          "alternate": [
+            "Mobbing, Workplace",
+            "Workplace bullying",
+            "Workplace mobbing"
+          ],
+          "label": "Bullying in the workplace"
+        },
+        "i": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        },
+        "j": {
+          "alternate": [
+            "Workplace gossip"
+          ],
+          "label": "Gossip in the workplace"
+        }
+      },
+      "source": {
+        "label": "Labor Issues/Antitrust/Workplace"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Photographic chemicals industry"
+        },
+        "b": {
+          "label": "Biomass chemicals industry"
+        },
+        "c": {
+          "label": "Paper chemicals industry"
+        },
+        "d": {
+          "alternate": [
+            "Chemical elements--Purification",
+            "Purification of chemicals"
+          ],
+          "label": "Chemicals--Purification"
+        },
+        "e": {
+          "label": "Electroplating chemicals industry"
+        },
+        "f": {
+          "alternate": [
+            "Chemical industries",
+            "Chemicals--Manufacture and industry",
+            "Man-made chemicals industry",
+            "Synthetic chemicals industry"
+          ],
+          "label": "Chemical industry"
+        },
+        "g": {
+          "alternate": [
+            "Chemical labeling"
+          ],
+          "label": "Chemicals--Labeling"
+        },
+        "h": {
+          "alternate": [
+            "Chemical deicers",
+            "Deicers",
+            "Ice-removing chemicals"
+          ],
+          "label": "Deicing chemicals"
+        },
+        "i": {
+          "alternate": [
+            "Chemical compounds",
+            "Compounds, Chemical"
+          ],
+          "label": "Chemicals"
+        },
+        "j": {
+          "label": "Agricultural chemicals industry"
+        }
+      },
+      "source": {
+        "label": "Chemicals/Chemical Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Postal notes"
+          ],
+          "label": "Postal service--Postal notes"
+        },
+        "b": {
+          "alternate": [
+            "Conventions, Postal",
+            "Postal laws and regulations, International"
+          ],
+          "label": "Postal conventions"
+        },
+        "c": {
+          "alternate": [
+            "Postal checks",
+            "Postal savings banks--Checks",
+            "Postal service--Checks"
+          ],
+          "label": "Postal service--Postal checks"
+        },
+        "d": {
+          "alternate": [
+            "Postal guides"
+          ],
+          "label": "Postal service--Guides"
+        },
+        "e": {
+          "alternate": [
+            "Cancellations, Postal slogan",
+            "Slogan cancellations, Postal"
+          ],
+          "label": "Postal slogan cancellations"
+        },
+        "f": {
+          "alternate": [
+            "Mail clerks",
+            "Postal clerks",
+            "Postal employees",
+            "Postal service--Clerks",
+            "Postal service--Mail clerks"
+          ],
+          "label": "Postal service--Employees"
+        },
+        "g": {
+          "alternate": [
+            "Zones, Postal"
+          ],
+          "label": "Postal zones"
+        },
+        "h": {
+          "alternate": [
+            "Postal service--Museums"
+          ],
+          "label": "Postal museums"
+        },
+        "i": {
+          "label": "Postal subsidies"
+        },
+        "j": {
+          "alternate": [
+            "Postal service inspectors"
+          ],
+          "label": "Postal inspectors"
+        }
+      },
+      "source": {
+        "label": "Postal"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Armed Services",
+            "Military, The"
+          ],
+          "label": "Armed Forces"
+        },
+        "b": {
+          "label": "United States--Armed Forces"
+        },
+        "c": {
+          "alternate": [
+            "Women in the Armed Forces"
+          ],
+          "label": "United States--Armed Forces--Women"
+        },
+        "d": {
+          "alternate": [
+            "Military occupational specialties (United States Armed Forces)",
+            "Occupational specialties (United States Armed Forces)",
+            "Personnel classifications (United States Armed Forces)"
+          ],
+          "label": "United States--Armed Forces--Occupational specialties"
+        },
+        "e": {
+          "alternate": [
+            "Stability operations (United States Armed Forces)",
+            "Stabilization operations (United States Armed Forces)",
+            "United States--Armed Forces--Stabilization operations"
+          ],
+          "label": "United States--Armed Forces--Stability operations"
+        },
+        "f": {
+          "alternate": [
+            "Journalists (United States Armed Forces)"
+          ],
+          "label": "United States--Armed Forces--Journalists"
+        },
+        "g": {
+          "alternate": [
+            "Armed Forces--Interservice rivalry",
+            "Competition, Interservice (Armed Forces)",
+            "Differences, Interservice (Armed Forces)",
+            "Interservice competition (Armed Forces)",
+            "Interservice differences (Armed Forces)",
+            "Rivalry, Interservice (Armed Forces)"
+          ],
+          "label": "Interservice rivalry (Armed Forces)"
+        },
+        "h": {
+          "alternate": [
+            "Multi-national armed forces",
+            "Multilateral armed forces",
+            "Multinational forces",
+            "Multinational military forces"
+          ],
+          "label": "Multinational armed forces"
+        },
+        "i": {
+          "alternate": [
+            "Arts and the Armed Forces"
+          ],
+          "label": "Armed Forces and the arts"
+        },
+        "j": {
+          "label": "United States--Armed Forces--Ordnance and ordnance stores--Security measures"
+        }
+      },
+      "source": {
+        "label": "Armed Forces and National Security"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Education secretaries",
+            "Ministers of education",
+            "Secretaries of education"
+          ],
+          "label": "Education ministers"
+        },
+        "b": {
+          "alternate": [
+            "Education, Jewish",
+            "Judaism--Education"
+          ],
+          "label": "Jews--Education"
+        },
+        "c": {
+          "alternate": [
+            "Education, Liberal",
+            "Humanistic education",
+            "Liberal arts education",
+            "Liberal education"
+          ],
+          "label": "Education, Humanistic"
+        },
+        "d": {
+          "alternate": [
+            "Education, Islamic",
+            "Education, Muslim",
+            "Islam--Education",
+            "Muslim education"
+          ],
+          "label": "Islamic education"
+        },
+        "e": {
+          "alternate": [
+            "Children--Education",
+            "Education of children",
+            "Education, Primitive",
+            "Human resource development",
+            "Instruction",
+            "Pedagogy",
+            "Schooling",
+            "Students--Education",
+            "Youth--Education"
+          ],
+          "label": "Education"
+        },
+        "f": {
+          "alternate": [
+            "Corporations and education",
+            "Education and business",
+            "Education and corporations",
+            "Education and industry",
+            "Industry and education"
+          ],
+          "label": "Business and education"
+        },
+        "g": {
+          "alternate": [
+            "Education and nationalism",
+            "Nationalism in education"
+          ],
+          "label": "Nationalism and education"
+        },
+        "h": {
+          "alternate": [
+            "Buddhism--Education",
+            "Education and Buddhism"
+          ],
+          "label": "Buddhism and education"
+        },
+        "i": {
+          "alternate": [
+            "Character education",
+            "Ethical education"
+          ],
+          "label": "Moral education"
+        },
+        "j": {
+          "alternate": [
+            "Adults, Education of",
+            "Education of adults"
+          ],
+          "label": "Adult education"
+        }
+      },
+      "source": {
+        "label": "Education"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Employment of veterans",
+            "Veterans' benefits",
+            "Veterans' rights"
+          ],
+          "label": "Veterans--Employment"
+        },
+        "b": {
+          "alternate": [
+            "Spouses of veterans"
+          ],
+          "label": "Veterans' spouses"
+        },
+        "c": {
+          "alternate": [
+            "Hospitals, Veterans'",
+            "Veterans--Hospitals"
+          ],
+          "label": "Veterans' hospitals"
+        },
+        "d": {
+          "alternate": [
+            "Education of veterans",
+            "Veterans' benefits",
+            "Veterans' rights"
+          ],
+          "label": "Veterans--Education"
+        },
+        "e": {
+          "alternate": [
+            "Combat veterans",
+            "Ex-military personnel",
+            "Ex-service men",
+            "Military veterans",
+            "Returning veterans",
+            "Vets (Veterans)",
+            "War veterans"
+          ],
+          "label": "Veterans"
+        },
+        "f": {
+          "alternate": [
+            "Veterans, Navajo"
+          ],
+          "label": "Navajo veterans"
+        },
+        "g": {
+          "label": "Veterans--United States"
+        },
+        "h": {
+          "alternate": [
+            "Writings of veterans"
+          ],
+          "label": "Veterans' writings"
+        },
+        "i": {
+          "alternate": [
+            "Veterans, Indian"
+          ],
+          "label": "Indian veterans"
+        },
+        "j": {
+          "alternate": [
+            "Transgender veterans"
+          ],
+          "label": "Trans veterans"
+        }
+      },
+      "source": {
+        "label": "Veterans"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "MAP (Manufacturing Automation Protocol)"
+          ],
+          "label": "Manufacturing Automation Protocol"
+        },
+        "b": {
+          "label": "Manufacturing industries"
+        },
+        "c": {
+          "alternate": [
+            "AM (Additive manufacturing)"
+          ],
+          "label": "Additive manufacturing"
+        },
+        "d": {
+          "alternate": [
+            "Cellular manufacturing"
+          ],
+          "label": "Manufacturing cells"
+        },
+        "e": {
+          "label": "National Manufacturing Week"
+        },
+        "f": {
+          "alternate": [
+            "Manufacturing industries--Wages"
+          ],
+          "label": "Wages--Manufacturing industries"
+        },
+        "g": {
+          "alternate": [
+            "Manufacturing systems, Repetitive"
+          ],
+          "label": "Repetitive manufacturing systems"
+        },
+        "h": {
+          "alternate": [
+            "Copyright--United States--Manufacturing clause",
+            "Manufacturing clause (Copyright law)"
+          ],
+          "label": "Copyright--Manufacturing clause"
+        },
+        "i": {
+          "label": "Manufacturing industries--Accidents"
+        },
+        "j": {
+          "label": "Manufacturing industries--Accidents--United States"
+        }
+      },
+      "source": {
+        "label": "Manufacturing"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

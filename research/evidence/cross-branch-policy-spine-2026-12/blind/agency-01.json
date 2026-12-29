@@ -1,0 +1,949 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Homeland Security Department"
+          ],
+          "label": "HOMELAND SECURITY, DEPARTMENT OF"
+        },
+        "b": {
+          "alternate": [
+            "EBSA"
+          ],
+          "label": "Employee Benefits Security Administration"
+        },
+        "c": {
+          "alternate": [
+            "IIO",
+            "Office of Investment Security, Department of Treasury"
+          ],
+          "label": "Investment Security Office"
+        },
+        "d": {
+          "alternate": [
+            "IIO",
+            "Investment Security Office",
+            "Office of Investment Security"
+          ],
+          "label": "Office of Investment Security, Department of Treasury"
+        },
+        "e": {
+          "alternate": [
+            "defense security cooperation agency"
+          ],
+          "label": "DEFENSE SECURITY COOPERATION AGENCY"
+        },
+        "f": {
+          "alternate": [
+            "cybersecurity and infrastructure security agency"
+          ],
+          "label": "Cybersecurity and Infrastructure Security Agency"
+        },
+        "g": {
+          "alternate": [
+            "BIS"
+          ],
+          "label": "Industry and Security Bureau"
+        },
+        "h": {
+          "alternate": [
+            "DHS",
+            "HOMELAND SECURITY, DEPARTMENT OF"
+          ],
+          "label": "Homeland Security Department"
+        }
+      },
+      "source": {
+        "label": "Social Security Administration"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "National Council on Disability"
+          ],
+          "label": "NATIONAL COUNCIL ON DISABILITY"
+        },
+        "b": {
+          "alternate": [
+            "NATIONAL ENDOWMENT FOR THE ARTS",
+            "NEA",
+            "National Endowment for the Arts, National Foundation on the Arts and the Humanities"
+          ],
+          "label": "National Endowment for the Arts"
+        },
+        "c": {
+          "alternate": [
+            "National Endowment for the Humanities"
+          ],
+          "label": "NATIONAL ENDOWMENT FOR THE HUMANITIES"
+        },
+        "d": {
+          "alternate": [
+            "interagency council on homelessness"
+          ],
+          "label": "U.S. INTERAGENCY COUNCIL ON HOMELESSNESS"
+        },
+        "e": {
+          "alternate": [
+            "NATIONAL ENDOWMENT FOR THE HUMANITIES",
+            "National Endowment for the Humanities, National Foundation on the Arts and the Humanities"
+          ],
+          "label": "National Endowment for the Humanities"
+        },
+        "f": {
+          "alternate": [
+            "NATIONAL COUNCIL ON DISABILITY",
+            "NCD"
+          ],
+          "label": "National Council on Disability"
+        },
+        "g": {
+          "alternate": [
+            "ODNI",
+            "office of director of national intelligence"
+          ],
+          "label": "National Intelligence, Office of the National Director"
+        },
+        "h": {
+          "alternate": [
+            "National Endowment for the Humanities"
+          ],
+          "label": "National Endowment for the Humanities, National Foundation on the Arts and the Humanities"
+        }
+      },
+      "source": {
+        "label": "National Council on Disability"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Nuclear Regulatory Commission"
+          ],
+          "label": "NUCLEAR REGULATORY COMMISSION"
+        },
+        "b": {
+          "alternate": [
+            "Federal Election Commission"
+          ],
+          "label": "FEDERAL ELECTION COMMISSION"
+        },
+        "c": {
+          "alternate": [
+            "Election Assistance Commission"
+          ],
+          "label": "ELECTION ASSISTANCE COMMISSION"
+        },
+        "d": {
+          "alternate": [
+            "ABMC",
+            "AMERICAN BATTLE MONUMENTS COMMISSION"
+          ],
+          "label": "American Battle Monuments Commission"
+        },
+        "e": {
+          "alternate": [
+            "American Battle Monuments Commission"
+          ],
+          "label": "AMERICAN BATTLE MONUMENTS COMMISSION"
+        },
+        "f": {
+          "alternate": [
+            "Federal Maritime Commission"
+          ],
+          "label": "FEDERAL MARITIME COMMISSION"
+        },
+        "g": {
+          "alternate": [
+            "Federal Communications Commission"
+          ],
+          "label": "FEDERAL COMMUNICATIONS COMMISSION"
+        },
+        "h": {
+          "alternate": [
+            "Federal Trade Commission"
+          ],
+          "label": "FEDERAL TRADE COMMISSION"
+        }
+      },
+      "source": {
+        "label": "American Battle Monuments Commission"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Community Living Administration"
+          ],
+          "label": "ADMINISTRATION FOR COMMUNITY LIVING (ACL)"
+        },
+        "b": {
+          "alternate": [
+            "NBS"
+          ],
+          "label": "National Biological Service"
+        },
+        "c": {
+          "alternate": [
+            "ADMINISTRATION FOR COMMUNITY LIVING (ACL)"
+          ],
+          "label": "Community Living Administration"
+        },
+        "d": {
+          "alternate": [
+            "National Technical Information Service"
+          ],
+          "label": "NATIONAL TECHNICAL INFORMATION SERVICE"
+        },
+        "e": {
+          "alternate": [
+            "CORP/CNCS"
+          ],
+          "label": "Corporation for National and Community Service"
+        },
+        "f": {
+          "alternate": [
+            "National Technical Information Service"
+          ],
+          "label": "NATIONAL TECHNICAL INFORMATION SERVICE"
+        },
+        "g": {
+          "alternate": [
+            "NATIONAL TECHNICAL INFORMATION SERVICE",
+            "NTIS",
+            "National Technical Information Service, Department of Commerce"
+          ],
+          "label": "National Technical Information Service"
+        },
+        "h": {
+          "alternate": [
+            "RHCDS"
+          ],
+          "label": "Rural Housing and Community Development Service"
+        }
+      },
+      "source": {
+        "label": "Corporation for National and Community Service"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "ENVIRONMENTAL PROTECTION AGENCY",
+            "EPA"
+          ],
+          "label": "Environmental Protection Agency"
+        },
+        "b": {
+          "alternate": [
+            "Consumer Product Safety Commission"
+          ],
+          "label": "CONSUMER PRODUCT SAFETY COMMISSION"
+        },
+        "c": {
+          "alternate": [
+            "DFC",
+            "development finance corporation"
+          ],
+          "label": "U.S. International Development Finance Corporation"
+        },
+        "d": {
+          "alternate": [
+            "Environmental Protection Agency"
+          ],
+          "label": "ENVIRONMENTAL PROTECTION AGENCY"
+        },
+        "e": {
+          "alternate": [
+            "FCS"
+          ],
+          "label": "Food and Consumer Service"
+        },
+        "f": {
+          "alternate": [
+            "Consumer Financial Protection Bureau"
+          ],
+          "label": "CONSUMER FINANCIAL PROTECTION BUREAU"
+        },
+        "g": {
+          "alternate": [
+            "CFPB",
+            "CONSUMER FINANCIAL PROTECTION BUREAU"
+          ],
+          "label": "Consumer Financial Protection Bureau"
+        },
+        "h": {
+          "alternate": [
+            "CONSUMER PRODUCT SAFETY COMMISSION",
+            "CPSC"
+          ],
+          "label": "Consumer Product Safety Commission"
+        }
+      },
+      "source": {
+        "label": "Consumer Financial Protection Bureau"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "OAO",
+            "Office of Advocacy and Outreach, Department of Agriculture"
+          ],
+          "label": "Advocacy and Outreach Office"
+        },
+        "b": {
+          "alternate": [
+            "Advocacy and Outreach Office",
+            "OAO",
+            "Office of Advocacy and Outreach"
+          ],
+          "label": "Office of Advocacy and Outreach, Department of Agriculture"
+        },
+        "c": {
+          "alternate": [
+            "Education Department"
+          ],
+          "label": "EDUCATION, DEPARTMENT OF"
+        },
+        "d": {
+          "alternate": [
+            "FNS"
+          ],
+          "label": "Food and Nutrition Service"
+        },
+        "e": {
+          "alternate": [
+            "OFFICE OF INSPECTOR GENERAL",
+            "OIG USDA"
+          ],
+          "label": "Inspector General Office, Agriculture Department"
+        },
+        "f": {
+          "alternate": [
+            "NIFA"
+          ],
+          "label": "National Institute of Food and Agriculture"
+        },
+        "g": {
+          "alternate": [
+            "Commerce Department"
+          ],
+          "label": "COMMERCE, DEPARTMENT OF"
+        },
+        "h": {
+          "alternate": [
+            "Inspector General Office, Agriculture Department"
+          ],
+          "label": "OFFICE OF INSPECTOR GENERAL"
+        }
+      },
+      "source": {
+        "label": "Department of Agriculture"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "USADF",
+            "United States African Development Foundation"
+          ],
+          "label": "African Development Foundation"
+        },
+        "b": {
+          "alternate": [
+            "DOE",
+            "Energy Department"
+          ],
+          "label": "Department of Energy"
+        },
+        "c": {
+          "alternate": [
+            "marine corps",
+            "usmc"
+          ],
+          "label": "U.S. MARINE CORPS"
+        },
+        "d": {
+          "alternate": [
+            "Bureau of the Fiscal Service"
+          ],
+          "label": "Bureau of the Fiscal Service, Department of Treasury"
+        },
+        "e": {
+          "alternate": [
+            "Bureau of Economic Analysis",
+            "EAB",
+            "Economic Analysis Bureau"
+          ],
+          "label": "Bureau of Economic Analysis, Department of Commerce"
+        },
+        "f": {
+          "alternate": [
+            "CRB",
+            "Copyright Royalty Board"
+          ],
+          "label": "Copyright Royalty Board, Library of Congress"
+        },
+        "g": {
+          "alternate": [
+            "Advocacy and Outreach Office",
+            "OAO",
+            "Office of Advocacy and Outreach"
+          ],
+          "label": "Office of Advocacy and Outreach, Department of Agriculture"
+        },
+        "h": {
+          "alternate": [
+            "BEP",
+            "Bureau of Engraving and Printing",
+            "Engraving and Printing Bureau"
+          ],
+          "label": "Bureau of Engraving and Printing, Department of Treasury"
+        }
+      },
+      "source": {
+        "label": "Peace Corps"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "PRC"
+          ],
+          "label": "Postal Regulatory Commission"
+        },
+        "b": {
+          "alternate": [
+            "PRC"
+          ],
+          "label": "Postal Regulatory Commission"
+        },
+        "c": {
+          "alternate": [
+            "Federal Maritime Commission"
+          ],
+          "label": "FEDERAL MARITIME COMMISSION"
+        },
+        "d": {
+          "alternate": [
+            "PRC"
+          ],
+          "label": "Postal Rate Commission"
+        },
+        "e": {
+          "alternate": [
+            "Nuclear Regulatory Commission"
+          ],
+          "label": "NUCLEAR REGULATORY COMMISSION"
+        },
+        "f": {
+          "alternate": [
+            "marketing and regulatory programs"
+          ],
+          "label": "ASSISTANT SECRETARY FOR MARKETING AND REGULATORY PROGRAMS"
+        },
+        "g": {
+          "alternate": [
+            "Federal Communications Commission"
+          ],
+          "label": "FEDERAL COMMUNICATIONS COMMISSION"
+        },
+        "h": {
+          "alternate": [
+            "NRC",
+            "NUCLEAR REGULATORY COMMISSION"
+          ],
+          "label": "Nuclear Regulatory Commission"
+        }
+      },
+      "source": {
+        "label": "Postal Regulatory Commission"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "BEP",
+            "BUREAU OF ENGRAVING AND PRINTING",
+            "Bureau of Engraving and Printing, Department of Treasury"
+          ],
+          "label": "Engraving and Printing Bureau"
+        },
+        "b": {
+          "alternate": [
+            "Advocacy and Outreach Office",
+            "OAO",
+            "Office of Advocacy and Outreach"
+          ],
+          "label": "Office of Advocacy and Outreach, Department of Agriculture"
+        },
+        "c": {
+          "alternate": [
+            "Engraving and Printing Bureau"
+          ],
+          "label": "BUREAU OF ENGRAVING AND PRINTING"
+        },
+        "d": {
+          "alternate": [
+            "joint chiefs of staff"
+          ],
+          "label": "ORGANIZATION OF THE JOINT CHIEFS OF STAFF"
+        },
+        "e": {
+          "alternate": [
+            "Engraving and Printing Bureau"
+          ],
+          "label": "BUREAU OF ENGRAVING AND PRINTING"
+        },
+        "f": {
+          "alternate": [
+            "USADF",
+            "United States African Development Foundation"
+          ],
+          "label": "African Development Foundation"
+        },
+        "g": {
+          "alternate": [
+            "Bureau of the Fiscal Service"
+          ],
+          "label": "Bureau of the Fiscal Service, Department of Treasury"
+        },
+        "h": {
+          "alternate": [
+            "BEP",
+            "Bureau of Engraving and Printing",
+            "Engraving and Printing Bureau"
+          ],
+          "label": "Bureau of Engraving and Printing, Department of Treasury"
+        }
+      },
+      "source": {
+        "label": "Joint Committee on Printing"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Federal Trade Commission"
+          ],
+          "label": "FEDERAL TRADE COMMISSION"
+        },
+        "b": {
+          "alternate": [
+            "Election Assistance Commission"
+          ],
+          "label": "ELECTION ASSISTANCE COMMISSION"
+        },
+        "c": {
+          "alternate": [
+            "Federal Communications Commission"
+          ],
+          "label": "FEDERAL COMMUNICATIONS COMMISSION"
+        },
+        "d": {
+          "alternate": [
+            "national security commission on emerging biotechnology"
+          ],
+          "label": "NATIONAL SECURITY COMMISSION ON EMERGING BIOTECHNOLOGY. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES."
+        },
+        "e": {
+          "alternate": [
+            "Federal Maritime Commission"
+          ],
+          "label": "FEDERAL MARITIME COMMISSION"
+        },
+        "f": {
+          "alternate": [
+            "Nuclear Regulatory Commission"
+          ],
+          "label": "NUCLEAR REGULATORY COMMISSION"
+        },
+        "g": {
+          "alternate": [
+            "BIA",
+            "bureau of indian affairs"
+          ],
+          "label": "Indian Affairs Bureau"
+        },
+        "h": {
+          "alternate": [
+            "NCLIS"
+          ],
+          "label": "National Commission on Libraries and Information Science"
+        }
+      },
+      "source": {
+        "label": "National Indian Gaming Commission"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "ED",
+            "EDUCATION, DEPARTMENT OF"
+          ],
+          "label": "Education Department"
+        },
+        "b": {
+          "alternate": [
+            "DOE",
+            "Energy Department"
+          ],
+          "label": "Department of Energy"
+        },
+        "c": {
+          "alternate": [
+            "DOL",
+            "Labor Department"
+          ],
+          "label": "Department of Labor"
+        },
+        "d": {
+          "alternate": [
+            "Education Department"
+          ],
+          "label": "EDUCATION, DEPARTMENT OF"
+        },
+        "e": {
+          "alternate": [
+            "Commerce Department"
+          ],
+          "label": "COMMERCE, DEPARTMENT OF"
+        },
+        "f": {
+          "alternate": [
+            "CSREES"
+          ],
+          "label": "Cooperative State Research, Education, and Extension Service"
+        },
+        "g": {
+          "alternate": [
+            "NAGB",
+            "NATIONAL ASSESSMENT GOVERNING BOARD"
+          ],
+          "label": "National Assessment Governing Board"
+        },
+        "h": {
+          "alternate": [
+            "DOE",
+            "Department of Energy"
+          ],
+          "label": "Energy Department"
+        }
+      },
+      "source": {
+        "label": "Department of Education"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "U.S. Immigration and Customs Enforcement"
+          ],
+          "label": "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+        },
+        "b": {
+          "alternate": [
+            "Administrative Conference of the United States"
+          ],
+          "label": "ADMINISTRATIVE CONFERENCE OF THE U. S."
+        },
+        "c": {
+          "alternate": [
+            "USCBP"
+          ],
+          "label": "U.S. Customs and Border Protection"
+        },
+        "d": {
+          "alternate": [
+            "USCIS"
+          ],
+          "label": "U.S. Citizenship and Immigration Services"
+        },
+        "e": {
+          "alternate": [
+            "trustee program"
+          ],
+          "label": "U.S. TRUSTEE PROGRAM"
+        },
+        "f": {
+          "alternate": [
+            "air force global strike command"
+          ],
+          "label": "AIR FORCE GLOBAL STRIKE COMMAND"
+        },
+        "g": {
+          "alternate": [
+            "cyber command"
+          ],
+          "label": "U.S. CYBER COMMAND"
+        },
+        "h": {
+          "alternate": [
+            "ICE",
+            "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+          ],
+          "label": "U.S. Immigration and Customs Enforcement"
+        }
+      },
+      "source": {
+        "label": "U.S. Agency for Global Media"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Institute of Museum and Library Services"
+          ],
+          "label": "INSTITUTE OF MUSEUM AND LIBRARY SERVICES"
+        },
+        "b": {
+          "alternate": [
+            "INSTITUTE OF MUSEUM AND LIBRARY SERVICES",
+            "Institute of Museum and Library Services, National Foundation on the Arts and the Humanities",
+            "THE INSTITUTE OF MUSEUM AND LIBRARY SERVICES"
+          ],
+          "label": "Institute of Museum and Library Services"
+        },
+        "c": {
+          "alternate": [
+            "GENERAL SERVICES ADMINISTRATION",
+            "GSA"
+          ],
+          "label": "General Services Administration"
+        },
+        "d": {
+          "alternate": [
+            "Institute of Museum and Library Services"
+          ],
+          "label": "THE INSTITUTE OF MUSEUM AND LIBRARY SERVICES"
+        },
+        "e": {
+          "alternate": [
+            "HEALTH AND HUMAN SERVICES, DEPARTMENT OF",
+            "HHS"
+          ],
+          "label": "Health and Human Services Department"
+        },
+        "f": {
+          "alternate": [
+            "Institute of Museum and Library Services"
+          ],
+          "label": "THE INSTITUTE OF MUSEUM AND LIBRARY SERVICES"
+        },
+        "g": {
+          "alternate": [
+            "General Services Administration"
+          ],
+          "label": "GENERAL SERVICES ADMINISTRATION"
+        },
+        "h": {
+          "alternate": [
+            "Health and Human Services Department"
+          ],
+          "label": "HEALTH AND HUMAN SERVICES, DEPARTMENT OF"
+        }
+      },
+      "source": {
+        "label": "House Committee on Armed Services"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "General Services Administration"
+          ],
+          "label": "GENERAL SERVICES ADMINISTRATION"
+        },
+        "b": {
+          "alternate": [
+            "FCS"
+          ],
+          "label": "Food and Consumer Service"
+        },
+        "c": {
+          "alternate": [
+            "veterans benefits administration"
+          ],
+          "label": "VETERANS BENEFITS ADMINISTRATION"
+        },
+        "d": {
+          "alternate": [
+            "FNS"
+          ],
+          "label": "Food and Nutrition Service"
+        },
+        "e": {
+          "alternate": [
+            "NIFA"
+          ],
+          "label": "National Institute of Food and Agriculture"
+        },
+        "f": {
+          "alternate": [
+            "national cemetery administration"
+          ],
+          "label": "NATIONAL CEMETERY ADMINISTRATION"
+        },
+        "g": {
+          "alternate": [
+            "FNA"
+          ],
+          "label": "Food and Nutrition Administration"
+        },
+        "h": {
+          "alternate": [
+            "veterans health administration"
+          ],
+          "label": "VETERANS HEALTH ADMINISTRATION"
+        }
+      },
+      "source": {
+        "label": "Food and Drug Administration (FDA)"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "NRC",
+            "NUCLEAR REGULATORY COMMISSION"
+          ],
+          "label": "Nuclear Regulatory Commission"
+        },
+        "b": {
+          "alternate": [
+            "Nuclear Regulatory Commission"
+          ],
+          "label": "NUCLEAR REGULATORY COMMISSION"
+        },
+        "c": {
+          "alternate": [
+            "Federal Maritime Commission"
+          ],
+          "label": "FEDERAL MARITIME COMMISSION"
+        },
+        "d": {
+          "alternate": [
+            "Federal Communications Commission"
+          ],
+          "label": "FEDERAL COMMUNICATIONS COMMISSION"
+        },
+        "e": {
+          "alternate": [
+            "PRC"
+          ],
+          "label": "Postal Regulatory Commission"
+        },
+        "f": {
+          "alternate": [
+            "PRC"
+          ],
+          "label": "Postal Regulatory Commission"
+        },
+        "g": {
+          "alternate": [
+            "Federal Election Commission"
+          ],
+          "label": "FEDERAL ELECTION COMMISSION"
+        },
+        "h": {
+          "alternate": [
+            "Federal Trade Commission"
+          ],
+          "label": "FEDERAL TRADE COMMISSION"
+        }
+      },
+      "source": {
+        "label": "Federal Energy Regulatory Commission (FERC)"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "FRS"
+          ],
+          "label": "Federal Reserve System"
+        },
+        "b": {
+          "alternate": [
+            "Federal Mediation and Conciliation Service"
+          ],
+          "label": "FEDERAL MEDIATION AND CONCILIATION SERVICE"
+        },
+        "c": {
+          "alternate": [
+            "Bureau of the Fiscal Service"
+          ],
+          "label": "BUREAU OF THE FISCAL SERVICE"
+        },
+        "d": {
+          "alternate": [
+            "Bureau of the Fiscal Service"
+          ],
+          "label": "Bureau of the Fiscal Service, Department of Treasury"
+        },
+        "e": {
+          "alternate": [
+            "National Technical Information Service"
+          ],
+          "label": "NATIONAL TECHNICAL INFORMATION SERVICE"
+        },
+        "f": {
+          "alternate": [
+            "BUREAU OF THE FISCAL SERVICE",
+            "Bureau of the Fiscal Service, Department of Treasury"
+          ],
+          "label": "Bureau of the Fiscal Service"
+        },
+        "g": {
+          "alternate": [
+            "Bureau of the Fiscal Service"
+          ],
+          "label": "BUREAU OF THE FISCAL SERVICE"
+        },
+        "h": {
+          "label": "Customs Service"
+        }
+      },
+      "source": {
+        "label": "Selective Service System"
+      },
+      "sourceVocabulary": "CRS organization names"
+    }
+  },
+  "targetVocabulary": "RefSpec Agency Registry"
+}

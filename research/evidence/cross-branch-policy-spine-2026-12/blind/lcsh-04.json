@@ -1,0 +1,1127 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Nuclear energy--Congresses"
+        },
+        "b": {
+          "label": "Nuclear energy--History"
+        },
+        "c": {
+          "alternate": [
+            "Nuclear binding energy"
+          ],
+          "label": "Binding energy"
+        },
+        "d": {
+          "label": "Nuclear energy--United States"
+        },
+        "e": {
+          "alternate": [
+            "Natural resources inventories"
+          ],
+          "label": "Natural resources surveys"
+        },
+        "f": {
+          "alternate": [
+            "Atomic energy",
+            "Atomic power",
+            "Energy, Atomic",
+            "Energy, Nuclear",
+            "Nuclear power",
+            "Power, Atomic",
+            "Power, Nuclear"
+          ],
+          "label": "Nuclear energy"
+        },
+        "g": {
+          "alternate": [
+            "Atomic energy and meteorology",
+            "Meteorology and nuclear energy"
+          ],
+          "label": "Nuclear energy and meteorology"
+        },
+        "h": {
+          "label": "Nuclear energy--Bibliography"
+        },
+        "i": {
+          "alternate": [
+            "Nuclear energy in television"
+          ],
+          "label": "Nuclear energy on television"
+        },
+        "j": {
+          "alternate": [
+            "Nuclear energy in the press"
+          ],
+          "label": "Nuclear energy--Press coverage"
+        }
+      },
+      "source": {
+        "label": "Energy/Nuclear"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Emergency management--United States--Evaluation"
+        },
+        "b": {
+          "alternate": [
+            "Consequence management (Emergency management)",
+            "Disaster planning",
+            "Disaster preparedness",
+            "Disaster prevention",
+            "Disaster relief--Management",
+            "Disaster relief--Planning",
+            "Disasters--Planning",
+            "Disasters--Preparedness",
+            "Disasters--Prevention",
+            "Emergencies--Management",
+            "Emergencies--Planning",
+            "Emergency management--Planning",
+            "Emergency planning",
+            "Emergency preparedness"
+          ],
+          "label": "Emergency management"
+        },
+        "c": {
+          "label": "Emergency management--United States"
+        },
+        "d": {
+          "alternate": [
+            "Emergency management--Subject headings"
+          ],
+          "label": "Subject headings--Emergency management"
+        },
+        "e": {
+          "label": "Emergency management--Congresses"
+        },
+        "f": {
+          "label": "Emergency management--California"
+        },
+        "g": {
+          "label": "Emergency management--Japan"
+        },
+        "h": {
+          "label": "Emergency management--China"
+        },
+        "i": {
+          "label": "Emergency management--Finance"
+        },
+        "j": {
+          "label": "Emergency management--Terminology"
+        }
+      },
+      "source": {
+        "label": "Emergency Management"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Prisoner transport",
+            "Prisoner transportation",
+            "Prisoners--Transport",
+            "Transport of prisoners",
+            "Transportation of prisoners"
+          ],
+          "label": "Prisoners--Transportation"
+        },
+        "b": {
+          "alternate": [
+            "Automotive transportation",
+            "Highway transportation",
+            "Motor carriers",
+            "Motor transportation",
+            "Road transportation"
+          ],
+          "label": "Transportation, Automotive"
+        },
+        "c": {
+          "alternate": [
+            "Centers of transportation",
+            "Depots (Transportation)",
+            "Intermodal centers (Transportation)",
+            "Intermodal transportation hubs",
+            "Stations (Transportation)",
+            "Transport centers",
+            "Transportation centers",
+            "Transportation terminals"
+          ],
+          "label": "Terminals (Transportation)"
+        },
+        "d": {
+          "alternate": [
+            "City transportation",
+            "Metropolitan transportation",
+            "Municipal transportation",
+            "Transportation, Urban"
+          ],
+          "label": "Urban transportation"
+        },
+        "e": {
+          "alternate": [
+            "Transportation mergers",
+            "Transportation--Consolidation"
+          ],
+          "label": "Transportation--Mergers"
+        },
+        "f": {
+          "alternate": [
+            "Public transportation",
+            "Transport",
+            "Transportation companies",
+            "Transportation industry",
+            "Transportation, Primitive",
+            "Transportation--Economic aspects"
+          ],
+          "label": "Transportation"
+        },
+        "g": {
+          "label": "Transportation--United States"
+        },
+        "h": {
+          "alternate": [
+            "State and transportation",
+            "Transportation policy",
+            "Transportation--Government policy"
+          ],
+          "label": "Transportation and state"
+        },
+        "i": {
+          "alternate": [
+            "Membrane transport",
+            "Passive transport, Biological",
+            "Physiological transport",
+            "Transport, Biological"
+          ],
+          "label": "Biological transport"
+        },
+        "j": {
+          "alternate": [
+            "Transportation workers",
+            "Transportation--Employees"
+          ],
+          "label": "Transport workers"
+        }
+      },
+      "source": {
+        "label": "Transportation"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Professional advertising",
+            "Professions--Advertising"
+          ],
+          "label": "Advertising--Professions"
+        },
+        "b": {
+          "alternate": [
+            "Advertising in politics",
+            "Political advertising"
+          ],
+          "label": "Advertising, Political"
+        },
+        "c": {
+          "alternate": [
+            "Ads",
+            "Advertisements",
+            "Advertising, Consumer",
+            "Advertising, Retail",
+            "Advertising, Store",
+            "Advertising--Retail trade",
+            "Commercial speech",
+            "Consumer advertising",
+            "Retail advertising",
+            "Speech, Commercial",
+            "Store advertising"
+          ],
+          "label": "Advertising"
+        },
+        "d": {
+          "alternate": [
+            "Advertising, Corrective",
+            "Counter advertising"
+          ],
+          "label": "Corrective advertising"
+        },
+        "e": {
+          "alternate": [
+            "Circulars, Advertising",
+            "Fliers, Advertising",
+            "Flyers, Advertising",
+            "Handbills, Advertising"
+          ],
+          "label": "Advertising fliers"
+        },
+        "f": {
+          "alternate": [
+            "Magazine advertising",
+            "Periodical advertising"
+          ],
+          "label": "Advertising, Magazine"
+        },
+        "g": {
+          "alternate": [
+            "Advertising, Fraudulent",
+            "False advertising",
+            "Fraudulent advertising",
+            "Misleading advertising",
+            "Truth in advertising"
+          ],
+          "label": "Deceptive advertising"
+        },
+        "h": {
+          "alternate": [
+            "Advertising business",
+            "Advertising--Agents",
+            "Agencies, Advertising"
+          ],
+          "label": "Advertising agencies"
+        },
+        "i": {
+          "alternate": [
+            "Advertising, Comparison",
+            "Comparison advertising"
+          ],
+          "label": "Comparative advertising"
+        },
+        "j": {
+          "alternate": [
+            "Advertising--Photography",
+            "Photographers--Advertising",
+            "Photography--Advertising"
+          ],
+          "label": "Advertising--Photographers"
+        }
+      },
+      "source": {
+        "label": "Advertising"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "United States--Commerce--Japan"
+        },
+        "b": {
+          "label": "United States--Commerce"
+        },
+        "c": {
+          "label": "China--Commerce--United States"
+        },
+        "d": {
+          "label": "United States--Commerce--Mexico"
+        },
+        "e": {
+          "label": "United States--Commerce--China"
+        },
+        "f": {
+          "label": "Mexico--Commerce--United States"
+        },
+        "g": {
+          "alternate": [
+            "Trade",
+            "Traffic (Commerce)"
+          ],
+          "label": "Commerce"
+        },
+        "h": {
+          "label": "United States--Commerce--Canada"
+        },
+        "i": {
+          "label": "United States--Commerce--Directories"
+        },
+        "j": {
+          "label": "United States--Commerce--Periodicals"
+        }
+      },
+      "source": {
+        "label": "Commerce"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Commercial paper issues--Rankings",
+            "Commercial paper issues--Ratings",
+            "Rankings of commercial paper issues",
+            "Ratings of commercial paper issues"
+          ],
+          "label": "Commercial paper issues--Ratings and rankings"
+        },
+        "b": {
+          "alternate": [
+            "Bond issues",
+            "Debentures"
+          ],
+          "label": "Bonds"
+        },
+        "c": {
+          "alternate": [
+            "Security, Internal"
+          ],
+          "label": "Internal security"
+        },
+        "d": {
+          "alternate": [
+            "First issues of Japanese periodicals"
+          ],
+          "label": "Japanese periodicals--First issues"
+        },
+        "e": {
+          "alternate": [
+            "First issues of Korean periodicals"
+          ],
+          "label": "Korean periodicals--First issues"
+        },
+        "f": {
+          "alternate": [
+            "English periodicals--Bibliography--First issues",
+            "First issues of English periodicals"
+          ],
+          "label": "English periodicals--First issues"
+        },
+        "g": {
+          "label": "Special issues"
+        },
+        "h": {
+          "alternate": [
+            "English periodicals--Bibliography--First issues"
+          ],
+          "label": "English periodicals--First issues--Bibliography"
+        },
+        "i": {
+          "alternate": [
+            "Periodicals--Special issues",
+            "Special issues of periodicals",
+            "Special numbers of periodicals"
+          ],
+          "label": "Periodicals--Special numbers"
+        },
+        "j": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        }
+      },
+      "source": {
+        "label": "Government Issues"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "City transportation",
+            "Metropolitan transportation",
+            "Municipal transportation",
+            "Transportation, Urban"
+          ],
+          "label": "Urban transportation"
+        },
+        "b": {
+          "alternate": [
+            "Prisoner transport",
+            "Prisoner transportation",
+            "Prisoners--Transport",
+            "Transport of prisoners",
+            "Transportation of prisoners"
+          ],
+          "label": "Prisoners--Transportation"
+        },
+        "c": {
+          "alternate": [
+            "State and transportation",
+            "Transportation policy",
+            "Transportation--Government policy"
+          ],
+          "label": "Transportation and state"
+        },
+        "d": {
+          "alternate": [
+            "Transportation workers",
+            "Transportation--Employees"
+          ],
+          "label": "Transport workers"
+        },
+        "e": {
+          "alternate": [
+            "Centers of transportation",
+            "Depots (Transportation)",
+            "Intermodal centers (Transportation)",
+            "Intermodal transportation hubs",
+            "Stations (Transportation)",
+            "Transport centers",
+            "Transportation centers",
+            "Transportation terminals"
+          ],
+          "label": "Terminals (Transportation)"
+        },
+        "f": {
+          "label": "Transportation--United States"
+        },
+        "g": {
+          "alternate": [
+            "Transportation mergers",
+            "Transportation--Consolidation"
+          ],
+          "label": "Transportation--Mergers"
+        },
+        "h": {
+          "alternate": [
+            "Automotive transportation",
+            "Highway transportation",
+            "Motor carriers",
+            "Motor transportation",
+            "Road transportation"
+          ],
+          "label": "Transportation, Automotive"
+        },
+        "i": {
+          "alternate": [
+            "Public transportation",
+            "Transport",
+            "Transportation companies",
+            "Transportation industry",
+            "Transportation, Primitive",
+            "Transportation--Economic aspects"
+          ],
+          "label": "Transportation"
+        },
+        "j": {
+          "alternate": [
+            "Membrane transport",
+            "Passive transport, Biological",
+            "Physiological transport",
+            "Transport, Biological"
+          ],
+          "label": "Biological transport"
+        }
+      },
+      "source": {
+        "definition": "Modes of travel, transportation laws and policies, transportation safety and security. Transit systems, pipelines, and freight and shipping.",
+        "label": "Transportation"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Consumer protection--California"
+        },
+        "b": {
+          "label": "Consumer protection--United States--Periodicals"
+        },
+        "c": {
+          "label": "Consumer protection--United States--Directories"
+        },
+        "d": {
+          "label": "Consumer protection--United States"
+        },
+        "e": {
+          "label": "Consumer protection--Sweden"
+        },
+        "f": {
+          "label": "Consumer protection--Japan"
+        },
+        "g": {
+          "label": "Consumer protection--Germany"
+        },
+        "h": {
+          "label": "Consumer protection--India"
+        },
+        "i": {
+          "alternate": [
+            "Consumerism",
+            "Protection, Consumer"
+          ],
+          "label": "Consumer protection"
+        },
+        "j": {
+          "label": "Consumer protection--France"
+        }
+      },
+      "source": {
+        "definition": "Domestic and international business, small business programs, federal regulations. Consumer protection, (e.g., identity theft, insurance, regulation, and credit markets).",
+        "label": "Business Regulation and Consumer Protection"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Retirement development"
+          ],
+          "label": "Retirement industry"
+        },
+        "b": {
+          "alternate": [
+            "Compulsory retirement",
+            "Mandatory retirement"
+          ],
+          "label": "Retirement, Mandatory"
+        },
+        "c": {
+          "label": "Retirement--United States--Planning"
+        },
+        "d": {
+          "alternate": [
+            "Mergers of retirement communities",
+            "Retirement community mergers"
+          ],
+          "label": "Retirement communities--Mergers"
+        },
+        "e": {
+          "alternate": [
+            "Incentives, Early retirement",
+            "Retirement incentives, Early"
+          ],
+          "label": "Early retirement incentives"
+        },
+        "f": {
+          "alternate": [
+            "Retirement planning"
+          ],
+          "label": "Retirement--Planning"
+        },
+        "g": {
+          "alternate": [
+            "Older people--Retirement",
+            "Superannuation",
+            "Termination of employment"
+          ],
+          "label": "Retirement"
+        },
+        "h": {
+          "alternate": [
+            "Places of retirement"
+          ],
+          "label": "Retirement, Places of"
+        },
+        "i": {
+          "alternate": [
+            "Retirement, Early"
+          ],
+          "label": "Early retirement"
+        },
+        "j": {
+          "label": "Phased retirement"
+        }
+      },
+      "source": {
+        "label": "Retirement"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Enforcement of law",
+            "Policing"
+          ],
+          "label": "Law enforcement"
+        },
+        "b": {
+          "label": "Discrimination in law enforcement--United States"
+        },
+        "c": {
+          "label": "Law enforcement--Germany"
+        },
+        "d": {
+          "alternate": [
+            "Race discrimination in law enforcement"
+          ],
+          "label": "Discrimination in law enforcement"
+        },
+        "e": {
+          "label": "Law enforcement--Indonesia"
+        },
+        "f": {
+          "label": "Law enforcement--California"
+        },
+        "g": {
+          "label": "Law enforcement--United States"
+        },
+        "h": {
+          "label": "Law enforcement in literature"
+        },
+        "i": {
+          "label": "Law enforcement--Terminology"
+        },
+        "j": {
+          "alternate": [
+            "Field stop (Law enforcement)",
+            "Investigatory stop (Law enforcement)",
+            "Stop, Field (Law enforcement)",
+            "Stop, Investigatory (Law enforcement)",
+            "Stop, Terry (Law enforcement)",
+            "Stop, question, and frisk (Law enforcement)",
+            "Terry stop (Law enforcement)"
+          ],
+          "label": "Stop and frisk (Law enforcement)"
+        }
+      },
+      "source": {
+        "label": "Crime and Law Enforcement"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Real estate syndication"
+          ],
+          "label": "Real estate investment--Syndication"
+        },
+        "b": {
+          "alternate": [
+            "Public works research"
+          ],
+          "label": "Public works--Research"
+        },
+        "c": {
+          "label": "Public works--Argentina"
+        },
+        "d": {
+          "label": "Public works--Italy"
+        },
+        "e": {
+          "alternate": [
+            "United States--Public works"
+          ],
+          "label": "Public works--United States"
+        },
+        "f": {
+          "alternate": [
+            "Public relations--Transportation"
+          ],
+          "label": "Transportation--Public relations"
+        },
+        "g": {
+          "alternate": [
+            "Public works projects"
+          ],
+          "label": "Public works"
+        },
+        "h": {
+          "label": "Public works--Japan"
+        },
+        "i": {
+          "alternate": [
+            "Public transportation",
+            "Transport",
+            "Transportation companies",
+            "Transportation industry",
+            "Transportation, Primitive",
+            "Transportation--Economic aspects"
+          ],
+          "label": "Transportation"
+        },
+        "j": {
+          "alternate": [
+            "Public works equipment"
+          ],
+          "label": "Public works--Equipment and supplies"
+        }
+      },
+      "source": {
+        "label": "Transportation and Public Works"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Unemployment--Effect of unemployment insurance on"
+        },
+        "b": {
+          "alternate": [
+            "Hidden unemployment"
+          ],
+          "label": "Disguised unemployment"
+        },
+        "c": {
+          "alternate": [
+            "Unemployment, Frictional"
+          ],
+          "label": "Frictional unemployment"
+        },
+        "d": {
+          "alternate": [
+            "Crime and unemployment"
+          ],
+          "label": "Unemployment and crime"
+        },
+        "e": {
+          "label": "Unemployment--United States"
+        },
+        "f": {
+          "alternate": [
+            "Unemployment, Seasonal"
+          ],
+          "label": "Seasonal unemployment"
+        },
+        "g": {
+          "alternate": [
+            "Unemployment, Technological"
+          ],
+          "label": "Technological unemployment"
+        },
+        "h": {
+          "alternate": [
+            "Insurance, Unemployment",
+            "Unemployment benefits",
+            "Unemployment compensation"
+          ],
+          "label": "Unemployment insurance"
+        },
+        "i": {
+          "alternate": [
+            "Joblessness"
+          ],
+          "label": "Unemployment"
+        },
+        "j": {
+          "alternate": [
+            "Unemployment, Structural"
+          ],
+          "label": "Structural unemployment"
+        }
+      },
+      "source": {
+        "label": "Unemployment"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Education, Liberal",
+            "Humanistic education",
+            "Liberal arts education",
+            "Liberal education"
+          ],
+          "label": "Education, Humanistic"
+        },
+        "b": {
+          "alternate": [
+            "Education, Jewish",
+            "Judaism--Education"
+          ],
+          "label": "Jews--Education"
+        },
+        "c": {
+          "alternate": [
+            "Corporations and education",
+            "Education and business",
+            "Education and corporations",
+            "Education and industry",
+            "Industry and education"
+          ],
+          "label": "Business and education"
+        },
+        "d": {
+          "alternate": [
+            "Children--Education",
+            "Education of children",
+            "Education, Primitive",
+            "Human resource development",
+            "Instruction",
+            "Pedagogy",
+            "Schooling",
+            "Students--Education",
+            "Youth--Education"
+          ],
+          "label": "Education"
+        },
+        "e": {
+          "alternate": [
+            "Education secretaries",
+            "Ministers of education",
+            "Secretaries of education"
+          ],
+          "label": "Education ministers"
+        },
+        "f": {
+          "alternate": [
+            "Adults, Education of",
+            "Education of adults"
+          ],
+          "label": "Adult education"
+        },
+        "g": {
+          "alternate": [
+            "Character education",
+            "Ethical education"
+          ],
+          "label": "Moral education"
+        },
+        "h": {
+          "alternate": [
+            "Education, Islamic",
+            "Education, Muslim",
+            "Islam--Education",
+            "Muslim education"
+          ],
+          "label": "Islamic education"
+        },
+        "i": {
+          "alternate": [
+            "Buddhism--Education",
+            "Education and Buddhism"
+          ],
+          "label": "Buddhism and education"
+        },
+        "j": {
+          "alternate": [
+            "Education and nationalism",
+            "Nationalism in education"
+          ],
+          "label": "Nationalism and education"
+        }
+      },
+      "source": {
+        "definition": "Educational programs ranging from preschool to adult/continuing education, including educational facilities, standards, and funding. Student loans and grants.",
+        "label": "Education"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Gold standard--History"
+        },
+        "b": {
+          "alternate": [
+            "Exchange standard, Gold",
+            "Gold exchange standard",
+            "Standard, Gold"
+          ],
+          "label": "Gold standard"
+        },
+        "c": {
+          "alternate": [
+            "Money stock",
+            "Quantity of money",
+            "Supply of money"
+          ],
+          "label": "Money supply"
+        },
+        "d": {
+          "alternate": [
+            "Currency",
+            "Monetary question",
+            "Money, Primitive",
+            "Specie",
+            "Standard of value"
+          ],
+          "label": "Money"
+        },
+        "e": {
+          "alternate": [
+            "Gold sluicing",
+            "Panning, Gold",
+            "Sluicing, Gold"
+          ],
+          "label": "Gold panning"
+        },
+        "f": {
+          "alternate": [
+            "Laundering of money",
+            "Money washing",
+            "Washing of money"
+          ],
+          "label": "Money laundering"
+        },
+        "g": {
+          "label": "Money--United States"
+        },
+        "h": {
+          "alternate": [
+            "Minting of gold"
+          ],
+          "label": "Gold--Minting"
+        },
+        "i": {
+          "alternate": [
+            "Standard Eight automobile",
+            "Standard Nine automobile",
+            "Standard Ten automobile"
+          ],
+          "label": "Standard automobile"
+        },
+        "j": {
+          "alternate": [
+            "Money, Primitive",
+            "Origin of money"
+          ],
+          "label": "Money--Origin"
+        }
+      },
+      "source": {
+        "label": "Minting/Money/Gold Standard"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Health aids",
+            "Health supplies"
+          ],
+          "label": "Health products"
+        },
+        "b": {
+          "alternate": [
+            "Global health",
+            "International health"
+          ],
+          "label": "World health"
+        },
+        "c": {
+          "alternate": [
+            "Health, River",
+            "Health, Stream",
+            "River health",
+            "Riverine health"
+          ],
+          "label": "Stream health"
+        },
+        "d": {
+          "alternate": [
+            "Animals--Health",
+            "Domestic animals--Health",
+            "Livestock--Health"
+          ],
+          "label": "Animal health"
+        },
+        "e": {
+          "alternate": [
+            "Estuarine environmental health",
+            "Estuary health",
+            "Health, Estuarine"
+          ],
+          "label": "Estuarine health"
+        },
+        "f": {
+          "alternate": [
+            "Crops--Health",
+            "Health of plants",
+            "Plants, Cultivated--Health",
+            "Plants--Health"
+          ],
+          "label": "Plant health"
+        },
+        "g": {
+          "alternate": [
+            "Ecological health",
+            "Health, Ecological",
+            "Health, Ecosystem"
+          ],
+          "label": "Ecosystem health"
+        },
+        "h": {
+          "alternate": [
+            "Health secretaries",
+            "Ministers of health",
+            "Secretaries of health"
+          ],
+          "label": "Health ministers"
+        },
+        "i": {
+          "alternate": [
+            "Personal health",
+            "Wellness"
+          ],
+          "label": "Health"
+        },
+        "j": {
+          "alternate": [
+            "Behavior, Health",
+            "Health habits"
+          ],
+          "label": "Health behavior"
+        }
+      },
+      "source": {
+        "label": "Health"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Trucking--Deregulation--United States"
+        },
+        "b": {
+          "alternate": [
+            "Shipping--Advertising"
+          ],
+          "label": "Advertising--Shipping"
+        },
+        "c": {
+          "label": "Trucking--United States--Directories"
+        },
+        "d": {
+          "alternate": [
+            "Trucking--Selling"
+          ],
+          "label": "Selling--Trucking"
+        },
+        "e": {
+          "alternate": [
+            "Trucking--Strikes and lockouts"
+          ],
+          "label": "Strikes and lockouts--Trucking"
+        },
+        "f": {
+          "label": "Trucking--Accidents--United States"
+        },
+        "g": {
+          "alternate": [
+            "Shipping mergers",
+            "Shipping--Consolidation"
+          ],
+          "label": "Shipping--Mergers"
+        },
+        "h": {
+          "label": "Trucking--Accidents"
+        },
+        "i": {
+          "label": "Trucking--United States"
+        },
+        "j": {
+          "alternate": [
+            "United States--Shipping"
+          ],
+          "label": "Shipping--United States"
+        }
+      },
+      "source": {
+        "label": "Trucking/Shipping"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

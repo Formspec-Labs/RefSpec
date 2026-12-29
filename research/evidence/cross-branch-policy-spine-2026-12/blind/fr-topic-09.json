@@ -1,0 +1,519 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "National Intelligence; Office of the Director"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Adhesives"
+        },
+        "d": {
+          "label": "Acreage allotments"
+        },
+        "e": {
+          "label": "Accounting"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Administrative practice and procedure"
+        },
+        "h": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        }
+      },
+      "source": {
+        "label": "Intelligence"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Ink industry"
+        },
+        "b": {
+          "label": "Computer technology"
+        },
+        "c": {
+          "label": "Funeral industry"
+        },
+        "d": {
+          "label": "Business and industry"
+        },
+        "e": {
+          "label": "Furniture industry"
+        },
+        "f": {
+          "label": "Construction industry"
+        },
+        "g": {
+          "label": "Cement industry"
+        },
+        "h": {
+          "label": "Carbon industry"
+        }
+      },
+      "source": {
+        "label": "Computer Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Community development"
+        },
+        "b": {
+          "label": "African Development Bank"
+        },
+        "c": {
+          "label": "Indians-law"
+        },
+        "d": {
+          "label": "Early learning and development"
+        },
+        "e": {
+          "label": "Urban renewal"
+        },
+        "f": {
+          "label": "Asian Development Bank"
+        },
+        "g": {
+          "label": "Urban areas"
+        },
+        "h": {
+          "label": "African Development Foundation"
+        }
+      },
+      "source": {
+        "label": "Urban Development/Municipalities"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Natural gas"
+        },
+        "b": {
+          "label": "Loan programs-natural resources"
+        },
+        "c": {
+          "label": "Water resources"
+        },
+        "d": {
+          "label": "Mineral resources"
+        },
+        "e": {
+          "label": "Grant programs-natural resources"
+        },
+        "f": {
+          "label": "Marine resources"
+        },
+        "g": {
+          "label": "Natural resources"
+        },
+        "h": {
+          "label": "Environmental protection"
+        }
+      },
+      "source": {
+        "definition": "Environmental protection, cleanup, and the associated policies, laws, and agencies. Natural resources such as land, water, minerals, wildlife, and energy resources.",
+        "label": "Natural Resources and Environment"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Grant programs-energy"
+        },
+        "b": {
+          "label": "Solar energy"
+        },
+        "c": {
+          "label": "Geothermal energy"
+        },
+        "d": {
+          "label": "Energy"
+        },
+        "e": {
+          "label": "Nuclear energy"
+        },
+        "f": {
+          "label": "Energy conservation"
+        },
+        "g": {
+          "label": "Solar Energy and Energy Conservation Bank"
+        },
+        "h": {
+          "label": "Renewable energy"
+        }
+      },
+      "source": {
+        "label": "Energy"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Intermodal transportation"
+        },
+        "b": {
+          "label": "Transportation"
+        },
+        "c": {
+          "label": "Air transportation"
+        },
+        "d": {
+          "label": "Public health"
+        },
+        "e": {
+          "label": "Mass transportation"
+        },
+        "f": {
+          "label": "Literary works"
+        },
+        "g": {
+          "label": "Public housing"
+        },
+        "h": {
+          "label": "Public lands"
+        }
+      },
+      "source": {
+        "label": "Transportation and Public Works"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Military air transportation"
+        },
+        "b": {
+          "label": "Loan programs-transportation"
+        },
+        "c": {
+          "label": "Transportation"
+        },
+        "d": {
+          "label": "Mass transportation"
+        },
+        "e": {
+          "label": "Grant programs-transportation"
+        },
+        "f": {
+          "label": "Air transportation"
+        },
+        "g": {
+          "label": "Space transportation and exploration"
+        },
+        "h": {
+          "label": "Intermodal transportation"
+        }
+      },
+      "source": {
+        "label": "Transportation"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Marine resources"
+        },
+        "b": {
+          "label": "Water Resources Council"
+        },
+        "c": {
+          "label": "Bottled water"
+        },
+        "d": {
+          "label": "Mineral resources"
+        },
+        "e": {
+          "label": "Water resources"
+        },
+        "f": {
+          "label": "Navigation (water)"
+        },
+        "g": {
+          "label": "Paleontological resources"
+        },
+        "h": {
+          "label": "Water supply"
+        }
+      },
+      "source": {
+        "label": "Water Resources Development"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Loan programs-business"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Grant programs-business"
+        },
+        "e": {
+          "label": "Business and industry"
+        },
+        "f": {
+          "label": "Indians-business and finance"
+        },
+        "g": {
+          "label": "Confidential business information"
+        },
+        "h": {
+          "label": "Small businesses"
+        }
+      },
+      "source": {
+        "label": "Small Business"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Law enforcement officers"
+        },
+        "c": {
+          "label": "Grant programs-law"
+        },
+        "d": {
+          "label": "Law"
+        },
+        "e": {
+          "label": "Accounting"
+        },
+        "f": {
+          "label": "Indians-law"
+        },
+        "g": {
+          "label": "Military law"
+        },
+        "h": {
+          "label": "Law enforcement"
+        }
+      },
+      "source": {
+        "label": "Law"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Adhesives"
+        },
+        "b": {
+          "label": "Railroads"
+        },
+        "c": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "d": {
+          "label": "Acreage allotments"
+        },
+        "e": {
+          "label": "Grant programs-National defense"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "label": "Railroads"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "International Finance Corporation"
+        },
+        "b": {
+          "label": "International financial institutions"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Qualified financial contracts"
+        },
+        "e": {
+          "label": "Indians-business and finance"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Finance and Financial Sector"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Acid rain"
+        },
+        "b": {
+          "label": "Acreage allotments"
+        },
+        "c": {
+          "label": "Patent and Trademark Office, U.S."
+        },
+        "d": {
+          "label": "Copyright"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Adhesives"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Copyright/Patent/Trademark"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Law enforcement officers"
+        },
+        "c": {
+          "label": "Crime"
+        },
+        "d": {
+          "label": "Grant programs-law"
+        },
+        "e": {
+          "label": "Military law"
+        },
+        "f": {
+          "label": "Indians-law"
+        },
+        "g": {
+          "label": "Law"
+        },
+        "h": {
+          "label": "Law enforcement"
+        }
+      },
+      "source": {
+        "label": "Crime and Law Enforcement"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "African Development Foundation"
+        },
+        "b": {
+          "label": "Community development"
+        },
+        "c": {
+          "label": "Asian Development Bank"
+        },
+        "d": {
+          "label": "Urban renewal"
+        },
+        "e": {
+          "label": "African Development Bank"
+        },
+        "f": {
+          "label": "Urban areas"
+        },
+        "g": {
+          "label": "Early learning and development"
+        },
+        "h": {
+          "label": "Human Development Services Office"
+        }
+      },
+      "source": {
+        "label": "Urban Development/Municipalities"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Mineral resources"
+        },
+        "b": {
+          "label": "Loan programs-natural resources"
+        },
+        "c": {
+          "label": "Flood insurance"
+        },
+        "d": {
+          "label": "Environmental protection"
+        },
+        "e": {
+          "label": "Marine resources"
+        },
+        "f": {
+          "label": "Grant programs-natural resources"
+        },
+        "g": {
+          "label": "Natural resources"
+        },
+        "h": {
+          "label": "Natural gas"
+        }
+      },
+      "source": {
+        "definition": "Environmental protection, cleanup, and the associated policies, laws, and agencies. Natural resources such as land, water, minerals, wildlife, and energy resources.",
+        "label": "Natural Resources and Environment"
+      },
+      "sourceVocabulary": "GAO Topics"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

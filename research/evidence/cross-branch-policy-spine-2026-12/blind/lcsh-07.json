@@ -1,0 +1,1060 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Homeland in photography"
+        },
+        "b": {
+          "label": "Homeland in music"
+        },
+        "c": {
+          "label": "Homeland in art"
+        },
+        "d": {
+          "label": "Homeland in motion pictures"
+        },
+        "e": {
+          "alternate": [
+            "Homeland defense",
+            "Homeland security",
+            "United States--Air defenses, Civil",
+            "United States--Civil defense"
+          ],
+          "label": "Civil defense--United States"
+        },
+        "f": {
+          "alternate": [
+            "Homeland defense",
+            "Homeland security",
+            "United States--National security"
+          ],
+          "label": "National security--United States"
+        },
+        "g": {
+          "alternate": [
+            "Collective security",
+            "International security"
+          ],
+          "label": "Security, International"
+        },
+        "h": {
+          "label": "Homeland in literature"
+        },
+        "i": {
+          "alternate": [
+            "Homeland security sector",
+            "Internal security sector",
+            "National security sector"
+          ],
+          "label": "Security sector"
+        },
+        "j": {
+          "alternate": [
+            "Heimat films",
+            "Heimatfilms",
+            "Homeland films"
+          ],
+          "label": "Heimatfilme"
+        }
+      },
+      "source": {
+        "label": "Homeland Security"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Manufacturing industries--India"
+        },
+        "b": {
+          "label": "Emergency management--China"
+        },
+        "c": {
+          "label": "Emergency management--California"
+        },
+        "d": {
+          "label": "Emergency management--Congresses"
+        },
+        "e": {
+          "label": "Emergency management--Japan"
+        },
+        "f": {
+          "alternate": [
+            "Consequence management (Emergency management)",
+            "Disaster planning",
+            "Disaster preparedness",
+            "Disaster prevention",
+            "Disaster relief--Management",
+            "Disaster relief--Planning",
+            "Disasters--Planning",
+            "Disasters--Preparedness",
+            "Disasters--Prevention",
+            "Emergencies--Management",
+            "Emergencies--Planning",
+            "Emergency management--Planning",
+            "Emergency planning",
+            "Emergency preparedness"
+          ],
+          "label": "Emergency management"
+        },
+        "g": {
+          "label": "Emergency management--Finance"
+        },
+        "h": {
+          "label": "Emergency management--Terminology"
+        },
+        "i": {
+          "label": "Emergency management--United States"
+        },
+        "j": {
+          "label": "Emergency management--United States--Evaluation"
+        }
+      },
+      "source": {
+        "label": "Emergency Management"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Tajikistan--Foreign relations"
+        },
+        "b": {
+          "alternate": [
+            "Coexistence",
+            "Foreign affairs",
+            "Foreign policy",
+            "Foreign relations",
+            "Global governance",
+            "Interdependence of nations",
+            "International affairs",
+            "Peaceful coexistence",
+            "World order"
+          ],
+          "label": "International relations"
+        },
+        "c": {
+          "label": "United States--Foreign relations"
+        },
+        "d": {
+          "alternate": [
+            "United States--Relations--Foreign countries"
+          ],
+          "label": "United States--Relations"
+        },
+        "e": {
+          "label": "Moldova--Foreign relations"
+        },
+        "f": {
+          "label": "Jordan--Foreign relations"
+        },
+        "g": {
+          "label": "Azerbaijan--Foreign relations"
+        },
+        "h": {
+          "label": "Belarus--Foreign relations"
+        },
+        "i": {
+          "label": "Kazakhstan--Foreign relations"
+        },
+        "j": {
+          "alternate": [
+            "Foreign relations law (United States)"
+          ],
+          "label": "United States--Foreign relations--Law and legislation"
+        }
+      },
+      "source": {
+        "label": "Foreign Relations"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Information technology--United States"
+        },
+        "b": {
+          "alternate": [
+            "Information technology--Selling"
+          ],
+          "label": "Selling--Information technology"
+        },
+        "c": {
+          "label": "Information technology--Dictionaries"
+        },
+        "d": {
+          "label": "Information technology--Management"
+        },
+        "e": {
+          "label": "Information technology lawyers"
+        },
+        "f": {
+          "label": "Information technology parks"
+        },
+        "g": {
+          "alternate": [
+            "Information technology--Tariff"
+          ],
+          "label": "Tariff on information technology products"
+        },
+        "h": {
+          "label": "Information technology--Congresses"
+        },
+        "i": {
+          "alternate": [
+            "IT (Information technology)"
+          ],
+          "label": "Information technology"
+        },
+        "j": {
+          "alternate": [
+            "Projects, Information technology"
+          ],
+          "label": "Information technology projects"
+        }
+      },
+      "source": {
+        "definition": "Federal information technology (IT) policy, laws, investment, and strategy. Acquisition, enterprise architecture, integration, and security of civilian and military systems.",
+        "label": "Information Technology"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Trustees in bankruptcy"
+          ],
+          "label": "Bankruptcy trustees"
+        },
+        "b": {
+          "label": "Bankruptcy--United States--States"
+        },
+        "c": {
+          "label": "Bankruptcy lawyers"
+        },
+        "d": {
+          "label": "Bankruptcy--Argentina"
+        },
+        "e": {
+          "label": "Bankruptcy--Italy"
+        },
+        "f": {
+          "label": "Bankruptcy--Germany"
+        },
+        "g": {
+          "alternate": [
+            "Bankruptcy--Law and legislation",
+            "Cessio bonorum",
+            "Insolvency",
+            "Privileged debts"
+          ],
+          "label": "Bankruptcy"
+        },
+        "h": {
+          "label": "Bankruptcy--United States"
+        },
+        "i": {
+          "alternate": [
+            "Bankruptcy, National",
+            "National bankruptcy"
+          ],
+          "label": "State bankruptcy"
+        },
+        "j": {
+          "alternate": [
+            "Examiners, Bankruptcy"
+          ],
+          "label": "Bankruptcy examiners"
+        }
+      },
+      "source": {
+        "label": "Bankruptcy"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Phased retirement"
+        },
+        "b": {
+          "alternate": [
+            "Retirement, Early"
+          ],
+          "label": "Early retirement"
+        },
+        "c": {
+          "alternate": [
+            "Retirement development"
+          ],
+          "label": "Retirement industry"
+        },
+        "d": {
+          "alternate": [
+            "Places of retirement"
+          ],
+          "label": "Retirement, Places of"
+        },
+        "e": {
+          "alternate": [
+            "Retirement planning"
+          ],
+          "label": "Retirement--Planning"
+        },
+        "f": {
+          "alternate": [
+            "Incentives, Early retirement",
+            "Retirement incentives, Early"
+          ],
+          "label": "Early retirement incentives"
+        },
+        "g": {
+          "alternate": [
+            "Compulsory retirement",
+            "Mandatory retirement"
+          ],
+          "label": "Retirement, Mandatory"
+        },
+        "h": {
+          "label": "Retirement--United States--Planning"
+        },
+        "i": {
+          "alternate": [
+            "Earnings test (Old age pensions)",
+            "Retirement test (Old age pensions)",
+            "Social security--Earnings test",
+            "Social security--Retirement test",
+            "Social security--Work clause"
+          ],
+          "label": "Old age pensions--Retirement test"
+        },
+        "j": {
+          "alternate": [
+            "Mergers of retirement communities",
+            "Retirement community mergers"
+          ],
+          "label": "Retirement communities--Mergers"
+        }
+      },
+      "source": {
+        "definition": "Federal, state, local, military, and veterans retirement systems. Private retirement plans, savings rates, and Social Security.",
+        "label": "Retirement Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Crime statistics",
+            "Crime--Statistical methods",
+            "Crime--Statistics",
+            "Criminal courts--Statistics",
+            "Criminal justice, Administration of--Statistics",
+            "Criminal law--Statistics",
+            "Criminal procedure--Statistics",
+            "Criminals--Statistics",
+            "Criminology--Statistical methods"
+          ],
+          "label": "Criminal statistics"
+        },
+        "b": {
+          "alternate": [
+            "Enforcement of law",
+            "Policing"
+          ],
+          "label": "Law enforcement"
+        },
+        "c": {
+          "alternate": [
+            "Crime detection",
+            "Crime investigation",
+            "Criminal investigations",
+            "Detection of crime"
+          ],
+          "label": "Criminal investigation"
+        },
+        "d": {
+          "label": "Criminal justice, Administration of (Ancient law)"
+        },
+        "e": {
+          "label": "Criminal justice, Administration of (Islamic law)"
+        },
+        "f": {
+          "alternate": [
+            "Administration of criminal justice",
+            "Criminal justice, Administration of--Law and legislation"
+          ],
+          "label": "Criminal justice, Administration of"
+        },
+        "g": {
+          "alternate": [
+            "Criminal justice planning"
+          ],
+          "label": "Criminal justice, Administration of--Planning"
+        },
+        "h": {
+          "alternate": [
+            "Compensation for victims of crime",
+            "Criminal restitution",
+            "Reparation",
+            "Restitution (Criminal justice)",
+            "Restitution for victims of crime"
+          ],
+          "label": "Reparation (Criminal justice)"
+        },
+        "i": {
+          "alternate": [
+            "Preparation to commit a crime"
+          ],
+          "label": "Preparation (Criminal law)"
+        },
+        "j": {
+          "label": "Law enforcement--United States"
+        }
+      },
+      "source": {
+        "label": "Law Enforcement/Crime/Criminal Justice"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Double employment",
+            "Dual employment",
+            "Employment, Supplementary",
+            "Moonlighting",
+            "Multiple employment",
+            "Outside employment",
+            "Secondary employment"
+          ],
+          "label": "Supplementary employment"
+        },
+        "b": {
+          "alternate": [
+            "Clandestine employment",
+            "Illegal employment (Under-the-table employment)",
+            "Unreported employment"
+          ],
+          "label": "Under-the-table employment"
+        },
+        "c": {
+          "alternate": [
+            "Compulsory labor",
+            "Conscript labor",
+            "Labor, Compulsory",
+            "Labor, Forced"
+          ],
+          "label": "Forced labor"
+        },
+        "d": {
+          "alternate": [
+            "Labor councils, Central",
+            "Labor organizations",
+            "Labor, Organized",
+            "Organized labor"
+          ],
+          "label": "Central labor councils"
+        },
+        "e": {
+          "label": "Labor--United States"
+        },
+        "f": {
+          "alternate": [
+            "Labor, Premature",
+            "Preterm labor"
+          ],
+          "label": "Premature labor"
+        },
+        "g": {
+          "alternate": [
+            "Demand for labor",
+            "Demand, Labor"
+          ],
+          "label": "Labor demand"
+        },
+        "h": {
+          "alternate": [
+            "Labor output",
+            "Productivity of labor"
+          ],
+          "label": "Labor productivity"
+        },
+        "i": {
+          "alternate": [
+            "Labor departments",
+            "Labor ministries"
+          ],
+          "label": "Labor bureaus"
+        },
+        "j": {
+          "alternate": [
+            "Children--Employment",
+            "Employment of children"
+          ],
+          "label": "Child labor"
+        }
+      },
+      "source": {
+        "label": "Labor and Employment"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Connecticut--Public lands"
+          ],
+          "label": "Public lands--Connecticut"
+        },
+        "b": {
+          "alternate": [
+            "Conservation of resources",
+            "Natural resources conservation",
+            "Natural resources--Conservation",
+            "Resources conservation, Natural"
+          ],
+          "label": "Conservation of natural resources"
+        },
+        "c": {
+          "alternate": [
+            "BLM lands",
+            "Bureau of Land Management lands",
+            "United States--Public lands"
+          ],
+          "label": "Public lands--United States"
+        },
+        "d": {
+          "label": "Natural resources--United States"
+        },
+        "e": {
+          "alternate": [
+            "Public coal lands"
+          ],
+          "label": "Coal lands"
+        },
+        "f": {
+          "alternate": [
+            "Public relations--Conservation of natural resources"
+          ],
+          "label": "Conservation of natural resources--Public relations"
+        },
+        "g": {
+          "alternate": [
+            "Resource management (Natural resources)",
+            "Resources management (Natural resources)"
+          ],
+          "label": "Natural resources--Management"
+        },
+        "h": {
+          "alternate": [
+            "Lands, Public",
+            "Public lands--Law and legislation"
+          ],
+          "label": "Public lands"
+        },
+        "i": {
+          "alternate": [
+            "Georgia--Public lands"
+          ],
+          "label": "Public lands--Georgia"
+        },
+        "j": {
+          "alternate": [
+            "National resources",
+            "Natural resources--Economic aspects",
+            "Resources, Natural"
+          ],
+          "label": "Natural resources"
+        }
+      },
+      "source": {
+        "label": "Public Lands and Natural Resources"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Home entertainment industry"
+        },
+        "b": {
+          "alternate": [
+            "Entertainment systems, In-flight",
+            "IFE systems",
+            "Inflight entertainment systems"
+          ],
+          "label": "In-flight entertainment systems"
+        },
+        "c": {
+          "alternate": [
+            "Entertainment industry, Internet"
+          ],
+          "label": "Internet entertainment industry"
+        },
+        "d": {
+          "alternate": [
+            "Home entertainment centers (Cabinetwork)"
+          ],
+          "label": "Entertainment centers (Cabinetwork)"
+        },
+        "e": {
+          "alternate": [
+            "Admission to entertainment events"
+          ],
+          "label": "Entertainment events--Admission"
+        },
+        "f": {
+          "alternate": [
+            "Entertainment, Internet",
+            "Online entertainment",
+            "Web entertainment"
+          ],
+          "label": "Internet entertainment"
+        },
+        "g": {
+          "label": "Entertainment computing"
+        },
+        "h": {
+          "alternate": [
+            "Entertainment systems, Home"
+          ],
+          "label": "Home entertainment systems"
+        },
+        "i": {
+          "label": "Entertainment events"
+        },
+        "j": {
+          "label": "Information technology--United States--Management"
+        }
+      },
+      "source": {
+        "label": "Arts/Entertainment"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Heimat films",
+            "Heimatfilms",
+            "Homeland films"
+          ],
+          "label": "Heimatfilme"
+        },
+        "b": {
+          "label": "Homeland in photography"
+        },
+        "c": {
+          "label": "Homeland in literature"
+        },
+        "d": {
+          "label": "Homeland in motion pictures"
+        },
+        "e": {
+          "alternate": [
+            "Collective security",
+            "International security"
+          ],
+          "label": "Security, International"
+        },
+        "f": {
+          "label": "Homeland in art"
+        },
+        "g": {
+          "label": "Homeland in music"
+        },
+        "h": {
+          "alternate": [
+            "Homeland defense",
+            "Homeland security",
+            "United States--Air defenses, Civil",
+            "United States--Civil defense"
+          ],
+          "label": "Civil defense--United States"
+        },
+        "i": {
+          "alternate": [
+            "Homeland defense",
+            "Homeland security",
+            "United States--National security"
+          ],
+          "label": "National security--United States"
+        },
+        "j": {
+          "alternate": [
+            "Homeland security sector",
+            "Internal security sector",
+            "National security sector"
+          ],
+          "label": "Security sector"
+        }
+      },
+      "source": {
+        "definition": "National security policy and practice (e.g., transportation security, immigration, emergency response). Preventing terrorism and preparing for weapons of mass destruction.",
+        "label": "Homeland Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Health care, Right to",
+            "Health, Right to",
+            "Medical care, Right to",
+            "Right to health care",
+            "Right to medical care"
+          ],
+          "label": "Right to health"
+        },
+        "b": {
+          "alternate": [
+            "Behavioral health care",
+            "Mental health care",
+            "Psychiatric care",
+            "Psychiatric services"
+          ],
+          "label": "Mental health services"
+        },
+        "c": {
+          "label": "Health care reform--United States"
+        },
+        "d": {
+          "alternate": [
+            "Health resources rationing",
+            "Medical care rationing",
+            "Rationing of health care",
+            "Rationing of medical care"
+          ],
+          "label": "Health care rationing"
+        },
+        "e": {
+          "alternate": [
+            "Delivery of health care",
+            "Delivery of medical care",
+            "Health care",
+            "Health care delivery",
+            "Health services",
+            "Healthcare",
+            "Medical and health care industry",
+            "Medical services",
+            "Personal health services"
+          ],
+          "label": "Medical care"
+        },
+        "f": {
+          "alternate": [
+            "Consumer-directed health care"
+          ],
+          "label": "Consumer-driven health care"
+        },
+        "g": {
+          "alternate": [
+            "Training of health care teams"
+          ],
+          "label": "Health care teams--Training of"
+        },
+        "h": {
+          "alternate": [
+            "Health care, Self",
+            "Health self-care",
+            "Medical self-care",
+            "Self health care",
+            "Self-care, Medical",
+            "Self-help, Health"
+          ],
+          "label": "Self-care, Health"
+        },
+        "i": {
+          "alternate": [
+            "Facilities, Health",
+            "Health care facilities",
+            "Health care institutions",
+            "Health institutions",
+            "Institutions, Health",
+            "Medical care facilities",
+            "Medical care institutions",
+            "Medical facilities"
+          ],
+          "label": "Health facilities"
+        },
+        "j": {
+          "alternate": [
+            "PHC (Primary health care)"
+          ],
+          "label": "Primary health care"
+        }
+      },
+      "source": {
+        "definition": "Health care services, facilities, personnel, costs, insurance, and reform. Federal programs such as Medicare, Medicaid, and the military and veterans’ health systems.",
+        "label": "Health Care"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Mediation, Environmental",
+            "Mediation, Natural resources",
+            "Natural resources mediation"
+          ],
+          "label": "Environmental mediation"
+        },
+        "b": {
+          "alternate": [
+            "Resource management (Natural resources)",
+            "Resources management (Natural resources)"
+          ],
+          "label": "Natural resources--Management"
+        },
+        "c": {
+          "alternate": [
+            "Conservation of resources",
+            "Natural resources conservation",
+            "Natural resources--Conservation",
+            "Resources conservation, Natural"
+          ],
+          "label": "Conservation of natural resources"
+        },
+        "d": {
+          "alternate": [
+            "Co-management of natural resources",
+            "Collaborative management of natural resources",
+            "Comanagement of natural resources",
+            "Cooperative management of natural resources",
+            "Natural resources--Collaborative management",
+            "Natural resources--Comanagement",
+            "Natural resources--Cooperative management"
+          ],
+          "label": "Natural resources--Co-management"
+        },
+        "e": {
+          "label": "Natural resources--United States"
+        },
+        "f": {
+          "alternate": [
+            "Natural resources inventories"
+          ],
+          "label": "Natural resources surveys"
+        },
+        "g": {
+          "alternate": [
+            "Natural resource agencies",
+            "Natural resources agencies",
+            "Resource agencies (Environmental agencies)",
+            "Resources agencies (Environmental agencies)"
+          ],
+          "label": "Environmental agencies"
+        },
+        "h": {
+          "alternate": [
+            "National resources",
+            "Natural resources--Economic aspects",
+            "Resources, Natural"
+          ],
+          "label": "Natural resources"
+        },
+        "i": {
+          "alternate": [
+            "Natural resources, Renewable",
+            "Renewable natural resources--Economic aspects",
+            "Renewable resources",
+            "Resources, Renewable natural"
+          ],
+          "label": "Renewable natural resources"
+        },
+        "j": {
+          "alternate": [
+            "Communal natural resources",
+            "Community-owned natural resources"
+          ],
+          "label": "Natural resources, Communal"
+        }
+      },
+      "source": {
+        "definition": "Environmental protection, cleanup, and the associated policies, laws, and agencies. Natural resources such as land, water, minerals, wildlife, and energy resources.",
+        "label": "Natural Resources and Environment"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Tobacco--Curing"
+          ],
+          "label": "Tobacco curing"
+        },
+        "b": {
+          "alternate": [
+            "Tobacco--Selling"
+          ],
+          "label": "Selling--Tobacco"
+        },
+        "c": {
+          "alternate": [
+            "Tobacco habit"
+          ],
+          "label": "Tobacco use"
+        },
+        "d": {
+          "alternate": [
+            "Products, Tobacco"
+          ],
+          "label": "Tobacco products"
+        },
+        "e": {
+          "alternate": [
+            "Tobacco sheds"
+          ],
+          "label": "Tobacco barns"
+        },
+        "f": {
+          "alternate": [
+            "Contamination of tobacco"
+          ],
+          "label": "Tobacco--Contamination"
+        },
+        "g": {
+          "alternate": [
+            "Chewing tobacco",
+            "Oral tobacco"
+          ],
+          "label": "Smokeless tobacco"
+        },
+        "h": {
+          "alternate": [
+            "Pipes, Tobacco"
+          ],
+          "label": "Tobacco pipes"
+        },
+        "i": {
+          "alternate": [
+            "Tobacco--Chemistry"
+          ],
+          "label": "Tobacco--Composition"
+        },
+        "j": {
+          "label": "Tobacco--United States"
+        }
+      },
+      "source": {
+        "label": "Tobacco"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Computer-related services industry"
+          ],
+          "label": "Computer service industry"
+        },
+        "b": {
+          "label": "Computer service industry--United States"
+        },
+        "c": {
+          "label": "Computer industry--United States"
+        },
+        "d": {
+          "label": "Computer industry--United States--History"
+        },
+        "e": {
+          "label": "Computer software industry--United States"
+        },
+        "f": {
+          "label": "Computer industry--Periodicals"
+        },
+        "g": {
+          "label": "Computer industry--Directories"
+        },
+        "h": {
+          "label": "Computer industry--United States--Directories"
+        },
+        "i": {
+          "label": "Computer industry"
+        },
+        "j": {
+          "label": "Computer industry--China"
+        }
+      },
+      "source": {
+        "label": "Computer Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Automobiles--Telematics",
+            "Telematics, Automotive"
+          ],
+          "label": "Automotive telematics"
+        },
+        "b": {
+          "alternate": [
+            "Automobiles--Drafting",
+            "Automotive drawing",
+            "Drafting, Automotive",
+            "Drawing, Automotive"
+          ],
+          "label": "Automotive drafting"
+        },
+        "c": {
+          "label": "Transportation, Automotive--Periodicals"
+        },
+        "d": {
+          "label": "Transportation, Automotive--Accounting"
+        },
+        "e": {
+          "label": "Transportation, Automotive--Congresses"
+        },
+        "f": {
+          "alternate": [
+            "Automotive microcontrollers"
+          ],
+          "label": "Automotive computers"
+        },
+        "g": {
+          "alternate": [
+            "Journalism, Automotive",
+            "Journalism--Automobile industry and trade",
+            "Journalism--Automobiles",
+            "Motoring journalism"
+          ],
+          "label": "Automotive journalism"
+        },
+        "h": {
+          "label": "Transportation, Automotive--United States"
+        },
+        "i": {
+          "alternate": [
+            "Automotive industry"
+          ],
+          "label": "Automobile industry and trade"
+        },
+        "j": {
+          "label": "Automotive sensors industry"
+        }
+      },
+      "source": {
+        "label": "Automotive Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

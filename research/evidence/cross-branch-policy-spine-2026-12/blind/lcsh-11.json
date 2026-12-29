@@ -1,0 +1,567 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Food handling--Safety measures"
+        },
+        "b": {
+          "label": "Food--Labeling"
+        },
+        "c": {
+          "alternate": [
+            "Food preparation industry",
+            "Food processing",
+            "Food processing industry",
+            "Food technology",
+            "Food trade",
+            "Food--Processing"
+          ],
+          "label": "Food industry and trade"
+        },
+        "d": {
+          "label": "Food service--Safety measures"
+        },
+        "e": {
+          "label": "Food--Labeling--Law and legislation"
+        },
+        "f": {
+          "label": "Food--Labeling--Law and legislation--United States"
+        },
+        "g": {
+          "label": "Food--Safety measures"
+        },
+        "h": {
+          "alternate": [
+            "Specialty food industry"
+          ],
+          "label": "Gourmet food industry"
+        },
+        "i": {
+          "label": "Food--Biotechnology--Safety measures"
+        },
+        "j": {
+          "label": "Food industry and trade--Safety measures"
+        }
+      },
+      "source": {
+        "label": "Food Industry (safety, labeling, etc.)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Employment of veterans",
+            "Veterans' benefits",
+            "Veterans' rights"
+          ],
+          "label": "Veterans--Employment"
+        },
+        "b": {
+          "alternate": [
+            "Combat veterans",
+            "Ex-military personnel",
+            "Ex-service men",
+            "Military veterans",
+            "Returning veterans",
+            "Vets (Veterans)",
+            "War veterans"
+          ],
+          "label": "Veterans"
+        },
+        "c": {
+          "alternate": [
+            "Writings of veterans"
+          ],
+          "label": "Veterans' writings"
+        },
+        "d": {
+          "alternate": [
+            "Veterans, Navajo"
+          ],
+          "label": "Navajo veterans"
+        },
+        "e": {
+          "alternate": [
+            "Transgender veterans"
+          ],
+          "label": "Trans veterans"
+        },
+        "f": {
+          "alternate": [
+            "Veterans, Indian"
+          ],
+          "label": "Indian veterans"
+        },
+        "g": {
+          "alternate": [
+            "Education of veterans",
+            "Veterans' benefits",
+            "Veterans' rights"
+          ],
+          "label": "Veterans--Education"
+        },
+        "h": {
+          "alternate": [
+            "Spouses of veterans"
+          ],
+          "label": "Veterans' spouses"
+        },
+        "i": {
+          "label": "Veterans--United States"
+        },
+        "j": {
+          "alternate": [
+            "Hospitals, Veterans'",
+            "Veterans--Hospitals"
+          ],
+          "label": "Veterans' hospitals"
+        }
+      },
+      "source": {
+        "definition": "The Department of Veterans Affairs and its work in employment and training, education, benefits, home loans, insurance, and health care for veterans and retired military.",
+        "label": "Veterans"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Commodities, Surplus"
+          ],
+          "label": "Surplus commodities"
+        },
+        "b": {
+          "alternate": [
+            "Ticket sales services"
+          ],
+          "label": "Ticket brokerage"
+        },
+        "c": {
+          "alternate": [
+            "Basic commodities",
+            "Commodities, Basic",
+            "Commodities, Primary",
+            "Primary products"
+          ],
+          "label": "Primary commodities"
+        },
+        "d": {
+          "alternate": [
+            "Subscription, Theater ticket",
+            "Theater ticket subscription",
+            "Ticket subscription (Performing arts)"
+          ],
+          "label": "Performing arts--Ticket subscription"
+        },
+        "e": {
+          "label": "Prepackaged commodities, Checking of"
+        },
+        "f": {
+          "alternate": [
+            "Theater ticket prices",
+            "Ticket prices (Performing arts)"
+          ],
+          "label": "Performing arts--Ticket prices"
+        },
+        "g": {
+          "alternate": [
+            "Registers, Ticket selling"
+          ],
+          "label": "Ticket selling registers"
+        },
+        "h": {
+          "alternate": [
+            "Machines, Ticket printing"
+          ],
+          "label": "Ticket printing machines"
+        },
+        "i": {
+          "alternate": [
+            "Lottery ticket sellers"
+          ],
+          "label": "Lottery ticket vendors"
+        },
+        "j": {
+          "alternate": [
+            "Scalping, Ticket",
+            "Ticket touting",
+            "Touting, Ticket"
+          ],
+          "label": "Ticket scalping"
+        }
+      },
+      "source": {
+        "label": "Commodities (big ticket)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Labor councils, Central",
+            "Labor organizations",
+            "Labor, Organized",
+            "Organized labor"
+          ],
+          "label": "Central labor councils"
+        },
+        "b": {
+          "alternate": [
+            "Labor output",
+            "Productivity of labor"
+          ],
+          "label": "Labor productivity"
+        },
+        "c": {
+          "alternate": [
+            "Compulsory labor",
+            "Conscript labor",
+            "Labor, Compulsory",
+            "Labor, Forced"
+          ],
+          "label": "Forced labor"
+        },
+        "d": {
+          "alternate": [
+            "Double employment",
+            "Dual employment",
+            "Employment, Supplementary",
+            "Moonlighting",
+            "Multiple employment",
+            "Outside employment",
+            "Secondary employment"
+          ],
+          "label": "Supplementary employment"
+        },
+        "e": {
+          "alternate": [
+            "Children--Employment",
+            "Employment of children"
+          ],
+          "label": "Child labor"
+        },
+        "f": {
+          "alternate": [
+            "Demand for labor",
+            "Demand, Labor"
+          ],
+          "label": "Labor demand"
+        },
+        "g": {
+          "alternate": [
+            "Clandestine employment",
+            "Illegal employment (Under-the-table employment)",
+            "Unreported employment"
+          ],
+          "label": "Under-the-table employment"
+        },
+        "h": {
+          "alternate": [
+            "Labor, Premature",
+            "Preterm labor"
+          ],
+          "label": "Premature labor"
+        },
+        "i": {
+          "alternate": [
+            "Labor departments",
+            "Labor ministries"
+          ],
+          "label": "Labor bureaus"
+        },
+        "j": {
+          "alternate": [
+            "Corporate mission statements",
+            "Statements, Mission"
+          ],
+          "label": "Mission statements"
+        }
+      },
+      "source": {
+        "label": "Labor and Employment"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Fungivorous animals",
+            "Mycetophages",
+            "Mycetophagous animals",
+            "Mycophages (Animals)",
+            "Mycophagists (Animals)",
+            "Mycophagous animals"
+          ],
+          "label": "Fungivores"
+        },
+        "b": {
+          "alternate": [
+            "Abuse of animals",
+            "Animal cruelty",
+            "Animals, Cruelty to",
+            "Animals, Protection of",
+            "Animals, Treatment of",
+            "Animals--Abuse of",
+            "Cruelty to animals",
+            "Humane treatment of animals",
+            "Kindness to animals",
+            "Mistreatment of animals",
+            "Neglect of animals",
+            "Prevention of cruelty to animals",
+            "Protection of animals",
+            "Treatment of animals",
+            "Welfare, Animal"
+          ],
+          "label": "Animal welfare"
+        },
+        "c": {
+          "alternate": [
+            "Animals--Cannibalism",
+            "Cannibalism (Animals)",
+            "Cannibalistic behavior in animals"
+          ],
+          "label": "Cannibalism in animals"
+        },
+        "d": {
+          "alternate": [
+            "Animals, Pottery",
+            "Ceramic animals"
+          ],
+          "label": "Pottery animals"
+        },
+        "e": {
+          "alternate": [
+            "Axenic animals",
+            "Germ-free animals",
+            "Gnotobiotes (Animals)",
+            "Gnotobiotic animals",
+            "Pathogen-free animals"
+          ],
+          "label": "Germfree animals"
+        },
+        "f": {
+          "alternate": [
+            "Bloodsuckers (Animals)",
+            "Haematophagous animals",
+            "Hematophagous animals",
+            "Sanguivorous animals"
+          ],
+          "label": "Bloodsucking animals"
+        },
+        "g": {
+          "alternate": [
+            "Protection animals",
+            "Sentry animals",
+            "Watch animals"
+          ],
+          "label": "Guard animals"
+        },
+        "h": {
+          "alternate": [
+            "Animals in research",
+            "Animals, Experimental",
+            "Animals, Laboratory",
+            "Experimental animals",
+            "Lab animals"
+          ],
+          "label": "Laboratory animals"
+        },
+        "i": {
+          "alternate": [
+            "Animal kingdom",
+            "Beasts",
+            "Fauna",
+            "Native animals",
+            "Native fauna",
+            "Wild animals",
+            "Wildlife"
+          ],
+          "label": "Animals"
+        },
+        "j": {
+          "alternate": [
+            "Overwintering in animals",
+            "Wintering in animals",
+            "Wintering-over in animals"
+          ],
+          "label": "Animals--Wintering"
+        }
+      },
+      "source": {
+        "label": "Animals"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Aerial railroads",
+            "Atmospheric railroads"
+          ],
+          "label": "Railroads, Atmospheric"
+        },
+        "b": {
+          "alternate": [
+            "Government ownership of railroads",
+            "Government regulation of railroads",
+            "Nationalization of railroads",
+            "Railroads, Nationalization of",
+            "Railroads--Government ownership",
+            "Railroads--Government policy",
+            "Railroads--Regulation",
+            "Railroads--State supervision",
+            "State and railroads",
+            "State ownership of railroads"
+          ],
+          "label": "Railroads and state"
+        },
+        "c": {
+          "alternate": [
+            "Cable railroads",
+            "Funicular railroads",
+            "Railroads, Funicular"
+          ],
+          "label": "Railroads, Cable"
+        },
+        "d": {
+          "alternate": [
+            "Railroads--Shunting",
+            "Shunting (Railroads)",
+            "Switching (Railroads)"
+          ],
+          "label": "Railroads--Switching"
+        },
+        "e": {
+          "alternate": [
+            "Clearances (Railroads)"
+          ],
+          "label": "Railroads--Clearances"
+        },
+        "f": {
+          "alternate": [
+            "Cog railroads",
+            "Railroads, Cog",
+            "Railroads, Rack"
+          ],
+          "label": "Rack-railroads"
+        },
+        "g": {
+          "alternate": [
+            "Iron horses (Railroads)",
+            "Lines, Railroad",
+            "Rail industry",
+            "Rail lines",
+            "Rail transportation",
+            "Railroad industry",
+            "Railroad lines",
+            "Railroad transportation",
+            "Railway industry",
+            "Railways"
+          ],
+          "label": "Railroads"
+        },
+        "h": {
+          "alternate": [
+            "Railroads--Consolidation"
+          ],
+          "label": "Railroads--Mergers"
+        },
+        "i": {
+          "label": "Railroads--United States"
+        },
+        "j": {
+          "alternate": [
+            "Railroads--Selling"
+          ],
+          "label": "Selling--Railroads"
+        }
+      },
+      "source": {
+        "label": "Railroads"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "CP issues (Promissory notes)",
+            "Commercial paper market",
+            "Prime paper"
+          ],
+          "label": "Commercial paper issues"
+        },
+        "b": {
+          "alternate": [
+            "First issues of Japanese periodicals"
+          ],
+          "label": "Japanese periodicals--First issues"
+        },
+        "c": {
+          "alternate": [
+            "First issues of Korean periodicals"
+          ],
+          "label": "Korean periodicals--First issues"
+        },
+        "d": {
+          "alternate": [
+            "Bond issues",
+            "Debentures"
+          ],
+          "label": "Bonds"
+        },
+        "e": {
+          "alternate": [
+            "English periodicals--Bibliography--First issues",
+            "First issues of English periodicals"
+          ],
+          "label": "English periodicals--First issues"
+        },
+        "f": {
+          "alternate": [
+            "Periodicals--Special issues",
+            "Special issues of periodicals",
+            "Special numbers of periodicals"
+          ],
+          "label": "Periodicals--Special numbers"
+        },
+        "g": {
+          "alternate": [
+            "Commercial paper issues--Rankings",
+            "Commercial paper issues--Ratings",
+            "Rankings of commercial paper issues",
+            "Ratings of commercial paper issues"
+          ],
+          "label": "Commercial paper issues--Ratings and rankings"
+        },
+        "h": {
+          "label": "Special issues"
+        },
+        "i": {
+          "alternate": [
+            "English periodicals--Bibliography--First issues"
+          ],
+          "label": "English periodicals--First issues--Bibliography"
+        },
+        "j": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        }
+      },
+      "source": {
+        "label": "Government Issues"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

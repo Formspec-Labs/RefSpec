@@ -1,0 +1,518 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Furniture industry"
+        },
+        "b": {
+          "label": "Ink industry"
+        },
+        "c": {
+          "label": "Business and industry"
+        },
+        "d": {
+          "label": "Carbon industry"
+        },
+        "e": {
+          "label": "Construction industry"
+        },
+        "f": {
+          "label": "Cement industry"
+        },
+        "g": {
+          "label": "Photographic industry"
+        },
+        "h": {
+          "label": "Funeral industry"
+        }
+      },
+      "source": {
+        "label": "Beverage Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Adhesives"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Administrative practice and procedure"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Acreage allotments"
+        },
+        "g": {
+          "label": "Acid rain"
+        },
+        "h": {
+          "label": "Technology Administration, Commerce Department"
+        }
+      },
+      "source": {
+        "label": "Commerce"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Migrant labor"
+        },
+        "b": {
+          "label": "Child labor"
+        },
+        "c": {
+          "label": "Antitrust"
+        },
+        "d": {
+          "label": "Employment"
+        },
+        "e": {
+          "label": "Labor unions"
+        },
+        "f": {
+          "label": "Labor"
+        },
+        "g": {
+          "label": "Employment taxes"
+        },
+        "h": {
+          "label": "Labor management relations"
+        }
+      },
+      "source": {
+        "label": "Labor Issues/Antitrust/Workplace"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Government procurement"
+        },
+        "b": {
+          "label": "Government securities"
+        },
+        "c": {
+          "label": "Government property"
+        },
+        "d": {
+          "label": "Government employees"
+        },
+        "e": {
+          "label": "United States Government Manual"
+        },
+        "f": {
+          "label": "Government transparency"
+        },
+        "g": {
+          "label": "Government contracts"
+        },
+        "h": {
+          "label": "Government publications"
+        }
+      },
+      "source": {
+        "label": "Government Operations and Politics"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Pension insurance"
+        },
+        "b": {
+          "label": "Life insurance"
+        },
+        "c": {
+          "label": "Health insurance"
+        },
+        "d": {
+          "label": "Mortgage insurance"
+        },
+        "e": {
+          "label": "Insurance"
+        },
+        "f": {
+          "label": "Crop insurance"
+        },
+        "g": {
+          "label": "Insurance companies"
+        },
+        "h": {
+          "label": "Flood insurance"
+        }
+      },
+      "source": {
+        "label": "Insurance"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Vocational education"
+        },
+        "b": {
+          "label": "Indians-education"
+        },
+        "c": {
+          "label": "Adult education"
+        },
+        "d": {
+          "label": "Loan programs-education"
+        },
+        "e": {
+          "label": "Education of disadvantaged"
+        },
+        "f": {
+          "label": "Bilingual education"
+        },
+        "g": {
+          "label": "Elementary and secondary education"
+        },
+        "h": {
+          "label": "Education"
+        }
+      },
+      "source": {
+        "definition": "Educational programs ranging from preschool to adult/continuing education, including educational facilities, standards, and funding. Student loans and grants.",
+        "label": "Education"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Voting rights"
+        },
+        "b": {
+          "label": "Minority businesses"
+        },
+        "c": {
+          "label": "Rights-of-way"
+        },
+        "d": {
+          "label": "Public lands_rights-of-way"
+        },
+        "e": {
+          "label": "Public lands-rights-of-way"
+        },
+        "f": {
+          "label": "Civil defense"
+        },
+        "g": {
+          "label": "Civil disorders"
+        },
+        "h": {
+          "label": "Civil rights"
+        }
+      },
+      "source": {
+        "label": "Civil Rights and Liberties, Minority Issues"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Communications common carriers"
+        },
+        "b": {
+          "label": "Grant programs-communications"
+        },
+        "c": {
+          "label": "Loan programs-communications"
+        },
+        "d": {
+          "label": "Communications equipment"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Defense communications"
+        },
+        "g": {
+          "label": "Communications"
+        },
+        "h": {
+          "label": "Radio"
+        }
+      },
+      "source": {
+        "label": "Communications/Broadcasting/Radio/TV"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "International Joint Commission, U.S. and Canada"
+        },
+        "b": {
+          "label": "Surface Mining and Reclamation Appeals Board"
+        },
+        "c": {
+          "label": "International Bank for Reconstruction and Development"
+        },
+        "d": {
+          "label": "International boundaries"
+        },
+        "e": {
+          "label": "International Finance Corporation"
+        },
+        "f": {
+          "label": "International financial institutions"
+        },
+        "g": {
+          "label": "International organizations"
+        },
+        "h": {
+          "label": "Woodrow Wilson International Center for Scholars"
+        }
+      },
+      "source": {
+        "label": "International Affairs"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Adhesives"
+        },
+        "b": {
+          "label": "Acreage allotments"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Administrative practice and procedure"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Animals"
+        }
+      },
+      "source": {
+        "label": "Animals"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Adhesives"
+        },
+        "e": {
+          "label": "Animal welfare"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Child welfare"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "label": "Welfare"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Inter-American Development Bank"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "American Samoa"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "label": "Indian/Native American Affairs"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Acid rain"
+        },
+        "c": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "d": {
+          "label": "Surplus agricultural commodities"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Agricultural commodities"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Commodities (big ticket)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Health"
+        },
+        "b": {
+          "label": "Health statistics"
+        },
+        "c": {
+          "label": "Health insurance"
+        },
+        "d": {
+          "label": "Public health"
+        },
+        "e": {
+          "label": "Health care"
+        },
+        "f": {
+          "label": "Health professions"
+        },
+        "g": {
+          "label": "Health facilities"
+        },
+        "h": {
+          "label": "Dental health"
+        }
+      },
+      "source": {
+        "label": "Health Issues"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Acid rain"
+        },
+        "b": {
+          "label": "Acreage allotments"
+        },
+        "c": {
+          "label": "Adhesives"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Administrative practice and procedure"
+        },
+        "f": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Adoption and foster care"
+        }
+      },
+      "source": {
+        "label": "Constitution"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Labor management relations"
+        },
+        "b": {
+          "label": "Employment taxes"
+        },
+        "c": {
+          "label": "Employment"
+        },
+        "d": {
+          "label": "Child labor"
+        },
+        "e": {
+          "label": "Migrant labor"
+        },
+        "f": {
+          "label": "Labor"
+        },
+        "g": {
+          "label": "Labor unions"
+        },
+        "h": {
+          "label": "Grant programs-labor"
+        }
+      },
+      "source": {
+        "label": "Labor and Employment"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

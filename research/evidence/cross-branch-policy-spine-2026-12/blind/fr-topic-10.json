@@ -1,0 +1,519 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Adhesives"
+        },
+        "e": {
+          "label": "Adoption and foster care"
+        },
+        "f": {
+          "label": "Administrative practice and procedure"
+        },
+        "g": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "label": "Taxation"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "National Foundation on Arts and Humanities"
+        },
+        "b": {
+          "label": "Indians-arts and crafts"
+        },
+        "c": {
+          "label": "Arts and crafts"
+        },
+        "d": {
+          "label": "John F. Kennedy Center for the Performing Arts"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Graphic arts industry"
+        },
+        "g": {
+          "label": "Fine Arts Commission"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "label": "Arts, Culture, Religion"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Accounting"
+        },
+        "b": {
+          "label": "Acreage allotments"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Administrative practice and procedure"
+        },
+        "f": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "g": {
+          "label": "Adhesives"
+        },
+        "h": {
+          "label": "Adoption and foster care"
+        }
+      },
+      "source": {
+        "label": "Firearms/Guns/Ammunition"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "National banks"
+        },
+        "b": {
+          "label": "Maritime security"
+        },
+        "c": {
+          "label": "Armed forces"
+        },
+        "d": {
+          "label": "Armed forces reserves"
+        },
+        "e": {
+          "label": "Security measures"
+        },
+        "f": {
+          "label": "Supplemental Security Income (SSI)"
+        },
+        "g": {
+          "label": "National forests"
+        },
+        "h": {
+          "label": "Social security"
+        }
+      },
+      "source": {
+        "label": "Armed Forces and National Security"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Indians-business and finance"
+        },
+        "b": {
+          "label": "International financial institutions"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Qualified financial contracts"
+        },
+        "f": {
+          "label": "International Finance Corporation"
+        },
+        "g": {
+          "label": "Acreage allotments"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "definition": "Credit and lending; stocks, bonds, and other securities. Consumer financial protection and financial regulatory agencies.",
+        "label": "Financial Markets and Institutions"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Accounting"
+        },
+        "b": {
+          "label": "Electric utilities"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "e": {
+          "label": "Acreage allotments"
+        },
+        "f": {
+          "label": "Adhesives"
+        },
+        "g": {
+          "label": "Utilities"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Utilities"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Administrative practice and procedure"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "Adoption and foster care"
+        },
+        "d": {
+          "label": "Acreage allotments"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Adhesives"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Torts"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Education"
+        },
+        "b": {
+          "label": "Vocational education"
+        },
+        "c": {
+          "label": "Elementary and secondary education"
+        },
+        "d": {
+          "label": "Education of disadvantaged"
+        },
+        "e": {
+          "label": "Bilingual education"
+        },
+        "f": {
+          "label": "Adult education"
+        },
+        "g": {
+          "label": "Indians-education"
+        },
+        "h": {
+          "label": "Loan programs-education"
+        }
+      },
+      "source": {
+        "label": "Education"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Railroad safety"
+        },
+        "b": {
+          "label": "Consumer protection"
+        },
+        "c": {
+          "label": "Seismic safety"
+        },
+        "d": {
+          "label": "Pipeline safety"
+        },
+        "e": {
+          "label": "Marine safety"
+        },
+        "f": {
+          "label": "Highway safety"
+        },
+        "g": {
+          "label": "Aviation safety"
+        },
+        "h": {
+          "label": "Safety"
+        }
+      },
+      "source": {
+        "label": "Consumer Issues/Safety/Products"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Public housing"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Fair housing"
+        },
+        "d": {
+          "label": "Loan programs-housing and community development"
+        },
+        "e": {
+          "label": "Housing standards"
+        },
+        "f": {
+          "label": "Grant programs-housing and community development"
+        },
+        "g": {
+          "label": "Low and moderate income housing"
+        },
+        "h": {
+          "label": "Housing"
+        }
+      },
+      "source": {
+        "label": "Housing"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "United States investments abroad"
+        },
+        "b": {
+          "label": "Foreign investments in United States"
+        },
+        "c": {
+          "label": "Investments"
+        },
+        "d": {
+          "label": "International financial institutions"
+        },
+        "e": {
+          "label": "Government securities"
+        },
+        "f": {
+          "label": "Securities"
+        },
+        "g": {
+          "label": "Indians-business and finance"
+        },
+        "h": {
+          "label": "International Finance Corporation"
+        }
+      },
+      "source": {
+        "label": "Financial Institutions/Investments/Securities"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Human research subjects"
+        },
+        "b": {
+          "label": "Human Development Services Office"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Human cells and tissue-based products"
+        },
+        "e": {
+          "label": "Human remains"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Acreage allotments"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "definition": "Diversity and EEO; employment demographics. Federal and private pay and benefits; performance management; employee development and retention; workforce issues.",
+        "label": "Human Capital"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Social security"
+        },
+        "b": {
+          "label": "Acreage allotments"
+        },
+        "c": {
+          "label": "Security measures"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Maritime security"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Supplemental Security Income (SSI)"
+        }
+      },
+      "source": {
+        "label": "Homeland Security"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Sports"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Administrative practice and procedure"
+        }
+      },
+      "source": {
+        "label": "Sports/Athletics"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Airports"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Aviation safety"
+        },
+        "e": {
+          "label": "Acreage allotments"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        }
+      },
+      "source": {
+        "label": "Aviation/Airlines/Airports"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Intergovernmental relations"
+        },
+        "b": {
+          "label": "Foreign exchange"
+        },
+        "c": {
+          "label": "Foreign officials"
+        },
+        "d": {
+          "label": "Grant programs-foreign relations"
+        },
+        "e": {
+          "label": "Loan programs-foreign relations"
+        },
+        "f": {
+          "label": "Foreign investments in United States"
+        },
+        "g": {
+          "label": "Labor management relations"
+        },
+        "h": {
+          "label": "Foreign relations"
+        }
+      },
+      "source": {
+        "label": "Foreign Relations"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

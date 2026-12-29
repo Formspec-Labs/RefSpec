@@ -1,0 +1,1073 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Water resources development--Texas"
+        },
+        "b": {
+          "label": "Water resources development--Netherlands"
+        },
+        "c": {
+          "label": "Water resources development--Australia"
+        },
+        "d": {
+          "label": "Water resources development--Israel"
+        },
+        "e": {
+          "label": "Water resources development--China"
+        },
+        "f": {
+          "alternate": [
+            "Integrated development of water resources",
+            "Water development, Integrated"
+          ],
+          "label": "Integrated water development"
+        },
+        "g": {
+          "label": "Water resources development--United States--Congresses"
+        },
+        "h": {
+          "label": "Water resources development--United States"
+        },
+        "i": {
+          "label": "Water resources development--United States--Finance"
+        },
+        "j": {
+          "label": "Water resources development--Congresses"
+        }
+      },
+      "source": {
+        "label": "Water Resources Development"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Torts--Japan"
+        },
+        "b": {
+          "label": "Torts--Argentina"
+        },
+        "c": {
+          "label": "Toxic torts--United States"
+        },
+        "d": {
+          "label": "Torts--United States"
+        },
+        "e": {
+          "alternate": [
+            "Civil wrongs",
+            "Delicts",
+            "Injuries (Law)",
+            "Quasi delicts",
+            "Wrongful acts"
+          ],
+          "label": "Torts"
+        },
+        "f": {
+          "label": "Torts--United States--Cases"
+        },
+        "g": {
+          "label": "Torts--Italy"
+        },
+        "h": {
+          "alternate": [
+            "Torts, Constitutional"
+          ],
+          "label": "Constitutional torts"
+        },
+        "i": {
+          "label": "Torts--Brazil"
+        },
+        "j": {
+          "label": "Torts--France"
+        }
+      },
+      "source": {
+        "label": "Torts"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Alternative military service",
+            "Service, Alternative military",
+            "Service, National"
+          ],
+          "label": "National service"
+        },
+        "b": {
+          "alternate": [
+            "Homeland defense",
+            "Homeland security",
+            "United States--National security"
+          ],
+          "label": "National security--United States"
+        },
+        "c": {
+          "alternate": [
+            "Horse Shoe Bend National Military Park (Ala.)"
+          ],
+          "label": "Horseshoe Bend National Military Park (Ala.)"
+        },
+        "d": {
+          "label": "Vicksburg National Military Park (Miss.)"
+        },
+        "e": {
+          "alternate": [
+            "National military parks"
+          ],
+          "label": "Military parks"
+        },
+        "f": {
+          "label": "Gettysburg National Military Park (Pa.)"
+        },
+        "g": {
+          "alternate": [
+            "Armaments",
+            "Defense readiness",
+            "Defenses, National",
+            "Military preparedness",
+            "National defenses",
+            "Preparedness (Military science)",
+            "Readiness (Military science)"
+          ],
+          "label": "Military readiness"
+        },
+        "h": {
+          "alternate": [
+            "Military cemeteries"
+          ],
+          "label": "National cemeteries"
+        },
+        "i": {
+          "label": "National Military Families Recognition Day"
+        },
+        "j": {
+          "label": "Palestinian National Authority--History, Military"
+        }
+      },
+      "source": {
+        "definition": "Military readiness, including people and infrastructure; weapons, defense, space systems, and technology. DOD internal operations and budget; the military health system.",
+        "label": "National Defense"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Ammunition--Containers"
+          ],
+          "label": "Ammunition containers"
+        },
+        "b": {
+          "alternate": [
+            "Guns, Line-throwing",
+            "Lyle guns"
+          ],
+          "label": "Line-throwing guns"
+        },
+        "c": {
+          "alternate": [
+            "Home-built firearms",
+            "Homemade guns",
+            "Kit guns"
+          ],
+          "label": "Ghost guns"
+        },
+        "d": {
+          "alternate": [
+            "Electric guns",
+            "Guns, Electric",
+            "Guns, Stun",
+            "Taser guns",
+            "Tasers"
+          ],
+          "label": "Stun guns"
+        },
+        "e": {
+          "label": "Ammunition"
+        },
+        "f": {
+          "alternate": [
+            "Guns",
+            "Small arms"
+          ],
+          "label": "Firearms"
+        },
+        "g": {
+          "alternate": [
+            "Dusting guns",
+            "Guns, Dust"
+          ],
+          "label": "Dust guns"
+        },
+        "h": {
+          "alternate": [
+            "Guns, Submachine"
+          ],
+          "label": "Submachine guns"
+        },
+        "i": {
+          "alternate": [
+            "Guns, Plastic",
+            "Plastic firearms",
+            "Undetectable firearms"
+          ],
+          "label": "Plastic guns"
+        },
+        "j": {
+          "alternate": [
+            "Reloading of ammunition"
+          ],
+          "label": "Handloading of ammunition"
+        }
+      },
+      "source": {
+        "label": "Firearms/Guns/Ammunition"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Nuclear energy--United States"
+        },
+        "b": {
+          "alternate": [
+            "Atomic energy and meteorology",
+            "Meteorology and nuclear energy"
+          ],
+          "label": "Nuclear energy and meteorology"
+        },
+        "c": {
+          "label": "Nuclear energy--Congresses"
+        },
+        "d": {
+          "alternate": [
+            "Nuclear energy in television"
+          ],
+          "label": "Nuclear energy on television"
+        },
+        "e": {
+          "alternate": [
+            "Atomic energy",
+            "Atomic power",
+            "Energy, Atomic",
+            "Energy, Nuclear",
+            "Nuclear power",
+            "Power, Atomic",
+            "Power, Nuclear"
+          ],
+          "label": "Nuclear energy"
+        },
+        "f": {
+          "alternate": [
+            "Nuclear energy in the press"
+          ],
+          "label": "Nuclear energy--Press coverage"
+        },
+        "g": {
+          "alternate": [
+            "Nuclear binding energy"
+          ],
+          "label": "Binding energy"
+        },
+        "h": {
+          "label": "Nuclear energy--Bibliography"
+        },
+        "i": {
+          "label": "Nuclear energy--Periodicals"
+        },
+        "j": {
+          "label": "Nuclear energy--History"
+        }
+      },
+      "source": {
+        "label": "Energy/Nuclear"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "United States--Emigration and immigration law"
+          ],
+          "label": "Emigration and immigration law--United States"
+        },
+        "b": {
+          "alternate": [
+            "United States--Immigration"
+          ],
+          "label": "United States--Emigration and immigration"
+        },
+        "c": {
+          "alternate": [
+            "Opponents of immigration"
+          ],
+          "label": "Immigration opponents"
+        },
+        "d": {
+          "label": "Immigration consultants"
+        },
+        "e": {
+          "label": "Immigration enforcement--United States"
+        },
+        "f": {
+          "alternate": [
+            "Immigration law enforcement",
+            "Immigration raids"
+          ],
+          "label": "Immigration enforcement"
+        },
+        "g": {
+          "label": "Immigration lawyers"
+        },
+        "h": {
+          "alternate": [
+            "Immigration",
+            "International migration",
+            "Migration, International"
+          ],
+          "label": "Emigration and immigration"
+        },
+        "i": {
+          "alternate": [
+            "Emigration and immigration in the Koran"
+          ],
+          "label": "Emigration and immigration in the Qurʼan"
+        },
+        "j": {
+          "alternate": [
+            "Advocates of immigration"
+          ],
+          "label": "Immigration advocates"
+        }
+      },
+      "source": {
+        "label": "Immigration"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Architecture and space",
+            "Negative space (Architecture)",
+            "Space and architectural mass",
+            "Space in architecture"
+          ],
+          "label": "Space (Architecture)"
+        },
+        "b": {
+          "alternate": [
+            "Extrasolar space"
+          ],
+          "label": "Deep space"
+        },
+        "c": {
+          "alternate": [
+            "Commercial endeavors in space",
+            "Industrial uses of space",
+            "Industries in space",
+            "Manufacturing in space",
+            "Space commercialization",
+            "Space manufacturing",
+            "Space stations--Industrial applications"
+          ],
+          "label": "Space industrialization"
+        },
+        "d": {
+          "label": "Space"
+        },
+        "e": {
+          "alternate": [
+            "Chambers, Space",
+            "Simulators, Space",
+            "Space chambers"
+          ],
+          "label": "Space simulators"
+        },
+        "f": {
+          "alternate": [
+            "Farming in space"
+          ],
+          "label": "Space agriculture"
+        },
+        "g": {
+          "alternate": [
+            "Colonies, Space",
+            "Communities, Space",
+            "Habitats, Space",
+            "Outer space--Colonies",
+            "Space communities",
+            "Space habitats"
+          ],
+          "label": "Space colonies"
+        },
+        "h": {
+          "alternate": [
+            "Pirates, Space"
+          ],
+          "label": "Space pirates"
+        },
+        "i": {
+          "alternate": [
+            "Science and space",
+            "Space research"
+          ],
+          "label": "Space sciences"
+        },
+        "j": {
+          "alternate": [
+            "Space travel"
+          ],
+          "label": "Space tourism"
+        }
+      },
+      "source": {
+        "definition": "Space-related research and development, space exploration, transportation, and support personnel and facilities. Defense and communications satellites.",
+        "label": "Space"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Economic development projects--United States"
+        },
+        "b": {
+          "label": "Women in economic development"
+        },
+        "c": {
+          "label": "Economic development--Bibliography"
+        },
+        "d": {
+          "label": "Economic development--History"
+        },
+        "e": {
+          "alternate": [
+            "Development projects, Economic",
+            "Projects, Economic development"
+          ],
+          "label": "Economic development projects"
+        },
+        "f": {
+          "alternate": [
+            "Change, Economic",
+            "Development, Economic",
+            "Development, Sectoral",
+            "Economic change",
+            "Economic growth",
+            "Economic progress",
+            "Growth, Economic",
+            "Progress, Economic",
+            "Sectoral development"
+          ],
+          "label": "Economic development"
+        },
+        "g": {
+          "label": "Economic development--Periodicals"
+        },
+        "h": {
+          "alternate": [
+            "Economic development and law",
+            "Law and development"
+          ],
+          "label": "Law and economic development"
+        },
+        "i": {
+          "label": "Economic development--Congresses"
+        },
+        "j": {
+          "alternate": [
+            "Sociology of development",
+            "Sociology of economic development"
+          ],
+          "label": "Economic development--Sociological aspects"
+        }
+      },
+      "source": {
+        "definition": "Domestic and international development initiatives, including loans and grants. Construction and disaster relief.",
+        "label": "Economic Development"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Energy",
+            "Energy resources",
+            "Power supply"
+          ],
+          "label": "Power resources"
+        },
+        "b": {
+          "alternate": [
+            "Energy and agriculture",
+            "Energy in agriculture"
+          ],
+          "label": "Agriculture and energy"
+        },
+        "c": {
+          "alternate": [
+            "Green energy"
+          ],
+          "label": "Clean energy"
+        },
+        "d": {
+          "alternate": [
+            "Energy centers",
+            "Parks, Energy"
+          ],
+          "label": "Energy parks"
+        },
+        "e": {
+          "alternate": [
+            "Conservation of energy",
+            "Correlation of forces",
+            "Energy"
+          ],
+          "label": "Force and energy"
+        },
+        "f": {
+          "alternate": [
+            "Energy dependence",
+            "Energy independence",
+            "Energy insecurity",
+            "Security, Energy"
+          ],
+          "label": "Energy security"
+        },
+        "g": {
+          "alternate": [
+            "Conversion, Energy"
+          ],
+          "label": "Energy conversion"
+        },
+        "h": {
+          "alternate": [
+            "Energy psychotherapy"
+          ],
+          "label": "Energy psychology"
+        },
+        "i": {
+          "alternate": [
+            "Energy"
+          ],
+          "label": "Power (Mechanics)"
+        },
+        "j": {
+          "alternate": [
+            "Degradation, Energy",
+            "Dissipation (Physics)",
+            "Energy degradation",
+            "Energy losses",
+            "Losses, Energy"
+          ],
+          "label": "Energy dissipation"
+        }
+      },
+      "source": {
+        "label": "Energy"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Copyright and radio",
+            "Copyright and streaming technology",
+            "Copyright and television",
+            "Copyright--Radio rights",
+            "Copyright--Television rights",
+            "Radio and copyright",
+            "Streaming technology and copyright",
+            "Television and copyright"
+          ],
+          "label": "Copyright--Broadcasting rights"
+        },
+        "b": {
+          "alternate": [
+            "Clerks, Patent",
+            "Examiners, Patent",
+            "Patent clerks"
+          ],
+          "label": "Patent examiners"
+        },
+        "c": {
+          "alternate": [
+            "Patent procedure"
+          ],
+          "label": "Patent practice"
+        },
+        "d": {
+          "alternate": [
+            "Copyright--Renewal",
+            "Duration of copyright",
+            "Renewal of copyright"
+          ],
+          "label": "Copyright--Duration"
+        },
+        "e": {
+          "alternate": [
+            "Axsain (Trademark)",
+            "Capsaicine",
+            "Capsidol (Trademark)",
+            "Capsin (Trademark)",
+            "Capzasin (Trademark)",
+            "Gelcen (Trademark)",
+            "Katrum (Trademark)",
+            "NGX-4010 (Trademark)",
+            "Qutenza (Trademark)",
+            "Zacin (Trademark)",
+            "Zostrix (Trademark)"
+          ],
+          "label": "Capsaicin"
+        },
+        "f": {
+          "alternate": [
+            "Audiotapes--Copyright",
+            "Copyright--Phonotapes"
+          ],
+          "label": "Copyright--Audiotapes"
+        },
+        "g": {
+          "alternate": [
+            "Lincoln Patent (Me.)",
+            "Lincolnshire Patent (Me.)",
+            "Muscongus Patent (Me.)"
+          ],
+          "label": "Waldo Patent (Me.)"
+        },
+        "h": {
+          "alternate": [
+            "Copyright--Assignment",
+            "Transfer of copyright"
+          ],
+          "label": "Copyright--Transfer"
+        },
+        "i": {
+          "alternate": [
+            "Patent litigation"
+          ],
+          "label": "Patent suits"
+        },
+        "j": {
+          "alternate": [
+            "United States--Copyright"
+          ],
+          "label": "Copyright--United States"
+        }
+      },
+      "source": {
+        "label": "Copyright/Patent/Trademark"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Culture, Popular",
+            "Mass culture",
+            "Pop culture",
+            "Popular arts"
+          ],
+          "label": "Popular culture"
+        },
+        "b": {
+          "label": "Religion and culture--Periodicals"
+        },
+        "c": {
+          "alternate": [
+            "Anthropology--Publishing"
+          ],
+          "label": "Anthropology publishing"
+        },
+        "d": {
+          "label": "Religion and culture--Congresses"
+        },
+        "e": {
+          "alternate": [
+            "Arts--Religious aspects",
+            "Religion and the arts"
+          ],
+          "label": "Arts and religion"
+        },
+        "f": {
+          "alternate": [
+            "Culture and religion"
+          ],
+          "label": "Religion and culture"
+        },
+        "g": {
+          "alternate": [
+            "Mogall culture",
+            "Mogallones culture",
+            "Mogogones culture",
+            "Mogoll culture",
+            "Mogollones culture",
+            "Mogoyones culture"
+          ],
+          "label": "Mogollon culture"
+        },
+        "h": {
+          "label": "Religion and culture--India"
+        },
+        "i": {
+          "alternate": [
+            "Art--Religious aspects",
+            "Arts in the church",
+            "Religion and art"
+          ],
+          "label": "Art and religion"
+        },
+        "j": {
+          "label": "Religion and culture--United States"
+        }
+      },
+      "source": {
+        "label": "Arts, Culture, Religion"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Highway lighting"
+          ],
+          "label": "Roads--Lighting"
+        },
+        "b": {
+          "alternate": [
+            "Guard fences (Roads)",
+            "Guardrails (Roads)",
+            "Guide rails (Roads)",
+            "Highway guard fences",
+            "Longitudinal barriers (Roads)"
+          ],
+          "label": "Roads--Guard fences"
+        },
+        "c": {
+          "alternate": [
+            "Highway finance"
+          ],
+          "label": "Roads--Finance"
+        },
+        "d": {
+          "alternate": [
+            "Construction of roads",
+            "Design of roads",
+            "Highway construction",
+            "Highway design",
+            "Highway geometrics",
+            "Road building",
+            "Road construction",
+            "Road design",
+            "Roads--Construction",
+            "Roads--Design"
+          ],
+          "label": "Roads--Design and construction"
+        },
+        "e": {
+          "alternate": [
+            "Road planning",
+            "Roads--Planning"
+          ],
+          "label": "Highway planning"
+        },
+        "f": {
+          "alternate": [
+            "Shoulders (Highway engineering)",
+            "Verges (Highway engineering)"
+          ],
+          "label": "Roads--Shoulders"
+        },
+        "g": {
+          "alternate": [
+            "Bypass roads",
+            "Bypasses, Highway",
+            "Town bypasses"
+          ],
+          "label": "Highway bypasses"
+        },
+        "h": {
+          "alternate": [
+            "Cloverleaf (Highway engineering)",
+            "Crossroads",
+            "Grade separation (Highway engineering)",
+            "Interchanges (Highway engineering)",
+            "Intersections (Highway engineering)"
+          ],
+          "label": "Roads--Interchanges and intersections"
+        },
+        "i": {
+          "alternate": [
+            "Road research",
+            "Roads--Research"
+          ],
+          "label": "Highway research"
+        },
+        "j": {
+          "alternate": [
+            "Highway widening",
+            "Road widening",
+            "Widening of roads"
+          ],
+          "label": "Roads--Widening"
+        }
+      },
+      "source": {
+        "label": "Roads/Highway"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Integrated development of water resources",
+            "Water development, Integrated"
+          ],
+          "label": "Integrated water development"
+        },
+        "b": {
+          "label": "Water resources development--Texas"
+        },
+        "c": {
+          "label": "Water resources development--Congresses"
+        },
+        "d": {
+          "label": "Water resources development"
+        },
+        "e": {
+          "label": "Water resources development--Netherlands"
+        },
+        "f": {
+          "label": "Water resources development--Israel"
+        },
+        "g": {
+          "label": "Water resources development--United States--Finance"
+        },
+        "h": {
+          "label": "Water resources development--United States--Congresses"
+        },
+        "i": {
+          "label": "Water resources development--China"
+        },
+        "j": {
+          "label": "Water resources development--United States"
+        }
+      },
+      "source": {
+        "label": "Water Resources Development"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Financial institutions--Rankings",
+            "Financial institutions--Ratings",
+            "Rankings of financial institutions",
+            "Ratings of financial institutions"
+          ],
+          "label": "Financial institutions--Ratings and rankings"
+        },
+        "b": {
+          "alternate": [
+            "Public financial institutions"
+          ],
+          "label": "Government financial institutions"
+        },
+        "c": {
+          "alternate": [
+            "International financial institutions"
+          ],
+          "label": "Financial institutions, International"
+        },
+        "d": {
+          "label": "Financial institutions--Canada"
+        },
+        "e": {
+          "alternate": [
+            "Financial intermediaries",
+            "Lending institutions"
+          ],
+          "label": "Financial institutions"
+        },
+        "f": {
+          "label": "Financial institutions--United States"
+        },
+        "g": {
+          "label": "Financial institutions--Japan"
+        },
+        "h": {
+          "alternate": [
+            "FID (Financial institutions duty)",
+            "Financial institutions duty"
+          ],
+          "label": "Financial institutions--Taxation"
+        },
+        "i": {
+          "label": "Financial institutions--China"
+        },
+        "j": {
+          "label": "Financial institutions--Nigeria"
+        }
+      },
+      "source": {
+        "definition": "Credit and lending; stocks, bonds, and other securities. Consumer financial protection and financial regulatory agencies.",
+        "label": "Financial Markets and Institutions"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "N.A.M.A. (Native American Music Awards)",
+            "NAMA (Native American Music Awards)",
+            "Nammys"
+          ],
+          "label": "Native American Music Awards"
+        },
+        "b": {
+          "alternate": [
+            "Indian literature (American)"
+          ],
+          "label": "American literature--Indian authors"
+        },
+        "c": {
+          "label": "Native American flute music"
+        },
+        "d": {
+          "alternate": [
+            "Indian literature (American Indian)"
+          ],
+          "label": "Indian literature"
+        },
+        "e": {
+          "alternate": [
+            "Indian fiction (American)"
+          ],
+          "label": "American fiction--Indian authors"
+        },
+        "f": {
+          "alternate": [
+            "American Indian Heritage Month",
+            "Native American Heritage Month"
+          ],
+          "label": "National American Indian Heritage Month"
+        },
+        "g": {
+          "alternate": [
+            "American Indian flute",
+            "Courting flute",
+            "Love flute"
+          ],
+          "label": "Native American flute"
+        },
+        "h": {
+          "label": "Native American Heritage Day"
+        },
+        "i": {
+          "alternate": [
+            "Indian poetry (American)"
+          ],
+          "label": "American poetry--Indian authors"
+        },
+        "j": {
+          "alternate": [
+            "Student affairs administrators, African American"
+          ],
+          "label": "African American student affairs administrators"
+        }
+      },
+      "source": {
+        "label": "Indian/Native American Affairs"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Mogall culture",
+            "Mogallones culture",
+            "Mogogones culture",
+            "Mogoll culture",
+            "Mogollones culture",
+            "Mogoyones culture"
+          ],
+          "label": "Mogollon culture"
+        },
+        "b": {
+          "alternate": [
+            "Art--Religious aspects",
+            "Arts in the church",
+            "Religion and art"
+          ],
+          "label": "Art and religion"
+        },
+        "c": {
+          "label": "Religion and culture--United States"
+        },
+        "d": {
+          "label": "Religion and culture--Periodicals"
+        },
+        "e": {
+          "alternate": [
+            "Culture and religion"
+          ],
+          "label": "Religion and culture"
+        },
+        "f": {
+          "label": "Religion and culture--Congresses"
+        },
+        "g": {
+          "alternate": [
+            "Arts--Religious aspects",
+            "Religion and the arts"
+          ],
+          "label": "Arts and religion"
+        },
+        "h": {
+          "label": "Religion and culture--India"
+        },
+        "i": {
+          "alternate": [
+            "Religion, Primitive"
+          ],
+          "label": "Religion"
+        },
+        "j": {
+          "alternate": [
+            "Culture, Popular",
+            "Mass culture",
+            "Pop culture",
+            "Popular arts"
+          ],
+          "label": "Popular culture"
+        }
+      },
+      "source": {
+        "label": "Arts, Culture, Religion"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

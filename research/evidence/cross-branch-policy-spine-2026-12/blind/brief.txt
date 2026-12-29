@@ -1,0 +1,23 @@
+Judge each candidate pair independently for search use. The source is the first
+term and the target is the lettered candidate in the second vocabulary.
+Use exactly one verdict per target.
+- same: the concepts are interchangeable for indexing and identity is safe.
+- near_same: substitution is safe in both directions, with identity unclaimed.
+- target_is_broader: the target concept strictly contains the source concept.
+- target_is_narrower: the source concept strictly contains the target concept.
+- related: relevant association without substitution or strict containment.
+- unrelated: no useful relation.
+- insufficient_evidence: the supplied labels and definitions do not settle it.
+
+Read the provided labels and definitions as vocabulary evidence. A shared word,
+jurisdiction or field alone does not show equivalence. For organizations,
+part-of, oversight, successor, and sibling relationships are not concept
+containment or identity. For the agency track only, a congressional office
+cannot be identified with an executive agency. A parent department cannot
+stand for its bureau. Multiple candidates may have useful relations and a
+row can have none. Decide each pair even when the list contains no good match.
+Use only the supplied brief and packet. Do not use tools or other sources.
+
+Return only a JSON object keyed by row ID. Each value is an array of full
+verdict strings in letter order (a, b, c, …). Include each row and each
+candidate exactly once. Do not include explanations or Markdown.

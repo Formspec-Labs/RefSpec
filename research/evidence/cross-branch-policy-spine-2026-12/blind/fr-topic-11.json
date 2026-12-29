@@ -1,0 +1,168 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Advance care planning"
+        },
+        "b": {
+          "label": "Health care"
+        },
+        "c": {
+          "label": "Adoption and foster care"
+        },
+        "d": {
+          "label": "Health"
+        },
+        "e": {
+          "label": "Hospice care"
+        },
+        "f": {
+          "label": "Home health care"
+        },
+        "g": {
+          "label": "Health statistics"
+        },
+        "h": {
+          "label": "Day care"
+        }
+      },
+      "source": {
+        "definition": "Health care services, facilities, personnel, costs, insurance, and reform. Federal programs such as Medicare, Medicaid, and the military and veterans’ health systems.",
+        "label": "Health Care"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Hospice care"
+        },
+        "b": {
+          "label": "Advance care planning"
+        },
+        "c": {
+          "label": "Home health care"
+        },
+        "d": {
+          "label": "Day care"
+        },
+        "e": {
+          "label": "Homesteads"
+        },
+        "f": {
+          "label": "Adoption and foster care"
+        },
+        "g": {
+          "label": "Health"
+        },
+        "h": {
+          "label": "Health care"
+        }
+      },
+      "source": {
+        "definition": "Health care services, facilities, personnel, costs, insurance, and reform. Federal programs such as Medicare, Medicaid, and the military and veterans’ health systems.",
+        "label": "Health Care"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Acid rain"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "d": {
+          "label": "Acreage allotments"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Adoption and foster care"
+        },
+        "g": {
+          "label": "Administrative practice and procedure"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "label": "Pharmacy"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Administrative practice and procedure"
+        },
+        "b": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "c": {
+          "label": "Adoption and foster care"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Acid rain"
+        },
+        "f": {
+          "label": "Adhesives"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Acreage allotments"
+        }
+      },
+      "source": {
+        "definition": "The history and mission of GAO and its programs and services. GAO publications and guidance, including GAO’s policies, protocols, and practices.",
+        "label": "GAO Mission and Operations"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Centers for Medicare Medicaid Services"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Medicare"
+        },
+        "e": {
+          "label": "Medicaid"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Medicare/Medicaid"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

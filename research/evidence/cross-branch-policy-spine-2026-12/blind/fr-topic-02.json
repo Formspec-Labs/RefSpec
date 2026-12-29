@@ -1,0 +1,521 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Grant programs-agriculture"
+        },
+        "b": {
+          "label": "Transportation Office, Agriculture Department"
+        },
+        "c": {
+          "label": "World Agricultural Outlook Board"
+        },
+        "d": {
+          "label": "Agricultural research"
+        },
+        "e": {
+          "label": "Loan programs-agriculture"
+        },
+        "f": {
+          "label": "Agriculture"
+        },
+        "g": {
+          "label": "Surplus agricultural commodities"
+        },
+        "h": {
+          "label": "Agricultural commodities"
+        }
+      },
+      "source": {
+        "label": "Agriculture"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Grant programs-law"
+        },
+        "b": {
+          "label": "Law"
+        },
+        "c": {
+          "label": "Law enforcement"
+        },
+        "d": {
+          "label": "Military law"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Law enforcement officers"
+        },
+        "g": {
+          "label": "Indians-law"
+        },
+        "h": {
+          "label": "Equal access to justice"
+        }
+      },
+      "source": {
+        "definition": "The justice system, including courts, crime, corrections, immigration, lawsuits, trials, judges, and attorneys. Law enforcement agencies and officers.",
+        "label": "Justice and Law Enforcement"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Gold"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Money orders"
+        },
+        "f": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "g": {
+          "label": "Acreage allotments"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "label": "Minting/Money/Gold Standard"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Grant programs-natural resources"
+        },
+        "b": {
+          "label": "Water resources"
+        },
+        "c": {
+          "label": "Natural gas"
+        },
+        "d": {
+          "label": "Marine resources"
+        },
+        "e": {
+          "label": "Loan programs-natural resources"
+        },
+        "f": {
+          "label": "Human remains"
+        },
+        "g": {
+          "label": "Natural resources"
+        },
+        "h": {
+          "label": "Mineral resources"
+        }
+      },
+      "source": {
+        "label": "Natural Resources"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Carbon industry"
+        },
+        "b": {
+          "label": "Photographic industry"
+        },
+        "c": {
+          "label": "Ink industry"
+        },
+        "d": {
+          "label": "Construction industry"
+        },
+        "e": {
+          "label": "Business and industry"
+        },
+        "f": {
+          "label": "Cement industry"
+        },
+        "g": {
+          "label": "Furniture industry"
+        },
+        "h": {
+          "label": "Funeral industry"
+        }
+      },
+      "source": {
+        "label": "Automotive Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Acid rain"
+        },
+        "b": {
+          "label": "Immigration and Naturalization"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Acreage allotments"
+        },
+        "e": {
+          "label": "Accounting"
+        },
+        "f": {
+          "label": "Immigration"
+        },
+        "g": {
+          "label": "Immigration Review, Executive Office for"
+        },
+        "h": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        }
+      },
+      "source": {
+        "label": "Immigration"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Public housing"
+        },
+        "b": {
+          "label": "Public Papers of Presidents of United States"
+        },
+        "c": {
+          "label": "Indians-business and finance"
+        },
+        "d": {
+          "label": "International financial institutions"
+        },
+        "e": {
+          "label": "Public lands"
+        },
+        "f": {
+          "label": "Qualified financial contracts"
+        },
+        "g": {
+          "label": "Public health"
+        },
+        "h": {
+          "label": "International Finance Corporation"
+        }
+      },
+      "source": {
+        "label": "Economics and Public Finance"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Acid rain"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Administrative practice and procedure"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Acreage allotments"
+        },
+        "g": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "h": {
+          "label": "Adoption and foster care"
+        }
+      },
+      "source": {
+        "label": "Native Americans"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Family planning, miscellaneous regulations"
+        },
+        "b": {
+          "label": "Family planning"
+        },
+        "c": {
+          "label": "Relocation assistance"
+        },
+        "d": {
+          "label": "Disaster assistance"
+        },
+        "e": {
+          "label": "Public assistance programs"
+        },
+        "f": {
+          "label": "Food assistance programs"
+        },
+        "g": {
+          "label": "Trade adjustment assistance"
+        },
+        "h": {
+          "label": "Technical assistance"
+        }
+      },
+      "source": {
+        "definition": "Social welfare programs and services focusing on economic assistance, faith-based and community initiatives, child and family issues, nutrition and unemployment assistance.",
+        "label": "Worker and Family Assistance"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Construction industry"
+        },
+        "b": {
+          "label": "Ink industry"
+        },
+        "c": {
+          "label": "Business and industry"
+        },
+        "d": {
+          "label": "Carbon industry"
+        },
+        "e": {
+          "label": "Trusts and trustees"
+        },
+        "f": {
+          "label": "Funeral industry"
+        },
+        "g": {
+          "label": "Cement industry"
+        },
+        "h": {
+          "label": "Furniture industry"
+        }
+      },
+      "source": {
+        "label": "Beverage Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Administrative practice and procedure"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Space transportation and exploration"
+        },
+        "h": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        }
+      },
+      "source": {
+        "definition": "Space-related research and development, space exploration, transportation, and support personnel and facilities. Defense and communications satellites.",
+        "label": "Space"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Administrative practice and procedure"
+        },
+        "b": {
+          "label": "Acid rain"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Adhesives"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "g": {
+          "label": "Acreage allotments"
+        },
+        "h": {
+          "label": "Bankruptcy"
+        }
+      },
+      "source": {
+        "label": "Bankruptcy"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Natural gas"
+        },
+        "b": {
+          "label": "Spearmint oil"
+        },
+        "c": {
+          "label": "Fuel additives"
+        },
+        "d": {
+          "label": "Alternative fuel"
+        },
+        "e": {
+          "label": "Oil and gas exploration"
+        },
+        "f": {
+          "label": "Oil and gas reserves"
+        },
+        "g": {
+          "label": "Fuel economy"
+        },
+        "h": {
+          "label": "Diesel Fuel"
+        }
+      },
+      "source": {
+        "label": "Fuel/Gas/Oil"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "b": {
+          "label": "Acid rain"
+        },
+        "c": {
+          "label": "Code of Federal Regulations"
+        },
+        "d": {
+          "label": "Revenue sharing"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Acreage allotments"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Taxation/Internal Revenue Code"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Classified information"
+        },
+        "b": {
+          "label": "Social security"
+        },
+        "c": {
+          "label": "Information"
+        },
+        "d": {
+          "label": "Confidential business information"
+        },
+        "e": {
+          "label": "Freedom of information"
+        },
+        "f": {
+          "label": "Personally identifiable information"
+        },
+        "g": {
+          "label": "Security measures"
+        },
+        "h": {
+          "label": "Maritime security"
+        }
+      },
+      "source": {
+        "definition": "Cybersecurity, privacy, IT systems, and federal laws and policies on collecting, storing, sharing, and using sensitive, classified, or personally identifiable information.",
+        "label": "Information Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Acreage allotments"
+        },
+        "c": {
+          "label": "Adhesives"
+        },
+        "d": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "e": {
+          "label": "Acid rain"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Administrative practice and procedure"
+        },
+        "h": {
+          "label": "Aid to Families with Dependent Children"
+        }
+      },
+      "source": {
+        "label": "Families"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

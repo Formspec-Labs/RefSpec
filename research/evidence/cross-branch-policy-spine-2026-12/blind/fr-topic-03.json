@@ -1,0 +1,518 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Alcohol and alcoholic beverages"
+        },
+        "b": {
+          "label": "Alcohol abuse"
+        },
+        "c": {
+          "label": "Drug abuse"
+        },
+        "d": {
+          "label": "National Drug Control Policy Office"
+        },
+        "e": {
+          "label": "Drug traffic control"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Drug testing"
+        }
+      },
+      "source": {
+        "label": "Alcohol and Drug Abuse"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Administrative practice and procedure"
+        },
+        "e": {
+          "label": "Acreage allotments"
+        },
+        "f": {
+          "label": "Government employees"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "label": "Religion"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Health statistics"
+        },
+        "b": {
+          "label": "Health"
+        },
+        "c": {
+          "label": "Health insurance"
+        },
+        "d": {
+          "label": "Health professions"
+        },
+        "e": {
+          "label": "Funeral industry"
+        },
+        "f": {
+          "label": "Health care"
+        },
+        "g": {
+          "label": "Dental health"
+        },
+        "h": {
+          "label": "Public health"
+        }
+      },
+      "source": {
+        "label": "Health"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Law"
+        },
+        "b": {
+          "label": "Law enforcement"
+        },
+        "c": {
+          "label": "Equal access to justice"
+        },
+        "d": {
+          "label": "Grant programs-law"
+        },
+        "e": {
+          "label": "Law enforcement officers"
+        },
+        "f": {
+          "label": "Military law"
+        },
+        "g": {
+          "label": "Crime"
+        },
+        "h": {
+          "label": "Indians-law"
+        }
+      },
+      "source": {
+        "label": "Law Enforcement/Crime/Criminal Justice"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Unemployment compensation"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Railroad unemployment insurance"
+        },
+        "d": {
+          "label": "Acreage allotments"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "label": "Unemployment"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Land sales"
+        },
+        "b": {
+          "label": "Soil conservation"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Estate taxes"
+        },
+        "f": {
+          "label": "Real property acquisition"
+        },
+        "g": {
+          "label": "Solar Energy and Energy Conservation Bank"
+        },
+        "h": {
+          "label": "Energy conservation"
+        }
+      },
+      "source": {
+        "label": "Real Estate/Land Use/Conservation"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Air transportation"
+        },
+        "b": {
+          "label": "Grant programs-transportation"
+        },
+        "c": {
+          "label": "Space transportation and exploration"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Intermodal transportation"
+        },
+        "f": {
+          "label": "Loan programs-transportation"
+        },
+        "g": {
+          "label": "Military air transportation"
+        },
+        "h": {
+          "label": "Mass transportation"
+        }
+      },
+      "source": {
+        "label": "Transportation"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Furniture industry"
+        },
+        "b": {
+          "label": "Business and industry"
+        },
+        "c": {
+          "label": "Ink industry"
+        },
+        "d": {
+          "label": "Carbon industry"
+        },
+        "e": {
+          "label": "Funeral industry"
+        },
+        "f": {
+          "label": "Construction industry"
+        },
+        "g": {
+          "label": "Chemicals"
+        },
+        "h": {
+          "label": "Cement industry"
+        }
+      },
+      "source": {
+        "label": "Chemicals/Chemical Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Loan programs-natural resources"
+        },
+        "b": {
+          "label": "Marine resources"
+        },
+        "c": {
+          "label": "Water resources"
+        },
+        "d": {
+          "label": "Natural gas"
+        },
+        "e": {
+          "label": "Mineral resources"
+        },
+        "f": {
+          "label": "Natural resources"
+        },
+        "g": {
+          "label": "Paleontological resources"
+        },
+        "h": {
+          "label": "Grant programs-natural resources"
+        }
+      },
+      "source": {
+        "label": "Natural Resources"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Marine resources"
+        },
+        "b": {
+          "label": "Water Resources Council"
+        },
+        "c": {
+          "label": "Bottled water"
+        },
+        "d": {
+          "label": "Mineral resources"
+        },
+        "e": {
+          "label": "Navigation (water)"
+        },
+        "f": {
+          "label": "Water resources"
+        },
+        "g": {
+          "label": "Bison"
+        },
+        "h": {
+          "label": "Water supply"
+        }
+      },
+      "source": {
+        "label": "Water Resources Development"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "International financial institutions"
+        },
+        "b": {
+          "label": "International organizations"
+        },
+        "c": {
+          "label": "International Bank for Reconstruction and Development"
+        },
+        "d": {
+          "label": "Woodrow Wilson International Center for Scholars"
+        },
+        "e": {
+          "label": "International Finance Corporation"
+        },
+        "f": {
+          "label": "International Boundary and Water Commission, U.S. and Mexico"
+        },
+        "g": {
+          "label": "International boundaries"
+        },
+        "h": {
+          "label": "International Joint Commission, U.S. and Canada"
+        }
+      },
+      "source": {
+        "definition": "Government interests in international politics, law, finance, economics, trade, commerce, and immigration. International treaties, foreign aid, investments, and diplomacy.",
+        "label": "International Affairs"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Accounting"
+        },
+        "b": {
+          "label": "Grant programs-housing and community development"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Loan programs-housing and community development"
+        },
+        "e": {
+          "label": "Fair housing"
+        },
+        "f": {
+          "label": "Housing standards"
+        },
+        "g": {
+          "label": "Low and moderate income housing"
+        },
+        "h": {
+          "label": "Public housing"
+        }
+      },
+      "source": {
+        "label": "Housing"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Travel restrictions"
+        },
+        "b": {
+          "label": "Acid rain"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Travel"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Travel and transportation expenses"
+        },
+        "h": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        }
+      },
+      "source": {
+        "label": "Travel/Tourism"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Nuclear vessels"
+        },
+        "b": {
+          "label": "Waste treatment and disposal"
+        },
+        "c": {
+          "label": "Nuclear energy"
+        },
+        "d": {
+          "label": "Hazardous waste"
+        },
+        "e": {
+          "label": "Hazardous substances"
+        },
+        "f": {
+          "label": "Nuclear power plants and reactors"
+        },
+        "g": {
+          "label": "Hazardous materials transportation"
+        },
+        "h": {
+          "label": "Nuclear materials"
+        }
+      },
+      "source": {
+        "label": "Waste (hazardous/solid/interstate/nuclear)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Accounting"
+        },
+        "b": {
+          "label": "Disaster assistance"
+        },
+        "c": {
+          "label": "Family planning, miscellaneous regulations"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Advance care planning"
+        },
+        "g": {
+          "label": "Family planning"
+        },
+        "h": {
+          "label": "Acreage allotments"
+        }
+      },
+      "source": {
+        "label": "Disaster Planning/Emergencies"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Natural resources"
+        },
+        "b": {
+          "label": "Public lands-mineral resources"
+        },
+        "c": {
+          "label": "Public lands-sale"
+        },
+        "d": {
+          "label": "Loan programs-natural resources"
+        },
+        "e": {
+          "label": "Public lands_mineral resources"
+        },
+        "f": {
+          "label": "Public lands-withdrawal"
+        },
+        "g": {
+          "label": "Public lands"
+        },
+        "h": {
+          "label": "Grant programs-natural resources"
+        }
+      },
+      "source": {
+        "label": "Public Lands and Natural Resources"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

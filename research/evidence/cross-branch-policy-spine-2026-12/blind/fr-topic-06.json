@@ -1,0 +1,519 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Health professions"
+        },
+        "b": {
+          "label": "Health care"
+        },
+        "c": {
+          "label": "Health facilities"
+        },
+        "d": {
+          "label": "Health insurance"
+        },
+        "e": {
+          "label": "Health statistics"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Dental health"
+        },
+        "h": {
+          "label": "Public health"
+        }
+      },
+      "source": {
+        "label": "Health"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Government contracts"
+        },
+        "b": {
+          "label": "Government property"
+        },
+        "c": {
+          "label": "United States Government Manual"
+        },
+        "d": {
+          "label": "Government employees"
+        },
+        "e": {
+          "label": "Government procurement"
+        },
+        "f": {
+          "label": "Government securities"
+        },
+        "g": {
+          "label": "Government publications"
+        },
+        "h": {
+          "label": "Government transparency"
+        }
+      },
+      "source": {
+        "definition": "Federal government organization, management, and regulation, plus intergovernmental issues. Census and elections, as well as government efficiency and effectiveness.",
+        "label": "Government Operations"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Environmental protection"
+        },
+        "b": {
+          "label": "Morris K. Udall Scholarship and Excellence in National Environmental Policy Foundation"
+        },
+        "c": {
+          "label": "Customs and Border Protection Bureau"
+        },
+        "d": {
+          "label": "Radiation protection"
+        },
+        "e": {
+          "label": "Consumer protection"
+        },
+        "f": {
+          "label": "Environmental Quality Council"
+        },
+        "g": {
+          "label": "Environmental impact statements"
+        },
+        "h": {
+          "label": "Grant programs-environmental protection"
+        }
+      },
+      "source": {
+        "label": "Environmental Protection"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Foreign exchange"
+        },
+        "b": {
+          "label": "Foreign trade"
+        },
+        "c": {
+          "label": "Trade agreements"
+        },
+        "d": {
+          "label": "Trade practices"
+        },
+        "e": {
+          "label": "Foreign trade zones"
+        },
+        "f": {
+          "label": "Domestic violence"
+        },
+        "g": {
+          "label": "Trade names"
+        },
+        "h": {
+          "label": "East-West Foreign Trade Board"
+        }
+      },
+      "source": {
+        "label": "Trade (domestic/foreign)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "International Bank for Reconstruction and Development"
+        },
+        "b": {
+          "label": "International financial institutions"
+        },
+        "c": {
+          "label": "International Boundary and Water Commission, U.S. and Mexico"
+        },
+        "d": {
+          "label": "International Joint Commission, U.S. and Canada"
+        },
+        "e": {
+          "label": "International Finance Corporation"
+        },
+        "f": {
+          "label": "International organizations"
+        },
+        "g": {
+          "label": "Woodrow Wilson International Center for Scholars"
+        },
+        "h": {
+          "label": "International boundaries"
+        }
+      },
+      "source": {
+        "label": "International Affairs"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Gasohol"
+        },
+        "e": {
+          "label": "Family planning, miscellaneous regulations"
+        },
+        "f": {
+          "label": "Adhesives"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Acreage allotments"
+        }
+      },
+      "source": {
+        "label": "Tariff (miscellaneous tariff bills)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Adoption and foster care"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Administrative practice and procedure"
+        }
+      },
+      "source": {
+        "label": "Religion"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Defense communications"
+        },
+        "b": {
+          "label": "Military law"
+        },
+        "c": {
+          "label": "National defense"
+        },
+        "d": {
+          "label": "Military academies"
+        },
+        "e": {
+          "label": "Civil defense"
+        },
+        "f": {
+          "label": "Grant programs-National defense"
+        },
+        "g": {
+          "label": "Military personnel"
+        },
+        "h": {
+          "label": "Loan programs-National defense"
+        }
+      },
+      "source": {
+        "definition": "Military readiness, including people and infrastructure; weapons, defense, space systems, and technology. DOD internal operations and budget; the military health system.",
+        "label": "National Defense"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "District of Columbia"
+        },
+        "b": {
+          "label": "Administrative practice and procedure"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Adhesives"
+        },
+        "e": {
+          "label": "Accounting"
+        },
+        "f": {
+          "label": "Acreage allotments"
+        },
+        "g": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "District of Columbia"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Accounting"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Acid rain"
+        },
+        "f": {
+          "label": "Acreage allotments"
+        },
+        "g": {
+          "label": "Adoption and foster care"
+        },
+        "h": {
+          "label": "Administrative practice and procedure"
+        }
+      },
+      "source": {
+        "label": "Aerospace"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Acid rain"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Military law"
+        },
+        "d": {
+          "label": "Indians-law"
+        },
+        "e": {
+          "label": "Law enforcement"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Law enforcement officers"
+        },
+        "h": {
+          "label": "Grant programs-law"
+        }
+      },
+      "source": {
+        "label": "Law"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Labeling"
+        },
+        "b": {
+          "label": "Highway safety"
+        },
+        "c": {
+          "label": "Food packaging"
+        },
+        "d": {
+          "label": "Cereals (food)"
+        },
+        "e": {
+          "label": "Food labeling"
+        },
+        "f": {
+          "label": "Safety"
+        },
+        "g": {
+          "label": "Food stamps"
+        },
+        "h": {
+          "label": "Food additives"
+        }
+      },
+      "source": {
+        "label": "Food Industry (safety, labeling, etc.)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Education of disadvantaged"
+        },
+        "b": {
+          "label": "Adult education"
+        },
+        "c": {
+          "label": "Vocational education"
+        },
+        "d": {
+          "label": "Education"
+        },
+        "e": {
+          "label": "Bilingual education"
+        },
+        "f": {
+          "label": "Elementary and secondary education"
+        },
+        "g": {
+          "label": "Loan programs-education"
+        },
+        "h": {
+          "label": "Indians-education"
+        }
+      },
+      "source": {
+        "label": "Education"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Recreation and recreation areas"
+        },
+        "g": {
+          "label": "Grant programs-recreation"
+        },
+        "h": {
+          "label": "Sports"
+        }
+      },
+      "source": {
+        "label": "Sports and Recreation"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Acid rain"
+        },
+        "c": {
+          "label": "Adhesives"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Foreign banking"
+        },
+        "f": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "g": {
+          "label": "Acreage allotments"
+        },
+        "h": {
+          "label": "Banks, banking"
+        }
+      },
+      "source": {
+        "label": "Banking"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Administrative practice and procedure"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Adhesives"
+        },
+        "h": {
+          "label": "Advertising"
+        }
+      },
+      "source": {
+        "label": "Advertising"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

@@ -1,0 +1,1083 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Adoption of cats",
+            "Cats--Adoption"
+          ],
+          "label": "Cat adoption"
+        },
+        "b": {
+          "label": "Special issues"
+        },
+        "c": {
+          "alternate": [
+            "Adoption of horses",
+            "Horses--Adoption"
+          ],
+          "label": "Horse adoption"
+        },
+        "d": {
+          "alternate": [
+            "International adoption",
+            "Transnational adoption"
+          ],
+          "label": "Intercountry adoption"
+        },
+        "e": {
+          "alternate": [
+            "Adoption of dogs",
+            "Dogs--Adoption"
+          ],
+          "label": "Dog adoption"
+        },
+        "f": {
+          "alternate": [
+            "Adoption ceremonies",
+            "Adoption rituals"
+          ],
+          "label": "Adoption rites"
+        },
+        "g": {
+          "alternate": [
+            "Commercial paper issues--Rankings",
+            "Commercial paper issues--Ratings",
+            "Rankings of commercial paper issues",
+            "Ratings of commercial paper issues"
+          ],
+          "label": "Commercial paper issues--Ratings and rankings"
+        },
+        "h": {
+          "alternate": [
+            "Adoption services",
+            "Agencies, Adoption",
+            "Private adoption agencies",
+            "Public adoption agencies",
+            "Services, Adoption"
+          ],
+          "label": "Adoption agencies"
+        },
+        "i": {
+          "alternate": [
+            "Adoption of pets",
+            "Pets--Adoption"
+          ],
+          "label": "Pet adoption"
+        },
+        "j": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        }
+      },
+      "source": {
+        "label": "Family issues/Abortion/Adoption"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Entertainment facilities in shopping malls",
+            "Festival shopping centers",
+            "Retail-entertainment complexes"
+          ],
+          "label": "Entertainment facilities in shopping centers"
+        },
+        "b": {
+          "alternate": [
+            "Entertainment, Internet",
+            "Online entertainment",
+            "Web entertainment"
+          ],
+          "label": "Internet entertainment"
+        },
+        "c": {
+          "label": "Entertainment computing"
+        },
+        "d": {
+          "alternate": [
+            "Home entertainment centers (Cabinetwork)"
+          ],
+          "label": "Entertainment centers (Cabinetwork)"
+        },
+        "e": {
+          "alternate": [
+            "Entertainment industry, Internet"
+          ],
+          "label": "Internet entertainment industry"
+        },
+        "f": {
+          "label": "Home entertainment industry"
+        },
+        "g": {
+          "alternate": [
+            "Admission to entertainment events"
+          ],
+          "label": "Entertainment events--Admission"
+        },
+        "h": {
+          "alternate": [
+            "Entertainment systems, Home"
+          ],
+          "label": "Home entertainment systems"
+        },
+        "i": {
+          "alternate": [
+            "Entertainment systems, In-flight",
+            "IFE systems",
+            "Inflight entertainment systems"
+          ],
+          "label": "In-flight entertainment systems"
+        },
+        "j": {
+          "label": "Entertainment events"
+        }
+      },
+      "source": {
+        "label": "Arts/Entertainment"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Civil rights--United States"
+        },
+        "b": {
+          "alternate": [
+            "Civil rights of juristic persons",
+            "Corporate civil rights",
+            "Corporations--Civil rights",
+            "Human rights of corporations",
+            "Juristic persons--Civil rights"
+          ],
+          "label": "Civil rights of corporations"
+        },
+        "c": {
+          "alternate": [
+            "Civil liberation movements",
+            "Liberation movements (Civil rights)",
+            "Protest movements (Civil rights)"
+          ],
+          "label": "Civil rights movements"
+        },
+        "d": {
+          "alternate": [
+            "Minority rights"
+          ],
+          "label": "Minorities--Civil rights"
+        },
+        "e": {
+          "alternate": [
+            "Patients' rights"
+          ],
+          "label": "Patients--Civil rights"
+        },
+        "f": {
+          "alternate": [
+            "Church and civil rights",
+            "Civil rights (Christian theology)"
+          ],
+          "label": "Civil rights--Religious aspects--Christianity"
+        },
+        "g": {
+          "alternate": [
+            "Basic rights",
+            "Civil liberties",
+            "Civil rights--Law and legislation",
+            "Constitutional rights",
+            "Fundamental rights",
+            "Rights, Civil"
+          ],
+          "label": "Civil rights"
+        },
+        "h": {
+          "alternate": [
+            "Freedom marches (Civil rights)",
+            "Sit-ins (Civil rights)"
+          ],
+          "label": "Civil rights demonstrations"
+        },
+        "i": {
+          "alternate": [
+            "Civil rights and communism",
+            "Communism and civil rights"
+          ],
+          "label": "Civil rights and socialism"
+        },
+        "j": {
+          "alternate": [
+            "Prisoners' rights"
+          ],
+          "label": "Prisoners--Civil rights"
+        }
+      },
+      "source": {
+        "label": "Civil Rights/Civil Liberties"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Government spending policy--United States"
+        },
+        "b": {
+          "alternate": [
+            "Government spending, Waste in",
+            "Wasteful spending in government"
+          ],
+          "label": "Waste in government spending"
+        },
+        "c": {
+          "alternate": [
+            "Compensatory spending",
+            "Deficit spending",
+            "Financing, Deficit"
+          ],
+          "label": "Deficit financing"
+        },
+        "d": {
+          "alternate": [
+            "Deficits, Budget"
+          ],
+          "label": "Budget deficits"
+        },
+        "e": {
+          "alternate": [
+            "Spending, Entitlement"
+          ],
+          "label": "Entitlement spending"
+        },
+        "f": {
+          "label": "Waste in government spending--United States"
+        },
+        "g": {
+          "label": "Entitlement spending--United States"
+        },
+        "h": {
+          "label": "Budget--United States"
+        },
+        "i": {
+          "alternate": [
+            "Analysts, Budget"
+          ],
+          "label": "Budget analysts"
+        },
+        "j": {
+          "alternate": [
+            "Expenditures, Public--Government policy",
+            "Public spending policy",
+            "Spending policy, Government"
+          ],
+          "label": "Government spending policy"
+        }
+      },
+      "source": {
+        "definition": "The federal budget, budget projections, and agency budget systems. Government appropriations; federal, state, and local finance.",
+        "label": "Budget and Spending"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Pharmacy--History"
+        },
+        "b": {
+          "alternate": [
+            "Pharmacy administration",
+            "Pharmacy--Administration",
+            "Pharmacy--Management"
+          ],
+          "label": "Pharmacy management"
+        },
+        "c": {
+          "label": "Pharmacy"
+        },
+        "d": {
+          "alternate": [
+            "Pharmacy--Paraphernalia"
+          ],
+          "label": "Pharmacy paraphernalia"
+        },
+        "e": {
+          "alternate": [
+            "Pharmacy schools"
+          ],
+          "label": "Pharmacy colleges"
+        },
+        "f": {
+          "label": "Pharmacy--Periodicals"
+        },
+        "g": {
+          "alternate": [
+            "Pharmacy in radio"
+          ],
+          "label": "Pharmacy on radio"
+        },
+        "h": {
+          "alternate": [
+            "Libraries, Pharmacy school",
+            "Pharmacy college libraries"
+          ],
+          "label": "Pharmacy school libraries"
+        },
+        "i": {
+          "alternate": [
+            "Pharmacy, Homeopathic"
+          ],
+          "label": "Homeopathic pharmacy"
+        },
+        "j": {
+          "alternate": [
+            "Society and pharmacy"
+          ],
+          "label": "Pharmacy--Social aspects"
+        }
+      },
+      "source": {
+        "label": "Pharmacy"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Conversion, Energy"
+          ],
+          "label": "Energy conversion"
+        },
+        "b": {
+          "alternate": [
+            "Energy centers",
+            "Parks, Energy"
+          ],
+          "label": "Energy parks"
+        },
+        "c": {
+          "alternate": [
+            "Energy and agriculture",
+            "Energy in agriculture"
+          ],
+          "label": "Agriculture and energy"
+        },
+        "d": {
+          "alternate": [
+            "Conservation of energy",
+            "Correlation of forces",
+            "Energy"
+          ],
+          "label": "Force and energy"
+        },
+        "e": {
+          "alternate": [
+            "Energy",
+            "Energy resources",
+            "Power supply"
+          ],
+          "label": "Power resources"
+        },
+        "f": {
+          "alternate": [
+            "Green energy"
+          ],
+          "label": "Clean energy"
+        },
+        "g": {
+          "alternate": [
+            "Degradation, Energy",
+            "Dissipation (Physics)",
+            "Energy degradation",
+            "Energy losses",
+            "Losses, Energy"
+          ],
+          "label": "Energy dissipation"
+        },
+        "h": {
+          "alternate": [
+            "Energy psychotherapy"
+          ],
+          "label": "Energy psychology"
+        },
+        "i": {
+          "alternate": [
+            "Energy"
+          ],
+          "label": "Power (Mechanics)"
+        },
+        "j": {
+          "alternate": [
+            "Energy dependence",
+            "Energy independence",
+            "Energy insecurity",
+            "Security, Energy"
+          ],
+          "label": "Energy security"
+        }
+      },
+      "source": {
+        "definition": "The energy industry and the government agencies that regulate it. Nuclear waste, oil and gas resources, alternative fuels, emissions, and other energy-related topics.",
+        "label": "Energy"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Food technology"
+          ],
+          "label": "Food science"
+        },
+        "b": {
+          "alternate": [
+            "Communication in research",
+            "Science communication",
+            "Science information",
+            "Scientific communications"
+          ],
+          "label": "Communication in science"
+        },
+        "c": {
+          "alternate": [
+            "Technology intermediary organizations"
+          ],
+          "label": "Science and technology intermediary organizations"
+        },
+        "d": {
+          "alternate": [
+            "Symbols (in science, technology, etc.)"
+          ],
+          "label": "Science--Abbreviations"
+        },
+        "e": {
+          "label": "Science and Technology Intern Program"
+        },
+        "f": {
+          "alternate": [
+            "Communications, Naval",
+            "Military communications",
+            "Naval communications"
+          ],
+          "label": "Communications, Military"
+        },
+        "g": {
+          "alternate": [
+            "Symbols (in science, technology, etc.)"
+          ],
+          "label": "Technology--Abbreviations"
+        },
+        "h": {
+          "alternate": [
+            "Communications, Optical",
+            "Light communications"
+          ],
+          "label": "Optical communications"
+        },
+        "i": {
+          "label": "Science and technology libraries--Mergers"
+        },
+        "j": {
+          "alternate": [
+            "Communications, Highway",
+            "Road communications"
+          ],
+          "label": "Highway communications"
+        }
+      },
+      "source": {
+        "label": "Science, Technology, Communications"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Radio broadcasting--United States"
+        },
+        "b": {
+          "alternate": [
+            "French radio broadcasting"
+          ],
+          "label": "Radio broadcasting, French"
+        },
+        "c": {
+          "alternate": [
+            "Radio industry and trade",
+            "Radio--Broadcasting"
+          ],
+          "label": "Radio broadcasting"
+        },
+        "d": {
+          "alternate": [
+            "Radio vision",
+            "TV"
+          ],
+          "label": "Television"
+        },
+        "e": {
+          "alternate": [
+            "War and radio broadcasting"
+          ],
+          "label": "Radio broadcasting and war"
+        },
+        "f": {
+          "alternate": [
+            "British radio broadcasting"
+          ],
+          "label": "Radio broadcasting, British"
+        },
+        "g": {
+          "alternate": [
+            "Armenian radio broadcasting"
+          ],
+          "label": "Radio broadcasting, Armenian"
+        },
+        "h": {
+          "alternate": [
+            "German radio broadcasting"
+          ],
+          "label": "Radio broadcasting, German"
+        },
+        "i": {
+          "alternate": [
+            "Alternative commercial radio",
+            "Countercultural commercial radio",
+            "Countercultural radio broadcasting",
+            "Freeform radio broadcasting",
+            "Progressive radio broadcasting",
+            "Underground radio broadcasting"
+          ],
+          "label": "Alternative radio broadcasting"
+        },
+        "j": {
+          "alternate": [
+            "Italian radio broadcasting"
+          ],
+          "label": "Radio broadcasting, Italian"
+        }
+      },
+      "source": {
+        "label": "Communications/Broadcasting/Radio/TV"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Drug abuse, Prediction of"
+          ],
+          "label": "Drug abuse--Forecasting"
+        },
+        "b": {
+          "label": "Drug abuse and crime--United States"
+        },
+        "c": {
+          "alternate": [
+            "Drug abuse and society",
+            "Society and drug abuse"
+          ],
+          "label": "Drug abuse--Social aspects"
+        },
+        "d": {
+          "label": "Drug abuse--United States"
+        },
+        "e": {
+          "alternate": [
+            "Prevention of drug abuse"
+          ],
+          "label": "Drug abuse--Prevention"
+        },
+        "f": {
+          "alternate": [
+            "Drug abuse screening",
+            "Drug abuse--Testing",
+            "Screening for drug abuse",
+            "Testing for drug abuse"
+          ],
+          "label": "Drug testing"
+        },
+        "g": {
+          "alternate": [
+            "IDA (Intravenous drug abuse)",
+            "IV drug abuse",
+            "IVDA (Intravenous drug abuse)",
+            "Injecting drug abuse",
+            "Intravenous substance abuse",
+            "Substance abuse, Intravenous"
+          ],
+          "label": "Intravenous drug abuse"
+        },
+        "h": {
+          "alternate": [
+            "Drug abuse education",
+            "Drug education"
+          ],
+          "label": "Drug abuse--Study and teaching"
+        },
+        "i": {
+          "alternate": [
+            "Alcohol-drug interactions",
+            "Interactions, Drug-alcohol"
+          ],
+          "label": "Drug-alcohol interactions"
+        },
+        "j": {
+          "alternate": [
+            "Drug use"
+          ],
+          "label": "Drug abuse"
+        }
+      },
+      "source": {
+        "label": "Alcohol and Drug Abuse"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Tax administration and procedure--Chile"
+        },
+        "b": {
+          "label": "Tax administration and procedure--Argentina"
+        },
+        "c": {
+          "label": "Tax administration and procedure--Spain"
+        },
+        "d": {
+          "label": "Tax administration and procedure--Italy"
+        },
+        "e": {
+          "label": "Tax administration and procedure--United States"
+        },
+        "f": {
+          "label": "Tax administration and procedure--Brazil"
+        },
+        "g": {
+          "label": "Tax administration and procedure--Austria"
+        },
+        "h": {
+          "label": "Tax administration and procedure--China"
+        },
+        "i": {
+          "alternate": [
+            "Tax practice",
+            "Tax procedure"
+          ],
+          "label": "Tax administration and procedure"
+        },
+        "j": {
+          "label": "Tax administration and procedure--Japan"
+        }
+      },
+      "source": {
+        "definition": "Tax administration, enforcement, laws, policies, and reform. The IRS and other agencies involved in tax issues.",
+        "label": "Tax Policy and Administration"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Government spending, Waste in",
+            "Wasteful spending in government"
+          ],
+          "label": "Waste in government spending"
+        },
+        "b": {
+          "alternate": [
+            "Analysts, Budget"
+          ],
+          "label": "Budget analysts"
+        },
+        "c": {
+          "label": "Waste in government spending--United States"
+        },
+        "d": {
+          "label": "Entitlement spending--United States"
+        },
+        "e": {
+          "alternate": [
+            "Consequence management (Emergency management)",
+            "Disaster planning",
+            "Disaster preparedness",
+            "Disaster prevention",
+            "Disaster relief--Management",
+            "Disaster relief--Planning",
+            "Disasters--Planning",
+            "Disasters--Preparedness",
+            "Disasters--Prevention",
+            "Emergencies--Management",
+            "Emergencies--Planning",
+            "Emergency management--Planning",
+            "Emergency planning",
+            "Emergency preparedness"
+          ],
+          "label": "Emergency management"
+        },
+        "f": {
+          "label": "Government spending policy--United States"
+        },
+        "g": {
+          "alternate": [
+            "Spending, Entitlement"
+          ],
+          "label": "Entitlement spending"
+        },
+        "h": {
+          "alternate": [
+            "Deficits, Budget"
+          ],
+          "label": "Budget deficits"
+        },
+        "i": {
+          "alternate": [
+            "Compensatory spending",
+            "Deficit spending",
+            "Financing, Deficit"
+          ],
+          "label": "Deficit financing"
+        },
+        "j": {
+          "label": "Budget--United States"
+        }
+      },
+      "source": {
+        "definition": "The federal budget, budget projections, and agency budget systems. Government appropriations; federal, state, and local finance.",
+        "label": "Budget and Spending"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Sfakia District (Greece)",
+            "Sphakia District (Crete)"
+          ],
+          "label": "Sphakia District (Greece)"
+        },
+        "b": {
+          "label": "District courts--United States"
+        },
+        "c": {
+          "alternate": [
+            "Princess Reserve District (Ky.)"
+          ],
+          "label": "Princess District (Ky.)"
+        },
+        "d": {
+          "alternate": [
+            "Home rule (District of Columbia)"
+          ],
+          "label": "Home rule--Washington (D.C.)"
+        },
+        "e": {
+          "alternate": [
+            "Size, School district"
+          ],
+          "label": "School district size"
+        },
+        "f": {
+          "label": "Bicentennial of the District of Columbia Month, 1991"
+        },
+        "g": {
+          "label": "Columbia Slough (Or.)"
+        },
+        "h": {
+          "label": "District courts"
+        },
+        "i": {
+          "label": "Geothermal district heating"
+        },
+        "j": {
+          "alternate": [
+            "Columbia Basin",
+            "Columbia River Basin"
+          ],
+          "label": "Columbia River Watershed"
+        }
+      },
+      "source": {
+        "label": "District of Columbia"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Immigration consultants"
+        },
+        "b": {
+          "alternate": [
+            "Opponents of immigration"
+          ],
+          "label": "Immigration opponents"
+        },
+        "c": {
+          "alternate": [
+            "Advocates of immigration"
+          ],
+          "label": "Immigration advocates"
+        },
+        "d": {
+          "alternate": [
+            "United States--Immigration"
+          ],
+          "label": "United States--Emigration and immigration"
+        },
+        "e": {
+          "alternate": [
+            "Emigration and immigration in the Koran"
+          ],
+          "label": "Emigration and immigration in the Qurʼan"
+        },
+        "f": {
+          "label": "Immigration enforcement--United States"
+        },
+        "g": {
+          "alternate": [
+            "Immigration law enforcement",
+            "Immigration raids"
+          ],
+          "label": "Immigration enforcement"
+        },
+        "h": {
+          "alternate": [
+            "Immigration",
+            "International migration",
+            "Migration, International"
+          ],
+          "label": "Emigration and immigration"
+        },
+        "i": {
+          "alternate": [
+            "United States--Emigration and immigration law"
+          ],
+          "label": "Emigration and immigration law--United States"
+        },
+        "j": {
+          "label": "Immigration lawyers"
+        }
+      },
+      "source": {
+        "label": "Immigration"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Homeland defense",
+            "Homeland security",
+            "United States--Air defenses, Civil",
+            "United States--Civil defense"
+          ],
+          "label": "Civil defense--United States"
+        },
+        "b": {
+          "label": "Homeland in literature"
+        },
+        "c": {
+          "alternate": [
+            "Homeland security sector",
+            "Internal security sector",
+            "National security sector"
+          ],
+          "label": "Security sector"
+        },
+        "d": {
+          "label": "Homeland in art"
+        },
+        "e": {
+          "alternate": [
+            "Collective security",
+            "International security"
+          ],
+          "label": "Security, International"
+        },
+        "f": {
+          "label": "Homeland in photography"
+        },
+        "g": {
+          "label": "Homeland in motion pictures"
+        },
+        "h": {
+          "alternate": [
+            "Emergencies, Obstetrical",
+            "Emergency obstetrics",
+            "Obstetric emergencies"
+          ],
+          "label": "Obstetrical emergencies"
+        },
+        "i": {
+          "alternate": [
+            "Homeland defense",
+            "Homeland security",
+            "United States--National security"
+          ],
+          "label": "National security--United States"
+        },
+        "j": {
+          "label": "Homeland in music"
+        }
+      },
+      "source": {
+        "definition": "National security policy and practice (e.g., transportation security, immigration, emergency response). Preventing terrorism and preparing for weapons of mass destruction.",
+        "label": "Homeland Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Security, Financial"
+          ],
+          "label": "Financial security"
+        },
+        "b": {
+          "alternate": [
+            "Security, Economic"
+          ],
+          "label": "Economic security"
+        },
+        "c": {
+          "alternate": [
+            "Social security--Information storage and retrieval systems"
+          ],
+          "label": "Information storage and retrieval systems--Social security"
+        },
+        "d": {
+          "alternate": [
+            "Security systems--Information storage and retrieval systems"
+          ],
+          "label": "Information storage and retrieval systems--Security systems"
+        },
+        "e": {
+          "label": "Library information networks--Security measures"
+        },
+        "f": {
+          "alternate": [
+            "Collective security",
+            "International security"
+          ],
+          "label": "Security, International"
+        },
+        "g": {
+          "label": "Information technology--Security measures"
+        },
+        "h": {
+          "alternate": [
+            "NTS (Human security)",
+            "Non-traditional security (Human security)",
+            "Security, Human"
+          ],
+          "label": "Human security"
+        },
+        "i": {
+          "alternate": [
+            "Security, Water"
+          ],
+          "label": "Water security"
+        },
+        "j": {
+          "alternate": [
+            "National security--Information storage and retrieval systems"
+          ],
+          "label": "Information storage and retrieval systems--National security"
+        }
+      },
+      "source": {
+        "definition": "Cybersecurity, privacy, IT systems, and federal laws and policies on collecting, storing, sharing, and using sensitive, classified, or personally identifiable information.",
+        "label": "Information Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Judging (Sports)",
+            "Officiating, Sports",
+            "Refereeing (Sports)",
+            "Scoring (Sports)",
+            "Umpiring (Sports)"
+          ],
+          "label": "Sports officiating"
+        },
+        "b": {
+          "alternate": [
+            "Sports violence",
+            "Sports--Violence"
+          ],
+          "label": "Violence in sports"
+        },
+        "c": {
+          "label": "Recreation"
+        },
+        "d": {
+          "alternate": [
+            "Equestrian sports",
+            "Mounted sports",
+            "Riding sports"
+          ],
+          "label": "Horse sports"
+        },
+        "e": {
+          "label": "Recreation--United States"
+        },
+        "f": {
+          "alternate": [
+            "Action sports (Extreme sports)"
+          ],
+          "label": "Extreme sports"
+        },
+        "g": {
+          "alternate": [
+            "Spectators, Sports",
+            "Sports fans",
+            "Sports--Spectators"
+          ],
+          "label": "Sports spectators"
+        },
+        "h": {
+          "alternate": [
+            "Sponsorship of sports",
+            "Sports--Sponsorship"
+          ],
+          "label": "Sports sponsorship"
+        },
+        "i": {
+          "alternate": [
+            "Group sports",
+            "Sports for groups"
+          ],
+          "label": "Team sports"
+        },
+        "j": {
+          "alternate": [
+            "Recreation and art"
+          ],
+          "label": "Art and recreation"
+        }
+      },
+      "source": {
+        "label": "Sports and Recreation"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

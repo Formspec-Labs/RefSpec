@@ -1,0 +1,523 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Computer technology"
+        },
+        "b": {
+          "label": "Grant programs-science and technology"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Libraries and Information Science, National Commission"
+        },
+        "f": {
+          "label": "Science and technology"
+        },
+        "g": {
+          "label": "Scientific equipment"
+        },
+        "h": {
+          "label": "Technology Administration, Commerce Department"
+        }
+      },
+      "source": {
+        "label": "Science and Technology"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Environmental Quality Council"
+        },
+        "b": {
+          "label": "Environmental protection"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Environmental impact statements"
+        },
+        "f": {
+          "label": "Morris K. Udall Scholarship and Excellence in National Environmental Policy Foundation"
+        },
+        "g": {
+          "label": "Superfund"
+        },
+        "h": {
+          "label": "Grant programs-environmental protection"
+        }
+      },
+      "source": {
+        "label": "Environment/Superfund"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Acid rain"
+        },
+        "b": {
+          "label": "Loan programs-social programs"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Grant programs-social programs"
+        },
+        "e": {
+          "label": "Animal welfare"
+        },
+        "f": {
+          "label": "Child welfare"
+        },
+        "g": {
+          "label": "Social security"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "label": "Social Welfare"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Energy"
+        },
+        "b": {
+          "label": "Grant programs-energy"
+        },
+        "c": {
+          "label": "Solar energy"
+        },
+        "d": {
+          "label": "Nuclear energy"
+        },
+        "e": {
+          "label": "Renewable energy"
+        },
+        "f": {
+          "label": "Solar Energy and Energy Conservation Bank"
+        },
+        "g": {
+          "label": "Energy conservation"
+        },
+        "h": {
+          "label": "Geothermal energy"
+        }
+      },
+      "source": {
+        "definition": "The energy industry and the government agencies that regulate it. Nuclear waste, oil and gas resources, alternative fuels, emissions, and other energy-related topics.",
+        "label": "Energy"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Defense communications"
+        },
+        "b": {
+          "label": "Grant programs-science and technology"
+        },
+        "c": {
+          "label": "Communications equipment"
+        },
+        "d": {
+          "label": "Scientific equipment"
+        },
+        "e": {
+          "label": "Communications"
+        },
+        "f": {
+          "label": "Computer technology"
+        },
+        "g": {
+          "label": "Grant programs-communications"
+        },
+        "h": {
+          "label": "Science and technology"
+        }
+      },
+      "source": {
+        "label": "Science, Technology, Communications"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Emergency preparedness"
+        },
+        "b": {
+          "label": "Government property management"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Range management"
+        },
+        "f": {
+          "label": "Labor management relations"
+        },
+        "g": {
+          "label": "Emergency medical services"
+        },
+        "h": {
+          "label": "Emergency powers"
+        }
+      },
+      "source": {
+        "label": "Emergency Management"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Loan programs-veterans"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Grant programs-veterans"
+        },
+        "e": {
+          "label": "Veterans"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Acreage allotments"
+        },
+        "h": {
+          "label": "Veterans Employment and Training Service, Office of Assistant Secretary, Labor Department"
+        }
+      },
+      "source": {
+        "definition": "The Department of Veterans Affairs and its work in employment and training, education, benefits, home loans, insurance, and health care for veterans and retired military.",
+        "label": "Veterans"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Clothing"
+        },
+        "b": {
+          "label": "Ink industry"
+        },
+        "c": {
+          "label": "Business and industry"
+        },
+        "d": {
+          "label": "Construction industry"
+        },
+        "e": {
+          "label": "Cement industry"
+        },
+        "f": {
+          "label": "Textiles"
+        },
+        "g": {
+          "label": "Furniture industry"
+        },
+        "h": {
+          "label": "Funeral industry"
+        }
+      },
+      "source": {
+        "label": "Apparel/Clothing Industry/Textiles"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Employment taxes"
+        },
+        "b": {
+          "label": "Labor management relations"
+        },
+        "c": {
+          "label": "Grant programs-labor"
+        },
+        "d": {
+          "label": "Labor unions"
+        },
+        "e": {
+          "label": "Labor"
+        },
+        "f": {
+          "label": "Employment"
+        },
+        "g": {
+          "label": "Migrant labor"
+        },
+        "h": {
+          "label": "Child labor"
+        }
+      },
+      "source": {
+        "definition": "Labor statistics and trends, employment demographics. Workforce development, benefits and compensation, worker safety and protection, and unemployment assistance.",
+        "label": "Employment"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Employment Policy, National Commission"
+        },
+        "b": {
+          "label": "National Drug Control Policy Office"
+        },
+        "c": {
+          "label": "Morris K. Udall Scholarship and Excellence in National Environmental Policy Foundation"
+        },
+        "d": {
+          "label": "Grants administration"
+        },
+        "e": {
+          "label": "Pipeline and Hazardous Materials Safety Administration, Transportation Department"
+        },
+        "f": {
+          "label": "Technology Administration, Commerce Department"
+        },
+        "g": {
+          "label": "Tax treaties"
+        },
+        "h": {
+          "label": "Federal Procurement Policy Office, Cost Accounting Standards Board"
+        }
+      },
+      "source": {
+        "definition": "Tax administration, enforcement, laws, policies, and reform. The IRS and other agencies involved in tax issues.",
+        "label": "Tax Policy and Administration"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Accounting"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Adoption and foster care"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Administrative practice and procedure"
+        },
+        "g": {
+          "label": "Acid rain"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Congress"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Plutonium"
+        },
+        "b": {
+          "label": "Food stamps"
+        },
+        "c": {
+          "label": "Food packaging"
+        },
+        "d": {
+          "label": "Agriculture"
+        },
+        "e": {
+          "label": "Food additives"
+        },
+        "f": {
+          "label": "Cereals (food)"
+        },
+        "g": {
+          "label": "Agricultural research"
+        },
+        "h": {
+          "label": "Food labeling"
+        }
+      },
+      "source": {
+        "label": "Agriculture and Food"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Supplemental Security Income (SSI)"
+        },
+        "b": {
+          "label": "Retirement"
+        },
+        "c": {
+          "label": "Social security"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Security measures"
+        },
+        "f": {
+          "label": "Accounting"
+        },
+        "g": {
+          "label": "Railroad retirement"
+        },
+        "h": {
+          "label": "Maritime security"
+        }
+      },
+      "source": {
+        "definition": "Federal, state, local, military, and veterans retirement systems. Private retirement plans, savings rates, and Social Security.",
+        "label": "Retirement Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Equal educational opportunity"
+        },
+        "b": {
+          "label": "Equal access to justice"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Accounting"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Equal employment opportunity"
+        },
+        "h": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        }
+      },
+      "source": {
+        "definition": "Civil rights and equal protection under the law in matters of age, color, disability, etc. Representation and discrimination in the workplace.",
+        "label": "Equal Opportunity"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Housing"
+        },
+        "b": {
+          "label": "Loan programs-housing and community development"
+        },
+        "c": {
+          "label": "Community development block grants"
+        },
+        "d": {
+          "label": "Community facilities"
+        },
+        "e": {
+          "label": "Public housing"
+        },
+        "f": {
+          "label": "Housing standards"
+        },
+        "g": {
+          "label": "Grant programs-housing and community development"
+        },
+        "h": {
+          "label": "Community development"
+        }
+      },
+      "source": {
+        "label": "Housing and Community Development"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Acreage allotments"
+        },
+        "b": {
+          "label": "Family planning"
+        },
+        "c": {
+          "label": "Family planning, miscellaneous regulations"
+        },
+        "d": {
+          "label": "Acid rain"
+        },
+        "e": {
+          "label": "Adoption and foster care"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "label": "Family issues/Abortion/Adoption"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

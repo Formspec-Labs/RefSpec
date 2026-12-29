@@ -1,0 +1,1195 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Management information systems--Congresses"
+        },
+        "b": {
+          "alternate": [
+            "Information management, Personal",
+            "PIM (Personal information management)"
+          ],
+          "label": "Personal information management"
+        },
+        "c": {
+          "alternate": [
+            "Corporations--Information resources management",
+            "IRM (Information resources management)",
+            "Information resource management",
+            "Information systems management"
+          ],
+          "label": "Information resources management"
+        },
+        "d": {
+          "label": "Information technology--Management--Congresses"
+        },
+        "e": {
+          "label": "Information technology--Management"
+        },
+        "f": {
+          "label": "Information resources management--Congresses"
+        },
+        "g": {
+          "label": "Management information systems--Periodicals"
+        },
+        "h": {
+          "label": "Information resources management--United States"
+        },
+        "i": {
+          "label": "Management--Information services"
+        },
+        "j": {
+          "label": "Information technology--United States--Management"
+        }
+      },
+      "source": {
+        "definition": "Data collection, document disposal, records management. Laws regulating access to information, such as the Freedom of Information Act and the DATA Act.",
+        "label": "Information Management"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Local finance--Auditing--Law and legislation"
+        },
+        "b": {
+          "label": "Finance, Public--Auditing"
+        },
+        "c": {
+          "label": "Finance, Public--Auditing--Standards--United States"
+        },
+        "d": {
+          "alternate": [
+            "Audits",
+            "Financial statements--Auditing"
+          ],
+          "label": "Auditing"
+        },
+        "e": {
+          "alternate": [
+            "Audit, Management",
+            "Management auditing",
+            "Operation audits",
+            "Operational auditing",
+            "Operations auditing"
+          ],
+          "label": "Management audit"
+        },
+        "f": {
+          "label": "Municipal finance--Auditing--Law and legislation"
+        },
+        "g": {
+          "label": "Finance, Public--Auditing--Law and legislation"
+        },
+        "h": {
+          "label": "Finance, Public--United States--Auditing"
+        },
+        "i": {
+          "label": "Municipal finance--Auditing"
+        },
+        "j": {
+          "label": "Local finance--Auditing"
+        }
+      },
+      "source": {
+        "definition": "Auditing how-to, including methodologies, tools, techniques, and standards. Financial, forensic, and programmatic audits of federal agencies and the U.S. government.",
+        "label": "Auditing and Financial Management"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Fair housing",
+            "Housing, Discrimination in",
+            "Open housing",
+            "Race discrimination in housing",
+            "Segregation in housing"
+          ],
+          "label": "Discrimination in housing"
+        },
+        "b": {
+          "alternate": [
+            "Abandonment of housing"
+          ],
+          "label": "Housing--Abandonment"
+        },
+        "c": {
+          "alternate": [
+            "Housing allowances",
+            "Subsidized housing"
+          ],
+          "label": "Housing subsidies"
+        },
+        "d": {
+          "alternate": [
+            "Rural housing"
+          ],
+          "label": "Housing, Rural"
+        },
+        "e": {
+          "alternate": [
+            "Co-housing",
+            "Co-ops (Housing)",
+            "Cohousing",
+            "Cooperative housing",
+            "Housing cooperatives",
+            "Mutual housing"
+          ],
+          "label": "Housing, Cooperative"
+        },
+        "f": {
+          "alternate": [
+            "Affordable housing",
+            "Homes",
+            "Houses",
+            "Housing needs",
+            "Housing--Social aspects",
+            "Residences",
+            "Slum clearance",
+            "Urban housing"
+          ],
+          "label": "Housing"
+        },
+        "g": {
+          "alternate": [
+            "Housing and state",
+            "Housing--Government policy",
+            "State and housing"
+          ],
+          "label": "Housing policy"
+        },
+        "h": {
+          "label": "Housing--United States"
+        },
+        "i": {
+          "alternate": [
+            "Housing research"
+          ],
+          "label": "Housing--Research"
+        },
+        "j": {
+          "alternate": [
+            "College housing",
+            "Students--Housing"
+          ],
+          "label": "Student housing"
+        }
+      },
+      "source": {
+        "label": "Housing"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Basic rights",
+            "Civil liberties",
+            "Civil rights--Law and legislation",
+            "Constitutional rights",
+            "Fundamental rights",
+            "Rights, Civil"
+          ],
+          "label": "Civil rights"
+        },
+        "b": {
+          "alternate": [
+            "Church and civil rights",
+            "Civil rights (Christian theology)"
+          ],
+          "label": "Civil rights--Religious aspects--Christianity"
+        },
+        "c": {
+          "label": "Civil rights--United States"
+        },
+        "d": {
+          "alternate": [
+            "Civil liberation movements",
+            "Liberation movements (Civil rights)",
+            "Protest movements (Civil rights)"
+          ],
+          "label": "Civil rights movements"
+        },
+        "e": {
+          "alternate": [
+            "Civil rights of juristic persons",
+            "Corporate civil rights",
+            "Corporations--Civil rights",
+            "Human rights of corporations",
+            "Juristic persons--Civil rights"
+          ],
+          "label": "Civil rights of corporations"
+        },
+        "f": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        },
+        "g": {
+          "alternate": [
+            "Civil rights and communism",
+            "Communism and civil rights"
+          ],
+          "label": "Civil rights and socialism"
+        },
+        "h": {
+          "alternate": [
+            "Freedom marches (Civil rights)",
+            "Sit-ins (Civil rights)"
+          ],
+          "label": "Civil rights demonstrations"
+        },
+        "i": {
+          "alternate": [
+            "Minority rights"
+          ],
+          "label": "Minorities--Civil rights"
+        },
+        "j": {
+          "alternate": [
+            "Patients' rights"
+          ],
+          "label": "Patients--Civil rights"
+        }
+      },
+      "source": {
+        "label": "Civil Rights and Liberties, Minority Issues"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Labor, Premature",
+            "Preterm labor"
+          ],
+          "label": "Premature labor"
+        },
+        "b": {
+          "alternate": [
+            "Labor departments",
+            "Labor ministries"
+          ],
+          "label": "Labor bureaus"
+        },
+        "c": {
+          "alternate": [
+            "Compulsory labor",
+            "Conscript labor",
+            "Labor, Compulsory",
+            "Labor, Forced"
+          ],
+          "label": "Forced labor"
+        },
+        "d": {
+          "alternate": [
+            "Demand for labor",
+            "Demand, Labor"
+          ],
+          "label": "Labor demand"
+        },
+        "e": {
+          "alternate": [
+            "Children--Employment",
+            "Employment of children"
+          ],
+          "label": "Child labor"
+        },
+        "f": {
+          "alternate": [
+            "Double employment",
+            "Dual employment",
+            "Employment, Supplementary",
+            "Moonlighting",
+            "Multiple employment",
+            "Outside employment",
+            "Secondary employment"
+          ],
+          "label": "Supplementary employment"
+        },
+        "g": {
+          "label": "Labor--United States"
+        },
+        "h": {
+          "alternate": [
+            "Labor councils, Central",
+            "Labor organizations",
+            "Labor, Organized",
+            "Organized labor"
+          ],
+          "label": "Central labor councils"
+        },
+        "i": {
+          "alternate": [
+            "Labor output",
+            "Productivity of labor"
+          ],
+          "label": "Labor productivity"
+        },
+        "j": {
+          "alternate": [
+            "Clandestine employment",
+            "Illegal employment (Under-the-table employment)",
+            "Unreported employment"
+          ],
+          "label": "Under-the-table employment"
+        }
+      },
+      "source": {
+        "definition": "Labor statistics and trends, employment demographics. Workforce development, benefits and compensation, worker safety and protection, and unemployment assistance.",
+        "label": "Employment"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Aroma of food",
+            "Food odor",
+            "Food odors"
+          ],
+          "label": "Food--Odor"
+        },
+        "b": {
+          "alternate": [
+            "Analysis of food",
+            "Chemistry of food",
+            "Food chemistry",
+            "Food, Chemistry of",
+            "Food--Chemistry"
+          ],
+          "label": "Food--Analysis"
+        },
+        "c": {
+          "alternate": [
+            "Food deserts",
+            "Food insecurity",
+            "Insecurity, Food",
+            "Security, Food"
+          ],
+          "label": "Food security"
+        },
+        "d": {
+          "alternate": [
+            "Aerated food",
+            "Aeration of food",
+            "Bubbles in food"
+          ],
+          "label": "Food--Aeration"
+        },
+        "e": {
+          "alternate": [
+            "Chemistry of food",
+            "Food chemistry",
+            "Food, Chemistry of",
+            "Food--Chemistry"
+          ],
+          "label": "Food--Composition"
+        },
+        "f": {
+          "alternate": [
+            "Agricultural marketing",
+            "Agricultural products",
+            "Food trade"
+          ],
+          "label": "Produce trade"
+        },
+        "g": {
+          "alternate": [
+            "Carts, Food",
+            "Food carts",
+            "Trucks, Food"
+          ],
+          "label": "Food trucks"
+        },
+        "h": {
+          "alternate": [
+            "Dehydration of food",
+            "Desiccation of food",
+            "Drying of food",
+            "Evaporation of food",
+            "Food--Dehydration",
+            "Food--Desiccation",
+            "Food--Evaporation"
+          ],
+          "label": "Food--Drying"
+        },
+        "i": {
+          "alternate": [
+            "Analysis of food",
+            "Food inspection",
+            "Food, Pure",
+            "Food--Adulteration",
+            "Food--Inspection",
+            "Inspection of food",
+            "Pure food"
+          ],
+          "label": "Food adulteration and inspection"
+        },
+        "j": {
+          "alternate": [
+            "Food helpings",
+            "Food servings",
+            "Helpings of food",
+            "Portions of food",
+            "Servings of food"
+          ],
+          "label": "Food portions"
+        }
+      },
+      "source": {
+        "label": "Agriculture and Food"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Animals, Pottery",
+            "Ceramic animals"
+          ],
+          "label": "Pottery animals"
+        },
+        "b": {
+          "alternate": [
+            "Bloodsuckers (Animals)",
+            "Haematophagous animals",
+            "Hematophagous animals",
+            "Sanguivorous animals"
+          ],
+          "label": "Bloodsucking animals"
+        },
+        "c": {
+          "alternate": [
+            "Protection animals",
+            "Sentry animals",
+            "Watch animals"
+          ],
+          "label": "Guard animals"
+        },
+        "d": {
+          "alternate": [
+            "Animal kingdom",
+            "Beasts",
+            "Fauna",
+            "Native animals",
+            "Native fauna",
+            "Wild animals",
+            "Wildlife"
+          ],
+          "label": "Animals"
+        },
+        "e": {
+          "alternate": [
+            "Animals--Cannibalism",
+            "Cannibalism (Animals)",
+            "Cannibalistic behavior in animals"
+          ],
+          "label": "Cannibalism in animals"
+        },
+        "f": {
+          "alternate": [
+            "Overwintering in animals",
+            "Wintering in animals",
+            "Wintering-over in animals"
+          ],
+          "label": "Animals--Wintering"
+        },
+        "g": {
+          "alternate": [
+            "Fungivorous animals",
+            "Mycetophages",
+            "Mycetophagous animals",
+            "Mycophages (Animals)",
+            "Mycophagists (Animals)",
+            "Mycophagous animals"
+          ],
+          "label": "Fungivores"
+        },
+        "h": {
+          "alternate": [
+            "Abuse of animals",
+            "Animal cruelty",
+            "Animals, Cruelty to",
+            "Animals, Protection of",
+            "Animals, Treatment of",
+            "Animals--Abuse of",
+            "Cruelty to animals",
+            "Humane treatment of animals",
+            "Kindness to animals",
+            "Mistreatment of animals",
+            "Neglect of animals",
+            "Prevention of cruelty to animals",
+            "Protection of animals",
+            "Treatment of animals",
+            "Welfare, Animal"
+          ],
+          "label": "Animal welfare"
+        },
+        "i": {
+          "alternate": [
+            "Animals in research",
+            "Animals, Experimental",
+            "Animals, Laboratory",
+            "Experimental animals",
+            "Lab animals"
+          ],
+          "label": "Laboratory animals"
+        },
+        "j": {
+          "alternate": [
+            "Axenic animals",
+            "Germ-free animals",
+            "Gnotobiotes (Animals)",
+            "Gnotobiotic animals",
+            "Pathogen-free animals"
+          ],
+          "label": "Germfree animals"
+        }
+      },
+      "source": {
+        "label": "Animals"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Airports--Price policy"
+          ],
+          "label": "Airports--Prices"
+        },
+        "b": {
+          "alternate": [
+            "Airlines--Advertising"
+          ],
+          "label": "Advertising--Airlines"
+        },
+        "c": {
+          "alternate": [
+            "Air carriers",
+            "Air lines",
+            "Air transportation industry",
+            "Airline industry",
+            "Aviation industry",
+            "Scheduled airlines"
+          ],
+          "label": "Airlines"
+        },
+        "d": {
+          "alternate": [
+            "Airlines--Baggage",
+            "Baggage handling in airports"
+          ],
+          "label": "Airports--Baggage handling"
+        },
+        "e": {
+          "alternate": [
+            "Aircraft insurance",
+            "Insurance, Aviation"
+          ],
+          "label": "Aviation insurance"
+        },
+        "f": {
+          "label": "Aviation toxicology"
+        },
+        "g": {
+          "alternate": [
+            "Airports of entry"
+          ],
+          "label": "International airports"
+        },
+        "h": {
+          "label": "Airlines--United States"
+        },
+        "i": {
+          "alternate": [
+            "Aviation, Naval",
+            "Naval aeronautics"
+          ],
+          "label": "Naval aviation"
+        },
+        "j": {
+          "alternate": [
+            "Airports--Contracts and specifications"
+          ],
+          "label": "Airports--Specifications"
+        }
+      },
+      "source": {
+        "label": "Aviation/Airlines/Airports"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Finance, Public--United States--To 1789"
+          ],
+          "label": "Finance, Public--United States--History--To 1789"
+        },
+        "b": {
+          "alternate": [
+            "Cameralistics",
+            "Public finance",
+            "Public finances"
+          ],
+          "label": "Finance, Public"
+        },
+        "c": {
+          "alternate": [
+            "Finance, Public--United States--1933-"
+          ],
+          "label": "Finance, Public--United States--History--1933-"
+        },
+        "d": {
+          "label": "Finance, Public--United States--States"
+        },
+        "e": {
+          "label": "Infrastructure (Economics)--United States--Finance"
+        },
+        "f": {
+          "alternate": [
+            "Islamic public finance",
+            "Muslim public finance"
+          ],
+          "label": "Finance, Public--Islamic countries"
+        },
+        "g": {
+          "alternate": [
+            "Sequester (Public finance)"
+          ],
+          "label": "Sequestration (Public finance)"
+        },
+        "h": {
+          "alternate": [
+            "Finance, Public--Law"
+          ],
+          "label": "Finance, Public--Law and legislation"
+        },
+        "i": {
+          "alternate": [
+            "Islamic public finance",
+            "Muslim public finance"
+          ],
+          "label": "Finance, Public--Islamic Empire"
+        },
+        "j": {
+          "label": "Infrastructure (Economics)--Finance"
+        }
+      },
+      "source": {
+        "label": "Economics and Public Finance"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Internal revenue--Great Britain"
+        },
+        "b": {
+          "label": "Internal revenue law--Great Britain"
+        },
+        "c": {
+          "label": "Internal revenue law--United States"
+        },
+        "d": {
+          "alternate": [
+            "Fiscal stamps",
+            "Internal revenue stamps",
+            "Stamps, Revenue"
+          ],
+          "label": "Revenue stamps"
+        },
+        "e": {
+          "alternate": [
+            "Revenue estimating",
+            "Revenue--Forecasting",
+            "Tax estimation",
+            "Taxation--Forecasting"
+          ],
+          "label": "Tax revenue estimating"
+        },
+        "f": {
+          "alternate": [
+            "United States--Revenue",
+            "United States--Taxation"
+          ],
+          "label": "Taxation--United States"
+        },
+        "g": {
+          "alternate": [
+            "United States--Internal revenue",
+            "United States--Revenue"
+          ],
+          "label": "Internal revenue--United States"
+        },
+        "h": {
+          "label": "Internal revenue law--Thailand"
+        },
+        "i": {
+          "alternate": [
+            "Excise",
+            "Internal revenue--Law and legislation",
+            "Law, Internal revenue",
+            "Revenue law"
+          ],
+          "label": "Internal revenue law"
+        },
+        "j": {
+          "alternate": [
+            "Fee system (Taxation)",
+            "Inland revenue"
+          ],
+          "label": "Internal revenue"
+        }
+      },
+      "source": {
+        "label": "Taxation/Internal Revenue Code"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Fraud accounting",
+            "Investigative accounting"
+          ],
+          "label": "Forensic accounting"
+        },
+        "b": {
+          "alternate": [
+            "Agricultural accounting",
+            "Farm accounting",
+            "Farms--Accounting"
+          ],
+          "label": "Agriculture--Accounting"
+        },
+        "c": {
+          "alternate": [
+            "Barter--Accounting"
+          ],
+          "label": "Barter accounting"
+        },
+        "d": {
+          "alternate": [
+            "Income--Accounting"
+          ],
+          "label": "Income accounting"
+        },
+        "e": {
+          "alternate": [
+            "Fraudulent accounting"
+          ],
+          "label": "Accounting fraud"
+        },
+        "f": {
+          "alternate": [
+            "Firms, Accounting"
+          ],
+          "label": "Accounting firms"
+        },
+        "g": {
+          "alternate": [
+            "Accountancy",
+            "Business enterprises--Accounting",
+            "Commerce--Accounting",
+            "Commercial accounting",
+            "Finance--Accounting",
+            "Financial accounting"
+          ],
+          "label": "Accounting"
+        },
+        "h": {
+          "alternate": [
+            "Government accounting",
+            "Governmental accounting",
+            "Public accounting"
+          ],
+          "label": "Finance, Public--Accounting"
+        },
+        "i": {
+          "alternate": [
+            "Inventory accounting"
+          ],
+          "label": "Inventories--Accounting"
+        },
+        "j": {
+          "label": "Accounting--United States"
+        }
+      },
+      "source": {
+        "label": "Accounting"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Foreign trade promotion--India"
+        },
+        "b": {
+          "label": "Foreign trade promotion--United States"
+        },
+        "c": {
+          "label": "Foreign trade regulation--China"
+        },
+        "d": {
+          "alternate": [
+            "Communication in foreign trade"
+          ],
+          "label": "Communication in international trade"
+        },
+        "e": {
+          "alternate": [
+            "Employment and foreign trade",
+            "Labor market--Effect of international trade on"
+          ],
+          "label": "Foreign trade and employment"
+        },
+        "f": {
+          "alternate": [
+            "Export promotion",
+            "Export trade promotion",
+            "Promotion, Foreign trade",
+            "Trade promotion, Foreign"
+          ],
+          "label": "Foreign trade promotion"
+        },
+        "g": {
+          "label": "Foreign trade regulation--United States"
+        },
+        "h": {
+          "label": "Foreign trade and employment--United States"
+        },
+        "i": {
+          "alternate": [
+            "Adjustment assistance, Trade",
+            "Domestic adjustment assistance"
+          ],
+          "label": "Trade adjustment assistance"
+        },
+        "j": {
+          "alternate": [
+            "External trade",
+            "Foreign commerce",
+            "Foreign trade",
+            "Global commerce",
+            "Global trade",
+            "Trade, International",
+            "World trade"
+          ],
+          "label": "International trade"
+        }
+      },
+      "source": {
+        "label": "Trade (domestic/foreign)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Operations (Algebraic topology)"
+          ],
+          "label": "Cohomology operations"
+        },
+        "b": {
+          "label": "Mission Valley (Calif.)"
+        },
+        "c": {
+          "alternate": [
+            "Corporate mission statements",
+            "Statements, Mission"
+          ],
+          "label": "Mission statements"
+        },
+        "d": {
+          "alternate": [
+            "Church--Mission",
+            "Church--Purpose"
+          ],
+          "label": "Mission of the church"
+        },
+        "e": {
+          "alternate": [
+            "Surgical operations"
+          ],
+          "label": "Operations, Surgical"
+        },
+        "f": {
+          "alternate": [
+            "Mission buildings, Spanish"
+          ],
+          "label": "Spanish mission buildings"
+        },
+        "g": {
+          "alternate": [
+            "Operations, Calculus of"
+          ],
+          "label": "Calculus of operations"
+        },
+        "h": {
+          "alternate": [
+            "Mission furniture",
+            "Mission oak furniture"
+          ],
+          "label": "Furniture, Mission"
+        },
+        "i": {
+          "alternate": [
+            "Icebreaking operations"
+          ],
+          "label": "Ice breaking operations"
+        },
+        "j": {
+          "alternate": [
+            "Mission communities",
+            "Mission settlements"
+          ],
+          "label": "Missionary settlements"
+        }
+      },
+      "source": {
+        "definition": "The history and mission of GAO and its programs and services. GAO publications and guidance, including GAO’s policies, protocols, and practices.",
+        "label": "GAO Mission and Operations"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Farm families"
+          ],
+          "label": "Rural families"
+        },
+        "b": {
+          "alternate": [
+            "Families of emigrants"
+          ],
+          "label": "Immigrant families"
+        },
+        "c": {
+          "alternate": [
+            "Javanese families"
+          ],
+          "label": "Families, Javanese"
+        },
+        "d": {
+          "alternate": [
+            "Families, Maya"
+          ],
+          "label": "Maya families"
+        },
+        "e": {
+          "label": "Families--United States"
+        },
+        "f": {
+          "alternate": [
+            "Families--Social aspects",
+            "Families--Social conditions",
+            "Family",
+            "Family life",
+            "Family relationships",
+            "Family structure",
+            "Relationships, Family",
+            "Structure, Family"
+          ],
+          "label": "Families"
+        },
+        "g": {
+          "alternate": [
+            "Families, Inuit"
+          ],
+          "label": "Inuit families"
+        },
+        "h": {
+          "alternate": [
+            "Families, Jewish",
+            "Jews--Families"
+          ],
+          "label": "Jewish families"
+        },
+        "i": {
+          "alternate": [
+            "Families, Navajo"
+          ],
+          "label": "Navajo families"
+        },
+        "j": {
+          "alternate": [
+            "Families and museums"
+          ],
+          "label": "Museums and families"
+        }
+      },
+      "source": {
+        "label": "Families"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Maritime prints"
+          ],
+          "label": "Marine prints"
+        },
+        "b": {
+          "alternate": [
+            "Cargo insurance, Marine",
+            "Insurance, Marine",
+            "Marine cargo insurance",
+            "Maritime insurance"
+          ],
+          "label": "Marine insurance"
+        },
+        "c": {
+          "alternate": [
+            "Marine surveying"
+          ],
+          "label": "Boats and boating--Inspection"
+        },
+        "d": {
+          "alternate": [
+            "Maritime meteorology",
+            "Meteorology, Maritime"
+          ],
+          "label": "Marine meteorology"
+        },
+        "e": {
+          "alternate": [
+            "Journalism--Merchant marine",
+            "Maritime journalism"
+          ],
+          "label": "Journalism, Maritime"
+        },
+        "f": {
+          "alternate": [
+            "Crayfish fisheries, Marine",
+            "Spiny lobster fisheries"
+          ],
+          "label": "Lobster fisheries"
+        },
+        "g": {
+          "alternate": [
+            "Marine postal handstamps",
+            "Maritime postal hand stamps"
+          ],
+          "label": "Maritime postal handstamps"
+        },
+        "h": {
+          "alternate": [
+            "Maritime art"
+          ],
+          "label": "Marine art"
+        },
+        "i": {
+          "alternate": [
+            "Marine turtle fisheries"
+          ],
+          "label": "Sea turtle fisheries"
+        },
+        "j": {
+          "alternate": [
+            "Marine anthropology",
+            "Marine ethnology",
+            "Maritime ethnology"
+          ],
+          "label": "Maritime anthropology"
+        }
+      },
+      "source": {
+        "label": "Marine/Maritime/Boating/Fisheries"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Retirement, Early"
+          ],
+          "label": "Early retirement"
+        },
+        "b": {
+          "label": "Entitlement spending--United States"
+        },
+        "c": {
+          "alternate": [
+            "Mergers of retirement communities",
+            "Retirement community mergers"
+          ],
+          "label": "Retirement communities--Mergers"
+        },
+        "d": {
+          "alternate": [
+            "Compulsory retirement",
+            "Mandatory retirement"
+          ],
+          "label": "Retirement, Mandatory"
+        },
+        "e": {
+          "alternate": [
+            "Incentives, Early retirement",
+            "Retirement incentives, Early"
+          ],
+          "label": "Early retirement incentives"
+        },
+        "f": {
+          "alternate": [
+            "Places of retirement"
+          ],
+          "label": "Retirement, Places of"
+        },
+        "g": {
+          "alternate": [
+            "Earnings test (Old age pensions)",
+            "Retirement test (Old age pensions)",
+            "Social security--Earnings test",
+            "Social security--Retirement test",
+            "Social security--Work clause"
+          ],
+          "label": "Old age pensions--Retirement test"
+        },
+        "h": {
+          "label": "Phased retirement"
+        },
+        "i": {
+          "alternate": [
+            "Retirement planning"
+          ],
+          "label": "Retirement--Planning"
+        },
+        "j": {
+          "alternate": [
+            "Retirement development"
+          ],
+          "label": "Retirement industry"
+        }
+      },
+      "source": {
+        "definition": "Federal, state, local, military, and veterans retirement systems. Private retirement plans, savings rates, and Social Security.",
+        "label": "Retirement Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

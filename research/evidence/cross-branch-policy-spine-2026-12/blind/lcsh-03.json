@@ -1,0 +1,1099 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Homeland security sector",
+            "Internal security sector",
+            "National security sector"
+          ],
+          "label": "Security sector"
+        },
+        "b": {
+          "label": "Informal sector (Economics)--Peru"
+        },
+        "c": {
+          "label": "Informal sector (Economics)--India"
+        },
+        "d": {
+          "alternate": [
+            "Security sector and women"
+          ],
+          "label": "Women and the security sector"
+        },
+        "e": {
+          "label": "Informal sector (Economics)--United States"
+        },
+        "f": {
+          "label": "Informal sector (Economics)--Kenya"
+        },
+        "g": {
+          "label": "Informal sector (Economics)--China"
+        },
+        "h": {
+          "label": "Informal sector (Economics)--Employees"
+        },
+        "i": {
+          "label": "Informal sector (Economics)--Taxation"
+        },
+        "j": {
+          "label": "Public-private sector cooperation--United States"
+        }
+      },
+      "source": {
+        "label": "Finance and Financial Sector"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Municipal utilities",
+            "Public-service corporations (Public utilities)",
+            "Utilities, Public",
+            "Utility companies"
+          ],
+          "label": "Public utilities"
+        },
+        "b": {
+          "alternate": [
+            "Relocation of public utilities"
+          ],
+          "label": "Public utilities, Relocation of"
+        },
+        "c": {
+          "alternate": [
+            "Public utilities--Return",
+            "Return of public utilities"
+          ],
+          "label": "Public utilities--Rate of return"
+        },
+        "d": {
+          "label": "Public utilities--United States"
+        },
+        "e": {
+          "alternate": [
+            "Electric utilities--Wages"
+          ],
+          "label": "Wages--Electric utilities"
+        },
+        "f": {
+          "alternate": [
+            "Electric utilities--Return",
+            "Return of electric utilities"
+          ],
+          "label": "Electric utilities--Rate of return"
+        },
+        "g": {
+          "label": "Electric utilities--United States"
+        },
+        "h": {
+          "label": "Water utilities--Rates"
+        },
+        "i": {
+          "alternate": [
+            "Public utilities--Advertising"
+          ],
+          "label": "Advertising--Public utilities"
+        },
+        "j": {
+          "alternate": [
+            "Public utilities regulation"
+          ],
+          "label": "Public utilities--Law and legislation"
+        }
+      },
+      "source": {
+        "label": "Utilities"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Environmental protection--Brazil"
+        },
+        "b": {
+          "alternate": [
+            "Environmental protection in the press"
+          ],
+          "label": "Environmental protection--Press coverage"
+        },
+        "c": {
+          "label": "Environmental protection--United States"
+        },
+        "d": {
+          "label": "Environmental protection--Periodicals"
+        },
+        "e": {
+          "alternate": [
+            "Environmental quality management",
+            "Protection of environment"
+          ],
+          "label": "Environmental protection"
+        },
+        "f": {
+          "label": "Environmental protection--United States--Periodicals"
+        },
+        "g": {
+          "label": "Environmental protection--Management"
+        },
+        "h": {
+          "label": "Environmental protection--China"
+        },
+        "i": {
+          "label": "Environmental protection--India"
+        },
+        "j": {
+          "label": "Environmental protection--Congresses"
+        }
+      },
+      "source": {
+        "label": "Environmental Protection"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Athletics (Track athletics)",
+            "Field athletics",
+            "Track-athletics"
+          ],
+          "label": "Track and field"
+        },
+        "b": {
+          "alternate": [
+            "Sports tracks"
+          ],
+          "label": "Tracks (Athletics)"
+        },
+        "c": {
+          "label": "Athletics"
+        },
+        "d": {
+          "alternate": [
+            "College athletics",
+            "Collegiate sports",
+            "Intercollegiate athletics",
+            "Intercollegiate sports",
+            "Universities and colleges--Athletics",
+            "Universities and colleges--Sports",
+            "University athletics",
+            "University sports"
+          ],
+          "label": "College sports"
+        },
+        "e": {
+          "alternate": [
+            "Athletics--Physiological aspects",
+            "Sports physiology"
+          ],
+          "label": "Sports--Physiological aspects"
+        },
+        "f": {
+          "alternate": [
+            "Athletics--Public relations",
+            "Public relations--Sports"
+          ],
+          "label": "Sports--Public relations"
+        },
+        "g": {
+          "alternate": [
+            "High school sports",
+            "Interscholastic athletics",
+            "School athletics"
+          ],
+          "label": "School sports"
+        },
+        "h": {
+          "alternate": [
+            "Athletic scouting",
+            "Sports scouting",
+            "Sports--Scouting"
+          ],
+          "label": "Scouting (Athletics)"
+        },
+        "i": {
+          "alternate": [
+            "Athletics--Coaching"
+          ],
+          "label": "Coaching (Athletics)"
+        },
+        "j": {
+          "alternate": [
+            "Athletics--Records",
+            "Records, Sports",
+            "Sports--Records"
+          ],
+          "label": "Sports records"
+        }
+      },
+      "source": {
+        "label": "Sports/Athletics"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Agricultural collectivization",
+            "Collective farming",
+            "Collectivisation of agriculture"
+          ],
+          "label": "Collectivization of agriculture"
+        },
+        "b": {
+          "alternate": [
+            "Irrigated agriculture",
+            "Irrigated farming",
+            "Irrigation agriculture"
+          ],
+          "label": "Irrigation farming"
+        },
+        "c": {
+          "alternate": [
+            "Dryland farming",
+            "Farming, Dry",
+            "Rainfed agriculture"
+          ],
+          "label": "Dry farming"
+        },
+        "d": {
+          "alternate": [
+            "Farming",
+            "Husbandry"
+          ],
+          "label": "Agriculture"
+        },
+        "e": {
+          "alternate": [
+            "Farming of taxes",
+            "Revenue farming",
+            "Tax farming"
+          ],
+          "label": "Taxes, Farming of"
+        },
+        "f": {
+          "alternate": [
+            "Agriculture, Primitive",
+            "Farming, Traditional",
+            "Primitive agriculture",
+            "Traditional agriculture"
+          ],
+          "label": "Traditional farming"
+        },
+        "g": {
+          "alternate": [
+            "Administration, Agricultural",
+            "Agricultural programs",
+            "Agriculture--Administration"
+          ],
+          "label": "Agricultural administration"
+        },
+        "h": {
+          "alternate": [
+            "Alpine agriculture",
+            "Alpine farming",
+            "Hill agriculture",
+            "Hillside farming",
+            "Mountain agriculture",
+            "Mountain farming"
+          ],
+          "label": "Hill farming"
+        },
+        "i": {
+          "alternate": [
+            "Farming systems",
+            "Systems, Agricultural",
+            "Systems, Farming"
+          ],
+          "label": "Agricultural systems"
+        },
+        "j": {
+          "alternate": [
+            "Diversification of agriculture",
+            "Diversification, Agricultural",
+            "Diversified farming"
+          ],
+          "label": "Agricultural diversification"
+        }
+      },
+      "source": {
+        "label": "Agriculture"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Bills, Legislative--United States"
+        },
+        "b": {
+          "alternate": [
+            "Enigmas",
+            "Facts, Miscellaneous",
+            "Miscellaneous facts",
+            "Oddities",
+            "Trivia",
+            "Wonders"
+          ],
+          "label": "Curiosities and wonders"
+        },
+        "c": {
+          "alternate": [
+            "Affreightment",
+            "Bills of lading--Law and legislation",
+            "Lading, Bills of",
+            "Railroads--Bills of lading"
+          ],
+          "label": "Bills of lading"
+        },
+        "d": {
+          "alternate": [
+            "Bills of peace--Law and legislation",
+            "Peace, Bills of"
+          ],
+          "label": "Bills of peace"
+        },
+        "e": {
+          "alternate": [
+            "Almanacks",
+            "Almanacs--Periodicals",
+            "Annuals",
+            "Fact books, Miscellaneous",
+            "Miscellaneous fact books"
+          ],
+          "label": "Almanacs"
+        },
+        "f": {
+          "alternate": [
+            "Bills of fare",
+            "Fare, Bills of"
+          ],
+          "label": "Menus"
+        },
+        "g": {
+          "label": "Bills of lading--United States"
+        },
+        "h": {
+          "alternate": [
+            "Bills and notes",
+            "Bills, Treasury",
+            "T-bills"
+          ],
+          "label": "Treasury bills"
+        },
+        "i": {
+          "alternate": [
+            "Legislative bills"
+          ],
+          "label": "Bills, Legislative"
+        },
+        "j": {
+          "alternate": [
+            "Bills of exchange--Law and legislation",
+            "Exchange, Bills of"
+          ],
+          "label": "Bills of exchange"
+        }
+      },
+      "source": {
+        "label": "Tariff (miscellaneous tariff bills)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Social sciences--United States"
+        },
+        "b": {
+          "alternate": [
+            "Behavioral sciences",
+            "Human sciences",
+            "Sciences, Social",
+            "Social science",
+            "Social studies"
+          ],
+          "label": "Social sciences"
+        },
+        "c": {
+          "label": "Social sciences--History"
+        },
+        "d": {
+          "alternate": [
+            "Church and the social sciences",
+            "Social sciences and Christianity"
+          ],
+          "label": "Christianity and the social sciences"
+        },
+        "e": {
+          "label": "Power (Social sciences)--History"
+        },
+        "f": {
+          "label": "Social sciences--United States--History"
+        },
+        "g": {
+          "alternate": [
+            "Social sciences and law"
+          ],
+          "label": "Law and the social sciences"
+        },
+        "h": {
+          "alternate": [
+            "Social sciences and communism"
+          ],
+          "label": "Communism and social sciences"
+        },
+        "i": {
+          "alternate": [
+            "History and social sciences"
+          ],
+          "label": "Social sciences and history"
+        },
+        "j": {
+          "alternate": [
+            "Social sciences and Buddhism"
+          ],
+          "label": "Buddhism and the social sciences"
+        }
+      },
+      "source": {
+        "label": "Social Sciences and History"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Human resource accounting"
+          ],
+          "label": "Human capital--Accounting"
+        },
+        "b": {
+          "label": "Human capital--Congresses"
+        },
+        "c": {
+          "alternate": [
+            "Human assets",
+            "Human beings--Economic value",
+            "Human resources"
+          ],
+          "label": "Human capital"
+        },
+        "d": {
+          "label": "Human capital--Russia (Federation)"
+        },
+        "e": {
+          "label": "Human capital--United States"
+        },
+        "f": {
+          "alternate": [
+            "Capital flight",
+            "Capital flows",
+            "Capital inflow",
+            "Capital outflow",
+            "Flight of capital",
+            "Flow of capital",
+            "Movements of capital"
+          ],
+          "label": "Capital movements"
+        },
+        "g": {
+          "label": "Human capital--China"
+        },
+        "h": {
+          "alternate": [
+            "CHCOs (Executives)",
+            "Human capital officers, Chief"
+          ],
+          "label": "Chief human capital officers"
+        },
+        "i": {
+          "label": "Human capital--Indonesia"
+        },
+        "j": {
+          "label": "Human capital--Management"
+        }
+      },
+      "source": {
+        "definition": "Diversity and EEO; employment demographics. Federal and private pay and benefits; performance management; employee development and retention; workforce issues.",
+        "label": "Human Capital"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Aerospace industries--Accidents--United States"
+        },
+        "b": {
+          "label": "Aerospace engineering--Awards"
+        },
+        "c": {
+          "label": "Aerospace engineers"
+        },
+        "d": {
+          "label": "Aerospace industries--United States"
+        },
+        "e": {
+          "label": "Aerospace industries"
+        },
+        "f": {
+          "alternate": [
+            "Aerospace industries--Estimates and costs"
+          ],
+          "label": "Aerospace industries--Costs"
+        },
+        "g": {
+          "alternate": [
+            "Aerospace industries--Estimates and costs"
+          ],
+          "label": "Aerospace industries--Estimates"
+        },
+        "h": {
+          "label": "Aerospace industries--Accidents"
+        },
+        "i": {
+          "label": "Payloads (Aerospace engineering)"
+        },
+        "j": {
+          "alternate": [
+            "Aerospace telemeter",
+            "Telemetry, Aerospace"
+          ],
+          "label": "Aerospace telemetry"
+        }
+      },
+      "source": {
+        "label": "Aerospace"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Small business--United States--Management"
+        },
+        "b": {
+          "label": "Small business--Japan"
+        },
+        "c": {
+          "label": "Small business--Taxation--United States"
+        },
+        "d": {
+          "label": "Small business--Accidents--United States"
+        },
+        "e": {
+          "alternate": [
+            "Purchase of small business enterprises"
+          ],
+          "label": "Small business--Purchasing"
+        },
+        "f": {
+          "alternate": [
+            "Businesses, Small",
+            "Medium-sized business",
+            "Micro-businesses",
+            "Microbusinesses",
+            "Microenterprises",
+            "SMEs (Small business)",
+            "Small and medium-sized business",
+            "Small and medium-sized enterprises",
+            "Small businesses"
+          ],
+          "label": "Small business"
+        },
+        "g": {
+          "label": "Small business--Accidents"
+        },
+        "h": {
+          "label": "Small business marketing"
+        },
+        "i": {
+          "alternate": [
+            "Small business research"
+          ],
+          "label": "Small business--Research"
+        },
+        "j": {
+          "alternate": [
+            "Small Business Week"
+          ],
+          "label": "National Small Business Week"
+        }
+      },
+      "source": {
+        "label": "Small Business"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Environmentally sustainable urban development"
+          ],
+          "label": "Sustainable urban development"
+        },
+        "b": {
+          "label": "Community development, Urban--Congresses"
+        },
+        "c": {
+          "alternate": [
+            "Growth, Urban",
+            "Sprawl, Urban",
+            "Urban development",
+            "Urban growth",
+            "Urban sprawl"
+          ],
+          "label": "Cities and towns--Growth"
+        },
+        "d": {
+          "label": "Community development, Urban--United States"
+        },
+        "e": {
+          "label": "Community development, Urban--Awards"
+        },
+        "f": {
+          "alternate": [
+            "Global cities",
+            "Municipalities",
+            "Towns",
+            "Urban areas",
+            "Urban systems"
+          ],
+          "label": "Cities and towns"
+        },
+        "g": {
+          "label": "Community development, Urban--Awards--United States"
+        },
+        "h": {
+          "label": "Community development, Urban--United States--Case studies"
+        },
+        "i": {
+          "alternate": [
+            "Cities and towns, Movement to",
+            "Urban development",
+            "Urban systems"
+          ],
+          "label": "Urbanization"
+        },
+        "j": {
+          "alternate": [
+            "Community development, Urban--Citizen participation",
+            "Community development, Urban--Government policy",
+            "Community development, Urban--Social aspects",
+            "Community programs, Urban",
+            "Neighborhood improvement programs",
+            "Urban community development",
+            "Urban economic development"
+          ],
+          "label": "Community development, Urban"
+        }
+      },
+      "source": {
+        "label": "Urban Development/Municipalities"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Indian Refinery-Texaco Superfund Site (Ill.)",
+            "Indian Refining Company Site (Ill.)",
+            "Indian Refining-Texaco Lawrenceville Superfund Site (Ill.)",
+            "Lawrenceville Refinery Site (Ill.)"
+          ],
+          "label": "Indian Refining/Texaco Superfund Site (Ill.)"
+        },
+        "b": {
+          "alternate": [
+            "Degradation, Environmental",
+            "Destruction, Environmental",
+            "Deterioration, Environmental",
+            "Environmental destruction",
+            "Environmental deterioration"
+          ],
+          "label": "Environmental degradation"
+        },
+        "c": {
+          "alternate": [
+            "Environmental control",
+            "Environmental effects",
+            "Environmental stresses"
+          ],
+          "label": "Environmental engineering"
+        },
+        "d": {
+          "alternate": [
+            "Ecological indicators",
+            "Environmental indexes",
+            "Environmental indices",
+            "Indexes, Environmental",
+            "Indicators, Environmental",
+            "Indices, Environmental"
+          ],
+          "label": "Environmental indicators"
+        },
+        "e": {
+          "alternate": [
+            "Archaeology, Environmental"
+          ],
+          "label": "Environmental archaeology"
+        },
+        "f": {
+          "alternate": [
+            "Environment and children"
+          ],
+          "label": "Children and the environment"
+        },
+        "g": {
+          "alternate": [
+            "Campus climate (College environment)",
+            "Environment, College",
+            "Environment, University",
+            "University environment"
+          ],
+          "label": "College environment"
+        },
+        "h": {
+          "alternate": [
+            "Literacy, Environmental"
+          ],
+          "label": "Environmental literacy"
+        },
+        "i": {
+          "alternate": [
+            "Environment and women"
+          ],
+          "label": "Women and the environment"
+        },
+        "j": {
+          "alternate": [
+            "Environmental stewardship",
+            "Stewardship, Environmental"
+          ],
+          "label": "Environmental management"
+        }
+      },
+      "source": {
+        "label": "Environment/Superfund"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Antique clothing",
+            "Antique fashions",
+            "Fashions, Antique",
+            "Vintage apparel"
+          ],
+          "label": "Vintage clothing"
+        },
+        "b": {
+          "label": "Printed fashion apparel industry"
+        },
+        "c": {
+          "alternate": [
+            "Apparel industry",
+            "Clothiers",
+            "Clothing industry",
+            "Fashion industry",
+            "Garment industry",
+            "Rag trade"
+          ],
+          "label": "Clothing trade"
+        },
+        "d": {
+          "alternate": [
+            "Textile industry and fabrics",
+            "Textiles industry"
+          ],
+          "label": "Textile industry"
+        },
+        "e": {
+          "alternate": [
+            "E-textiles",
+            "Smart textiles"
+          ],
+          "label": "Electronic textiles"
+        },
+        "f": {
+          "alternate": [
+            "Men's apparel",
+            "Men's wear",
+            "Men--Clothing",
+            "Menswear"
+          ],
+          "label": "Men's clothing"
+        },
+        "g": {
+          "alternate": [
+            "Technical textiles industry"
+          ],
+          "label": "Industrial fabrics industry"
+        },
+        "h": {
+          "alternate": [
+            "Children's apparel",
+            "Children's wear",
+            "Children--Clothing",
+            "Childrenswear"
+          ],
+          "label": "Children's clothing"
+        },
+        "i": {
+          "alternate": [
+            "Apparel",
+            "Clothes",
+            "Clothing",
+            "Clothing and dress, Primitive",
+            "Dress",
+            "Dressing (Clothing)",
+            "Garments"
+          ],
+          "label": "Clothing and dress"
+        },
+        "j": {
+          "alternate": [
+            "Women's apparel",
+            "Women's wear",
+            "Women--Clothing",
+            "Womenswear"
+          ],
+          "label": "Women's clothing"
+        }
+      },
+      "source": {
+        "label": "Apparel/Clothing Industry/Textiles"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Smoke-free workplace",
+            "Smoke-free workplaces",
+            "Smoking and employment"
+          ],
+          "label": "Smoking in the workplace"
+        },
+        "b": {
+          "alternate": [
+            "Management, Issues"
+          ],
+          "label": "Issues management"
+        },
+        "c": {
+          "alternate": [
+            "Workplace violence"
+          ],
+          "label": "Violence in the workplace"
+        },
+        "d": {
+          "alternate": [
+            "Indian drama (American)"
+          ],
+          "label": "American drama--Indian authors"
+        },
+        "e": {
+          "alternate": [
+            "Workplace gossip"
+          ],
+          "label": "Gossip in the workplace"
+        },
+        "f": {
+          "alternate": [
+            "Workplace language"
+          ],
+          "label": "Language in the workplace"
+        },
+        "g": {
+          "alternate": [
+            "Workplace racism"
+          ],
+          "label": "Racism in the workplace"
+        },
+        "h": {
+          "alternate": [
+            "Mobbing, Workplace",
+            "Workplace bullying",
+            "Workplace mobbing"
+          ],
+          "label": "Bullying in the workplace"
+        },
+        "i": {
+          "label": "Special issues"
+        },
+        "j": {
+          "alternate": [
+            "Workplace suicide"
+          ],
+          "label": "Suicide in the workplace"
+        }
+      },
+      "source": {
+        "label": "Labor Issues/Antitrust/Workplace"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Consumer affairs departments"
+        },
+        "b": {
+          "alternate": [
+            "Buddhism and international affairs",
+            "International relations and Buddhism",
+            "International relations--Religious aspects--Buddhism"
+          ],
+          "label": "Buddhism and international relations"
+        },
+        "c": {
+          "alternate": [
+            "Christianity and international affairs",
+            "Church and international relations",
+            "International relations and Christianity",
+            "International relations--Religious aspects--Christianity"
+          ],
+          "label": "Christianity and international relations"
+        },
+        "d": {
+          "alternate": [
+            "International relations and religion",
+            "International relations--Religious aspects",
+            "Religion and international affairs"
+          ],
+          "label": "Religion and international relations"
+        },
+        "e": {
+          "label": "Student affairs administrators--United States"
+        },
+        "f": {
+          "alternate": [
+            "International relations and technology",
+            "Technology and international affairs"
+          ],
+          "label": "Technology and international relations"
+        },
+        "g": {
+          "alternate": [
+            "Public schools--Sanitary affairs",
+            "Schools--Sanitary affairs"
+          ],
+          "label": "School hygiene"
+        },
+        "h": {
+          "alternate": [
+            "Coexistence",
+            "Foreign affairs",
+            "Foreign policy",
+            "Foreign relations",
+            "Global governance",
+            "Interdependence of nations",
+            "International affairs",
+            "Peaceful coexistence",
+            "World order"
+          ],
+          "label": "International relations"
+        },
+        "i": {
+          "label": "Consumer affairs directors"
+        },
+        "j": {
+          "alternate": [
+            "International relations and science",
+            "Science and international affairs"
+          ],
+          "label": "Science and international relations"
+        }
+      },
+      "source": {
+        "definition": "Government interests in international politics, law, finance, economics, trade, commerce, and immigration. International treaties, foreign aid, investments, and diplomacy.",
+        "label": "International Affairs"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Mahorka",
+            "Makhorka",
+            "Nicotiana tabacum"
+          ],
+          "label": "Tobacco"
+        },
+        "b": {
+          "alternate": [
+            "Tobacco--Selling"
+          ],
+          "label": "Selling--Tobacco"
+        },
+        "c": {
+          "alternate": [
+            "Tobacco habit"
+          ],
+          "label": "Tobacco use"
+        },
+        "d": {
+          "alternate": [
+            "Tobacco--Curing"
+          ],
+          "label": "Tobacco curing"
+        },
+        "e": {
+          "alternate": [
+            "Tobacco--Chemistry"
+          ],
+          "label": "Tobacco--Composition"
+        },
+        "f": {
+          "label": "Tobacco--United States"
+        },
+        "g": {
+          "alternate": [
+            "Products, Tobacco"
+          ],
+          "label": "Tobacco products"
+        },
+        "h": {
+          "alternate": [
+            "Contamination of tobacco"
+          ],
+          "label": "Tobacco--Contamination"
+        },
+        "i": {
+          "alternate": [
+            "Tobacco sheds"
+          ],
+          "label": "Tobacco barns"
+        },
+        "j": {
+          "alternate": [
+            "Chewing tobacco",
+            "Oral tobacco"
+          ],
+          "label": "Smokeless tobacco"
+        }
+      },
+      "source": {
+        "label": "Tobacco"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}

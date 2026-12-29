@@ -1,0 +1,521 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Asian Development Bank"
+        },
+        "b": {
+          "label": "African Development Bank"
+        },
+        "c": {
+          "label": "Early learning and development"
+        },
+        "d": {
+          "label": "Human Development Services Office"
+        },
+        "e": {
+          "label": "Economic statistics"
+        },
+        "f": {
+          "label": "Community development"
+        },
+        "g": {
+          "label": "African Development Foundation"
+        },
+        "h": {
+          "label": "European Bank for Reconstruction and Development"
+        }
+      },
+      "source": {
+        "definition": "Domestic and international development initiatives, including loans and grants. Construction and disaster relief.",
+        "label": "Economic Development"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "International financial institutions"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Qualified financial contracts"
+        },
+        "d": {
+          "label": "Government property management"
+        },
+        "e": {
+          "label": "Indians-business and finance"
+        },
+        "f": {
+          "label": "Range management"
+        },
+        "g": {
+          "label": "International Finance Corporation"
+        },
+        "h": {
+          "label": "Labor management relations"
+        }
+      },
+      "source": {
+        "definition": "Auditing how-to, including methodologies, tools, techniques, and standards. Financial, forensic, and programmatic audits of federal agencies and the U.S. government.",
+        "label": "Auditing and Financial Management"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Loan programs-education"
+        },
+        "b": {
+          "label": "Adult education"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Bilingual education"
+        },
+        "e": {
+          "label": "Education of disadvantaged"
+        },
+        "f": {
+          "label": "Indians-education"
+        },
+        "g": {
+          "label": "Vocational education"
+        },
+        "h": {
+          "label": "Elementary and secondary education"
+        }
+      },
+      "source": {
+        "label": "Education"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Marine resources"
+        },
+        "b": {
+          "label": "Marine safety"
+        },
+        "c": {
+          "label": "Fisheries"
+        },
+        "d": {
+          "label": "Marine mammals"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Maritime security"
+        },
+        "g": {
+          "label": "Maritime carriers"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "label": "Marine/Maritime/Boating/Fisheries"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Environmental protection"
+        },
+        "b": {
+          "label": "Indians-business and finance"
+        },
+        "c": {
+          "label": "Business and industry"
+        },
+        "d": {
+          "label": "Consumer protection"
+        },
+        "e": {
+          "label": "Radiation protection"
+        },
+        "f": {
+          "label": "Traffic regulation"
+        },
+        "g": {
+          "label": "Loan programs-business"
+        },
+        "h": {
+          "label": "Grant programs-business"
+        }
+      },
+      "source": {
+        "definition": "Domestic and international business, small business programs, federal regulations. Consumer protection, (e.g., identity theft, insurance, regulation, and credit markets).",
+        "label": "Business Regulation and Consumer Protection"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Veterans"
+        },
+        "b": {
+          "label": "Loan programs-veterans"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Veterans Employment and Training Service, Office of Assistant Secretary, Labor Department"
+        },
+        "e": {
+          "label": "Grant programs-veterans"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Acreage allotments"
+        }
+      },
+      "source": {
+        "label": "Veterans"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Administrative practice and procedure"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Animals"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Acreage allotments"
+        }
+      },
+      "source": {
+        "label": "Animals"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "Social security"
+        },
+        "d": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "e": {
+          "label": "Grant programs-social programs"
+        },
+        "f": {
+          "label": "Acreage allotments"
+        },
+        "g": {
+          "label": "Loan programs-social programs"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "label": "Social Sciences and History"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "Food packaging"
+        },
+        "b": {
+          "label": "Food labeling"
+        },
+        "c": {
+          "label": "Food stamps"
+        },
+        "d": {
+          "label": "Food additives"
+        },
+        "e": {
+          "label": "Cereals (food)"
+        },
+        "f": {
+          "label": "Agricultural research"
+        },
+        "g": {
+          "label": "Agricultural commodities"
+        },
+        "h": {
+          "label": "Agriculture"
+        }
+      },
+      "source": {
+        "definition": "Agricultural industry, markets, and food production (e.g., farm animals and crops). Food-related issues such as safety, nutrition, and domestic and international assistance.",
+        "label": "Agriculture and Food"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Energy"
+        },
+        "b": {
+          "label": "Nuclear materials"
+        },
+        "c": {
+          "label": "Energy conservation"
+        },
+        "d": {
+          "label": "Nuclear energy"
+        },
+        "e": {
+          "label": "Renewable energy"
+        },
+        "f": {
+          "label": "Solar energy"
+        },
+        "g": {
+          "label": "Nuclear vessels"
+        },
+        "h": {
+          "label": "Geothermal energy"
+        }
+      },
+      "source": {
+        "label": "Energy/Nuclear"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Insurance companies"
+        },
+        "b": {
+          "label": "Flood insurance"
+        },
+        "c": {
+          "label": "Mortgage insurance"
+        },
+        "d": {
+          "label": "Life insurance"
+        },
+        "e": {
+          "label": "Pension insurance"
+        },
+        "f": {
+          "label": "Accountants"
+        },
+        "g": {
+          "label": "Health insurance"
+        },
+        "h": {
+          "label": "Crop insurance"
+        }
+      },
+      "source": {
+        "label": "Insurance"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Family planning, miscellaneous regulations"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Accounting"
+        },
+        "d": {
+          "label": "Administrative practice and procedure"
+        },
+        "e": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "f": {
+          "label": "Adhesives"
+        },
+        "g": {
+          "label": "Acid rain"
+        },
+        "h": {
+          "label": "Acreage allotments"
+        }
+      },
+      "source": {
+        "label": "Tariff (miscellaneous tariff bills)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Highways and roads"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Acreage allotments"
+        },
+        "f": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "g": {
+          "label": "Highway safety"
+        },
+        "h": {
+          "label": "Accounting"
+        }
+      },
+      "source": {
+        "label": "Roads/Highway"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Adoption and foster care"
+        },
+        "b": {
+          "label": "Adhesives"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Acreage allotments"
+        },
+        "f": {
+          "label": "Administrative practice and procedure"
+        },
+        "g": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Manufacturing"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Surface Mining and Reclamation Appeals Board"
+        },
+        "b": {
+          "label": "Revenue sharing"
+        },
+        "c": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "d": {
+          "label": "Code of Federal Regulations"
+        },
+        "e": {
+          "label": "Accounting"
+        },
+        "f": {
+          "label": "Acreage allotments"
+        },
+        "g": {
+          "label": "Acid rain"
+        },
+        "h": {
+          "label": "Accountants"
+        }
+      },
+      "source": {
+        "label": "Taxation/Internal Revenue Code"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "Navigation (water)"
+        },
+        "b": {
+          "label": "Bottled water"
+        },
+        "c": {
+          "label": "Water supply"
+        },
+        "d": {
+          "label": "Water resources"
+        },
+        "e": {
+          "label": "Air taxis"
+        },
+        "f": {
+          "label": "Air transportation"
+        },
+        "g": {
+          "label": "Environmental Quality Council"
+        },
+        "h": {
+          "label": "Navigation (air)"
+        }
+      },
+      "source": {
+        "label": "Clean Air and Water (quality)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

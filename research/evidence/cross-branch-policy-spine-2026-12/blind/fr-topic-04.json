@@ -1,0 +1,521 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "label": "Administrative practice and procedure"
+        },
+        "b": {
+          "label": "Accountants"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Adoption and foster care"
+        },
+        "f": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "g": {
+          "label": "Acid rain"
+        },
+        "h": {
+          "label": "Adhesives"
+        }
+      },
+      "source": {
+        "label": "Budget/Appropriations"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Intermodal transportation"
+        },
+        "b": {
+          "label": "Loan programs-transportation"
+        },
+        "c": {
+          "label": "Air transportation"
+        },
+        "d": {
+          "label": "Grant programs-transportation"
+        },
+        "e": {
+          "label": "Space transportation and exploration"
+        },
+        "f": {
+          "label": "Mass transportation"
+        },
+        "g": {
+          "label": "Military air transportation"
+        },
+        "h": {
+          "label": "Transportation"
+        }
+      },
+      "source": {
+        "definition": "Modes of travel, transportation laws and policies, transportation safety and security. Transit systems, pipelines, and freight and shipping.",
+        "label": "Transportation"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Railroads"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Administrative practice and procedure"
+        },
+        "e": {
+          "label": "Acreage allotments"
+        },
+        "f": {
+          "label": "Adhesives"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        }
+      },
+      "source": {
+        "label": "Railroads"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Adoption and foster care"
+        },
+        "c": {
+          "label": "Acreage allotments"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Administrative practice and procedure"
+        },
+        "g": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "h": {
+          "label": "Acid rain"
+        }
+      },
+      "source": {
+        "label": "Postal"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "label": "Retirement"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "Adhesives"
+        },
+        "d": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "e": {
+          "label": "Accountants"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Acreage allotments"
+        },
+        "h": {
+          "label": "Railroad retirement"
+        }
+      },
+      "source": {
+        "label": "Retirement"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "label": "Arts and crafts"
+        },
+        "b": {
+          "label": "Accounting"
+        },
+        "c": {
+          "label": "John F. Kennedy Center for the Performing Arts"
+        },
+        "d": {
+          "label": "Indians-arts and crafts"
+        },
+        "e": {
+          "label": "Fine Arts Commission"
+        },
+        "f": {
+          "label": "National Foundation on Arts and Humanities"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Graphic arts industry"
+        }
+      },
+      "source": {
+        "label": "Arts/Entertainment"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Agriculture"
+        },
+        "b": {
+          "label": "Food packaging"
+        },
+        "c": {
+          "label": "Food labeling"
+        },
+        "d": {
+          "label": "Cereals (food)"
+        },
+        "e": {
+          "label": "Food stamps"
+        },
+        "f": {
+          "label": "Food additives"
+        },
+        "g": {
+          "label": "Agricultural research"
+        },
+        "h": {
+          "label": "Agricultural commodities"
+        }
+      },
+      "source": {
+        "label": "Agriculture and Food"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "label": "Accountants"
+        },
+        "b": {
+          "label": "Adoption and foster care"
+        },
+        "c": {
+          "label": "Acid rain"
+        },
+        "d": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Administrative practice and procedure"
+        },
+        "g": {
+          "label": "Accounting"
+        },
+        "h": {
+          "label": "Acreage allotments"
+        }
+      },
+      "source": {
+        "definition": "The federal budget, budget projections, and agency budget systems. Government appropriations; federal, state, and local finance.",
+        "label": "Budget and Spending"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "label": "International organizations"
+        },
+        "b": {
+          "label": "International financial institutions"
+        },
+        "c": {
+          "label": "Woodrow Wilson International Center for Scholars"
+        },
+        "d": {
+          "label": "International boundaries"
+        },
+        "e": {
+          "label": "International Joint Commission, U.S. and Canada"
+        },
+        "f": {
+          "label": "Clemency"
+        },
+        "g": {
+          "label": "International Bank for Reconstruction and Development"
+        },
+        "h": {
+          "label": "International Finance Corporation"
+        }
+      },
+      "source": {
+        "label": "International Affairs"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "label": "Public lands-rights-of-way"
+        },
+        "b": {
+          "label": "Civil defense"
+        },
+        "c": {
+          "label": "Civil rights"
+        },
+        "d": {
+          "label": "Accountants"
+        },
+        "e": {
+          "label": "Rights-of-way"
+        },
+        "f": {
+          "label": "Public lands_rights-of-way"
+        },
+        "g": {
+          "label": "Civil disorders"
+        },
+        "h": {
+          "label": "Voting rights"
+        }
+      },
+      "source": {
+        "label": "Civil Rights/Civil Liberties"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "label": "Freedom of information"
+        },
+        "b": {
+          "label": "Libraries and Information Science, National Commission"
+        },
+        "c": {
+          "label": "Classified information"
+        },
+        "d": {
+          "label": "Information"
+        },
+        "e": {
+          "label": "News media"
+        },
+        "f": {
+          "label": "Personally identifiable information"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Confidential business information"
+        }
+      },
+      "source": {
+        "label": "Media (information/publishing)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Classified information"
+        },
+        "b": {
+          "label": "Personally identifiable information"
+        },
+        "c": {
+          "label": "Range management"
+        },
+        "d": {
+          "label": "Government property management"
+        },
+        "e": {
+          "label": "Labor management relations"
+        },
+        "f": {
+          "label": "Confidential business information"
+        },
+        "g": {
+          "label": "Information"
+        },
+        "h": {
+          "label": "Freedom of information"
+        }
+      },
+      "source": {
+        "definition": "Data collection, document disposal, records management. Laws regulating access to information, such as the Freedom of Information Act and the DATA Act.",
+        "label": "Information Management"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "label": "Trade names"
+        },
+        "b": {
+          "label": "International financial institutions"
+        },
+        "c": {
+          "label": "Trade agreements"
+        },
+        "d": {
+          "label": "Trade practices"
+        },
+        "e": {
+          "label": "Foreign trade zones"
+        },
+        "f": {
+          "label": "International Finance Corporation"
+        },
+        "g": {
+          "label": "East-West Foreign Trade Board"
+        },
+        "h": {
+          "label": "Foreign trade"
+        }
+      },
+      "source": {
+        "label": "Foreign Trade and International Finance"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Social security"
+        },
+        "b": {
+          "label": "Maritime security"
+        },
+        "c": {
+          "label": "Supplemental Security Income (SSI)"
+        },
+        "d": {
+          "label": "Bilingual education"
+        },
+        "e": {
+          "label": "Accounting"
+        },
+        "f": {
+          "label": "Acid rain"
+        },
+        "g": {
+          "label": "Accountants"
+        },
+        "h": {
+          "label": "Security measures"
+        }
+      },
+      "source": {
+        "definition": "National security policy and practice (e.g., transportation security, immigration, emergency response). Preventing terrorism and preparing for weapons of mass destruction.",
+        "label": "Homeland Security"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "label": "Acid rain"
+        },
+        "b": {
+          "label": "Actuaries, Joint Board for the Enrollment of"
+        },
+        "c": {
+          "label": "Accountants"
+        },
+        "d": {
+          "label": "Accounting"
+        },
+        "e": {
+          "label": "Adhesives"
+        },
+        "f": {
+          "label": "Acreage allotments"
+        },
+        "g": {
+          "label": "Administrative practice and procedure"
+        },
+        "h": {
+          "label": "Adoption and foster care"
+        }
+      },
+      "source": {
+        "label": "Trucking/Shipping"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "label": "African Development Bank"
+        },
+        "b": {
+          "label": "European Bank for Reconstruction and Development"
+        },
+        "c": {
+          "label": "Economic statistics"
+        },
+        "d": {
+          "label": "Early learning and development"
+        },
+        "e": {
+          "label": "Human Development Services Office"
+        },
+        "f": {
+          "label": "Asian Development Bank"
+        },
+        "g": {
+          "label": "Community development"
+        },
+        "h": {
+          "label": "African Development Foundation"
+        }
+      },
+      "source": {
+        "label": "Economics/Economic Development"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Federal Register Topics"
+}

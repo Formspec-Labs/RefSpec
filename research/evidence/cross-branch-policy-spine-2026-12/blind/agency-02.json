@@ -1,0 +1,955 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Education Department"
+          ],
+          "label": "EDUCATION, DEPARTMENT OF"
+        },
+        "b": {
+          "alternate": [
+            "DOL",
+            "Department of Labor"
+          ],
+          "label": "Labor Department"
+        },
+        "c": {
+          "alternate": [
+            "Commerce Department"
+          ],
+          "label": "COMMERCE, DEPARTMENT OF"
+        },
+        "d": {
+          "alternate": [
+            "ED",
+            "EDUCATION, DEPARTMENT OF"
+          ],
+          "label": "Education Department"
+        },
+        "e": {
+          "alternate": [
+            "DOE",
+            "Energy Department"
+          ],
+          "label": "Department of Energy"
+        },
+        "f": {
+          "alternate": [
+            "COMMERCE, DEPARTMENT OF",
+            "DOC"
+          ],
+          "label": "Commerce Department"
+        },
+        "g": {
+          "alternate": [
+            "DOE",
+            "Department of Energy"
+          ],
+          "label": "Energy Department"
+        },
+        "h": {
+          "alternate": [
+            "DOL",
+            "Labor Department"
+          ],
+          "label": "Department of Labor"
+        }
+      },
+      "source": {
+        "label": "Department of Justice"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Federal Communications Commission"
+          ],
+          "label": "FEDERAL COMMUNICATIONS COMMISSION"
+        },
+        "b": {
+          "alternate": [
+            "Federal Trade Commission"
+          ],
+          "label": "FEDERAL TRADE COMMISSION"
+        },
+        "c": {
+          "alternate": [
+            "Federal Maritime Commission"
+          ],
+          "label": "FEDERAL MARITIME COMMISSION"
+        },
+        "d": {
+          "alternate": [
+            "Federal Election Commission"
+          ],
+          "label": "FEDERAL ELECTION COMMISSION"
+        },
+        "e": {
+          "alternate": [
+            "FEDERAL MARITIME COMMISSION",
+            "FMC"
+          ],
+          "label": "Federal Maritime Commission"
+        },
+        "f": {
+          "alternate": [
+            "FEDERAL TRADE COMMISSION",
+            "FTC"
+          ],
+          "label": "Federal Trade Commission"
+        },
+        "g": {
+          "alternate": [
+            "FEC",
+            "FEDERAL ELECTION COMMISSION"
+          ],
+          "label": "Federal Election Commission"
+        },
+        "h": {
+          "alternate": [
+            "FCC",
+            "FEDERAL COMMUNICATIONS COMMISSION"
+          ],
+          "label": "Federal Communications Commission"
+        }
+      },
+      "source": {
+        "label": "Federal Prison Industries, Inc."
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Merit Systems Protection Board"
+          ],
+          "label": "MERIT SYSTEMS PROTECTION BOARD"
+        },
+        "b": {
+          "alternate": [
+            "DOT"
+          ],
+          "label": "Transportation Department"
+        },
+        "c": {
+          "alternate": [
+            "Public Buildings Reform Board"
+          ],
+          "label": "PUBLIC BUILDINGS REFORM BOARD"
+        },
+        "d": {
+          "alternate": [
+            "OSM",
+            "office of surface mining reclamation and enforcement"
+          ],
+          "label": "Surface Mining Reclamation and Enforcement Office"
+        },
+        "e": {
+          "alternate": [
+            "National Assessment Governing Board"
+          ],
+          "label": "NATIONAL ASSESSMENT GOVERNING BOARD"
+        },
+        "f": {
+          "alternate": [
+            "National Assessment Governing Board"
+          ],
+          "label": "NATIONAL ASSESSMENT GOVERNING BOARD"
+        },
+        "g": {
+          "alternate": [
+            "STB"
+          ],
+          "label": "Surface Transportation Board"
+        },
+        "h": {
+          "alternate": [
+            "National Assessment Governing Board"
+          ],
+          "label": "NATIONAL ASSESSMENT GOVERNING BOARD"
+        }
+      },
+      "source": {
+        "label": "Surface Transportation Board"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "USCIS"
+          ],
+          "label": "U.S. Citizenship and Immigration Services"
+        },
+        "b": {
+          "alternate": [
+            "ICE",
+            "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+          ],
+          "label": "U.S. Immigration and Customs Enforcement"
+        },
+        "c": {
+          "alternate": [
+            "DFC",
+            "development finance corporation"
+          ],
+          "label": "U.S. International Development Finance Corporation"
+        },
+        "d": {
+          "alternate": [
+            "USCBP"
+          ],
+          "label": "U.S. Customs and Border Protection"
+        },
+        "e": {
+          "alternate": [
+            "cyber command"
+          ],
+          "label": "U.S. CYBER COMMAND"
+        },
+        "f": {
+          "alternate": [
+            "commission on international religious freedom"
+          ],
+          "label": "U.S. COMMISSION ON INTERNATIONAL RELIGIOUS FREEDOM"
+        },
+        "g": {
+          "alternate": [
+            "Administrative Conference of the United States"
+          ],
+          "label": "ADMINISTRATIVE CONFERENCE OF THE U. S."
+        },
+        "h": {
+          "alternate": [
+            "U.S. Immigration and Customs Enforcement"
+          ],
+          "label": "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+        }
+      },
+      "source": {
+        "label": "U.S. Agency for International Development (USAID)"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "commission on international religious freedom"
+          ],
+          "label": "U.S. COMMISSION ON INTERNATIONAL RELIGIOUS FREEDOM"
+        },
+        "b": {
+          "alternate": [
+            "Great Lakes St. Lawrence Seaway Development Corporation",
+            "SAINT"
+          ],
+          "label": "Great Lakes St. Lawrence Seaway Development Corporation, Department of Transportation"
+        },
+        "c": {
+          "alternate": [
+            "GREAT LAKES ST. LAWRENCE SEAWAY DEVELOPMENT CORPORATION",
+            "Great Lakes St. Lawrence Seaway Development Corporation, Department of Transportation",
+            "SAINT"
+          ],
+          "label": "Great Lakes St. Lawrence Seaway Development Corporation"
+        },
+        "d": {
+          "alternate": [
+            "Great Lakes St. Lawrence Seaway Development Corporation"
+          ],
+          "label": "GREAT LAKES ST. LAWRENCE SEAWAY DEVELOPMENT CORPORATION"
+        },
+        "e": {
+          "alternate": [
+            "U.S. Immigration and Customs Enforcement"
+          ],
+          "label": "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+        },
+        "f": {
+          "alternate": [
+            "Administrative Conference of the United States"
+          ],
+          "label": "ADMINISTRATIVE CONFERENCE OF THE U. S."
+        },
+        "g": {
+          "alternate": [
+            "DFC",
+            "development finance corporation"
+          ],
+          "label": "U.S. International Development Finance Corporation"
+        },
+        "h": {
+          "alternate": [
+            "ICE",
+            "U.S. IMMIGRATION AND CUSTOMS ENFORCEMENT"
+          ],
+          "label": "U.S. Immigration and Customs Enforcement"
+        }
+      },
+      "source": {
+        "label": "U.S. International Development Finance Corporation"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Commerce Department"
+          ],
+          "label": "COMMERCE, DEPARTMENT OF"
+        },
+        "b": {
+          "alternate": [
+            "transportation command"
+          ],
+          "label": "U.S. TRANSPORTATION COMMAND.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES."
+        },
+        "c": {
+          "alternate": [
+            "DOE",
+            "Energy Department"
+          ],
+          "label": "Department of Energy"
+        },
+        "d": {
+          "alternate": [
+            "Education Department"
+          ],
+          "label": "EDUCATION, DEPARTMENT OF"
+        },
+        "e": {
+          "alternate": [
+            "Great Lakes St. Lawrence Seaway Development Corporation",
+            "SAINT"
+          ],
+          "label": "Great Lakes St. Lawrence Seaway Development Corporation, Department of Transportation"
+        },
+        "f": {
+          "alternate": [
+            "DOT"
+          ],
+          "label": "Transportation Department"
+        },
+        "g": {
+          "alternate": [
+            "STB"
+          ],
+          "label": "Surface Transportation Board"
+        },
+        "h": {
+          "alternate": [
+            "GREAT LAKES ST. LAWRENCE SEAWAY DEVELOPMENT CORPORATION",
+            "Great Lakes St. Lawrence Seaway Development Corporation, Department of Transportation",
+            "SAINT"
+          ],
+          "label": "Great Lakes St. Lawrence Seaway Development Corporation"
+        }
+      },
+      "source": {
+        "label": "Department of Transportation"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "DFC",
+            "development finance corporation"
+          ],
+          "label": "U.S. International Development Finance Corporation"
+        },
+        "b": {
+          "alternate": [
+            "Millennium Challenge Corporation"
+          ],
+          "label": "MILLENNIUM CHALLENGE CORPORATION"
+        },
+        "c": {
+          "alternate": [
+            "FDIC",
+            "FEDERAL DEPOSIT INSURANCE CORPORATION"
+          ],
+          "label": "Federal Deposit Insurance Corporation"
+        },
+        "d": {
+          "alternate": [
+            "Great Lakes St. Lawrence Seaway Development Corporation"
+          ],
+          "label": "GREAT LAKES ST. LAWRENCE SEAWAY DEVELOPMENT CORPORATION"
+        },
+        "e": {
+          "alternate": [
+            "CORP/CNCS"
+          ],
+          "label": "Corporation for National and Community Service"
+        },
+        "f": {
+          "alternate": [
+            "MCC",
+            "MILLENNIUM CHALLENGE CORPORATION"
+          ],
+          "label": "Millennium Challenge Corporation"
+        },
+        "g": {
+          "alternate": [
+            "RTC"
+          ],
+          "label": "Resolution Trust Corporation"
+        },
+        "h": {
+          "alternate": [
+            "Federal Deposit Insurance Corporation"
+          ],
+          "label": "FEDERAL DEPOSIT INSURANCE CORPORATION"
+        }
+      },
+      "source": {
+        "label": "Neighborhood Reinvestment Corporation"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "office of secretary of defense"
+          ],
+          "label": "OFFICE OF THE SECRETARY OF DEFENSE"
+        },
+        "b": {
+          "alternate": [
+            "Defense Nuclear Facilities Safety Board"
+          ],
+          "label": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD"
+        },
+        "c": {
+          "alternate": [
+            "DEFENSE NUCLEAR FACILITIES SAFETY BOARD",
+            "DNFSB"
+          ],
+          "label": "Defense Nuclear Facilities Safety Board"
+        },
+        "d": {
+          "alternate": [
+            "Consumer Product Safety Commission"
+          ],
+          "label": "CONSUMER PRODUCT SAFETY COMMISSION"
+        },
+        "e": {
+          "alternate": [
+            "NRC",
+            "NUCLEAR REGULATORY COMMISSION"
+          ],
+          "label": "Nuclear Regulatory Commission"
+        },
+        "f": {
+          "alternate": [
+            "Nuclear Regulatory Commission"
+          ],
+          "label": "NUCLEAR REGULATORY COMMISSION"
+        },
+        "g": {
+          "alternate": [
+            "CONSUMER PRODUCT SAFETY COMMISSION",
+            "CPSC"
+          ],
+          "label": "Consumer Product Safety Commission"
+        },
+        "h": {
+          "alternate": [
+            "BSEE",
+            "bureau of safety and environmental enforcement"
+          ],
+          "label": "Safety and Environmental Enforcement Bureau"
+        }
+      },
+      "source": {
+        "label": "Defense Nuclear Facilities Safety Board"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "National Endowment for the Humanities"
+          ],
+          "label": "National Endowment for the Humanities, National Foundation on the Arts and the Humanities"
+        },
+        "b": {
+          "alternate": [
+            "National Endowment for the Arts"
+          ],
+          "label": "NATIONAL ENDOWMENT FOR THE ARTS"
+        },
+        "c": {
+          "alternate": [
+            "NATIONAL ENDOWMENT FOR THE ARTS",
+            "NEA",
+            "National Endowment for the Arts, National Foundation on the Arts and the Humanities"
+          ],
+          "label": "National Endowment for the Arts"
+        },
+        "d": {
+          "alternate": [
+            "National Endowment for the Humanities"
+          ],
+          "label": "NATIONAL ENDOWMENT FOR THE HUMANITIES"
+        },
+        "e": {
+          "alternate": [
+            "NGA"
+          ],
+          "label": "National Geospatial-Intelligence Agency"
+        },
+        "f": {
+          "alternate": [
+            "National Endowment for the Arts"
+          ],
+          "label": "NATIONAL ENDOWMENT FOR THE ARTS"
+        },
+        "g": {
+          "alternate": [
+            "ODNI",
+            "office of director of national intelligence"
+          ],
+          "label": "National Intelligence, Office of the National Director"
+        },
+        "h": {
+          "alternate": [
+            "NATIONAL ENDOWMENT FOR THE HUMANITIES",
+            "National Endowment for the Humanities, National Foundation on the Arts and the Humanities"
+          ],
+          "label": "National Endowment for the Humanities"
+        }
+      },
+      "source": {
+        "label": "Director of National Intelligence"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "ORR",
+            "Office of Administration for Children and Families Refugee Resettlement, Department of Health and Human Services"
+          ],
+          "label": "Refugee Resettlement Office"
+        },
+        "b": {
+          "alternate": [
+            "Health and Human Services Department"
+          ],
+          "label": "HEALTH AND HUMAN SERVICES, DEPARTMENT OF"
+        },
+        "c": {
+          "alternate": [
+            "defense health agency"
+          ],
+          "label": "DEFENSE HEALTH AGENCY (DHA)"
+        },
+        "d": {
+          "alternate": [
+            "Inspector General Office, Health and Human Services Department"
+          ],
+          "label": "OFFICE OF THE INSPECTOR GENERAL"
+        },
+        "e": {
+          "alternate": [
+            "veterans health administration"
+          ],
+          "label": "VETERANS HEALTH ADMINISTRATION"
+        },
+        "f": {
+          "alternate": [
+            "HEALTH AND HUMAN SERVICES, DEPARTMENT OF",
+            "HHS"
+          ],
+          "label": "Health and Human Services Department"
+        },
+        "g": {
+          "alternate": [
+            "ORR",
+            "Office of Administration for Children and Families Refugee Resettlement",
+            "Refugee Resettlement Office"
+          ],
+          "label": "Office of Administration for Children and Families Refugee Resettlement, Department of Health and Human Services"
+        },
+        "h": {
+          "alternate": [
+            "OFFICE OF THE INSPECTOR GENERAL",
+            "OIG HHS"
+          ],
+          "label": "Inspector General Office, Health and Human Services Department"
+        }
+      },
+      "source": {
+        "label": "Department of Health and Human Services"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "defense health agency"
+          ],
+          "label": "DEFENSE HEALTH AGENCY (DHA)"
+        },
+        "b": {
+          "alternate": [
+            "test resource management center"
+          ],
+          "label": "DEPARTMENT OF DEFENSE TEST RESOURCE MANAGEMENT CENTER"
+        },
+        "c": {
+          "alternate": [
+            "defense threat reduction agency"
+          ],
+          "label": "DEFENSE THREAT REDUCTION AGENCY"
+        },
+        "d": {
+          "alternate": [
+            "defense security cooperation agency"
+          ],
+          "label": "DEFENSE SECURITY COOPERATION AGENCY"
+        },
+        "e": {
+          "alternate": [
+            "PHMSA"
+          ],
+          "label": "Pipeline and Hazardous Materials Safety Administration"
+        },
+        "f": {
+          "alternate": [
+            "Defense Nuclear Facilities Safety Board"
+          ],
+          "label": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD"
+        },
+        "g": {
+          "alternate": [
+            "office of secretary of defense"
+          ],
+          "label": "OFFICE OF THE SECRETARY OF DEFENSE"
+        },
+        "h": {
+          "alternate": [
+            "missile defense agency"
+          ],
+          "label": "MISSILE DEFENSE AGENCY (MDA)"
+        }
+      },
+      "source": {
+        "label": "Department of Defense"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "BLM",
+            "bureau of land management"
+          ],
+          "label": "Land Management Bureau"
+        },
+        "b": {
+          "alternate": [
+            "BOEM",
+            "bureau of ocean energy management"
+          ],
+          "label": "Ocean Energy Management Bureau"
+        },
+        "c": {
+          "alternate": [
+            "OPM",
+            "office of personnel management"
+          ],
+          "label": "Personnel Management Office"
+        },
+        "d": {
+          "alternate": [
+            "BOEMRE"
+          ],
+          "label": "Ocean Energy Management, Regulation, and Enforcement Bureau"
+        },
+        "e": {
+          "alternate": [
+            "test resource management center"
+          ],
+          "label": "DEPARTMENT OF DEFENSE TEST RESOURCE MANAGEMENT CENTER"
+        },
+        "f": {
+          "alternate": [
+            "office of congressional workplace rights"
+          ],
+          "label": "OFFICE OF CONGRESSIONAL WORKPLACE RIGHTS. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES."
+        },
+        "g": {
+          "alternate": [
+            "OMB",
+            "office of management and budget"
+          ],
+          "label": "Management and Budget Office"
+        },
+        "h": {
+          "alternate": [
+            "MMS"
+          ],
+          "label": "Minerals Management Service"
+        }
+      },
+      "source": {
+        "label": "Office of Personnel Management (OPM)"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Federal Mediation and Conciliation Service"
+          ],
+          "label": "FEDERAL MEDIATION AND CONCILIATION SERVICE"
+        },
+        "b": {
+          "alternate": [
+            "Federal Election Commission"
+          ],
+          "label": "FEDERAL ELECTION COMMISSION"
+        },
+        "c": {
+          "alternate": [
+            "FEDERAL MEDIATION AND CONCILIATION SERVICE",
+            "FMCS"
+          ],
+          "label": "Federal Mediation and Conciliation Service"
+        },
+        "d": {
+          "alternate": [
+            "FEC",
+            "FEDERAL ELECTION COMMISSION"
+          ],
+          "label": "Federal Election Commission"
+        },
+        "e": {
+          "alternate": [
+            "Federal Maritime Commission"
+          ],
+          "label": "FEDERAL MARITIME COMMISSION"
+        },
+        "f": {
+          "alternate": [
+            "Federal Communications Commission"
+          ],
+          "label": "FEDERAL COMMUNICATIONS COMMISSION"
+        },
+        "g": {
+          "alternate": [
+            "Federal Trade Commission"
+          ],
+          "label": "FEDERAL TRADE COMMISSION"
+        },
+        "h": {
+          "alternate": [
+            "FCC",
+            "FEDERAL COMMUNICATIONS COMMISSION"
+          ],
+          "label": "Federal Communications Commission"
+        }
+      },
+      "source": {
+        "label": "Federal Mediation and Conciliation Service"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "OPM",
+            "office of personnel management"
+          ],
+          "label": "Personnel Management Office"
+        },
+        "b": {
+          "alternate": [
+            "GAO",
+            "GOVERNMENT ACCOUNTABILITY OFFICE"
+          ],
+          "label": "Government Accountability Office"
+        },
+        "c": {
+          "alternate": [
+            "Administration Office, Executive Office of the President"
+          ],
+          "label": "Office of Administration"
+        },
+        "d": {
+          "alternate": [
+            "OA",
+            "Office of Administration"
+          ],
+          "label": "Administration Office, Executive Office of the President"
+        },
+        "e": {
+          "alternate": [
+            "Government Accountability Office"
+          ],
+          "label": "GOVERNMENT ACCOUNTABILITY OFFICE"
+        },
+        "f": {
+          "alternate": [
+            "office of secretary of defense"
+          ],
+          "label": "OFFICE OF THE SECRETARY OF DEFENSE"
+        },
+        "g": {
+          "alternate": [
+            "national reconnaissance office"
+          ],
+          "label": "NATIONAL RECONNAISSANCE OFFICE (NRO)"
+        },
+        "h": {
+          "alternate": [
+            "OMB",
+            "office of management and budget"
+          ],
+          "label": "Management and Budget Office"
+        }
+      },
+      "source": {
+        "label": "Executive Office of the President"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "DFC",
+            "development finance corporation"
+          ],
+          "label": "U.S. International Development Finance Corporation"
+        },
+        "b": {
+          "alternate": [
+            "FDIC",
+            "FEDERAL DEPOSIT INSURANCE CORPORATION"
+          ],
+          "label": "Federal Deposit Insurance Corporation"
+        },
+        "c": {
+          "alternate": [
+            "PWBA"
+          ],
+          "label": "Pension and Welfare Benefits Administration"
+        },
+        "d": {
+          "alternate": [
+            "Millennium Challenge Corporation"
+          ],
+          "label": "MILLENNIUM CHALLENGE CORPORATION"
+        },
+        "e": {
+          "alternate": [
+            "MCC",
+            "MILLENNIUM CHALLENGE CORPORATION"
+          ],
+          "label": "Millennium Challenge Corporation"
+        },
+        "f": {
+          "alternate": [
+            "Great Lakes St. Lawrence Seaway Development Corporation"
+          ],
+          "label": "GREAT LAKES ST. LAWRENCE SEAWAY DEVELOPMENT CORPORATION"
+        },
+        "g": {
+          "alternate": [
+            "Federal Deposit Insurance Corporation"
+          ],
+          "label": "FEDERAL DEPOSIT INSURANCE CORPORATION"
+        },
+        "h": {
+          "alternate": [
+            "RTC"
+          ],
+          "label": "Resolution Trust Corporation"
+        }
+      },
+      "source": {
+        "label": "Pension Benefit Guaranty Corporation"
+      },
+      "sourceVocabulary": "CRS organization names"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "NAGB",
+            "NATIONAL ASSESSMENT GOVERNING BOARD"
+          ],
+          "label": "National Assessment Governing Board"
+        },
+        "b": {
+          "alternate": [
+            "Defense Nuclear Facilities Safety Board"
+          ],
+          "label": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD"
+        },
+        "c": {
+          "alternate": [
+            "STB"
+          ],
+          "label": "Surface Transportation Board"
+        },
+        "d": {
+          "alternate": [
+            "National Assessment Governing Board"
+          ],
+          "label": "NATIONAL ASSESSMENT GOVERNING BOARD"
+        },
+        "e": {
+          "alternate": [
+            "DOT"
+          ],
+          "label": "Transportation Department"
+        },
+        "f": {
+          "alternate": [
+            "National Assessment Governing Board"
+          ],
+          "label": "NATIONAL ASSESSMENT GOVERNING BOARD"
+        },
+        "g": {
+          "alternate": [
+            "National Assessment Governing Board"
+          ],
+          "label": "NATIONAL ASSESSMENT GOVERNING BOARD"
+        },
+        "h": {
+          "alternate": [
+            "DEFENSE NUCLEAR FACILITIES SAFETY BOARD",
+            "DNFSB"
+          ],
+          "label": "Defense Nuclear Facilities Safety Board"
+        }
+      },
+      "source": {
+        "label": "National Transportation Safety Board (NTSB)"
+      },
+      "sourceVocabulary": "CRS organization names"
+    }
+  },
+  "targetVocabulary": "RefSpec Agency Registry"
+}

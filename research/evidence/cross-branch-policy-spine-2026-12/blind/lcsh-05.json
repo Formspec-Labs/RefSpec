@@ -1,0 +1,1195 @@
+{
+  "rows": {
+    "r01": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Denver (Colo.). Congress Park"
+          ],
+          "label": "Congress Park (Denver, Colo.)"
+        },
+        "b": {
+          "label": "Slavery--United States--Speeches in Congress"
+        },
+        "c": {
+          "alternate": [
+            "Library of Congress classification"
+          ],
+          "label": "Classification, Library of Congress"
+        },
+        "d": {
+          "label": "Classification, Library of Congress--Periodicals"
+        },
+        "e": {
+          "alternate": [
+            "Congressmen",
+            "Congresswomen",
+            "Members of Congress (United States House of Representatives)",
+            "Members of Congress (United States Senate)",
+            "Members of Congress (United States)",
+            "Representatives in Congress (United States)",
+            "Senators (United States)"
+          ],
+          "label": "Legislators--United States"
+        },
+        "f": {
+          "label": "Independent treasury--Speeches in Congress"
+        },
+        "g": {
+          "label": "Currency question--United States--Speeches in Congress"
+        },
+        "h": {
+          "label": "Tariff--United States--Speeches in Congress"
+        },
+        "i": {
+          "label": "Silver question--Speeches in Congress"
+        },
+        "j": {
+          "label": "Public lands--United States--Speeches in Congress"
+        }
+      },
+      "source": {
+        "label": "Congress"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r02": {
+      "candidates": {
+        "a": {
+          "label": "Consumer affairs departments"
+        },
+        "b": {
+          "alternate": [
+            "International relations and science",
+            "Science and international affairs"
+          ],
+          "label": "Science and international relations"
+        },
+        "c": {
+          "label": "Student affairs administrators--United States"
+        },
+        "d": {
+          "label": "Consumer affairs directors"
+        },
+        "e": {
+          "alternate": [
+            "International relations and technology",
+            "Technology and international affairs"
+          ],
+          "label": "Technology and international relations"
+        },
+        "f": {
+          "alternate": [
+            "Coexistence",
+            "Foreign affairs",
+            "Foreign policy",
+            "Foreign relations",
+            "Global governance",
+            "Interdependence of nations",
+            "International affairs",
+            "Peaceful coexistence",
+            "World order"
+          ],
+          "label": "International relations"
+        },
+        "g": {
+          "alternate": [
+            "Public schools--Sanitary affairs",
+            "Schools--Sanitary affairs"
+          ],
+          "label": "School hygiene"
+        },
+        "h": {
+          "alternate": [
+            "Christianity and international affairs",
+            "Church and international relations",
+            "International relations and Christianity",
+            "International relations--Religious aspects--Christianity"
+          ],
+          "label": "Christianity and international relations"
+        },
+        "i": {
+          "alternate": [
+            "International relations and religion",
+            "International relations--Religious aspects",
+            "Religion and international affairs"
+          ],
+          "label": "Religion and international relations"
+        },
+        "j": {
+          "alternate": [
+            "Buddhism and international affairs",
+            "International relations and Buddhism",
+            "International relations--Religious aspects--Buddhism"
+          ],
+          "label": "Buddhism and international relations"
+        }
+      },
+      "source": {
+        "label": "International Affairs"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r03": {
+      "candidates": {
+        "a": {
+          "label": "Environmental protection--Bibliography"
+        },
+        "b": {
+          "label": "Environmental protection--India"
+        },
+        "c": {
+          "label": "Environmental protection--Management"
+        },
+        "d": {
+          "alternate": [
+            "Environmental protection in the press"
+          ],
+          "label": "Environmental protection--Press coverage"
+        },
+        "e": {
+          "label": "Environmental protection--Brazil"
+        },
+        "f": {
+          "label": "Environmental protection--Congresses"
+        },
+        "g": {
+          "label": "Environmental protection--Periodicals"
+        },
+        "h": {
+          "label": "Environmental protection--United States--Periodicals"
+        },
+        "i": {
+          "label": "Environmental protection--China"
+        },
+        "j": {
+          "label": "Environmental protection--United States"
+        }
+      },
+      "source": {
+        "label": "Environmental Protection"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r04": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Food helpings",
+            "Food servings",
+            "Helpings of food",
+            "Portions of food",
+            "Servings of food"
+          ],
+          "label": "Food portions"
+        },
+        "b": {
+          "alternate": [
+            "Analysis of food",
+            "Food inspection",
+            "Food, Pure",
+            "Food--Adulteration",
+            "Food--Inspection",
+            "Inspection of food",
+            "Pure food"
+          ],
+          "label": "Food adulteration and inspection"
+        },
+        "c": {
+          "alternate": [
+            "Chemistry of food",
+            "Food chemistry",
+            "Food, Chemistry of",
+            "Food--Chemistry"
+          ],
+          "label": "Food--Composition"
+        },
+        "d": {
+          "alternate": [
+            "Aerated food",
+            "Aeration of food",
+            "Bubbles in food"
+          ],
+          "label": "Food--Aeration"
+        },
+        "e": {
+          "alternate": [
+            "Food deserts",
+            "Food insecurity",
+            "Insecurity, Food",
+            "Security, Food"
+          ],
+          "label": "Food security"
+        },
+        "f": {
+          "alternate": [
+            "Dehydration of food",
+            "Desiccation of food",
+            "Drying of food",
+            "Evaporation of food",
+            "Food--Dehydration",
+            "Food--Desiccation",
+            "Food--Evaporation"
+          ],
+          "label": "Food--Drying"
+        },
+        "g": {
+          "alternate": [
+            "Agricultural marketing",
+            "Agricultural products",
+            "Food trade"
+          ],
+          "label": "Produce trade"
+        },
+        "h": {
+          "alternate": [
+            "Carts, Food",
+            "Food carts",
+            "Trucks, Food"
+          ],
+          "label": "Food trucks"
+        },
+        "i": {
+          "alternate": [
+            "Aroma of food",
+            "Food odor",
+            "Food odors"
+          ],
+          "label": "Food--Odor"
+        },
+        "j": {
+          "alternate": [
+            "Analysis of food",
+            "Chemistry of food",
+            "Food chemistry",
+            "Food, Chemistry of",
+            "Food--Chemistry"
+          ],
+          "label": "Food--Analysis"
+        }
+      },
+      "source": {
+        "definition": "Agricultural industry, markets, and food production (e.g., farm animals and crops). Food-related issues such as safety, nutrition, and domestic and international assistance.",
+        "label": "Agriculture and Food"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r05": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Charities, Rural",
+            "Public welfare, Rural",
+            "Rural charities",
+            "Rural public welfare",
+            "Rural social programs",
+            "Rural social service"
+          ],
+          "label": "Social service, Rural"
+        },
+        "b": {
+          "alternate": [
+            "Human welfare",
+            "Philanthropy",
+            "Social welfare"
+          ],
+          "label": "Humanitarianism"
+        },
+        "c": {
+          "alternate": [
+            "Benevolent institutions",
+            "Philanthropy",
+            "Relief stations (for the poor)",
+            "Social service agencies",
+            "Social welfare",
+            "Social work"
+          ],
+          "label": "Social service"
+        },
+        "d": {
+          "alternate": [
+            "Alms and almsgiving",
+            "Benevolent institutions",
+            "Charitable institutions",
+            "Charities--Societies, etc.",
+            "Endowed charities",
+            "Institutions, Charitable and philanthropic",
+            "Philanthropy",
+            "Poor relief",
+            "Private nonprofit social work",
+            "Relief (Aid)",
+            "Social welfare"
+          ],
+          "label": "Charities"
+        },
+        "e": {
+          "alternate": [
+            "Occupational social work",
+            "Social work in industry",
+            "Social work, Occupational",
+            "Welfare work in industry",
+            "Welfare, Industrial"
+          ],
+          "label": "Industrial welfare"
+        },
+        "f": {
+          "alternate": [
+            "Child protective services personnel",
+            "Child protective services workers",
+            "Child welfare personnel",
+            "Child welfare social workers"
+          ],
+          "label": "Child welfare workers"
+        },
+        "g": {
+          "alternate": [
+            "Reform, Social",
+            "Social reform",
+            "Social welfare"
+          ],
+          "label": "Social problems"
+        },
+        "h": {
+          "alternate": [
+            "Benevolent institutions",
+            "Poor relief",
+            "Public assistance",
+            "Public charities",
+            "Public relief",
+            "Public welfare reform",
+            "Public welfare--Government policy",
+            "Relief (Aid)",
+            "Social welfare",
+            "Welfare (Public assistance)",
+            "Welfare reform"
+          ],
+          "label": "Public welfare"
+        },
+        "i": {
+          "alternate": [
+            "State, Welfare"
+          ],
+          "label": "Welfare state"
+        },
+        "j": {
+          "alternate": [
+            "Health and welfare federations",
+            "Social planning councils",
+            "Welfare councils",
+            "Welfare federations"
+          ],
+          "label": "Community welfare councils"
+        }
+      },
+      "source": {
+        "label": "Social Welfare"
+      },
+      "sourceVocabulary": "CRS Policy Areas"
+    },
+    "r06": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Administration, Agricultural",
+            "Agricultural programs",
+            "Agriculture--Administration"
+          ],
+          "label": "Agricultural administration"
+        },
+        "b": {
+          "alternate": [
+            "Diversification of agriculture",
+            "Diversification, Agricultural",
+            "Diversified farming"
+          ],
+          "label": "Agricultural diversification"
+        },
+        "c": {
+          "alternate": [
+            "Agricultural aviation",
+            "Airplanes in agriculture"
+          ],
+          "label": "Aeronautics in agriculture"
+        },
+        "d": {
+          "alternate": [
+            "Agricultural collectivization",
+            "Collective farming",
+            "Collectivisation of agriculture"
+          ],
+          "label": "Collectivization of agriculture"
+        },
+        "e": {
+          "alternate": [
+            "Farming of taxes",
+            "Revenue farming",
+            "Tax farming"
+          ],
+          "label": "Taxes, Farming of"
+        },
+        "f": {
+          "alternate": [
+            "Alpine agriculture",
+            "Alpine farming",
+            "Hill agriculture",
+            "Hillside farming",
+            "Mountain agriculture",
+            "Mountain farming"
+          ],
+          "label": "Hill farming"
+        },
+        "g": {
+          "alternate": [
+            "Agriculture, Primitive",
+            "Farming, Traditional",
+            "Primitive agriculture",
+            "Traditional agriculture"
+          ],
+          "label": "Traditional farming"
+        },
+        "h": {
+          "alternate": [
+            "Dryland farming",
+            "Farming, Dry",
+            "Rainfed agriculture"
+          ],
+          "label": "Dry farming"
+        },
+        "i": {
+          "alternate": [
+            "Farming systems",
+            "Systems, Agricultural",
+            "Systems, Farming"
+          ],
+          "label": "Agricultural systems"
+        },
+        "j": {
+          "alternate": [
+            "Irrigated agriculture",
+            "Irrigated farming",
+            "Irrigation agriculture"
+          ],
+          "label": "Irrigation farming"
+        }
+      },
+      "source": {
+        "label": "Agriculture"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r07": {
+      "candidates": {
+        "a": {
+          "label": "Catholic Worker Movement"
+        },
+        "b": {
+          "alternate": [
+            "Honeybee workers",
+            "Honeybee--Workers",
+            "Worker bees (Honeybee)",
+            "Workers, Honeybee"
+          ],
+          "label": "Worker honeybees"
+        },
+        "c": {
+          "alternate": [
+            "H2 visa certification"
+          ],
+          "label": "Foreign worker certification--United States"
+        },
+        "d": {
+          "alternate": [
+            "Burken family",
+            "Burkens family",
+            "Burking family",
+            "Burkins family"
+          ],
+          "label": "Burkin family"
+        },
+        "e": {
+          "alternate": [
+            "Assistance, Technical",
+            "Assistance, Technological",
+            "Technological assistance"
+          ],
+          "label": "Technical assistance"
+        },
+        "f": {
+          "label": "National Employ the Older Worker Week"
+        },
+        "g": {
+          "alternate": [
+            "Castes, Worker (Insects)",
+            "Worker castes (Insects)"
+          ],
+          "label": "Workers (Insects)"
+        },
+        "h": {
+          "alternate": [
+            "Worker priests"
+          ],
+          "label": "Priest workers"
+        },
+        "i": {
+          "alternate": [
+            "Alien labor certification",
+            "Certification, Foreign worker",
+            "Foreign labor certification",
+            "Foreign worker certification--Law and legislation",
+            "Labor certification, Foreign",
+            "Nonimmigrant labor certification",
+            "Worker certification, Foreign"
+          ],
+          "label": "Foreign worker certification"
+        },
+        "j": {
+          "alternate": [
+            "Assistance, Medical",
+            "Medical technical assistance"
+          ],
+          "label": "Medical assistance"
+        }
+      },
+      "source": {
+        "definition": "Social welfare programs and services focusing on economic assistance, faith-based and community initiatives, child and family issues, nutrition and unemployment assistance.",
+        "label": "Worker and Family Assistance"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r08": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Military crimes",
+            "Offenses, Military"
+          ],
+          "label": "Military offenses"
+        },
+        "b": {
+          "alternate": [
+            "Military pharmacy",
+            "Pharmacopoeias, Military"
+          ],
+          "label": "Pharmacy, Military"
+        },
+        "c": {
+          "alternate": [
+            "Army posts",
+            "Bases, Military",
+            "Military facilities",
+            "Military installations",
+            "Military posts",
+            "Military stations",
+            "Posts, Military",
+            "Stations, Military"
+          ],
+          "label": "Military bases"
+        },
+        "d": {
+          "alternate": [
+            "Military courtesy",
+            "Military honors",
+            "Military salutes",
+            "Salutes, Military"
+          ],
+          "label": "Military ceremonies, honors, and salutes"
+        },
+        "e": {
+          "alternate": [
+            "Military surveying",
+            "Surveying, Military",
+            "Topography, Military"
+          ],
+          "label": "Military topography"
+        },
+        "f": {
+          "alternate": [
+            "Military aeronautics",
+            "Military aviation"
+          ],
+          "label": "Aeronautics, Military"
+        },
+        "g": {
+          "alternate": [
+            "Bicycles, Military",
+            "Military bicycles"
+          ],
+          "label": "Military cycling"
+        },
+        "h": {
+          "alternate": [
+            "Convoys, Military"
+          ],
+          "label": "Military convoys"
+        },
+        "i": {
+          "alternate": [
+            "Military commissions",
+            "Military government courts",
+            "Military tribunals"
+          ],
+          "label": "Military courts"
+        },
+        "j": {
+          "alternate": [
+            "Military testaments",
+            "Military wills--Law and legislation",
+            "Testaments, Military",
+            "Wills, Military"
+          ],
+          "label": "Military wills"
+        }
+      },
+      "source": {
+        "label": "Defense"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r09": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Freshwater quality",
+            "Freshwater--Quality",
+            "Marine water quality",
+            "Quality of water",
+            "Seawater quality",
+            "Seawater--Quality",
+            "Water--Quality"
+          ],
+          "label": "Water quality"
+        },
+        "b": {
+          "label": "Clean Water Month"
+        },
+        "c": {
+          "label": "Air quality--United States"
+        },
+        "d": {
+          "alternate": [
+            "Quality of indoor air"
+          ],
+          "label": "Indoor air quality"
+        },
+        "e": {
+          "label": "Year of Clean Water, 1992"
+        },
+        "f": {
+          "alternate": [
+            "Trading, Water quality"
+          ],
+          "label": "Water quality trading"
+        },
+        "g": {
+          "label": "Water quality--United States"
+        },
+        "h": {
+          "alternate": [
+            "Air--Quality",
+            "Quality of air"
+          ],
+          "label": "Air quality"
+        },
+        "i": {
+          "alternate": [
+            "Water quality control",
+            "Water quality--Management"
+          ],
+          "label": "Water quality management"
+        },
+        "j": {
+          "alternate": [
+            "Automobiles--Interiors--Air quality",
+            "Inside air quality of automobiles",
+            "Interior air quality of automobiles"
+          ],
+          "label": "Automobiles--Air quality"
+        }
+      },
+      "source": {
+        "label": "Clean Air and Water (quality)"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r10": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Religion and communism"
+          ],
+          "label": "Communism and religion"
+        },
+        "b": {
+          "alternate": [
+            "Religion in drama",
+            "Religion in poetry"
+          ],
+          "label": "Religion in literature"
+        },
+        "c": {
+          "alternate": [
+            "Religion, Primitive"
+          ],
+          "label": "Religion"
+        },
+        "d": {
+          "alternate": [
+            "Religion, Civil"
+          ],
+          "label": "Civil religion"
+        },
+        "e": {
+          "alternate": [
+            "Origin of religion"
+          ],
+          "label": "Religion--Origin"
+        },
+        "f": {
+          "alternate": [
+            "Secular religion"
+          ],
+          "label": "Implicit religion"
+        },
+        "g": {
+          "alternate": [
+            "Religion and women",
+            "Women in religion"
+          ],
+          "label": "Women and religion"
+        },
+        "h": {
+          "alternate": [
+            "Religion and psychiatry"
+          ],
+          "label": "Psychiatry and religion"
+        },
+        "i": {
+          "alternate": [
+            "Religion and architecture"
+          ],
+          "label": "Architecture and religion"
+        },
+        "j": {
+          "label": "United States--Religion"
+        }
+      },
+      "source": {
+        "label": "Religion"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r11": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Growth models (Economics)"
+          ],
+          "label": "Economic development--Mathematical models"
+        },
+        "b": {
+          "alternate": [
+            "Sociology of development",
+            "Sociology of economic development"
+          ],
+          "label": "Economic development--Sociological aspects"
+        },
+        "c": {
+          "label": "Development economics"
+        },
+        "d": {
+          "label": "Economic development--History"
+        },
+        "e": {
+          "alternate": [
+            "Change, Economic",
+            "Development, Economic",
+            "Development, Sectoral",
+            "Economic change",
+            "Economic growth",
+            "Economic progress",
+            "Growth, Economic",
+            "Progress, Economic",
+            "Sectoral development"
+          ],
+          "label": "Economic development"
+        },
+        "f": {
+          "alternate": [
+            "Economic development and law",
+            "Law and development"
+          ],
+          "label": "Law and economic development"
+        },
+        "g": {
+          "label": "Women in economic development"
+        },
+        "h": {
+          "alternate": [
+            "Development projects, Economic",
+            "Projects, Economic development"
+          ],
+          "label": "Economic development projects"
+        },
+        "i": {
+          "label": "Development economics--Mathematical models"
+        },
+        "j": {
+          "label": "Economic development--Congresses"
+        }
+      },
+      "source": {
+        "label": "Economics/Economic Development"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r12": {
+      "candidates": {
+        "a": {
+          "label": "Streaming technology (Telecommunications)--Law and legislation"
+        },
+        "b": {
+          "alternate": [
+            "Relay Service, Telecommunications",
+            "TRS (Telecommunications Relay Service)"
+          ],
+          "label": "Telecommunications Relay Service"
+        },
+        "c": {
+          "label": "Telecommunications engineers--Certification--Study guides"
+        },
+        "d": {
+          "alternate": [
+            "Telecommunications devices for the deaf--Law and legislation"
+          ],
+          "label": "Telecommunications devices for deaf people--Law and legislation"
+        },
+        "e": {
+          "alternate": [
+            "3GPP Long-Term Evolution (Telecommunications)",
+            "LTE (Telecommunications)"
+          ],
+          "label": "Long-Term Evolution (Telecommunications)"
+        },
+        "f": {
+          "alternate": [
+            "Electric communication",
+            "Mass communication",
+            "Telecom",
+            "Telecommunication industry",
+            "Telecommunications"
+          ],
+          "label": "Telecommunication"
+        },
+        "g": {
+          "label": "Telecommunications engineers--Certification"
+        },
+        "h": {
+          "alternate": [
+            "Cross-layer optimizations (Telecommunications)",
+            "Cross-layer techniques (Telecommunications)",
+            "Designs, Cross-layer (Telecommunications)",
+            "Optimizations, Cross-layer (Telecommunications)",
+            "Techniques, Cross-layer (Telecommunications)"
+          ],
+          "label": "Cross-layer designs (Telecommunications)"
+        },
+        "i": {
+          "label": "Telecommunications libraries"
+        },
+        "j": {
+          "alternate": [
+            "TDD (Telecommunications devices for the deaf)",
+            "TTY/TDD (Telecommunications devices for the deaf)",
+            "Telecommunications devices for the deaf",
+            "Teletypewriters for deaf people",
+            "Teletypewriters for the deaf",
+            "Text telephones (Telecommunications devices for deaf people)",
+            "Text telephones (Telecommunications devices for the deaf)"
+          ],
+          "label": "Telecommunications devices for deaf people"
+        }
+      },
+      "source": {
+        "definition": "Internet and data services and privacy, broadband access, public safety communications, communication security, television and radio, and voice services.",
+        "label": "Telecommunications"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r13": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Clinical genetics",
+            "Diseases--Genetic aspects",
+            "Heredity of disease"
+          ],
+          "label": "Medical genetics"
+        },
+        "b": {
+          "label": "Clinical medicine--Research"
+        },
+        "c": {
+          "alternate": [
+            "Medical immunology"
+          ],
+          "label": "Clinical immunology"
+        },
+        "d": {
+          "alternate": [
+            "Clinical thermometers",
+            "Thermometers and thermometry, Medical"
+          ],
+          "label": "Medical thermometers"
+        },
+        "e": {
+          "alternate": [
+            "Labs on chip"
+          ],
+          "label": "Labs on a chip"
+        },
+        "f": {
+          "alternate": [
+            "Indications, Clinical",
+            "Indications, Medical",
+            "Medical indications"
+          ],
+          "label": "Clinical indications"
+        },
+        "g": {
+          "alternate": [
+            "Biomedical research",
+            "Medical research"
+          ],
+          "label": "Medicine--Research"
+        },
+        "h": {
+          "alternate": [
+            "Clinical microbiology"
+          ],
+          "label": "Medical microbiology"
+        },
+        "i": {
+          "alternate": [
+            "Clinical investigators",
+            "Medical researchers"
+          ],
+          "label": "Medical research personnel"
+        },
+        "j": {
+          "alternate": [
+            "Clinical reasoning",
+            "Logic, Medical",
+            "Medical reasoning"
+          ],
+          "label": "Medical logic"
+        }
+      },
+      "source": {
+        "label": "Medical/Disease Research/Clinical Labs"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r14": {
+      "candidates": {
+        "a": {
+          "label": "Power (Social sciences)--History"
+        },
+        "b": {
+          "label": "Computer industry--Periodicals"
+        },
+        "c": {
+          "label": "Computer industry--United States"
+        },
+        "d": {
+          "label": "Computer industry--United States--History"
+        },
+        "e": {
+          "alternate": [
+            "Computer-related services industry"
+          ],
+          "label": "Computer service industry"
+        },
+        "f": {
+          "label": "Computer software industry--United States"
+        },
+        "g": {
+          "label": "Computer industry--United States--Directories"
+        },
+        "h": {
+          "label": "Computer service industry--United States"
+        },
+        "i": {
+          "label": "Computer industry--Directories"
+        },
+        "j": {
+          "label": "Computer industry"
+        }
+      },
+      "source": {
+        "label": "Computer Industry"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    },
+    "r15": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Educational equality",
+            "Educational equity",
+            "Educational inequality",
+            "Equal education",
+            "Equal educational opportunity",
+            "Equality of education",
+            "Equalization, Educational",
+            "Equity, Educational",
+            "Inequality, Educational",
+            "Opportunity, Equal educational"
+          ],
+          "label": "Educational equalization"
+        },
+        "b": {
+          "label": "Cantatas (Equal voices)"
+        },
+        "c": {
+          "label": "Equal pay for equal work"
+        },
+        "d": {
+          "alternate": [
+            "Bias, Job",
+            "Employment discrimination",
+            "Equal employment opportunity",
+            "Equal opportunity in employment",
+            "Fair employment practice",
+            "Job bias",
+            "Job discrimination",
+            "Race discrimination in employment"
+          ],
+          "label": "Discrimination in employment"
+        },
+        "e": {
+          "label": "Equal pay for equal work--Law and legislation"
+        },
+        "f": {
+          "alternate": [
+            "Alternative costs",
+            "Costs, Alternative",
+            "Costs, Opportunity",
+            "Implicit costs",
+            "Imputed costs"
+          ],
+          "label": "Opportunity costs"
+        },
+        "g": {
+          "alternate": [
+            "Amendments, Equal rights",
+            "ERAs (Equal rights amendments)"
+          ],
+          "label": "Equal rights amendments"
+        },
+        "h": {
+          "label": "Equal pay for equal work--United States"
+        },
+        "i": {
+          "alternate": [
+            "Second chances"
+          ],
+          "label": "Opportunity"
+        },
+        "j": {
+          "alternate": [
+            "Equal employment opportunity",
+            "Equal opportunity in employment"
+          ],
+          "label": "Affirmative action programs"
+        }
+      },
+      "source": {
+        "definition": "Civil rights and equal protection under the law in matters of age, color, disability, etc. Representation and discrimination in the workplace.",
+        "label": "Equal Opportunity"
+      },
+      "sourceVocabulary": "GAO Topics"
+    },
+    "r16": {
+      "candidates": {
+        "a": {
+          "alternate": [
+            "Conservation of resources",
+            "Natural resources conservation",
+            "Natural resources--Conservation",
+            "Resources conservation, Natural"
+          ],
+          "label": "Conservation of natural resources"
+        },
+        "b": {
+          "alternate": [
+            "Resource management (Natural resources)",
+            "Resources management (Natural resources)"
+          ],
+          "label": "Natural resources--Management"
+        },
+        "c": {
+          "alternate": [
+            "Communal natural resources",
+            "Community-owned natural resources"
+          ],
+          "label": "Natural resources, Communal"
+        },
+        "d": {
+          "label": "Natural resources--United States"
+        },
+        "e": {
+          "alternate": [
+            "Co-management of natural resources",
+            "Collaborative management of natural resources",
+            "Comanagement of natural resources",
+            "Cooperative management of natural resources",
+            "Natural resources--Collaborative management",
+            "Natural resources--Comanagement",
+            "Natural resources--Cooperative management"
+          ],
+          "label": "Natural resources--Co-management"
+        },
+        "f": {
+          "alternate": [
+            "National resources",
+            "Natural resources--Economic aspects",
+            "Resources, Natural"
+          ],
+          "label": "Natural resources"
+        },
+        "g": {
+          "alternate": [
+            "Exhaustible resources",
+            "Natural resources, Nonrenewable",
+            "Non-renewable natural resources",
+            "Nonrenewable natural resources--Economic aspects"
+          ],
+          "label": "Nonrenewable natural resources"
+        },
+        "h": {
+          "alternate": [
+            "Natural resources, Renewable",
+            "Renewable natural resources--Economic aspects",
+            "Renewable resources",
+            "Resources, Renewable natural"
+          ],
+          "label": "Renewable natural resources"
+        },
+        "i": {
+          "label": "Natural resources--China"
+        },
+        "j": {
+          "alternate": [
+            "Natural resources inventories"
+          ],
+          "label": "Natural resources surveys"
+        }
+      },
+      "source": {
+        "label": "Natural Resources"
+      },
+      "sourceVocabulary": "LDA General Issue Codes"
+    }
+  },
+  "targetVocabulary": "Library of Congress Subject Headings"
+}
