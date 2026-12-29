@@ -1158,7 +1158,7 @@ CAUTIONS = {
         "details": (
             "81 act names in research/evidence/law-names-and-house-rules-2026-12-29/names.tsv "
             "(13 whole-law names and 68 part- or section-range names) were checked by a Claude model against "
-            "short-title notes, and 50 whole-law index names that appear to name only one title were dropped "
+            "short-title notes, and 51 whole-law index names that appear to name only one title were dropped "
             "without individual verification. All other names come from the "
             "Code's own short titles or the House's index of popular names."
         ),

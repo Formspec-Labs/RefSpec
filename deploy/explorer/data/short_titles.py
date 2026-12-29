@@ -8,6 +8,7 @@ only that much of the law. A sentence whose reach is not printed is left out.
 import csv
 import lzma
 import re
+from collections import Counter
 from pathlib import Path
 
 EVIDENCE = Path(__file__).resolve().parents[3] / "research/evidence/law-names-and-house-rules-2026-12-29"
@@ -26,7 +27,7 @@ UNIT = r"(?P<unit>Act|title|division|subtitle|part|chapter|subchapter|section|jo
 ASIDE = r"(?P<aside>(?:,? as amended,?)? ?(?:\[[^\]]*(?:\[[^\]]*\][^\]]*)*\])?)"
 SAYS = re.compile(r"\b(?:may|shall|is to|can)(?: also)? be (?:cited|referred to|known)(?: and cited)?(?: to)? as (?:the )?")
 # Quotation marks inside the note's own are single, and a name can hold an apostrophe.
-QUOTED = re.compile(rf"provided.*?\b[Tt]his {UNIT}{ASIDE}[^\[‘“”]{{0,40}}? ?{SAYS.pattern}‘(?P<name>[^’]*(?:’(?!\.|,|”|$| or| and|;)[^’]*)*)’")
+QUOTED = re.compile(rf"provided.*?\b(?<![IVX)] of )[Tt]his {UNIT}{ASIDE}[^\[‘“”]{{0,40}}? ?{SAYS.pattern}‘(?P<name>[^’]*(?:’(?!\.|,|”|$| or| and|;)[^’]*)*)’")
 TOLD = re.compile(
     r"provided (?:in part )?that (?:such act|this Act|Pub\. L\. \d+-\d+|act \w+\.? \d+, \d{4}, ch\. \d+)\b[^“]*?"
     r"(?: (?:may|could|was to|shall))?(?: also)? be cited as (?:the )?“(?P<name>[^”]+)”",
@@ -38,7 +39,11 @@ TEXT = re.compile(rf"\bThis {UNIT} {SAYS.pattern}[“\"](?P<name>[^”\"]+)[”\
 INSIDE = re.compile(r"(?:Pub\. L\. \d+-\d+|Act .*?, ch\. \d+), (?!§|\w+\.? \d+, \d{4}|as )|[^“]*?§ ?[^“]*? ?\[[^“]*?\d{4}, \d+ Stat")
 # A bill that one section of another bill passed: "[div. B, title I, § 125 [§ 1]]".
 NESTED = re.compile(r"\[[^\]“]*§ ?[\w()-]+ ?\[§")
-SPAN = re.compile(r"\(§§ ?(\d+)\w?-(\d+)\w?\)")
+SHORT_TITLE = re.compile(r"^§+ ?\S+ Short title\b|\(\w\) ?Short title", re.IGNORECASE)
+SPAN = re.compile(r"[(\[]§§ ?(\d+)\w?(?:-|, )(\d+)\w?[)\]]")
+# The House sets right a law that names the wrong part: "This title [probably should be “subtitle”, meaning subtitle B ...".
+MEANT = re.compile(r"\[probably should be [“‘](?:this )?(\w+)", re.IGNORECASE)
+ADDED = re.compile(r", as added Pub\. L\. (\d+-\d+)")
 
 
 def read_credit(credit):
@@ -82,6 +87,8 @@ def tidy(name):
 def reach(unit, aside, part, section):
     """(title of the law, first and last section or None) that a name covers, or None where the words do not say."""
     number = number_of(section)
+    if meant := MEANT.search(aside):
+        unit = meant[1].lower()
     if unit in ("title", "division"):
         if unit == "division":
             # A bill can have divisions of its own: "div. B, § 1000(a)(7) [div. A, title VII, § 705]".
@@ -97,6 +104,19 @@ def reach(unit, aside, part, section):
     if span := SPAN.search(aside):
         return part, (int(span[1]), int(span[2]))
     return (part, (number, number)) if unit == "section" and number else None
+
+
+def reused_titles():
+    """(law, title) -> each section number -> the law that added it, for titles that Congress filled twice.
+
+    Title IV of the Clean Air Act was noise pollution in 1970 and acid rain in 1990, and both have a § 402.
+    """
+    adders = {}
+    for row in rows(CREDITS):
+        credit, added = read_credit(row["first"]), ADDED.search(row["first"])
+        if credit and added and "title" in credit[1]:
+            adders.setdefault(credit[:2], {}).setdefault(credit[2], set()).add(added[1])
+    return {place for place, sections in adders.items() if any(len(by) > 1 for by in sections.values())}
 
 
 def read_short_titles():
@@ -115,12 +135,16 @@ def read_short_titles():
                 continue
             law, part, section = credit
             number = number_of(section)
-            # Section 1 names the whole act, and section 601 names title VI unless it says "this part".
-            whole = number == 1 and (part or not INSIDE.match(re.sub(r"^(?!Pub)", "Act ", credits[row["title"], row["section"].lower()])))
-            covers = ("", None) if whole else None
-            if number > 1 and number == first[law, part] and said["unit"] != "part" and "title" in part:
+            unit, titled = said["unit"], "title" in part
+            within = INSIDE.match(re.sub(r"^(?!Pub)", "Act ", credits[row["title"], row["section"].lower()]))
+            covers = None
+            if titled and unit in ("title", "subchapter") and SHORT_TITLE.search(words):
+                # In a law of several titles, "this subchapter" is one of them: title I of the Securities Act of 1933.
                 covers = part, hundred(part, number)
-                covers = covers if covers[1] else None
+            elif number == 1 and (part or not within):
+                covers = "", None
+            elif titled and number == first[law, part] and unit != "part" and (span := hundred(part, number)):
+                covers = part, span  # Section 601 names title VI, unless it says "this part".
         elif "short title" in row["place"].lower():
             credit = read_credit(words.removeprefix("Act "))
             said = QUOTED.search(words) or TOLD.search(words)
@@ -136,4 +160,8 @@ def read_short_titles():
             continue
         if covers:
             found.setdefault(law, []).append((*covers, tidy(said["name"]), place, words.replace("’", "'")))
+    # Title III of Pub. L. 100-418 has four subtitles, and each goes by "this subchapter". None names the title.
+    for law, names in found.items():
+        shared = Counter((part, span) for part, span, _, place, _ in names if part and "note" not in place)
+        found[law] = [one for one in names if "note" in one[3] or shared[one[:2]] < 2]
     return found

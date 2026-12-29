@@ -25,18 +25,18 @@ EVIDENCE = ROOT / "research/evidence/law-names-and-house-rules-2026-12-29"
 INDEX = ROOT / "portfolio/distributions/usc-act-index-2026-08-22/usc-popular-names.parquet"
 sys.path.insert(0, str(ROOT / "deploy/explorer/data"))
 from read import Records, law_name, read_act_names, read_laws
-from short_titles import CREDITS, number_of, read_credit, read_short_titles, rows
+from short_titles import ADDED, CREDITS, number_of, read_credit, read_short_titles, reused_titles, rows
 
 # Titles that Congress enacted as law. Their first credit is the law that rewrote the title, which nobody cites.
 ENACTED = {1, 3, 4, 5, 9, 10, 11, 13, 14, 17, 18, 23, 26, 28, 31, 32, 35, 36, 37, 38, 39, 40, 41, 44, 46, 49, 51, 54}
 
 
 def read_names():
-    """law -> [(title of the law, first and last section or None, name, another name)], the narrowest first."""
+    """law -> [(title of the law, first and last section or None, name, another name, None)], the narrowest first."""
     names = {}
     for row in read_act_names():
         span = (int(row["first"]), int(row["last"])) if row["first"] else None
-        names.setdefault(row["law"], []).append((row["part"], span, row["name"], row["also"]))
+        names.setdefault(row["law"], []).append((row["part"], span, row["name"], row["also"], None))
     for found in names.values():
         found.sort(key=lambda one: (not one[1], not one[0]))
     return names
@@ -67,20 +67,25 @@ def whole_names(db):
 
 
 def told_names(whole):
-    """law -> [(title of the law, first and last section or None, name, "")] in the Code's own words.
+    """law -> [(title of the law, first and last section or None, name, "", the laws that it came with or None)] in the Code's own words.
 
     A name that the index has too keeps the index's spelling and its second name. Two names for one whole law are left out.
+    So is a whole law's name from the index that the Code gives to one title, which is dropped from ``whole``.
     """
-    names = {}
+    names, reused = {}, reused_titles()
     for law, found in read_short_titles().items():
         known, whole_ones = whole.get(law, ("", "")), set()
+        if known[0].casefold() in {name.casefold() for part, span, name, *_ in found if part or span}:
+            known = whole.pop(law) and ("", "")
         for part, span, name, _, words in found:
             if part or span:
-                names.setdefault(law, []).append((part, span, name, ""))
+                # In a title that Congress filled twice, the name is for the sections of the law that it came with.
+                by = frozenset(re.findall(r"\d+-\d+", words)) if (law, part) in reused else None
+                names.setdefault(law, []).append((part, span, name, "", by))
             elif not (known[0] and known[0].casefold() in words.casefold()):
                 whole_ones.add(name)
         if len(whole_ones) == 1:
-            names.setdefault(law, []).append(("", None, whole_ones.pop(), ""))
+            names.setdefault(law, []).append(("", None, whole_ones.pop(), "", None))
     return names
 
 
@@ -98,9 +103,11 @@ def build() -> bytes:
             raise SystemExit(f"Two source credits for {place}")
         seen.add(place)
         law, part, section = credit
-        number, fits = number_of(section), []
+        number, fits, added = number_of(section), [], ADDED.search(row["first"])
         for rank, names in enumerate((checked.get(law, ()), told.get(law, ()))):
-            for its_part, span, *name in names:
+            for its_part, span, *name, by in names:
+                if by and not (added and added[1] in by):
+                    continue
                 if (its_part in ("", part) or (its_part and part.startswith(f"{its_part}, "))) and (
                     not span or span[0] <= number <= span[1]
                 ):

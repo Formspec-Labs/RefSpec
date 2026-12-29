@@ -7534,8 +7534,12 @@ names of their own. The House's index of popular names misses many acts that the
 - `short-titles.tsv.xz` holds every such sentence. `deploy/explorer/data/short_titles.py` reads which part of its law each
   covers: the act, a title, a division, a printed range of sections, or one section. Where the words print no reach, as
   with "this subtitle" alone, the name is left out.
-- The narrowest name wins, then a checked name, the Code's, and the index's. 684 sections gain a name and 3,779 still have
-  none.
+- The narrowest name wins, then a checked name, the Code's, and the index's. 691 sections gain a name. 3,796 have none, 24 of
+  them because the only name for the law turned out to be that of another title.
+- A name that the Code gives to one title is never the whole law's, whatever the index says. The Investment Advisers Act is
+  not part of the Investment Company Act: the act of 1940 holds both.
+- Congress can fill a title twice. Title IV of the Clean Air Act was noise in 1970 and acid rain in 1990, with two sections
+  402. There the 1970 name goes only to the sections that the law of 1970 added.
 - `within` holds the larger law's name when `name` is that of one part. A page says "the Consumer Financial Protection Act
   of 2010 (part of the Dodd-Frank Wall Street Reform and Consumer Protection Act)", so the familiar name is not lost.
 - A law can pass other bills by reference, and each bill has a title I of its own. The clause that passed the bill is part

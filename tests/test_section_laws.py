@@ -63,6 +63,11 @@ def test_a_credit_starts_with_the_law_that_the_section_is_part_of(credit, read):
         (("2", "1903"), "Consolidated Appropriations Act, 2001", ""),
         # One section of one of those bills passed a tenth.
         (("16", "460ppp-1"), "Black Rock Desert-High Rock Canyon Emigrant Trails National Conservation Area Act of 2000", ""),
+        # Title IV of the Clean Air Act was noise pollution in 1970 and acid rain in 1990, and both have a § 402.
+        (("42", "7641"), "Noise Pollution and Abatement Act of 1970", ""),
+        (("42", "7651a"), "Clean Air Act", ""),
+        # The House says that "this title" should be "subtitle", with its sections.
+        (("34", "12291"), "Violence Against Women Act of 1994", ""),
         # The credit prints title II by mistake.
         (("16", "1455a"), "Coastal Zone Management Act of 1972", ""),
         # "This part" in 20 U.S.C. 7541 is not title VI of the law.
@@ -97,8 +102,12 @@ def test_a_name_for_one_title_keeps_the_name_of_the_whole_law():
         "Dodd-Frank Wall Street Reform and Consumer Protection Act",
     )
     assert laws["33", "1251"].within == ""
+    # One act of 1940 holds two, side by side. The index gives its first title's name to the whole.
+    assert (laws["15", "80b-1"].name, laws["15", "80b-1"].within) == ("Investment Advisers Act of 1940", "")
+    assert laws["15", "80a-1"].name == "Investment Company Act of 1940"
     assert not [law for law in laws.values() if law.within == law.name and law.name]
     assert not [law for law in laws.values() if re.search(r"[\[\]“”‘’]", law.name + law.within)]
+    assert not [law for law in laws.values() if "``" in law.name + law.within]
 
 
 @pytest.mark.parametrize(
@@ -111,6 +120,8 @@ def test_a_name_for_one_title_keeps_the_name_of_the_whole_law():
         ("division", "", "div. B, §1000(a)(7), div. A, title VI", "601", ("div. B, §1000(a)(7), div. A", None)),
         ("act", "", "§1(a)(9), title I", "101", ("§1(a)(9)", None)),
         ("section", "", "title V", "596", ("title V", (596, 596))),
+        ("title", ' [probably should be “subtitle”, meaning subtitle B (§§ 40201-40295)]', "title IV", "40201", ("title IV", (40201, 40295))),
+        ("act", " [probably should be ‘this title’, enacting this chapter]", "title II", "201", ("title II", (200, 299))),
         # Nothing printed says how far these reach.
         ("subtitle", "", "title I", "101", None),
         ("part", "", "title VI", "6301", None),
