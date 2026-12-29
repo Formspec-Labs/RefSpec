@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from plain import INTERNAL, event_key, name_note, notes, speak
+from plain import INTERNAL, citation, event_key, name_note, notes, speak, status
 from read import DEFINITIONS, ROOT
 
 
@@ -85,3 +85,28 @@ def test_every_kind_of_id_has_words_for_visitors():
     for path in DEFINITIONS.glob("*.json"):
         item = json.loads(path.read_text())
         speak("id", path.stem, {}, item.get("description"))
+
+
+def test_a_citation_loses_the_registrys_numbers():
+    assert (
+        citation("Federal Register agency roster description of 41, X Board")
+        == "Federal Register's page on the X Board"
+    )
+    assert citation("91 FR 73616 (2026-11-16), the first Register document tagged FR 627") == "91 FR 73616 (2026-11-16)"
+
+
+def test_a_matched_code_does_not_say_that_nothing_matches():
+    x = {"unmatched": "no held roster"}
+    speak("regsgov", "MMA", x, None, matched=True)
+    assert "unmatched" not in x
+
+
+def test_a_renamed_agency_was_not_replaced():
+    event = {"from": [["agency/old", "Old"]], "became": True}
+    assert status("old", {"events": [event]}, "Replaced by another agency") == "Renamed"
+    assert (
+        status("old", {"events": [{**event, "became": False}]}, "Replaced by another agency")
+        == "Replaced by another agency"
+    )
+    assert status("new", {"events": [event]}, None) is None
+    assert status("mines", {"ended": "It ended."}, None) == "Closed"

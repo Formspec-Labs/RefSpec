@@ -7538,5 +7538,6 @@ to each other, such as "no held entity roster contains a same-entity resource".
 - An agency is "Closed" when the Federal Register's own description says that it ended. `plain.json` quotes that sentence
   for 30 agencies, and the build stops when the description no longer has it. The National Institute for Literacy's
   description does not say so, and it stays as it is until a source is in hand.
+- A rename is "Renamed", and the Thrift Supervision Office "closed" on a day after its work had moved.
 - "Checked by RefSpec reviewers" is now "Decided by RefSpec". The records name the owner for the registry's matches and AI
   reviewers for others, so one word for both was wrong.

@@ -40,7 +40,15 @@ def name_note(text):
     text = re.sub(rf"\({AGENCY}[,;] ", "(", text)
     text = re.sub(rf", {AGENCY}\)", ")", text)
     text = re.sub(r"(?:[;,] |,? and |,? but )?\bno held roster (?:holds|contains|names)[^.;,]*", "", text)
-    return re.sub(r"\bholds (it|its|only|their)\b", r"lists \1", text)
+    return re.sub(r"\bholds (it|its|only|their)\b", r"lists \1", text).replace(" .", ".")
+
+
+def citation(cite):
+    """A public record's name, without the registry's number for the agency."""
+    cite = re.sub(
+        r"^Federal Register agency roster (?:description|record)(?: of)? \d+, ", "Federal Register's page on the ", cite
+    )
+    return re.sub(r", the first \w+ document tagged FR \d+$", "", cite)
 
 
 def event_key(event):
@@ -48,13 +56,15 @@ def event_key(event):
     return f"{event['date']} {event['from'][0][0].partition('/')[2]}"
 
 
-def speak(slug, local, x, about):
+def speak(slug, local, x, about, *, matched=False):
     """Put plain words in a record's notes, and return its description."""
     said, key = notes(), f"{slug}/{local}"
     if slug == "id":
         # A definition's usage note is for the people who load the codes. Only a rewritten one is for a visitor.
         x["usage"] = said["usage"].get(local)
         about = said["about"].get(local, about)
+    if matched:  # A later decision found the agency.
+        x.pop("unmatched", None)
     if x.get("unmatched"):
         x["unmatched"] = said["unmatched"].get(local, x["unmatched"])
     for event in x.get("events", []) if slug == "agency" else ():
@@ -62,9 +72,12 @@ def speak(slug, local, x, about):
         if note is None:
             raise SystemExit(f"plain.json has no words for the change {event_key(event)!r}")
         event["became"] = note.get("became", False)
-        event["to"] = [
-            [there, name, note.get("took", {}).get(there.partition("/")[2])] for there, name, *_ in event["to"]
-        ]
+        if note.get("closed"):  # The work had moved before the day that the agency closed.
+            event["closed"] = True
+        took = note.get("took", {})
+        names = {there: name for there, name, *_ in event["to"]}
+        event["to"] = [[there, name, took.get(there.partition("/")[2])] for there, name in names.items()]
+        event["records"] = [[citation(cite), url] for cite, url in event.get("records", [])]
         event["why"], event["basis"] = [note["why"]] if "why" in note else [], None
     if x.get("closed"):
         x["closed"] = [x["closed"][0], said["closed"].get(local, x["closed"][1]), x["closed"][2]]
@@ -79,6 +92,7 @@ def speak(slug, local, x, about):
             x["ended"] = quote
     shown = [x.get("usage"), x.get("unmatched"), *[w for e in x.get("events", []) for w in e.get("why", [])]]
     shown += [took for e in x.get("events", []) for *_, took in e["to"]] if slug == "agency" else []
+    shown += [cite for e in x.get("events", []) for cite, _ in e.get("records", [])] if slug == "agency" else []
     shown += [n[2] for n in x.get("names", [])] if slug == "agency" else []
     shown += [why for _, why in x.get("no", [])] + (x["closed"][1:2] if x.get("closed") else [])
     shown += [about] if slug == "id" else []
@@ -88,16 +102,29 @@ def speak(slug, local, x, about):
     return about
 
 
+def status(local, x, before):
+    """What a page and a search result say of an agency that is gone."""
+    onward = [
+        e
+        for e in x.get("events", [])
+        if not e.get("open") and any(there == f"agency/{local}" for there, _ in e["from"])
+    ]
+    if onward and all(e["became"] for e in onward):
+        return "Renamed"
+    return before or ("Closed" if x.get("ended") else None)
+
+
 SPOKEN = {"agency", "regsgov", "id"}
 
 
 def speak_plainly(records):
     """Give every agency, code and kind of ID its plain words. An agency that its publisher says has ended is closed."""
-    for row in records.rows:
+    matched = {end for a, b, group, *_ in records.edges if group == "same" for end in (a, b)}
+    for index, row in enumerate(records.rows):
         if row["list"] in SPOKEN:
-            row["about"] = speak(row["list"], row["local"], row["x"], row.get("about"))
-            if row["x"].get("ended"):
-                row["status"] = row.get("status") or "Closed"
+            row["about"] = speak(row["list"], row["local"], row["x"], row.get("about"), matched=index in matched)
+            if row["list"] == "agency":
+                row["status"] = status(row["local"], row["x"], row.get("status"))
 
 
 def speak_in(out):
@@ -109,10 +136,11 @@ def speak_in(out):
         spoken = [row for row in rows if slugs[row["l"]] in SPOKEN]
         for row in spoken:
             x = row.setdefault("x", {})
-            if about := speak(slugs[row["l"]], row["k"], x, row.get("d")):
+            matched = any(group == "same" for group, *_ in row.get("e", []))
+            if about := speak(slugs[row["l"]], row["k"], x, row.get("d"), matched=matched):
                 row["d"] = about
-            if x.get("ended"):
-                row["s"] = row.get("s") or "Closed"
+            if slugs[row["l"]] == "agency" and (now := status(row["k"], x, row.get("s"))):
+                row["s"] = now
         if spoken:
             data = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode()
             path.write_bytes(gzip.compress(data, 9, mtime=0))

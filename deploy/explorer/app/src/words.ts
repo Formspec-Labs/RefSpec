@@ -169,5 +169,6 @@ export function language(code: string): string {
 }
 
 /** Printed wherever the site says that no regulation leads to a law. */
-export const LIMIT = 'That does not prove that none rests on it. Some regulations cite only the first section of a law, followed by “et seq.”, and RefSpec does not guess where that ends.';
+export const ONLY_FIRST = 'Some regulations cite only the first section of a law, followed by “et seq.”, and RefSpec does not guess where that ends.';
+export const LIMIT = `That does not prove that none rests on it. ${ONLY_FIRST}`;
 export const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;

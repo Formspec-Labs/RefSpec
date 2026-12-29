@@ -16,9 +16,11 @@ const Links = ({ refs }: { refs: Ref[] }) => (
 );
 
 /** Agency names take "the" in a sentence, as the Customs Service does and U.S. Customs and Border Protection does not. */
-const Named = ({ refs }: { refs: Ref[] }) => (
-  <>{refs.map(([key, name], i) => <>{i > 0 && (i === refs.length - 1 ? ' and ' : ', ')}{key.startsWith('agency/') && !/^(The |U\.S\. |ACTION$)/i.test(name) && 'the '}<a href={url.record(key)}>{name}</a></>)}</>
+const Named = ({ refs, state = '' }: { refs: Ref[]; state?: string }) => (
+  <>{refs.map(([key, name], i) => <>{i > 0 && (i === refs.length - 1 ? ' and ' : ', ')}{key.startsWith('agency/') && !/^(The |U\.S\. |ACTION$)/i.test(name) && 'the '}<a href={url.record(key)}>{state && name.endsWith(state) ? name.slice(0, -state.length) : name}</a></>)}</>
 );
+/** The state in a county's name, which a sentence on that county need not repeat. */
+const stateOf = (name: string) => name.slice(name.lastIndexOf(','));
 
 /** Everyone in the list of sources states each of these links. */
 type Edge = [Group, Source[], Neighbor[]];
@@ -63,11 +65,11 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     const to = results(next);
     if (next.open) return plain(<>Its work began to move to <Named refs={to} /> on {day(next.date)}, but it is still in place. {writes}</>);
     const latest = past.latest.filter(([k]) => k !== key && !to.some(([t]) => t === k));
-    const said = list.slug === 'county' ? <>Census data has used <Links refs={to} /> in its place since {day(next.date)}.</> : next.became ? <>It became <Named refs={to} /> on {day(next.date)}.</> : <>Its work went to <Named refs={to} /> on {day(next.date)}.</>;
+    const said = list.slug === 'county' ? <>Census data has used <Named refs={to} state={stateOf(item.n)} /> in its place since {day(next.date)}.</> : next.became ? <>It became <Named refs={to} /> on {day(next.date)}.</> : next.closed ? <>It closed on {day(next.date)}. Its work had gone to <Named refs={to} />.</> : <>Its work went to <Named refs={to} /> on {day(next.date)}.</>;
     return plain(<>{said}{latest.length > 0 && latest.length < 4 && <> That line now leads to <Named refs={latest} />.</>}</>);
   }
   if (x.closed) return plain(<>It ended on {day(x.closed[0])}.</>);
-  if (x.ended) return plain(<>It has ended. The {list.publisher} says: “{/^\p{Ll}/u.test(x.ended) && '… '}{x.ended.replace(/\.$/, '')}.”</>);
+  if (x.ended) return plain(<>It has ended. The {list.publisher} says: “{/^\p{Ll}/u.test(x.ended) && '… '}{x.ended.endsWith('.') ? x.ended : `${x.ended} …`}”</>);
   if (past?.events.length) return plain(<>It is still in place after the changes below. {writes}</>);
   if (writes) return plain(writes);
   const use = inGroup(edges, 'use');
@@ -145,7 +147,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
 };
 
 /** What a dated change did, between the old names and the new ones. */
-const change = (e: AgencyEvent, county: boolean) => (county ? 'gave way in Census data to' : e.open ? 'began to hand over to' : e.became ? 'became' : 'handed over to');
+const change = (e: AgencyEvent, county: boolean) => (county ? 'gave way in Census data to' : e.open ? 'began to hand over to' : e.closed ? 'closed. Its work had gone to' : e.became ? 'became' : 'handed over to');
 
 function Timeline({ events, county }: { events: AgencyEvent[]; county: boolean }) {
   return (
@@ -153,7 +155,7 @@ function Timeline({ events, county }: { events: AgencyEvent[]; county: boolean }
       {events.map((e) => (
         <li>
           <b>{day(e.date)}</b>
-          <Links refs={e.from} /> {change(e, county)} <Named refs={results(e)} />.
+          <Links refs={e.from} /> {change(e, county)} <Named refs={results(e)} state={county ? stateOf(e.from[0][1]) : ''} />.
           {e.basis && <small>{e.basis}</small>}
           {e.records.length > 0 && <small>Source: {e.records.map(([cite, href], i) => <>{i > 0 && ', '}<a href={href}>{cite}</a></>)}</small>}
           {(e.why.length > 0 || e.to.some(([, , took]) => took)) && (
@@ -558,8 +560,8 @@ export function Record({ id }: { id: string }) {
         const { content, usesDescription } = answerFor({ item, list, edges, past });
         // An agency of today opens with what it does. One that ended or changed opens with that.
         const lead = list.slug === 'agency' && !item.s && item.d ? purpose(item.d) : '';
-        const answer = lead && usesDescription ? null : content;
-        const told = (usesDescription && !lead) || Boolean(list.slug === 'law' && item.x?.act && item.d);
+        const answer = list.slug === 'agency' && usesDescription ? null : content;
+        const told = (usesDescription && list.slug !== 'agency') || Boolean(list.slug === 'law' && item.x?.act && item.d);
         return (
           <>
             <div class="rec">
@@ -569,7 +571,7 @@ export function Record({ id }: { id: string }) {
                 <p class="try">{item.c && item.c !== item.n && <code>{item.c}</code>}{item.p && <span>{item.p}</span>}{item.s && <span>{item.s}</span>}</p>
               )}
               {lead && <><p class="state">{lead}</p><Says>The {list.publisher} describes it this way</Says></>}
-              {answer ? <p class="state">{answer}</p> : !lead && !item.d && <p class="quiet">{list.about}</p>}
+              {answer ? <p class="state">{answer}</p> : !lead && !item.d && <p class="quiet">{list.name}: {list.about}</p>}
               {rulesSaid(edges)}
               {['subjects', 'world'].includes(list.collection) && <IdeaLinks item={item} />}
               {list.slug === 'omb-form' && item.x && <FormHistory x={item.x} date={list.date} edges={edges} />}

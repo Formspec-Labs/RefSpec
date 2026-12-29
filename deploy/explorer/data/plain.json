@@ -24,7 +24,7 @@
     "2010-06-18 minerals-management-service": {"became": true, "why": "An order of the Secretary of the Interior renamed it."},
     "2010-12-22 national-commission-on-libraries-and-information-science": {"took": {"institute-of-museum-and-library-services": "All of its functions, with its staff, assets and unspent funds."}, "why": "The Museum and Library Services Act of 2010 became law on this day."},
     "2011-10-01 ocean-energy-management-regulation-and-enforcement-bureau": {"took": {"ocean-energy-management-bureau": "Management of offshore energy, such as leasing, planning and environmental studies.", "safety-and-environmental-enforcement-bureau": "Safety and environmental enforcement, such as permits, inspections, penalties and oil spill response."}, "why": "A rule divided the regulations of the old bureau between the two new ones and gave this day."},
-    "2011-10-19 thrift-supervision-office": {"took": {"federal-deposit-insurance-corporation": "State savings associations.", "federal-reserve-system": "Savings and loan holding companies.", "consumer-financial-protection-bureau": "Consumer financial protection.", "comptroller-of-the-currency": "Federal savings associations, and most rules for all savings associations."}, "why": "The Dodd-Frank Act moved the work on July 21, 2011. The Office was abolished 90 days later, on the day shown."},
+    "2011-10-19 thrift-supervision-office": {"took": {"federal-deposit-insurance-corporation": "State savings associations.", "federal-reserve-system": "Savings and loan holding companies.", "consumer-financial-protection-bureau": "Consumer financial protection.", "comptroller-of-the-currency": "Federal savings associations, and most rules for all savings associations."}, "closed": true, "why": "The Dodd-Frank Act moved the work on July 21, 2011. The Office was abolished 90 days later, on the day shown."},
     "2026-06-24 food-and-nutrition-service": {"became": true, "why": "The heading of its chapter of the Code of Federal Regulations changed on this day. RefSpec could not read the Agriculture Department's own order."},
     "2026-07-10 ocean-energy-management-bureau": {"took": {"marine-minerals-administration": "The offshore energy, minerals, safety and environmental work of both bureaus."}, "why": "An order of the Secretary of the Interior took effect on this day. Both bureaus keep their authority while the work moves, and both still publish."}
   },
@@ -94,8 +94,7 @@
     "BSC": "The agency lists that RefSpec has do not name this council.",
     "USC": "The agency lists that RefSpec has name the judicial branch, the courts and their Administrative Office one by one. None of them is the same as this code.",
     "NCRIRS": "The agency lists that RefSpec has do not name this temporary commission. It studied the Internal Revenue Service and was not part of it.",
-    "PCSCOTUS": "The agency lists that RefSpec has do not name this presidential commission. It studied the Supreme Court and was not part of it.",
-    "MMA": "The Federal Register now lists the Marine Minerals Administration. RefSpec has not matched this code to it yet."
+    "PCSCOTUS": "The agency lists that RefSpec has do not name this presidential commission. It studied the Supreme Court and was not part of it."
   },
   "about": {
     "org-id": "RefSpec's own ID for an organization, such as an agency, a company, a nonprofit or a committee.",

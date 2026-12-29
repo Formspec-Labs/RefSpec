@@ -135,7 +135,7 @@ export function Rows({ rows, start = 8 }: { rows: Line[]; start?: number }) {
       </ul>
       {left > 0 && (
         <button type="button" class="more" onClick={() => setShown(shown + 200)}>
-          Show {left > 200 ? `200 more (${count(left)} left)` : `${count(left)} more`}
+          Show {left > 200 ? `200 more (${count(left)} left on this page)` : `${count(left)} more`}
         </button>
       )}
     </>

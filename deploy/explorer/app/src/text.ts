@@ -48,7 +48,7 @@ const ABBREVIATED = /(?:\b(?:\p{Lu}|No|Nos|Inc|Dr|Mr|Ms|Mrs|St|Jr|Pub|Stat|Sec|J
 const ORIGIN = /\b(established|created|authorized|founded|organized|formed|transferred|renamed|abolished|terminated|redesignated|subagency)\b/i;
 const DOES = /\b(mission|purpose|responsible|responsibility|charged with|regulates|oversees|administers|enforces|protects|provides|ensures|promotes|advises|conducts|manages|supports|coordinates|develops)\b/;
 /** A sentence that leans on the one before it can't open a page. "It" is the agency under the page's own heading. */
-const LEANS = /^(This|These|Those|They|Such|In addition|However|Specifically|To|As in|Congress passed|It does so|The (act|law|plan|order|reorganization))\b/i;
+const LEANS = /^(This|These|Those|They|Such|In addition|However|Specifically|To|As in|Since|Congress passed|It does so|The (act|law|plan|order|reorganization))\b/i;
 const LONGEST_LEAD = 320;
 
 function sentences(text: string): string[] {

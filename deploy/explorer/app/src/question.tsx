@@ -18,8 +18,8 @@ export const calledLine = (title: Title, q: string): Line => {
   const line = lineOf(title);
   const same = [title.label, title.code].some((name) => name && fold(name) === fold(q));
   if (same || /\d/.test(q)) return line;
-  // A name that leads to an agency can be the name of a part of it.
-  return { ...line, note: <>{line.note}<small>{line.key.startsWith('agency/') ? `Also listed under “${q}”` : `Another name for “${q}”`}</small></> };
+  // It can be another name, a wider thing or the whole that a part belongs to: "flu" is listed under Infectious disease.
+  return { ...line, note: <>{line.note}<small>Listed under “{q}”</small></> };
 };
 
 const idKey = (local: string) => `id/${local}`;
@@ -79,11 +79,12 @@ export const OneThing = ({ path = '/search/' }: { path?: string }) => (
   <>Search for one thing at a time, such as {['popcorn', 'toys'].map((word, i) => <>{i > 0 && ' or '}<a href={`${path}?q=${word}`}>{word}</a></>)}.</>
 );
 
-/** The regulations whose title has the words, then those whose title has another name for the same thing. */
-export async function titledRules(text: string, all: number[], lists: Uint8Array, ...ideas: (Idea | null)[]) {
+/** The regulations whose title has the words, then those whose title has a related name. A second meaning can be a wider thing, as
+ * Aircraft is for drones, so it counts only when the first has none. */
+export async function titledRules(text: string, all: number[], lists: Uint8Array, idea: Idea | null, second: Idea | null) {
   const said = await titleRules(text, all, lists);
   const known = new Set(said.map(({ local }) => local));
-  return { said, renamed: ideas.flatMap((idea) => idea?.p ?? []).filter(([part]) => !known.has(part) && known.add(part)) };
+  return { said, renamed: (idea?.p ?? second?.p ?? []).filter(([part]) => !known.has(part) && known.add(part)) };
 }
 
 export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<typeof titledRules>> & { q: string; start?: number }) => (
@@ -91,7 +92,7 @@ export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<type
     {said.length > 0 && <><h2>Regulations with “{q}” in the title</h2><Rows rows={said.map((t) => lineOf(t, false))} start={start} /></>}
     {renamed.length > 0 && (
       <>
-        <h2>Regulations that use another name for it</h2>
+        <h2>Regulations with a related name</h2>
         <Rows rows={renamed.map(([part, label, code, name]) => ({ key: `cfr/${part}`, label, code, note: <small>Matches “{name}”</small> }))} start={start} />
       </>
     )}

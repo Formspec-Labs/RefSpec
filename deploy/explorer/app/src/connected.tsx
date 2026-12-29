@@ -4,7 +4,7 @@ import { listOf, manifest, record } from './data.ts';
 import { explorerKeyForDataset } from './ddkLive.ts';
 import type { LiveGraphHop, LiveGraphPath } from './fastGraph.ts';
 import { Kind, lined, Rows, Section, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
-import { capital, count, day, KINDS, LIMIT, many, said, TIES } from './words.ts';
+import { capital, count, day, KINDS, many, ONLY_FIRST, said, TIES } from './words.ts';
 
 const TRY: [a: string, b: string, name: string, why: string][] = [
   ['agency/agriculture-department', 'fr-topic/019fc4eb-9000-7cd1-98ad-88997d70d704', 'The Agriculture Department and fire prevention', 'A bear with a hat has his own regulation'],
@@ -233,7 +233,7 @@ function Nothing({ answer: { a, b, found } }: { answer: Answer }) {
       {found.latest.map((all, n) => all.length > 0 && (
         <p>Its work went to others that write regulations today. Ask about one of them instead: {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
       ))}
-      {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>{LIMIT}</p>}
+      {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>A regulation may still rest on {[a, b].filter(({ at }) => ['law', 'usc'].includes(slugOf(at))).map(nameOf).join(' or ')}. {ONLY_FIRST}</p>}
       <p>The lists show direct links and shared records. Longer chains can connect almost any two records.</p>
     </div>
   );
