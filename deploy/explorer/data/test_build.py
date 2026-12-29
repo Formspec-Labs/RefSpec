@@ -23,3 +23,17 @@ def test_adding_or_changing_an_entity_link_changes_the_explorer_version(tmp_path
     one = build.build_version({}, [])
     path.write_text(f"{header}\n{first} (rechecked)\n")
     assert len({empty, one, build.build_version({}, [])}) == 3
+
+
+@pytest.mark.parametrize("attr", ["CROSSWALK_FILES", "AGROVOC_EVIDENCE_FILES"])
+def test_crosswalk_and_agrovoc_evidence_files_change_the_explorer_version(tmp_path, monkeypatch, attr):
+    originals = getattr(build, attr)
+    copies = []
+    for src in originals:
+        dst = tmp_path / src.name
+        dst.write_bytes(src.read_bytes())
+        copies.append(dst)
+    monkeypatch.setattr(build, attr, tuple(copies))
+    before = build.build_version({}, [])
+    copies[0].write_bytes(copies[0].read_bytes() + b"\n")
+    assert build.build_version({}, []) != before

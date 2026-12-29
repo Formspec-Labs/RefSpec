@@ -18,9 +18,12 @@ AGROVOC_EVIDENCE_FILES = tuple(EVIDENCE / name for name in PINS)
 # Keep publisher statements in the evidence even where their scopes disagree.
 # The evidence README records the context on each side.
 REFUSED = {
+    ("c_11768", "lcsh/sh85071079"),  # information dissemination vs. jurisdiction, territorial
     ("c_14093", "lcsh/sh85117635"),  # equipment vs. natural satellites
+    ("c_28514", "lcsh/sh85070999"),  # pumping vs. jumping
     ("c_28588", "lcsh/sh85133722"),  # tempering food vs. metals
     ("c_29483", "lcsh/sh2002000839"),  # adenylate vs. guanylate cyclase
+    ("c_31152", "lcsh/sh85006955"),  # Arctica (clam genus) vs. Arctic regions
     ("c_35126", "lcsh/sh85136889"),  # genetic transcription vs. writing
     ("c_3823", "lcsh/sh85064799"),  # incorporating soil amendments vs. corporations
     ("c_6111", "lcsh/sh85104929"),  # population dynamics vs. population transfers
@@ -101,7 +104,11 @@ def add_definitions(held, described):
     """Use FAO definitions only as a fallback for directly matched Library headings."""
     if "agrovoc" not in held.number:
         return
-    headings = {c: k for c, k in rows("agrovoc-lcsh-exact.tsv") if (c, k) not in REFUSED}
+    by_concept = defaultdict(set)
+    for concept, key in rows("agrovoc-lcsh-exact.tsv"):
+        if (concept, key) not in REFUSED:
+            by_concept[concept].add(key)
+    headings = {c: next(iter(ks)) for c, ks in by_concept.items() if len(ks) == 1}
     missing = {row["k"]: row for row in described if "d" not in row}
     for concept, predicate, _, text in rows("agrovoc-definitions.tsv"):
         if predicate == "definition" and (row := missing.pop(headings.get(concept), None)):

@@ -22,6 +22,8 @@ from pathlib import Path
 
 import duckdb
 import orjson
+from agency_crosswalks import CROSSWALK_FILES
+from agrovoc_links import AGROVOC_EVIDENCE_FILES
 from cfr import AGENCIES, PARTS, SUBJECTS, read_rows
 from extra import (
     ARCHIVES_DATE,
@@ -225,6 +227,8 @@ def build_version(pins, without):
         VERIFIED,
         AGENCY_MATCHES,
         PLACE_MATCHES,
+        *CROSSWALK_FILES,
+        *AGROVOC_EVIDENCE_FILES,
         *sorted(DEFINITIONS.glob("*.json")),
         AGENCIES,
         PARTS,
@@ -241,6 +245,7 @@ def build_version(pins, without):
         *sorted((PACKAGE / executive_orders.RESOURCE).glob("*.tsv")),
         PACKAGE / omb_inventory.AGENCY_RESOURCE,
     ]:
+        stamp.update(f"\0{path.name}\0".encode())
         stamp.update(path.read_bytes())
     stamp.update(" ".join(sorted(without)).encode())
     return stamp.hexdigest()[:12]

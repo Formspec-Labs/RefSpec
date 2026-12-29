@@ -735,3 +735,23 @@ def test_atlas_loads_matches_before_account_and_regulations_links(monkeypatch, t
         )
     assert _agency_accounts(r) == [(r.keys[USDA], r.keys["treasury-account/012X0100"])]
     assert r.at(USDA)["x"]["codes"] == [["Regulations.gov", "USDA"]]
+
+
+def test_unclosed_quote_in_crosswalk_tsv_fails_closed(tmp_path):
+    broken = tmp_path / "broken.tsv"
+    broken.write_text(
+        "\t".join(REQUIRED_COLUMNS) + "\n"
+        'sam-org/1\tA\tagency/a\tA\texact_official_name\t"unclosed note\n'
+        "sam-org/2\tB\tagency/b\tB\texact_official_name\tsecond row\n"
+    )
+    with pytest.raises(SystemExit, match="embedded newline"):
+        read_crosswalk(broken)
+
+
+def test_alias_key_inversion_handles_trailing_of():
+    from agency_crosswalks import _alias_keys
+
+    assert "federal reserve bank of new york" in set(_alias_keys("NEW YORK, FEDERAL RESERVE BANK OF"))
+    assert "board of governors of federal reserve system" in set(
+        _alias_keys("FEDERAL RESERVE SYSTEM, BOARD OF GOVERNORS")
+    )

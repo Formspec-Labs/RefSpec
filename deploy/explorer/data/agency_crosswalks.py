@@ -103,8 +103,11 @@ def read_crosswalk(path: Path) -> list[dict[str, str]]:
         if None in row:
             raise SystemExit(f"{path}:{idx} has surplus columns")
         for col in REQUIRED_COLUMNS:
-            if row.get(col) is None or not row[col].strip():
+            val = row.get(col)
+            if val is None or not val.strip():
                 raise SystemExit(f"{path}:{idx} has empty required field {col!r}")
+            if "\n" in val or "\r" in val:
+                raise SystemExit(f"{path}:{idx} has embedded newline in {col!r} (possible unclosed quote)")
     return rows
 
 
@@ -194,12 +197,17 @@ def opm_parent(records, code):
 
 
 def _alias_keys(label):
-    """Keep the publisher's word order and also try 'System, Board' as 'Board of System'."""
+    """Keep the publisher's word order and also try 'System, Board' / 'New York, Bank of'."""
     name = label.partition("NOTE:")[0].replace("¿", ",")
     yield name_key(name)
     head, comma, tail = name.partition(",")
     if comma:
-        yield name_key(f"{tail} of {head}")
+        tail_clean = tail.strip()
+        tail_lower = tail_clean.lower()
+        if tail_lower.endswith((" of", " of the")):
+            yield name_key(f"{tail_clean} {head}")
+        else:
+            yield name_key(f"{tail_clean} of {head}")
 
 
 def audit_crosswalk_rows(
