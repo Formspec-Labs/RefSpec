@@ -1,16 +1,23 @@
 """Read the Library of Congress heading that reviewers matched to each Federal Register topic."""
 
-from csv import DictReader
-
+from cfr import read_rows
 from read import GROUPS, ROOT
 
 MATCHES = ROOT / "research/evidence/fr-topic-lcsh-review-2026-12-26/matches.tsv"
+VERIFIED = MATCHES.with_name("verified-headings.tsv")
 REVIEWED = "2026-12-26"
 
 
-def read_matches(path=MATCHES):
-    with path.open(newline="") as file:
-        return list(DictReader(file, delimiter="\t"))
+def read_matches(path=None):
+    """Only admit IDs checked against the source collections by verify_headings.py."""
+    headings = {row["heading"] for row in read_rows(VERIFIED) if row["marc"] in {"150", "151"}}
+    matches = read_rows(path or MATCHES)
+    for match in matches:
+        if match["heading"] not in headings:
+            raise SystemExit(
+                f"Unverified LCSH heading {match['heading']}. Check membership in collection_LCSHAuthorizedHeadings."
+            )
+    return matches
 
 
 def read_subjects(records, sources):

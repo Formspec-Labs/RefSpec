@@ -327,3 +327,13 @@ def test_govinfo_first_page_fixes_match_printed_statutes():
     assert pages.around(100, 3071) == (["99-551"], ["99-550"], True)
     assert pages.around(100, 3358) == (["99-602"], ["99-601"], True)
     assert pages.around(100, 3359) == (["99-603"], ["99-602"], True)
+
+
+def test_retroactive_amendments_follow_the_1939_tax_code_only_when_table_iii_says_so(moves, records):
+    assert moved(moves, "85-866", "26", "3711", "Rev. T.") == {("26", "6333")}
+    assert moved(moves, "85-866", "26", "3711", None) == ()
+    assert moved(moves, "86-1", "26", "3711", "Rev. T.") == ()
+    assert moved(moves, "1955-ch663", "26", "3416", "Rev. T.") == {None}
+    tax = records.at("law/85-866")["x"]
+    assert any(old == "26 U.S.C. § 3711" and local == "26-6333" for local, _, old, *_ in tax["moved"])
+    assert all(old != "26 U.S.C. § 3772" for _, _, old, *_ in tax["moved"])  # note only

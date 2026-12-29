@@ -22,10 +22,16 @@ connected datasets. A DDK client can also follow a key to matching records with
   the Act classifications use release point 119-73 and the popular names use
   119-102. A section number can recur. The reader preserves
   all matching records and keeps the release points separate.
-- [The explorer's readers](../explorer/data/tables.py) supply fourteen tables of laws, U.S. Code sections, CFR
-  parts, executive orders, form control numbers and the links between them, such as the laws behind each part. They are
-  built from this checkout on each run. AI models matched the agencies in `ecfr-agencies`, `cfr-part-agencies` and
-  `omb-agency-codes`, and all three tables say so.
+- [The explorer's readers](../explorer/data/tables.py) supply sixteen tables built from the checkout.
+  They cover laws, U.S. Code sections, CFR parts, executive orders, form control numbers and county changes.
+  AI models matched agencies in `ecfr-agencies`, `cfr-part-agencies` and `omb-agency-codes`.
+  The FAR chapter attribution is a later RefSpec decision recorded in `match_basis`.
+- `cfr-subjects` links 72 parts missing from the subject index through 369 assignments from final rules.
+  Follow `topic_resource` to the Federal Register topic in `atlas-concepts`. The separate blind review
+  of Library of Congress headings stays in the explorer (REF-092).
+- `county-succession` covers 37 county and county-equivalent codes. Look up either end of a change
+  by its five-digit code. The 32 replacement links preserve splits, including Connecticut's
+  change from counties to planning regions. The builder verifies the committed Census files in memory.
 - [The shared property definitions](../../src/refspec/resources/spicyentities/definitions/)
   supply identifier rules. Each row includes the complete definition and its file digest.
 

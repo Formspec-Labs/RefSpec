@@ -55,7 +55,7 @@ from read import (
     read_references,
     read_registry,
 )
-from subjects import MATCHES, read_subjects
+from subjects import MATCHES, VERIFIED, read_subjects
 from ties import add_ties
 from write import write
 from writers import EVIDENCE, read_writers
@@ -196,12 +196,33 @@ def main():
     read_rule_subjects(records, sources)
     read_atlas_links(db, records, lists, sources)
     read_other_names(records)
+    version = build_version(pins, args.without)
+    if args.out.exists():
+        shutil.rmtree(args.out)
+    print(f"Writing {len(records.rows):,} records")
+    manifest = write(
+        records,
+        lists,
+        sources,
+        args.out / version,
+        {"format": FORMAT, "version": version, "release": pins["release"], "atlas": pins["atlasDate"]},
+    )
+    (args.out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
+    add_ideas(args.out)
+    add_ties(args.out)
+    files = [p for p in args.out.rglob("*") if p.is_file()]
+    print(f"{len(files):,} files, {sum(p.stat().st_size for p in files) / 1e6:.0f} MB, version {version}")
+
+
+def build_version(pins, without):
+    """Hash the pinned inputs, local sources and excluded lists that determine the site."""
     stamp = sha256(json.dumps(pins, sort_keys=True).encode())
     for path in [
         *sorted(HERE.glob("*.py")),
         HERE / "lists.tsv",
         HERE / "usc-titles.json",
         MATCHES,
+        VERIFIED,
         *sorted(DEFINITIONS.glob("*.json")),
         AGENCIES,
         PARTS,
@@ -219,23 +240,8 @@ def main():
         PACKAGE / omb_inventory.AGENCY_RESOURCE,
     ]:
         stamp.update(path.read_bytes())
-    stamp.update(" ".join(sorted(args.without)).encode())
-    version = stamp.hexdigest()[:12]
-    if args.out.exists():
-        shutil.rmtree(args.out)
-    print(f"Writing {len(records.rows):,} records")
-    manifest = write(
-        records,
-        lists,
-        sources,
-        args.out / version,
-        {"format": FORMAT, "version": version, "release": pins["release"], "atlas": pins["atlasDate"]},
-    )
-    (args.out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
-    add_ideas(args.out)
-    add_ties(args.out)
-    files = [p for p in args.out.rglob("*") if p.is_file()]
-    print(f"{len(files):,} files, {sum(p.stat().st_size for p in files) / 1e6:.0f} MB, version {version}")
+    stamp.update(" ".join(sorted(without)).encode())
+    return stamp.hexdigest()[:12]
 
 
 if __name__ == "__main__":

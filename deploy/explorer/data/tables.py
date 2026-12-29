@@ -1,15 +1,17 @@
-"""The explorer's laws, Code sections, CFR parts, executive orders, control numbers and their links as plain tables.
+"""The explorer's legal records, agency links, subjects and county changes as plain tables.
 
 The tables come from the readers that build the explorer, so a release and the site say the same thing.
 They need only this checkout. deploy/ddk publishes them.
 """
 
 import json
+import sys
 from collections import defaultdict
+from csv import DictReader
 
 import duckdb
 import pyarrow as pa
-from cfr import AGENCIES, GONE, PARTS, read_rows
+from cfr import AGENCIES, GONE, HERE, PARTS, ROOT, SUBJECTS, read_rows
 from extra import (
     BETWEEN,
     BY_PAGE,
@@ -22,6 +24,12 @@ from extra import (
 )
 from read import Records, official, read_code_sections, read_laws, read_moves, read_references
 from writers import CHAPTER_BASIS, CHAPTER_IS, chapter_agency, load, read_agencies
+
+sys.path.insert(0, str(ROOT / "tools"))
+from build_county_succession_view import VIEW_PIN
+from build_county_succession_view import build as build_county_view
+
+from refspec.registry.infrastructure.artifact_serialization import sha256_digest
 
 BASIS = {
     ("authority", "stated"): "cited",
@@ -42,6 +50,10 @@ def needed(*names):
 
 def number(name, *, nullable=False):
     return pa.field(name, pa.int32(), nullable=nullable)
+
+
+def many(name, item=None):
+    return pa.field(name, pa.list_(pa.string() if item is None else item), nullable=False)
 
 
 SCHEMAS = {
@@ -65,6 +77,14 @@ SCHEMAS = {
         *text("usc_section", "executive_order"), *needed("basis"),
     ],
     "cfr-part-citations": [number("cfr_title"), *needed("cfr_part"), number("cited_title"), *needed("cited_part")],
+    "cfr-subjects": [number("cfr_title"), *needed("cfr_part", "topic", "topic_resource", "rule", "date")],
+    "county-succession": [
+        *needed("county_fips", "name"), many("predecessors"), many("successors"),
+        # Keep each date and its sources together for row display. Look up the row by county_fips.
+        many("events", pa.struct([
+            *needed("original", "kind", "effective_on", "date_basis", "recorded_at"), many("results"), many("sources"),
+        ])),
+    ],
     "ecfr-agencies": [*needed("ecfr_agency", "name"), *text("short_name", "parent", "same_agency", "belongs_to", "match_basis")],
     "cfr-part-agencies": [
         number("cfr_title"), *needed("cfr_part", "ecfr_agency"), *text("agency", "agency_is", "match_basis"),
@@ -189,6 +209,43 @@ def link_rows(records, sources):
     return found
 
 
+def subject_rows():
+    """Use the earlier index only for topic IDs. Each assignment comes from the rule's own subject list."""
+    topics = {}
+    with (ROOT / "research/evidence/cfr-part-subjects-2026-08-20/part-subjects.csv").open(newline="") as file:
+        for row in DictReader(file):
+            name, resource = row["topic"].casefold(), row["atlas_concept"]
+            if topics.setdefault(name, resource) != resource:
+                raise ValueError(f"Ambiguous Federal Register topic: {name}")
+    for row in read_rows(SUBJECTS):
+        topic = row["topic"]
+        yield int(row["title"]), row["part"], topic, topics[topic.casefold()], row["rule"], row["date"]
+
+
+def county_rows():
+    """One row for each end of a replacement. Keep split dates and Census reference dates distinct."""
+    payload = build_county_view()
+    if sha256_digest(payload) != VIEW_PIN:
+        raise ValueError("County succession view changed")
+    view = json.loads(payload)
+    before, after, events = defaultdict(list), defaultdict(list), defaultdict(list)
+    for pair in view["currentSuccessors"]:
+        before[pair["successor"]].append(pair["original"])
+        after[pair["original"]].append(pair["successor"])
+    for event in view["events"]:
+        event["sources"] = [
+            f"{view['sources'][ref['file']]['url']}#L{ref['lines'][0]}-L{ref['lines'][1]}" for ref in event["sources"]
+        ]
+        for code in [event["original"], *event["results"]]:
+            events[code].append(event)
+    names = read_rows(HERE / "county-names.tsv")
+    if {row["code"] for row in names} != events.keys():
+        raise ValueError("County names and replacement events disagree")
+    for row in names:
+        code = row["code"]
+        yield code, row["name"], before[code], after[code], events[code]
+
+
 def agency_rows():
     """Every agency in the eCFR's list, with the Federal Register agencies that the reviewers matched to it."""
     _, _, review = load()
@@ -196,7 +253,7 @@ def agency_rows():
     def walk(agencies, parent=None):
         for agency in agencies:
             match = review.get(agency["slug"], {"same": None, "writer": None})
-            basis = REVIEW if match["same"] or match["writer"] else None
+            basis = match.get("basis", REVIEW) if match["same"] or match["writer"] else None
             yield (
                 agency["slug"],
                 agency["name"],
@@ -224,7 +281,8 @@ def writer_rows():
             is_ = (
                 "the same agency" if same and writer in (None, same) else "the agency it belongs to" if writer else None
             )
-            yield int(title), part, slug, (writer or same) if is_ else None, is_, REVIEW if is_ else None
+            basis = review[slug].get("basis", REVIEW) if is_ else None
+            yield int(title), part, slug, (writer or same) if is_ else None, is_, basis
 
 
 def order_rows(records):
@@ -260,6 +318,8 @@ def read_tables():
         "usc-section-names": section_rows(sections),
         "usc-section-moves": move_rows(db, sections),
         "cfr-parts": part_rows(records),
+        "cfr-subjects": subject_rows(),
+        "county-succession": county_rows(),
         "ecfr-agencies": agency_rows(),
         "cfr-part-agencies": writer_rows(),
         "executive-orders": order_rows(records),

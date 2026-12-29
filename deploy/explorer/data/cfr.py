@@ -191,8 +191,7 @@ def fetch(raw):
     for title, date in fetch_structure(raw).items():
         need(get(f"{ECFR}/versioner/v1/full/{date}/title-{title}.xml", raw / f"full/title-{title}.xml", 2))
         for part, *_ in read_places(json.loads((raw / f"structure/title-{title}.json").read_text())):
-            # The Federal Register finds a part only by a whole number.
-            if held.get((title, part)) == INDEX or not part.isdigit():
+            if held.get((title, part)) == INDEX or not re.fullmatch(r"[0-9]+(?:-[0-9]+)*", part):
                 continue
             asked = f"conditions[cfr][title]={title}&conditions[cfr][part]={part}&conditions[type][]=RULE"
             need(

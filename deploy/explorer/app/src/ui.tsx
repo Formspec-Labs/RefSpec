@@ -7,6 +7,12 @@ export const url = {
   search: (q: string, list = '') => `/search/?q=${encodeURIComponent(q)}${list && `&in=${list}`}`,
   record: (key: string) => `/record/?id=${encodeURIComponent(key).replaceAll('%2F', '/')}`,
   idea: (key: string) => `/idea/?id=${key}`,
+  path: (from = '', to = '') => {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    return '/path/' + (params.size ? '?' + params.toString().replaceAll('%2F', '/') : '');
+  },
   connect: (a: string, b = '') => `/connect/?a=${encodeURIComponent(a)}${b && `&b=${encodeURIComponent(b)}`}`.replaceAll('%2F', '/'),
   list: (slug: string, page = 0) => `/list/?id=${slug}${page ? `&page=${page + 1}` : ''}`,
 };
@@ -76,6 +82,21 @@ export function Section({ title, side, children }: { title: ComponentChildren; s
       <div class="head"><h2>{title}</h2>{side && <p class="quiet">{side}</p>}</div>
       {children}
     </section>
+  );
+}
+
+/** Keep long groups readable without hiding the remaining links. */
+export function Preview<T>({ items, label = '', children }: {
+  items: T[]; label?: string; children: (item: T) => ComponentChildren;
+}) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      {(all ? items : items.slice(0, 12)).map(children)}
+      {items.length > 12 && <button type="button" class="more" aria-expanded={all} onClick={() => setAll(!all)}>
+        {all ? 'Show fewer' : `Show all ${count(items.length)}`}{label && ` ${label}`}
+      </button>}
+    </>
   );
 }
 

@@ -1,8 +1,8 @@
 # Federal Register topics matched to Library of Congress headings, 2026-12-26
 
 A blind review of all 1,044 Federal Register topics against the Library of Congress Subject
-Headings (LCSH). No publisher states these matches (REF-036). `matches.tsv` holds 987
-matches for 899 topics, and `unmatched.tsv` lists the 145 topics left without one.
+Headings (LCSH). No publisher states these matches (REF-036). `matches.tsv` holds 1,002
+matches for 898 topics, and `unmatched.tsv` lists the 146 topics left without one.
 `deploy/explorer/data/subjects.py` reads `matches.tsv`. The decision is REF-092.
 
 ## How it was done
@@ -19,21 +19,85 @@ matches for 899 topics, and `unmatched.tsv` lists the 145 topics left without on
    relation from both, or `same` with `near_same`, which gives `closeMatch`.
 4. **Settling round.** 183 pairs had no agreement and belonged to a topic with no agreed exact or
    close match. Two fresh Opus sessions judged each pair on its own, without knowing that it was
-   disputed. A pair is kept when the new answer agrees with a first-round answer under the same
-   rule. 126 were kept and 57 refused.
-5. **Subdivisions.** Some LCSH records exist only to follow another heading ("Airports--Security
-   measures"). Three matches to those were dropped because the topic has a full heading, and an
-   exact match to one is recorded as close.
+   disputed. The first pass kept a pair when the new answer agreed with a first-round answer.
+   The 2026-12-28 audit below describes the additional directional matches and exclusions.
 
 | Relation, read from the topic | Matches |
 | --- | ---: |
-| `exactMatch` | 504 |
-| `closeMatch` | 263 |
-| `narrowMatch` (the heading is one part of the topic) | 124 |
-| `broadMatch` (the heading contains the topic) | 96 |
+| `exactMatch` | 502 |
+| `closeMatch` | 258 |
+| `narrowMatch` (the heading is one part of the topic) | 137 |
+| `broadMatch` (the heading contains the topic) | 105 |
 
-759 topics have an exact or close match. The `agreed` column says `both` for the 863 matches
-from the first round and `settled` for the other 124.
+753 topics have an exact or close match. The `agreed` column distinguishes 855 first-round
+agreements (`both`), 123 agreements after settling (`settled`) and 24 directional matches
+(`weaker`). All stay in the explorer under REF-092.
+
+## Recheck on 2026-12-28
+
+The prior file contained 986 rows. We removed eight and added 24. Seven topics lost their
+only match, and six previously unmatched topics gained one.
+
+### Which records can stand alone?
+
+None of the six labels below has an exact match in `collection_LCSHAuthorizedHeadings`
+in the 2026-08-06 MADS/RDF file. The table lists every record with that authoritative
+label. A dash means the file has no such record.
+
+| Label | Subdivision (MARC 180) | Untraced reference (MARC 150) |
+| --- | --- | --- |
+| Charitable contributions | sh99004967 | sh85022654 |
+| Employment | sh99005236 | — |
+| Fees | sh00005654 | — |
+| Security measures | sh99005297 | — |
+| Additives | sh99002117 | sh85000820 |
+| Standards | sh00007508 | sh85127314 |
+
+For example, line 517795 has `sh99005236`, `180  $xEmployment`, membership in
+`collection_Subdivisions` and the note “Use as a topical subdivision under classes of
+persons and ethnic groups.” The name alone would have let it through. On line 247877,
+`150  $aAdditives` looks like a topic, but `sh85000820` belongs to
+`collection_UntracedReference`. Color additives retains its separate narrower match
+to Coloring matter in food. The other five topics now appear in `unmatched.tsv`.
+
+Two more topics moved to `unmatched.tsv`. The Library of Congress records for
+[Economic statistics](https://id.loc.gov/authorities/subjects/sh85040845.marcxml.xml)
+and [Government employees](https://id.loc.gov/authorities/subjects/sh85056061.marcxml.xml)
+both have a 150 label, but [MARC 008/09](https://www.loc.gov/marc/authority/ad008.html)
+marks them as traced references (`c`). Field 260 directs readers to use
+`Economic conditions--Statistics` under places and `Officials and employees` under
+jurisdictions. It also allows `Government employees` under specific subjects. The pinned
+records on lines 287885 and 302953 belong only to `collection_LCSH_General`.
+Both Federal Register topics remain available as separate ideas in the explorer.
+
+The build accepts only the 911 IDs in `verified-headings.tsv`. The verifier requires
+`collection_LCSHAuthorizedHeadings` for every ID. To reproduce the check from this directory, run
+
+```sh
+uv run --with orjson python verify_headings.py /path/to/lcsh-subjects-madsrdf-2026-08-06.jsonld.gz | diff - verified-headings.tsv
+```
+
+### How the disputed pairs were counted
+
+Of 183 disputed pairs, 123 have an ordinary settled match in the file. For the 28 disagreements
+over direction or proximity, we used the directional answer when the other round said
+`near_same`. Each pair number below refers to `key.json` and `answers/settling-round.jsonl`.
+
+| Decision | Pair numbers |
+| --- | --- |
+| `broadMatch` (11) | 1, 60, 77, 81, 150, 168, 169, 176, 181, 188, 199 |
+| `narrowMatch` (13) | 8, 28, 74, 79, 86, 97, 104, 114, 124, 129, 139, 213, 223 |
+| Withheld because reviewer B and the settling reviewer gave opposite directions | 37, 43, 210, 220 |
+
+For example, pair 114 links Cacao products to Cocoa as a narrower match. The note on
+`sh85027619` (line 274731) describes the commercial product and directs works on the tree
+to Cacao. Pairs 168 and 199 lead from Government property management to Government property
+and from Grants administration to Grants-in-aid. These are broader search links. They do
+not establish that all grants are intergovernmental grants.
+
+The other 32 omissions include all 26 `related` verdicts, one `unrelated` (193), one
+`insufficient_evidence` (58) and four previously excluded pairs (119, 175, 182, 196).
+The original packets, answers and key remain unchanged.
 
 ## Planted checks
 
@@ -60,6 +124,7 @@ other agreed pairs did not get a third look.
 | File | Holds |
 | --- | --- |
 | `matches.tsv`, `unmatched.tsv` | The result |
+| `verified-headings.tsv`, `verify_headings.py` | Checked IDs, MARC tags and line numbers, and the source check that produces them |
 | `blind/` | The briefs and packets exactly as reviewers saw them |
 | `answers/` | Every answer with its reason |
 | `key.json` | What each row and letter stood for, and which rows were planted |

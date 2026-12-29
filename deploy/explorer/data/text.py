@@ -12,8 +12,9 @@ _TOKEN = re.compile(r"[^\W_]+")
 def tokens(text: str) -> list[str]:
     """Lowercase words without accents. "U.S.C." is one word, and so is "women's"."""
     folded = unicodedata.normalize("NFKD", text)
-    folded = "".join(c for c in folded if not unicodedata.combining(c)).lower()
-    folded = _INITIALS.sub(r"\1", _APOSTROPHE.sub("", folded))
+    if not folded.isascii():
+        folded = "".join(c for c in folded if not unicodedata.category(c).startswith("M"))
+    folded = _INITIALS.sub(r"\1", _APOSTROPHE.sub("", folded.lower()))
     return _TOKEN.findall(folded)
 
 

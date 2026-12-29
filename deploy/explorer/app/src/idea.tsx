@@ -1,6 +1,6 @@
 import { manifest, record } from './data.ts';
-import { ideaOf, inList, listOfMember, shares, type Idea, type Member, type Near } from './ideas.ts';
-import { lined, Rows, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { ideaOf, inList, listOfMember, memberKey, shares, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
+import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { capital, many } from './words.ts';
 
 /** The lists that name an idea in another language. */
@@ -12,7 +12,7 @@ export const codeOf = (slug: string) => LANGUAGES.find(([s]) => s === slug)?.[2]
 /** Whose view of the world each list holds. */
 const WHO: Record<string, string> = {
   lcsh: 'Library of Congress', mesh: 'Medical research', eurovoc: 'European Union law', gemet: 'European Environment Agency', nasa: 'NASA',
-  osti: 'Energy Department', icpsr: 'Social science data archive', elsst: 'European social science archives',
+  'eurovoc-group': 'European Union law', osti: 'Energy Department', icpsr: 'Social science data archive', elsst: 'European social science archives',
 };
 
 const query = (text: string) => encodeURIComponent(text);
@@ -33,6 +33,7 @@ const HOW: Record<Member[3], string> = {
   '': 'The record this idea starts from',
   same: 'Published as the same thing',
   close: 'Published as nearly the same thing',
+  derived_2hop: 'Matched through two published links that each say the terms mean the same thing',
   words: 'Matched by RefSpec, because it uses the same words',
 };
 
@@ -41,16 +42,33 @@ const ONLY_WORDS = 'Same word, perhaps another meaning';
 
 /** Topics are the one list that AI reviewers matched. */
 const how = (member: Member) =>
-  listOfMember(member).slug === 'fr-topic' && member[3] ? `Matched by RefSpec AI reviewers as ${member[3] === 'same' ? '' : 'nearly '}the same thing` : HOW[member[3]];
+  listOfMember(member).slug === 'fr-topic' && ['same', 'close'].includes(member[3]) ? `Matched by RefSpec AI reviewers as ${member[3] === 'same' ? '' : 'nearly '}the same thing` : HOW[member[3]];
 
-const keyOf = (member: Member) => `${listOfMember(member).slug}/${member[1]}`;
 /** ELSST shouts, and MeSH numbers its shelves. */
 const calm = (term: string) => (term === term.toUpperCase() && term.length > 5 ? term.toLowerCase() : term);
 
-export const Tags = ({ to }: { to: Near[] }) => <p class="tags">{to.map(([key, name]) => <a class="tag" href={url.idea(key)}>{name}</a>)}</p>;
+export function Definition({ idea }: { idea: Idea }) {
+  if (!idea.d) return null;
+  const [text, list, label] = idea.d;
+  const source = manifest.lists[list];
+  return <p><small>{source.slug === 'mesh' ? 'MeSH' : source.publisher}{label && ` (${label})`}: </small>{capital(text)}</p>;
+}
+
+export const StepName = ({ to: [, name, via] }: { to: Near }) => <>{name}{via && <small> via {via}</small>}</>;
+
+export function Tags({ to, label, go }: { to: Near[]; label: string; go?: (to: Near) => void }) {
+  return (
+    <p class="tags">
+      <Preview items={to} label={label.toLowerCase()}>{(step) => go
+        ? <button type="button" class="tag" onClick={() => go(step)}><StepName to={step} /></button>
+        : <a class="tag" href={url.idea(step[0])}><StepName to={step} /></a>}
+      </Preview>
+    </p>
+  );
+}
 
 async function rulesOn(idea: Idea) {
-  const topics = await Promise.all(inList(idea, 'fr-topic').map((m) => record(keyOf(m))));
+  const topics = await Promise.all(topicMembers(idea).map((m) => record(memberKey(m))));
   const all = topics.flatMap((t) => t?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , found]) => found);
   const rows = new Map(all.map(([list, local, label, code]) => [local, { key: `${manifest.lists[list].slug}/${local}`, label: capital(label), code }]));
   return [...rows.values()].sort((a, b) => Number(shares(idea.n, b.label)) - Number(shares(idea.n, a.label)));
@@ -74,7 +92,23 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
     <>
       <div class="field">
         <Title class="name">{idea.n}</Title>
-        {idea.d && <p>{capital(idea.d[0])} <small>{manifest.lists[idea.d[1]].publisher}</small></p>}
+        {Title === 'h1' && manifest.ideas.graph && <p class="crumb"><a href={url.path(idea.k)}>Play a path from here</a></p>}
+        {idea.st && <p class="badge">{idea.st}</p>}
+        {idea.also?.length ? (
+          <div class="also">
+            <span>Also under this name</span>
+            <ul>
+              {idea.also.map(([key, name, rules = 0, status]) => (
+                <li key={key}>
+                  <a href={url.idea(key)}>{name}</a>
+                  {rules > 0 && ` (${many(rules, 'federal regulation')})`}
+                  {status && ` — ${status}`}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <Definition idea={idea} />
         {abroad.length > 0 && (
           <ul class="abroad">
             {abroad.map(({ name, code, words: [first, ...rest] }) => (
@@ -87,7 +121,7 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
         {idea.f && (
           <Section title="How each one sees it" side="The shelf each list puts it on">
             <ul class="rows">
-              {idea.f.map(([list, terms, how]) => <li class="shelf"><span>{WHO[manifest.lists[list].slug]}{how === 'words' && <small> {ONLY_WORDS}</small>}</span><b class="serif">{capital(terms.map(calm).join(', '))}</b></li>)}
+              {idea.f.map(([list, terms, how]) => <li class="shelf"><span>{WHO[manifest.lists[list].slug] ?? manifest.lists[list].name}{how === 'words' && <small> {ONLY_WORDS}</small>}</span><b class="serif">{capital(terms.map(calm).join(', '))}</b></li>)}
             </ul>
           </Section>
         )}
@@ -101,11 +135,11 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
       </div>
       {idea.r && <Rules idea={idea} />}
       {near.some(([, to]) => to) && (
-        <Section title="Keep going">{near.map(([name, to]) => to && <><h3 class="sub">{name}</h3><Tags to={to} /></>)}</Section>
+        <Section title="Keep going">{near.map(([name, to]) => to && <><h3 class="sub">{name}</h3><Tags key={idea.k + name} to={to} label={name} /></>)}</Section>
       )}
       <details class="below">
         <summary>The {many(idea.m.length, 'record')} behind this, and how each was matched</summary>
-        <Rows rows={idea.m.map((m) => ({ key: keyOf(m), label: m[2], note: <small>{listOfMember(m).name}. {how(m)}</small> }))} start={30} />
+        <Rows rows={idea.m.map((m) => ({ key: memberKey(m), label: m[2], note: <small>{listOfMember(m).name}. {how(m)}</small> }))} start={30} />
       </details>
     </>
   );

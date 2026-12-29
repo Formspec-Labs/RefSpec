@@ -39,7 +39,7 @@ function Missing() {
   );
 }
 
-function Page({ at }: { at: URL }) {
+function Page({ at, go }: { at: URL; go: (next: URL) => void }) {
   const get = (name: string) => at.searchParams.get(name) ?? '';
   const path = at.pathname.replace(/\/?(index\.html)?$/, '/');
   const question = QUESTIONS.find((q) => q.path === path);
@@ -48,8 +48,8 @@ function Page({ at }: { at: URL }) {
     case '/': return <Home />;
     case '/idea/': return <IdeaPage id={get('id')} />;
     case '/read/': return <Read />;
-    case '/connect/': return <Connect a={get('a')} b={get('b')} />;
-    case '/path/': return <Path />;
+    case '/connect/': return <Connect key={at.search} a={get('a')} b={get('b')} />;
+    case '/path/': return <Path key={at.search} from={get('from')} to={get('to')} play={(href) => go(new URL(href, at))} />;
     case '/names/': // An old address of the search page.
     case '/search/': return <Search q={get('q')} only={get('in')} />;
     case '/record/': return <Record id={get('id')} />;
@@ -83,13 +83,13 @@ function App() {
   const moved = useRef(false);
   const ready = useLoad(start, []);
 
+  const go = (next: URL) => {
+    history.pushState(null, '', next);
+    moved.current = true;
+    setAt(next);
+    window.scrollTo(0, 0);
+  };
   useEffect(() => {
-    const go = (next: URL) => {
-      history.pushState(null, '', next);
-      moved.current = true;
-      setAt(next);
-      window.scrollTo(0, 0);
-    };
     const click = (event: MouseEvent) => {
       const link = (event.target as Element).closest?.('a');
       if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -110,7 +110,7 @@ function App() {
     const slash = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.metaKey || event.ctrlKey || (event.target as Element).closest('input, textarea, select')) return;
       event.preventDefault();
-      document.querySelector<HTMLInputElement>('input[type=search]')?.focus();
+      document.querySelector<HTMLInputElement>('input[type=search],input[role=combobox]')?.focus();
     };
     document.addEventListener('click', click);
     document.addEventListener('submit', submit);
@@ -142,7 +142,7 @@ function App() {
         </div>
       </header>
       <main id="main" ref={main} tabIndex={-1} class="in">
-        <Wait on={ready}>{() => <Page at={at} />}</Wait>
+        <Wait on={ready}>{() => <Page at={at} go={go} />}</Wait>
       </main>
       <footer>
         <div class="in">

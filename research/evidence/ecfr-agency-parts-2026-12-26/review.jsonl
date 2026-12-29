@@ -77,7 +77,7 @@
 {"ecfr": "farm-credit-administration", "same": "farm-credit-administration", "writer": null}
 {"ecfr": "farm-credit-system-insurance-corporation", "same": "farm-credit-system-insurance-corporation", "writer": null}
 {"ecfr": "farm-service-agency", "same": "farm-service-agency", "writer": null}
-{"ecfr": "federal-acquisition-regulation", "same": null, "writer": null}
+{"ecfr": "federal-acquisition-regulation", "same": null, "writer": "federal-acquisition-regulation-system", "basis": "RefSpec matched 48 CFR chapter 1 to the Federal Register's FAR entry and OMB code 9000."}
 {"ecfr": "federal-acqusition-supply-chain-security", "same": null, "writer": null}
 {"ecfr": "federal-aviation-administration", "same": "federal-aviation-administration", "writer": null}
 {"ecfr": "federal-communications-commission", "same": "federal-communications-commission", "writer": null}

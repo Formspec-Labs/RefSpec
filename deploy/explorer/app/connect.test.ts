@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
-import { cites, connect, linkOf, offers, openers, suggest, type Answer } from './src/connect.ts';
+import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { manifest, record, start } from './src/data.ts';
 import { TIES } from './src/words.ts';
 
@@ -26,7 +26,7 @@ const ask = async (a: string, b: string) => {
   const chain = answer.found.kind === 'none' ? [] : answer.found.ways[0].chain;
   if (chain.length) assert.deepEqual([chain[0], chain.at(-1)], [a, b]);
   for (const key of chain) assert.ok(answer.names.has(key), `${key} has a name`);
-  for (const [n, key] of chain.slice(1).entries()) assert.ok(TIES[(await linkOf(chain[n], key, answer))!.link], `${chain[n]} to ${key}`);
+  for (const [n, key] of chain.slice(1).entries()) assert.ok(TIES[(await linkOf(chain[n], key))!.link], `${chain[n]} to ${key}`);
   return answer.found;
 };
 const middles = (found: Answer['found']) => (found.kind === 'none' ? [] : found.ways.map((way) => way.chain.slice(1, -1).join(' ')));
@@ -55,7 +55,7 @@ test('direct links, shared subjects and agency changes come without a regulation
   assert.equal((await ask('agency/marine-minerals-administration', MMS)).kind, 'changes');
   // This one still publishes while its work moves.
   const [ocean, minerals] = ['agency/ocean-energy-management-bureau', 'agency/marine-minerals-administration'];
-  assert.equal((await linkOf(ocean, minerals, (await connect(ocean, minerals)) as Answer))!.link, 'handing');
+  assert.equal((await linkOf(ocean, minerals))!.link, 'handing');
   // Two of the Federal Register's older subjects meet in a library heading that no regulation is filed under.
   assert.equal((await ask('fr-thesaurus/0195eea5-d400-7ae3-9265-20127a4349ef', 'fr-thesaurus/0195eea5-d400-7bbd-b9fb-d158861fa09a')).kind, 'shared');
 });
@@ -145,13 +145,13 @@ test('every step of every way is a link, also when two laws wrote the same secti
   assert.ok(answer.found.kind === 'regulations');
   const chains = answer.found.ways.map(({ chain }) => chain);
   assert.ok(chains.some((chain) => new Set(chain).size < chain.length));
-  for (const chain of chains) for (const [n, key] of chain.slice(1).entries()) assert.ok(await linkOf(chain[n], key, answer), chain.join(' '));
+  for (const chain of chains) for (const [n, key] of chain.slice(1).entries()) assert.ok(await linkOf(chain[n], key), chain.join(' '));
 });
 
 test('a citation joins the two records it stands between, and no others', { skip }, async () => {
   const direct = await connect('usc/42-12133', 'usc/2-1331');
   assert.equal(direct!.found.kind, 'direct');
-  assert.equal((await linkOf('usc/42-12133', 'usc/2-1331', direct!))!.link, 'citedby');
+  assert.equal((await linkOf('usc/42-12133', 'usc/2-1331'))!.link, 'citedby');
   assert.equal((await connect('cfr/10-1014', 'cfr/28-14'))!.found.kind, 'direct');
   // Both of these cite 5 U.S.C. 552, and that alone says nothing.
   const [first, second] = (await record('usc/5-552'))!.e!.filter(([group]) => group === 'citedby').flatMap(([, , all]) => [all[0], all.at(-1)!]);
@@ -168,4 +168,53 @@ test('few random pairs connect', { skip }, async () => {
   let hits = 0;
   for (let i = 0; i < 200; i++) if ((await connect(agencies[(i * 37) % agencies.length], laws[(i * 101) % laws.length]))!.found.kind !== 'none') hits++;
   assert.ok(hits < 20, `${hits} of 200`);
+});
+
+test('a foreign heading follows its actual close and reviewed links, while NASA’s same word gives no route', { skip }, async () => {
+  const department = 'agency/agriculture-department';
+  const coffee = 'lcsh/sh85027699';
+  const german = 'gnd/4029189-3';
+  const answer = (await connect(german, department))!;
+  assert.equal(answer.found.kind, 'regulations');
+  const chain = answer.found.ways[0].chain;
+  assert.deepEqual(chain.slice(0, 3), [german, coffee, 'fr-topic/019fc4eb-9000-7167-b218-b2b4ce47dc6c']);
+  assert.equal((await linkOf(german, coffee))?.link, 'close');
+  assert.ok((await linkOf(coffee, chain[2]))?.sources.some(([kind]) => kind === 'review'));
+  const backwards = await ask(department, german);
+  assert.equal(backwards.kind, 'regulations');
+  assert.equal((await connect('nasa/40584', department))?.a.at, 'nasa/40584');
+});
+
+test('the route preserves the reviewed close step to Emergency preparedness', { skip }, async () => {
+  const topic = 'fr-topic/019fc4eb-9000-7698-bfa5-34d6508aee4c';
+  const answer = (await connect('mesh/D004189', topic))!;
+  assert.equal(answer.a.at, topic);
+  const link = await linkOf('lcsh/sh91000441', topic);
+  assert.equal(link?.link, 'close');
+  assert.ok(link?.sources.some(([kind]) => kind === 'review'));
+});
+
+test('a topic with no in-force part still connects to its published world heading', { skip }, async () => {
+  const topic = 'fr-topic/019fc4eb-9000-733e-a7ee-ffb6fa6a9972';
+  const match = await ask('nalt/126792', topic);
+  assert.equal(match.kind, 'direct');
+  assert.deepEqual(match.ways[0].chain, ['nalt/126792', 'lcsh/sh85076084', topic]);
+});
+
+test('shared authorities require named links, even when a range also overlaps', { skip }, async () => {
+  // 10 CFR 1707 cites 44 U.S.C. 3101-3107, 3301-3303a, 3308-3314.
+  // 36 CFR 1236 explicitly names 3101, 3102, 3105, 3301, 3302 and 3312.
+  for (const [a, b] of [['cfr/10-1707', 'cfr/36-1236'], ['cfr/36-1236', 'cfr/10-1707']]) {
+    const answer = (await connect(a, b))!;
+    assert.equal(answer.found.kind, 'shared');
+    assert.deepEqual(namedAuthorities(answer), new Set(['usc/44-3301', 'usc/44-3101']));
+    assert.ok(!middles(answer.found).includes('usc/44-3302'));
+  }
+  const named = (await connect('law/96-129', 'cfr/49-192'))!;
+  assert.deepEqual(namedAuthorities(named), new Set(['usc/49-60101']));
+  // 10 CFR 1040 cites 20 U.S.C. 1681-1688 as a range, while P.L. 92-318 wrote 20 U.S.C. 1684.
+  const range = (await connect('law/92-318', 'cfr/10-1040'))!;
+  assert.equal(range.found.kind, 'range');
+  assert.ok(middles(range.found).includes('usc/20-1684'));
+  assert.equal(namedAuthorities(range).size, 0);
 });
