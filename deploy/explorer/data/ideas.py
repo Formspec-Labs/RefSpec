@@ -78,9 +78,12 @@ class Held:
         self.number = {slug: n for n, slug in enumerate(self.slugs)}
         wanted = {self.number[s] for s in (*ENGLISH, *FOREIGN, "eurovoc-group", "fr-thesaurus") if s in self.number}
         redirects = defaultdict(list)
-        self.rows, self.at = [], {}
+        self.rows, self.at, self.parts = [], {}, []
+        cfr = self.number.get("cfr")
         for n in range(len(manifest["firsts"])):
             for row in orjson.loads(gzip.decompress((folder / f"d/{n}.bin").read_bytes())):
+                if row["l"] == cfr and "s" not in row:
+                    self.parts.append({k: row.get(k) for k in "knc"})
                 if row["l"] in wanted:
                     self.at[row["l"], row["k"]] = len(self.rows)
                     self.rows.append({k: row[k] for k in "lkndaes" if k in row})
@@ -333,28 +336,74 @@ def neighbors(held, ideas):
 
 
 NEARBY = 5
+PHRASE = 6
+TITLES = 40
 
 
-def topics_near(held, ideas, near):
-    """For each idea, the topics with regulations to try: its own, or else those just above it or beside it.
+def subjects(held, ideas, near):
+    """For each idea: the topics that its regulations are filed under, and other topics to try when it has none.
 
-    Beside means under the same wider idea. Of these the fewest regulations come first, because a narrow topic is
-    nearer: for Dogs, Pets comes before Livestock. An idea joined only by its words has no links, so it adds none.
+    A topic counts as the idea's own when it is matched to the heading, or when the Federal Register's thesaurus sends
+    the heading there, as in "Vaccines, see Immunization". Others are never a guess from the size of a list. They come from
+    one or two steps up, or else from what a publisher relates to it. Links that skip a heading ("via") are left out,
+    because they lead from salt to gemstones. One kind of neighbor stays: a thing under the same wider idea with a name
+    that holds this one, as Pets are "companion dogs" too.
     """
-    own = []
+    see = defaultdict(set)
+    for i in range(len(held.rows)):
+        if held.slug(i) == TOPIC and held.regulations(i):
+            for name in held.others(i):
+                see[fold(name)].add(i)
+    own, sent, called = [], [], []
     for members in ideas:
-        topics = [i for i, how in members if held.slug(i) == TOPIC and how != "words"]
-        own.append({i: len(held.regulations(i)) for i in topics if held.regulations(i)})
-    under = {}  # Kept for each wider idea, because some have thousands of narrower ones.
-    for n, mine in enumerate(own):
-        found = dict(mine)
+        words = fold(held.name(members[0][0]))
+        own.append({i for i, how in members if held.slug(i) == TOPIC and how != "words" and held.regulations(i)})
+        sent.append(see.get(words, set()) - own[-1])
+        kept = [i for i, how in members if how in ("", "same") and held.slug(i) not in FOREIGN]
+        called.append({f" {fold(name)} " for i in kept for name in held.others(i)} if own[-1] else set())
+
+    def above(n):
+        return [m for m, via in near[n]["w"].items() if via is None]
+
+    def rows(found, *mark):
+        ranked = sorted((len(held.regulations(i)), held.name(i), held.key(i), held.rows[i]["k"]) for i in found)
+        return [[key, name, count, *mark] for count, name, _, key in ranked]
+
+    for n, members in enumerate(ideas):
+        if own[n] or sent[n]:
+            yield rows(own[n]) + rows(sent[n], 1), []
+            continue
+        parents, words = above(n), f" {fold(held.name(members[0][0]))} "
+        kin, found = set(), {i for m in parents for i in own[m]}
         if not found:
-            for above in near[n]["w"]:
-                if above not in under:
-                    under[above] = {i: c for other in (above, *near[above]["v"]) for i, c in own[other].items()}
-                found |= under[above]
-        ranked = sorted(found.items(), key=lambda item: (item[1], held.name(item[0]), held.key(item[0])))
-        yield [[held.rows[i]["k"], held.rows[i]["n"], count] for i, count in ranked[:NEARBY]]
+            beside = {k for m in parents for k, via in near[m]["v"].items() if via is None}
+            kin = {i for k in beside if any(words in name for name in called[k]) for i in own[k]}
+            found = {i for m in parents for far in above(m) for i in own[far]} - kin
+        if not found and not kin:
+            found = {i for m in near[n]["s"] for i in own[m]}
+        yield [], (rows(kin) + rows(found))[:NEARBY]
+
+
+def titled(held, ideas, parts):
+    """For each idea, the regulations whose title has one of its names, with the name that it has. It is the way from
+    "drones" to "unmanned aircraft". A single word counts only when it is the heading,
+    because other names such as "Regulation" for Social control fit too much."""
+    holding = defaultdict(list)
+    for part in parts:
+        words = fold(part["n"]).split()
+        for phrase in {" ".join(words[a:b]) for a in range(len(words)) for b in range(a + 1, min(len(words), a + PHRASE) + 1)}:
+            holding[phrase].append(part)
+    for members in ideas:
+        found, top = {}, held.name(members[0][0])
+        for i, how in members:
+            if how in ("close", "words") or held.slug(i) in FOREIGN:
+                continue
+            for name in (held.name(i), *held.others(i)):
+                words = fold(clean(name))
+                if " " in words or name == top:
+                    for part in holding.get(words, ()):
+                        found.setdefault(part["k"], [part["k"], part["n"], part["c"], clean(name)])
+        yield list(found.values())[:TITLES]
 
 
 def walk(near, start, end, most, *, both=False):
@@ -572,9 +621,9 @@ def add_ideas(out):
         return [held.key(i), held.name(i)]
 
     described = [describe(held, members, near[n], label, also.get(n)) for n, members in enumerate(ideas)]
-    for idea, topics in zip(described, topics_near(held, ideas, near), strict=True):
-        if topics:
-            idea["t"] = topics
+    extra = zip(subjects(held, ideas, near), titled(held, ideas, held.parts), strict=True)
+    for idea, ((own, others), parts) in zip(described, extra, strict=True):
+        idea |= {k: v for k, v in (("t", own), ("o", others), ("p", parts)) if v}
     files = {"graph": pack_ideas_csr(described, compact=True)}
     for start in range(0, len(described), IDEAS_PER_FILE):
         files[str(start // IDEAS_PER_FILE)] = orjson.dumps(described[start : start + IDEAS_PER_FILE])

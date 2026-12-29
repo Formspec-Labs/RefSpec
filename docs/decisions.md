@@ -7478,11 +7478,37 @@ split of REF-100. Two facts behind the subject question lived only in the site.
   of Congress headings. It follows `ecfr-agencies`, which also holds matches by Claude models: a table of its own, marked
   as made by a model, with the way each match was agreed in `match_basis`. REF-092's reason still keeps the matches out
   of every Atlas mapping release.
-- `deploy/explorer/data/ideas.py` now works out which topics with regulations are nearest to a thing that has none, so
-  "dogs" leads to Pets. The page only shows them. The rule takes the ideas just above a thing and those beside it under the
-  same wider idea, and puts topics with the fewest regulations first. It needs the Library's hierarchy, which the
-  checkout does not hold, so the catalog has no table of it.
+- `deploy/explorer/data/ideas.py` now works out, for each thing, which topics its regulations are filed under, which others
+  to try, and which regulations use another name for it. The page only shows them.
+  - The Federal Register's thesaurus counts: it sends "Vaccines" to Immunization, so vaccines lead to its 10 regulations.
+  - Others come from one or two steps up the hierarchy. The first version also took everything beside a thing and put the
+    shortest lists first, so vaccines led to Coffee and salt to Gemstones. A neighbor now stays only when a publisher gives
+    it a name that holds the thing's own, as "Companion dogs" is a name for Pets.
+  - "Drones" reaches 14 CFR 107 because EuroVoc also calls them "unmanned aircraft", which is in its title. A name of one word
+    counts only when it is the heading, because "Regulation" is another name for Social control.
+  - All of this needs the libraries' lists, which the checkout does not hold, so the catalog has no table of it.
 
 "Mattresses" finds its three regulations by the words of their headings, which are in `cfr-parts`. That is a search and not
 a link: the Federal Register files no regulation under its topic "Mattresses and mattress pads", and RefSpec does not say
 that it does.
+
+<a id="ref-106"></a>
+## REF-106 — A Code section names the act it is part of
+
+On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and that the answer be in RefSpec itself.
+40 CFR 112 printed "33 U.S.C. § 1251" and never said Clean Water Act.
+
+- The act is the first law in the section's source credit. Laws after it only added or amended the section. `section_laws()`
+  in `src/refspec/section_laws.py` gives it for 33,221 sections, and the catalog publishes it as `usc-section-laws`. The
+  explorer reads the same data.
+- A name of a whole law is the one that REF-104's reader finds. It is wrong for a law whose titles are acts of their own:
+  Pub. L. 90-321 holds the Truth in Lending Act and the Fair Credit Reporting Act. `names.tsv` beside the credits has the
+  names a Claude model checked for these, each with its source. The checked names of whole laws also correct the law's own
+  record, so chapter 890 of 1956 is now the Refrigerator Safety Act.
+- Where no source gives a name, the data says nothing and a page shows the law's number. A title that Congress enacted as
+  law is left out, because its credits name the law that rewrote the title.
+- A page says that a section is part of an act, or that a regulation rests on it. It never says that a law led to a
+  regulation.
+- The house's lines are page wording and stay in the site. Each must have a quote of its rule in `house.tsv`.
+
+The module sits outside `refspec.registry`, because a new registry module moves the pinned Federal Register release.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { manifest, record } from './data.ts';
 import { Act, Rows, url, useLoad, Wait } from './ui.tsx';
-import { capital, count, many } from './words.ts';
+import { capital, count } from './words.ts';
 
 /** `topic` is the Federal Register topic that its regulations are filed under, and `lead` the CFR part to show first. */
 interface Thing { name: string; topic: string; lead: string; says: string; box: [x: number, y: number, width: number, height: number]; art: preact.JSX.Element }
@@ -137,9 +137,10 @@ export function House() {
           {({ says, writer, acts, law, topic, parts }) => (
             <>
               <h2>{says}</h2>
-              <p>{writer && <>The {writer} writes this one{acts.length > 0 && <> under <Act act={acts[0]} />{acts.length > 1 && ' and other laws'}</>}. </>}<a href={url.record(law)}>See the {acts.length ? 'rule' : 'law behind it'}</a></p>
-              <p class="quiet">{many(parts.length, 'regulation')} filed under “{topic}”.</p>
-              <Rows rows={parts} start={1} key={topic} />
+              <Rows rows={parts.slice(0, 1)} />
+              <p>{writer && `Written by the ${writer}. `}{acts.length ? <>It rests on <Act act={acts[0]} />{acts.length > 1 && ' and other laws'}.</> : <a href={url.record(law)}>See the law behind it</a>}</p>
+              <p class="quiet">{parts.length > 1 ? `This is one of ${count(parts.length)} regulations` : 'This is the only regulation'} filed under “{topic}”.</p>
+              <Rows rows={parts.slice(1)} start={0} key={topic} />
               <p class="below"><a href={url.search(topic)}>Look up “{topic}”</a></p>
             </>
           )}

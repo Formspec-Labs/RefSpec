@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
-import { manifest, record, start } from './src/data.ts';
+import { manifest, record, search, start } from './src/data.ts';
 import { ideaNamed } from './src/ideas.ts';
 import { TIES } from './src/words.ts';
 
@@ -227,9 +227,23 @@ test('the front page and the connection page state the ties between the EPA and 
   assert.deepEqual([found.ways.length, found.cited], [106, 30]);
 });
 
-test('a thing that no regulation is filed under leads to subjects nearby', { skip }, async () => {
-  const names = async (text: string) => ((await ideaNamed(text))?.t ?? []).map(([, name]) => name);
-  assert.equal((await names('dogs'))[0], 'Pets');
-  assert.ok((await names('sunscreen')).includes('Cosmetics'));
-  assert.deepEqual(await names('zzzz'), []);
+test('everyday words lead to subjects and to regulations that use another word', { skip }, async () => {
+  const found = async (text: string) => {
+    const idea = await ideaNamed(text);
+    return [idea?.t, idea?.o].map((topics) => (topics ?? []).map(([, name]) => name)).concat([(idea?.p ?? []).map(([part]) => part)]);
+  };
+  assert.deepEqual(await found('dogs'), [[], ['Pets', 'Animals'], []]);
+  assert.deepEqual((await found('vaccines')).slice(0, 2), [['Immunization'], []]);
+  assert.deepEqual((await found('salt')).slice(0, 2), [[], ['Chemicals']]);
+  assert.deepEqual((await found('allergies'))[1], ['Diseases']);
+  assert.ok((await found('drones'))[2].includes('14-107'));
+  assert.deepEqual((await found('baby formula'))[2].sort(), ['21-106', '21-107']);
+  assert.deepEqual((await found('food stamps'))[0], ['Supplemental Nutrition Assistance Program']);
+  assert.deepEqual((await found('zzzz')).flat(), []);
+});
+
+test('a search that finds nothing offers words that do', { skip }, async () => {
+  assert.deepEqual((await search('can my landlord evict me')).tries, ['landlord', 'eviction']);
+  assert.deepEqual((await search('what is a mattress')).tries, ['mattress']);
+  assert.deepEqual((await search('zzqx')).tries, []);
 });
