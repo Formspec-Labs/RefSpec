@@ -1,13 +1,13 @@
 import { cloneElement } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { compoundSearch, type CompoundAnswer } from './compound.ts';
-import { abroad, additionalHits, listNumber, listsOfAll, manifest, search, titles, type Title } from './data.ts';
+import { abroad, additionalHits, fits, listNumber, listsOfAll, manifest, search, titles, type Title } from './data.ts';
 import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
-import { Fits, lineOf, Titled, titledRules, Tries } from './question.tsx';
+import { lineOf, Titled, titledRules, Tries } from './question.tsx';
 import { rowItem, Rows, SearchBox, url, useLoad, useTitle, Wait } from './ui.tsx';
-import { fold, isAppendix } from './text.ts';
+import { citation, fold, isAppendix } from './text.ts';
 import { meanings, tries } from './tries.ts';
 import { count, many } from './words.ts';
 
@@ -18,6 +18,7 @@ const CIVIC_CORE = 'civic-core';
 const CIVIC_COLLECTIONS = new Set(['agencies', 'laws', 'regulations', 'codes', 'ids']);
 const CIVIC_SUBJECT_SLUGS = new Set(['fr-topic', 'fr-thesaurus', 'crs-subject', 'policy-area', 'gao-topic']);
 const SUBJECT_COLLECTIONS = new Set(['subjects', 'world']);
+const scopeFor = (only: string) => only === CIVIC_CORE || listNumber(only) >= 0 ? only : '';
 
 export function isCivicList(listIndex: number): boolean {
   const list = manifest.lists[listIndex];
@@ -36,35 +37,44 @@ export function splitRecords(exact: number[], rest: number[], lists: Uint8Array)
 }
 
 export function codeForFits(text: string): string | undefined {
-  const words = text.trim().split(/\s+/);
+  const words = text.trim().split(/\s+/).map((word) => word.replace(/^[("'“‘\[]+|[)"'”’\],;:!?\.]+$/g, ''));
   if (words.length === 1) return /\d/.test(words[0]) ? words[0] : undefined;
-  return words.map((word) => word.replace(/^[("'“‘\[]+|[)"'”’\],;:!?\.]+$/g, '')).findLast(
-    (word) => /\d/.test(word) && /^[\p{L}\p{N}]+(?:[-._/][\p{L}\p{N}]+)*$/u.test(word),
+  if (citation(text).length || citation(words.join(' ')).length) return undefined;
+  return words.findLast(
+    (word) => /\d/.test(word) && !/^\d{1,4}$/.test(word) && /^[\p{L}\p{N}]+(?:[-._/][\p{L}\p{N}]+)*$/u.test(word),
   );
 }
 
-async function find(text: string, only: string) {
+export async function find(text: string, only: string) {
+  only = scopeFor(only);
   const focused = only && only !== CIVIC_CORE;
   const [found, lists, idea] = await Promise.all([search(text), listsOfAll(), focused ? null : ideaNamed(text)]);
   const sizes = new Map<number, number>();
   for (const n of found.all) sizes.set(lists[n], (sizes.get(lists[n]) ?? 0) + 1);
   const wanted = listNumber(only);
   const keep = (n: number) => only === CIVIC_CORE ? isCivicList(lists[n]) : wanted < 0 || lists[n] === wanted;
-  // A word can be English and also foreign: "tag" is a day in German. The English records come first.
+  const inScope = found.all.filter(keep);
   const english = (n: number) => !abroad(lists[n]);
   let exact = found.exact.filter(keep);
   let rest = found.all.slice(found.exact.length).filter(keep);
-  if (exact.some(english)) exact = [...exact.filter(english), ...exact.filter((n) => !english(n))];
-  else if (rest.some(english)) [exact, rest] = [[], [...rest.filter(english), ...exact, ...rest.filter((n) => !english(n))]];
-  const exactCollections = exact.map((n) => manifest.lists[lists[n]].collection);
-  const [rules, suggestions, compound] = await Promise.all([
-    focused ? null : meanings(text).then((own) => titledRules(text, found.all.filter(keep), lists, own.idea, own.second)),
-    found.all.every((n) => abroad(lists[n])) ? tries(text, false) : undefined,
-    !focused && (!found.exact.length || found.all.length === found.exact.length)
-      ? compoundSearch(text).catch(() => null) : null,
+  const [rows, rules, suggestions] = await Promise.all([
+    exact.length > 1 ? titles(exact) : [],
+    focused ? null : meanings(text).then((own) => titledRules(text, inScope, lists, own.idea, own.second)),
+    inScope.every((n) => !english(n)) ? tries(text, false) : undefined,
   ]);
+  // Active records come first. Within each status, English comes before other languages.
+  if (rows.length) {
+    const tiers: number[][] = [[], [], [], []];
+    rows.forEach(({ status }, i) => tiers[2 * Number(Boolean(status)) + Number(!english(exact[i]))].push(exact[i]));
+    exact = tiers.flat();
+  }
+  if (!exact.some(english) && rest.some(english)) {
+    [exact, rest] = [[], [...rest.filter(english), ...exact, ...rest.filter((n) => !english(n))]];
+  }
+  const exactCollections = exact.map((n) => manifest.lists[lists[n]].collection);
   const sections = only ? null : splitRecords(exact, rest, lists);
-  return { ...found, words: suggestions ?? [], rules, idea, compound, exact, rest, exactCollections, sections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
+  const checkCompound = !focused && (!found.exact.length || found.all.length === found.exact.length);
+  return { ...found, only, inScope, words: suggestions ?? [], rules, idea, checkCompound, exact, rest, exactCollections, sections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
 function More({ numbers }: { numbers: number[] }) {
@@ -112,10 +122,9 @@ function SubjectPage({ numbers, offset, next }: { numbers: number[]; offset: num
             {groups.slice(0, shown).map(([first, ...others]) => {
               const lead = rowItem(lineOf(first));
               if (!others.length) return lead;
-              const lists = new Set(others.filter((row) => row.list !== first.list).map((row) => row.list));
               return cloneElement(lead, {}, lead.props.children,
-                <details>
-                  <summary>Also in {many(lists.size, 'other subject list')}</summary>
+                <details key="related-records">
+                  <summary>Show {many(others.length, 'more record')} for “{first.label}”</summary>
                   <ul class="rows">{others.map((row) => rowItem(lineOf(row)))}</ul>
                 </details>,
               );
@@ -150,16 +159,39 @@ function RecordMatches({ exact, rest, q, inside = false }: { exact: number[]; re
 
 function CompoundCard({ answer }: { answer: CompoundAnswer }) {
   const { anchors, parts, residual, connectUrl } = answer;
+  const authorities = anchors.filter(({ key }) => key.startsWith('law/') || key.startsWith('eo/'));
   return (
     <section class="note">
       <h2>{anchors.length > 1 ? 'Regulations connecting ' : 'Regulations linked to '}{anchors.map(({ key, name }, i) => (
         <span key={key}>{i > 0 && (i === anchors.length - 1 ? ' and ' : ', ')}<a href={url.record(key)}>{name}</a></span>
       ))}</h2>
-      <p>Based on the Explorer’s published regulation links.{residual && <> See what matched “{residual}” under each regulation.</>}</p>
+      <p>{authorities.length
+        ? <>These regulations cite {authorities.length === 1 ? 'it' : 'them'} by name. Other regulations may cite related U.S. Code sections.</>
+        : 'Based on the Explorer’s published regulation links.'}
+        {residual && <> See what matched “{residual}” under each regulation.</>}</p>
       <Rows rows={parts.map(({ key, local, name, via }) => ({ key, label: name, code: local.replace('-', ' CFR '), note: via && <small>{via}</small> }))} start={5} />
       {connectUrl && <p><a href={connectUrl}>Open in Connect →</a></p>}
     </section>
   );
+}
+
+function Fits({ value }: { value: string }) {
+  const found = useLoad(() => fits(value), [value]);
+  return <Wait on={found}>{(matches) => {
+    const listed = matches.filter(({ exact }) => exact);
+    const shaped = matches.filter(({ exact, loose }) => !exact && !loose);
+    const row = ({ definition: [local, label, , examples] }: (typeof matches)[number]) => ({
+      key: `id/${local}`, label, note: examples.length > 0 && <small>Such as {examples.slice(0, 2).join(' or ')}</small>,
+    });
+    return <>
+      {listed.length > 0 && <><h2>{value} is a listed example of {many(listed.length, 'kind')} of ID</h2><Rows rows={listed.map(row)} /></>}
+      {shaped.length > 0 && <>
+        <h2>{value} {listed.length ? 'also ' : ''}fits the format of {many(shaped.length, 'kind')} of ID</h2>
+        <p class="quiet">Matching a format does not prove what it is.</p>
+        <Rows rows={shaped.map(row)} start={5} />
+      </>}
+    </>;
+  }}</Wait>;
 }
 
 /** Supplemental live matches fetched asynchronously after static results render instantly. */
@@ -198,82 +230,92 @@ function LiveMatches({ q, only, all, onState }: { q: string; only: string; all: 
   );
 }
 
-export function Search({ q, only }: { q: string; only: string }) {
-  useTitle(q ? `${q}: search` : 'Search');
-  const found = useLoad(() => find(q, only), [q, only]);
-  const [hasLive, setHasLive] = useState(false);
-  useEffect(() => {
-    setHasLive(false);
-  }, [q, only]);
+type Found = Awaited<ReturnType<typeof find>>;
+
+export function SearchContents({ q, found, compound, hasLive, onLive }: {
+  q: string; found: Found; compound: CompoundAnswer | null; hasLive: boolean; onLive: (hasLive: boolean) => void;
+}) {
+  const { only, idea, exact, rest, exactCollections, all, inScope, sections, sizes, rules, words, missing } = found;
   const list = manifest.lists[listNumber(only)];
   const scope = only === CIVIC_CORE;
   const code = !list && codeForFits(q);
+  const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign);
+  const language = LANGUAGES.find(([slug]) => slug === idea?.foreign)?.[1];
+  // Regulations come first, except when the search names an agency, a law or a regulation.
+  const named = exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
+  const absent = missing.filter((word) => !words.includes(word));
+  return (
+    <>
+      <nav class="tags" aria-label="Search scope">
+        <a class="tag" href={url.search(q)} aria-current={only ? undefined : 'true'}>All {manifest.lists.length} lists</a>
+        <a class="tag" href={url.search(q, CIVIC_CORE)} aria-current={scope ? 'true' : undefined}>U.S. Civic Core</a>
+        {sizes.filter(([n], i) => i < CHIPS || manifest.lists[n] === list).map(([n, size]) => (
+          <a key={n} class="tag" href={url.search(q, manifest.lists[n].slug)} aria-current={manifest.lists[n] === list ? 'true' : undefined}>{manifest.lists[n].name} <span class="quiet">{count(size)}</span></a>
+        ))}
+      </nav>
+      {inScope.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{q}”. <Tries tries={words} /></p>}
+      {rules && !named && <Titled q={q} {...rules} start={4} />}
+      {idea && ideaFirst && (
+        <>
+          <p class="try"><a href="#records">Skip to {many(exact.length + rest.length, 'record')}</a></p>
+          <IdeaView idea={idea} />
+          <h2 id="records">Every record for “{q}”</h2>
+        </>
+      )}
+      {compound && <CompoundCard key={q} answer={compound} />}
+      {sections?.library.length
+        ? <>
+          {sections.civic.exact.length + sections.civic.rest.length > 0 && (
+            <section>
+              <h2>U.S. government &amp; civic records</h2>
+              <RecordMatches key={q} q={q} {...sections.civic} inside />
+            </section>
+          )}
+          <section>
+            <h2>Library &amp; subject vocabularies</h2>
+            <GroupedMore key={q} numbers={sections.library} />
+          </section>
+        </>
+        : <RecordMatches key={JSON.stringify([q, only])} q={q} exact={exact} rest={rest} />}
+      {code && <Fits key={code} value={code} />}
+      <LiveMatches q={q} only={only} all={all} onState={onLive} />
+      {idea && !ideaFirst && (
+        <>
+          <h2>{idea.foreign ? <span class="badge">{language ?? 'Other language'} match for “{q}”</span> : 'Also a subject in another list'}</h2>
+          <IdeaView idea={idea} />
+        </>
+      )}
+      {!exact.length && !rest.length && !hasLive && !compound && (
+        <div class="note stop">
+          <p>No {scope && 'U.S. Civic Core '}record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>
+          {words.length > 0 && <p><Tries tries={words} /></p>}
+          {only && <p><a href={url.search(q)}>Search every list</a></p>}
+        </div>
+      )}
+    </>
+  );
+}
+
+function SearchResults({ q, found }: { q: string; found: Found }) {
+  const [hasLive, setHasLive] = useState(false);
+  const compound = useLoad(() => found.checkCompound ? compoundSearch(q) : Promise.resolve(null), [q, found.checkCompound]);
+  return <SearchContents q={q} found={found} compound={compound.state === 'ready' ? compound.value : null} hasLive={hasLive} onLive={setHasLive} />;
+}
+
+function SearchQuery({ q, only }: { q: string; only: string }) {
+  const found = useLoad(() => find(q, only), [q, only]);
+  return <Wait on={found}>{(result) => <SearchResults q={q} found={result} />}</Wait>;
+}
+
+export function Search({ q, only }: { q: string; only: string }) {
+  useTitle(q ? `${q}: search` : 'Search');
+  const scope = scopeFor(only);
+  const list = manifest.lists[listNumber(only)];
   return (
     <>
       <h1>{list ? `Search ${list.name}` : 'Search'}</h1>
-      <SearchBox value={q} label="Name, code or subject" list={list || scope ? only : ''} />
-      {q && (
-        <Wait on={found}>
-          {({ idea, compound, exact, rest, exactCollections, all, sections, sizes, rules, words, missing }) => {
-            const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign);
-            const language = LANGUAGES.find(([slug]) => slug === idea?.foreign)?.[1];
-            // Regulations come first, except when the search names an agency, a law or a regulation.
-            const named = exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
-            // A word is not absent when a longer form of it finds something.
-            const absent = missing.filter((word) => !words.includes(word));
-            return (
-              <>
-                {all.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{q}”. <Tries tries={words} /></p>}
-                {rules && !named && <Titled q={q} {...rules} start={4} />}
-                {idea && ideaFirst && (
-                  <>
-                    <p class="try"><a href="#records">Skip to {many(exact.length + rest.length, 'record')}</a></p>
-                    <IdeaView idea={idea} />
-                    <h2 id="records">Every record for “{q}”</h2>
-                  </>
-                )}
-                <nav class="tags" aria-label="Search scope">
-                  <a class="tag" href={url.search(q)} aria-current={list || scope ? undefined : 'true'}>All {manifest.lists.length} lists</a>
-                  <a class="tag" href={url.search(q, CIVIC_CORE)} aria-current={scope ? 'true' : undefined}>U.S. Civic Core</a>
-                  {sizes.filter(([n], i) => i < CHIPS || manifest.lists[n] === list).map(([n, size]) => (
-                    <a key={n} class="tag" href={url.search(q, manifest.lists[n].slug)} aria-current={manifest.lists[n] === list ? 'true' : undefined}>{manifest.lists[n].name} <span class="quiet">{count(size)}</span></a>
-                  ))}
-                </nav>
-                {compound && <CompoundCard key={q} answer={compound} />}
-                {sections?.library.length
-                  ? <>
-                    {sections.civic.exact.length + sections.civic.rest.length > 0 && (
-                      <section>
-                        <h2>U.S. government &amp; civic records</h2>
-                        <RecordMatches q={q} {...sections.civic} inside />
-                      </section>
-                    )}
-                    <section>
-                      <h2>Library &amp; subject vocabularies</h2>
-                      <GroupedMore key={q} numbers={sections.library} />
-                    </section>
-                  </>
-                  : <RecordMatches key={JSON.stringify([q, only])} q={q} exact={exact} rest={rest} />}
-                {code && <Fits value={code} />}
-                <LiveMatches key={JSON.stringify([q, only])} q={q} only={only} all={all} onState={setHasLive} />
-                {idea && !ideaFirst && (
-                  <>
-                    <h2>{idea.foreign ? <span class="badge">{language ?? 'Other language'} match for “{q}”</span> : 'Also a subject in another list'}</h2>
-                    <IdeaView idea={idea} />
-                  </>
-                )}
-                {!exact.length && !rest.length && !hasLive && (
-                  <div class="note stop">
-                    <p>No record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>
-                    {words.length > 0 && <p><Tries tries={words} /></p>}
-                    {list && <p><a href={url.search(q)}>Search every list</a></p>}
-                  </div>
-                )}
-              </>
-            );
-          }}
-        </Wait>
-      )}
+      <SearchBox value={q} label="Name, code or subject" list={scope} />
+      {q && <SearchQuery key={JSON.stringify([q, scope])} q={q} only={scope} />}
     </>
   );
 }

@@ -1,12 +1,13 @@
 import { json, manifest } from './data.ts';
-import { ideaNamed, secondIdea, type Idea } from './ideas.ts';
 import { fold, titled, tokens } from './text.ts';
+import { meanings } from './tries.ts';
 import { url } from './ui.tsx';
 
 interface TiesData {
   things: [key: string, name: string, code?: string | null][];
   parts: [local: string, name: string, named: number[], spans: number[]][];
   up: [child: number, parent: number][];
+  writers?: [child: number, parent: number][];
   wide: number[];
 }
 
@@ -26,83 +27,50 @@ const CUES = new Map([
   ...['order', 'orders'].map((word) => [word, 'eo'] as const),
 ]);
 
-// Common forms that differ from the register's initials or share them with another agency.
-const AGENCY_SHORT: Record<string, string> = {
-  'homeland-security-department': 'DHS',
-  'defense-department': 'DOD',
-  'energy-department': 'DOE',
-  'justice-department': 'DOJ',
-  'labor-department': 'DOL',
-  'transportation-department': 'DOT',
-  'agriculture-department': 'USDA',
-  'health-and-human-services-department': 'HHS',
-  'centers-for-disease-control-and-prevention': 'CDC',
-  'centers-for-medicare-medicaid-services': 'CMS',
-  'nuclear-regulatory-commission': 'NRC',
-  'housing-and-urban-development-department': 'HUD',
-  'veterans-affairs-department': 'VA',
-  'alcohol-tobacco-firearms-and-explosives-bureau': 'ATF',
-  'u-s-customs-and-border-protection': 'CBP',
-  'u-s-immigration-and-customs-enforcement': 'ICE',
-  'u-s-citizenship-and-immigration-services': 'USCIS',
-  'postal-service': 'USPS',
-  'personnel-management-office': 'OPM',
-  'management-and-budget-office': 'OMB',
-};
+const STOP_WORDS = new Set('of the for on in and or to a an about with from by at'.split(' '));
+const CODE_WORDS = new Set([...STOP_WORDS, ...'id who aid us it is as do go so no all ice'.split(' ')]);
+const TOPIC = 'fr-topic/';
 
-const TOPIC_SHORT: Record<string, string> = {
-  'oil pollution': 'oil spill',
-  'occupational safety and health': 'workplace safety',
-  'loan program education': 'student loan',
-};
-
-function indexTies({ things, parts, up, wide: stops }: TiesData) {
-  const names = new Map<string, number>();
-  const aliases = new Map<string, number | null>();
-  const codes = new Map<string, number>();
-  const shortForms = new Map<string, number>();
+function indexTies({ things, parts, up, writers = [], wide: stops }: TiesData) {
+  const names = new Map<string, number | null>();
+  const codes = new Map<string, number | null>();
+  const topics = new Map<string, number>();
   const civic = new Uint8Array(things.length);
   const wide = new Set(stops);
-  const addAlias = (name: string, n: number) => {
-    if (name) aliases.set(name, aliases.has(name) && aliases.get(name) !== n ? null : n);
+  let maxWords = 0;
+  const add = (index: Map<string, number | null>, name: string, n: number) => {
+    if (!name) return;
+    maxWords = Math.max(maxWords, name.split(' ').length);
+    index.set(name, index.has(name) && index.get(name) !== n ? null : n);
   };
   things.forEach(([key, name, code], n) => {
-    if (key.startsWith('usc/')) return;
     const slug = key.slice(0, key.indexOf('/'));
     if (!CIVIC.has(slug)) return;
     civic[n] = 1;
     const words = fold(name);
-    if (!names.has(words)) names.set(words, n);
-    if (slug === 'agency') {
-      const short = AGENCY_SHORT[key.slice('agency/'.length)];
-      if (short) shortForms.set(fold(short), n);
-      if (code) codes.set(fold(code), n);
-      const initials = tokens(name).filter((w) => !['and', 'of', 'for', 'the'].includes(w)).map((w) => w[0]).join('');
-      if (initials.length >= 2) addAlias(initials, n);
-      if (words.endsWith(' department')) addAlias(`department of ${words.slice(0, -' department'.length)}`, n);
-    }
-    if (slug === 'law') addAlias(words.replace(/\s+of (?:18|19|20)\d{2}$/, ''), n);
-    if (slug === 'fr-topic' && Object.hasOwn(TOPIC_SHORT, words)) addAlias(TOPIC_SHORT[words], n);
+    add(names, words, n);
+    if (slug === 'law') add(names, words.replace(/\s+of (?:18|19|20)\d{2}$/, ''), n);
+    if (key.startsWith(TOPIC)) topics.set(key.slice(TOPIC.length), n);
+    if (slug !== 'agency' || !code) return;
+    const short = tokens(code).join(' ');
+    if (short.length >= 2 && !CODE_WORDS.has(short)) add(codes, short, n);
   });
 
   const children = new Map<number, number[]>();
-  for (const [child, parent] of up) {
+  for (const [child, parent] of [...up, ...writers]) {
     if (wide.has(child) || wide.has(parent) || !agency(things[child][0]) || !agency(things[parent][0])) continue;
     if (!children.has(parent)) children.set(parent, []);
     children.get(parent)!.push(child);
   }
 
   const byThing: (number[] | undefined)[] = Array(things.length);
-  const partTitles = parts.map(([, name, named, spans], part) => {
-    for (const edges of [named, spans]) {
-      for (const thing of edges) {
-        if (civic[thing] && !wide.has(thing)) (byThing[thing] ??= []).push(part);
-      }
+  parts.forEach(([, , named], part) => {
+    for (const thing of named) {
+      if (civic[thing] && !wide.has(thing)) (byThing[thing] ??= []).push(part);
     }
-    return ` ${name.toLowerCase()} `;
   });
 
-  return { things, parts, wide, children, byThing, partTitles, names, aliases, codes, shortForms };
+  return { things, parts, wide, children, byThing, names, codes, topics, maxWords };
 }
 
 type Index = ReturnType<typeof indexTies>;
@@ -116,30 +84,41 @@ function loadIndex(name: string): Promise<Index> {
   return pending;
 }
 
-function understand(text: string, { names, aliases, codes, shortForms }: Index) {
+function understand(text: string, { names, codes, things, maxWords }: Index) {
   const words = tokens(text);
   const folded = fold(text).split(' ');
   const anchors = new Set<number>();
   let targetType: 'cfr' | 'law' | 'agency' | 'eo' | null = null;
-  const residualTokens: string[] = [];
+  const remaining: { word: string; topic?: number }[] = [];
+  let boilerplate = false;
   for (let at = 0; at < words.length;) {
     let matched = false;
-    for (let length = Math.min(4, words.length - at); length > 0; length--) {
-      const phrase = folded.slice(at, at + length).join(' ');
-      const entity = shortForms.get(phrase) ?? codes.get(phrase) ?? names.get(phrase) ?? aliases.get(phrase);
+    for (let length = Math.min(maxWords, words.length - at); length > 0; length--) {
+      const name = folded.slice(at, at + length).join(' ');
+      const code = words.slice(at, at + length).join(' ');
+      const entity = names.has(name) ? names.get(name) : codes.get(code);
       if (entity == null) continue;
-      anchors.add(entity);
+      // A one-word topic can belong to a longer published subject name.
+      if (length === 1 && things[entity][0].startsWith(TOPIC)) remaining.push({ word: words[at], topic: entity });
+      else anchors.add(entity);
       at += length;
       matched = true;
       break;
     }
     if (matched) continue;
-    const cue = CUES.get(words[at]);
-    if (cue) targetType ??= cue;
-    else residualTokens.push(words[at]);
+    const word = words[at];
+    if (word === 'rule' && words[at + 1] === 'making') {
+      boilerplate = true;
+      at += 2;
+      continue;
+    }
+    const cue = CUES.get(word);
+    if (cue) targetType = cue === 'cfr' ? targetType ?? cue : cue;
+    else if (STOP_WORDS.has(word) || word === 'rulemaking') boilerplate = true;
+    else remaining.push({ word });
     at++;
   }
-  return { anchors: [...anchors], targetType, residual: residualTokens.join(' ') };
+  return { anchors, targetType, remaining, boilerplate };
 }
 
 function reachable({ children, byThing, things }: Index, anchor: number) {
@@ -154,65 +133,79 @@ function reachable({ children, byThing, things }: Index, anchor: number) {
   return reached;
 }
 
-function ideaEvidence(ideas: (Idea | null)[]) {
+async function ideaEvidence(text: string) {
   const parts = new Map<string, string>();
-  const topics = new Map<string, { label: string; score: number }>();
-  for (const idea of ideas) {
-    if (!idea) continue;
-    for (const [local, , , name] of idea.p ?? []) if (!parts.has(local)) parts.set(local, name);
-    for (const [rows, score] of [[idea.t, 2], [idea.o, 1]] as const) {
-      for (const [local, name] of rows ?? []) {
-        if ((topics.get(local)?.score ?? 0) < score) topics.set(local, { label: name, score });
-      }
+  const topics = new Set<string>();
+  if (text && manifest.ideas) {
+    const { idea, second } = await meanings(text);
+    for (const hit of [idea, second]) {
+      for (const [local, , , name] of hit?.p ?? []) if (!parts.has(local)) parts.set(local, name);
+      for (const [local, , , see] of hit?.t ?? []) if (!see) topics.add(local);
     }
   }
   return { parts, topics };
 }
 
-function matches(index: Index, part: number, residual: string, phrase: string, evidence: ReturnType<typeof ideaEvidence>) {
-  const [local, name, named, spans] = index.parts[part];
-  if (index.partTitles[part].includes(phrase) || titled(residual, name)) return { score: 4, via: 'Words in the regulation title' };
+// Try a short subject phrase with one published topic and a remaining qualifier.
+async function subjectAnchor(words: string[], index: Index) {
+  for (let length = Math.min(3, words.length - 1); length >= 2; length--) {
+    const { topics } = await ideaEvidence(words.slice(0, length).join(' '));
+    const anchors = [...topics].map((key) => index.topics.get(key)).filter(
+      (n) => n !== undefined && index.byThing[n]?.length,
+    );
+    if (anchors.length === 1) return { anchor: anchors[0]!, rest: words.slice(length) };
+  }
+}
+
+function matches(index: Index, part: number, residual: string, evidence: Awaited<ReturnType<typeof ideaEvidence>>) {
+  const [local, name, named] = index.parts[part];
+  if (titled(residual, name)) return { score: 4, via: 'Words in the regulation title' };
   const alias = evidence.parts.get(local);
   if (alias) return { score: 3, via: `Title uses “${alias}”` };
 
-  let best: { score: number; via: string } | undefined;
-  for (const edges of [named, spans]) {
-    for (const thing of edges) {
-      if (index.wide.has(thing)) continue;
-      const [key, label] = index.things[thing];
-      // Student loan forgiveness has no Idea with regulations. The Direct Loan
-      // part names the U.S. Code section on loan cancellation for teachers.
-      if (edges === named && residual === 'forgiveness' && key === 'usc/20-1087j') {
-        return { score: 2, via: `Cited authority “${label}”` };
-      }
-      if (!key.startsWith('fr-topic/')) continue;
-      if (titled(residual, label)) return { score: 2, via: `Federal Register topic “${label}”` };
-      const topic = evidence.topics.get(key.slice('fr-topic/'.length));
-      if (topic && (!best || topic.score > best.score)) {
-        best = { score: topic.score, via: `${topic.score === 1 ? 'Related topic' : 'Federal Register topic'} “${label}”` };
-      }
+  for (const thing of named) {
+    if (index.wide.has(thing)) continue;
+    const [key, label] = index.things[thing];
+    if ((key.startsWith('usc/') || key.startsWith('law/')) && titled(residual, label)) {
+      return { score: 2, via: `Cited authority “${label}”` };
+    }
+    if (key.startsWith(TOPIC) && (titled(residual, label) || evidence.topics.has(key.slice(TOPIC.length)))) {
+      return { score: 2, via: `Federal Register topic “${label}”` };
     }
   }
-  return best;
 }
 
 /** Find regulations using only the published ties and names from the Idea files. */
 export async function compoundSearch(text: string): Promise<CompoundAnswer | null> {
   if (tokens(text).length < 2 || !manifest.ties) return null;
   const index = await loadIndex(manifest.ties);
-  const { anchors, targetType, residual } = understand(text, index);
-  if (!anchors.length || (anchors.length === 1 && !residual && !targetType) || anchors.some((n) => index.wide.has(n))) return null;
+  const { anchors, targetType, remaining, boilerplate } = understand(text, index);
+  if (targetType && targetType !== 'cfr') return null;
+  const subject = !anchors.size || remaining.some(({ topic }) => topic !== undefined)
+    ? await subjectAnchor(remaining.map(({ word }) => word), index) : undefined;
+  const residualWords: string[] = [];
+  if (subject) {
+    anchors.add(subject.anchor);
+    residualWords.push(...subject.rest);
+  } else {
+    for (const { word, topic } of remaining) {
+      if (topic === undefined) residualWords.push(word);
+      else anchors.add(topic);
+    }
+  }
+  const matched = [...anchors];
+  if (!matched.length || matched.some((n) => index.wide.has(n))) return null;
+  if (!residualWords.length && (boilerplate || (matched.length === 1 &&
+    (targetType !== 'cfr' || index.things[matched[0]][0].startsWith(TOPIC))))) return null;
 
-  const paths = anchors.map((n) => reachable(index, n)).sort((a, b) => a.size - b.size);
+  const paths = matched.map((n) => reachable(index, n)).sort((a, b) => a.size - b.size);
   const candidates = [...paths[0].keys()].filter((part) => paths.every((path) => path.has(part)));
   if (!candidates.length) return null;
 
-  const evidence = ideaEvidence(residual && manifest.ideas
-    ? await Promise.all([ideaNamed(residual), secondIdea(residual)])
-    : []);
-  const phrase = ` ${fold(residual)} `;
+  const residual = residualWords.join(' ');
+  const evidence = await ideaEvidence(residual);
   const ranked = candidates.flatMap((part) => {
-    const match = residual ? matches(index, part, residual, phrase, evidence) : { score: 0, via: undefined };
+    const match = residual ? matches(index, part, residual, evidence) : { score: 0, via: undefined };
     if (!match) return [];
     const [local, name] = index.parts[part];
     const offices = [...new Set(paths.map((path) => path.get(part)).filter(Boolean))];
@@ -221,7 +214,7 @@ export async function compoundSearch(text: string): Promise<CompoundAnswer | nul
   });
   if (!ranked.length) return null;
 
-  const named = anchors.map((n) => {
+  const named = matched.map((n) => {
     const [key, name] = index.things[n];
     return { key, name };
   });
