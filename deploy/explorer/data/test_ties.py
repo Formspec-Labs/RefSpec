@@ -1,13 +1,18 @@
 import gzip
 import json
 import os
+import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import pytest
 from ties import DEPARTMENTS, SUBJECT_DEPARTMENTS, SUBJECT_PARTS, add_ties, top, wide
-from write import FORMAT, MANIFEST_FILE, pack
+from write import FORMAT, MANIFEST_FILE, pack, write
 from writers import read_review
+
+from refspec.civic.cfr import EXPLORER_DATA, read_rows
+from refspec.civic.counties import read_county_roster
+from refspec.civic.records import Records
 
 
 def test_the_top_of_a_line_is_its_department_even_when_the_line_loops():
@@ -100,6 +105,68 @@ def test_subjects_must_exceed_both_cutoffs():
     assert not wide(parts[1:], {})
 
 
+def _build_ties(path):
+    add_ties(path.parent)
+    manifest = json.loads(path.read_text())
+    binary = path.parent / manifest["version"] / (manifest["ties"] + ".bin")
+    return json.loads(gzip.decompress(binary.read_bytes()))
+
+
+def test_geography_never_connects_unrelated_agencies(tmp_path):
+    slugs = ("cfr", "agency", "us-state", "us-county", "county")
+    path = tmp_path / MANIFEST_FILE
+    lists = [{"slug": name} for name in slugs]
+    path.write_text(json.dumps({"version": "v", "format": FORMAT, "firsts": [0], "lists": lists}))
+    places = [[2, "51", "Virginia"], [3, "51059", "Fairfax County, Virginia"], [4, "51019", "Bedford County"]]
+    blocked = {f"{slugs[number]}/{code}" for number, code, _ in places}
+    rows = [{"l": number, "k": code, "n": name} for number, code, name in places]
+    parts = []
+    for local, writer in (("7-1", "agriculture"), ("14-1", "aviation")):
+        rows.append({"l": 1, "k": writer, "n": writer})
+        rows.append(
+            {
+                "l": 0,
+                "k": local,
+                "n": writer,
+                "e": [
+                    ["writtenby", [0], [[1, writer, writer]]],
+                    ["subjects", [0], places],
+                    ["spans", [0], places],
+                ],
+            }
+        )
+        parts.append({f"agency/{writer}", *blocked})
+    assert wide(parts, {}) == blocked
+    assert wide([blocked], {}) == blocked  # No writers and no threshold to meet.
+    pack(tmp_path / "v/d/0.bin", json.dumps(rows).encode())
+    data = _build_ties(path)
+    things = [thing[0] for thing in data["things"]]
+    assert things == ["agency/agriculture", "agency/aviation"]
+    assert data["parts"] == [["14-1", "aviation", [1], []], ["7-1", "agriculture", [0], []]]
+    assert data["wide"] == []
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Explorer's search reader needs Node")
+def test_blocked_geography_remains_searchable(tmp_path):
+    from test_search_eval import evaluate
+
+    records = Records()
+    sources = read_county_roster(records)
+    lists = {
+        row["slug"]: dict(row, source="", date="")
+        for row in read_rows(EXPLORER_DATA / "lists.tsv")
+        if row["slug"] in records.lists
+    }
+    manifest = write(records, lists, sources, tmp_path / "v", {"format": FORMAT, "version": "v"})
+    path = tmp_path / MANIFEST_FILE
+    path.write_text(json.dumps(manifest))
+    data = _build_ties(path)
+    assert data["things"] == data["parts"] == []
+    results = evaluate(tmp_path, ["Fairfax County 51059", "Fairfax city 51600"])
+    assert results["Fairfax County 51059"]["keys"] == ["us-county/51059"]
+    assert results["Fairfax city 51600"]["keys"] == ["us-county/51600"]
+
+
 @pytest.mark.parametrize(("filename", "format_number"), [(MANIFEST_FILE, FORMAT), ("manifest-2.json", 2)])
 def test_the_binary_counts_range_members_but_keeps_them_out_of_named_links(tmp_path, filename, format_number):
     manifest = {
@@ -121,8 +188,7 @@ def test_the_binary_counts_range_members_but_keeps_them_out_of_named_links(tmp_p
     path = tmp_path / filename
     path.write_text(json.dumps(manifest))
     pack(tmp_path / "v/d/0.bin", json.dumps(rows).encode())
-    add_ties(tmp_path)
-    data = json.loads(gzip.decompress((tmp_path / "v" / (json.loads(path.read_text())["ties"] + ".bin")).read_bytes()))
+    data = _build_ties(path)
     [index] = data["wide"]
     assert data["things"][index][0] == "usc/31-3802"
     assert all(index not in named and inside == [index] for _, _, named, inside in data["parts"])
@@ -159,8 +225,7 @@ def test_reviewed_writers_and_acronyms_are_in_the_current_manifest_only(tmp_path
         {"l": 2, "k": "40-112", "n": "Oil pollution prevention", "e": [["writtenby", [0], [[1, epa, name]]]]},
     ]
     pack(tmp_path / "v/d/0.bin", json.dumps(rows).encode())
-    add_ties(tmp_path)
-    data = json.loads(gzip.decompress((tmp_path / "v" / (json.loads(path.read_text())["ties"] + ".bin")).read_bytes()))
+    data = _build_ties(path)
     things = data["things"]
     assert old.read_text() == "stale"
     assert len(data["up"]) == len(dict(data["up"])) == 2

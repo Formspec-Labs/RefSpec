@@ -1,13 +1,56 @@
-"""Read verified Census county changes as Explorer records and succession table rows."""
+"""Read Census state codes, active counties and county change history."""
 
 import json
 from collections import defaultdict
 
 from refspec.atlas.county_succession import read_county_view
 from refspec.civic.cfr import EXPLORER_DATA, REPO_ROOT, load_script, read_rows
+from refspec.civic.counties_roster import build_rosters, state_roster
 from refspec.registry.infrastructure.artifact_serialization import sha256_digest
 
 COUNTIES = REPO_ROOT / "research/evidence/county-succession-2026-12-20/sources.json"
+
+
+def read_state_roster(records):
+    _add_states(records, state_roster())
+
+
+def _add_states(records, states):
+    for row in states:
+        code = row["state_fips"]
+        records.add("us-state", code, row["state_name"], code=code, also=[row["state_abbr"], code, f"FIPS {code}"])
+
+
+def read_county_roster(records, sources=None):
+    """Load after states and any county history. Pass Explorer's shared sources when combining lists.
+
+    A standalone build can use the returned source index directly with the writer.
+    """
+    if sources is None:
+        if records.edges:
+            raise ValueError("Pass the shared Explorer sources when adding county links to existing links")
+        sources = {}
+    rosters = build_rosters()
+    if "us-state" not in records.lists:
+        _add_states(records, rosters["us-states"])
+    parent = sources.setdefault(("stated", "Census Bureau", "2026-12-29"), len(sources))
+    for row in rosters["us-counties"]:
+        code, name = row["county_fips"], row["county_name"]
+        records.add(
+            "us-county",
+            code,
+            row["county_name_full"],
+            code=code,
+            also=[name, f"{name}, {row['state_abbr']}", code, f"FIPS {code}"],
+        )
+        here = records.keys[f"us-county/{code}"]
+        state = records.keys[f"us-state/{row['state_fips']}"]
+        records.edges.append((here, state, "parent", "children", parent))
+        if row["in_county_succession"] and "county" in records.lists:
+            why = "This code appears in the Census record of county changes."
+            history = sources.setdefault(("rule", why, "2026-12-20"), len(sources))
+            records.edges.append((here, records.keys[f"county/{code}"], "related", "related", history))
+    return sources
 
 
 def read_counties(path, pin, records):

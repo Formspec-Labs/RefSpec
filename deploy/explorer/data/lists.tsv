@@ -67,6 +67,8 @@ nrc-adams-native-controls:documented-profile-properties	nrc-field	codes	pd	Nucle
 nrc-adams-identifiers:documented-accession-number	nrc-number	codes	pd	Nuclear Regulatory Commission	NRC accession number parts	How to read a Nuclear Regulatory Commission document number.
 nppes-data-dissemination-layout	npi-field	codes	pd	Centers for Medicare & Medicaid Services	Health care provider file fields	The fields in the national file of health care providers.
 census-tiger-geoid-structure	geoid	codes	pd	Census Bureau	Census geography codes	How the long number that identifies a county, tract or district is built.
+us-states	us-state	codes	pd	Census Bureau	U.S. state and area codes	Look up a two-digit FIPS code or abbreviation for a state, the District of Columbia, a territory or a freely associated state.
+us-counties	us-county	codes	pd	Census Bureau	U.S. counties and equivalents	Find a county by name or five-digit FIPS code. The 2022 geography includes independent cities and Connecticut planning regions.
 county-succession	county	codes	pd	Census Bureau	County codes that changed	County FIPS codes retired since 2000, what replaced them, and when.
 census-aspep-function-item-codes	public-jobs	codes	pd	Census Bureau	State and local government job functions	The kinds of public work the Census Bureau counts.
 census-aspep-data-flags	census-flag	codes	pd	Census Bureau	Census data flags	What the letters beside a public employment figure mean.

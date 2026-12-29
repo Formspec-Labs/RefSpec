@@ -27,6 +27,7 @@ from writers import read_review
 
 GROUPS = {"writtenby", "authority", "subjects"}
 AGENCIES = {"agency", "ecfr-agency"}
+GEOGRAPHY_SLUGS = frozenset({"county", "us-county", "us-state"})
 DEPARTMENTS = 8
 # A common subject can still describe a narrow field, such as water pollution control.
 SUBJECT_PARTS = 150
@@ -55,6 +56,8 @@ def wide(parts, up):
 
     def common(thing):
         slug = thing.split("/")[0]
+        if slug in GEOGRAPHY_SLUGS:
+            return True
         return (
             uses[thing] > SUBJECT_PARTS and len(users[thing]) > SUBJECT_DEPARTMENTS
             if slug == "fr-topic"
@@ -75,9 +78,17 @@ def add_ties(out):
     for n in range(len(manifest["firsts"])):
         for row in orjson.loads(gzip.decompress((folder / f"d/{n}.bin").read_bytes())):
             slug = slugs[row["l"]]
+            if slug in GEOGRAPHY_SLUGS:
+                continue
             if (slug != "cfr" and slug not in AGENCIES) or row.get("x", {}).get("gone"):
                 continue
-            links = [(group, f"{slugs[to[0]]}/{to[1]}", to[2]) for group, _, near in row.get("e", ()) for to in near]
+            # A shared location alone cannot connect unrelated rules or agencies.
+            links = [
+                (group, f"{slugs[to[0]]}/{to[1]}", to[2])
+                for group, _, near in row.get("e", ())
+                for to in near
+                if slugs[to[0]] not in GEOGRAPHY_SLUGS
+            ]
             if slug == "cfr":
                 named = {key: name for group, key, name in links if group in GROUPS}
                 inside = {key: name for group, key, name in links if group == "spans"}

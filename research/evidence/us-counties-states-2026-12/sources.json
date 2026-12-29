@@ -1,0 +1,29 @@
+{
+  "national_state2020.txt": {
+    "url": "https://www2.census.gov/geo/docs/reference/codes2020/national_state2020.txt",
+    "retrieved_at": "2026-12-29T13:31:57+00:00",
+    "raw_bytes": 1515,
+    "raw_sha256": "167942161ec455bf7b0ee81b6ad76c109eb65e63136125d3683f8a44f51bbc66",
+    "gz_bytes": 902,
+    "gz_sha256": "121142423f38ca1dfb17b6c6a4be04b4b4b614c5c736318383ce468265410855",
+    "license": "17 U.S.C. § 105 (U.S. federal government work — public domain)"
+  },
+  "national_county2020.txt": {
+    "url": "https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt",
+    "retrieved_at": "2026-12-29T13:31:57+00:00",
+    "raw_bytes": 126639,
+    "raw_sha256": "9f6e5f6eb6ac2f5e9a36d5fd01dec77991bddc75118f748a069441a4782970d6",
+    "gz_bytes": 31361,
+    "gz_sha256": "bcb240df1d84eb88c83b19f5b5c39b6905afaca0277821c206a047196a70cce8",
+    "license": "17 U.S.C. § 105 (U.S. federal government work — public domain)"
+  },
+  "ansi.html": {
+    "url": "https://www.census.gov/library/reference/code-lists/ansi.html",
+    "retrieved_at": "2026-12-29T13:32:25+00:00",
+    "raw_bytes": 710698,
+    "raw_sha256": "13f0571b4865738bad5eec78603c03e691487ef3dacffb1fd7cd2df9bb212760",
+    "gz_bytes": 65028,
+    "gz_sha256": "fec05d2357770249728356f6bbdcfadf10a4df946e04ea843a9c4e85e6becf74",
+    "license": "17 U.S.C. § 105 (U.S. federal government work — public domain)"
+  }
+}
