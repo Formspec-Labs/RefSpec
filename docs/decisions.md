@@ -7527,7 +7527,7 @@ The module sits outside `refspec.registry`, because a new registry module moves 
 <a id="ref-108"></a>
 ## REF-108 — The registry's notes stay as they are, and `plain.json` holds what a visitor reads
 
-On 2026-12-29 eight reviewers read every page of the explorer aloud. About 48 records printed notes that maintainers wrote
+On 2026-12-29 eight AI reviewers read every page of the explorer aloud. About 48 records printed notes that maintainers wrote
 to each other, such as "no held entity roster contains a same-entity resource".
 
 - Those notes record how a decision was made, and they are in sealed releases. They do not change.
