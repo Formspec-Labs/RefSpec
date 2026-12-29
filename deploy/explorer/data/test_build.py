@@ -1,6 +1,7 @@
 import gzip
 import json
 import struct
+from pathlib import Path
 
 import build
 import pytest
@@ -9,10 +10,45 @@ from read import Records
 from text import place, tokens
 from write import MANIFEST_FILE
 
+GRADUATED_SOURCES = (
+    "src/refspec/text_norm.py",
+    "src/refspec/section_laws.py",
+    "src/refspec/subdivided_headings.py",
+    "src/refspec/civic/__init__.py",
+    "src/refspec/civic/cfr.py",
+    "src/refspec/civic/counties.py",
+    "src/refspec/civic/crosswalks.py",
+    "src/refspec/civic/extra.py",
+    "src/refspec/civic/laws.py",
+    "src/refspec/civic/pages.py",
+    "src/refspec/civic/records.py",
+    "src/refspec/civic/subjects.py",
+    "src/refspec/civic/tables.py",
+    "src/refspec/civic/writers.py",
+)
+
 
 def one_list(slug, collection):
     metadata = dict.fromkeys(("rights", "publisher", "name", "about", "source", "date"), "")
     return {slug: {**metadata, "slug": slug, "collection": collection}}
+
+
+def test_version_includes_every_graduated_source():
+    assert {build.ROOT / source for source in GRADUATED_SOURCES} <= set(build.graduated_source_paths())
+
+
+@pytest.mark.parametrize("source", GRADUATED_SOURCES)
+def test_one_changed_source_byte_changes_the_explorer_version(monkeypatch, source):
+    before = build.build_version({}, [])
+    target = build.ROOT / source
+    read = Path.read_bytes
+
+    def changed(path):
+        data = read(path)
+        return bytes([data[0] ^ 1]) + data[1:] if path == target else data
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    assert build.build_version({}, []) != before
 
 
 def test_format_three_separates_names_fields_and_packed_lengths(tmp_path, monkeypatch):

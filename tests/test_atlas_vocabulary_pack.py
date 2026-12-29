@@ -42,6 +42,7 @@ from refspec.atlas.vocabulary_pack_build import (
     DEFAULT_STRUCTURAL_LONG_LABEL_CHARS,
     DEFAULT_STRUCTURAL_LONG_LABEL_PENALTY,
     DEFAULT_STRUCTURAL_SUBDIVISION_PENALTY,
+    _exclude_lcsh_resource,
     _iterative_tarjan_sccs,
     _to_little_endian_bytes,
 )
@@ -4716,12 +4717,14 @@ def test_build_vocabulary_pack_guards_vacuum_on_freelist_count(
 HAS_INDEXED_SUBJECT = "https://refspec.org/ns/atlas/v3#hasIndexedSubject"
 
 
-def _resource_row(iri: str, scheme: str, ring: str, label: str) -> tuple[dict[str, Any], dict[str, Any]]:
+def _resource_row(
+    iri: str, scheme: str, ring: str, label: str, *, notations: Sequence[str] = (),
+) -> tuple[dict[str, Any], dict[str, Any]]:
     record = "urn:ref:atlas-source-record:" + "d" * 64
     return (
         {
             "id": iri, "release": f"{scheme}:r1", "scheme": scheme, "semantic_ring": ring, "resource_profile": "Concept",
-            "source_record": record, "definition": None, "notes": [], "notations": [], "record_status": "active",
+            "source_record": record, "definition": None, "notes": [], "notations": list(notations), "record_status": "active",
         },
         {
             "id": f"urn:ref:atlas-label:{iri}", "resource": iri, "label_role": "preferred", "value": label,
@@ -4750,6 +4753,157 @@ def _packed_cross_ring_edges(pack_path: Path) -> set[tuple[str, str, str]]:
                JOIN resources a ON a.rid = e.src_rid JOIN resources b ON b.rid = e.dst_rid
                WHERE p.stmt_type = 'CrossRingRelationAssertion'"""
         ))
+
+
+def test_default_filter_only_excludes_untraced_subjects_in_the_lcsh_namespace(tmp_path: Path) -> None:
+    # The Library lists Additives as an untraced reference despite its ordinary 150 tag.
+    untraced = "https://id.loc.gov/authorities/subjects/sh85000820"
+    other = "http://id.loc.gov/authorities/names/sh85000820"
+    rows = [
+        _resource_row(untraced, S_LCSH, "subject", "Additives", notations=["sh 85000820"]),
+        _resource_row(other, S_LCSH, "subject", "Additives", notations=["collection_UntracedReference"]),
+    ]
+    view, digest = _write_compact_fixture(
+        tmp_path / "view", extra_resources=tuple(r for r, _ in rows), extra_labels=tuple(label for _, label in rows),
+    )
+    manifest = build_vocabulary_pack(view, tmp_path / "default.sqlite", trusted_manifest_digest=digest)
+    assert manifest.exclude_lcsh_subdivisions and manifest.excluded_lcsh_subdivision_count == 1
+    with sqlite3.connect(manifest.pack_path) as con:
+        assert con.execute("SELECT id FROM resources WHERE pref_label = 'Additives'").fetchall() == [(other,)]
+
+
+def test_lcsh_filter_agrees_with_the_legacy_rule_except_for_changed_memberships() -> None:
+    from refspec.atlas.v3_registry_alignments_lcsh import _resource
+    from refspec.registry import lcsh_topical as lcsh
+    from refspec.text_norm import is_lcsh_subdivision_or_untraced
+
+    def legacy(res_id: str) -> bool:
+        namespace, _, key = res_id.rpartition("/")
+        return namespace in (
+            "http://id.loc.gov/authorities/subjects",
+            "https://id.loc.gov/authorities/subjects",
+        ) and is_lcsh_subdivision_or_untraced(key)
+
+    fixture = Path(__file__).parent / "fixtures/lcsh_topical/lcsh-topical-mini.ndjson"
+    lines = lcsh.open_pinned_lcsh_topical_mini_fixture(fixture).splitlines()
+    for number, line in enumerate(lines, 1):
+        record = lcsh.parse_lcsh_authority_ndjson_line(line, source_url=lcsh.LCSH_TOPICAL_MADS_NDJSON_URL, line_number=number)
+        assert record is not None
+        resource = _resource(record)
+        cases = {
+            "original": resource.notations,
+            "missing": None,
+            "control number only": [record.lccn],
+            "similar code": ["collection_TopicSubdivisions"],
+            "subdivision": [record.lccn, "collection_Subdivisions"],
+            "subdivision_and_authorized": [record.lccn, "collection_Subdivisions", "collection_LCSHAuthorizedHeadings"],
+            "subdivision_authorized_and_untraced": [
+                record.lccn, "collection_Subdivisions", "collection_LCSHAuthorizedHeadings", "collection_UntracedReference",
+            ],
+            "untraced": [record.lccn, "collection_UntracedReference"],
+        }
+        old = legacy(resource.iri)
+        changed = {name for name, codes in cases.items() if _exclude_lcsh_resource(resource.iri, codes) != old}
+        assert changed == {"subdivision", "subdivision_authorized_and_untraced", "untraced"}, resource.iri
+
+
+@pytest.mark.parametrize("value", ["false", 1, None])
+def test_lcsh_filter_requires_a_bool(tmp_path: Path, value: object) -> None:
+    with pytest.raises(VocabularyInputError, match="exclude_lcsh_subdivisions must be a bool"):
+        build_vocabulary_pack(
+            tmp_path / "view", tmp_path / "pack.sqlite", trusted_manifest_digest="sha256:" + "0" * 64,
+            exclude_lcsh_subdivisions=value,
+        )
+
+
+@pytest.mark.parametrize("include", [False, True])
+def test_cli_uses_lcsh_collections_before_the_frozen_lookup(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], include: bool,
+) -> None:
+    base = "http://id.loc.gov/authorities/subjects/"
+    # Two new IDs and a simulated reclassification of the 2026 Housing subdivision.
+    subdivision, untraced, authorized = base + "sh2099000001", base + "sh2099000002", base + "sh99005716"
+    collections = {
+        subdivision: ["sh 2099000001", "collection_LCSH_General", "collection_Subdivisions"],
+        untraced: ["sh 2099000002", "collection_UntracedReference"],
+        authorized: ["sh 99005716", "collection_LCSHAuthorizedHeadings"],
+    }
+    rows = [_resource_row(iri, S_LCSH, "subject", "Housing", notations=codes) for iri, codes in collections.items()]
+    view, digest = _write_compact_fixture(
+        tmp_path / "view", extra_resources=tuple(r for r, _ in rows), extra_labels=tuple(label for _, label in rows),
+    )
+    path = tmp_path / "pack.sqlite"
+    args = ["build", "--view-root", str(view), "--manifest-digest", digest, "--output", str(path), "--scheme", S_LCSH]
+    if include:
+        args.append("--include-lcsh-subdivisions")
+    assert cli_main(args) == 0
+    manifest = json.loads(capsys.readouterr().out)
+    with sqlite3.connect(path) as con:
+        kept = {row[0] for row in con.execute("SELECT id FROM resources WHERE pref_label = 'Housing'")}
+    assert kept == (set(collections) if include else {authorized})
+    assert cli_main(["verify", "--pack", str(path), "--pack-digest", manifest["packSha256"]]) == 0
+    stats = json.loads(capsys.readouterr().out)
+    for report in (manifest, stats):
+        assert report["excludeLcshSubdivisions"] is (not include)
+        assert report["counts"]["excludedLcshSubdivisions"] == (0 if include else 2)
+    assert stats["counts"]["excludeLcshSubdivisions"] is (not include)
+
+
+def test_pack_filters_lcsh_before_indexing_and_linking(tmp_path: Path) -> None:
+    base = "http://id.loc.gov/authorities/subjects/"
+    subdivision, geographic = base + "sh99005716", base + "sh85000001-781"
+    heading, deprecated = base + "sh85062603", base + "sh00002850-781"
+    # The authorized heading and the standalone subdivision have identical labels.
+    labels = {subdivision: "Housing", geographic: "Geotest", heading: "Housing", deprecated: "Québec (Province)--Mauricie"}
+    part, scheme = "https://example.org/part/123-781", "urn:ref:atlas-resource-scheme:cfr-subject-index"
+    rows = []
+    for iri, name in labels.items():
+        resource, label = _resource_row(iri, S_LCSH, "subject", name)
+        if iri == deprecated:
+            resource["record_status"] = "deprecated"
+        rows.append((resource, label))
+    rows.append(_resource_row(part, scheme, "legalIdentity", "Water--Pollution"))
+    view, digest = _write_compact_fixture(
+        tmp_path / "view",
+        extra_resources=tuple(r for r, _ in rows),
+        extra_labels=tuple(label for _, label in rows),
+        extra_statements=tuple(
+            _cross_ring_row(i, part, iri, source_release=f"{scheme}:r1", target_release=f"{S_LCSH}:r1")
+            for i, iri in enumerate(labels)
+        ),
+    )
+    for exclude in (True, False):
+        path = tmp_path / f"pack-{exclude}.sqlite"
+        manifest = build_vocabulary_pack(
+            view, path, trusted_manifest_digest=digest, schemes=(scheme, S_LCSH), exclude_lcsh_subdivisions=exclude,
+        )
+        expected = {heading, deprecated} if exclude else set(labels)
+        count = 2 if exclude else 0
+        assert manifest.exclude_lcsh_subdivisions is exclude
+        assert manifest.excluded_lcsh_subdivision_count == count
+        assert manifest.to_dict()["excludeLcshSubdivisions"] is exclude
+        assert manifest.to_dict()["counts"]["excludedLcshSubdivisions"] == count
+        assert _packed_cross_ring_edges(path) == {(part, HAS_INDEXED_SUBJECT, iri) for iri in expected}
+        with sqlite3.connect(path) as con:
+            meta = dict(con.execute("SELECT key, value FROM pack_meta"))
+            assert meta["exclude_lcsh_subdivisions"] == str(int(exclude))
+            assert meta["excluded_lcsh_subdivision_count"] == str(count)
+            resources = dict(con.execute("SELECT id, rid FROM resources"))
+            assert resources.keys() & labels.keys() == expected
+            rids = {resources[iri] for iri in expected}
+            exact = "SELECT rid FROM label_exact WHERE value_lower IN (?, ?, ?, ?)"
+            bm25 = "SELECT rowid FROM concepts_bm25 WHERE concepts_bm25 MATCH 'housing OR geotest OR mauricie'"
+            values = tuple(map(normalize_text, labels.values()))
+            assert {rid for (rid,) in con.execute(exact, values)} == rids
+            assert {rid for (rid,) in con.execute(bm25)} == rids
+            terms = dict(con.execute("SELECT term, doc_freq FROM vocab_terms"))
+            assert terms["housing"] == (1 if exclude else 2)
+            assert ("geotest" in terms) is not exclude
+            (blob,) = con.execute("SELECT payload FROM pack_meta_blobs WHERE key = 'structural_prior_f32'").fetchone()
+            priors = array("f", blob)
+            if sys.byteorder != "little":
+                priors.byteswap()
+            assert priors[resources[part]] == pytest.approx(-DEFAULT_STRUCTURAL_SUBDIVISION_PENALTY)
 
 
 def test_pack_carries_regulation_subject_links_without_widening_search(tmp_path: Path) -> None:

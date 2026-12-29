@@ -11,7 +11,6 @@ import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-import writers
 from agency_crosswalks import (
     CROSSWALK_DIR,
     CROSSWALK_FILES,
@@ -26,6 +25,7 @@ from agency_crosswalks import (
 from extra import read_closures, read_forms
 from read import ROOT, Records, link_agencies, read_atlas_links, read_registry
 
+from refspec.civic import writers
 from refspec.registry import federal_hierarchy_complete as fh
 from refspec.registry import federal_register_native_controls as fr
 from refspec.registry import treasury_tas_fast_book as treasury
@@ -721,7 +721,7 @@ def test_atlas_loads_matches_before_account_and_regulations_links(monkeypatch, t
     r.add("regsgov", "USDA", "USDA")
     _edge(r, SAM_USDA, "treasury-account/012X0100", "accounts", "holders")
     _edge(r, "regsgov/USDA", SAM_USDA)
-    monkeypatch.setattr("agency_crosswalks.SAM_ORG_MATCHES", _write(tmp_path / "sam.tsv", _row()))
+    monkeypatch.setattr("refspec.civic.crosswalks.SAM_ORG_MATCHES", _write(tmp_path / "sam.tsv", _row()))
     with duckdb.connect() as db:
         db.execute("CREATE TABLE resources(id VARCHAR, scheme VARCHAR)")
         db.execute(

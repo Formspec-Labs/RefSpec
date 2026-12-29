@@ -7587,7 +7587,7 @@ REF-106 left 4,463 Code sections with only a law's number, and gave 3,800 more t
 names of their own. The House's index of popular names misses many acts that the Code itself names, as in 16 U.S.C. 4201:
 "This title may be cited as the 'African Elephant Conservation Act'".
 
-- `short-titles.tsv.xz` holds every such sentence. `deploy/explorer/data/short_titles.py` reads which part of its law each
+- `short-titles.tsv.xz` holds every such sentence. `refspec.civic.laws` reads which part of its law each
   covers: the act, a title, a division, a printed range of sections, or one section. Where the words print no reach, as
   with "this subtitle" alone, the name is left out.
 - The narrowest name wins, then a checked name, the Code's, and the index's. 672 sections gain a name. 3,823 have none, 32 of
