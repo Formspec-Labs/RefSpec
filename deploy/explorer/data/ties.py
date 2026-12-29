@@ -9,7 +9,8 @@ every part at once. Asking for the records one at a time would take hundreds of 
   things  [address, name, optional agency code] of agencies, laws, Code sections, orders and subjects
   parts   [number, name, positions of its things, positions of Code sections inside a range it cites], without
           the parts that are no longer in the CFR
-  up      [agency, parent or reviewed Federal Register writer], by position
+  up      [agency, parent or reviewed identity in the Federal Register], by position
+  writers [eCFR office, Federal Register writer] when the two records are distinct
   wide    positions of the things that are too common to say much when two records share them, such as
           the Freedom of Information Act and the subject "Penalties"
 """
@@ -21,7 +22,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import orjson
-from write import pack
+from write import MANIFEST_FILE, pack
 from writers import read_review
 
 GROUPS = {"writtenby", "authority", "subjects"}
@@ -43,17 +44,8 @@ def top(agency, up):
     return agency
 
 
-def reviewed_parents():
-    return {
-        f"ecfr-agency/{slug}": f"agency/{home}"
-        for slug, entry in read_review().items()
-        if (home := entry["writer"] or entry["same"])
-    }
-
-
-def wide(parts, up, reviewed=None):
+def wide(parts, up):
     """Count both lists' versions of an office under its department."""
-    up = up | (reviewed_parents() if reviewed is None else reviewed)
     users, uses = defaultdict(set), Counter()
     for named in parts:
         writers = {top(thing, up) for thing in named if thing.split("/")[0] in AGENCIES}
@@ -72,10 +64,9 @@ def wide(parts, up, reviewed=None):
     return {thing for thing in users if common(thing)}
 
 
-def add_ties(out, manifest_file=None):
-    # build.py passes MANIFEST_FILE. Standalone runs also support older folders.
-    path = out / (manifest_file or "manifest-3.json")
-    if not manifest_file and not path.exists():
+def add_ties(out):
+    path = out / MANIFEST_FILE
+    if not path.exists():  # Standalone runs also support older folders.
         path = out / "manifest-2.json"
     manifest = orjson.loads(path.read_bytes())
     folder = out / manifest["version"]
@@ -101,20 +92,27 @@ def add_ties(out, manifest_file=None):
                 if group == "parent" and key.split("/")[0] in AGENCIES:
                     names |= {agency: row["n"], key: name}
                     up[agency] = key
-    # An eCFR office can have both an eCFR parent and a reviewed registry writer.
-    reviewed = reviewed_parents()
-    parents = set(up.items())
-    for agency, home in reviewed.items():
+    # Only an identity has a record edge that can replace the eCFR parent in a path.
+    writers = {}
+    for slug, entry in read_review().items():
+        target = entry["same"] or entry["writer"]
+        if not target:
+            continue
+        agency, home = f"ecfr-agency/{slug}", f"agency/{target}"
         if agency in agencies and home in agencies:
             names |= {agency: agencies[agency], home: agencies[home]}
-            parents.add((agency, home))
+            if entry["same"]:
+                up[agency] = home
+            else:
+                writers[agency] = home
     things = sorted(names)
     at = {key: n for n, key in enumerate(things)}
     data = orjson.dumps({
         "things": [[key, names[key], codes[key]] if key in codes else [key, names[key]] for key in things],
         "parts": [[local, name, *([at[key] for key in some] for some in links)] for local, name, *links in sorted(parts)],
-        "up": sorted([at[key], at[parent]] for key, parent in parents),
-        "wide": sorted(at[key] for key in wide((set(named).union(inside) for _, _, named, inside in parts), up, reviewed)),
+        "up": sorted([at[key], at[parent]] for key, parent in up.items()),
+        "writers": sorted([at[key], at[writer]] for key, writer in writers.items()),
+        "wide": sorted(at[key] for key in wide((set(named).union(inside) for _, _, named, inside in parts), up | writers)),
     })  # fmt: skip
     for old in folder.glob("ties-*.bin"):
         old.unlink()

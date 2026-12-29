@@ -61,14 +61,12 @@ from read import (
 )
 from subjects import AGENCY_MATCHES, MATCHES, PLACE_MATCHES, VERIFIED, read_subjects
 from ties import add_ties
-from write import write
+from write import FORMAT, MANIFEST_FILE, write
 from writers import EVIDENCE, read_writers
 
 from refspec import section_laws
 from refspec.registry import executive_orders, omb_inventory
 
-FORMAT = 3
-MANIFEST_FILE = f"manifest-{FORMAT}.json"
 SOURCES = {
     "eo": "https://www.federalregister.gov/presidential-documents/executive-orders",
     "omb-form": "https://www.reginfo.gov/public/do/PRAXML?type=inventory",
@@ -215,7 +213,7 @@ def main():
     )
     (args.out / MANIFEST_FILE).write_bytes(orjson.dumps(manifest))
     add_ideas(args.out)
-    add_ties(args.out, MANIFEST_FILE)
+    add_ties(args.out)
     files = [p for p in args.out.rglob("*") if p.is_file()]
     print(f"{len(files):,} files, {sum(p.stat().st_size for p in files) / 1e6:.0f} MB, version {version}")
 

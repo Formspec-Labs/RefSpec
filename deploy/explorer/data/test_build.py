@@ -15,7 +15,8 @@ def one_list(slug, collection):
 
 
 def test_format_three_separates_names_fields_and_packed_lengths(tmp_path, monkeypatch):
-    assert build.FORMAT == 3 and build.MANIFEST_FILE == "manifest-3.json"
+    assert build.FORMAT == write.FORMAT == 3
+    assert build.MANIFEST_FILE == write.MANIFEST_FILE == "manifest-3.json"
     monkeypatch.setattr(write, "KEY_FILES", 1)
     records = Records()
     records.add(
@@ -45,10 +46,9 @@ def test_format_three_separates_names_fields_and_packed_lengths(tmp_path, monkey
     def ids(key):
         return [n for a, b, n in table if (a, b) == place(key)]
 
-    for name in ("water board", "water council", "wb"):
+    for name in ("water board", "water council", "water utility", "wb"):
         assert ids("=" + name) == [1] and not ids("~" + name)
-    for name in ("water utility", "river office"):
-        assert ids("~" + name) == [1] and not ids("=" + name)
+    assert ids("~river office") == [1] and not ids("=river office")
     assert not ids("~under administration")
     block = read("w/0")
     offset = 4 + int.from_bytes(block[:4], "little")
@@ -58,9 +58,34 @@ def test_format_three_separates_names_fields_and_packed_lengths(tmp_path, monkey
         offset += sum(sizes)
     assert offset == len(block)
     assert streams["river"] == (2, [1, 1], [0, 1])
-    assert streams["water"] == (2, [1, 1], [1, 0])  # Never count the same term in both fields.
-    assert streams["administration"] == streams["utility"] == (1, [0, 1], [1])
-    assert streams["council"] == (1, [1], [1])
+    assert streams["water"] == (2, [2], [0, 1])  # Each record counts once across all names.
+    assert streams["administration"] == (1, [0, 1], [1])
+    assert "under" not in streams
+    assert streams["council"] == streams["utility"] == (1, [1], [1])
+
+
+@pytest.mark.parametrize(("label", "lengths"), [(None, b""), ("—…?!", b"\x01")])
+def test_lengths_are_defined_even_without_words(tmp_path, monkeypatch, label, lengths):
+    monkeypatch.setattr(write, "KEY_FILES", 1)
+    records = Records()
+    if label:
+        records.add("agency", "empty", label)
+    manifest = write.write(records, one_list("agency", "agencies"), [], tmp_path, {})
+    assert gzip.decompress((tmp_path / "len.bin").read_bytes()) == lengths
+    assert manifest["avgLength"] == 1 and manifest["words"] == []
+    assert len(gzip.decompress((tmp_path / "k/0.bin").read_bytes())) == 12 * len(records.rows)
+
+
+def test_subdivision_badge_is_display_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(write, "KEY_FILES", 1)
+    records = Records()
+    records.add("lcsh", "sh99005716", "Housing", code="sh99005716")
+    write.write(records, one_list("lcsh", "subjects"), [], tmp_path, {})
+    [title] = json.loads(gzip.decompress((tmp_path / "t/0.bin").read_bytes()))
+    assert title[5] == "LCSH subdivision"
+    block = gzip.decompress((tmp_path / "w/0.bin").read_bytes())
+    end = 4 + int.from_bytes(block[:4], "little")
+    assert [word for word, *_ in json.loads(block[4:end])] == ["housing"]
 
 
 def test_a_hub_cannot_buy_more_authority_past_512_links(tmp_path, monkeypatch):

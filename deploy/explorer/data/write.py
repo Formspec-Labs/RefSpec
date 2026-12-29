@@ -11,12 +11,15 @@ from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from read import official
 from text import place, tokens
 
+FORMAT = 3
+MANIFEST_FILE = f"manifest-{FORMAT}.json"
 NAMES_PER_FILE = 256
 RECORD_BYTES = 160_000
 WORD_BYTES = 48_000
 KEY_FILES = 2048
 BROWSE_ROWS = 500
 LCSH_CODE = re.compile(r"sh\d{8,10}")
+SUBDIVISION = "LCSH subdivision"
 
 GROUP_ORDER = [
     "use", "usedfor", "parent", "children", "same", "close", "wider", "tighter", "nearby", "group",
@@ -138,7 +141,7 @@ def write(records, lists, sources, out, meta):
     repeats = Counter((r["list"], r["label"]) for i, r in enumerate(rows) if i not in subdivisions)
     for i, row in enumerate(rows):
         if i in subdivisions:
-            row["part"] = row.get("part") or "LCSH subdivision"
+            row["part"] = row.get("part") or SUBDIVISION
         elif repeats[row["list"], row["label"]] > 1 and not row.get("part"):
             above = [
                 (group != "broader", rows[other]["label"])
@@ -227,9 +230,11 @@ def write(records, lists, sources, out, meta):
     for n, i in enumerate(order):
         row = rows[i]
         primary = {row["label"], row["code"] or "", *row["also"]}
-        secondary = {a[0] for a in row["alts"]}.union(row.get("partof", ())) - primary
-        riders = law_riders(row) - primary if row["list"] == "law" and secondary else ()
-        preferred, other = set(), set(tokens(row["part"])) if row.get("part") else set()
+        riders = law_riders(row) - primary if row["list"] == "law" else set()
+        primary.update(a[0] for a in row["alts"] if a[0] not in riders)
+        secondary = riders.union(row.get("partof", ())) - primary
+        part = row.get("part") or ""
+        preferred, other = set(), set(tokens(part.removeprefix("under "))) if part and part != SUBDIVISION else set()
         for marker, names, words in (("=", primary, preferred), ("~", secondary, other)):
             for text in names:
                 split = tokens(text)
@@ -251,7 +256,7 @@ def write(records, lists, sources, out, meta):
         for word in other - preferred:
             postings[word][1].append(n)
     emit("len.bin", bytes(lengths))
-    table = np.unique(np.array(hashes, dtype=np.uint32), axis=0)
+    table = np.unique(np.array(hashes, dtype=np.uint32).reshape(-1, 3), axis=0)
     table = table[np.argsort(table[:, 0] % KEY_FILES, kind="stable")]
     cuts = np.searchsorted(table[:, 0] % KEY_FILES, np.arange(1, KEY_FILES))
     for shard, part in enumerate(np.split(table, cuts)):

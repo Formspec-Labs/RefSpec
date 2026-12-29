@@ -78,7 +78,7 @@ test('every step of every path is a link', { skip }, () => {
 });
 
 // Independent reader for the published files. Each field resets the delta base.
-function literal(word: string) {
+function literal(word: string, preferred?: Set<number>) {
   const atFile = manifest.words.findLastIndex((head: string) => head <= word);
   if (atFile < 0) return [];
   const block = file(`w/${atFile}`);
@@ -86,7 +86,7 @@ function literal(word: string) {
   for (const [name, count, primary, secondary = 0] of JSON.parse(block.subarray(4, at).toString())) {
     if (name === word) {
       const out: number[] = [];
-      for (const size of [primary, secondary]) {
+      for (const [field, size] of [primary, secondary].entries()) {
         let n = 0;
         const end = at + size;
         while (at < end) {
@@ -96,6 +96,7 @@ function literal(word: string) {
             scale *= 128;
           } while (block[at++] >= 128);
           out.push(n);
+          if (!field) preferred?.add(n);
         }
         assert.equal(at, end);
       }
@@ -112,7 +113,7 @@ test('broad words return both fields and grammatical forms without prefix leakag
   assert.equal(file('len').length, Math.ceil(manifest.count / 2));
   for (const word of ['art', 'cat', 'bee', 'water', 'tax', 'law']) {
     const { exact, all } = await search(word);
-    const expected = new Set([...exact, ...forms(word).flatMap(literal)]);
+    const expected = new Set([...exact, ...forms(word).flatMap((form) => literal(form))]);
     for (const form of forms(word)) {
       const at = place(`~${form}`);
       for (const n of under(at, Uint8Array.from(file(`k/${at[0] % 2048}`)).buffer)) expected.add(n);
@@ -133,6 +134,32 @@ test('broad words return both fields and grammatical forms without prefix leakag
   const found = await search('sh85027699');
   assert.equal((await titles(found.exact))[0].local, 'sh85027699');
   assert.ok((await titles((await search('volcano')).exact)).some((t) => t.label === 'Volcanoes'));
+});
+
+test('broad words keep the same first 60 as a full sort and retain the tail', { skip }, async () => {
+  const lengths = file('len');
+  for (const word of ['of', 'act', 'history']) {
+    const primary = new Set<number>();
+    const hits = new Set(forms(word).flatMap((form) => literal(form, primary)));
+    const { exact, all } = await search(word);
+    const weight = Math.log((manifest.count + 1) / (hits.size + 0.5));
+    const score = (n: number) => {
+      const length = (lengths[n >> 1] >> (4 * (n % 2))) & 15;
+      const tf = primary.has(n) ? Math.max(2, 4 / (0.4 + 0.6 * length / manifest.avgLength)) : 1;
+      return weight * 2.2 * tf / (1.2 + tf) + 0.35 * (1 - n / manifest.count);
+    };
+    const ranked = all.slice(exact.length).map((n) => ({ n, score: score(n) })).sort((a, b) => b.score - a.score || a.n - b.n);
+    assert.deepEqual(all.slice(exact.length, exact.length + 60), ranked.slice(0, 60).map(({ n }) => n), word);
+    const seen = new Set(all);
+    assert.equal(seen.size, all.length);
+    const omitted = [...hits].filter((n) => !seen.has(n));
+    assert.ok((await titles(omitted)).every((t) => t.part === 'LCSH subdivision'), word);
+    const first = all[0];
+    all.length = exact.length = 0;
+    const again = await search(word);
+    assert.equal(again.all.length, seen.size);
+    assert.equal(again.exact[0], first);
+  }
 });
 
 test('citation results survive plural markers and a year suppresses only a standalone query', { skip }, async () => {
@@ -246,6 +273,7 @@ test('the rebuilt graph solves custom pairs with exact bridges and cached distan
 test('the current index resolves agency, authorized heading and legal controls', { skip }, async () => {
   const target = {
     'consumer financial protection': 'agency/consumer-financial-protection-bureau',
+    CFPB: 'agency/consumer-financial-protection-bureau',
     OSHA: 'agency/occupational-safety-and-health-administration',
     Housing: 'lcsh/sh85062603',
     'Section 230': 'usc/47-230',
@@ -253,15 +281,22 @@ test('the current index resolves agency, authorized heading and legal controls',
     'Title IX': 'usc/20-1681',
   };
   for (const [q, key] of Object.entries(target)) {
-    const { all } = await search(q);
+    const { exact, all } = await search(q);
     const [t] = await titles([all[0]]);
     assert.equal(`${manifest.lists[t.list].slug}/${t.local}`, key, q);
+    if (q !== 'consumer financial protection') assert.equal(exact[0], all[0], q);
     if (q === 'Housing') {
       assert.equal(t.part, null);
       const [subdivision] = (await search('sh99005716')).exact;
       assert.ok(subdivision !== undefined && !all.includes(subdivision));
     }
   }
+  const keys = async (ids: number[]) => (await titles(ids)).map((t) => `${manifest.lists[t.list].slug}/${t.local}`);
+  assert.deepEqual(await keys((await search('Title IX')).exact), ['usc/20-1681', 'law/92-318']);
+  assert.ok(!(await keys((await search('SEC 230')).all)).includes('usc/47-230'));
+  assert.ok((await keys((await search('FAST Act')).exact)).includes('law/114-94'));
+  assert.ok((await keys((await search('heart attack')).exact)).includes('mesh/D009203'));
+  assert.ok(!(await keys((await search('CFPB')).exact)).includes('agency/federal-reserve-system'));
   const rows = await titles((await search('Mannite')).exact);
   const firstRetired = rows.findIndex((row) => row.status);
   assert.ok(firstRetired > 0 && rows.slice(firstRetired).every((row) => row.status));
@@ -273,12 +308,34 @@ test('the current index resolves agency, authorized heading and legal controls',
   }
 });
 
-test('the 25th literal result closes the prefix gate and lengths load only for ranking', async (t) => {
-  // Two independent delta streams. The short primary label at 130 has a multibyte gap.
-  const head = Buffer.from(JSON.stringify([['law', 25, 2, 24]]));
+test('unknown words cannot turn short searches into partial matches', { skip }, async () => {
+  for (const q of ['public health zqvxx', 'water quality blorf', 'federal agency florp', 'brimbleton', 'florpian regulation']) {
+    const result = await search(q);
+    assert.deepEqual(result.all, [], q);
+    assert.ok(!result.corrected && !result.partial, q);
+  }
+});
+
+test('a retired authorized heading cannot hide an active subdivision', async (t) => {
+  const at = place('=housing');
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    if (path.endsWith('manifest-3.json')) return Response.json({ version: 'v', lists: [{ slug: 'lcsh' }], words: [] });
+    const table = new Uint32Array(path.endsWith(`/k/${at[0] % 2048}.bin`) ? [...at, 0, ...at, 1] : []);
+    const rows = [['a', 'Housing', 0, null, 0, null, 'Retired'], ['b', 'Housing', 0, null, 0, 'LCSH subdivision', null]];
+    const payload = path.endsWith('/t/0.bin') ? JSON.stringify(rows) : new Uint8Array(table.buffer);
+    return new Response(Uint8Array.from(gzipSync(payload)));
+  });
+  await start();
+  assert.deepEqual((await search('of')).all, []); // Starting a different index clears broad-word results.
+  assert.deepEqual((await search('Housing')).exact, [1, 0]);
+});
+
+test('lengths rank short, medium and long primary labels ahead of a one-word secondary match', async (t) => {
+  // Primary IDs 128, 130, 131. The second stream restarts at zero.
+  const head = Buffer.from(JSON.stringify([['law', 25, 4, 22]]));
   const size = Buffer.alloc(4);
   size.writeUInt32LE(head.length);
-  const words = Buffer.concat([size, head, Buffer.from([130, 1, 0, ...Array(23).fill(1)])]);
+  const words = Buffer.concat([size, head, Buffer.from([128, 1, 2, 1, 0, ...Array(21).fill(1)])]);
   const last = Buffer.from(JSON.stringify([['laws', 1, 0, 1]]));
   const other = Buffer.alloc(4);
   other.writeUInt32LE(last.length);
@@ -287,20 +344,20 @@ test('the 25th literal result closes the prefix gate and lengths load only for r
   t.mock.method(globalThis, 'fetch', async (path: string) => {
     requests.push(path);
     if (path === '/data/manifest-3.json') return Response.json({
-      version: 'fixture', format: 3, count: 131, avgLength: 3, words: ['law', 'lawn', 'laws'], lists: [],
+      version: 'fixture', format: 3, count: 132, avgLength: 3, words: ['law', 'lawn', 'laws'], lists: [],
     });
     if (path.includes('/k/')) return gz(new Uint8Array());
     if (path.endsWith('/w/0.bin')) return gz(words);
     if (path.endsWith('/w/2.bin')) return gz(Buffer.concat([other, last, Buffer.from([0])]));
-    if (path.endsWith('/len.bin')) return gz(new Uint8Array(66).fill(0x33).fill(1, 65));
+    if (path.endsWith('/len.bin')) return gz(new Uint8Array(66).fill(0x11).fill(0x33, 64).fill(0xf1, 65));
     throw new Error(`Unexpected request for ${path}`);
   });
   await start();
   assert.deepEqual((await search('xy')).all, []);
+  assert.deepEqual((await search('xy law')).all, []); // A missing earlier term closes the prefix gate.
   assert.ok(!requests.some((path) => path.endsWith('/len.bin')));
   const found = await search('law');
-  assert.equal(found.all[0], 130);
-  assert.deepEqual(new Set(found.all), new Set([130, ...Array.from({ length: 24 }, (_, i) => i)]));
+  assert.deepEqual(found.all, [130, 128, 131, ...Array.from({ length: 22 }, (_, i) => i)]);
   assert.equal(requests.filter((path) => path.endsWith('/len.bin')).length, 1);
   assert.ok(!requests.some((path) => path.endsWith('/w/1.bin')));
 });

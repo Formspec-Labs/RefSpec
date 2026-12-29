@@ -162,9 +162,8 @@ test('a title has a word in either number, but not inside a longer word', () => 
   assert.ok(!titled('flu', 'Fluoride'));
 });
 
-test('legal shorthands resolve only as complete searches, leaving contextual citations alone', () => {
-  for (const text of ['Section 230', 'Sec. 230', 'SEC 230']) assert.deepEqual(citation(text), ['usc/47-230']);
-  assert.deepEqual(citation('Title IX'), ['usc/20-1681', 'law/92-318']);
+test('statutory names use the name index and SEC is not a Code citation', () => {
+  for (const text of ['Section 230', 'Sec. 230', 'SEC 230', 'Title IX']) assert.deepEqual(citation(text), []);
   assert.deepEqual(citation('40 CFR section 230'), ['cfr/40-230']);
   assert.deepEqual(citation('20 USC section 230'), ['usc/20-230']);
   for (const text of ['Title IX of another act', 'Section 2300', 'Sec. 230a', 'Section 231']) assert.deepEqual(citation(text), []);

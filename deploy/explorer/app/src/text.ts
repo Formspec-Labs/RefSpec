@@ -47,9 +47,6 @@ export const citationsIn = (text: string) => text.matchAll(spans);
 export function citation(text: string): string[] {
   const input = text.trim();
   if (yearOnly(input)) return [];
-  // Standalone search shortcuts only. In prose these numbers need their own context.
-  if (/^sec(?:tion)?\.?\s+230$/i.test(input)) return ['usc/47-230'];
-  if (/^title\s+ix$/i.test(input)) return ['usc/20-1681', 'law/92-318'];
   for (const pattern of patterns) {
     const match = pattern.exec(input);
     if (!match || match.index || (match[0] !== input && ![USC, CFR].includes(pattern))) continue;

@@ -6,11 +6,14 @@ competitors isolate the ranking and threshold decisions from changes in the full
 
 import csv
 import json
+import shutil
 import subprocess
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from build import FORMAT, MANIFEST_FILE
-from read import HERE, Records
+from read import HERE, Records, law_address, read_section_laws
 from test_agency_crosswalks import _registry_records
 from test_agency_crosswalks import registry as registry
 from write import write
@@ -36,6 +39,7 @@ NONSENSE = (
     "housing housing xzzqv", "law law zxqvj", "water water kjxzz", "consumer consumer qzzvv", "protection protection vqxzz",
     "qzxv 992837491", "zqqx 381749201", "jxzzq 999928437", "xvqzz 937568432", "vvqzx 782371908",
     "zzqv zxqq law", "vxqz kwzz water", "zqxx jvzz housing", "qzxj kqvv safety", "qzxv zzzx consumer",
+    "public health zqvxx", "water quality blorf", "federal agency florp", "brimbleton", "florpian regulation",
 )  # fmt: skip
 
 # Exercise search(), including its real cache, decompressor, dictionary and title lookup.
@@ -47,12 +51,12 @@ globalThis.fetch = async path => new Response(readFileSync(join(process.argv[1],
 await start();
 const results = {};
 for (const text of JSON.parse(readFileSync(0, 'utf8'))) {
-  const { exact, all } = await search(text);
+  const { exact, all, corrected, partial } = await search(text);
   const rows = await titles(all.slice(0, 60));
   results[text] = {
     keys: rows.map(t => manifest.lists[t.list].slug + '/' + t.local),
     count: all.length, exact: exact.length, unique: new Set(all).size,
-    parts: rows.map(t => t.part),
+    parts: rows.map(t => t.part), corrected, partial,
   };
 }
 console.log(JSON.stringify(results));
@@ -72,6 +76,23 @@ def evaluate(folder, queries):
     results = json.loads(run.stdout)
     assert all(r["count"] == r["unique"] for r in results.values())
     return results
+
+
+def test_only_reviewed_identity_aliases_name_the_agency(registry, tmp_path):
+    tables = shutil.copytree(registry, tmp_path / "registry")
+    path = tables / "agency-registry-aliases.parquet"
+    example = next(
+        row for row in pq.read_table(path).to_pylist() if row["fr_resource"] and row["fr_relation"] == "same"
+    )
+    rows = [
+        dict(example, name_key=f"office {i}", alias_id=f"alias:alias-{i}", fr_relation=relation)
+        for i, relation in enumerate(("same", "partOf", None, "unknown"))
+    ]
+    pq.write_table(pa.Table.from_pylist(rows), path)
+    records = _registry_records(tables)
+    agency = records.rows[records.ids[example["fr_resource"]]]
+    assert set(agency["also"]) == {"office 0", "alias 0"}
+    assert set(agency["partof"]) == {f"{name} {i}" for name in ("office", "alias") for i in (1, 2, 3)}
 
 
 @pytest.fixture(scope="module")
@@ -94,15 +115,18 @@ def index(tmp_path_factory, registry):
     records.edges.append((records.keys[HOUSING], records.keys["lcsh/planning"], "broader", "narrower", 0))
     records.add("fast-old", "1007836", "Mannite", status="Retired by its publisher")
     records.add("bncf", "34785", "Mannite")
+    laws = {}
     for title, section, label in (
         ("47", "230", "Protection for private blocking and screening of offensive material"),
         ("20", "1681", "Sex"),
+        ("20", "1682", "Federal administrative enforcement"),
     ):
-        assert (title, section) in section_laws()
+        act = section_laws()[title, section]
+        if act.law not in laws:
+            laws[act.law] = records.add("law", law_address(act.law), act.name)
         records.add("usc", f"{title}-{section}", f"{title} U.S.C. § {section}: {label}")
-    ix = section_laws()["20", "1681"]
-    assert ix.also == "Title IX" and ix.law == "92-318"
-    records.add("law", ix.law, ix.name)
+    read_section_laws(records, laws)
+    records.add("law", "114-94", "Fixing America's Surface Transportation Act", alts=[["FAST Act"]])
     records.add(
         "cfr",
         "40-230",
@@ -135,6 +159,7 @@ def index(tmp_path_factory, registry):
     records.add("fr-topic", "taxi", "Taxi permits")
     for i in range(180):
         records.add("fr-topic", f"common{i}", f"Public health {i}")
+    records.add("fr-topic", "two-common", "Public health orchard")
     for i in range(10):
         records.add("fr-topic", f"permit{i}", f"Orchard permit review {i}")
     records.add("fr-topic", "partial", "Orchard permit")
@@ -167,10 +192,16 @@ def test_exact_controls(index):
         "Section 230": "usc/47-230",
         "Sec. 230": "usc/47-230",
         "Title IX": "usc/20-1681",
+        "FAST Act": "law/114-94",
+        "Marine spill prevention": "fr-topic/preferred",
     }
     found = evaluate(index, list(want))
     assert {q: r["keys"][0] for q, r in found.items()} == want
+    for q in ("Section 230", "Sec. 230", "FAST Act", "Marine spill prevention", "CFPB", "OSHA"):
+        assert found[q]["exact"] == 1, q
+    assert found["Title IX"]["exact"] == 2
     assert found["Title IX"]["keys"][:2] == ["usc/20-1681", "law/92-318"]
+    assert "usc/47-230" not in evaluate(index, ["SEC 230"])["SEC 230"]["keys"]
     assert FED in found["consumer financial protection"]["keys"]
     assert found["Housing"]["parts"][0] is None and SUBDIVISION not in found["Housing"]["keys"]
     assert found["sh99005716"]["parts"][0] == "LCSH subdivision"
@@ -204,8 +235,10 @@ def test_gates_quorum_and_distinct_term_recovery(index):
             "marine spi",
             "marine spill zqvxx",
             "marine and zqvxx",
-            "public health zqvxx",
             "orchard permit review",
+            "orchard permit review zqvxx",
+            "public health orchard zqvxx",
+            "public health and orchard",
             "orchad",
             "orchard orchad",
             "orchad permit",
@@ -216,16 +249,23 @@ def test_gates_quorum_and_distinct_term_recovery(index):
     assert found["law"]["count"] == 25 and "fr-topic/prefix" not in found["law"]["keys"]
     assert found["tax"]["keys"][-1] == "fr-topic/taxi" and found["tax"]["count"] == 25
     assert found["la"]["count"] == 0
-    for q in ("marine spi", "marine spill zqvxx"):
-        assert found[q]["keys"][0] == "fr-topic/preferred"
-    assert not found["marine and zqvxx"]["keys"] and not found["public health zqvxx"]["keys"]
+    assert found["marine spi"]["keys"][0] == "fr-topic/preferred"
+    assert not found["marine and zqvxx"]["keys"] and not found["marine spill zqvxx"]["keys"]
     assert not found["marine spill zqvxx yxxqz"]["keys"]  # Two of four falls short of 60%.
     assert not found["spxll"]["keys"]  # One edit from spill, but only two shared bigrams.
     assert found["orchard permit review"]["count"] == 10
-    assert found["orchad"]["count"] == found["orchad permit"]["count"] == 11
+    assert "partial" not in found["orchard permit review"]
+    partial = found["orchard permit review zqvxx"]
+    assert partial["partial"] and partial["exact"] == 0 and partial["count"] == 10
+    assert not found["public health orchard zqvxx"]["keys"]  # Three hits, but only one rare term.
+    assert not found["public health and orchard"]["keys"]  # A stopword cannot lower the rare-term threshold.
+    assert found["orchad"]["count"] == 12 and found["orchad permit"]["count"] == 11
+    assert found["orchad"]["corrected"] == "orchard" and found["orchad"]["exact"] == 0
+    assert found["orchad permit"]["corrected"] == "orchard permit"
+    assert "corrected" not in found["orchard orchad"]
     assert not found["orchard orchad"]["keys"]
 
 
 def test_nonsense_abstains(index):
-    assert len(NONSENSE) == len(set(NONSENSE)) == 50
+    assert len(NONSENSE) == len(set(NONSENSE)) == 55
     assert {q: r["keys"] for q, r in evaluate(index, NONSENSE).items() if r["count"]} == {}

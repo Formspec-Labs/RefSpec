@@ -100,6 +100,7 @@ export async function start() {
   manifest = await response.json();
   numbers.clear();
   held.clear();
+  broad.clear();
   manifest.lists.forEach((list, i) => numbers.set(list.slug, i));
 }
 
@@ -193,7 +194,13 @@ async function words(file: number): Promise<Words> {
   return found;
 }
 
-function unpack(body: Uint8Array, start: number, end: number, into: Set<number>) {
+const PREFIX_FILES = 3;
+const BROAD = 2000;
+const TOP = 60;
+const PRIMARY = 2, SECONDARY = 1;
+interface Posting { all: number[]; field: Record<number, number>; df: number }
+
+function unpack(body: Uint8Array, start: number, end: number, into: Posting, field: number) {
   let value = 0;
   let gap = 0;
   let shift = 0;
@@ -201,27 +208,19 @@ function unpack(body: Uint8Array, start: number, end: number, into: Set<number>)
     gap |= (body[i] & 127) << shift;
     shift += 7;
     if (body[i] < 128) {
-      into.add((value += gap));
+      value += gap;
+      if (!into.field[value]) {
+        into.all[into.df++] = value;
+        into.field[value] = field;
+      }
       gap = shift = 0;
     }
   }
 }
 
-const PREFIX_FILES = 3;
-
-interface Posting { primary: Set<number>; all: Set<number>; df: number }
-
 /** Forms are alternatives for one term. Each stream starts its own deltas at zero. */
 async function holding(word: string, prefix = false): Promise<Posting> {
-  const primary = new Set<number>(), all = new Set<number>();
-  let df = 0, matchedForms = 0;
-  function include({ head, starts, body }: Words, at: number) {
-    const middle = starts[at] + head[at][2];
-    unpack(body, starts[at], middle, primary);
-    unpack(body, middle, starts[at + 1], all);
-    df = head[at][1];
-    matchedForms++;
-  }
+  const matches: [Words, number][] = [];
   const spellings = forms(word);
   if (prefix) {
     const first = Math.max(0, place(manifest.words, word));
@@ -229,19 +228,30 @@ async function holding(word: string, prefix = false): Promise<Posting> {
       if (f > first && !manifest.words[f].startsWith(word)) break;
       const file = await words(f);
       file.head.forEach(([w], i) => {
-        if (w.startsWith(word) && !spellings.includes(w)) include(file, i);
+        if (w.startsWith(word) && !spellings.includes(w)) matches.push([file, i]);
       });
     }
   } else if (manifest.words.length) {
-    await Promise.all(spellings.map(async (form) => {
-      const file = await words(Math.max(0, place(manifest.words, form)));
-      const at = file.head.findIndex(([w]) => w === form);
-      if (at >= 0) include(file, at);
-    }));
+    const files = await Promise.all(spellings.map((form) => words(Math.max(0, place(manifest.words, form)))));
+    files.forEach((file, i) => {
+      const at = file.head.findIndex(([w]) => w === spellings[i]);
+      if (at >= 0) matches.push([file, at]);
+    });
   }
-  for (const n of primary) all.add(n);
-  // The same record may contain both singular and plural forms.
-  return { primary, all, df: matchedForms > 1 ? all.size : df };
+  // Broad postings use a byte per record instead of two large hash sets.
+  // Read every primary stream first so a secondary spelling cannot demote a hit.
+  const df = matches.reduce((sum, [file, at]) => sum + file.head[at][1], 0);
+  const fieldById = df > BROAD ? new Uint8Array(manifest.count) : Object.create(null);
+  const result: Posting = { all: new Array(df), field: fieldById, df: 0 };
+  for (const field of [PRIMARY, SECONDARY]) {
+    for (const [{ head, starts, body }, at] of matches) {
+      const middle = starts[at] + head[at][2];
+      if (field === PRIMARY) unpack(body, starts[at], middle, result, field);
+      else unpack(body, middle, starts[at + 1], result, field);
+    }
+  }
+  result.all.length = result.df; // Singular and plural may identify the same record.
+  return result;
 }
 
 /** Letters to add, drop, change or swap to turn one word into another, counted up to a limit. */
@@ -298,10 +308,22 @@ export async function nearest(word: string): Promise<string | null> {
 }
 
 export interface Results {
-  /** Records whose name or code is exactly the search. */
+  /** Records whose name, synonym or code is exactly the search. */
   exact: number[];
   all: number[];
   missing: string[];
+  /** Spelling used when only a corrected query found records. */
+  corrected?: string;
+  /** Some results match only part of the query. */
+  partial?: boolean;
+}
+
+// The search page, spelling suggestions and regulation finder can all ask for
+// the same word. Bound retained results by record count, and keep caller arrays private.
+const broad = new Map<string, Results>();
+const MAX_CACHED_HITS = 250_000;
+function copyResults(result: Results): Results {
+  return { ...result, exact: result.exact.slice(), all: result.all.slice(), missing: result.missing.slice() };
 }
 
 /** Resolve only citations that exist in this release. A shared first page can name several laws. */
@@ -314,12 +336,6 @@ export async function citedRecords(text: string, single = false): Promise<{ numb
     if (single && laws.length > 1) return { numbers: [], ambiguous: true };
     const numbers = (await Promise.all(laws.map(hashed))).flat();
     return { numbers, key: laws.length === 1 && numbers.length ? laws[0] : undefined };
-  }
-  // A popular title can identify both a Code section and its act. Ordinary
-  // citation variants (ranges and letter suffixes) remain first-existing only.
-  if (!single && keys[0]?.startsWith('usc/') && keys[1]?.startsWith('law/')) {
-    const hits = await Promise.all(keys.map(hashed));
-    return { numbers: hits.flat(), key: keys[hits.findIndex((ids) => ids.length)] };
   }
   for (const key of keys) {
     const numbers = await hashed(key);
@@ -347,13 +363,15 @@ async function exactNames(split: string[]) {
   if (ids.length + secondary.length > 1) {
     const found = [...ids, ...secondary];
     const rows = await titles(found);
-    const retired = new Set(found.filter((_, i) => rows[i].status));
-    const activeFirst = (a: number, b: number) => Number(retired.has(a)) - Number(retired.has(b));
+    // When a title names both a section and its act, lead with the section.
+    const usc = listNumber('usc');
+    const priority = new Map(found.map((n, i) => [n, 2 * Number(!!rows[i].status) + Number(rows[i].list !== usc)]));
+    const activeFirst = (a: number, b: number) => priority.get(a)! - priority.get(b)!;
     ids.sort(activeFirst);
     secondary.sort(activeFirst);
     // Hide a subdivision only when the same heading is present. Its own code still finds it.
     const lcsh = listNumber('lcsh');
-    const authorized = new Set(rows.filter((t) => t.list === lcsh && t.part !== 'LCSH subdivision').map((t) => t.label));
+    const authorized = new Set(rows.filter((t) => t.list === lcsh && !t.status && t.part !== 'LCSH subdivision').map((t) => t.label));
     rows.forEach((t, i) => {
       if (t.list === lcsh && t.part === 'LCSH subdivision' && authorized.has(t.label)) hidden.add(found[i]);
     });
@@ -374,67 +392,106 @@ const STOP = new Set(('a an and are as at be by can do does for from how i in is
 const idf = ({ df }: Posting) => Math.log((manifest.count + 1) / (df + 0.5));
 
 function intersection(terms: Posting[]) {
-  const [smallest, ...rest] = [...terms].sort((a, b) => a.all.size - b.all.size);
-  return [...smallest.all].filter((n) => rest.every((term) => term.all.has(n)));
+  if (terms.length === 1) return terms[0].all;
+  const [smallest, ...rest] = [...terms].sort((a, b) => a.all.length - b.all.length);
+  return smallest.all.filter((n) => rest.every((term) => term.field[n]));
 }
 
-function quorum(terms: Posting[]) {
+function quorum(terms: Posting[], queryLength: number) {
+  if (queryLength <= 3 && terms.some((term) => !term.df)) return [];
   const needed = Math.ceil(0.6 * terms.length);
-  if (terms.filter((t) => t.df).length < needed) return [];
-  // Only records in a sufficiently rare posting can meet the IDF floor.
-  const candidates = new Set<number>();
-  for (const term of terms) if (idf(term) >= 2.5) for (const n of term.all) candidates.add(n);
-  return [...candidates].filter((n) => terms.reduce((hits, term) => hits + Number(term.all.has(n)), 0) >= needed);
+  const rare = terms.filter((term) => term.df && idf(term) >= 2.5);
+  const minimum = queryLength >= 4 ? 3 : 1;
+  if (rare.length < minimum || terms.filter((t) => t.df).length < needed) return [];
+  const hits = new Map<number, number>();
+  for (const term of rare) for (const n of term.all) hits.set(n, (hits.get(n) ?? 0) + 1);
+  const matches = [];
+  for (const [n, count] of hits) {
+    if (count >= minimum && terms.reduce((total, term) => total + Number(!!term.field[n]), 0) >= needed) matches.push(n);
+  }
+  return matches;
 }
 
 /** Binary field frequencies. Normalize first, then saturate once per query term. */
 function bm25f(terms: Posting[], lengths: Uint8Array) {
   const weights = terms.map(idf);
+  const prior = 0.35 * Math.min(1, ...weights);
   return (n: number) => {
     const length = (lengths[n >> 1] >> (4 * (n & 1))) & 15;
-    const ratio = length / manifest.avgLength;
-    const primary = 4 / (0.4 + 0.6 * ratio);
-    const secondary = 1.5 / (0.5 + 0.5 * ratio);
-    let score = 0.35 * (1 - n / manifest.count);
-    for (const [i, term] of terms.entries()) {
-      if (!term.all.has(n)) continue;
-      const tf = term.primary.has(n) ? primary : secondary;
+    // Cap the length penalty at tf=2. Its saturated weight (1.375) still beats
+    // a secondary match (1) plus the entire static prior (at most 0.35).
+    const primary = 4 / Math.min(2, 0.4 + 0.6 * length / manifest.avgLength);
+    let score = prior * (1 - n / manifest.count);
+    for (let i = 0; i < terms.length; i++) {
+      const field = terms[i].field[n];
+      if (!field) continue;
+      const tf = field === PRIMARY ? primary : 1;
       score += weights[i] * (2.2 * tf) / (1.2 + tf);
     }
     return score;
   };
 }
 
-interface Tier { ids: number[]; terms?: Posting[] }
+interface Tier { ids: number[]; terms?: Posting[]; prefix?: boolean }
+interface Scored { n: number; score: number }
+const byScore = (a: Scored, b: Scored) => b.score - a.score || a.n - b.n;
+
+/** Keep the best 60 through each batch. The rest still count toward list filters and pagination. */
+function best(ids: number[], score: (n: number) => number) {
+  const top: Scored[] = [];
+  let cutoff: Scored | undefined;
+  for (const n of ids) {
+    const value = score(n);
+    if (cutoff && (value < cutoff.score || (value === cutoff.score && n > cutoff.n))) continue;
+    top.push({ n, score: value });
+    if (top.length === 2 * TOP) {
+      top.sort(byScore).length = TOP;
+      cutoff = top[TOP - 1];
+    }
+  }
+  return top.sort(byScore).slice(0, TOP);
+}
 
 /** Preserve the order of exact aliases. Rank only within each remaining tier. */
 async function rank(tiers: Tier[], split: string[]) {
-  const pairs = split.slice(1).map((word, i) => ` ${split[i]} ${word} `);
-  let remaining = 60;
-  const results = await Promise.all(tiers.map(async ({ ids, terms }) => {
+  let remaining = TOP;
+  const results = await Promise.all(tiers.map(async ({ ids, terms, prefix }) => {
     if (!terms) return ids;
     const limit = Math.min(remaining, ids.length);
     remaining -= limit;
     if (ids.length < 2) return ids;
     const score = bm25f(terms, new Uint8Array(await bytes('len')));
-    const ranked = ids.map((n) => ({ n, score: score(n) })).sort((a, b) => b.score - a.score || a.n - b.n);
-    if (pairs.length && limit > 1) {
+    const ranked = ids.length > BROAD ? best(ids, score) : ids.map((n) => ({ n, score: score(n) })).sort(byScore);
+    if (split.length > 1 && limit > 1) {
+      // A phrase in the displayed title beats the same words scattered across synonyms.
+      const pairs = split.slice(1).map((word, i) => ` ${split[i]} ${word}${prefix && i === split.length - 2 ? '' : ' '}`);
+      const bonus = 0.3 * terms.reduce((sum, term) => sum + idf(term), 0) / terms.length;
       const top = ranked.slice(0, limit);
       const rows = await titles(top.map(({ n }) => n));
       rows.forEach(({ label }, i) => {
         const title = ` ${tokens(label).join(' ')} `;
-        top[i].score += 0.3 * pairs.filter((pair) => title.includes(pair)).length / pairs.length;
+        top[i].score += bonus * pairs.filter((pair) => title.includes(pair)).length / pairs.length;
       });
-      top.sort((a, b) => b.score - a.score || a.n - b.n);
+      top.sort(byScore);
       ranked.splice(0, limit, ...top);
     }
-    return ranked.map(({ n }) => n);
+    if (ranked.length === ids.length) return ranked.map(({ n }) => n);
+    const selected = new Set(ranked.map(({ n }) => n));
+    // Compact the tail in place, preserving posting order after the ranked page.
+    let at = ids.length;
+    for (let i = ids.length - 1; i >= 0; i--) if (!selected.has(ids[i])) ids[--at] = ids[i];
+    ranked.forEach(({ n }, i) => { ids[i] = n; });
+    return ids;
   }));
-  return results.flat();
+  return results.length === 1 ? results[0] : results.flat();
 }
 
 export async function search(text: string): Promise<Results> {
-  const split = tokens(text);
+  const cached = broad.get(text);
+  if (cached) return copyResults(cached);
+  const index = manifest;
+  // Expand the punctuated abbreviation before tokenization loses the dot in "Sec.".
+  const split = tokens(text.replace(/^\s*[Ss]ec\.\s+(?=\d)/, 'section '));
   if (!split.length || yearOnly(text)) return { exact: [], all: [], missing: [] };
   const distinct = [...new Set(split)];
   const [cited, names, terms] = await Promise.all([
@@ -443,43 +500,68 @@ export async function search(text: string): Promise<Results> {
   const exact = [...new Set([...cited.numbers, ...names.ids.filter((n) => !names.hidden.has(n))])];
   const seen = new Set([...exact, ...names.hidden]);
   const tiers: Tier[] = [];
-  function add(ids: number[], terms?: Posting[]) {
-    const fresh = ids.filter((n) => !seen.has(n));
-    for (const n of fresh) seen.add(n);
-    if (fresh.length) tiers.push({ ids: fresh, terms });
+  let count = exact.length;
+  function add(ids: number[], terms?: Posting[], prefix = false) {
+    if (!ids.length) return;
+    // Only build a duplicate filter for a tier if another tier follows it.
+    for (const n of tiers.at(-1)?.ids ?? []) seen.add(n);
+    let size = 0;
+    for (const n of ids) if (!seen.has(n)) ids[size++] = n;
+    ids.length = size;
+    if (size) tiers.push({ ids, terms, prefix });
+    count += size;
   }
-  const count = () => seen.size - names.hidden.size;
   const matches = intersection(terms);
-  // A complete primary match beats an alias. Exact-only aliases include titles of riders.
+  // A complete primary match beats a component or a rider of another law.
   if (names.secondary.length) {
-    add(matches.filter((n) => terms.every((term) => term.primary.has(n))), terms);
+    add(matches.filter((n) => terms.every((term) => term.field[n] === PRIMARY)), terms);
     add(names.secondary);
   }
   add(matches, terms);
   const last = split.at(-1)!;
   const missing = distinct.filter((_, i) => !terms[i].df);
-  if (count() < 25 && last.length >= 3) {
+  const lastIdx = distinct.indexOf(last);
+  if (count < 25 && last.length >= 3 && terms.every((t, i) => i === lastIdx || t.df > 0)) {
     const prefix = await holding(last, true);
-    const expanded = terms.with(distinct.indexOf(last), prefix);
-    add(intersection(expanded), expanded);
+    const expanded = terms.with(lastIdx, prefix);
+    add(intersection(expanded), expanded, true);
     if (prefix.df && missing.includes(last)) missing.splice(missing.indexOf(last), 1);
   }
   const content = terms.filter((_, i) => !STOP.has(distinct[i]));
-  if (count() < 10 && content.length >= 3) add(quorum(content), content);
-  if (!count() && missing.length) {
+  const flags: Pick<Results, 'partial' | 'corrected'> = {};
+  if (count < 10 && content.length >= 3) {
+    const before = count;
+    add(quorum(content, split.length), content);
+    if (count > before) flags.partial = true;
+  }
+  if (!count && missing.length) {
     const fixed = await Promise.all(distinct.map((word, i) => terms[i].df ? word : nearest(word)));
     if (fixed.every((word) => word !== null) && new Set(fixed.map(fold)).size === distinct.length) {
       const corrected = await Promise.all(fixed.map((word, i) => word === distinct[i] ? terms[i] : holding(word)));
       add(intersection(corrected), corrected);
+      if (count) {
+        const replacements = new Map(distinct.map((word, i) => [word, fixed[i]]));
+        flags.corrected = split.map((word) => replacements.get(word)).join(' ');
+      }
     }
   }
-  return { exact, all: [...exact, ...await rank(tiers, split)], missing };
+  const result = { exact, all: exact.concat(await rank(tiers, split)), missing, ...flags };
+  if (index === manifest && split.length === 1 && count > BROAD && count <= MAX_CACHED_HITS) {
+    broad.set(text, copyResults(result));
+    let total = 0;
+    for (const [key, entry] of [...broad].reverse()) {
+      total += entry.all.length;
+      if (total > MAX_CACHED_HITS) broad.delete(key);
+    }
+  }
+  return result;
 }
 
 /** Whether any record in English says this word. A longer word that starts with it does not count. */
 export async function known(word: string) {
   const [{ all }, lists] = await Promise.all([holding(word), listsOfAll()]);
-  return [...all].some((n) => !abroad(lists[n]));
+  for (const n of all) if (!abroad(lists[n])) return true;
+  return false;
 }
 const FOREIGN = new Set(['ndl', 'ndl-name', 'gnd', 'rameau', 'bne', 'bncf', 'yso', 'umthes']);
 export const abroad = (list: number) => FOREIGN.has(manifest.lists[list].slug);
