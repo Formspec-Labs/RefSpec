@@ -155,6 +155,18 @@ def test_verified_headings_change_the_explorer_version(tmp_path, monkeypatch):
     assert build.build_version({}, []) != before
 
 
+@pytest.mark.parametrize("attr", ["MATCHES", "HEADING_BUNDLE", "SPINE_MATCHES", "SPINE_BUNDLE"])
+def test_v2_review_inputs_change_the_explorer_version(tmp_path, monkeypatch, attr):
+    original = getattr(build, attr)
+    copy = tmp_path / original.name
+    raw = original.read_bytes()
+    copy.write_bytes(raw)
+    monkeypatch.setattr(build, attr, copy)
+    before = build.build_version({}, [])
+    copy.write_bytes(raw + b" ")
+    assert build.build_version({}, []) != before
+
+
 @pytest.mark.parametrize("evidence", ["AGENCY_MATCHES", "PLACE_MATCHES"])
 def test_adding_or_changing_an_entity_link_changes_the_explorer_version(tmp_path, monkeypatch, evidence):
     original = getattr(build, evidence)

@@ -429,18 +429,19 @@ test('rollup leads to direct narrower ideas with qualifying topics and preserves
   const economics = await found('economics');
   assert.ok(economics.v!.some(([, name, via]) => name === 'Insurance' && via));
   assert.ok(!names(economics).includes('Insurance'));
-  for (const [subject, parent] of [['pesticides', 'Pesticides and pests'], ['salt', 'Chemicals'], ['vaccines', 'Biologicals'], ['minimum wage', 'Wages']]) {
+  for (const [subject, parent] of [['traffic safety', 'Transportation, Automotive'], ['salt', 'Chemicals'], ['vaccines', 'Biologicals'], ['minimum wage', 'Wages']]) {
     const idea = await found(subject);
     assert.ok(idea.w!.some(([, name, via]) => name === parent && via === undefined));
     assert.ok(!names(idea).includes(parent));
   }
+  const alkali = (await ideaOf('lcsh/sh85003587'))!;
+  const sodium = (await ideaOf('lcsh/sh85124249'))!;
+  assert.deepEqual(alkali.v?.find(([key]) => key === sodium.k), [sodium.k, 'Sodium']);
+  assert.equal(sodium.r, 1);
+  assert.deepEqual(sodium.m.filter(([i]) => manifest.lists[i].slug === 'fr-topic').map((m) => m.slice(2)), [['Sodium', 'close']]);
+  assert.deepEqual(names(alkali), ['Potassium']);
   const gasoline = (await ideaOf('lcsh/sh85053418'))!;
-  const economy = (await ideaOf('lcsh/sh85010260'))!;
-  assert.deepEqual(gasoline.v?.find(([key]) => key === economy.k), [economy.k, 'Fuel economy']);
   assert.ok(gasoline.s?.some(([, name]) => name === 'Fuel additives'));
-  assert.equal(economy.r, 19);
-  assert.deepEqual(economy.m.filter(([i]) => manifest.lists[i].slug === 'fr-topic').map((m) => m[3]), ['close']);
-  assert.deepEqual(names(gasoline), ['Gasohol']);
   // Both children count the Wine topic on their own pages. The same-concept match qualifies as a lead.
   const drinks = await found('alcoholic beverages');
   const twins = ['Wine', 'Wine and wine making'];

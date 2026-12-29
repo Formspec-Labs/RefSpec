@@ -7657,8 +7657,11 @@ vocabulary terms for federal organizations.
 OpenAI `gpt-6.2-sol` and Google Gemini Neon High reviewed independently.
 Calibrated controls scored 100% precision, recall and specificity. Recall
 was 15/16 when it included the Law control that the calibrated score excludes.
-The audit found zero judge sessions that saw a target removed for a control
-and zero congressional entities admitted as agency matches. The review withheld
+The initial audit found six session-level ablation exposures across five
+Gemini packets reviewed in shared sessions. Those five packets were reviewed
+again in isolated single-packet sessions. The final audit found zero
+session-level ablation exposures and zero congressional entities admitted as
+agency matches. The review withheld
 all four links in the Animals conflict, where an exact-match chain contradicted
 a broader match under SKOS rule S46.
 

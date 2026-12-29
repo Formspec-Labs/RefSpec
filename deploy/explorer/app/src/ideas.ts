@@ -224,8 +224,9 @@ export const topicMembers = (idea: Idea) => inList(idea, 'fr-topic').filter((m) 
 /** How much stands behind a member: 1 a publisher's own word that it is the same thing, 2 a review, a chain of two
  * such words or a near match, 3 nothing but the same words. */
 export type Tier = 1 | 2 | 3;
+export const REVIEWED_LISTS = new Set(['fr-topic', 'gao-topic', 'crs-subject']);
 export const tierOf = (how: How, slug: string): Tier =>
-  how === 'words' ? 3 : how === 'close' || how === 'derived_2hop' || (how === 'same' && slug === 'fr-topic') ? 2 : 1;
+  how === 'words' ? 3 : how === 'close' || how === 'derived_2hop' || (how === 'same' && REVIEWED_LISTS.has(slug)) ? 2 : 1;
 
 /** The Federal Register topic to start a connection from: the one with the most regulations, or a member topic.
  * A library heading alone is no start, because regulations are filed under topics. */

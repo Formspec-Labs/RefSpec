@@ -1053,7 +1053,9 @@ def spicyentities_target(peer_catalog=None):
     return ("organization-crosswalk", "agency_id", None)
 
 
-def relationship(source, field, target, key, meaning, peer=None, cardinality="many_to_one", target_when=None):
+def relationship(
+    source, field, target, key, meaning, peer=None, cardinality="many_to_one", target_when=None, *, required=False
+):
     def endpoint(name, fields):
         return {"dataset": name, "paths": [[{"field": f}] for f in fields.split()]}
 
@@ -1071,8 +1073,8 @@ def relationship(source, field, target, key, meaning, peer=None, cardinality="ma
         "nulls": "skip",
         "scope": "version_pair" if peer else "same_release",
         "meaning": meaning,
-        "resolution": "unresolved_allowed",
-        "unresolvedReason": "scope_boundary",
+        "resolution": "required" if required else "unresolved_allowed",
+        **({} if required else {"unresolvedReason": "scope_boundary"}),
     }
 
 
@@ -1087,6 +1089,14 @@ def relationships(peer_catalogs=None):
         yield relationship("naics-hierarchy", field, "naics", "code", meaning)
     yield relationship("usc-section-names", "title", "usc-titles", "title", "Open the title containing this section.")
     yield relationship("agency-crosswalks", "agency_slug", ORG, "slug", "Open the matched Federal Register agency.")
+    yield relationship(
+        "civic-hub-policy-spine",
+        "source_resource",
+        CONCEPTS,
+        "resource",
+        "Open the Congressional, GAO, or lobbying hub term.",
+        required=True,
+    )
     for field, meaning in [
         ("topic_resource", "Open the Federal Register topic."),
         ("target_iri", "Open the matched entity when this release includes it."),
@@ -1196,7 +1206,6 @@ def relationships(peer_catalogs=None):
         ("cfr-subjects", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part named in the rule."),
         ("cfr-subjects", "topic_resource", CONCEPTS, "resource", "Open the Federal Register topic listed in the rule."),
         ("subject-headings", "topic_resource", CONCEPTS, "resource", "Open the Federal Register topic."),
-        ("civic-hub-policy-spine", "source_resource", CONCEPTS, "resource", "Open the Congressional, GAO, or lobbying hub term."),
         ("cfr-part-agencies", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
         ("cfr-part-agencies", "ecfr_agency", "ecfr-agencies", "ecfr_agency", "Open the agency as the eCFR lists it."),
         ("cfr-part-agencies", "agency", ORG, "slug", "Open the Federal Register agency that the reviewers matched."),
@@ -1400,6 +1409,10 @@ OPM = {
     "url": "https://data.opm.gov/data-standards/ehri-data-standards",
 }
 USASPENDING = {"name": "USAspending.gov, U.S. Treasury", "url": "https://www.usaspending.gov/"}
+CONGRESS_CRS = {
+    "name": "Library of Congress and Congressional Research Service (Congress.gov)",
+    "url": "https://www.congress.gov/help/field-values",
+}
 GAO = {"name": "Government Accountability Office", "url": "https://www.gao.gov/"}
 LDA = {"name": "U.S. Congress lobbying disclosures (LDA.gov)", "url": "https://lda.gov/"}
 ROSTERS = [REGISTER_AGENCIES, FEDERAL_HIERARCHY, OPM, ECFR_AGENCIES, REGULATIONS_GOV]
@@ -1408,6 +1421,7 @@ PUBLISHERS.update(
         "naics-hierarchy": [*PUBLISHERS["naics"], REFSPEC],
         "agency-crosswalks": [FEDERAL_HIERARCHY, OPM, REGISTER_AGENCIES, REFSPEC],
         "civic-hub-policy-spine": [
+            CONGRESS_CRS,
             *PUBLISHERS["subject"],
             GAO,
             LDA,
@@ -1453,10 +1467,7 @@ AGENCY_SOURCES = {
 # The publishers of the vocabularies that US_CIVIC_CORE_SCHEMES and
 # us_civic_pack.SCHEME_LABELS select. The atlas tables hold no others.
 VOCABULARY_SOURCES = [
-    {
-        "name": "Library of Congress and Congressional Research Service (Congress.gov)",
-        "url": "https://www.congress.gov/help/field-values",
-    },
+    CONGRESS_CRS,
     *LAWS,
     {"name": "Office of the Federal Register", "url": "https://www.federalregister.gov/"},
     *REGULATIONS,
@@ -1587,12 +1598,20 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
     imports = {
         alias: {"id": pin["id"], "audience": "public", "lockSha256": pin["lockSha256"]} for alias, pin in PEERS.items()
     }
-    tables, paths = [], {}
+    tables, paths, by_name = [], {}, {}
     for name, path, key in inputs(cache / "release", out / "data", civic_sources_dir=civic_sources_dir):
         tables.append(table_spec(name, path, key))
         paths[key] = path
+        by_name[name] = path
     if {t.table_name for t in tables} != TABLES.keys():
         raise ValueError("Incomplete RefSpec table inventory")
+    sources = pq.read_table(by_name["civic-hub-policy-spine"], columns=["source_resource"])["source_resource"]
+    concepts = pq.read_table(by_name[CONCEPTS], columns=["resource"])["resource"]
+    if missing := set(sources.to_pylist()) - set(concepts.to_pylist()):
+        raise ValueError(
+            f"civic-hub-policy-spine.source_resource has {len(missing)} unresolved values in "
+            f"atlas-concepts.resource, including {min(map(repr, missing))}"
+        )
     destination = dp.RemoteDestination(
         owned_prefix="s3://spicy-regs",
         release_prefix=f"{PREFIX}/releases",
@@ -1612,7 +1631,7 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
         bundle_dir=out / "bundle",
         expected_prior_release_id=prior,
         expected_pointer=expected,
-        observed_at="2026-12-28T23:30:08Z",
+        observed_at="2026-12-29T17:00:00Z",
         user_agent=AGENT,
         local_parquet_paths=paths,
         imports=imports,

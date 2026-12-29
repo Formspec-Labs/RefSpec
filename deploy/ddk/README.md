@@ -48,7 +48,7 @@ connected datasets. A DDK client can also follow a key to matching records with
 | `usc-titles` | 53 United States Code titles, numbered 1 through 52 and 54. Each `usc-section-names` record links to its title. |
 | `agency-crosswalks` | 467 AI-reviewed matches from SAM.gov and Office of Personnel Management entries to Federal Register agencies. Each row carries the basis and evidence for the match. |
 | `fr-topic-entity-links` | 76 AI-reviewed matches from Federal Register topics to agencies and places. All 76 topics and 22 agency targets are in the pinned civic pack. The 54 EuroVoc and Medical Subject Headings place targets resolve in the full Atlas. |
-| `civic-hub-policy-spine` | 1,166 AI-reviewed search links from congressional policy areas and organization names, Government Accountability Office topics and lobbying disclosure issue codes (REF-112). Follow `source_resource` to the source in `atlas-concepts`. The full Atlas holds the 722 linked Library of Congress headings and the 32 agency links to rosters outside the civic pack. |
+| `civic-hub-policy-spine` | 1,166 AI-reviewed search links from congressional policy areas and organization names, Government Accountability Office topics and lobbying disclosure issue codes (REF-112). Follow `source_resource` to the source in `atlas-concepts`. The full Atlas holds the targets for 722 links to 649 distinct Library of Congress headings and 32 links to agencies in rosters outside the civic pack. |
 
 The industry hierarchy uses code prefixes and sector ranges and records the rule version, edition
 and workbook digest. In the pinned DDK pack, `atlas-concepts` includes the Treasury account scheme

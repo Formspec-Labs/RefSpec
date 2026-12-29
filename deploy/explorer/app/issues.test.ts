@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { MANIFEST_FILE, namesFor, pickWordFiles, samBridge, start, type Extra } from './src/data.ts';
-import { connectStart, englishNames, goalDistances, ideaGraph, ideaNamed, leadsToRules, otherTopics, solveIdeaPath, ideasFor, shouldShowIdeaFirst, solution, split, tierOf, type Idea, type Topic } from './src/ideas.ts';
+import { createServer } from 'vite';
+import { MANIFEST_FILE, namesFor, pickWordFiles, samBridge, start, type Extra, type Source } from './src/data.ts';
+import { connectStart, englishNames, goalDistances, ideaGraph, ideaNamed, leadsToRules, otherTopics, solveIdeaPath, ideasFor, shouldShowIdeaFirst, solution, split, tierOf, type Idea, type Member, type Topic } from './src/ideas.ts';
 import { agencyMatcher } from './src/passage.ts';
 import { fold, place } from './src/text.ts';
 import { attested, GRADE, GROUPS, MAP_GROUPS, matchDirection, namedLawLinks, sectionsOf, TIES, uscStateText, WORDS_ONLY } from './src/words.ts';
@@ -77,12 +79,44 @@ test('an idea that leads to no regulation goes first only when no agency, law or
 
 test('a member stands in one of three groups by who vouches for it', () => {
   assert.deepEqual([tierOf('', 'lcsh'), tierOf('', 'fr-topic'), tierOf('same', 'mesh'), tierOf('same', 'gnd')], [1, 1, 1, 1]);
-  // Only the Federal Register's topics are matched by review. A chain and a near match are not a publisher's word either.
+  // Tier 2 holds reviewed matches, chains and near matches.
   assert.deepEqual([tierOf('same', 'fr-topic'), tierOf('close', 'fr-topic'), tierOf('close', 'gnd'), tierOf('derived_2hop', 'gemet')], [2, 2, 2, 2]);
-  assert.deepEqual([tierOf('words', 'nasa'), tierOf('words', 'fr-topic')], [3, 3]);
+  assert.equal(tierOf('same', 'gao-topic'), 2);
+  assert.equal(tierOf('same', 'crs-subject'), 2);
+  assert.deepEqual([tierOf('words', 'nasa'), tierOf('words', 'fr-topic'), tierOf('words', 'gao-topic')], [3, 3, 3]);
   assert.equal(GRADE.same, 'Same concept');
   assert.equal(GRADE.close, 'Nearly the same — not asserted identical');
   assert.equal(WORDS_ONLY, 'Same words only — not stated by either publisher; excluded from connections and regulation counts');
+});
+
+test('the Education idea credits the GAO review before, after and without loaded sources', async (t) => {
+  const server = await createServer({
+    root: fileURLToPath(new URL('./', import.meta.url)),
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  const { memberAttribution } = await server.ssrLoadModule('/src/idea.tsx') as typeof import('./src/idea.tsx');
+  const { listOf, start: load } = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
+  const lists = [
+    { slug: 'lcsh', publisher: 'Library of Congress' },
+    { slug: 'gao-topic', publisher: 'Government Accountability Office' },
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ format: 3, avgLength: 1, version: 'fixture', lists }));
+  await load();
+  // Wave 4B candidate lcsh-04-r13-d matches these records.
+  const heading = listOf('lcsh/sh85040989');
+  const member: Member = [1, 'education', 'Education', 'close'];
+  const review = 'Matched by RefSpec AI reviewers';
+  assert.equal(memberAttribution(member, heading, { state: 'ready', value: null }), review);
+  assert.equal(memberAttribution(member, heading, { state: 'wait' }), review);
+  assert.equal(memberAttribution(member, heading, { state: 'failed' }), review);
+  const resolved = new Map<string, Source[]>([
+    ['close gao-topic/education', [['review', 'RefSpec, blind cross-model', '2026-12-29']]],
+  ]);
+  assert.equal(memberAttribution(member, heading, { state: 'ready', value: resolved }),
+    'Matched by independent AI reviewers from different providers, Dec 29, 2026');
+  assert.equal(memberAttribution([1, 'education', 'Education', 'words'], heading, { state: 'wait' }), '');
 });
 
 test('a stated match names who says so and which of the two lists they publish', () => {

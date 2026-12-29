@@ -3,7 +3,7 @@
 import json
 import subprocess
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -11,6 +11,7 @@ import pytest
 
 from deploy.ddk import sources
 from deploy.explorer.data import tables as explorer_tables
+from refspec.atlas.v3_registry_alignments_civic import load_civic_policy_spine_mapping_records
 from refspec.atlas.v3_registry_alignments_subject import load_fr_topic_lcsh_mapping_release
 from refspec.civic import counties, records, subjects, tables
 from refspec.civic.cfr import EXPLORER_DATA, REPO_ROOT
@@ -72,6 +73,33 @@ def test_subject_headings_publish_the_atlas_v2_review():
     assert rows.num_rows == 876
     assert len(set(rows["topic_resource"].to_pylist())) == 818
     assert set(rows["match_basis"].to_pylist()) == {"Anthropic and OpenAI blind cross-model agreement (REF-092 v2)"}
+
+
+def test_civic_spine_table_agrees_with_the_atlas_review():
+    fields = [field.name for field in tables.SCHEMAS["civic-hub-policy-spine"]]
+    rows = [dict(zip(fields, row, strict=True)) for row in tables.civic_spine_rows()]
+    assert len(rows) == len({row["candidate_id"] for row in rows}) == 1166
+    assert Counter(row["relation"] for row in rows) == {
+        "exactMatch": 131,
+        "closeMatch": 19,
+        "broadMatch": 16,
+        "narrowMatch": 1000,
+    }
+    assert {row["match_basis"] for row in rows} == {"OpenAI and Google Gemini blind cross-model agreement (REF-112)"}
+    assert {row["eligibility"] for row in rows} == {"rkaf:searchOnly"}
+    release = load_civic_policy_spine_mapping_records(subjects.SPINE_BUNDLE.parent)
+    by_id = {mapping.evidence[0].native_payload["candidate"]: mapping for mapping in release["mappings"]}
+    assert by_id.keys() == {row["candidate_id"] for row in rows}
+    for row in rows:
+        mapping = by_id[row["candidate_id"]]
+        payload = mapping.evidence[0].native_payload
+        assert (row["source_resource"], row["relation"], row["target_resource"]) == (
+            mapping.subject,
+            mapping.predicate.rsplit("#", 1)[1],
+            mapping.object,
+        )
+        for side in ("source", "target"):
+            assert (row[f"{side}_scheme"], row[f"{side}_label"]) == (payload[side]["scheme"], payload[side]["label"])
 
 
 def _old_cycles(rows):

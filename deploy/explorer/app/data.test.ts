@@ -242,17 +242,18 @@ test('the rebuilt graph solves custom pairs with exact bridges and cached distan
     assert.deepEqual(graph.shortestPath(start!, end!)?.map(({ key, name }) => [key, name]), puzzle);
   }
   const plant: [string, string] = ['lcsh/sh85102800', 'Plant products'];
-  const cacaoProducts: [string, string] = ['fr-topic/019fc4eb-9000-7380-a299-48d21adb6127', 'Cacao products'];
   const last = [chocolate, 'Chocolate', 'Cocoa products'];
   const path = await solveIdeaPath(cacao, chocolate);
   assert.deepEqual(path, [
     [cacao, 'Cacao'], ['lcsh/sh85080231', 'Malvaceae'], ['lcsh/sh85033302', 'Cotton'],
     ['lcsh/sh85102742', 'Plant fibers'], plant, last,
   ]);
-  assert.deepEqual(await solveIdeaPath(cocoa, chocolate), [[cocoa, 'Cocoa'], cacaoProducts, [chocolate, 'Chocolate']]);
+  assert.deepEqual(await solveIdeaPath(cocoa, chocolate), [[cocoa, 'Cocoa'], plant, last]);
   const direct = await solveIdeaPath(cacao, chocolate, { allowDerived: false });
-  assert.deepEqual(direct?.map(([, name]) => name), [
-    'Cacao', 'Malvaceae', 'Cotton', 'Plant fibers', 'Plant products', 'Cocoa', 'Cacao products', 'Chocolate',
+  assert.deepEqual(direct, [
+    [cacao, 'Cacao'], ['lcsh/sh85080231', 'Malvaceae'], ['lcsh/sh85033302', 'Cotton'],
+    ['lcsh/sh85102742', 'Plant fibers'], plant, ['lcsh/sh85049267', 'Flour'],
+    ['lcsh/sh85050184', 'Food'], [chocolate, 'Chocolate'],
   ]);
   assert.ok(direct?.every((step) => step.length === 2));
   assert.deepEqual((await solveIdeaPath('lcsh/sh85113862', 'lcsh/sh85012832'))?.map(([, name]) => name),

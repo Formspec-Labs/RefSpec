@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
-import { listOf, manifest, record, type Source } from './data.ts';
-import { connectStart, ideaOf, inList, listOfMember, memberKey, otherTopics, shares, tierOf, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
+import { listOf, manifest, record, type List, type Source } from './data.ts';
+import { connectStart, ideaOf, inList, listOfMember, memberKey, otherTopics, REVIEWED_LISTS, shares, tierOf, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
 import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait, type Line, type Loaded } from './ui.tsx';
 import { fold } from './text.ts';
 import { attested, capital, GRADE, many, NEAR, WORDS_ONLY } from './words.ts';
@@ -42,7 +42,6 @@ const HOW: Record<Member[3], string> = {
   derived_2hop: 'Through two published matches that each say the terms mean the same thing',
   words: '',
 };
-/** Federal Register topic matches carry RefSpec review provenance. */
 const REVIEWED = 'Matched by RefSpec AI reviewers';
 const GRADES: Record<Member[3], string> = { '': '', same: GRADE.same, close: GRADE.close, derived_2hop: GRADE.same, words: ONLY_WORDS };
 
@@ -129,19 +128,26 @@ async function statedBy(idea: Idea): Promise<Map<string, Source[]>> {
   return found;
 }
 
+export function memberAttribution(member: Member, heading: List, stated: Loaded<Map<string, Source[]> | null>): string {
+  const list = listOfMember(member);
+  const how = member[3];
+  const who = stated.state === 'ready' ? stated.value : null;
+  const sources = who?.get(`${how} ${memberKey(member)}`) ?? [];
+  if (sources.length) {
+    return sources.map((source) => attested(source, [[heading.publisher, 'the heading'], [list.publisher, 'this record']])).join('. ');
+  }
+  return REVIEWED_LISTS.has(list.slug) && (how === 'same' || how === 'close') ? REVIEWED : HOW[how];
+}
+
 /** The starting record and its matches by type. Sources load when the reader opens the list. */
 function Behind({ idea }: { idea: Idea }) {
   const [open, setOpen] = useState(false);
   const stated = useLoad(async () => (open ? statedBy(idea) : null), [open, idea.k]);
   if (!idea.m.length) return null;
-  const who = stated.state === 'ready' ? stated.value : null;
   const heading = listOf(idea.k);
   const row = (member: Member): Line => {
     const list = listOfMember(member);
-    const sources = who?.get(`${member[3]} ${memberKey(member)}`) ?? [];
-    const says = sources.length
-      ? sources.map((source) => attested(source, [[heading.publisher, 'the heading'], [list.publisher, 'this record']])).join('. ')
-      : list.slug === 'fr-topic' && member[3] ? REVIEWED : HOW[member[3]];
+    const says = memberAttribution(member, heading, stated);
     return { key: memberKey(member), label: member[2], note: <small>{[list.name, GRADES[member[3]], says].filter(Boolean).join('. ')}</small> };
   };
   const [root, ...matches] = idea.m;

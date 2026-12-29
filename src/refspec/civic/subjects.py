@@ -9,7 +9,7 @@ from refspec.atlas.v3_registry_alignments_civic import ADMITTED_SHA256 as SPINE_
 from refspec.atlas.v3_registry_alignments_civic import BUNDLE_SHA256 as SPINE_BUNDLE_SHA256
 from refspec.atlas.v3_registry_alignments_civic import admitted_row
 from refspec.atlas.v3_registry_alignments_subject import fr_heading_valid
-from refspec.civic.cfr import REPO_ROOT, read_rows
+from refspec.civic.cfr import REPO_ROOT
 from refspec.civic.records import GROUPS
 from refspec.registry.infrastructure.artifact_serialization import sha256_digest
 
@@ -30,17 +30,21 @@ ENTITY_RELATIONS = {"exactMatch", "closeMatch"}
 HEADING_RELATIONS = ENTITY_RELATIONS | {"narrowMatch", "broadMatch"}
 SPINE_RELATIONS = {f"skos:{relation}" for relation in HEADING_RELATIONS}
 SPINE_SOURCES = {
-    "crs-policy-area": "policy-area",
-    "gao-topic": "gao-topic",
-    "lda-general-issue-code": "lobby-issue",
-    "crs-entity": "crs-subject",
+    "crs-policy-area": {"urn:ref:source-concept:v2:loc-cgpa:": "policy-area"},
+    "gao-topic": {"urn:ref:gao-topic:": "gao-topic"},
+    "lda-general-issue-code": {"urn:ref:source-concept:v2:lda-general-issues:": "lobby-issue"},
+    "crs-entity": {"urn:ref:source-concept:v2:loc-lst:": "crs-subject"},
 }
-SPINE_TARGETS = {"fr-topic": "fr-topic", "lcsh": "lcsh"}
 AGENCY_TARGETS = {
-    "urn:ref:federal-register-agency": "agency",
-    "urn:ref:federal-hierarchy-org": "sam-org",
-    "urn:ref:ecfr-agency": "ecfr-agency",
-    "urn:ref:opm-ehri-agency-subelement": "opm-agency",
+    "urn:ref:federal-register-agency:": "agency",
+    "urn:ref:federal-hierarchy-org:": "sam-org",
+    "urn:ref:ecfr-agency:": "ecfr-agency",
+    "urn:ref:opm-ehri-agency-subelement:": "opm-agency",
+}
+SPINE_TARGETS = {
+    "fr-topic": {"urn:ref:source-concept:v2:federal-register-api:": "fr-topic"},
+    "lcsh": {"http://id.loc.gov/authorities/subjects/": "lcsh"},
+    "agency": AGENCY_TARGETS,
 }
 
 
@@ -78,9 +82,11 @@ def read_matches(path=None):
     path = MATCHES if path is None else Path(path)
     pinned = path.resolve() == MATCHES.resolve()
     matches = _read_review(path, "heading", HEADING_RELATIONS, pin=MATCHES_SHA256 if pinned else None)
-    headings = {row["heading"]: row["marc"] for row in read_rows(VERIFIED)}
     # The v1 receipt predates 11 headings checked against the bulk MARC capture in v2.
-    authorities = json.loads(_review_bytes(HEADING_BUNDLE, HEADING_BUNDLE_SHA256))["authorities"] if pinned else {}
+    bundle = json.loads(_review_bytes(HEADING_BUNDLE, HEADING_BUNDLE_SHA256)) if pinned else {}
+    verified_pin = bundle["inputs"]["verified-headings.tsv"] if pinned else None
+    headings = {row["heading"]: row["marc"] for row in _review_tsv(VERIFIED, verified_pin)}
+    authorities = bundle.get("authorities", {})
     for match in matches:
         code = match["heading"]
         authority = authorities.get(code, {})
@@ -89,6 +95,20 @@ def read_matches(path=None):
         ):
             raise SystemExit(f"Unverified LCSH heading {code}. Check membership in collection_LCSHAuthorizedHeadings.")
     return matches
+
+
+def _spine_list(endpoint, schemes):
+    scheme, iri = endpoint["scheme"], endpoint["id"]
+    if scheme not in schemes:
+        raise SystemExit(f"Unknown civic spine endpoint scheme {scheme!r}")
+    if not isinstance(iri, str) or not iri.strip():
+        raise SystemExit(f"Empty civic spine endpoint ID for {scheme}")
+    for prefix, slug in schemes[scheme].items():
+        if iri.startswith(prefix):
+            if not iri[len(prefix) :].strip():
+                raise SystemExit(f"Empty local ID for civic spine {scheme}: {iri!r}")
+            return slug
+    raise SystemExit(f"Invalid civic spine URI prefix for {scheme}: {iri!r}")
 
 
 def read_civic_spine(matches_path=None, bundle_path=None):
@@ -106,21 +126,17 @@ def read_civic_spine(matches_path=None, bundle_path=None):
     found, pairs, ids = [], set(), set()
     for row, candidate in zip(rows, candidates, strict=True):
         id_, pair, relation = row["candidate"], (row["source"], row["target"]), row["relation"]
-        if not id_ or id_ in ids or pair in pairs:
+        if not isinstance(id_, str) or not id_.strip():
+            raise SystemExit("Empty civic spine candidate ID")
+        if id_ in ids or pair in pairs:
             raise SystemExit(f"Duplicate civic spine candidate ID or pair: {id_}")
         if relation not in SPINE_RELATIONS:
             raise SystemExit(f"Invalid civic spine relation {relation!r} for {id_}")
         source, target = candidate["source"], candidate["target"]
         if any(not isinstance(label, str) or not label.strip() for label in (source.get("label"), target.get("label"))):
             raise SystemExit(f"Missing civic spine endpoint label for {id_}")
-        source_list = SPINE_SOURCES.get(source["scheme"])
-        target_list = (
-            AGENCY_TARGETS.get(target["id"].rpartition(":")[0])
-            if target["scheme"] == "agency"
-            else SPINE_TARGETS.get(target["scheme"])
-        )
-        if not source_list or not target_list:
-            raise SystemExit(f"Unknown civic spine endpoint list for {id_}: {pair}")
+        source_list = _spine_list(source, SPINE_SOURCES)
+        target_list = _spine_list(target, SPINE_TARGETS)
         ids.add(id_)
         pairs.add(pair)
         found.append(

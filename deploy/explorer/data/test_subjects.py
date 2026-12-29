@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 
 import pytest
 from build import Sources
@@ -7,6 +8,7 @@ from read import Records
 from subjects import read_matches, read_subjects
 from write import join_links
 
+from refspec.atlas.v3_registry_alignments_civic import ADMITTED_FIELDS, admitted_row
 from refspec.civic import subjects
 
 MATCHES = read_matches()
@@ -355,7 +357,7 @@ def test_spine_refuses_an_edge_already_in_the_topic_review(monkeypatch):
     assert not records.edges
 
 
-@pytest.mark.parametrize("evidence", ["MATCHES", "HEADING_BUNDLE", "SPINE_MATCHES", "SPINE_BUNDLE"])
+@pytest.mark.parametrize("evidence", ["MATCHES", "HEADING_BUNDLE", "VERIFIED", "SPINE_MATCHES", "SPINE_BUNDLE"])
 def test_default_review_pins_refuse_byte_substitution(tmp_path, monkeypatch, evidence):
     original = getattr(subjects, evidence)
     changed = tmp_path / "changed"
@@ -365,6 +367,86 @@ def test_default_review_pins_refuse_byte_substitution(tmp_path, monkeypatch, evi
     monkeypatch.setattr(subjects, evidence, entry)
     with pytest.raises(SystemExit, match="SHA-256 mismatch"):
         read_subjects(Records(), SOURCES)
+
+
+@pytest.fixture(scope="module")
+def spine_candidates():
+    bundle = json.loads(subjects.SPINE_BUNDLE.read_bytes())
+    return [row for row in bundle["candidates"] if row["eligibility"] == "rkaf:searchOnly"]
+
+
+def write_spine(tmp_path, claims, tsv=None):
+    matches, bundle = tmp_path / "admitted.tsv", tmp_path / "bundle.json"
+    write_rows(matches, ADMITTED_FIELDS, [admitted_row(c) for c in claims] if tsv is None else tsv)
+    bundle.write_text(json.dumps({"candidates": claims}))
+    return matches, bundle
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_spine_requires_a_complete_tsv_that_matches_the_bundle(tmp_path, spine_candidates, empty):
+    claim = spine_candidates[0]
+    rows = [] if empty else [dict(admitted_row(claim), relation="skos:closeMatch")]
+    with pytest.raises(SystemExit, match="admitted TSV disagrees with the bundle"):
+        subjects.read_civic_spine(*write_spine(tmp_path, [claim], rows))
+
+
+@pytest.mark.parametrize(
+    ("changes", "error"),
+    [
+        ({"id": " "}, "Empty civic spine candidate ID"),
+        ({"adjudicatedRelation": "skos:relatedMatch"}, "Invalid civic spine relation"),
+        ({"source.label": " "}, "Missing civic spine endpoint label"),
+        ({"target.label": None}, "Missing civic spine endpoint label"),
+        ({"source.id": " "}, "Empty civic spine endpoint ID"),
+        ({"target.id": ""}, "Empty civic spine endpoint ID"),
+        ({"source.scheme": "congress"}, "Unknown civic spine endpoint scheme"),
+        ({"target.scheme": "gao-topic"}, "Unknown civic spine endpoint scheme"),
+    ],
+)
+def test_spine_refuses_invalid_candidates_even_when_the_files_agree(tmp_path, spine_candidates, changes, error):
+    claim = deepcopy(spine_candidates[0])
+    for path, value in changes.items():
+        endpoint, dot, field = path.partition(".")
+        if dot:
+            claim[endpoint][field] = value
+        else:
+            claim[endpoint] = value
+    with pytest.raises(SystemExit, match=error):
+        subjects.read_civic_spine(*write_spine(tmp_path, [claim]))
+
+
+@pytest.mark.parametrize("repeat", ["id", "pair"])
+def test_spine_refuses_duplicate_ids_and_pairs(tmp_path, spine_candidates, repeat):
+    first, second = spine_candidates[:2]
+    duplicate = dict(second, id=first["id"]) if repeat == "id" else dict(first, id=second["id"])
+    with pytest.raises(SystemExit, match="Duplicate civic spine candidate ID or pair"):
+        subjects.read_civic_spine(*write_spine(tmp_path, [first, duplicate]))
+
+
+@pytest.mark.parametrize(
+    ("side", "scheme", "prefix"),
+    [
+        ("source", "crs-policy-area", "urn:ref:source-concept:v2:loc-cgpa:"),
+        ("source", "gao-topic", "urn:ref:gao-topic:"),
+        ("source", "lda-general-issue-code", "urn:ref:source-concept:v2:lda-general-issues:"),
+        ("source", "crs-entity", "urn:ref:source-concept:v2:loc-lst:"),
+        ("target", "fr-topic", "urn:ref:source-concept:v2:federal-register-api:"),
+        ("target", "lcsh", "http://id.loc.gov/authorities/subjects/"),
+        ("target", "agency", "urn:ref:federal-register-agency:"),
+        ("target", "agency", "urn:ref:federal-hierarchy-org:"),
+        ("target", "agency", "urn:ref:ecfr-agency:"),
+        ("target", "agency", "urn:ref:opm-ehri-agency-subelement:"),
+    ],
+)
+def test_spine_requires_the_expected_namespace_and_a_local_id(tmp_path, spine_candidates, side, scheme, prefix):
+    claim = deepcopy(
+        next(c for c in spine_candidates if c[side]["scheme"] == scheme and c[side]["id"].startswith(prefix))
+    )
+    bad_prefix = f"{prefix[:-1]}-unreviewed{prefix[-1]}"
+    for value, error in ((bad_prefix + "test", "Invalid civic spine URI prefix"), (prefix, "Empty local ID")):
+        claim[side]["id"] = value
+        with pytest.raises(SystemExit, match=error):
+            subjects.read_civic_spine(*write_spine(tmp_path, [claim]))
 
 
 def test_headings_set_a_reversed_match_right_and_leave_the_rest_undecided():

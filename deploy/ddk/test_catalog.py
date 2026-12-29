@@ -5,9 +5,11 @@ import os
 import re
 import subprocess
 import sys
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 
+import catalog as refspec_catalog
 import civic_lists
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -44,6 +46,8 @@ from publisher_discovery import (
 )
 from sources import PEERS, ROOT, digest, pinned
 
+from refspec.atlas.v3_registry_alignments_subject import load_fr_topic_lcsh_mapping_release
+from refspec.civic.subjects import SPINE_BUNDLE
 from refspec.registry.naics_psc_codes import NAICS_CODES_2022_XLSX, NaicsPscSourceDriftError
 
 CIVIC_ROWS = {
@@ -327,6 +331,43 @@ def files_named(files, name):
     return next(path for path in files.values() if path.stem == name)
 
 
+def test_catalog_rejects_an_unresolved_policy_spine_source(tmp_path, monkeypatch):
+    inputs = {
+        "atlas-concepts": pa.table({"resource": ["urn:ref:gao-topic:education"]}),
+        "civic-hub-policy-spine": pa.table(
+            {"candidate_id": ["candidate"], "source_resource": ["urn:ref:gao-topic:unresolved"]}
+        ),
+    }
+    files = []
+    for name, table in inputs.items():
+        path = tmp_path / f"{name}.parquet"
+        pq.write_table(table, path)
+        files.append((name, path, path.name))
+    monkeypatch.setattr(refspec_catalog, "TABLES", {name: TABLES[name] for name in inputs})
+    monkeypatch.setattr(refspec_catalog, "peers", lambda cache: {})
+    monkeypatch.setattr(refspec_catalog, "inputs", lambda *args, **kwargs: files)
+    with pytest.raises(ValueError, match=r"civic-hub-policy-spine\.source_resource.*urn:ref:gao-topic:unresolved"):
+        build(tmp_path, tmp_path / "out")
+
+
+def test_policy_spine_credits_the_source_publishers():
+    assert {(p["name"], p["url"]) for p in PUBLISHERS["civic-hub-policy-spine"]} == {
+        (
+            "Library of Congress and Congressional Research Service (Congress.gov)",
+            "https://www.congress.gov/help/field-values",
+        ),
+        ("Library of Congress (Subject Headings)", "https://id.loc.gov/authorities/subjects.html"),
+        ("Office of the Federal Register (topics)", "https://www.federalregister.gov/topics"),
+        ("Government Accountability Office", "https://www.gao.gov/"),
+        ("U.S. Congress lobbying disclosures (LDA.gov)", "https://lda.gov/"),
+        ("Office of the Federal Register (agency list)", "https://www.federalregister.gov/agencies"),
+        ("General Services Administration (SAM.gov Federal Hierarchy)", "https://open.gsa.gov/api/fh-public-api/"),
+        ("Office of the Federal Register (eCFR agency list)", "https://www.ecfr.gov/agencies"),
+        ("Office of Personnel Management (workforce codes)", "https://data.opm.gov/data-standards/ehri-data-standards"),
+        ("Formspec Labs LLC (RefSpec)", "https://github.com/Formspec-Labs/RefSpec"),
+    }
+
+
 @pytest.mark.skipif(not os.environ.get("REFSPEC_DDK_CACHE"), reason="requires the selected release and checked peers")
 def test_release(tmp_path, monkeypatch, caplog):
     civic_sources = source_directory()
@@ -336,6 +377,14 @@ def test_release(tmp_path, monkeypatch, caplog):
     catalog = result.catalog
     assert result.report["decision"] == "passed"
     assert catalog["id"] == CATALOG
+    (observed_at,) = [row["observedAt"] for row in catalog["selections"] if row["authority"] == "urn:refspec"]
+    topic_release = load_fr_topic_lcsh_mapping_release()
+    spine_bundle = json.loads(SPINE_BUNDLE.read_bytes())
+    attested_at = [
+        *(proof.attested_at for row in topic_release.mappings for proof in row.evidence),
+        *(proof["attestedAt"] for row in spine_bundle["candidates"] for proof in row["validations"]),
+    ]
+    assert datetime.fromisoformat(observed_at) >= max(map(datetime.fromisoformat, attested_at))
     assert {row["alias"] for row in catalog["datasets"]} == TABLES.keys()
     projects = catalog["extensions"]["urn:ddk:catalog:assembly"]["projectExtensions"]
     (discovery,) = [
@@ -385,6 +434,8 @@ def test_release(tmp_path, monkeypatch, caplog):
     assert source_link["source"]["paths"] == [[{"field": "source_resource"}]]
     assert source_link["target"]["dataset"] == "atlas-concepts"
     assert source_link["target"]["paths"] == [[{"field": "resource"}]]
+    assert source_link["resolution"] == "required"
+    assert "unresolvedReason" not in source_link
     assert not any(
         "CATALOG-REVIEW-COLUMN-UNREADABLE" in message and "civic-hub-policy-spine" in message
         for message in caplog.messages
