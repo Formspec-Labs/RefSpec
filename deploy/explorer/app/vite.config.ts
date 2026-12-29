@@ -1,7 +1,8 @@
-import { cpSync, createReadStream, existsSync, mkdirSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, normalizePath } from 'vite';
+import { isExternalDataBase, resolveDataBase } from './src/config.ts';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 
@@ -21,8 +22,18 @@ export default defineConfig({
   plugins: [
     {
       name: 'explorer-files',
+      configResolved(config) {
+        // Inline the normalized value in the client, including the trailing slash.
+        config.env.VITE_DATA_BASE = resolveDataBase(config.env.VITE_DATA_BASE);
+      },
       load(id) {
         return lookups.get(id)?.().then((table) => `export default ${JSON.stringify(table.default)}`);
+      },
+      generateBundle(_, bundle) {
+        const dataBase = this.environment.config.env.VITE_DATA_BASE;
+        if (isExternalDataBase(dataBase) && !Object.values(bundle).some(
+          (entry) => entry.type === 'chunk' && entry.code.includes(dataBase),
+        )) this.error(`No JavaScript chunk uses VITE_DATA_BASE=${dataBase}`);
       },
       // The dev server reads the data where the builder left it.
       configureServer(server) {
@@ -39,7 +50,10 @@ export default defineConfig({
           cpSync(join(dir!, 'index.html'), join(dir!, route, 'index.html'));
         }
         cpSync(join(dir!, 'index.html'), join(dir!, '404.html'));
-        if (existsSync(join(data, 'manifest-2.json'))) cpSync(data, join(dir!, 'data'), { recursive: true });
+        if (isExternalDataBase(this.environment.config.env.VITE_DATA_BASE)) return;
+        const built = existsSync(data) && readdirSync(data, { withFileTypes: true })
+          .some((file) => file.isFile() && /^manifest-(0|[1-9][0-9]*)\.json$/.test(file.name));
+        if (built) cpSync(data, join(dir!, 'data'), { recursive: true });
         else this.warn(`No data at ${data}. Build it first, or set EXPLORER_DATA.`);
       },
     },

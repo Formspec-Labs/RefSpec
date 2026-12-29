@@ -1,8 +1,9 @@
-import { manifest, record } from './data.ts';
-import { ideaOf, inList, listOfMember, memberKey, shares, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
-import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { useState } from 'preact/hooks';
+import { listOf, manifest, record, type Source } from './data.ts';
+import { connectStart, ideaOf, inList, listOfMember, memberKey, otherTopics, shares, tierOf, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
+import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait, type Line, type Loaded } from './ui.tsx';
 import { fold } from './text.ts';
-import { capital, many } from './words.ts';
+import { attested, capital, GRADE, many, NEAR, WORDS_ONLY } from './words.ts';
 
 /** The lists that name an idea in another language. */
 export const LANGUAGES: [slug: string, name: string, code: string][] = [
@@ -30,20 +31,20 @@ const ASK: [slug: string, what: string, link: (word: string) => string][] = [
   ['bne', 'Books in Spain', (w) => `https://datos.bne.es/find?s=${query(w)}`],
 ];
 
+/** The same word can name another thing, so this stands beside each such record. */
+const ONLY_WORDS = WORDS_ONLY.split(' — ')[0];
+
+/** What a row says before the heading's own record has loaded, or when it holds no source for the match. */
 const HOW: Record<Member[3], string> = {
   '': 'The record this idea starts from',
-  same: 'Published as the same thing',
-  close: 'Published as nearly the same thing',
-  derived_2hop: 'Matched through two published links that each say the terms mean the same thing',
-  words: 'Matched by RefSpec, because it uses the same words',
+  same: 'Stated by a publisher',
+  close: 'Stated by a publisher',
+  derived_2hop: 'Through two published matches that each say the terms mean the same thing',
+  words: '',
 };
-
-/** The same word can name another thing, so this stands beside each such record. */
-const ONLY_WORDS = 'Same word, perhaps another meaning';
-
 /** Topics are the one list that AI reviewers matched. */
-const how = (member: Member) =>
-  listOfMember(member).slug === 'fr-topic' && ['same', 'close'].includes(member[3]) ? `Matched by RefSpec AI reviewers as ${member[3] === 'same' ? '' : 'nearly '}the same thing` : HOW[member[3]];
+const REVIEWED = 'Matched by RefSpec AI reviewers';
+const GRADES: Record<Member[3], string> = { '': '', same: GRADE.same, close: GRADE.close, derived_2hop: GRADE.same, words: ONLY_WORDS };
 
 /** ELSST shouts, and MeSH numbers its shelves. */
 const calm = (term: string) => (term === term.toUpperCase() && term.length > 5 ? term.toLowerCase() : term);
@@ -75,12 +76,112 @@ async function rulesOn(idea: Idea) {
   return [...rows.values()].sort((a, b) => Number(shares(idea.n, b.label)) - Number(shares(idea.n, a.label)));
 }
 
-function Rules({ idea }: { idea: Idea }) {
-  const rules = useLoad(() => rulesOn(idea), [idea]);
+function Rules({ rules }: { rules: Loaded<Line[]> }) {
   return (
     <Wait on={rules}>
       {(rows) => rows.length > 0 && <Section title={`${many(rows.length, 'federal regulation')} filed under it`}><Rows rows={rows} start={4} /></Section>}
     </Wait>
+  );
+}
+
+/** A subject with its own count of regulations. The count belongs to that subject, never to the one on this page. */
+const Counted = ({ to }: { to: [href: string, name: string, count: number][] }) => (
+  <p class="tags">{to.map(([href, name, count]) => <a class="tag" href={href}>{name} <span class="badge">{many(count, 'rule')}</span></a>)}</p>
+);
+
+/** Where the regulations near an idea are: under the topic that the Federal Register sends its name to, under a
+ * narrower subject, or in a title that names it.
+ * `filed` holds the ones that are, once they have loaded, so that a title that names the idea is not listed twice. */
+function Leads({ idea, mentions, filed }: { idea: Idea; mentions: boolean; filed: Line[] | null }) {
+  const sent = (idea.t ?? []).filter(([, , , see]) => see).map(([key, name, rules]) => (
+    <p>The Federal Register puts “{idea.n}” under <a href={url.record(`fr-topic/${key}`)}>{name}</a>, with {many(rules, 'regulation')}.</p>
+  ));
+  const narrower = (idea.nr ?? []).map(([key, name, count]): [string, string, number] => [url.idea(key), name, count]);
+  const others = otherTopics(idea).map(([key, name, count]): [string, string, number] => [url.record(`fr-topic/${key}`), name, count]);
+  const own = new Set(filed?.map((rule) => rule.key));
+  const parts = mentions && filed ? (idea.p ?? []).filter(([part]) => !own.has(`cfr/${part}`)) : [];
+  const subjects = narrower.length + others.length > 0;
+  if (!sent.length && !subjects && !parts.length) return null;
+  const found = (
+    <>
+      {narrower.length > 0 && <><h3 class="sub">More specific subjects with federal regulations</h3><Counted to={narrower} /></>}
+      {others.length > 0 && <><h3 class="sub">Other subjects with regulations</h3><Counted to={others} /></>}
+      {parts.length > 0 && (
+        <>
+          <h3 class="sub">{idea.r ? 'Other regulations' : 'Regulations'} mentioning this in their titles</h3>
+          <Rows rows={parts.map(([part, label, code, name]) => ({ key: `cfr/${part}`, label, code, note: name.toLowerCase() !== idea.n.toLowerCase() && <small>Its title says “{name}”</small> }))} start={4} />
+        </>
+      )}
+    </>
+  );
+  if (!idea.r) return <Section title="No federal regulation is filed under it">{sent}{found}</Section>;
+  const what = [subjects && 'Nearby subjects with federal regulations', parts.length > 0 && 'other regulations mentioning this'].filter(Boolean).join(', and ');
+  return <>{sent}{what && <details class="below"><summary>{capital(what)}</summary>{found}</details>}</>;
+}
+
+/** Who states each match of the heading that an idea starts from, by how it matched and the record's address. */
+async function statedBy(idea: Idea): Promise<Map<string, Source[]>> {
+  const found = new Map<string, Source[]>();
+  for (const [group, sources, rows] of (await record(idea.k))?.e ?? []) {
+    if (group !== 'same' && group !== 'close') continue;
+    for (const [list, local] of rows) found.set(`${group} ${manifest.lists[list].slug}/${local}`, sources.map((s) => manifest.sources[s]));
+  }
+  return found;
+}
+
+/** The starting record and its matches by type. Sources load when the reader opens the list. */
+function Behind({ idea }: { idea: Idea }) {
+  const [open, setOpen] = useState(false);
+  const stated = useLoad(async () => (open ? statedBy(idea) : null), [open, idea.k]);
+  if (!idea.m.length) return null;
+  const who = stated.state === 'ready' ? stated.value : null;
+  const heading = listOf(idea.k);
+  const row = (member: Member): Line => {
+    const list = listOfMember(member);
+    const sources = who?.get(`${member[3]} ${memberKey(member)}`) ?? [];
+    const says = sources.length
+      ? sources.map((source) => attested(source, [[heading.publisher, 'the heading'], [list.publisher, 'this record']])).join('. ')
+      : list.slug === 'fr-topic' && member[3] ? REVIEWED : HOW[member[3]];
+    return { key: memberKey(member), label: member[2], note: <small>{[list.name, GRADES[member[3]], says].filter(Boolean).join('. ')}</small> };
+  };
+  const [root, ...matches] = idea.m;
+  const [stand, weighed, worded] = ([1, 2, 3] as const).map((tier) => matches.filter((m) => tierOf(m[3], listOfMember(m).slug) === tier));
+  const near = weighed.filter((m) => m[3] === 'close');
+  return (
+    <Section title="Records behind this subject">
+      <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>Show {many(idea.m.length, 'source record')}</summary>
+        <div class="tier">
+          {matches.length > 0 && <h3 class="sub">Starting record</h3>}
+          <Rows rows={[row(root)]} />
+        </div>
+        {stand.length > 0 && (
+          <div class="tier">
+            <h3 class="sub">Stated by a publisher as the same</h3>
+            <Rows rows={stand.map(row)} start={30} />
+          </div>
+        )}
+        {weighed.length > 0 && (
+          <div class="tier weighed">
+            <h3 class="sub">Reviewed, chained or nearly the same</h3>
+            <Rows rows={weighed.map(row)} start={30} />
+            {near.length > 0 && (
+              <details>
+                <summary>How near matches affect connections</summary>
+                <p>{NEAR}</p>
+                {near.some((m) => listOfMember(m).slug === 'fr-topic') && <p>When a Federal Register topic is a near match, regulations filed under that topic also count on this page.</p>}
+              </details>
+            )}
+          </div>
+        )}
+        {worded.length > 0 && (
+          <details class="tier words">
+            <summary>{WORDS_ONLY} <span class="quiet">({many(worded.length, 'record')})</span></summary>
+            <Rows rows={worded.map(row)} start={30} />
+          </details>
+        )}
+      </details>
+    </Section>
   );
 }
 
@@ -89,12 +190,19 @@ export function IdeaView({ idea, title: Title = 'h2', q = '' }: { idea: Idea; ti
   const abroad = LANGUAGES.map(([slug, name, code]) => ({ name, code, words: inList(idea, slug) })).filter((l) => l.words.length);
   const asks = ASK.flatMap(([slug, what, link]) => inList(idea, slug).slice(0, 1).map((m) => ({ what, word: m[2].replaceAll('--', ' '), link, code: codeOf(slug), how: m[3] })));
   const near: [string, Near[] | undefined][] = [['Wider', idea.w], ['Narrower', idea.v], ['Related', idea.s]];
+  const shelf = ([list, terms]: NonNullable<Idea['f']>[number]) => <li class="shelf"><span>{WHO[manifest.lists[list].slug] ?? manifest.lists[list].name}</span><b class="serif">{capital(terms.map(calm).join(', '))}</b></li>;
+  const shelves = (idea.f ?? []).filter(([, , how]) => how !== 'words');
+  const worded = (idea.f ?? []).filter(([, , how]) => how === 'words');
+  // On its own page. A search already lists the regulations whose titles use one of its names.
+  const page = Title === 'h1';
+  const start = connectStart(idea);
+  const rules = useLoad(async () => (idea.r ? rulesOn(idea) : []), [idea]);
   return (
     <>
       <div class="field">
         <Title class="name">{idea.n}</Title>
         {q && fold(q) !== fold(idea.n) && <p class="quiet">“{q}” leads here</p>}
-        {Title === 'h1' && manifest.ideas.graph && <p class="crumb"><a href={url.path(idea.k)}>Play a path from here</a></p>}
+        {page && manifest.ideas.graph && <p class="crumb"><a href={url.path(idea.k)}>Play a path from here</a></p>}
         {idea.st && <p class="badge">{idea.st}</p>}
         {idea.also?.length ? (
           <div class="also">
@@ -119,16 +227,19 @@ export function IdeaView({ idea, title: Title = 'h2', q = '' }: { idea: Idea; ti
           </ul>
         )}
       </div>
-      {idea.r && <Rules idea={idea} />}
-      {idea.t?.filter(([, , , see]) => see).map(([key, name, rules]) => (
-        <p>The Federal Register puts “{idea.n}” under <a href={url.record(`fr-topic/${key}`)}>{name}</a>, with {many(rules, 'regulation')}.</p>
-      ))}
+      {idea.r && <Rules rules={rules} />}
+      <Leads idea={idea} mentions={page} filed={idea.r ? (rules.state === 'ready' ? rules.value : null) : []} />
+      {start && <p class="below"><a href={url.connect(start[0])}>Connect to an agency or law</a>{start[1] !== idea.n && <small> through the Federal Register topic “{start[1]}”</small>}</p>}
       <div class="two">
         {idea.f && (
           <Section title="How each one sees it" side="The shelf each list puts it on">
-            <ul class="rows">
-              {idea.f.map(([list, terms, how]) => <li class="shelf"><span>{WHO[manifest.lists[list].slug] ?? manifest.lists[list].name}{how === 'words' && <small> {ONLY_WORDS}</small>}</span><b class="serif">{capital(terms.map(calm).join(', '))}</b></li>)}
-            </ul>
+            {shelves.length > 0 && <ul class="rows">{shelves.map(shelf)}</ul>}
+            {worded.length > 0 && (
+              <details class="tier words">
+                <summary>{WORDS_ONLY} <span class="quiet">({many(worded.length, 'shelf', 'shelves')})</span></summary>
+                <ul class="rows">{worded.map(shelf)}</ul>
+              </details>
+            )}
           </Section>
         )}
         {asks.length > 0 && (
@@ -142,10 +253,7 @@ export function IdeaView({ idea, title: Title = 'h2', q = '' }: { idea: Idea; ti
       {near.some(([, to]) => to) && (
         <Section title="Keep going">{near.map(([name, to]) => to && <><h3 class="sub">{name}</h3><Tags key={idea.k + name} to={to} label={name} /></>)}</Section>
       )}
-      <details class="below">
-        <summary>The {many(idea.m.length, 'record')} behind this, and how each was matched</summary>
-        <Rows rows={idea.m.map((m) => ({ key: memberKey(m), label: m[2], note: <small>{listOfMember(m).name}. {how(m)}</small> }))} start={30} />
-      </details>
+      <Behind idea={idea} />
     </>
   );
 }

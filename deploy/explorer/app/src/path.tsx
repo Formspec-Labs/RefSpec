@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { manifest } from './data.ts';
-import { goalDistances, ideaGraph, ideaIndexOf, ideaNamed, ideaOf, ideaSuggest, paths, solution, solveIdeaPath, type Near } from './ideas.ts';
-import { StepName, Tags } from './idea.tsx';
-import { url, useLoad, useTitle, Wait } from './ui.tsx';
-import { many } from './words.ts';
+import { goalDistances, ideaGraph, ideaIndexOf, ideaNamed, ideaOf, ideaSuggest, listOfMember, memberKey, paths, solution, solveIdeaPath, type Near } from './ideas.ts';
+import { LANGUAGES, StepName, Tags } from './idea.tsx';
+import { lined, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { many, NEAR, NEAR_EXAMPLE } from './words.ts';
 
 const Goal = ({ from, to }: { from: string; to: string }) => (
   <p class="goal"><b>{from}</b><svg viewBox="0 0 90 24" role="img" aria-label="to"><path d="M2 12h84M76 3l10 9-10 9" /></svg><b>{to}</b></p>
@@ -149,6 +149,41 @@ function Choices({ at, been, go, custom }: { at: Near; been: Near[]; go: (to: Ne
   );
 }
 
+/** Why two subjects that sound alike can stand far apart, with the near matches of the subject the player is on.
+ * Free play holds every link in memory, so the subject's records load only when the reader opens this. */
+function NearMatches({ at }: { at: Near }) {
+  const [open, setOpen] = useState(false);
+  const found = useLoad(async () => (open ? ideaOf(at[0]) : null), [open, at[0]]);
+  return (
+    <details class="below" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>How near matches affect paths</summary>
+      <p>{NEAR}</p>
+      <p>{NEAR_EXAMPLE}</p>
+      {open && (
+        <Wait on={found}>
+          {(idea) => {
+            if (!idea) return null;
+            const near = idea.m.filter((m) => m[3] === 'close');
+            if (!near.length) return <p class="quiet">No near match is grouped with {at[1]}.</p>;
+            return (
+              <>
+                <h3 class="sub">Near matches grouped with {at[1]}</h3>
+                <ul class="wrapped">
+                  {near.map((m) => {
+                    const { slug, name } = listOfMember(m);
+                    const [, language, code] = LANGUAGES.find(([s]) => s === slug) ?? [];
+                    return <li><a href={url.record(memberKey(m))} lang={code}>{lined(m[2])}</a> <small>{language ?? name}</small></li>;
+                  })}
+                </ul>
+              </>
+            );
+          }}
+        </Wait>
+      )}
+    </details>
+  );
+}
+
 function Trail({ steps }: { steps: Near[] }) {
   return <ol class="trail">{steps.map((step, i) => <li key={step[0]} aria-current={i === steps.length - 1 ? 'step' : undefined}><StepName to={step} /></li>)}</ol>;
 }
@@ -207,6 +242,7 @@ function Game({ best, next, custom }: { best: Near[]; next: () => void; custom?:
           <Choices key={here[0]} custom={custom} at={here} been={walk} go={(to) => setWalk([...walk, to])} />
         </>
       )}
+      <NearMatches at={here} />
     </>
   );
 }

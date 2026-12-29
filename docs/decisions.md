@@ -7568,3 +7568,14 @@ to each other, such as "no held entity roster contains a same-entity resource".
 - A rename is "Renamed", and the Thrift Supervision Office "closed" on a day after its work had moved.
 - "Checked by RefSpec reviewers" is now "Decided by RefSpec". The records name the owner for the registry's matches and AI
   reviewers for others, so one word for both was wrong.
+
+<a id="ref-109"></a>
+## REF-109 — Explorer search ranks fields and links to regulations under narrower subjects
+
+- A subject with no regulations of its own can show `nr` leads to direct narrower subjects.
+  A lead needs a Federal Register topic of its own or a same-concept match. The count
+  comes from the narrower subject's page, and duplicate sets of regulations appear once.
+- Explorer format 3 keeps primary and secondary word matches separate and gives search
+  the preferred-label lengths it needs to rank them. `manifest-3.json` gives format 3
+  its own entry point. The app can read the same files from an embedded folder or R2.
+  The R2 publisher verifies public reads of versioned files before it switches the manifest.

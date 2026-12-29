@@ -3,17 +3,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
-import { manifest, nearest, record, start } from './src/data.ts';
-import type { Topic } from './src/ideas.ts';
+import { MANIFEST_FILE, manifest, nearest, record, start } from './src/data.ts';
+import { ideaOf, memberKey, solveIdeaPath, type Idea, type Topic } from './src/ideas.ts';
 import { asks, meanings, tries } from './src/tries.ts';
-import { TIES } from './src/words.ts';
+import { ENTRIES, TIES } from './src/words.ts';
+import { DATA_BASE } from './src/config.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
+const skip = existsSync(join(data, MANIFEST_FILE)) ? false : 'Set EXPLORER_DATA to built data';
 
 before(async () => {
   if (skip) return;
-  globalThis.fetch = async (path) => new Response(readFileSync(join(data, String(path).replace('/data/', ''))));
+  globalThis.fetch = async (path) => new Response(readFileSync(join(data, String(path).slice(DATA_BASE.length))));
   await start();
 });
 
@@ -259,7 +260,8 @@ test('a search that finds nothing offers another form, a spelling or a longer na
     assert.deepEqual(await tries(text, true), [name]);
   }
   for (const text of ['can my boss fire me', 'who checks my elevator', 'can I bring my dog on a plane', 'can I keep bees in my yard', 'feed the deer behind my house',
-    'do tattoo artists need a license', 'are sunscreens safe for babies', 'keep bees at home please', 'is popcorn regulated', 'why is gas so expensive']) {
+    'do tattoo artists need a license', 'are sunscreens safe for babies', 'keep bees at home please', 'is popcorn regulated', 'why is gas so expensive',
+    'is it illegal to rip the tag off my mattress', 'can my landlord evict me', 'how much sugar can be in cereal']) {
     assert.deepEqual(await tries(text, true), [], text);
     assert.ok(asks(text), text);
   }
@@ -273,6 +275,105 @@ test('a search that finds nothing offers another form, a spelling or a longer na
   assert.equal(await nearest('restaraunt'), 'restaurant');
   assert.ok(!(await meanings('household appliances')).idea!.p);
   assert.deepEqual(await tries('zzqx', false), []);
+});
+
+test('rollup leads to direct narrower ideas with qualifying topics and preserves their page counts', { skip }, async () => {
+  const found = async (text: string) => (await meanings(text)).idea!;
+  const names = (idea: Idea) => (idea.nr ?? []).map(([, name]) => name);
+  for (const [text, ...below] of [
+    ['income', 'Wages', 'Pensions'], ['human rights', 'Consumer protection'], ['economics', 'Investments'],
+  ]) {
+    const idea = await found(text);
+    assert.equal(idea.r, undefined, `${text} has no regulations of its own`);
+    for (const name of below) assert.ok(names(idea).includes(name), `${text} leads down to ${name}`);
+    for (const [key, name, count, dir] of idea.nr!) {
+      const child = (await ideaOf(key))!;
+      assert.equal(dir, 'v');
+      assert.ok(idea.v!.some(([k, , via]) => k === key && via === undefined));
+      assert.deepEqual([child.n, child.r], [name, count]);
+    }
+  }
+  // Insurance is below Economics only through a heading that is no idea here. Such a link leads from salt to gemstones.
+  const economics = await found('economics');
+  assert.ok(economics.v!.some(([, name, via]) => name === 'Insurance' && via));
+  assert.ok(!names(economics).includes('Insurance'));
+  for (const [subject, parent] of [['pesticides', 'Pesticides and pests'], ['salt', 'Chemicals'], ['vaccines', 'Biologicals'], ['minimum wage', 'Wages']]) {
+    const idea = await found(subject);
+    assert.ok(idea.w!.some(([, name, via]) => name === parent && via === undefined));
+    assert.ok(!names(idea).includes(parent));
+  }
+  const gasoline = (await ideaOf('lcsh/sh85053418'))!;
+  const economy = (await ideaOf('lcsh/sh85010260'))!;
+  assert.deepEqual(gasoline.v?.find(([key]) => key === economy.k), [economy.k, 'Fuel economy']);
+  assert.ok(gasoline.s?.some(([, name]) => name === 'Fuel additives'));
+  assert.equal(economy.r, 19);
+  assert.deepEqual(economy.m.filter(([i]) => manifest.lists[i].slug === 'fr-topic').map((m) => m[3]), ['close']);
+  assert.deepEqual(names(gasoline), ['Gasohol']);
+  // Both children count the Wine topic on their own pages. The same-concept match qualifies as a lead.
+  const drinks = await found('alcoholic beverages');
+  const twins = ['Wine', 'Wine and wine making'];
+  assert.ok(twins.every((name) => drinks.v!.some(([, other, via]) => other === name && !via)));
+  const [wine, making] = await Promise.all(twins.map(found));
+  assert.ok(wine.t!.length === 1 && wine.r === making.r);
+  assert.deepEqual(wine.t, making.t);
+  assert.deepEqual(names(drinks).filter((name) => twins.includes(name)), ['Wine']);
+});
+
+test('a near match keeps Cacao apart from Cocoa and Chocolate, as the path page says', { skip }, async () => {
+  const [cacao, cocoa, chocolate] = (await Promise.all(['lcsh/sh85018593', 'lcsh/sh85027619', 'lcsh/sh85024603'].map(ideaOf))).map((idea) => idea!);
+  // "No list links the two directly."
+  const beside = (idea: Idea) => [idea.w, idea.v, idea.s].flatMap((group) => group ?? []).map(([key]) => key);
+  assert.ok(!beside(cacao).includes(chocolate.k) && !beside(chocolate).includes(cacao.k));
+  assert.ok((await solveIdeaPath(cacao.k, chocolate.k))!.length > 2);
+  // "The Library of Congress does link Spanish and Italian headings spelled “Cacao” to Cocoa, the product, as nearly the same."
+  const spelled = cocoa.m.filter((m) => m[3] === 'close' && m[2] === 'Cacao');
+  assert.deepEqual(spelled.map((m) => manifest.lists[m[0]].slug).sort(), ['bncf', 'bne']);
+  for (const member of spelled) {
+    const link = (await linkOf(cocoa.k, memberKey(member)))!;
+    assert.deepEqual([link.link, link.sources.map(([kind, who]) => `${kind} ${who}`)], ['close', ['stated Library of Congress']]);
+  }
+  // "That does not make the tree the product." No record stands behind both, and neither is beside the other.
+  const records = new Set(cacao.m.map(memberKey));
+  assert.ok(cocoa.m.every((m) => !records.has(memberKey(m))));
+  assert.ok(!beside(cacao).includes(cocoa.k) && !beside(cocoa).includes(cacao.k));
+});
+
+test('grouped near matches can omit published matches, and sharing one can coexist with a direct edge', { skip }, async () => {
+  const flood = (await ideaOf('lcsh/sh85066907'))!;
+  assert.ok(flood.m.every((m) => m[3] !== 'close'));
+  assert.ok((await record(flood.k))?.e?.some(([group, , links]) =>
+    group === 'close' && links.some(([, , label]) => label === 'Insurance, Flood')));
+
+  const family = (await ideaOf('lcsh/sh85098508'))!;
+  const sparrows = (await ideaOf('lcsh/sh85126325'))!;
+  for (const idea of [family, sparrows]) {
+    assert.ok(idea.m.some((m) => m[3] === 'close' && memberKey(m) === 'bne/XX531333'));
+  }
+  assert.deepEqual(family.w?.find(([key]) => key === sparrows.k), [sparrows.k, 'Sparrows']);
+  assert.deepEqual(await solveIdeaPath(family.k, sparrows.k), [[family.k, family.n], [sparrows.k, sparrows.n]]);
+});
+
+test('the front page’s questions each have an answer', { skip }, async () => {
+  assert.equal(ENTRIES.length, 4);
+  for (const [question, href] of ENTRIES) {
+    const at = new URL(href, 'https://refspec.example');
+    const get = (name: string) => at.searchParams.get(name)!;
+    if (at.pathname === '/connect/') {
+      assert.equal((await ask(get('a'), get('b'))).kind, 'regulations', question);
+    } else if (at.pathname === '/record/') {
+      const item = (await record(get('id')))!;
+      assert.ok(item, question);
+      // An agency's question is about what became of it, and a regulation's about the law it cites.
+      const answered = get('id').startsWith('agency/') ? item.x?.events?.length : item.e?.some(([group]) => group === 'authority');
+      assert.ok(answered, question);
+    } else if (at.pathname === '/rules/') {
+      const [first] = await suggest(get('q'));
+      assert.equal(first.label.toLowerCase(), get('q'), question);
+      const topic = (await record(`${manifest.lists[first.list].slug}/${first.local}`))!;
+      assert.equal(manifest.lists[first.list].slug, 'fr-topic', question);
+      assert.ok(topic.e!.some(([group, , rows]) => group === 'regulations' && rows.length > 0), question);
+    } else assert.fail(`${question} leads to a page that this test does not open`);
+  }
 });
 
 test('an agency that ended wrote its regulations, and one of today writes them', { skip }, async () => {

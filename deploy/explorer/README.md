@@ -41,6 +41,84 @@ connection page and the map need, in about 20 seconds.
 `--without LIST` leaves a list out, for example one whose license does not fit
 the site. ICPSR and UMTHES are CC BY-NC.
 
+## Publish the data to R2
+
+From the repository root, point `--data-dir` at the finished build. It must
+contain one `manifest-<N>.json` and the version directory that manifest names.
+Use a decimal number without leading zeros. If the manifest includes `format`,
+it must be an integer matching the filename. Ties and graph names can include
+the `.bin` suffix or omit it.
+The dry run checks paths, headers, gzip files and the readback plan offline.
+
+```sh
+uv run --frozen python deploy/explorer/publish_r2.py --data-dir SITE_DATA --dry-run
+```
+
+Check the destination and version. Set `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and
+`R2_SECRET_ACCESS_KEY` in the publisher's environment.
+
+```sh
+uv run --frozen python deploy/explorer/publish_r2.py --data-dir SITE_DATA --publish
+```
+
+The defaults are `--bucket spicy-regs`, `--prefix refspec-explorer`,
+`--public-base https://data.spicygov.ai/refspec-explorer/` and `--workers 8`.
+In `spicy-regs`, the publisher can write only under `refspec-explorer`.
+Changing the bucket or prefix requires an explicit `--public-base` that
+points to the new HTTPS directory. The production URL is refused in that case.
+
+1. The publisher creates versioned files with a one-year immutable cache lifetime.
+   If a file exists, its SHA-256 and serving headers must match.
+2. Before changing the manifest, the publisher reads the same files from R2
+   and over public HTTPS. It checks `lists.bin`, `len.bin` when present, ties,
+   graph and paths files, and up to eight other files. It verifies the bytes,
+   content type and cache policy. Public responses must allow cross-origin
+   access from `https://ref.formspec.org`. Serve `.bin` as `application/octet-stream`
+   with `Cache-Control: public, max-age=31536000, immutable` and no
+   `Content-Encoding`, even when the browser accepts compression. The app
+   decompresses each file itself.
+3. The publisher reads the current manifest's ETag immediately before the
+   switch. It replaces only that revision, or creates the manifest if absent.
+   To pin a revision before the upload starts, pass `--expect-prior-etag`
+   with the exact ETag, including its quotes. Use `--create-only` for a first
+   release. A manifest write that returns HTTP 412 stops the run. Check which
+   release is current before trying again.
+4. After the switch, the publisher fetches the public manifest over HTTPS
+   and verifies its SHA-256, cross-origin access, `Content-Type: application/json`
+   and `Cache-Control: no-cache`.
+
+If a shard check fails, the publisher leaves the manifest alone. If the final
+manifest check fails, the switch has already happened. Hold the app deploy
+and inspect the public response. To restore the previous version, rerun the
+publisher with its saved build and the ETag of the release you intend to replace.
+
+## Deploy the static app to GitHub Pages
+
+Before deploying, confirm that `app/src/data.ts` uses `DATA_BASE` from
+`src/config.ts` for both the manifest and shards and that `manifest-3.json`
+is available at the configured address. The external build fails if its
+JavaScript omits that address.
+
+```sh
+cd deploy/explorer/app
+npm ci
+node --test build.test.ts
+VITE_DATA_BASE=https://data.spicygov.ai/refspec-explorer/ npm run build
+test ! -e dist/data
+```
+
+Keep `dist/` under **1.5 MB** (1,500,000 bytes). The build test checks this
+limit and verifies that Vite omits the data directory. Publish the contents
+of `dist/` with `.nojekyll` and the `CNAME` for `ref.formspec.org` as **one
+orphan commit** on `gh-pages` for each release. Give that commit no parent
+so the branch cannot accumulate old bundles. Keep all versioned data in R2.
+
+With `VITE_DATA_BASE` unset, local development serves `EXPLORER_DATA` at
+`/data/` and a build copies that folder into `dist/data/` when it contains
+a numbered `manifest-<N>.json` file. Use a root-relative path for local data
+or an absolute HTTP(S) directory URL for external data. Omit credentials,
+query strings, fragments and parent segments. External builds need no local data.
+
 ## The same data as tables
 
 `data/tables.py` turns the laws, Code sections, CFR parts, executive orders, control numbers and the links between them into plain tables, with the
@@ -81,22 +159,31 @@ After `fetch`, update the pins of both files in `tools/build_registry_source_man
 ## Test
 
 ```sh
-cd deploy/explorer/app && EXPLORER_DATA=SITE_DATA npm test
-uv run --with orjson --with pytest pytest --noconftest deploy/explorer/data
+(cd deploy/explorer/app && EXPLORER_DATA=SITE_DATA npm test)
+EXPLORER_DATA=SITE_DATA uv run --frozen --with orjson --with duckdb --with pyarrow \
+  --with numpy --with pytest --with boto3 --with httpx python -m pytest --noconftest \
+  deploy/explorer/test_publish_r2.py deploy/explorer/data/
 ```
+
+Use an absolute path for `SITE_DATA`. To run the two historical regression
+checks in the same test run, set `EXPLORER_HISTORY` to a folder with
+`manifest-2.json` and `c5812b938ab7/d/` from the `data/` tree at `a15dbb4ed`,
+and `3fb932f09c3c/ideas-d8f50c28/graph.bin` from the `data/` tree at `ff25d91bd`.
 
 ## Data files
 
-`manifest-2.json` names a version folder and describes every list. Records are
-numbered with the best first, so a search result is a list of numbers that is
-already in order.
+`manifest-3.json` names a version folder, describes every list, and gives the
+average preferred-label length used in search ranking. The number identifies
+the data format, so older readers keep their own manifest. Record numbers give
+search a starting order. Search also ranks words by the field they match.
 
 | Files | Hold |
 | --- | --- |
 | `t/` | One line for each record, 256 to a file |
 | `d/` | Whole records with their links |
 | `k/` | Hashes of record addresses, exact names and codes, each with its record number |
-| `w/` | Words, each with the numbers of the records that use it |
+| `w/` | Word indexes with separate record lists for primary and secondary fields |
+| `len.bin` | Preferred-label word counts, packed two per byte |
 | `b/` | Pages of each list in order |
 | `ideas-*/` | Ideas, name indexes, saved Path puzzles and the compact subject graph in `graph.bin` |
 | `ties-*.bin` | Every CFR part in force with its agencies, laws and subjects, in one file |
