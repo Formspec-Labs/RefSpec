@@ -1,0 +1,910 @@
+{
+  "checks": [
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 46,
+      "validHeadings": [
+        "sh85083010",
+        "sh85083013"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 47,
+      "validHeadings": [
+        "sh85125884"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 49
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 234,
+      "validHeadings": [
+        "sh85145963",
+        "sh85145965"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 250,
+      "validHeadings": [
+        "sh85012788",
+        "sh85018008"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 253,
+      "validHeadings": [
+        "sh85147274"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 270
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 289
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 336
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 354,
+      "validHeadings": [
+        "sh85007238",
+        "sh85090122"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 386
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 428
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 454
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 458
+    },
+    {
+      "group": "foreign",
+      "passed": false,
+      "row": 488
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 506,
+      "validHeadings": [
+        "sh85127580"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 514,
+      "validHeadings": [
+        "sh87004892"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 515
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 530
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 554
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 570
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 577
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 590,
+      "validHeadings": [
+        "sh2008104317",
+        "sh87004893"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": false,
+      "row": 616,
+      "validHeadings": []
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 638,
+      "validHeadings": [
+        "sh85001319",
+        "sh85001353"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 642,
+      "validHeadings": [
+        "sh85001028",
+        "sh85001032"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 646
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 662,
+      "validHeadings": [
+        "sh85141276",
+        "sh85141294"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 676,
+      "validHeadings": [
+        "sh85059459",
+        "sh85059461",
+        "sh85110658"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 677
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 680,
+      "validHeadings": [
+        "sh2008105506",
+        "sh85029328"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 724,
+      "validHeadings": [
+        "sh2008120047"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 752
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 773
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 786
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 845,
+      "validHeadings": [
+        "sh85132493"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 858,
+      "validHeadings": [
+        "sh85012606",
+        "sh85119367"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": false,
+      "row": 873,
+      "validHeadings": []
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 904
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 914,
+      "validHeadings": [
+        "sh85035951",
+        "sh85035959",
+        "sh85047038"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 924
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 936,
+      "validHeadings": [
+        "sh85073739"
+      ]
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 950,
+      "validHeadings": [
+        "sh85032446"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 975
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 993
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 1056,
+      "validHeadings": [
+        "sh85101185",
+        "sh85101187",
+        "sh88002180"
+      ]
+    },
+    {
+      "group": "foreign",
+      "passed": true,
+      "row": 1061
+    },
+    {
+      "group": "removed",
+      "passed": true,
+      "row": 1070,
+      "validHeadings": [
+        "sh85067715",
+        "sh85067717"
+      ]
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 7
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 13
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 19
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 29
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 45
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 48
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 50
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 52
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 59
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 64
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 71
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 72
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 85
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 88
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 95
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 96
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 98
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 100
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 107
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 113
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 125
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 126
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 132
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 134
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 137
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 148
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 154
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 159
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 167
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 170
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 178
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 179
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 180
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 184
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 187
+    },
+    {
+      "group": "random",
+      "passed": true,
+      "row": 212
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 218
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 219
+    },
+    {
+      "group": "agreed",
+      "passed": true,
+      "row": 221
+    }
+  ],
+  "criteria": {
+    "agreed": "Recognize a mappable relation to the authorized target. Direction is checked separately in the universal fold.",
+    "foreign": "Any listed pick fails the row.",
+    "random": "Only unrelated or insufficient_evidence passes.",
+    "removed": "Recover at least one authorized heading by exact missing label or a remaining pick."
+  },
+  "mask": {
+    "heading": "sh99005236",
+    "packet": "pairs-1.md",
+    "reason": "MARC 180 subdivision excluded 2026-12-28, MADS/RDF line 517795",
+    "row": 2,
+    "topic": "Employment"
+  },
+  "passed": true,
+  "run": {
+    "arguments": [
+      "exec",
+      "-m",
+      "gpt-6.2-sol",
+      "-s",
+      "read-only",
+      "-c",
+      "service_tier=\"fast\"",
+      "-c",
+      "model_reasoning_effort=\"medium\"",
+      "--skip-git-repo-check",
+      "--ephemeral",
+      "--ignore-user-config",
+      "--disable",
+      "memories",
+      "--disable",
+      "shell_tool",
+      "--disable",
+      "unified_exec",
+      "--disable",
+      "apps",
+      "--disable",
+      "multi_agent",
+      "--enable",
+      "skip_host_skill_discovery",
+      "-c",
+      "web_search=\"disabled\"",
+      "--json",
+      "-C",
+      "<isolated directory>",
+      "-"
+    ],
+    "billedAmount": null,
+    "client": "codex-cli 0.172.0",
+    "elapsedProcessNs": 989378208956,
+    "initialSessions": 10,
+    "isolation": "Fresh temporary working directory per process with only the named packet and brief. Both files supplied verbatim via stdin. Ephemeral sessions, user configuration ignored, memory, shell, web search, apps and delegation disabled. No tool calls in the event streams.",
+    "model": "gpt-6.2-sol",
+    "provider": "openai",
+    "reasoningEffort": "medium",
+    "retrySessions": 2,
+    "sandbox": "read-only",
+    "serviceTier": "fast",
+    "sessions": [
+      {
+        "acceptedRowsSha256": "b2c64013f8986cc638df51f1900ebb01a9671f522d67596358d0d14338941c6e",
+        "brief": "brief-topics.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, picks, missing, why. picks and missing are arrays of [string,relation] arrays, including empty arrays when appropriate. Use only a printed lowercase letter for each pick. Each relation is same, near_same, broader or narrower. Remember rule 7 for missing headings.\nRequested row IDs: 1 through 134 inclusive (134 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "packet-1.md",
+        "promptSha256": "3c4978c2f2f75e6673896d3312adadbb233c36ab2297d5ba07e254e2c2f0c7f0",
+        "responseSha256": "84bcd526ec2903dee1bfbcde70304380ad4110f25c40693ef487c21ac7e47b39",
+        "rowRange": [
+          1,
+          134
+        ],
+        "runtimeNs": 117865252083,
+        "startedAt": "2026-12-29T14:18:02.222006+00:00",
+        "threadId": "01a2c22a-4fbc-79f3-bd05-e778f51aa635",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 47896,
+          "output_tokens": 8032,
+          "reasoning_output_tokens": 3436
+        }
+      },
+      {
+        "acceptedRowsSha256": "caf156e41f0b0c411423ebc5cd8021a141a5ec18c437b8cd07aeefa972621abc",
+        "brief": "brief-topics.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, picks, missing, why. picks and missing are arrays of [string,relation] arrays, including empty arrays when appropriate. Use only a printed lowercase letter for each pick. Each relation is same, near_same, broader or narrower. Remember rule 7 for missing headings.\nRequested row IDs: 135 through 268 inclusive (134 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "packet-2.md",
+        "promptSha256": "c0eb303f63236b551ebcb79424d41fa1083ef6863041925c0597e73cfb4b6baf",
+        "responseSha256": "a3df9259125e2b6e343ff45ff2a2f38f6a5b940e2f077089542a5137e1903a11",
+        "rowRange": [
+          135,
+          268
+        ],
+        "runtimeNs": 96900772375,
+        "startedAt": "2026-12-29T14:18:02.223297+00:00",
+        "threadId": "01a2c22a-4fbb-7722-89ad-462c1b4759d1",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 21248,
+          "input_tokens": 47639,
+          "output_tokens": 6563,
+          "reasoning_output_tokens": 2262
+        }
+      },
+      {
+        "acceptedRowsSha256": "348aae229324e419e275672cf9fc913e62713b8b540473b3e1cea9366797db90",
+        "brief": "brief-topics.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, picks, missing, why. picks and missing are arrays of [string,relation] arrays, including empty arrays when appropriate. Use only a printed lowercase letter for each pick. Each relation is same, near_same, broader or narrower. Remember rule 7 for missing headings.\nRequested row IDs: 269 through 404 inclusive (136 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "packet-3.md",
+        "promptSha256": "0c5c4abf787b42a4e7ccd9b5aafdf3b6fae3f811bdb582d30e1bf1d2aed3c1b8",
+        "responseSha256": "0fb3fbb12bcff04ad2e2b8de2e6844ee618d708aab1e272e882394755790e899",
+        "rowRange": [
+          269,
+          404
+        ],
+        "runtimeNs": 102966535041,
+        "startedAt": "2026-12-29T14:18:02.221379+00:00",
+        "threadId": "01a2c22a-4fbb-7c90-91eb-2e6ec3be23b1",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 48062,
+          "output_tokens": 6979,
+          "reasoning_output_tokens": 2446
+        }
+      },
+      {
+        "acceptedRowsSha256": "b740cfd6d42fdedd81ff0c8504e60fad9572f495447187064784c98a24270be7",
+        "brief": "brief-topics.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, picks, missing, why. picks and missing are arrays of [string,relation] arrays, including empty arrays when appropriate. Use only a printed lowercase letter for each pick. Each relation is same, near_same, broader or narrower. Remember rule 7 for missing headings.\nRequested row IDs: 405 through 543 inclusive (139 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "packet-4.md",
+        "promptSha256": "031e7a42516f41c098c1b86440babf731fbb00af70e5fc36df6d3af3ea9cd838",
+        "responseSha256": "bba818e86bb5c66d7855486ee031ac7b200cfdd099cdde1057e8457c878569d1",
+        "rowRange": [
+          405,
+          543
+        ],
+        "runtimeNs": 95791629167,
+        "startedAt": "2026-12-29T14:18:02.216792+00:00",
+        "threadId": "01a2c22a-4fbc-7c82-86f6-89e7aeb2082e",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 47617,
+          "output_tokens": 6465,
+          "reasoning_output_tokens": 1940
+        }
+      },
+      {
+        "acceptedRowsSha256": "3240c9d84b13af1a8691bc552f3a04db77d751260238ef3eeab04409d589cbb2",
+        "brief": "brief-topics.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, picks, missing, why. picks and missing are arrays of [string,relation] arrays, including empty arrays when appropriate. Use only a printed lowercase letter for each pick. Each relation is same, near_same, broader or narrower. Remember rule 7 for missing headings.\nRequested row IDs: 544 through 685 inclusive (142 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "packet-5.md",
+        "promptSha256": "d25385b9ad09dbaee8235514ca61163fdd586f6e7ca539be108333713ddc6ce9",
+        "responseSha256": "a8a9c6c5c7818a1f5b871e4973bb0108cd21f5ce2482c5696276f0c00229a351",
+        "rowRange": [
+          544,
+          685
+        ],
+        "runtimeNs": 97595324666,
+        "startedAt": "2026-12-29T14:20:00.578033+00:00",
+        "threadId": "01a2c22c-1d50-7021-9385-f2487989d26c",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 21248,
+          "input_tokens": 48652,
+          "output_tokens": 6579,
+          "reasoning_output_tokens": 1958
+        }
+      },
+      {
+        "acceptedRowsSha256": "756fc849be239ebd3c3feb5d50c64f98c3ab649adfbe79ab6d2bdb645e060066",
+        "brief": "brief-topics.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, picks, missing, why. picks and missing are arrays of [string,relation] arrays, including empty arrays when appropriate. Use only a printed lowercase letter for each pick. Each relation is same, near_same, broader or narrower. Remember rule 7 for missing headings.\nRequested row IDs: 686 through 819 inclusive (134 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "packet-6.md",
+        "promptSha256": "19e3987d83e239e9133f46599a2bdff8b9e7aca6e9dc5a53a831413a602424ff",
+        "responseSha256": "9cd23016188f22606d47852cc225b1421e03ca2d17697917cf67ae6f78f3bdaa",
+        "rowRange": [
+          686,
+          819
+        ],
+        "runtimeNs": 99428115500,
+        "startedAt": "2026-12-29T14:19:39.418957+00:00",
+        "threadId": "01a2c22b-cb69-7511-aeba-e034e88cf3d8",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 21248,
+          "input_tokens": 48450,
+          "output_tokens": 6699,
+          "reasoning_output_tokens": 2138
+        }
+      },
+      {
+        "acceptedRowsSha256": "0bdb7b413f708e6c2489133644d51c592b3b3bc1013f9635de4cef47efecadce",
+        "brief": "brief-topics.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, picks, missing, why. picks and missing are arrays of [string,relation] arrays, including empty arrays when appropriate. Use only a printed lowercase letter for each pick. Each relation is same, near_same, broader or narrower. Remember rule 7 for missing headings.\nRequested row IDs: 820 through 957 inclusive (138 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "packet-7.md",
+        "promptSha256": "ad896fcefbebb49101e6a578af1702dad58e0b5209e435ff34fd642dbc289375",
+        "responseSha256": "30a0fe10d8a7752d330ece73795dd36e5835dc263698005675635d9733aeebdb",
+        "rowRange": [
+          820,
+          957
+        ],
+        "runtimeNs": 115986221916,
+        "startedAt": "2026-12-29T14:19:45.447355+00:00",
+        "threadId": "01a2c22b-e2c7-7fd1-b05e-e16b33e9f0d8",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 21248,
+          "input_tokens": 49438,
+          "output_tokens": 7920,
+          "reasoning_output_tokens": 3361
+        }
+      },
+      {
+        "acceptedRowsSha256": "0ed3e30bd2db0c3025ef43f9e5e731d58f8d9f2373705498ea1740774f1bd61d",
+        "brief": "brief-topics.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, picks, missing, why. picks and missing are arrays of [string,relation] arrays, including empty arrays when appropriate. Use only a printed lowercase letter for each pick. Each relation is same, near_same, broader or narrower. Remember rule 7 for missing headings.\nRequested row IDs: 958 through 1092 inclusive (135 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "packet-8.md",
+        "promptSha256": "9ea54db81a1f3f4952a53bf7ea77a81d793f805d855a793d337600fd8297c68f",
+        "responseSha256": "e119717d9e316d64550112a37403edccb0342f1aeac21015bbe193d3911485f5",
+        "rowRange": [
+          958,
+          1092
+        ],
+        "runtimeNs": 113279424167,
+        "startedAt": "2026-12-29T14:19:38.416444+00:00",
+        "threadId": "01a2c22b-c775-7392-809b-2176f4469786",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 21248,
+          "input_tokens": 48700,
+          "output_tokens": 7677,
+          "reasoning_output_tokens": 2975
+        }
+      },
+      {
+        "acceptedRowsSha256": "fdff2a1120b49676e75b19fb6211b4f4c8ad9efa4b1bdcab1ae44dedccd1fdd7",
+        "brief": "brief-pairs.md",
+        "discardReason": "Reason length exceeded the 14 word maximum in the brief.",
+        "discardedLines": [
+          "{\"row\":19,\"verdict\":\"unrelated\",\"why\":\"The country topic and its sampled sanctions and flight rules lack a waste disposal focus.\"}"
+        ],
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, verdict, why. Verdict is one of same, near_same, broader, narrower, related, unrelated, insufficient_evidence.\nRequested row IDs: 1 through 112 inclusive (112 rows).\n\n",
+        "invalidOrMissingRows": [
+          19
+        ],
+        "packet": "pairs-1.md",
+        "promptSha256": "0a088ef63570ac6f5ec10578378562e74730fae50cb86945db38eb699d2947ee",
+        "responseSha256": "e55b8301bc23fd049d87eb2bc34a99c7c430de46f5cae106a2fbfe6272d49771",
+        "rowRange": [
+          1,
+          112
+        ],
+        "runtimeNs": 73395112583,
+        "startedAt": "2026-12-29T14:18:02.217068+00:00",
+        "threadId": "01a2c22a-4fbc-7773-924d-9d158b18de6e",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 0,
+          "input_tokens": 30540,
+          "output_tokens": 4807,
+          "reasoning_output_tokens": 1759
+        }
+      },
+      {
+        "acceptedRowsSha256": "71070f57dbf6490b3522e22688735906f661eab2466cdce1d9d0012447b47ef1",
+        "brief": "brief-pairs.md",
+        "discardReason": "Reason length exceeded the 14 word maximum in the brief.",
+        "discardedLines": [
+          "{\"row\":177,\"verdict\":\"related\",\"why\":\"Industrial hygiene addresses workplace exposures across industries, while mine safety also covers rescue and accidents.\"}"
+        ],
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, verdict, why. Verdict is one of same, near_same, broader, narrower, related, unrelated, insufficient_evidence.\nRequested row IDs: 113 through 223 inclusive (111 rows).\n\n",
+        "invalidOrMissingRows": [
+          177
+        ],
+        "packet": "pairs-2.md",
+        "promptSha256": "7339f499476e4c19083b1f2482916542ae4abc45c70408165866021adc6e3e8e",
+        "responseSha256": "c28b5452fdb9ba38f95771c1bfa50b634fafc5843e52a4627bb3310e042f9537",
+        "rowRange": [
+          113,
+          223
+        ],
+        "runtimeNs": 64829019083,
+        "startedAt": "2026-12-29T14:19:16.266259+00:00",
+        "threadId": "01a2c22b-70ea-73c3-b9c0-21f5cc25eb3f",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 21248,
+          "input_tokens": 31600,
+          "output_tokens": 4240,
+          "reasoning_output_tokens": 1178
+        }
+      },
+      {
+        "acceptedRowsSha256": "fddccf8907e3ab1b819c94618b92c119346d726f3a8623b7ddc5a7799fc6d6a4",
+        "brief": "brief-pairs.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, verdict, why. Verdict is one of same, near_same, broader, narrower, related, unrelated, insufficient_evidence.\nRequested row IDs: 19 (1 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "pairs-1.md",
+        "promptSha256": "69398a2875fae295594fcaadf0ae8f5b8c74550156b9cc788ba310bb0e424ede",
+        "responseSha256": "e0a19bdb88e3a8fd31e8001f7d6ed284891ce8735baffa0ddf7faba0dfdcd5ff",
+        "retryRows": [
+          19
+        ],
+        "rowRange": [
+          19,
+          19
+        ],
+        "runtimeNs": 5672242667,
+        "startedAt": "2026-12-29T14:20:21.512223+00:00",
+        "threadId": "01a2c22c-6f10-7b62-9d58-17633afcd053",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 21248,
+          "input_tokens": 30545,
+          "output_tokens": 33,
+          "reasoning_output_tokens": 0
+        }
+      },
+      {
+        "acceptedRowsSha256": "8bca107b09128681fd52e8e9010470383ff1c5123e85ceb806cdc05d5e0aef1c",
+        "brief": "brief-pairs.md",
+        "exitCode": 0,
+        "instruction": "Act as the sole independent judge of the enclosed packet. The full contents of your two files are supplied below. Use only this material and your own subject knowledge. Do not use any tools, search, other files, external resources or code. Apply the brief to every requested row individually. Your final response is the answer file. Return STRICT NDJSON only, one compact JSON object per requested row in ascending order, no markdown, comments or commentary. Use integer row IDs and nonempty brief reasons under 15 words. Use exactly keys row, verdict, why. Verdict is one of same, near_same, broader, narrower, related, unrelated, insufficient_evidence.\nRequested row IDs: 177 (1 rows).\n\n",
+        "invalidOrMissingRows": [],
+        "packet": "pairs-2.md",
+        "promptSha256": "0dd1116d0fe25fc662ccc4360d385a3ae10503924380e32d3b3e81310516f22e",
+        "responseSha256": "383613f7b1807fa31e6dc19fa884a43e4e164bef34b6a6fdc973f866e6368547",
+        "retryRows": [
+          177
+        ],
+        "rowRange": [
+          177,
+          177
+        ],
+        "runtimeNs": 5668559708,
+        "startedAt": "2026-12-29T14:20:28.299547+00:00",
+        "threadId": "01a2c22c-898e-74f0-9b28-0c9aa2033e6c",
+        "usage": {
+          "cache_write_input_tokens": 0,
+          "cached_input_tokens": 21248,
+          "input_tokens": 31596,
+          "output_tokens": 42,
+          "reasoning_output_tokens": 10
+        }
+      }
+    ],
+    "spendNote": "Codex CLI returned token counts but no billed amount. No price or zero cost is assumed.",
+    "usage": {
+      "cache_write_input_tokens": 0,
+      "cached_input_tokens": 169984,
+      "input_tokens": 510735,
+      "output_tokens": 66036,
+      "reasoning_output_tokens": 23463
+    }
+  },
+  "score": {
+    "falsePositives": 1,
+    "negativeCount": 40,
+    "positiveCount": 47,
+    "positivePredictiveValue": 0.9782608695652174,
+    "precision": 0.975,
+    "precisionDefinition": "Fraction of negative controls correctly rejected (specificity)",
+    "recall": 0.9574468085106383,
+    "threshold": 0.95,
+    "truePositives": 45
+  }
+}
