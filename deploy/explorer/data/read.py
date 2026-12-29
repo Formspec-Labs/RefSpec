@@ -85,12 +85,12 @@ RETIRED = {
 }
 WORDS = {
     "id": "ID", "fips": "FIPS", "icpsr": "ICPSR", "cd": "Congressional district,", "cik": "CIK", "ein": "EIN",
-    "uei": "UEI", "lei": "LEI", "npi": "NPI", "rin": "RIN", "cgac": "CGAC", "frec": "FREC", "fec": "FEC", "sec": "SEC",
+    "uei": "UEI", "lei": "LEI", "npi": "NPI", "rin": "Regulation Identifier Number (RIN)", "cgac": "CGAC", "frec": "FREC", "fec": "FEC", "sec": "SEC",
     "lda": "LDA", "omb": "OMB", "fpds": "FPDS", "fdic": "FDIC", "ocd": "OCD", "cfr": "CFR", "qid": "QID", "ct": "Connecticut",
     "ipeds": "IPEDS", "unitid": "UNITID", "opeid": "OPEID", "lcnaf": "LCNAF", "lis": "LIS", "ror": "ROR", "scdb": "SCDB",
     "pacer": "PACER", "pcl": "PCL", "fjc": "FJC", "nid": "NID", "cog": "COG", "cspan": "C-SPAN", "zcta5": "ZIP Code area (ZCTA5)",
     "sldl": "State house district (SLDL)", "sldu": "State senate district (SLDU)", "abbr": "abbreviation", "rid": "RID",
-    "govinfo": "GovInfo", "govtrack": "GovTrack", "gov": "Regulations.gov", "regulations": "", "opensecrets": "OpenSecrets",
+    "govinfo": "GovInfo", "govtrack": "GovTrack", "gov": "government", "regulations.gov": "Regulations.gov", "opensecrets": "OpenSecrets",
     "votesmart": "Vote Smart", "maplight": "MapLight", "courtlistener": "CourtListener", "thomas": "THOMAS",
     "google": "Google", "wikidata": "Wikidata", "wikipedia": "Wikipedia", "ballotpedia": "Ballotpedia", "bonica": "Bonica",
     "federal": "Federal", "register": "Register", "house": "House", "senate": "Senate", "treasury": "Treasury",
@@ -1212,7 +1212,7 @@ def read_definitions(records):
     for path in sorted(DEFINITIONS.glob("*.json")):
         item = json.loads(path.read_text())
         more = {(p["vendor"], p["property"]): p["value"] for p in item["customProperties"]}
-        words = [WORDS.get(w, w) for w in path.stem.split("-")]
+        words = [WORDS.get(w, w) for w in path.stem.replace("regulations-gov", "regulations.gov").split("-")]
         label = " ".join(w for w in words if w)
         row = records.add("id", path.stem, label[0].upper() + label[1:], about=item.get("description"))
         row["x"] = {

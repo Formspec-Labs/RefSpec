@@ -252,7 +252,7 @@ export function Path({ from, to, play }: { from: string; to: string; play: Play 
   return (
     <>
       <h1>Get from here to there</h1>
-      <p class="lead">Follow links between subjects. A step marked “via” passes through the named subject along the way.</p>
+      <p class="lead">Tap from subject to subject until you reach the last one. A step marked “via” passes through the named subject along the way.</p>
       {custom && manifest.ideas.graph ? <CustomGame from={from} to={to} play={play} /> : (
         <>
           {manifest.ideas.graph && <FreePlay start={['', '']} end={['', '']} play={play} />}

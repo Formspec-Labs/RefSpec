@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { common, nearOf, slugOf, ties, type Link, type Near, type Ties } from './connect.ts';
 import { listOf, record, type Item } from './data.ts';
 import { lined, url } from './ui.tsx';
-import { CITING, count, CROSS, KINDS, many, MAP_GROUPS, said } from './words.ts';
+import { CITING, count, CROSS, KINDS, many, MAP_GROUPS, said, WROTE } from './words.ts';
 
 const ORDER: Link[] = ['use', 'was', 'became', 'handing', 'parent', 'writtenby', 'runby', 'endedby', 'restoredby', 'changedby', 'authority', 'laws', 'before', 'places', 'named', 'namedby', 'moved', 'spans', 'cites', 'citedby', 'ended', 'restored', 'changed', 'writes', 'subjects', 'allows', 'spanned', 'regulations', 'forms', 'children'];
 const FIRST = 5;
@@ -24,7 +24,7 @@ export function columns(path: string[], near: Map<string, Near[]>, all: Ties, wi
     const sets = new Map<string, Near[]>();
     for (const one of [...links].sort((a, b) => (ORDER.indexOf(a.link) + 1 || 99) - (ORDER.indexOf(b.link) + 1 || 99))) {
       if (seen.has(one.key) && one.key !== next) continue;
-      const title = MAP_GROUPS[one.link];
+      const title = one.link === 'same' && listOf(from).collection === 'agencies' ? 'The same agency' : one.link === 'writes' && one.ended ? WROTE : MAP_GROUPS[one.link];
       const set = sets.get(title) ?? [];
       if (!set.some(({ key }) => key === one.key)) sets.set(title, [...set, one]);
     }

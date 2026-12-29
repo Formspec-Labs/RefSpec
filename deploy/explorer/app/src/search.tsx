@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { abroad, additionalHits, listNumber, listsOfAll, manifest, record, search, titles } from './data.ts';
+import { abroad, additionalHits, listNumber, listsOfAll, manifest, record, search, titles, type Title } from './data.ts';
 import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
-import { Fits, lineOf, OneThing, Titled, titledRules, Tries } from './question.tsx';
-import { Rows, SearchBox, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { calledLine, Fits, lineOf, OneThing, Titled, titledRules, Tries } from './question.tsx';
+import { Rows, SearchBox, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { isAppendix } from './text.ts';
 import { asks, meanings, tries } from './tries.ts';
 import { capital, count, many } from './words.ts';
@@ -36,14 +36,14 @@ async function find(text: string, only: string, rule: string) {
   return { ...found, from, words, rules, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
-function More({ numbers }: { numbers: number[] }) {
+function More({ numbers, line = lineOf }: { numbers: number[]; line?: (title: Title) => Line }) {
   const [shown, setShown] = useState(STEP);
   const rows = useLoad(() => titles(numbers.slice(0, shown)), [numbers, shown]);
   return (
     <Wait on={rows}>
       {(found) => (
         <>
-          <Rows rows={found.map((t) => lineOf(t))} start={1000} key={shown} />
+          <Rows rows={found.map((t) => line(t))} start={1000} key={shown} />
           {numbers.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP * 2)}>Show more of {count(numbers.length)}</button>}
         </>
       )}
@@ -115,7 +115,7 @@ export function Search({ q, only, rule = '' }: { q: string; only: string; rule?:
                 {idea && ideaFirst && (
                   <>
                     <p class="try"><a href="#records">Skip to {many(exact.length + rest.length, 'record')}</a></p>
-                    <IdeaView idea={idea} />
+                    <IdeaView idea={idea} q={q} />
                     <h2 id="records">Every record for “{q}”</h2>
                   </>
                 )}
@@ -129,7 +129,7 @@ export function Search({ q, only, rule = '' }: { q: string; only: string; rule?:
                 )}
                 {exact.length > 0 && <>{isAppendix(q)
                   ? <><h2>U.S. Code title</h2><p class="quiet">This edition has no separate appendix records.</p></>
-                  : <h2>Exact {exact.length === 1 ? 'match' : 'matches'}</h2>}<More numbers={exact} /></>}
+                  : <h2>Exact {exact.length === 1 ? 'match' : 'matches'}</h2>}<More numbers={exact} line={(t) => calledLine(t, q)} /></>}
                 {!list && /\d/.test(q) && !/\s/.test(q) && <Fits value={q} />}
                 {rest.length > 0 && <><h2>{exact.length ? 'Also contains' : 'Results for'} “{q}”</h2><p class="quiet">{many(rest.length, 'record')}</p><More numbers={rest} /></>}
                 <LiveMatches key={JSON.stringify([q, only])} q={q} only={only} all={all} onState={setHasLive} />
@@ -141,7 +141,7 @@ export function Search({ q, only, rule = '' }: { q: string; only: string; rule?:
                 )}
                 {!exact.length && !rest.length && !hasLive && (
                   <div class="note stop">
-                    <p>{absent.length ? `Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}` : `No record has every word of “${q}”`}.</p>
+                    <p>{list ? `Nothing in this list says “${q}”` : absent.length ? `Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}` : `No record has every word of “${q}”`}.</p>
                     {(words.length > 0 || asks(q)) && <p>{words.length ? <Tries tries={words} /> : <OneThing />}</p>}
                     {list && <p><a href={url.search(q)}>Search every list</a></p>}
                   </div>

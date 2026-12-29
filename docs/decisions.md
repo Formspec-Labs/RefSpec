@@ -7544,3 +7544,21 @@ explorer data of 2026-12-29, 181,477 matches from LCSH to FAST say broader, and 
   A match that the words don't settle stays "broader or narrower".
 - Only LCSH and FAST are read this way, because both write a narrower subject as a subdivision. The Library's matches to YSO and
   AGROVOC ran the right way in samples.
+
+<a id="ref-108"></a>
+## REF-108 — The registry's notes stay as they are, and `plain.json` holds what a visitor reads
+
+On 2026-12-29 eight AI reviewers read every page of the explorer aloud. About 48 records printed notes that maintainers wrote
+to each other, such as "no held entity roster contains a same-entity resource".
+
+- Those notes record how a decision was made, and they are in sealed releases. They do not change.
+- `deploy/explorer/data/plain.json` holds the words for visitors, and `plain.py` puts them in place during the build. A
+  new agency change with no words, or a note that would still print a maintainer's term, stops the build.
+- An agency change is marked as a rename (`became`) or not. In 17 of the 27, the work went to agencies that often existed
+  already: the Thrift Supervision Office did not become the Federal Reserve System.
+- An agency is "Closed" when the Federal Register's own description says that it ended. `plain.json` quotes that sentence
+  for 31 agencies, and the build stops when the description no longer has it. The National Institute for Literacy's
+  description does not say so, and it stays as it is until a source is in hand.
+- A rename is "Renamed", and the Thrift Supervision Office "closed" on a day after its work had moved.
+- "Checked by RefSpec reviewers" is now "Decided by RefSpec". The records name the owner for the registry's matches and AI
+  reviewers for others, so one word for both was wrong.

@@ -4,7 +4,7 @@ import { listOf, manifest, record } from './data.ts';
 import { explorerKeyForDataset } from './ddkLive.ts';
 import type { LiveGraphHop, LiveGraphPath } from './fastGraph.ts';
 import { Kind, lined, Rows, Section, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
-import { capital, count, day, KINDS, LIMIT, many, said, TIES } from './words.ts';
+import { capital, count, day, KINDS, many, ONLY_FIRST, said, tie } from './words.ts';
 
 const TRY: [a: string, b: string, name: string, why: string][] = [
   ['agency/agriculture-department', 'fr-topic/019fc4eb-9000-7cd1-98ad-88997d70d704', 'The Agriculture Department and fire prevention', 'A bear with a hat has his own regulation'],
@@ -102,7 +102,7 @@ function Chain({ way, answer }: { way: Way; answer: Answer }) {
     <Wait on={links}>
       {(all) => (
         <ol class={chain.length > 3 ? 'strand down' : 'strand'}>
-          {chain.map((key, n) => <>{n > 0 && <li class="tie">{all[n - 1] && <><b>{TIES[all[n - 1]!.link]}</b>{source(all[n - 1]!)}</>}</li>}<ChainNode id={key} label={answer.names.get(key) ?? key} end={!n || n === chain.length - 1} /></>)}
+          {chain.map((key, n) => <>{n > 0 && <li class="tie">{all[n - 1] && <><b>{tie(all[n - 1]!.link, all[n - 1]!.ended)}</b>{source(all[n - 1]!)}</>}</li>}<ChainNode id={key} label={answer.names.get(key) ?? key} end={!n || n === chain.length - 1} /></>)}
         </ol>
       )}
     </Wait>
@@ -169,8 +169,8 @@ function told(answer: Answer, named: Set<string>): string {
   const own = [x, y].find((end) => slugOf(end.at) === 'cfr');
   if (own) return `Through ${many(n, isAgency(x) ? 'office' : 'U.S. Code section')}.`;
   const rules = many(n, 'regulation');
-  if (isAgency(x) && isAgency(y)) return `They write ${rules} together.`;
-  if (isAgency(x)) return `${one} writes ${rules} that ${does(y, other).replace(/^are/, n === 1 ? 'is' : 'are').replace(/^rest /, n === 1 ? 'rests ' : 'rest ')}.`;
+  if (isAgency(x) && isAgency(y)) return `They ${x.ended || y.ended ? 'wrote' : 'write'} ${rules} together.`;
+  if (isAgency(x)) return `${one} ${x.ended ? 'wrote' : 'writes'} ${rules} that ${does(y, other).replace(/^are/, n === 1 ? 'is' : 'are').replace(/^rest /, n === 1 ? 'rests ' : 'rest ')}.`;
   if (slugOf(x.at) === slugOf(y.at) && slugOf(x.at) === 'fr-topic') return `${rules} ${n === 1 ? 'is' : 'are'} filed under both.`;
   if (slugOf(x.at) !== 'fr-topic' && slugOf(y.at) !== 'fr-topic') return `${rules} ${n === 1 ? 'rests' : 'rest'} on both.`;
   const [topic, law] = slugOf(x.at) === 'fr-topic' ? [one, other] : [other, one];
@@ -234,9 +234,9 @@ function Nothing({ answer: { a, b, found } }: { answer: Answer }) {
       {empty.length ? empty.map((line) => <p>{line}</p>)
         : <p>{count(found.counts[0])} {found.counts[0] === 1 ? 'regulation leads' : 'regulations lead'} to {nameOf(a)}, and {count(found.counts[1])} to {nameOf(b)}. None of them leads to both.</p>}
       {found.latest.map((all, n) => all.length > 0 && (
-        <p>It gave way to a later agency. Ask about that one instead: {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
+        <p>{all.length > 1 ? 'Its work went to others that write regulations today. Ask about one of them instead:' : 'Its work went to another agency that writes regulations today. Ask about it instead:'} {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
       ))}
-      {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>{LIMIT}</p>}
+      {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>A regulation may still rest on {[a, b].every(({ at }) => ['law', 'usc'].includes(slugOf(at))) ? 'both' : [a, b].some(({ at }) => slugOf(at) === 'law') ? 'this law' : 'this section'}. {ONLY_FIRST}</p>}
       <p>The lists show direct links and shared records. Longer chains can connect almost any two records.</p>
     </div>
   );

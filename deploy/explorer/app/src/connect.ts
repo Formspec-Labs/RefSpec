@@ -1,4 +1,4 @@
-import { bytes, history, listNumber, listOf, listsOfAll, manifest, namesFor, record, results, samBridge, search, titles, type AgencyEvent, type Group, type Item, type Ref, type Source, type Title } from './data.ts';
+import { bytes, hasEnded, history, listNumber, listOf, listsOfAll, manifest, namesFor, record, results, samBridge, search, titles, type AgencyEvent, type Group, type Item, type Ref, type Source, type Title } from './data.ts';
 import { ddkNodeKey, DEFAULT_DDK_LIVE_TIMEOUT_MS, SLUG_TO_DDK_DATASET } from './ddkLive.ts';
 import { liveGraphPaths, type LiveGraphPath } from './fastGraph.ts';
 import { ideaNamed, ideasFor, memberKey, topicMembers } from './ideas.ts';
@@ -8,7 +8,7 @@ export { ddkNodeKey };
 /** How one record leads to the next. The ones after `Group` are links that records hold outside their list of links. */
 export type Link = Group | 'laws' | 'places' | 'named' | 'namedby' | 'moved' | 'before' | 'became' | 'handing' | 'was';
 /** `says` is who states the link. An agency's change carries its own date and source instead. */
-export interface Near { key: string; name: string; code?: string; link: Link; sources: Source[]; viaSam?: boolean; event?: AgencyEvent; act?: string; old?: string; parts?: number }
+export interface Near { key: string; name: string; code?: string; link: Link; sources: Source[]; viaSam?: boolean; event?: AgencyEvent; act?: string; old?: string; parts?: number; ended?: boolean }
 
 export const slugOf = (key: string) => key.slice(0, key.indexOf('/'));
 /** Whether a law is one act of Congress. The House lists others only as a name for part of the Code. */
@@ -30,7 +30,7 @@ export function nearOf(item: Item): Near[] {
   const found: Near[] = (item.e ?? []).flatMap(([link, ids, all]) => {
     const sources = ids.map((s) => manifest.sources[s]);
     return all.map(([list, local, name, code]) => ({
-      key: `${manifest.lists[list].slug}/${local}`, name, code: code || undefined, link, sources, viaSam: viaSam(link, sources, local),
+      key: `${manifest.lists[list].slug}/${local}`, name, code: code || undefined, link, sources, viaSam: viaSam(link, sources, local), ended: (link === 'writes' && slugOf(own) === 'agency' && Boolean(item.s)) || undefined,
     }));
   });
   const once = new Map<string, Near>();
@@ -137,7 +137,7 @@ export async function citing(sections: string[]): Promise<number> {
 }
 
 /** What a person picked, and the record that regulations know it by: MeSH's Coffee leads through the Federal Register's. */
-export interface End { key: string; item: Item; near: Near[]; at: string; alias?: Near; via?: Ref[] }
+export interface End { key: string; item: Item; near: Near[]; at: string; alias?: Near; via?: Ref[]; ended?: boolean }
 const CIVIC = new Set(['agency', 'cfr', 'fr-topic', 'law', 'usc', 'eo']);
 
 async function endOf(key: string): Promise<End | null> {
@@ -281,6 +281,7 @@ export async function connect(first: string, second: string): Promise<Answer | n
   }
   // An agency's code or a library heading stands for the record that holds its history and its rules.
   const items = await Promise.all([a, b].map(async (end) => (end.alias ? (await record(end.at))! : end.item)));
+  [a.ended, b.ended] = await Promise.all(items.map(hasEnded));
   const ends = items.map(nearOf);
   for (const n of ends.flat()) if (!names.has(n.key)) names.set(n.key, n.name);
   if (ends[0].some((n) => n.key === b.at)) return answer({ kind: 'direct', ways: [{ chain: whole([a.at, b.at]) }] });
@@ -336,7 +337,10 @@ export async function connect(first: string, second: string): Promise<Answer | n
   const latest = await Promise.all(items.map(async (item, n) => {
     const at = keyOf(item);
     if (slugOf(at) !== 'agency' || (n ? right : left).size || !item.x?.events?.length) return [];
-    return (await history(item)).latest.filter(([other]) => other !== at);
+    // Only an agency that writes regulations today can answer better than this one.
+    const line = new Map<string, string>([[at, item.n]]);
+    for (const event of (await history(item)).events) if (event.from.some(([key]) => line.has(key))) for (const [key, name] of results(event)) line.set(key, name);
+    return [...line].filter(([other]) => other !== at && reach(all, other, []).size);
   }));
   const common = [a, b].map(({ at }, n) => (isAct(at) ? placesOf(at, ends[n]).filter((place) => all.wide.has(place)) : []));
   return answer({ kind: 'none', counts: [left.size, right.size], latest, common });
@@ -346,7 +350,7 @@ export async function connect(first: string, second: string): Promise<Answer | n
 export async function linkOf(from: string, to: string): Promise<Near | undefined> {
   const [here, there] = await Promise.all([record(from), record(to)]);
   const found = here && nearOf(here).find((n) => n.key === to);
-  if (found) return found;
+  if (found) return found.link === 'writtenby' ? { ...found, ended: await hasEnded(there!) } : found;
   const back = there && nearOf(there).find((n) => n.key === from);
   return back ? { ...back, key: to, link: back.link === 'was' && back.event?.open ? 'handing' : BACK[back.link] ?? back.link } : undefined;
 }
