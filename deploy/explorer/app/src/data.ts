@@ -54,6 +54,8 @@ export interface Extra {
   ranges?: [first: string, last: string, whole: boolean][];
   /** Whether RefSpec links all that a CFR part cites, or only some of it. Absent when a reader could not tell. */
   linked?: 'all' | 'some';
+  /** Section numbers that a note cites for an older text, which now belong to another law. `moved` says where the text went. */
+  former?: [title: string, first: string, last: string | null, then: string, moved: string[]][];
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
   behind?: [key: string, label: string, parts: number][];

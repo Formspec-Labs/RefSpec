@@ -24,7 +24,7 @@ import duckdb
 import orjson
 from agency_crosswalks import CROSSWALK_FILES
 from agrovoc_links import AGROVOC_EVIDENCE_FILES
-from cfr import AGENCIES, PARTS, SUBJECTS, read_rows
+from cfr import AGENCIES, PARTS, REUSED, SUBJECTS, read_rows
 from extra import (
     ARCHIVES_DATE,
     PACKAGE,
@@ -234,6 +234,7 @@ def build_version(pins, without):
         *sorted(DEFINITIONS.glob("*.json")),
         AGENCIES,
         PARTS,
+        REUSED,
         SUBJECTS,
         EVIDENCE / "review.jsonl",
         NAMES / "former-sections.tsv",

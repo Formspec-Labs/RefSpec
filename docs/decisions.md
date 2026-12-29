@@ -7517,10 +7517,14 @@ On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and
 - Where no source gives a name, the data says nothing and a page shows the law's number. A title that Congress enacted as
   law is left out, because its credits name the law that rewrote the title.
 - A page says that a section is part of an act, or that a regulation rests on it. It never says that a law led to a
-  regulation.
+  regulation. A chain through a Code section "leads back to" a law, because the law may only have changed the section.
 - A note's range, such as 7 U.S.C. 7481-7491, is kept with whether one act holds all of it. A page prints the range and
   gives no count of sections. "It rests on" is only for a note with everything in it linked. The builder records that in
   `linked`, and a note that also cites a chapter, a plan or a delegation gets "It cites X, among others".
+- Congress reuses section numbers. 32 CFR 655 cites 10 U.S.C. 3013 for the Secretary of the Army, and since 2021 that
+  section is on technical data. A date can't settle it: the acquisition rules cite the new 10 U.S.C. 3016 on purpose. A
+  Claude model read each note that cites a reused number, and `cfr/reused.tsv` holds the ones that mean the older text. The
+  builder does not link them, the page says what they meant, and the build stops when a note no longer cites one.
 - The house's lines are page wording and stay in the site. Each must have a quote of its rule in `house.tsv`.
 
 The module sits outside `refspec.registry`, because a new registry module moves the pinned Federal Register release.

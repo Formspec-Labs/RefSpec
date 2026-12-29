@@ -26,6 +26,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CFR = HERE / "cfr"
 PARTS, SUBJECTS = CFR / "parts.tsv", CFR / "subjects.tsv"
+# Citations that were right when a note was written, and whose number has since gone to another law.
+REUSED = CFR / "reused.tsv"
 AGENCIES = ROOT / "tests/fixtures/cfr_list_of_subjects/ecfr-agencies-2026-08-15.json"
 NOTES = ROOT / "research/evidence/ecfr-authority-notes-2026-08-24"
 ECFR = "https://www.ecfr.gov/api"

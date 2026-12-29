@@ -10,6 +10,7 @@ from extra import (
     in_run,
     normalize_authority_text,
     note_only_usc,
+    read_reused,
     what_is_linked,
 )
 from pages import Pages
@@ -344,7 +345,10 @@ def test_a_cited_range_says_whether_one_act_holds_all_of_it(records):
         ("5 U.S.C. 552; Reorganization Plan No. 3 of 1970, 84 Stat. 2086 (July 9, 1970).", "552", "some"),
         ("12 U.S.C. 1851; 1811 et seq.; and 5412.", "1851 5412", "some"),
         ("41 U.S.C. 414; 48 CFR 1.301-1.304.", "414", "some"),
+        ("16 U.S.C. 470 a-1, a-2, d.", "470a-1", "some"),
+        ("7 U.S.C. 136a, d, and w.", "136a", "some"),
         ("16 U.S.C. 2103(d) & 2109(e).", "2103", None),
+        ("21 U.S.C. 802, 871(b) 890.", "802 871", None),
         # Words and pages that may or may not mean another law.
         ("Sec. 5, 23 Stat. 101; 43 U.S.C. 1464.", "1464", None),
         ("31 U.S.C. 321, Treasury Order 170-09.", "321", None),
@@ -355,6 +359,26 @@ def test_a_cited_range_says_whether_one_act_holds_all_of_it(records):
 def test_a_note_is_wholly_linked_only_when_nothing_else_is_left_in_it(note, sections, state):
     names = {"Rehabilitation Act of 1973"}
     assert what_is_linked(normalize_authority_text(note), names, Pages.read(), set(sections.split())) == state
+
+
+@pytest.mark.parametrize(
+    ("note", "read"),
+    [
+        ("42 U.S.C.4332; 22 U.S.C. 2381.", "42 U.S.C. 4332; 22 U.S.C. 2381."),
+        ("15 U.S.C. § 272(b)(1) and (c)(3) and § 2781.", "15 U.S.C. § 272(b)(1) and (c)(3) and 2781."),
+        ("5 U.S.C. 301; Pub. L. 101-1, and § 5.", "5 U.S.C. 301; Pub. L. 101-1, and § 5."),
+    ],
+)
+def test_a_section_is_read_without_its_space_or_after_a_second_sign(note, read):
+    assert normalize_authority_text(note) == read
+
+
+def test_an_old_section_number_is_in_use_and_its_text_has_a_new_place(records):
+    for told in read_reused().values():
+        for numbers, (*_, places) in told:
+            for one in [*(number.replace(":", "-") for number in numbers), *places]:
+                section = records.at(f"usc/{one}")
+                assert section is None or section["x"]["state"] == "current", one
 
 
 def test_a_hyphen_printed_in_the_wrong_place_does_not_cut_a_section_short():

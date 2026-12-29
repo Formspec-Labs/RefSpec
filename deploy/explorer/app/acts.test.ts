@@ -189,14 +189,17 @@ test('a cited range is one piece, and the acts named are not called the only one
   const more = ['7-1', '7-2', '7-3', '7-4'];
   const seed: [string, string, string, string[]] = ['law/1-1', 'Seed Act', '', more.slice(0, 2)];
   const feed: [string, string, string, string[]] = ['law/1-2', 'Feed Act', '', more.slice(2)];
-  assert.equal(says({ acts: [seed, feed] }, ...more.map(section)), 'It cites sections of the U.S. Code from the Seed Act and the Feed Act.');
+  assert.equal(says({ acts: [seed, feed] }, ...more.map(section)), 'It cites sections of the Seed Act and the Feed Act.');
   assert.equal(says({ acts: [seed, feed] }, ...more.map(section), [0, '107-319', 'Public Law 107-319', 0]), 'It cites the Seed Act; the Feed Act; and Public Law 107-319.');
+  // The act that the note is about comes first: the one cited "et seq.", then the one with the most sections. Loose sections go by their title.
+  const note = { authority: ['7 U.S.C. 1, 2; 7 U.S.C. 3 et seq.; 26 U.S.C. 21, 25, 7805', '', '', '2026-12-21'] as [string, string, string, string] };
+  assert.equal(says({ acts: [seed, ['law/1-2', 'Feed Act', '', ['7-3']]], ...note }, ...['7-1', '7-2', '7-3', '26-21', '26-25', '26-7805'].map(section)), 'It cites sections of the Feed Act; the Internal Revenue Code; and the Seed Act.');
   // Two acts where one carries an "also called" alias or comma need semicolon separation.
   const cwa: [string, string, string, string[]] = ['law/1948-ch758', 'Federal Water Pollution Control Act', 'Clean Water Act', ['33-1251', '33-1321']];
   const caa: [string, string, string, string[]] = ['law/1955-ch360', 'Clean Air Act', '', ['42-7401', '42-7402']];
   assert.equal(
     says({ acts: [cwa, caa] }, ...['33-1251', '33-1321', '42-7401', '42-7402'].map(section)),
-    'It cites sections of the U.S. Code from the Federal Water Pollution Control Act, also called the Clean Water Act; and the Clean Air Act.',
+    'It cites sections of the Federal Water Pollution Control Act, also called the Clean Water Act; and the Clean Air Act.',
   );
   // Pre-rebuild records lack x.ranges; a spans edge still prevents claiming every section is from the named acts.
   const preRebuild: Item = { l: 2, k: '1-2', n: 'Legacy rule', x: { authority: ['As cited', '', '', '2026-12-21'], acts: [popcorn] } };

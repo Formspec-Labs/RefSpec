@@ -31,6 +31,13 @@ export const sameLawNote = (all: NonNullable<Extra['acts']>, key: string, index:
 /** A law without a name of its own goes by its number, not by the long title after it. */
 const lawNamed = (local: string, name: string) => <Act act={[`law/${local}`, name.replace(/^(Public Law [\d-]+): .*/, '$1'), '']} />;
 
+/** The tax code is the one title that people know by its name. */
+const CodeTitleName = ({ title }: { title: string }) => <>{title === '26' && 'the '}<a href={url.record(`usc-title/${title}`)}>{title === '26' ? 'Internal Revenue Code' : `Title ${title} of the U.S. Code`}</a></>;
+
+/** How much of a note is about these sections. One cited "et seq." stands for the rest of its act, so it outweighs any list. */
+const weight = (sections: string[], note = '') => sections.length + (sections.some((one) => onward(note, one)) ? 1000 : 0);
+const inOrder = (acts: NonNullable<Extra['acts']>, note = '') => [...acts].sort((one, other) => weight(other[3], note) - weight(one[3], note));
+
 /** Three things or more, or things with commas of their own, need semicolons between them. */
 const listed = (all: ComponentChildren[], long = all.length > 2) => all.map((one, i) => <>{i > 0 && (i === all.length - 1 ? (long ? '; and ' : ' and ') : (long ? '; ' : ', '))}{one}</>);
 
@@ -119,15 +126,20 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     }
     if (laws.length && note) {
       const cited = rest.filter(([n]) => manifest.lists[n].slug === 'law');
-      const named = [...acts.map((act) => <Act act={act} />), ...cited.map(([, local, name]) => lawNamed(local, name))];
-      const long = named.length > 2 || acts.some(([, name, also]) => Boolean(also) || name.includes(',')) || cited.some(([, , name]) => name.includes(','));
-      const alone = whole && !loose.length && !rest.length && named.length < 4 && !among;
-      if (alone) return plain(<>{writer}It cites sections of the U.S. Code from {listed(named, long)}.</>);
-      const others = among || !whole || loose.length > 0 || cited.length < rest.length || named.length > 3;
-      if (named.length) return plain(<>{writer}It cites {listed(named.slice(0, 3), long)}{others && ', among others'}.</>);
-      const kinds = [inCode.length > 0 && 'sections of the U.S. Code', rest.length > 0 && 'executive orders', among && 'other authorities'].filter(Boolean);
-      return plain(<>{writer}It cites {kinds.length > 2 ? `${kinds.slice(0, -1).join(', ')}, and ${kinds.at(-1)}` : kinds.join(' and ')}.</>);
+      // A title that Congress enacted whole is itself the law, so its sections go by the title.
+      const named = [
+        ...inOrder(acts, note).map((act) => ({ size: weight(act[3], note), comma: Boolean(act[2]) || act[1].includes(','), node: <Act act={act} /> })),
+        ...byTitle(loose, (one) => one.split('-')[0]).map(([title, all]) => ({ size: weight(all, note), comma: false, node: <CodeTitleName title={title} /> })),
+        ...cited.map(([, local, name]) => ({ size: 1, comma: name.includes(','), node: lawNamed(local, name) })),
+      ].sort((one, other) => other.size - one.size);
+      const long = named.length > 2 || named.some(({ comma }) => comma);
+      const nodes = named.slice(0, 3).map(({ node }) => node);
+      if (whole && !rest.length && named.length < 4 && !among) return plain(<>{writer}It cites sections of {listed(nodes, long)}.</>);
+      const others = among || !whole || cited.length < rest.length || named.length > 3;
+      return plain(<>{writer}It cites {nodes.length ? listed(nodes, long) : 'executive orders'}{others && nodes.length > 0 && ', among others'}{!nodes.length && among && ' and other authorities'}.</>);
     }
+    const titled = inGroup(edges, 'cites').flatMap(([, , all]) => all).filter(([n]) => manifest.lists[n].slug === 'usc-title').map(([, title]) => title);
+    if (x.authority && titled.length && titled.length < 4) return plain(<>{writer}It cites {listed(titled.map((title) => <CodeTitleName title={title} />))}{among}.</>);
     if (x.authority) return plain(<>{writer}Its authority note is below.</>);
     if (writer) return plain(writer);
   }
@@ -335,9 +347,10 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           <Says>The Code of Federal Regulations says so, {day(x.authority[3])}</Says>
           {Boolean(x.acts?.length) && <>
             <h3 class="sub">The laws behind those numbers</h3>
-            <Rows start={6} rows={x.acts!.map(([key, name, also, sections], n, all) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {pieces(sections, x.ranges ?? []).slice(0, 4).map(piece).join(', ')}{pieces(sections, x.ranges ?? []).length > 4 && ' and more of the sections cited'}{sameLawNote(all, key, n)}</small> }))} />
+            <Rows start={6} rows={inOrder(x.acts!, x.authority[0]).map(([key, name, also, sections], n, all) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {pieces(sections, x.ranges ?? []).slice(0, 4).map((one) => piece(one) + (onward(x.authority![0], one[1] ?? one[0]) ? ' onward' : '')).join(', ')}{pieces(sections, x.ranges ?? []).length > 4 && ' and more of the sections cited'}{sameLawNote(all, key, n)}</small> }))} />
             <Says>The U.S. Code says which law each section is part of. The names come from the House’s index or a RefSpec AI reader</Says>
           </>}
+          {x.former?.map(([title, first, last, then, moved]) => <p class="below">In this note, {title} U.S.C. § {first}{last && ` to ${last}`} is an older text, about {then}. {moved.length > 0 && <>It is now {listed(moved.map((one) => <a href={url.record(`usc/${one}`)}>{one.replace('-', ' U.S.C. § ')}</a>))}. </>}Another law has {last ? 'those numbers' : 'that number'} today, so RefSpec does not link {last ? 'them' : 'it'}.</p>)}
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}

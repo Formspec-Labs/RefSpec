@@ -7,7 +7,7 @@ import sys
 from csv import DictReader
 from urllib.parse import urlsplit
 
-from cfr import INDEX, PARTS, SUBJECTS, read_rows
+from cfr import INDEX, PARTS, REUSED, SUBJECTS, read_rows
 from pages import Pages
 from read import HERE, ROOT, law_address, section_order, sections_between, slug
 from spicy_docs_citations.executive_orders import find_executive_order_citations
@@ -80,6 +80,10 @@ TRAILING_ACT_SEC = re.compile(r"(^\.?\s*\d+[A-Za-z0-9-]*\s*),\s*(?:and\s+)?\d+[A
 HYPHEN_RANGE = re.compile(r"\b(\d+[A-Za-z]+)-(\d+[A-Za-z]+-\d+[A-Za-z]*)\b")
 # 45 CFR 148 prints 42 U.S.C. 300gg-92 as "300-gg92", and 24 CFR 267 prints 15 U.S.C. 78o-11 as "78-o-11".
 MOVED_HYPHEN = re.compile(r"\b(\d+)-([a-z]{1,2})-?(\d+)\b")
+# 26 CFR 1 prints "42 U.S.C.4332".
+GLUED_CODE = re.compile(r"(\bU\.\s?S\.\s?C\.)(?=\d)")
+# 15 CFR 291 prints "15 U.S.C. § 272(b)(1) and (c)(3) and § 2781".
+SECOND_SIGN = re.compile(r"(\bU\.S\.C\.[^;A-Z]*?(?:,| and) )§+\s*(?=\d)")
 PAREN_NOTE = re.compile(r"\(\s*notes?\s*\)", re.IGNORECASE)
 GLUED_NOTE = re.compile(r"(?<=\d)nt\b", re.IGNORECASE)
 # 14 CFR 121 cites the note preceding 42301, then resumes the list at 44101.
@@ -94,6 +98,7 @@ def closed_up(text):
 
 
 def normalize_authority_text(text):
+    text = SECOND_SIGN.sub(r"\1", GLUED_CODE.sub(r"\1 ", text))
     return HYPHEN_RANGE.sub(r"\1 to \2", closed_up(MOVED_HYPHEN.sub(r"\1\2-\3", text)))
 
 
@@ -234,7 +239,9 @@ AMENDMENT_LINK = re.compile(r"Links? to an? (?:amendment|delay)[^;]*?\d+ FR \d+(
 # 12 CFR 351 prints "12 U.S.C. 1851; 1811 et seq.", and the shared reader skips a number right after a semicolon.
 RESUMED = re.compile(r";\s*(?:and\s+)?(\d+[a-z]*(?:-\d+[a-z]*)?)(?![\w-])(?!\s*(?:U\.?\s?S|Stat|C\.?F\.?R|F\.?R))", re.IGNORECASE)
 
-SECTION_NUMBER = re.compile(r"(?<![\w.-])\d+[a-z]*(?:-\d+[a-z]*)*(?![\w.-])")
+# 36 CFR 73 prints "16 U.S.C. 470a-1, a-2, d", and no reader here turns a letter alone into a section.
+LETTERS = re.compile(r"\bU\.S\.C\.[^;.]*?\d[a-z]*(?:-\d+)?(?:, and |, | and )(?!et\b|ch\b|pt\b)[a-z]{1,2}(?:-\d+)?(?=[,;.]|\sand\s|\s*$)")
+SECTION_NUMBER = re.compile(r"(?<![\w.-])\d+[a-z]*(?:-\d+[a-z]*)*(?![\w-]|\.\d)")
 
 
 def what_is_linked(text, names, pages, sections):
@@ -245,7 +252,7 @@ def what_is_linked(text, names, pages, sections):
     """
     if any(CHAPTER.match(text, head.end()) or head[2] or head[3] for head in CODE.finditer(text)) or UNHELD.search(text):
         return "some"
-    if any(number.lower() not in sections for number in RESUMED.findall(text)):
+    if any(number.lower() not in sections for number in RESUMED.findall(text)) or LETTERS.search(text):
         return "some"
     for clause in text.split(";"):
         if STATUTE.search(clause) and not (CODE.search(clause) or PUBLIC_LAW.search(clause) or pages.cited(clause)[0]):
@@ -263,6 +270,16 @@ def what_is_linked(text, names, pages, sections):
     # A section's own letters, as in 300gg-11 or 1395hh, follow a digit. Two of the same letter name a paragraph.
     words = re.findall(r"(?<![\w-])[a-z]{2,}(?![\w-]*\d)", re.sub(r"[.()]", " ", text).lower())
     return None if any(not PLAIN_WORDS.fullmatch(word) and len(set(word)) > 1 for word in words) else "all"
+
+
+def read_reused():
+    """Section numbers that a note cites for text which stood there before Congress gave the number to another law."""
+    reused = {}
+    for row in read_rows(REUSED):
+        first, last = int(row["first"]), int(row["last"] or row["first"])
+        numbers = {f"{row['title']}:{number}" for number in range(first, last + 1)}
+        reused.setdefault(row["part"], []).append((numbers, [row["title"], row["first"], row["last"] or None, row["then"], row["moved"].split()]))
+    return reused
 
 
 def in_one_act(records, ends, between):
@@ -288,7 +305,7 @@ def read_authorities(records, sources):
     for sections in in_force.values():
         sections.sort()
     oracle = UscSectionOracle.from_repository(ROOT)
-    pages = Pages.read()
+    pages, reused = Pages.read(), read_reused()
     acts = {}
     for index, row in enumerate(records.rows):
         if row["list"] == "law":
@@ -318,7 +335,9 @@ def read_authorities(records, sources):
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
         targets, within, runs, ranges = set(), set(), code_lists(text), []
-        missed = False
+        former = reused.get(key, ())
+        old, met = {number for numbers, _ in former for number in numbers}, set()
+        missed = bool(former)
         for title, why in sorted(set(title_citations(text, records))):
             records.explorer_edges.append((here, title, "cites", "citedby", sources[("rule", why, date)]))
         notes_only = note_only_usc(text)
@@ -337,6 +356,12 @@ def read_authorities(records, sources):
             title, _, start = citation.identity.partition(":")
             if citation.family == "usc" and title.endswith("A"):
                 continue  # The title link above keeps the appendix separate from today's Code.
+            if citation.family == "usc" and citation.identity in old:
+                met.add(citation.identity)
+                end = f"{title}:{citation.span_end}"
+                if citation.span_end and end not in old:
+                    targets.add(records.keys.get(f"usc/{end.replace(':', '-')}"))
+                continue
             # 18 CFR 300 prints 16 U.S.C. 832-832l, with a letter l, as "832-8321".
             misprint = len(start) > 2 and re.fullmatch(rf"{start}1", citation.span_end or "")
             if citation.family == "usc" and citation.span_end and not misprint:
@@ -359,6 +384,11 @@ def read_authorities(records, sources):
             found, lost = found + (hit is not None), lost + (hit is None)
             missed = missed or (hit is None and citation.family != "act")
             targets.add(hit)
+        for numbers, told in former:
+            if numbers.isdisjoint(met):
+                raise ValueError(f"{key} no longer cites {told[0]} U.S.C. {told[1]}. Remove its row from {REUSED.name}.")
+        if former:
+            row["x"]["former"] = [told for _, told in former]
         orders = {records.keys.get(f"eo/{number}") for number in cited_orders(text)}
         missed = missed or bool(notes_only) or None in orders
         targets |= orders
