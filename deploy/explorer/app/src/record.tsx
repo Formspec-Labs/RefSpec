@@ -22,7 +22,7 @@ const total = (edges: Edge[]) => new Set(edges.flatMap(([, , all]) => all.map((n
 
 const codeCite = (local: string) => local.replace('-', ' U.S.C. § ').replaceAll('_', ' ');
 /** Whether a note cites a section "et seq.", so that the rule rests on more than that section. */
-const onward = (note = '', local: string) => note.replaceAll(/(?<=[\w)])\(\w{1,4}\)/g, '').replaceAll(/[()]/g, ' ').split(/\bet\.? seq/i).slice(0, -1).some((before) => before.trimEnd().replace(/,$/, '').endsWith(` ${local.split('-').slice(1).join('-')}`));
+const onward = (note = '', local: string) => note.replaceAll(/(?<=U\.S\.C\.)(?=\d)/g, ' ').replaceAll(/(?<=[\w)])\(\w{1,4}\)/g, '').replaceAll(/[()]/g, ' ').split(/\bet\.? seq/i).slice(0, -1).some((before) => before.trimEnd().replace(/,$/, '').endsWith(` ${local.split('-').slice(1).join('-')}`));
 export const sameLawNote = (all: NonNullable<Extra['acts']>, key: string, index: number) => {
   const first = all.findIndex(([other]) => other === key);
   return first < index ? `. Congress passed it in the same law as ${actArticle(all[first][1])}${all[first][1]}` : '';
@@ -34,8 +34,8 @@ const lawNamed = (local: string, name: string) => <Act act={[`law/${local}`, nam
 /** The tax code is the one title that people know by its name. */
 const CodeTitleName = ({ title }: { title: string }) => <>{title === '26' && 'the '}<a href={url.record(`usc-title/${title}`)}>{title === '26' ? 'Internal Revenue Code' : `Title ${title} of the U.S. Code`}</a></>;
 
-/** How much of a note is about these sections. One cited "et seq." stands for the rest of its act, so it outweighs any list. */
-const weight = (sections: string[], note = '') => sections.length + (sections.some((one) => onward(note, one)) ? 1000 : 0);
+/** How much of a note is about these sections. One cited "et seq." stands for the rest of its act, so it counts as ten more. What a note adds for single sections of the rule does not. */
+const weight = (sections: string[], note = '') => sections.length + (sections.some((one) => onward(note.split(/\bSections? [^;]*?also issued/)[0], one)) ? 10 : 0);
 const inOrder = (acts: NonNullable<Extra['acts']>, note = '') => [...acts].sort((one, other) => weight(other[3], note) - weight(one[3], note));
 
 /** Three things or more, or things with commas of their own, need semicolons between them. */
@@ -328,6 +328,13 @@ function CodeTitle({ x }: { x: Extra }) {
   );
 }
 
+/** A number that a note cites for a law that no longer stands there. */
+function Former({ one: [title, first, last, then, moved] }: { one: NonNullable<Extra['former']>[number] }) {
+  const cited = `${title} U.S.C. ${last ? `§§ ${first} ${Number(last) - Number(first) === 1 ? 'and' : 'to'} ${last}` : `§ ${first}`}`;
+  if (!then) return <p class="below">The U.S. Code had no {cited} when this regulation was written. The section with that number today is newer, so RefSpec does not link it.</p>;
+  return <p class="below">In this note, {cited} {last ? 'mean older laws' : 'means an older law'} about {then}. {moved.length > 0 && <>{last ? 'They are' : 'It is'} now {listed(moved.map((key) => <a href={url.record(`usc/${key}`)}>{key.replace('-', ' U.S.C. § ')}</a>), false)}. </>}{last ? 'Other laws have those numbers' : 'Another law has that number'} today, so RefSpec does not link {last ? 'them' : 'it'}.</p>;
+}
+
 /** The sections that only some kinds of record have. */
 function Details({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }) {
   const x = item.x ?? {};
@@ -346,11 +353,11 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           <Quote text={x.authority[0]} />
           <Says>The Code of Federal Regulations says so, {day(x.authority[3])}</Says>
           {Boolean(x.acts?.length) && <>
-            <h3 class="sub">The laws behind those numbers</h3>
+            <h3 class="sub">Laws behind those numbers</h3>
             <Rows start={6} rows={inOrder(x.acts!, x.authority[0]).map(([key, name, also, sections], n, all) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {pieces(sections, x.ranges ?? []).slice(0, 4).map((one) => piece(one) + (onward(x.authority![0], one[1] ?? one[0]) ? ' onward' : '')).join(', ')}{pieces(sections, x.ranges ?? []).length > 4 && ' and more of the sections cited'}{sameLawNote(all, key, n)}</small> }))} />
             <Says>The U.S. Code says which law each section is part of. The names come from the House’s index or a RefSpec AI reader</Says>
           </>}
-          {x.former?.map(([title, first, last, then, moved]) => <p class="below">In this note, {title} U.S.C. § {first}{last && ` to ${last}`} is an older text, about {then}. {moved.length > 0 && <>It is now {listed(moved.map((one) => <a href={url.record(`usc/${one}`)}>{one.replace('-', ' U.S.C. § ')}</a>))}. </>}Another law has {last ? 'those numbers' : 'that number'} today, so RefSpec does not link {last ? 'them' : 'it'}.</p>)}
+          {x.former?.map((one) => <Former one={one} />)}
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}

@@ -944,7 +944,9 @@ def moved(moves, key, title, place, state):
 
 
 def section_order(section):
-    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.findall(r"\d+|\D+", section)]
+    """As the Code prints them: 470a, 470a-1, 470b, then 470aa, 470mm, and 470aaa last."""
+    parts = re.findall(r"\d+|\D+", section)
+    return [(0, int(p), "") if p.isdigit() else (1, len(p.strip("-–")), p.strip("-–")) for p in parts]
 
 
 def span(place):

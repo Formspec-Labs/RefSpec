@@ -14,7 +14,7 @@ from extra import (
     what_is_linked,
 )
 from pages import Pages
-from read import Records, moved, passed_before, read_code_sections, read_enacted, read_laws, read_moves
+from read import Records, moved, passed_before, read_code_sections, read_enacted, read_laws, read_moves, section_order
 
 from refspec.registry.cfr_authority_notes import Citation
 
@@ -366,10 +366,12 @@ def test_a_note_is_wholly_linked_only_when_nothing_else_is_left_in_it(note, sect
     [
         ("42 U.S.C.4332; 22 U.S.C. 2381.", "42 U.S.C. 4332; 22 U.S.C. 2381."),
         ("15 U.S.C. § 272(b)(1) and (c)(3) and § 2781.", "15 U.S.C. § 272(b)(1) and (c)(3) and 2781."),
+        ("16 U.S.C. 470aa-mm; 470aaa-aaa-11", "16 U.S.C. 470aa to 470mm; 470aaa to 470aaa-11"),
+        ("16 U.S.C. 742j-l; 42 U.S.C. 1973aa-la", "16 U.S.C. 742j-1; 42 U.S.C. 1973aa-1a"),
         ("5 U.S.C. 301; Pub. L. 101-1, and § 5.", "5 U.S.C. 301; Pub. L. 101-1, and § 5."),
     ],
 )
-def test_a_section_is_read_without_its_space_or_after_a_second_sign(note, read):
+def test_a_note_is_read_as_it_was_meant(note, read):
     assert normalize_authority_text(note) == read
 
 
@@ -379,6 +381,11 @@ def test_an_old_section_number_is_in_use_and_its_text_has_a_new_place(records):
             for one in [*(number.replace(":", "-") for number in numbers), *places]:
                 section = records.at(f"usc/{one}")
                 assert section is None or section["x"]["state"] == "current", one
+
+
+def test_sections_are_in_the_order_of_the_code():
+    ordered = ["470", "470-1", "470a", "470a-1", "470a-2", "470b", "470aa", "470mm", "470aaa", "470aaa-11", "471"]
+    assert sorted(sorted(ordered), key=section_order) == ordered
 
 
 def test_a_hyphen_printed_in_the_wrong_place_does_not_cut_a_section_short():
