@@ -319,7 +319,10 @@ export async function connect(first: string, second: string): Promise<Answer | n
   const latest = await Promise.all(items.map(async (item, n) => {
     const at = keyOf(item);
     if (slugOf(at) !== 'agency' || (n ? right : left).size || !item.x?.events?.length) return [];
-    return (await history(item)).latest.filter(([other]) => other !== at);
+    // Only an agency that writes regulations today can answer better than this one.
+    const line = new Map<string, string>([[at, item.n]]);
+    for (const event of (await history(item)).events) if (event.from.some(([key]) => line.has(key))) for (const [key, name] of results(event)) line.set(key, name);
+    return [...line].filter(([other]) => other !== at && reach(all, other, []).size);
   }));
   const common = [a, b].map(({ at }, n) => placesOf(at, ends[n]).filter((place) => all.wide.has(place)));
   return answer({ kind: 'none', counts: [left.size, right.size], latest, common });

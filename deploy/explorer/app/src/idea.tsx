@@ -1,6 +1,7 @@
 import { manifest, record } from './data.ts';
 import { ideaOf, inList, listOfMember, memberKey, shares, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
 import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { fold } from './text.ts';
 import { capital, many } from './words.ts';
 
 /** The lists that name an idea in another language. */
@@ -84,7 +85,7 @@ function Rules({ idea }: { idea: Idea }) {
 }
 
 /** One idea in every list and language that has it. */
-export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h1' | 'h2' }) {
+export function IdeaView({ idea, title: Title = 'h2', q = '' }: { idea: Idea; title?: 'h1' | 'h2'; q?: string }) {
   const abroad = LANGUAGES.map(([slug, name, code]) => ({ name, code, words: inList(idea, slug) })).filter((l) => l.words.length);
   const asks = ASK.flatMap(([slug, what, link]) => inList(idea, slug).slice(0, 1).map((m) => ({ what, word: m[2].replaceAll('--', ' '), link, code: codeOf(slug), how: m[3] })));
   const near: [string, Near[] | undefined][] = [['Wider', idea.w], ['Narrower', idea.v], ['Related', idea.s]];
@@ -92,6 +93,7 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
     <>
       <div class="field">
         <Title class="name">{idea.n}</Title>
+        {q && fold(q) !== fold(idea.n) && <p class="quiet">Another name for “{q}”</p>}
         {Title === 'h1' && manifest.ideas.graph && <p class="crumb"><a href={url.path(idea.k)}>Play a path from here</a></p>}
         {idea.st && <p class="badge">{idea.st}</p>}
         {idea.also?.length ? (
@@ -117,6 +119,10 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
           </ul>
         )}
       </div>
+      {idea.r && <Rules idea={idea} />}
+      {idea.t?.filter(([, , , see]) => see).map(([key, name, rules]) => (
+        <p>The Federal Register puts “{idea.n}” under <a href={url.record(`fr-topic/${key}`)}>{name}</a>, with {many(rules, 'regulation')}.</p>
+      ))}
       <div class="two">
         {idea.f && (
           <Section title="How each one sees it" side="The shelf each list puts it on">
@@ -133,10 +139,6 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
           </Section>
         )}
       </div>
-      {idea.r && <Rules idea={idea} />}
-      {idea.t?.filter(([, , , see]) => see).map(([key, name, rules]) => (
-        <p>The Federal Register puts “{idea.n}” under <a href={url.record(`fr-topic/${key}`)}>{name}</a>, with {many(rules, 'regulation')}.</p>
-      ))}
       {near.some(([, to]) => to) && (
         <Section title="Keep going">{near.map(([name, to]) => to && <><h3 class="sub">{name}</h3><Tags key={idea.k + name} to={to} label={name} /></>)}</Section>
       )}

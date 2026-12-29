@@ -231,7 +231,7 @@ function Nothing({ answer: { a, b, found } }: { answer: Answer }) {
       {empty.length ? empty.map((line) => <p>{line}</p>)
         : <p>{count(found.counts[0])} {found.counts[0] === 1 ? 'regulation leads' : 'regulations lead'} to {nameOf(a)}, and {count(found.counts[1])} to {nameOf(b)}. None of them leads to both.</p>}
       {found.latest.map((all, n) => all.length > 0 && (
-        <p>It gave way to a later agency. Ask about that one instead: {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
+        <p>Its work went to others that write regulations today. Ask about one of them instead: {all.map(([key, name], i) => <>{i > 0 && ', '}<a href={n ? url.connect(a.key, key) : url.connect(key, b.key)}>{name}</a></>)}.</p>
       ))}
       {[a, b].some(({ at }) => slugOf(at) === 'law' || slugOf(at) === 'usc') && <p>{LIMIT}</p>}
       <p>The lists show direct links and shared records. Longer chains can connect almost any two records.</p>

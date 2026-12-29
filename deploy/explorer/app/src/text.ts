@@ -43,6 +43,31 @@ const spans = new RegExp(`\\b(?!${year.source})(?:${inProse.map((re) => re.sourc
 export const yearOnly = (text: string) => justYear.test(text);
 export const citationsIn = (text: string) => text.matchAll(spans);
 
+const ABBREVIATED = /(?:\b(?:\p{Lu}|No|Nos|Inc|Dr|Mr|Ms|Mrs|St|Jr|Pub|Stat|Sec|Jan|Feb|Aug|Sept|Oct|Nov|Dec))\.$/u;
+/** How an agency began or where it sits is not what it does. */
+const ORIGIN = /\b(established|created|authorized|founded|organized|formed|transferred|renamed|abolished|terminated|redesignated|subagency)\b/i;
+const DOES = /\b(mission|purpose|responsible|responsibility|charged with|regulates|oversees|administers|enforces|protects|provides|ensures|promotes|advises|conducts|manages|supports|coordinates|develops)\b/;
+/** A sentence that leans on the one before it can't open a page. "It" is the agency under the page's own heading. */
+const LEANS = /^(This|These|Those|They|Such|In addition|However|Specifically|To|As in|Congress passed|It does so|The (act|law|plan|order|reorganization))\b/i;
+const LONGEST_LEAD = 320;
+
+function sentences(text: string): string[] {
+  const flat = text.trim().replace(/\s+/g, ' ');
+  const all: string[] = [];
+  let from = 0;
+  for (const stop of flat.matchAll(/[.!?][”"’')]*(?= \p{Lu}|$)/gu)) {
+    const to = stop.index + stop[0].length;
+    if (to < flat.length && ABBREVIATED.test(flat.slice(from, to))) continue;
+    all.push(flat.slice(from, to).trim());
+    from = to;
+  }
+  return all;
+}
+
+/** The sentence near the start of an agency's description that says what it does, or nothing. */
+export const purpose = (text: string): string => 
+  sentences(text).slice(0, 4).find((said, n) => said.length <= LONGEST_LEAD && !ORIGIN.test(said) && !LEANS.test(said) && (!n || DOES.test(said))) ?? '';
+
 /** Candidate addresses, most specific first. Statutes at Large pages need a second lookup. */
 export function citation(text: string): string[] {
   const input = text.trim();

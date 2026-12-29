@@ -9,16 +9,16 @@ export const QUESTIONS: Question[] = [
     try: [['agency/environmental-protection-agency', 'Environmental Protection Agency'], ['agency/food-and-drug-administration', 'Food and Drug Administration'], ['agency/federal-aviation-administration', 'Federal Aviation Administration'], ['agency/national-park-service', 'National Park Service']] },
   { path: '/agency/', icon: 'agencies', ask: 'What happened to an agency?', hint: 'See renames, splits and mergers, with dates', box: 'Agency name or initials', lists: ['agency', 'court'], none: 'RefSpec has no agency or court by that name.',
     try: [['agency/minerals-management-service', 'Minerals Management Service'], ['agency/immigration-and-naturalization-service', 'Immigration and Naturalization Service'], ['agency/thrift-supervision-office', 'Thrift Supervision Office'], ['agency/customs-service', 'Customs Service']] },
-  { path: '/why/', icon: 'laws', ask: 'What law allows this regulation?', hint: 'See the laws that each regulation cites', box: 'Name or number, such as 40 CFR 112', lists: ['cfr'], none: 'No CFR part here has that name or number.',
+  { path: '/why/', icon: 'laws', ask: 'What law allows this regulation?', hint: 'See the laws that each regulation cites', box: 'Name or number, such as 40 CFR 112', lists: ['cfr'], none: 'No regulation here has that name or number.',
     try: [['cfr/40-112', '40 CFR 112, oil pollution prevention'], ['cfr/21-101', '21 CFR 101, food labeling'], ['cfr/29-1910', '29 CFR 1910, workplace safety'], ['cfr/14-107', '14 CFR 107, small drones']] },
   { path: '/code/', icon: 'ids', ask: 'What is this code or number?', hint: 'Such as 01001 or 0970-AD30', box: 'Paste a code or number', go: 'Check', lists: [], none: 'No record or ID format here fits that.', try: [] },
-  { path: '/law/', icon: 'laws', ask: 'Where did a law end up in the U.S. Code?', hint: 'Use its popular name, such as Obamacare', box: 'Popular name or public law number', lists: ['law'], none: 'No law here has that name.',
+  { path: '/law/', icon: 'laws', ask: 'Where did a law end up in the U.S. Code?', hint: 'The U.S. Code holds federal laws, sorted by subject. Try Obamacare', box: 'Popular name or public law number', lists: ['law'], none: 'No law here has that name.',
     try: [['law/111-148', 'Patient Protection and Affordable Care Act'], ['law/116-136', 'CARES Act'], ['law/107-56', 'USA PATRIOT Act'], ['law/104-191', 'HIPAA']] },
 ];
 export const COLLECTIONS: [id: string, name: string, about: string][] = [
   ['agencies', 'Agencies and courts', 'Names, histories and codes'],
   ['laws', 'Laws and the U.S. Code', 'Popular names, executive orders and every section'],
-  ['regulations', 'Regulations', 'CFR parts, the laws behind them, and government forms'],
+  ['regulations', 'Regulations', 'The Code of Federal Regulations (CFR), the laws behind it, and government forms'],
   ['subjects', 'Subjects', 'Library, health and science lists'],
   ['codes', 'Codes and categories', 'Industries, budgets, grants, elections'],
   ['ids', 'ID numbers', 'What each kind looks like'],
@@ -71,7 +71,7 @@ export const TIES: Record<Link, string> = {
   narrower: 'is broader than', related: 'is related to', members: 'includes', subjects: 'is filed under', regulations: 'is the subject of', cfrtitles: 'writes rules in',
   writers: 'has rules written by', accounts: 'shares a Treasury fiscal code with', holders: 'shares a Treasury fiscal code with',
   authority: 'rests on', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', cites: 'cites', citedby: 'is cited by', writes: 'writes',
-  writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'became', handing: 'began to hand over to', was: 'came from',
+  writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'was followed by', handing: 'began to hand over to', was: 'came after',
 };
 /** Where the citations on each kind of record come from. */
 export const CITING: Partial<Record<string, string>> = {
@@ -80,7 +80,7 @@ export const CITING: Partial<Record<string, string>> = {
   cfr: 'These links cover other CFR parts and U.S. Code chapters or appendices cited in regulations’ authority notes. They exclude citations in the rule text.',
 };
 /** The kinds of link that a record page shows in a section of its own, as headings on the map. */
-export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What it became', handing: 'What is taking over its work', was: 'What it came from' };
+export const MAP_GROUPS: Record<Link, string> = { ...GROUPS, laws: 'Laws that wrote or changed it', places: 'Code sections it wrote or changed', moved: 'Where its text moved', before: 'Laws behind its text, before it moved here', became: 'What came after it', handing: 'What is taking over its work', was: 'What came before it' };
 /** One record of each list that a chain can hold. Others go by the name of their list. */
 export const KINDS: Record<string, string> = { agency: 'Agency', 'ecfr-agency': 'Agency', law: 'Law', usc: 'U.S. Code section', cfr: 'Regulation', eo: 'Executive order', 'fr-topic': 'Subject' };
 /** Why the House no longer counts a law's text at a Code section. The rest name the Revised Statutes or the 1939 tax code. */
@@ -154,7 +154,7 @@ export const capital = (text: string) => text.charAt(0).toUpperCase() + text.sli
 export const about = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : count(n));
 
 export function said([kind, text, date]: Source): string {
-  if (kind === 'review') return `${text.endsWith('blind') ? 'Matched by RefSpec AI reviewers who worked apart' : text.endsWith('one reader') ? 'Matched by one RefSpec AI reader' : 'Checked by RefSpec reviewers'}, ${day(date)}`;
+  if (kind === 'review') return `${text.endsWith('blind') ? 'Matched by RefSpec AI reviewers who worked apart' : text.endsWith('one reader') ? 'Matched by one RefSpec AI reader' : 'Decided by RefSpec'}, ${day(date)}`;
   if (kind === 'rule') return `Worked out by a rule: ${text[0].toLowerCase()}${text.slice(1).replace(/\.$/, '')}`;
   return `${text} says so, ${day(date)}`;
 }

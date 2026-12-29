@@ -7,11 +7,17 @@ import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { cites } from './connect.ts';
+import { purpose } from './text.ts';
 import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
 const Links = ({ refs }: { refs: Ref[] }) => (
   <>{refs.map(([key, name], i) => <>{i > 0 && (i === refs.length - 1 ? ' and ' : ', ')}<a href={url.record(key)}>{name}</a></>)}</>
+);
+
+/** Agency names take "the" in a sentence, as the Customs Service does and U.S. Customs and Border Protection does not. */
+const Named = ({ refs }: { refs: Ref[] }) => (
+  <>{refs.map(([key, name], i) => <>{i > 0 && (i === refs.length - 1 ? ' and ' : ', ')}{key.startsWith('agency/') && !/^(The |U\.S\. |ACTION$)/i.test(name) && 'the '}<a href={url.record(key)}>{name}</a></>)}</>
 );
 
 /** Everyone in the list of sources states each of these links. */
@@ -55,11 +61,13 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
   const next = past?.events.filter((e) => e.from.some(([k]) => k === key)).at(-1);
   if (next && past) {
     const to = results(next);
-    if (next.open) return plain(<>Its work began to move to <Links refs={to} /> on {day(next.date)}, but it is still in place. {writes}</>);
+    if (next.open) return plain(<>Its work began to move to <Named refs={to} /> on {day(next.date)}, but it is still in place. {writes}</>);
     const latest = past.latest.filter(([k]) => k !== key && !to.some(([t]) => t === k));
-    return plain(<>It became <Links refs={to} /> on {day(next.date)}.{latest.length > 0 && latest.length < 4 && <> That line now leads to <Links refs={latest} />.</>}</>);
+    const said = list.slug === 'county' ? <>Census data has used <Links refs={to} /> in its place since {day(next.date)}.</> : next.became ? <>It became <Named refs={to} /> on {day(next.date)}.</> : <>Its work went to <Named refs={to} /> on {day(next.date)}.</>;
+    return plain(<>{said}{latest.length > 0 && latest.length < 4 && <> That line now leads to <Named refs={latest} />.</>}</>);
   }
-  if (x.closed) return plain(<>It ended on {day(x.closed[0])}, and no other agency took its place.</>);
+  if (x.closed) return plain(<>It ended on {day(x.closed[0])}.</>);
+  if (x.ended) return plain(<>It has ended. The {list.publisher} says: “{/^\p{Ll}/u.test(x.ended) && '… '}{x.ended.replace(/\.$/, '')}.”</>);
   if (past?.events.length) return plain(<>It is still in place after the changes below. {writes}</>);
   if (writes) return plain(writes);
   const use = inGroup(edges, 'use');
@@ -123,7 +131,8 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     const now = x.requests?.[0];
     const agency = inGroup(edges, 'runby').flatMap(([, , all]) => all).map((n): Ref => [keyOf(n), n[2]]);
     const whose = x.office ? <>{x.office}{agency.length > 0 && <>, part of <Links refs={agency} /></>}</> : agency.length > 0 && <Links refs={agency} />;
-    return plain(now ? <>{whose && (now[1] ? <>The inventory lists {whose}. </> : <>Its number starts with the code of {whose}. </>)}{now[1] ? <>The latest request is listed as {now[1].toLowerCase()}{now[3] ? <>, with approval through {day(now[3])}</> : ''}.</> : <>RefSpec holds only other agencies’ requests to use it{now[3] ? <>, the latest approved through {day(now[3])}</> : ''}.</>}</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {whose}.</>}</>);
+    const over = Boolean(x.pastApprovalDate || (now?.[3] && now[3] < list.date));
+    return plain(now ? <>{whose && (now[1] ? <>Agency: {whose}. </> : <>Its number starts with the code of {whose}. </>)}{now[1] ? (now[3] ? <>{over ? 'Its approval ran' : 'Approved'} through {day(now[3])}.</> : <>The latest request is listed as {now[1].toLowerCase()}.</>) : <>RefSpec holds only other agencies’ requests to use it{now[3] ? <>, the latest approved through {day(now[3])}</> : ''}.</>}</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {whose}.</>}</>);
   }
   if (list.slug === 'eo') {
     const [ended, back] = (['endedby', 'restoredby'] as const).map((group) => inGroup(edges, group).flatMap(([, , all]) => all));
@@ -135,21 +144,23 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
   return { content: about ? <>{about}</> : null, usesDescription: Boolean(item.d) };
 };
 
-function Timeline({ events }: { events: AgencyEvent[] }) {
+/** What a dated change did, between the old names and the new ones. */
+const change = (e: AgencyEvent, county: boolean) => (county ? 'gave way in Census data to' : e.open ? 'began to hand over to' : e.became ? 'became' : 'handed over to');
+
+function Timeline({ events, county }: { events: AgencyEvent[]; county: boolean }) {
   return (
     <ul class="tl">
       {events.map((e) => (
         <li>
           <b>{day(e.date)}</b>
-          <Links refs={e.from} /> {e.open ? 'began to hand over to' : 'became'} <Links refs={results(e)} />.
-          {/* With reviewers' reasons on hand, the date note belongs with them. Alone, it is a caution to read first. */}
-          {!e.why.length && e.basis && <small>{e.basis}</small>}
+          <Links refs={e.from} /> {change(e, county)} <Named refs={results(e)} />.
+          {e.basis && <small>{e.basis}</small>}
           {e.records.length > 0 && <small>Source: {e.records.map(([cite, href], i) => <>{i > 0 && ', '}<a href={href}>{cite}</a></>)}</small>}
-          {e.why.length > 0 && (
+          {(e.why.length > 0 || e.to.some(([, , took]) => took)) && (
             <details>
-              <summary>What each took, and how RefSpec knows</summary>
+              <summary>{e.to.some(([, , took]) => took) ? 'What each took' : 'More about this change'}</summary>
               {e.to.filter(([, , took]) => took).map(([, name, took]) => <p><b>{name}:</b> {took}</p>)}
-              {[...e.why, e.basis].filter(Boolean).map((note) => <p>{note}</p>)}
+              {e.why.map((note) => <p>{note}</p>)}
             </details>
           )}
         </li>
@@ -312,7 +323,7 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
   const links = (x.urls ?? []).filter(([, href]) => /^https?:\/\//i.test(href.trim()) && URL.canParse(href));
   return (
     <>
-      {past && past.events.length > 0 && <Section title="What happened, step by step"><Timeline events={past.events} /></Section>}
+      {past && past.events.length > 0 && <Section title="What happened, step by step"><Timeline events={past.events} county={list.slug === 'county'} /></Section>}
       {x.closed && <Section title="How it ended"><p>It ended on {day(x.closed[0])}. {x.closed[1]} <a href={x.closed[2]}>See the record</a></p></Section>}
       {x.cite && <p class="quiet">Published at {x.cite}</p>}
       {item.m && <p class="try">MeSH tree numbers {item.m.map((tree) => <code>{tree}</code>)}</p>}
@@ -367,8 +378,8 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
         </ul>
       </Section>}
       {Boolean(x.no?.length) && <details class="below">
-        <summary>Matches the reviewers ruled out</summary>
-        {x.no!.map(([name, why]) => <p><b>{name}</b> {why}</p>)}
+        <summary>A similar record that is not a match</summary>
+        {x.no!.map(([name, why]) => <p><b>{name}.</b> {why}</p>)}
       </details>}
       {list.slug === 'id' && <Sample x={x} />}
     </>
@@ -408,7 +419,8 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
     </ul>
   );
   const sided = ({ group }: { group: Group }) => group === 'wider' || group === 'tighter';
-  const stated = across.filter((m) => !ruled(m.source) && !sided(m));
+  const stated = across.filter((m) => !ruled(m.source) && !sided(m) && m.group !== 'nearby');
+  const nearby = across.filter((m) => !ruled(m.source) && m.group === 'nearby');
   const uneven = across.filter((m) => !ruled(m.source) && sided(m));
   const guessed = across.filter(({ source }) => ruled(source));
   const allReviewedUneven = uneven.length > 0 && uneven.every(({ source }) => source.length > 0 && source.every(([kind]) => kind === 'review'));
@@ -420,6 +432,7 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   return (
     <Section title="What other lists call it">
       {stated.length > 0 && show(stated)}
+      {nearby.length > 0 && <details open={!stated.length && nearby.length < 13}><summary>Show {many(nearby.length, 'related idea')}</summary>{show(nearby)}</details>}
       {uneven.length > 0 && <details><summary>Show {unevenLabel}</summary>{show(uneven)}</details>}
       {guessed.length > 0 && <details><summary>Show {many(guessed.length, 'likely match', 'likely matches')}, not stated by either publisher</summary>{show(guessed)}</details>}
     </Section>
@@ -478,7 +491,7 @@ function OtherNames({ item, slug }: { item: Item; slug: string }) {
   const other = (item.a ?? []).filter(([name]) => !listed.has(name));
   return (
     <>
-      {agency.length > 0 && <Section title="Names reviewed for this agency">
+      {agency.length > 0 && <Section title="Other names that lead here">
         <Preview items={agency}>{([name, relation, why, citations]) => (
           <details>
             <summary>{name} <small>{relation === 'partOf' ? 'Part of this agency' : relation === 'same' ? 'Same agency' : 'Other name'}</small></summary>
@@ -510,7 +523,7 @@ function IdeaLinks({ item }: { item: Item }) {
   return <Wait on={ideas}>{(found) => found.map(({ idea, member, bridge }) => {
     const how = member[3];
     return <p class="try"><a href={url.idea(idea.k)}>Explore the idea “{idea.n}”</a>
-      {how === 'words' && 'Same words, possibly a different meaning'}{how === 'close' && 'Close match'}
+      {how === 'words' && 'Same words, possibly a different meaning'}{how === 'close' && 'Nearly the same'}
       {how === 'derived_2hop' && bridge && <small>via <a href={url.record(bridge[0])}>{bridge[1]}</a></small>}</p>;
   })}</Wait>;
 }
@@ -542,8 +555,11 @@ export function Record({ id }: { id: string }) {
         const list = manifest.lists[item.l];
         const edges = edgesOf(item);
         const name = lined(item.n, `${list.slug}/${item.k}`);
-        const { content: answer, usesDescription } = answerFor({ item, list, edges, past });
-        const told = usesDescription || Boolean(list.slug === 'law' && item.x?.act && item.d);
+        const { content, usesDescription } = answerFor({ item, list, edges, past });
+        // An agency of today opens with what it does. One that ended or changed opens with that.
+        const lead = list.slug === 'agency' && !item.s && item.d ? purpose(item.d) : '';
+        const answer = lead && usesDescription ? null : content;
+        const told = (usesDescription && !lead) || Boolean(list.slug === 'law' && item.x?.act && item.d);
         return (
           <>
             <div class="rec">
@@ -552,7 +568,8 @@ export function Record({ id }: { id: string }) {
               {((item.c && item.c !== item.n) || item.p || item.s) && (
                 <p class="try">{item.c && item.c !== item.n && <code>{item.c}</code>}{item.p && <span>{item.p}</span>}{item.s && <span>{item.s}</span>}</p>
               )}
-              {answer && <p class="state">{answer}</p>}
+              {lead && <><p class="state">{lead}</p><Says>The {list.publisher} describes it this way</Says></>}
+              {answer ? <p class="state">{answer}</p> : !lead && !item.d && <p class="quiet">{list.about}</p>}
               {rulesSaid(edges)}
               {['subjects', 'world'].includes(list.collection) && <IdeaLinks item={item} />}
               {list.slug === 'omb-form' && item.x && <FormHistory x={item.x} date={list.date} edges={edges} />}

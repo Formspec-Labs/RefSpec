@@ -78,7 +78,7 @@ RETIRED = {
 }
 WORDS = {
     "id": "ID", "fips": "FIPS", "icpsr": "ICPSR", "cd": "Congressional district,", "cik": "CIK", "ein": "EIN",
-    "uei": "UEI", "lei": "LEI", "npi": "NPI", "rin": "RIN", "cgac": "CGAC", "frec": "FREC", "fec": "FEC", "sec": "SEC",
+    "uei": "UEI", "lei": "LEI", "npi": "NPI", "rin": "Regulation Identifier Number (RIN)", "cgac": "CGAC", "frec": "FREC", "fec": "FEC", "sec": "SEC",
     "lda": "LDA", "omb": "OMB", "fpds": "FPDS", "fdic": "FDIC", "ocd": "OCD", "cfr": "CFR", "qid": "QID", "ct": "Connecticut",
     "ipeds": "IPEDS", "unitid": "UNITID", "opeid": "OPEID", "lcnaf": "LCNAF", "lis": "LIS", "ror": "ROR", "scdb": "SCDB",
     "pacer": "PACER", "pcl": "PCL", "fjc": "FJC", "nid": "NID", "cog": "COG", "cspan": "C-SPAN", "zcta5": "ZIP Code area (ZCTA5)",

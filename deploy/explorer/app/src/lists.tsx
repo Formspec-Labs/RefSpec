@@ -56,20 +56,20 @@ export function ListPage({ slug, page }: { slug: string; page: number }) {
         <p class="quiet">{[many(list.count, 'record'), list.defined > 0 && `${count(list.defined)} with descriptions`, list.parts > 0 && many(list.parts, 'group')].filter(Boolean).join(' · ')}</p>
       </div>
       <Section title={`Find one of ${many(list.count, 'record')}`}><SearchBox label={`Search ${list.name}`} list={slug} /></Section>
-      {page === 0 && list.best.length > 0 && <details class="below">
+      {page === 0 && list.best.length > 0 && <details class="below" open>
         <summary>Examples from this list</summary>
         <Rows rows={list.best.map(([local, label, code]) => ({ key: `${slug}/${local}`, label, code }))} />
       </details>}
       {page === 0 && (
         <Wait on={tops}>
           {(found) => found.length > 0 && (
-            <Section title="Start from the top" side={list.roots > found.length ? `The ${found.length} largest of ${count(list.roots)}` : undefined}>
+            <Section title="Broadest terms" side={list.roots > found.length ? `The ${found.length} largest of ${count(list.roots)}` : undefined}>
               <Rows rows={found.map(([local, label, code, n]) => ({ key: `${slug}/${local}`, label, code, note: <small>{many(n, 'narrower term')}</small> }))} start={PER_ROOTS / 2} />
             </Section>
           )}
         </Wait>
       )}
-      <Section title="All of it, in order" side={last > 0 ? `Page ${count(page + 1)} of ${count(last + 1)}` : undefined}>
+      <Section title={list.parts > 0 ? 'The whole list, by group' : 'The whole list'} side={last > 0 ? `Page ${count(page + 1)} of ${count(last + 1)}` : undefined}>
         <Wait on={rows}>
           {(found) => <Rows key={`${slug}/${page}`} rows={found.map(([local, label, code, part]) => ({ key: `${slug}/${local}`, label, code, part }))} start={50} />}
         </Wait>
@@ -100,7 +100,7 @@ export function ListFacts({ list, uri }: { list: List; uri?: string }) {
       <dt>Publisher</dt><dd>{list.publisher}</dd>
       {uri && <><dt>This record</dt><dd><a href={uri}>See it at the source</a></dd></>}
       {list.source && <><dt>The whole list</dt><dd><a href={list.source}>See it at the source</a></dd></>}
-      {list.date && <><dt>Copied</dt><dd>{day(list.date)}</dd></>}
+      {list.date && <><dt>Dated</dt><dd>{day(list.date)}</dd></>}
       <dt>License</dt><dd>{license}. {terms}</dd>
     </dl>
   );

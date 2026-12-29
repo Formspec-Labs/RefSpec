@@ -2,7 +2,7 @@ import { fits, listNumber, listsOfAll, manifest, nearest, record, search, titles
 import { ideaOf, ideaSuggest, type Idea, type Topic } from './ideas.ts';
 import { fold, titled, tokens } from './text.ts';
 import { asks, meanings, titleRules, tries } from './tries.ts';
-import { Kind, Rows, SearchBox, useLoad, useTitle, Wait, type Line } from './ui.tsx';
+import { Kind, Rows, SearchBox, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { many, type Question } from './words.ts';
 
 export const lineOf = (title: Title, kind = true): Line => {
@@ -13,10 +13,19 @@ export const lineOf = (title: Title, kind = true): Line => {
   };
 };
 
+/** Why an exact match does not say what was searched for. A code or a citation has many spellings, so digits are left alone. */
+export const calledLine = (title: Title, q: string): Line => {
+  const line = lineOf(title);
+  const same = [title.label, title.code].some((name) => name && fold(name) === fold(q));
+  if (same || /\d/.test(q)) return line;
+  // A name that leads to an agency can be the name of a part of it.
+  return { ...line, note: <>{line.note}<small>{line.key.startsWith('agency/') ? `Also listed under “${q}”` : `Another name for “${q}”`}</small></> };
+};
+
 const idKey = (local: string) => `id/${local}`;
 
 /** Kinds of ID that a value could be. Listed examples are stronger than a matching format, so they come first. */
-export function Fits({ value }: { value: string }) {
+export function Fits({ value, none }: { value: string; none?: string }) {
   const found = useLoad(() => fits(value), [value]);
   return (
     <Wait on={found}>
@@ -29,6 +38,7 @@ export function Fits({ value }: { value: string }) {
         const shaped = all.filter((f) => !f.exact && !f.loose);
         return (
           <>
+            {none && !listed.length && !shaped.length && <p class="note stop">{none} <a href="/list/?id=id">See every kind of ID number</a>, or <a href={`/search/?q=${encodeURIComponent(value)}`}>search for “{value}”</a>.</p>}
             {listed.length > 0 && <><h2>{value} is a listed example of {many(listed.length, 'kind')} of ID</h2><Rows rows={listed.map(row)} /></>}
             {shaped.length > 0 && (
               <>
@@ -145,6 +155,8 @@ function Covering({ question, q }: { question: Question; q: string }) {
   );
 }
 
+const Examples = ({ question }: { question: Question }) => <><h2>Try one of these</h2><Rows rows={question.try.map(([key, label]) => ({ key, label }))} /></>;
+
 export function Ask({ question, q }: { question: Question; q: string }) {
   useTitle(q ? `${q}: ${question.ask}` : question.ask);
   const covers = question.path === '/rules/';
@@ -159,8 +171,11 @@ export function Ask({ question, q }: { question: Question; q: string }) {
           result ? (
             <>
               {result.rows.length > 0 && <><h2>{guess ? 'Records with exactly this name or code' : `Matches for “${q}”`}</h2><Rows rows={result.rows.map((t) => lineOf(t, question.lists.length !== 1))} start={guess ? 8 : 12} /></>}
-              {!result.rows.length && !guess && <p class="note stop">{question.none} <Tries tries={result.tries} path={question.path} /></p>}
-              {guess && <Fits value={q} />}
+              {!result.rows.length && !guess && <>
+                <p class="note stop">{question.none} <Tries tries={result.tries} path={question.path} /> <a href={url.search(q)}>Search everything for “{q}”</a>, or <a href={url.list(question.lists[0])}>browse the list</a>.</p>
+                <Examples question={question} />
+              </>}
+              {guess && <Fits value={q} none={result.rows.length ? undefined : question.none} />}
             </>
           ) : guess ? (
             <>
@@ -168,7 +183,7 @@ export function Ask({ question, q }: { question: Question; q: string }) {
               <p class="below"><a href="/list/?id=id">See every kind of ID number</a></p>
             </>
           ) : (
-            <><h2>Try one of these</h2><Rows rows={question.try.map(([key, label]) => ({ key, label }))} /></>
+            <Examples question={question} />
           )
         }
       </Wait>}

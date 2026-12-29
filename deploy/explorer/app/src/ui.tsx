@@ -135,7 +135,7 @@ export function Rows({ rows, start = 8 }: { rows: Line[]; start?: number }) {
       </ul>
       {left > 0 && (
         <button type="button" class="more" onClick={() => setShown(shown + 200)}>
-          Show {left > 200 ? `200 more of ${count(left)}` : `${count(left)} more`}
+          Show {left > 200 ? `200 more (${count(left)} left)` : `${count(left)} more`}
         </button>
       )}
     </>
@@ -154,14 +154,14 @@ export const Questions = () => (
     {QUESTIONS.slice(0, 2).map((q) => <Question {...q} />)}
     <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Such as the EPA and the Clean Water Act: 106 regulations</small></a>
     {QUESTIONS.slice(2).map((q) => <Question {...q} />)}
-    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text to find its subjects, agencies and laws</small></a>
+    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text to find its subjects, its agencies and the laws it cites</small></a>
   </div>
 );
 
 export function Collections() {
   const sizes = COLLECTIONS.map(([id]) => manifest.lists.filter((l) => l.collection === id).reduce((sum, l) => sum + l.count, 0));
   const size = (slug: string) => count(manifest.lists[listNumber(slug)]?.count ?? 0);
-  const regulations = `${size('cfr')} CFR parts, ${size('omb-form')} government forms, and a few code lists`;
+  const regulations = `${size('cfr')} parts of the Code of Federal Regulations (CFR), ${size('omb-form')} government forms, and a few code lists`;
   return (
     <ul class="rows">
       {COLLECTIONS.map(([id, name, about], i) => (

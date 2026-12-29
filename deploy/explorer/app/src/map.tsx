@@ -24,7 +24,7 @@ export function columns(path: string[], near: Map<string, Near[]>, all: Ties, wi
     const sets = new Map<string, Near[]>();
     for (const one of [...links].sort((a, b) => (ORDER.indexOf(a.link) + 1 || 99) - (ORDER.indexOf(b.link) + 1 || 99))) {
       if (seen.has(one.key) && one.key !== next) continue;
-      const title = MAP_GROUPS[one.link];
+      const title = one.link === 'same' && slugOf(from) === 'agency' ? 'The same agency' : MAP_GROUPS[one.link];
       const set = sets.get(title) ?? [];
       if (!set.some(({ key }) => key === one.key)) sets.set(title, [...set, one]);
     }
