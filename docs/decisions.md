@@ -7488,12 +7488,18 @@ split of REF-100. Two facts behind the subject question lived only in the site.
   - A name can have a second meaning with regulations: medicine is a field with none, and also another name for Drugs. These
     names are kept apart, so /read/ never marks a word in a text by them.
   - "Drones" reaches 14 CFR 107 because EuroVoc also calls them "unmanned aircraft", which is in its title. A name of one word
-    counts only when it is the heading, because "Regulation" is another name for Social control.
+    counts only when it is the heading, because "Regulation" is another name for Social control. A thing with topics of its
+    own needs two lists to agree on the other name: only the Library calls household appliances "Household goods", and that
+    led to the rules for moving companies.
   - All of this needs the libraries' lists, which the checkout does not hold, so the catalog has no table of it.
 
 "Mattresses" finds its three regulations by the words of their headings, which are in `cfr-parts`. That is a search and not
 a link: the Federal Register files no regulation under its topic "Mattresses and mattress pads", and RefSpec does not say
 that it does.
+
+The page does not pick a word out of a question. Several rules for it passed the questions they were made for and failed new
+ones: "feed the deer behind my house" offered Housing. A question offers only a longer name in it, such as "food stamps", or
+asks for one thing at a time.
 
 <a id="ref-106"></a>
 ## REF-106 — A Code section names the act it is part of

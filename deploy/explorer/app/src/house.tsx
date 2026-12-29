@@ -116,8 +116,9 @@ async function regulations({ topic, lead, law, says }: Thing) {
   return { says, writer, act, others, rule, topic: item?.n ?? '', parts, inTopic, total };
 }
 
+// Preact sets this one as written, and SVG knows only the lowercase name.
 const Drawn = ({ thing: { name, box: [x, y, width, height], art }, picked, found, pick }: { thing: Thing; picked: boolean; found: boolean; pick: () => void }) => (
-  <g role="button" tabIndex={0} aria-label={name} aria-pressed={picked} onClick={pick}
+  <g role="button" tabindex={0} aria-label={name} aria-pressed={picked} onClick={pick}
     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }}>
     <rect class="hit" x={x} y={y} width={width} height={height} rx="6" />
     {art}
@@ -167,7 +168,7 @@ export function House() {
               <p>{writer && `Written by the ${writer}`}{act ? <> {writer ? 'under' : 'It rests on'} <Act act={act} />{others > 0 && (others === 1 ? ' and another law' : ' and other laws')}.</> : <>{writer && '. '}<a href={url.record(rule)}>See the law behind it</a></>}</p>
               <p class="quiet">{inTopic ? (total > 1 ? `This is one of ${count(total)} regulations` : 'This is the only regulation') : `${count(total)} other ${total === 1 ? 'regulation is' : 'regulations are'}`} filed under “{topic}”.</p>
               <Rows rows={parts.slice(1)} start={0} key={topic} />
-              <p class="below"><a href={url.search(topic)}>Look up “{topic}”</a></p>
+              <p class="below"><a href={`${url.search(topic)}&rule=${rule.slice(4)}`}>Look up “{topic}”</a></p>
             </>
           )}
         </Wait>
