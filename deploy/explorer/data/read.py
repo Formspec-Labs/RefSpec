@@ -11,6 +11,7 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+from agency_crosswalks import read_agency_crosswalks
 from text import tokens
 
 HERE = Path(__file__).resolve().parent
@@ -262,6 +263,7 @@ def read_atlas_links(db, records, lists, sources):
                 who = SPEAKERS.get((a, b)) or (SPEAKERS.get((a, None)) if a != b else None) or lists[a]["publisher"]
                 source = ("stated", who, date)
             records.edges.append((records.ids[subject], records.ids[object_], out, back, sources[source]))
+    read_agency_crosswalks(records, sources)
     link_agencies(records, sources, lists)
 
 

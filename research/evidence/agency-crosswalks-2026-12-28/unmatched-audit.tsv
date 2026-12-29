@@ -1,0 +1,1184 @@
+list	source_key	source_name	reason
+opm-agency	opm-agency/AF02	AIR FORCE INSPECTION AGENCY (FO)	no_exact_or_verified_match
+opm-agency	opm-agency/AF03	AIR FORCE OPERATIONAL TEST AND EVALUATION CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF04	AIR FORCE COMMUNICATIONS AGENCY (HISTORICAL)	no_exact_or_verified_match
+opm-agency	opm-agency/AF06	AIR FORCE AUDIT AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF07	AIR FORCE OFFICE OF SPECIAL INVESTIGATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/AF09	AIR FORCE PERSONNEL CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF0B	U.S. AIR FORCE ACADEMY	no_exact_or_verified_match
+opm-agency	opm-agency/AF0D	U.S. AIR FORCES, EUROPE	no_exact_or_verified_match
+opm-agency	opm-agency/AF0J	AIR EDUCATION AND TRAINING COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF0M	HEADQUARTERS, AIR FORCE RESERVE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF0R	PACIFIC AIR FORCES	no_exact_or_verified_match
+opm-agency	opm-agency/AF0U	AIR FORCE INTELLIGENCE, SURVEILLANCE, & RECONNAISSANCE AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF0V	AIR FORCE SPECIAL OPERATIONS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF12	AIR FORCE PUBLIC AFFAIRS AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF13	HQ USAF AND SUPPORT ELEMENTS	no_exact_or_verified_match
+opm-agency	opm-agency/AF15	AIR FORCE CIVIL ENGINEER CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF16	AIR FORCE MORTUARY AFFAIRS OPERATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/AF18	DEFENSE HEALTH AGENCY AIR FORCE ELEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/AF1B	AIR FORCE MANPOWER ANALYSIS AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF1C	AIR COMBAT COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF1K	AIR FORCE CYBER COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF1L	AIR MOBILITY COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF1M	AIR FORCE MATERIEL COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF1Q	HQ AF FLIGHT STANDARDS AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF1R	UNITED STATES AFRICA COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF1S	HEADQUARTERS, AIR FORCE SPACE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF1Y	AIR FORCE CIVILIAN CAREER TRAINING	no_exact_or_verified_match
+opm-agency	opm-agency/AF20	AIR FORCE AGENCY FOR MODELING/SIMULATION	no_exact_or_verified_match
+opm-agency	opm-agency/AF2A	AIR FORCE COST ANALYSIS AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF2E	AIR FORCE LEGAL OPERATIONS AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF2F	AIR FORCE MEDICAL SUPPORT AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF2H	AIR FORCE OPERATIONS GROUP	no_exact_or_verified_match
+opm-agency	opm-agency/AF2I	AIR NATIONAL GUARD SUPPORT CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF2K	AIR FORCE HISTORICAL RESEARCH AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF2L	AIR FORCE TECHNICAL APPLICATIONS CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF2M	AIR FORCE REVIEW BOARDS AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF2Q	HEADQUARTERS, AIR FORCE WEATHER AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF2R	AIR FORCE PROGRAM EXECUTIVE OFFICE	no_exact_or_verified_match
+opm-agency	opm-agency/AF2S	AIR FORCE ELEMENTS NORAD	no_exact_or_verified_match
+opm-agency	opm-agency/AF2T	AIR FORCE SAFETY CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF2W	11TH WING	no_exact_or_verified_match
+opm-agency	opm-agency/AF2Z	AIR FORCE MEDICAL COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF30	AFELM DISA	no_exact_or_verified_match
+opm-agency	opm-agency/AF33	AFELM DLA	no_exact_or_verified_match
+opm-agency	opm-agency/AF34	AIR NATIONAL GUARD	no_exact_or_verified_match
+opm-agency	opm-agency/AF35	AIR ELEMENTS DEFENSE INTELLIGENCE AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF37	AFELM DEFENSE THREAT REDUCTION AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF38	AFELM JCS	no_exact_or_verified_match
+opm-agency	opm-agency/AF39	AIR FORCE ELEMENT OSD	no_exact_or_verified_match
+opm-agency	opm-agency/AF3A	DEFENSE CONTRACT MANAGEMENT AGENCY, AF ELEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/AF3B	AFELM DEFENSE MEDIA ACTIVITY	no_exact_or_verified_match
+opm-agency	opm-agency/AF3C	AIR FORCE ELEMENTS, U.S. CENTRAL COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF3D	AIR FORCE ELEMENTS, U.S. SPECIAL OPERATIONS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF3G	AIR FORCE ELEMENTS, NATO	no_exact_or_verified_match
+opm-agency	opm-agency/AF3K	AIR FORCE ELEMENTS, U.S. EUROPEAN COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF3M	AIR FORCE ELEMENTS, U.S. SOUTHERN COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF3O	AIR FORCE ELEMENTS, U.S. PACIFIC COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF3Q	AIR FORCE ELEMENTS, U.S. STRATEGIC COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF3T	AIR FORCE ELEMENTS, U.S. TRANSPORTATION COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF3V	AIR FORCE ELEMENTS	no_exact_or_verified_match
+opm-agency	opm-agency/AF3Y	AIR FORCE FREQUENCY MANAGEMENT AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF40	NATIONAL AIR AND SPACE INTELLIGENCE CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF41	NATIONAL GEOSPATIAL-INTEL AGENCY, AF ELEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/AF4B	NON-DOD AND OTHER SUPPORT-USSF	no_exact_or_verified_match
+opm-agency	opm-agency/AF4C	AFELM US CYBER COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF4D	U.S. NORTHERN COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF4F	OFFICE OF CHIEF OF SPACE OPERATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/AF4G	UNITED STATES SPACE FORCE	no_exact_or_verified_match
+opm-agency	opm-agency/AF4H	USSF SUPPORT TO HAF (NON-OCSO)	no_exact_or_verified_match
+opm-agency	opm-agency/AF4S	AFELM US SPACE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF4V	NON-DOD AND OTHER SUPPORT	no_exact_or_verified_match
+opm-agency	opm-agency/AF4W	AIR FORCE DISTRICT OF WASHINGTON	no_exact_or_verified_match
+opm-agency	opm-agency/AF5C	CYBERSPACE CAPABILITIES CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF5D	DEFENSE CYBER CRIME CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF5K	AIR FORCE PETROLEUM AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF6A	SPACE RAPID CAPABILITIES OFFICE	no_exact_or_verified_match
+opm-agency	opm-agency/AF6B	SPACE WARFIGHTING ANALYSIS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF6C	SFELM UNITED STATES SPACE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF6D	SPACE DEVELOPMENT AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/AF6E	SPACE FORCE SERVICE WIDE SUPPORT ACTIVITIES	no_exact_or_verified_match
+opm-agency	opm-agency/AF6F	UNITED STATES SPACE FORCE FORCES	no_exact_or_verified_match
+opm-agency	opm-agency/AF6G	USSF SUPPORT TO USAF (NON-HAF)	no_exact_or_verified_match
+opm-agency	opm-agency/AF6H	USSF SUPPORT TO HAF (NON-OCSO)	no_exact_or_verified_match
+opm-agency	opm-agency/AF6K	UNITED STATES SPACE FORCE COMPONENTS	no_exact_or_verified_match
+opm-agency	opm-agency/AF6N	NATIONAL SPACE INTELLIGENCE CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AF6R	SFELM NATIONAL RECONNAISSANE OFFICE	no_exact_or_verified_match
+opm-agency	opm-agency/AF6S	SPACE SYSTEMS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF6T	SPACE TRAINING AND READINESS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AF6V	SPACE FORCE ELEMENTS	no_exact_or_verified_match
+opm-agency	opm-agency/AFCT	AIR FORCES CENTRAL	no_exact_or_verified_match
+opm-agency	opm-agency/AFCY	AIR FORCE CYBER AND INTELLIGENCE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AFGS	AIR FORCE GLOBAL STRIKE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AFNF	AIR FORCE NAF (NON-TITLE 5)	no_exact_or_verified_match
+opm-agency	opm-agency/AFNG	AIR NATIONAL GUARD UNITS	no_exact_or_verified_match
+opm-agency	opm-agency/AFNS	AIR FORCES NORTHERN - AIR FORCES SPACE	no_exact_or_verified_match
+opm-agency	opm-agency/AFSN	AIR FORCES SOUTHERN	no_exact_or_verified_match
+opm-agency	opm-agency/AFZG	U.S. SPECIAL OPERATIONS COMMAND (ANG)	no_exact_or_verified_match
+opm-agency	opm-agency/AG01	OFFICE OF THE SECRETARY OF AGRICULTURE	no_exact_or_verified_match
+opm-agency	opm-agency/AG07	RURAL DEVELOPMENT	no_exact_or_verified_match
+opm-agency	opm-agency/AG13	OFFICE OF COMMUNICATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/AG14	OFFICE OF THE GENERAL COUNSEL	no_exact_or_verified_match
+opm-agency	opm-agency/AG38	OFFICE OF THE CHIEF ECONOMIST	no_exact_or_verified_match
+opm-agency	opm-agency/AG42	OFFICE OF BUDGET AND PROGRAM ANALYSIS	no_exact_or_verified_match
+opm-agency	opm-agency/AG99	FPAC BUSINESS CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/AGCR	CIVIL RIGHTS	no_exact_or_verified_match
+opm-agency	opm-agency/AGDA	DEPARTMENTAL ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/AGEM	OFFICE OF ENVIRONMENTAL MARKETS	no_exact_or_verified_match
+opm-agency	opm-agency/AGHL	HOMELAND SECURITY STAFF	no_exact_or_verified_match
+opm-agency	opm-agency/AGIT	OFFICE OF THE CHIEF INFORMATION OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/AGNA	NATIONAL APPEALS DIVISION	no_exact_or_verified_match
+opm-agency	opm-agency/AL00	OFFICE OF THE INSPECTOR GENERAL, FOREIGN ASSISTANCE	no_exact_or_verified_match
+opm-agency	opm-agency/AR2A	U.S. ARMY CYBER COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/AR3A	U.S. ARMY CENTRAL	no_exact_or_verified_match
+opm-agency	opm-agency/AR5A	U.S. ARMY NORTH	no_exact_or_verified_match
+opm-agency	opm-agency/ARA1	U.S. ARMY AFRICA/SOUTHERN EUROPEAN TASK FORCE (USARAF/SETAF)	no_exact_or_verified_match
+opm-agency	opm-agency/ARAA	U.S. ARMY ACCESSION COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARAE	U.S. ARMY ACQUISITION SUPPORT CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/ARAF	UNITED STATES ARMY FUTURES COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARAN	U.S. ARMY NATIONAL MILITARY CEMETERIES	no_exact_or_verified_match
+opm-agency	opm-agency/ARAP	U.S. MILITARY ENTRANCE PROCESSING COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARAS	U.S. ARMY INTELLIGENCE AND SECURITY COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARAT	U.S. ARMY TEST AND EVALUATION COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARBA	U.S. ARMY INSTALLATION MANAGEMENT COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARCB	U.S. ARMY CRIMINAL INVESTIGATION COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARCC	U.S. ARMY CORRECTIONS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARCH	US ARMY CIVILIAN HUMAN RESOURCES AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/ARCP	CIVILIAN PROTECTION CENTER OF EXCELLENCE (CP COE)	no_exact_or_verified_match
+opm-agency	opm-agency/ARCS	IMMEDIATE OFFICE OF THE CHIEF OF STAFF OF THE ARMY	no_exact_or_verified_match
+opm-agency	opm-agency/ARDJ	JOINT SPECIAL OPERATIONS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARE0	59TH ORDNANCE BRIGADE	no_exact_or_verified_match
+opm-agency	opm-agency/ARE1	IMMEDIATE OFFICE OF THE COMMANDER-IN-CHIEF OF THE U.S. ARMY	no_exact_or_verified_match
+opm-agency	opm-agency/ARE2	21ST THEATER SUSTAINMENT COMMAND (TSC)	no_exact_or_verified_match
+opm-agency	opm-agency/ARE3	UNITED STATES ARMY EUROPE AND AFRICA	no_exact_or_verified_match
+opm-agency	opm-agency/ARE5	U.S. ARMY V CORPS	no_exact_or_verified_match
+opm-agency	opm-agency/AREB	1ST PERSONNEL COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARED	U.S. MILITARY COMMUNITY ACTIVITY, HEIDELBERG	no_exact_or_verified_match
+opm-agency	opm-agency/AREN	SEVENTH ARMY TRAINING COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARFB	US ARMY FINANCIAL MANAGEMENT COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARFC	U.S. ARMY FORCES COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARG6	U.S. ARMY NETWORK ENTERPRISE TECHNOLOGY COMMAND/9TH ARMY SIGNAL COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARGB	OFFICE OF THE CHIEF OF THE NATIONAL GUARD BUREAU	no_exact_or_verified_match
+opm-agency	opm-agency/ARHC	US ARMY HUMAN RESOURCES COMMAND (DRU)	no_exact_or_verified_match
+opm-agency	opm-agency/ARHR	U.S. ARMY RESERVE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARHS	U.S. ARMY HEALTH SERVICES COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARJ1	U.S. ARMY ELEMENT SHAPE	no_exact_or_verified_match
+opm-agency	opm-agency/ARJA	JOINT ACTIVITIES	no_exact_or_verified_match
+opm-agency	opm-agency/ARJC	U.S. JOINT COUNTER	no_exact_or_verified_match
+opm-agency	opm-agency/ARMA	U.S. MILITARY ACADEMY	no_exact_or_verified_match
+opm-agency	opm-agency/ARMC	U.S. ARMY MEDICAL COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARMD	SURGEON GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/ARMW	U.S. ARMY MILITARY DISTRICT OF WASHINGTON	no_exact_or_verified_match
+opm-agency	opm-agency/ARNG	ARMY NATIONAL GUARD UNITS	no_exact_or_verified_match
+opm-agency	opm-agency/ARP1	U.S. ARMY, PACIFIC	no_exact_or_verified_match
+opm-agency	opm-agency/ARP8	EIGHTH U.S. ARMY	no_exact_or_verified_match
+opm-agency	opm-agency/ARPS	MILITARY POSTAL SERVICE AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/ARRC	U.S. ARMY RECRUITING COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARSA	OFFICE OF THE SECRETARY OF THE ARMY	no_exact_or_verified_match
+opm-agency	opm-agency/ARSB	FIELD OPERATING OFFICES OF THE OFFICE OF THE SECRETARY OF THE ARMY	no_exact_or_verified_match
+opm-agency	opm-agency/ARSC	U.S. ARMY SPACE AND MISSILE DEFENSE COMMAND/U. S. ARMY FORCES STRATEGIC COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARSE	HQDA FIELD OPERATING AGENCIES AND STAFF SUPPORT AGENCIES	no_exact_or_verified_match
+opm-agency	opm-agency/ARSF	MISCELLANEOUS FIELD OPERATING AGENCIES	no_exact_or_verified_match
+opm-agency	opm-agency/ARSJ	JOINT SERVICES AND ACTIVITIES SUPPORTED BY THE OFFICE, SECRETARY OF THE ARMY	no_exact_or_verified_match
+opm-agency	opm-agency/ARSO	U.S. ARMY SOUTH	no_exact_or_verified_match
+opm-agency	opm-agency/ARSP	U.S. SPECIAL OPERATIONS COMMAND (ARMY)	no_exact_or_verified_match
+opm-agency	opm-agency/ARSU	U.S. ARMY SOUTHERN COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ART2	ARMY TRANSFORMATION AND TRAINING COMMAND (T2COM)	no_exact_or_verified_match
+opm-agency	opm-agency/ARTA	U.S. ARMY RECRUITING COMMAND AND U.S. ARMY CADET COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARTC	U.S. ARMY TRAINING AND DOCTRINE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARTW	U.S. ARMY WAR COLLEGE	no_exact_or_verified_match
+opm-agency	opm-agency/ARW1	U.S. ARMY WESTERN HEMISPHERE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARX1	U.S. ARMY MATERIAL COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARX2	HEADQUARTERS, AMC	no_exact_or_verified_match
+opm-agency	opm-agency/ARX3	HEADQUARTERS, STAFF SUPPORT ACTIVITIES, AMC	no_exact_or_verified_match
+opm-agency	opm-agency/ARX4	TRAINING ACTIVITIES, AMC	no_exact_or_verified_match
+opm-agency	opm-agency/ARX6	U.S. ARMY AVIATION AND MISSILE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARX7	U.S. ARMY TANK-AUTOMOTIVE AND ARMAMENT COMMAND (TACOM)	no_exact_or_verified_match
+opm-agency	opm-agency/ARX8	U.S. ARMY COMMUNICATIONS ELECTRONICS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARX9	UNITED STATES ARMY MEDICAL LOGISTICS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXA	UNITED STATES ARMY INSTALLATION MANAGEMENT COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXB	U.S. ARMY CHEMICAL MATERIALS AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/ARXC	U.S. ARMY SUSTAINMENT COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXD	U.S. ARMY CONTRACTING COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXF	UNITED STATES ARMY FINANCIAL MANAGEMENT COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXG	UNITED STATES ARMY PRINT AND MEDIA DISTRIBUTION CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/ARXK	MATERIEL ACQUISITION ACTIVITIES	no_exact_or_verified_match
+opm-agency	opm-agency/ARXL	MATERIEL ACQUISITION PROJECT MANAGERS	no_exact_or_verified_match
+opm-agency	opm-agency/ARXP	U.S. ARMY SECURITY ASSISTANCE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXQ	U.S. ARMY JOINT MUNITIONS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXR	U.S. ARMY RESEARCH, DEVELOPMENT AND ENGINEERING COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXT	ARMY TRANSPORTATION COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/ARXX	MATERIEL READINESS ACTIVITIES	no_exact_or_verified_match
+opm-agency	opm-agency/AX00	ARAPAHO FIRST (NON-FEDERAL)	no_exact_or_verified_match
+opm-agency	opm-agency/BH00	COMMISSION FOR THE PRESERVATION OF AMERICA¿S HERITAGE ABROAD	no_exact_or_verified_match
+opm-agency	opm-agency/BJ00	ILLINOIS AND MICHIGAN CANAL NATIONAL HERITAGE CORRIDOR COMMISSION. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/BZ00	CHRISTOPHER COLUMBUS FELLOWSHIP FOUNDATION	no_exact_or_verified_match
+opm-agency	opm-agency/CE00	COUNCIL OF ECONOMIC ADVISERS	no_exact_or_verified_match
+opm-agency	opm-agency/CM51	OFFICE OF THE SECRETARY	no_exact_or_verified_match
+opm-agency	opm-agency/CM64	OFFICE OF THE INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/DB00	PUBLIC INTEREST DECLASSIFICATION BOARD	no_exact_or_verified_match
+opm-agency	opm-agency/DD01	OFFICE OF THE SECRETARY OF DEFENSE	no_exact_or_verified_match
+opm-agency	opm-agency/DD02	ORGANIZATION OF THE JOINT CHIEFS OF STAFF	no_exact_or_verified_match
+opm-agency	opm-agency/DD06	DEFENSE SECURITY COOPERATION AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD08	U.S. COURT OF APPEALS FOR THE ARMED FORCES	no_exact_or_verified_match
+opm-agency	opm-agency/DD12	DEFENSE COUNTERINTELLIGENCE AND SECURITY AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD13	DEFENSE ADVANCED RESEARCH PROJECTS AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD16	DEPARTMENT OF WAR EDUCATION ACTIVITY	no_exact_or_verified_match
+opm-agency	opm-agency/DD21	WASHINGTON HEADQUARTERS SERVICES	no_exact_or_verified_match
+opm-agency	opm-agency/DD23	OFFICE OF ECONOMIC ADJUSTMENT	no_exact_or_verified_match
+opm-agency	opm-agency/DD25	DEFENSE LEGAL SERVICES AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD26	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/DD27	MISSILE DEFENSE AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD29	DEFENSE TECHNOLOGY SECURITY ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/DD34	DEFENSE COMMISSARY AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD35	DEFENSE FINANCE AND ACCOUNTING SERVICE	no_exact_or_verified_match
+opm-agency	opm-agency/DD36	ARMY AND AIR FORCE EXCHANGE SERVICE (NONAPPROPRIATED FUND). NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD48	DEFENSE HUMAN RESOURCES ACTIVITY	no_exact_or_verified_match
+opm-agency	opm-agency/DD53	DEFENSE POW/MIA ACCOUNTING AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD58	DEFENSE PRISONER OF WAR/MISSING PERSONNEL OFFICE	no_exact_or_verified_match
+opm-agency	opm-agency/DD59	CONSOLIDATED METROPOLITAN TECHNICAL PERSONNEL CENTER.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD60	DEFENSE HEALTH AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD61	DEFENSE THREAT REDUCTION AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD62	DEFENSE CAREER MANAGEMENT AND SUPPORT AGENCY.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD63	DEFENSE CONTRACT MANAGEMENT AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD64	EASTERN REGIONAL SUPPORT CENTER.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD65	PENTAGON FORCE PROTECTION AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD66	DEPARTMENT OF DEFENSE COUNTERINTELLIGENCE FIELD ACTIVITY. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD67	UNIFIED COMBATANT COMMAND HEADQUARTERS.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD68	DEPARTMENT OF DEFENSE TEST RESOURCE MANAGEMENT CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/DD69	NATIONAL DEFENSE UNIVERSITY	no_exact_or_verified_match
+opm-agency	opm-agency/DD70	ARMED FORCES RADIOBIOLOGY RESEARCH INSTITUTE.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES..	no_exact_or_verified_match
+opm-agency	opm-agency/DD71	DEFENSE MICROELECTRONICS ACTIVITY	no_exact_or_verified_match
+opm-agency	opm-agency/DD72	PENTAGON RENOVATION PROGRAM OFFICE.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD73	VIRGINIA CONTRACTING ACTIVITY.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD74	DEFENSE TECHNICAL INFORMATION CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/DD75	DEFENSE CIVILIAN PERSONNEL ADVISORY SERVICE.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES..	no_exact_or_verified_match
+opm-agency	opm-agency/DD76	U.S. TRANSPORTATION COMMAND.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD77	BUSINESS TRANSFORMATION AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD78	DEFENSE PROGRAMS SUPPORT ACTIVITY.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD79	JOINT IMPROVISED-THREAT DEFEAT AGENCY. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DD80	DEFENSE MEDIA ACTIVITY	no_exact_or_verified_match
+opm-agency	opm-agency/DD81	WARFIGHTING ACQUISITION UNIVERSITY	no_exact_or_verified_match
+opm-agency	opm-agency/DD82	NATIONAL RECONNAISSANCE OFFICE	no_exact_or_verified_match
+opm-agency	opm-agency/DD83	MILITARY TREATMENT FACILITIES UNDER DHA	no_exact_or_verified_match
+opm-agency	opm-agency/DD84	SPACE DEVELOPMENT AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/DD85	JOINT INTERAGENCY TASK FORCE (JIATF) 401	no_exact_or_verified_match
+opm-agency	opm-agency/DD86	PERSONAL PROPERTY ACTIVITY (PPA)	no_exact_or_verified_match
+opm-agency	opm-agency/DD87	NATIONAL GUARD BUREAU JOINT STAFF	no_exact_or_verified_match
+opm-agency	opm-agency/DDC0	US CYBER COMMAND (CYBERCOM) HEADQUARTERS. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES..	no_exact_or_verified_match
+opm-agency	opm-agency/DDC1	ARMY CYBER COMMAND (ARCYBER). NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DDC2	NAVY FLEET CYBER COMMAND (FLTCYBER). NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DDC3	AIR FORCE CYBER COMMAND (AFCYBER). NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DDC4	MARINE FORCES CYBER COMMAND (MARFORCYBER). NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DDC5	JOINT FORCES HEADQUARTERS-DODIN. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/DJ01	OFFICES, BOARDS AND DIVISIONS	no_exact_or_verified_match
+opm-agency	opm-agency/DJ03	BUREAU OF PRISONS/FEDERAL PRISON SYSTEM	no_exact_or_verified_match
+opm-agency	opm-agency/DJ09	EXECUTIVE OFFICE FOR U.S. ATTORNEYS AND THE OFFICE OF THE U.S. ATTORNEYS	no_exact_or_verified_match
+opm-agency	opm-agency/DJ10	OFFICE OF THE INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/DJ11	U.S. TRUSTEE PROGRAM	no_exact_or_verified_match
+opm-agency	opm-agency/DJ14	COMMUNITY RELATIONS SERVICE	no_exact_or_verified_match
+opm-agency	opm-agency/DJJA	USAO/NORTHERN DISTRICT OF OKLAHOMA	no_exact_or_verified_match
+opm-agency	opm-agency/DLAA	OFFICE OF THE SECRETARY OF LABOR	no_exact_or_verified_match
+opm-agency	opm-agency/DLAM	OFFICE OF THE ASSISTANT SECRETARY FOR ADMINISTRATION AND MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/DLBL	BUREAU OF INTERNATIONAL LABOR AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/DLCA	OFFICE OF CONGRESSIONAL AND INTERGOVERNMENTAL AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/DLCF	OFFICE OF THE CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/DLIG	OFFICE OF THE INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/DLPA	OFFICE OF PUBLIC AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/DLPE	OFFICE OF THE ASSISTANT SECRETARY FOR POLICY	no_exact_or_verified_match
+opm-agency	opm-agency/DLSL	OFFICE OF THE SOLICITOR	no_exact_or_verified_match
+opm-agency	opm-agency/DLWB	WOMEN'S BUREAU	no_exact_or_verified_match
+opm-agency	opm-agency/DN03	BONNEVILLE POWER ADMINISTRATION.  CODE IS FOR USE IN FILE NAME RECORD ONLY.	no_exact_or_verified_match
+opm-agency	opm-agency/EC00	OFFICE OF ADMINISTRATION	ambiguous_parent_omitted: OPM top-level EC00 'OFFICE OF ADMINISTRATION' omits EOP parent; verify before linking to FR 2.
+opm-agency	opm-agency/EDEA	IMMEDIATE OFFICE OF THE SECRETARY OF EDUCATION	no_exact_or_verified_match
+opm-agency	opm-agency/EDEB	OFFICE OF THE DEPUTY SECRETARY OF EDUCATION	no_exact_or_verified_match
+opm-agency	opm-agency/EDEC	OFFICE FOR CIVIL RIGHTS	no_exact_or_verified_match
+opm-agency	opm-agency/EDED	OFFICE OF PLANNING, EVALUATION AND POLICY DEVELOPMENT	no_exact_or_verified_match
+opm-agency	opm-agency/EDEE	OFFICE OF THE UNDER SECRETARY	no_exact_or_verified_match
+opm-agency	opm-agency/EDEF	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/EDEG	OFFICE OF THE GENERAL COUNSEL	no_exact_or_verified_match
+opm-agency	opm-agency/EDEH	OFFICE OF SPECIAL EDUCATION AND REHABILITATIVE SERVICES	no_exact_or_verified_match
+opm-agency	opm-agency/EDEI	OFFICE OF THE CHIEF INFORMATION OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/EDEJ	OFFICE OF LEGISLATION AND CONGRESSIONAL AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/EDEK	OFFICE OF FINANCE AND OPERATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/EDEL	OFFICE OF THE CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/EDEM	OFFICE OF MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/EDEN	FEDERAL STUDENT AID	no_exact_or_verified_match
+opm-agency	opm-agency/EDEO	OFFICE OF COMMUNICATIONS AND OUTREACH	no_exact_or_verified_match
+opm-agency	opm-agency/EDEP	OFFICE OF POSTSECONDARY EDUCATION	no_exact_or_verified_match
+opm-agency	opm-agency/EDEQ	OFFICE OF SAFE AND DRUG-FREE SCHOOLS	no_exact_or_verified_match
+opm-agency	opm-agency/EDER	INSTITUTE OF EDUCATION SCIENCES	no_exact_or_verified_match
+opm-agency	opm-agency/EDES	OFFICE OF ELEMENTARY AND SECONDARY EDUCATION	no_exact_or_verified_match
+opm-agency	opm-agency/EDET	OFFICE OF ENGLISH LANGUAGE ACQUISITION	no_exact_or_verified_match
+opm-agency	opm-agency/EDEU	OFFICE OF INNOVATION AND IMPROVEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/EDEV	OFFICE OF CAREER, TECHNICAL, AND ADULT EDUCATION	no_exact_or_verified_match
+opm-agency	opm-agency/EDEY	ADVISORY COUNCILS AND COMMITTEES	no_exact_or_verified_match
+opm-agency	opm-agency/EO00	MORRIS K. UDALL SCHOLARSHIP AND EXCELLENCE IN NATIONAL ENVIRONMENTAL POLICY FOUNDATION	non_emission_held_fr296_lesson: Matches statutory full name of Morris K. Udall Foundation (held in SAM as same:fr296:fh:300000070); withheld pending statutory-rename basis.
+opm-agency	opm-agency/EQ00	COUNCIL ON ENVIRONMENTAL QUALITY/OFFICE OF ENVIRONMENTAL QUALITY	no_exact_or_verified_match
+opm-agency	opm-agency/ES00	COMMISSION ON EXECUTIVE, LEGISLATIVE, AND JUDICIAL SALARIES	no_exact_or_verified_match
+opm-agency	opm-agency/EX00	EXECUTIVE RESIDENCE AT THE WHITE HOUSE.  ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM.  CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/FQ01	OFFICE OF THE DIRECTOR	no_exact_or_verified_match
+opm-agency	opm-agency/FQ02	PRETRIAL SERVICES AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/FRBG	FEDERAL RESERVE SYSTEM ¿ BOARD OF GOVERNORS.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES..	no_exact_or_verified_match
+opm-agency	opm-agency/GAGP	NATIONAL GALLERY OF ART	no_exact_or_verified_match
+opm-agency	opm-agency/GK00	CENTENNIAL OF FLIGHT COMMISSION.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/GN00	WHITE HOUSE COMMISSION ON THE NATIONAL MOMENT OF REMEMBRANCE	no_exact_or_verified_match
+opm-agency	opm-agency/GO00	VIETNAM EDUCATION FOUNDATION	no_exact_or_verified_match
+opm-agency	opm-agency/GS01	IMMEDIATE OFFICE OF THE ADMINISTRATOR	no_exact_or_verified_match
+opm-agency	opm-agency/GS02	OFFICE OF ADMINISTRATIVE SERVICES	no_exact_or_verified_match
+opm-agency	opm-agency/GS03	PUBLIC BUILDINGS SERVICE	no_exact_or_verified_match
+opm-agency	opm-agency/GS04	OFFICE OF CIVIL RIGHTS	no_exact_or_verified_match
+opm-agency	opm-agency/GS10	OFFICE OF SMALL BUSINESS UTILIZATION	no_exact_or_verified_match
+opm-agency	opm-agency/GS11	OFFICE OF THE CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/GS12	OFFICE OF GENERAL COUNSEL	no_exact_or_verified_match
+opm-agency	opm-agency/GS13	CIVILIAN BOARD OF CONTRACT APPEALS	no_exact_or_verified_match
+opm-agency	opm-agency/GS14	OFFICE OF THE HUMAN RESOURCES MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/GS15	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/GS16	OFFICE OF THE CHIEF ACQUISITION OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/GS18	TECHNOLOGY TRANSFORMATION SERVICE	no_exact_or_verified_match
+opm-agency	opm-agency/GS19	OFFICE OF CITIZEN SERVICES AND INNOVATIVE TECHNOLOGIES	no_exact_or_verified_match
+opm-agency	opm-agency/GS20	OFFICE OF CONGRESSIONAL AND INTERGOVERNMENTAL AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/GS22	OFFICES OF THE REGIONAL ADMINISTRATORS	no_exact_or_verified_match
+opm-agency	opm-agency/GS26	OFFICE OF GOVERNMENT-WIDE POLICY	no_exact_or_verified_match
+opm-agency	opm-agency/GS28	OFFICE OF GSA IT	no_exact_or_verified_match
+opm-agency	opm-agency/GS29	OFFICE OF CHILDCARE	no_exact_or_verified_match
+opm-agency	opm-agency/GS30	FEDERAL ACQUISITION SERVICE	no_exact_or_verified_match
+opm-agency	opm-agency/GS31	OFFICE OF MISSION ASSURANCE	no_exact_or_verified_match
+opm-agency	opm-agency/GS32	OFFICE OF STRATEGIC COMMUNICATION	no_exact_or_verified_match
+opm-agency	opm-agency/GS33	OFFICE OF THE CUSTOMER EXPERIENCE	no_exact_or_verified_match
+opm-agency	opm-agency/GU00	THE US SEMIQUINCENTENNIAL COMMISSION	no_exact_or_verified_match
+opm-agency	opm-agency/GW00	INTERNATIONAL BOUNDARY AND WATER COMMISSION, U.S. SECTION	non_emission_scope_lesson_fr255: OPM GW00 names only the U.S. Section of binational IBWC (mirrors withdrawn same:fr255:ecfr U.S. Section row).
+opm-agency	opm-agency/GX00	INTERNATIONAL BOUNDARY COMMISSION: UNITED STATES AND CANADA	no_exact_or_verified_match
+opm-agency	opm-agency/HB01	OFFICE OF THE COMMITTEE FOR PURCHASE FROM PEOPLE WHO ARE BLIND OR SEVERELY DISABLED	subunit_office_of_hb: OPM HB01 is 'OFFICE OF THE COMMITTEE...' under already-bridged top-level HB (Committee).
+opm-agency	opm-agency/HB02	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/HD00	U.S. HOLOCAUST MEMORIAL MUSEUM	no_exact_or_verified_match
+opm-agency	opm-agency/HE10	OFFICE OF THE SECRETARY OF HEALTH AND HUMAN SERVICES	no_exact_or_verified_match
+opm-agency	opm-agency/HE13	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/HE31	OFFICE OF THE ASSISTANT SECRETARY FOR HEALTH	no_exact_or_verified_match
+opm-agency	opm-agency/HE50	OFFICE OF MEDICARE HEARINGS AND APPEALS	no_exact_or_verified_match
+opm-agency	opm-agency/HFHA	FEDERAL HOUSING FINANCE AGENCY	subunit_same_as_parent: OPM HFHA is the agency-proper subelement under top-level HF (FHFA), sibling to HFHI (OIG); reaches FHFA via parent+same.
+opm-agency	opm-agency/HFHI	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/HSAA	DHS HEADQUARTERS	no_exact_or_verified_match
+opm-agency	opm-agency/HSAE	OFFICE OF THE INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/HSCA	CYBERSECURITY AND INFRASTRUCTURE SECURITY AGENCY	no_exact_or_verified_match
+opm-agency	opm-agency/HSDA	DOMESTIC NUCLEAR DETECTION OFFICE	no_exact_or_verified_match
+opm-agency	opm-agency/HSFA	SCIENCE AND TECHNOLOGY DIRECTORATE	no_exact_or_verified_match
+opm-agency	opm-agency/HSIC	OFFICE OF INTELLIGENCE AND ANALYSIS	no_exact_or_verified_match
+opm-agency	opm-agency/HU01	OFFICE OF THE SENIOR COORDINATOR FOR NEW ENGLAND	no_exact_or_verified_match
+opm-agency	opm-agency/HU02	OFFICE OF THE SENIOR COORDINATOR FOR NEW YORK/NEW JERSEY	no_exact_or_verified_match
+opm-agency	opm-agency/HU03	OFFICE OF THE SENIOR COORDINATOR FOR MID-ATLANTIC	no_exact_or_verified_match
+opm-agency	opm-agency/HU04	OFFICE OF THE SENIOR COORDINATOR FOR SOUTHEAST/CARIBBEAN	no_exact_or_verified_match
+opm-agency	opm-agency/HU05	OFFICE OF THE SENIOR COORDINATOR FOR MIDWEST	no_exact_or_verified_match
+opm-agency	opm-agency/HU06	OFFICE OF THE SENIOR COORDINATOR FOR SOUTHWEST	no_exact_or_verified_match
+opm-agency	opm-agency/HU07	OFFICE OF THE SENIOR COORDINATOR FOR GREAT PLAINS	no_exact_or_verified_match
+opm-agency	opm-agency/HU08	OFFICE OF THE SENIOR COORDINATOR FOR ROCKY MOUNTAINS	no_exact_or_verified_match
+opm-agency	opm-agency/HU09	OFFICE OF THE SENIOR COORDINATOR FOR PACIFIC/HAWAII	no_exact_or_verified_match
+opm-agency	opm-agency/HU10	OFFICE OF THE SENIOR COORDINATOR FOR NORTHWEST/ALASKA	no_exact_or_verified_match
+opm-agency	opm-agency/HUAA	OFFICE OF THE SECRETARY OF HOUSING AND URBAN DEVELOPMENT	no_exact_or_verified_match
+opm-agency	opm-agency/HUBB	OFFICE OF THE CHIEF HUMAN CAPITAL OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/HUCC	OFFICE OF GENERAL COUNSEL	no_exact_or_verified_match
+opm-agency	opm-agency/HUDD	ASSISTANT SECRETARY FOR COMMUNITY PLANNING AND DEVELOPMENT	no_exact_or_verified_match
+opm-agency	opm-agency/HUEE	ASSISTANT SECRETARY FOR FAIR HOUSING AND EQUAL OPPORTUNITY	no_exact_or_verified_match
+opm-agency	opm-agency/HUFF	OFFICE OF THE CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/HUGG	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/HUII	OFFICE OF DEPARTMENTAL OPERATIONS AND COORDINATION	no_exact_or_verified_match
+opm-agency	opm-agency/HUJJ	ASSISTANT SECRETARY FOR CONGRESSIONAL AND INTERGOVERNMENTAL RELATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/HUKA	CENTER FOR FAITH-BASED AND COMMUNITY INITIATIVES	no_exact_or_verified_match
+opm-agency	opm-agency/HUKK	OFFICE OF FIELD POLICY AND MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/HULL	OFFICE OF HEALTHY HOMES AND LEAD HAZARD CONTROL	no_exact_or_verified_match
+opm-agency	opm-agency/HUMM	ASSISTANT SECRETARY FOR HOUSING--FEDERAL HOUSING COMMISSIONER	no_exact_or_verified_match
+opm-agency	opm-agency/HUNN	OFFICE OF THE CHIEF PROCUREMENT OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/HUPP	ASSISTANT SECRETARY FOR PUBLIC AND INDIAN HOUSING	no_exact_or_verified_match
+opm-agency	opm-agency/HUQQ	OFFICE OF THE CHIEF INFORMATION OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/HURR	ASSISTANT SECRETARY FOR POLICY DEVELOPMENT AND RESEARCH	no_exact_or_verified_match
+opm-agency	opm-agency/HUUU	OFFICE OF DEPARTMENTAL EQUAL EMPLOYMENT OPPORTUNITY	no_exact_or_verified_match
+opm-agency	opm-agency/HUVV	OFFICE OF DISASTER MANAGEMENT AND NATIONAL SECURITY	no_exact_or_verified_match
+opm-agency	opm-agency/HUWW	ASSISTANT SECRETARY FOR PUBLIC AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/HUXX	OFFICE OF STRATEGIC PLANNING AND MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/HUYY	OFFICE OF SUSTAINABLE HOUSING AND COMMUNITIES	no_exact_or_verified_match
+opm-agency	opm-agency/HUZZ	OFFICE OF THE CHIEF ADMINISTRATIVE OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/HW00	U.S. INTERAGENCY COUNCIL ON HOMELESSNESS	no_exact_or_verified_match
+opm-agency	opm-agency/IN01	OFFICE OF THE SECRETARY OF THE INTERIOR	no_exact_or_verified_match
+opm-agency	opm-agency/IN06	INDIAN AFFAIRS	scope_ambiguity: OPM IN06 'INDIAN AFFAIRS' omits 'Bureau of' and sits beside IN28 (BIE) and IN29 (BTFA), potentially denoting AS-IA umbrella rather than BIA alone.
+opm-agency	opm-agency/IN21	OFFICE OF THE SOLICITOR	no_exact_or_verified_match
+opm-agency	opm-agency/IN23	BUREAU OF OCEAN ENERGY MANAGEMENT, REGULATION, AND ENFORCEMENT	non_emission_batch2_fr568: FR 568 (BOEMRE) is deferred in agency-registry-non-emissions.parquet (batch2:fr568).
+opm-agency	opm-agency/IN28	BUREAU OF INDIAN EDUCATION	no_exact_or_verified_match
+opm-agency	opm-agency/IN29	BUREAU OF TRUST FUNDS ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/IO00	OFFICE OF COOPERATIVE PROGRAMS	no_exact_or_verified_match
+opm-agency	opm-agency/IP00	INTELLECTUAL PROPERTY ENFORCEMENT COORDINATOR (IPEC)	no_exact_or_verified_match
+opm-agency	opm-agency/JL	JUDICIAL BRANCH	no_exact_or_verified_match
+opm-agency	opm-agency/JL01	SUPREME COURT OF THE UNITED STATES.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/JL02	U.S. COURTS.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/JL03	U.S. TAX COURT	no_exact_or_verified_match
+opm-agency	opm-agency/LB00	BOTANIC GARDEN.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/LL	LEGISLATIVE BRANCH	no_exact_or_verified_match
+opm-agency	opm-agency/LL01	SENATE.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/LL05	THE NAMING COMMISSION. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/LL06	COMMISSION ON PLANNING, PROGRAMMING, BUDGETING, AND EXECUTION REFORM	no_exact_or_verified_match
+opm-agency	opm-agency/LL07	AFGHANISTAN WAR COMMISSION. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/LL08	NATIONAL SECURITY COMMISSION ON EMERGING BIOTECHNOLOGY. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/LL09	COMMISSION ON THE NATIONAL DEFENSE STRATEGY. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/LL10	CONGRESSIONAL COMMISSION ON THE STRATEGIC POSTURE OF THE UNITED STATES. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/LL12	U.S. CAPITOL POLICE	no_exact_or_verified_match
+opm-agency	opm-agency/LQ00	JOHN C. STENNIS CENTER FOR PUBLIC SERVICE TRAINING AND DEVELOPMENT. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/NN10	HEADQUARTERS, NASA	no_exact_or_verified_match
+opm-agency	opm-agency/NN11	NASA SHARED SERVICES CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NN21	AMES RESEARCH CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NN22	JOHN GLENN RESEARCH CENTER AT LEWIS FIELD	no_exact_or_verified_match
+opm-agency	opm-agency/NN23	LANGLEY RESEARCH CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NN24	NEIL A. ARMSTRONG FLIGHT RESEARCH CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NN51	GODDARD SPACE FLIGHT CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NN62	GEORGE C. MARSHALL SPACE FLIGHT CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NN64	JOHN C. STENNIS SPACE CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NN72	LYNDON B. JOHNSON SPACE CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NN73	SPACE STATION PROGRAM OFFICE	no_exact_or_verified_match
+opm-agency	opm-agency/NN76	JOHN F. KENNEDY SPACE CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/NV08	IMMEDIATE OFFICE OF THE SECRETARY OF THE NAVY	no_exact_or_verified_match
+opm-agency	opm-agency/NV09	NAVY STAFF OFFICES	no_exact_or_verified_match
+opm-agency	opm-agency/NV10	NAVY FIELD OFFICES	no_exact_or_verified_match
+opm-agency	opm-agency/NV11	IMMEDIATE OFFICE OF THE CHIEF OF NAVAL OPERATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/NV12	DIRECTORATE FOR ADMINISTRATIONS, LOGISTICS, AND OPERATIONS (DALO)	no_exact_or_verified_match
+opm-agency	opm-agency/NV14	OFFICE OF NAVAL RESEARCH	no_exact_or_verified_match
+opm-agency	opm-agency/NV15	NAVAL INTELLIGENCE ACTIVITY	no_exact_or_verified_match
+opm-agency	opm-agency/NV18	NAVAL MEDICAL COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV19	NAVAL AIR SYSTEMS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV22	BUREAU OF NAVAL PERSONNEL	no_exact_or_verified_match
+opm-agency	opm-agency/NV23	NAVAL SUPPLY SYSTEMS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV24	NAVAL SEA SYSTEMS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV25	NAVAL FACILITIES ENGINEERING COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV27	U.S. MARINE CORPS	no_exact_or_verified_match
+opm-agency	opm-agency/NV30	STRATEGIC SYSTEMS PROGRAMS (SSP)	no_exact_or_verified_match
+opm-agency	opm-agency/NV33	MILITARY SEALIFT COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV39	COMMANDER, NAVAL INFORMATION WARFARE SYSTEMS COMMAND (NAVWARSYSCOM)	no_exact_or_verified_match
+opm-agency	opm-agency/NV41	NAVY SYSTEMS MANAGEMENT ACTIVITY	no_exact_or_verified_match
+opm-agency	opm-agency/NV52	COMMANDER, NAVY INSTALLATIONS COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV60	UNITED STATES FLEET FORCES COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV61	U.S. NAVAL FORCES, EUROPE	no_exact_or_verified_match
+opm-agency	opm-agency/NV62	CHIEF OF NAVAL EDUCATION AND TRAINING	no_exact_or_verified_match
+opm-agency	opm-agency/NV65	NAVAL METEOROLOGY AND OCEANOGRAPHY COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV69	NAVAL SECURITY GROUP COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV70	U.S. PACIFIC FLEET, COMMANDER IN CHIEF	no_exact_or_verified_match
+opm-agency	opm-agency/NV72	NAVY RESERVE FORCE	no_exact_or_verified_match
+opm-agency	opm-agency/NV74	NAVAL SPECIAL WARFARE COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NV76	NAVAL EDUCATION AND TRAINING COMMAND	no_exact_or_verified_match
+opm-agency	opm-agency/NVZS	U.S. SPECIAL OPERATIONS COMMAND (NAVY)	no_exact_or_verified_match
+opm-agency	opm-agency/OP00	OFFICE OF PANDEMIC PREPAREDNESS AND RESPONSE POLICY	no_exact_or_verified_match
+opm-agency	opm-agency/OV00	OFFICE OF THE VICE PRESIDENT.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/OV01	OFFICIAL RESIDENCE OF THE VICE PRESIDENT	no_exact_or_verified_match
+opm-agency	opm-agency/OY00	COMMISSION ON THE STATE OF U.S. OLYMPICS AND PARALYMPICS (CSUSOP)	no_exact_or_verified_match
+opm-agency	opm-agency/PD00	THE PUBLIC DEFENDER SERVICE FOR THE DISTRICT OF COLUMBIA	no_exact_or_verified_match
+opm-agency	opm-agency/PI00	PUBLIC INTERNATIONAL ORGANIZATION. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/QS00	SOUTHEAST CRESCENT REGIONAL COMMISSION	no_exact_or_verified_match
+opm-agency	opm-agency/QZ00	FEDERAL COMPENSATION BOARD	no_exact_or_verified_match
+opm-agency	opm-agency/RJ00	CIVIL RIGHTS COLD CASE REVIEW BOARD (CRCCRB)	no_exact_or_verified_match
+opm-agency	opm-agency/RO00	MEDICAID AND CHIP PAYMENT AND ACCESS COMMISSION	no_exact_or_verified_match
+opm-agency	opm-agency/SM01	NATIONAL GALLERY OF ART	no_exact_or_verified_match
+opm-agency	opm-agency/SM02	WOODROW WILSON INTERNATIONAL CENTER FOR SCHOLARS	no_exact_or_verified_match
+opm-agency	opm-agency/SM03	SMITHSONIAN INSTITUTION (EXCEPT UNITS ADMINISTERED UNDER SEPARATE BOARDS OF TRUSTEES)	restricted_subset_qualifier: OPM SM03 excludes units administered under separate boards of trustees under top-level SM (Smithsonian); reaches Smithsonian via parent+same.
+opm-agency	opm-agency/SM04	THE DONALD J. TRUMP AND JOHN F. KENNEDY MEMORIAL CENTER FOR THE PERFORMING ARTS	no_exact_or_verified_match
+opm-agency	opm-agency/SM71	SMITHSONIAN INSTITUTION -TRUST (EXCEPT UNITS ADMINISTERED UNDER SEPARATE BOARDS OF TRUSTEES)	no_exact_or_verified_match
+opm-agency	opm-agency/SM73	SMITHSONIAN INSTITUTION - TRUST - (USE ONLY FOR THE WOODROW WILSON INTERNATIONAL CENTER FOR SCHOLARS)	no_exact_or_verified_match
+opm-agency	opm-agency/ST14	METROPOLITAN TECHNICAL SUPPORT CENTER.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/ST27	NORTHERN REGIONAL PERSONNEL CENTER.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/ST32	MATERIEL ACQUISITION SUPPORT CENTER.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/ST46	EASTERN REGIONAL PERSONNEL CENTER.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/TD01	OFFICE OF THE SECRETARY OF TRANSPORTATION	no_exact_or_verified_match
+opm-agency	opm-agency/TD12	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/TD18	TRANSPORTATION ADMINISTRATIVE SERVICE CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/TR36	SPECIAL INSPECTOR GENERAL FOR THE TROUBLED ASSETS RELIEF PROGRAM (TARP)	no_exact_or_verified_match
+opm-agency	opm-agency/TR37	SPECIAL INSPECTOR GENERAL FOR PANDEMIC RECOVERY (SIGPR)	no_exact_or_verified_match
+opm-agency	opm-agency/TR91	DEPARTMENTAL OFFICES	no_exact_or_verified_match
+opm-agency	opm-agency/TRAA	FINANCIAL MANAGEMENT SERVICE	no_exact_or_verified_match
+opm-agency	opm-agency/TRTG	OFFICE OF THE INSPECTOR GENERAL FOR TAX ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/VAAA	OFFICE OF THE SECRETARY	no_exact_or_verified_match
+opm-agency	opm-agency/VAAD	BOARD OF VETERANS' APPEALS	no_exact_or_verified_match
+opm-agency	opm-agency/VAAE	GENERAL COUNSEL	no_exact_or_verified_match
+opm-agency	opm-agency/VAAF	INSPECTOR GENERAL	no_exact_or_verified_match
+opm-agency	opm-agency/VAAG	MY VA INITIATIVE	no_exact_or_verified_match
+opm-agency	opm-agency/VAAH	VA CTR FOR INNOVATION	no_exact_or_verified_match
+opm-agency	opm-agency/VAAI	ELECTRONIC HEALTH RECORD MODERNIZATION	no_exact_or_verified_match
+opm-agency	opm-agency/VAAJ	OFFICE OF ACCOUNTABILITY AND WHISTLEBLOWER PROTECTION	no_exact_or_verified_match
+opm-agency	opm-agency/VABA	IMMEDIATE OFFICE OF THE ASSISTANT SECRETARY FOR HUMAN RESOURCES AND ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/VABC	CHIEF HUMAN CAPITAL OFFICER	no_exact_or_verified_match
+opm-agency	opm-agency/VABD	ASSISTANT SECRETARY FOR DIVERSITY AND INCLUSION	no_exact_or_verified_match
+opm-agency	opm-agency/VABE	DEPUTY ASSISTANT SECRETARY FOR ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/VABF	DEPUTY ASSISTANT SECRETARY FOR OFFICE OF RESOLUTION MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/VABG	DEPUTY ASSISTANT SECRETARY FOR CORPORATE SENIOR EXECUTIVE MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/VABH	DEPUTY ASSISTANT SECRETARY FOR LABOR MANAGEMENT RELATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/VABI	DEAN FOR VA LEARNING UNIVERSITY	no_exact_or_verified_match
+opm-agency	opm-agency/VABJ	VETERAN EMPLOYMENT SERVICES OFFICE	no_exact_or_verified_match
+opm-agency	opm-agency/VABK	OFFICE OF ENTERPRISE OPERATIONS	no_exact_or_verified_match
+opm-agency	opm-agency/VABL	STRATEGIC MANAGEMENT GRP	no_exact_or_verified_match
+opm-agency	opm-agency/VADA	IMMEDIATE OFFICE OF THE ASSISTANT SECRETARY FOR MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/VADC	DEPUTY ASSISTANT SECRETARY FOR BUDGET	no_exact_or_verified_match
+opm-agency	opm-agency/VADD	DEPUTY ASSISTANT SECRETARY FOR FINANCE	no_exact_or_verified_match
+opm-agency	opm-agency/VADE	DEPUTY ASSISTANT SECRETARY FOR FMBTS	no_exact_or_verified_match
+opm-agency	opm-agency/VADG	EXECUTIVE DIRECTOR, OFFICE OF ACQUISITION, LOGISTICS AND CONSTRUCTION	no_exact_or_verified_match
+opm-agency	opm-agency/VAEA	IMMEDIATE OFFICE OF THE ASSISTANT SECRETARY FOR INFORMATION AND TECHNOLOGY	no_exact_or_verified_match
+opm-agency	opm-agency/VAEB	DEPUTY ASSISTANT SECRETARY FOR INFORMATION AND TECHNOLOGY	no_exact_or_verified_match
+opm-agency	opm-agency/VAGA	IMMEDIATE OFFICE OF THE ASSISTANT SECRETARY FOR OPERATIONS, SECURITY, AND PREPAREDNESS	no_exact_or_verified_match
+opm-agency	opm-agency/VAGB	EXECUTIVE DIRECTOR FOR SECURITY AND LAW ENFORCEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/VAGC	DEP ASST SEC FOR EMERGENCY MGT & RESILIENCE	no_exact_or_verified_match
+opm-agency	opm-agency/VAGD	EXECUTIVE DIRECTOR FOR IDENTITY, CREDENTIAL, AND ACCESSMANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/VAGE	DIRECTOR FOR RESOURCE MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/VAGF	PLANS EXERCISE TRN & EVAL	no_exact_or_verified_match
+opm-agency	opm-agency/VAGG	OPS & NATIONAL SECURITY SER	no_exact_or_verified_match
+opm-agency	opm-agency/VAGH	VA INTEGRATED OPS CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/VAGI	ACCESS MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/VAGJ	IDENTITY MANAGEMENT	no_exact_or_verified_match
+opm-agency	opm-agency/VAGK	PERSONNEL SECURITY	no_exact_or_verified_match
+opm-agency	opm-agency/VAHA	OFFICE OF ENTERPRISE INTEGRATION	no_exact_or_verified_match
+opm-agency	opm-agency/VAHB	DEPUTY ASSISTANT SECRETARY FOR PROGRAM AND DATA ANALYSIS	no_exact_or_verified_match
+opm-agency	opm-agency/VAHC	DEPUTY ASSISTANT SECRETARY FOR PLANNING AND EVALUATION	no_exact_or_verified_match
+opm-agency	opm-agency/VAHD	NATIONAL CENTER FOR VETERAN ANALYSIS AND STATISTICS	no_exact_or_verified_match
+opm-agency	opm-agency/VAHE	DEPUTY ASSISTANT SECRETARY FOR SECURITY PREPAREDNESS	no_exact_or_verified_match
+opm-agency	opm-agency/VAHF	VA CENTER FOR INNOVATION	no_exact_or_verified_match
+opm-agency	opm-agency/VAHG	VET CUSTOMER EXPER (VCE)	no_exact_or_verified_match
+opm-agency	opm-agency/VAJA	OFFICE OF THE ASSISTANT SECRETARY FOR PUBLIC AND INTERGOVERNMENTAL AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/VAJB	DEPUTY ASSISTANT SECRETARY FOR INTERGOVERNMENTAL AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/VAJC	DEPUTY ASSISTANT SECRETARY FOR PUBLIC AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/VAKA	IMMEDIATE OFFICE OF THE ASSISTANT SECRETARY FOR CONGRESSIONAL AND LEGISLATIVE AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/VAKB	DEPUTY ASSISTANT SECRETARY FOR CONGRESSIONAL AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/VAKC	DEPUTY ASSISTANT SECRETARY FOR LEGISLATIVE AFFAIRS	no_exact_or_verified_match
+opm-agency	opm-agency/VALA	VETERANS BENEFITS ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/VAPA	NATIONAL CEMETERY ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/VATA	VETERANS HEALTH ADMINISTRATION	no_exact_or_verified_match
+opm-agency	opm-agency/VQ00	OPEN SOURCE CENTER	no_exact_or_verified_match
+opm-agency	opm-agency/WH03	OFFICE OF THE PRESIDENT.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/WH05	UNITED STATES DOGE SERVICE	no_exact_or_verified_match
+opm-agency	opm-agency/WHX1	OFFICE OF THE FORMER PRESIDENT. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/WHY1	OFFICE OF THE PRESIDENT ELECT.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/WU00	SOUTHWEST BORDER REGIONAL COMMISSION	no_exact_or_verified_match
+opm-agency	opm-agency/WX00	WORLD WAR 1 CENTENNIAL COMMISSION	no_exact_or_verified_match
+opm-agency	opm-agency/WZ00	WESTERN HEMISPHERE DRUG POLICY COMMISSION	no_exact_or_verified_match
+opm-agency	opm-agency/XCCE	FARM SERVICE AGENCY COUNTY (NON-TITLE 5)	no_exact_or_verified_match
+opm-agency	opm-agency/XX	EXECUTIVE BRANCH	no_exact_or_verified_match
+opm-agency	opm-agency/YE00	COMMISSION ON THE PREVENTION OF WEAPONS OF MASS DESTRUCTION PROLIFERATION AND TERRORISM	no_exact_or_verified_match
+opm-agency	opm-agency/YG00	RONALD REAGAN CENTENNIAL COMMISSION	no_exact_or_verified_match
+opm-agency	opm-agency/ZD00	U.S. COURT OF APPEALS FOR VETERANS CLAIMS.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/ZG00	OFFICE OF CONGRESSIONAL WORKPLACE RIGHTS. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/ZO00	COMMISSION ON SECURITY AND COOPERATION IN EUROPE.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/ZP00	U.S. COMMISSION ON INTERNATIONAL RELIGIOUS FREEDOM	no_exact_or_verified_match
+opm-agency	opm-agency/ZU00	DWIGHT D. EISENHOWER MEMORIAL COMMISSION	no_exact_or_verified_match
+opm-agency	opm-agency/ZV00	COMMISSION ON THE PEOPLE'S REPUBLIC OF CHINA. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/ZX00	ABRAHAM LINCOLN BICENTENNIAL COMMISSION.  NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+sam-org	sam-org/100000267	NATIONAL AERONAUTICS AND SPACE ADMINISTRATION	duplicate_twin_of_existing_bridge:national-aeronautics-and-space-administration
+sam-org	sam-org/100004343	OFFICE OF THE GENERAL COUNSEL	no_exact_or_verified_match
+sam-org	sam-org/100004683	OFFICE OF ASSISTANT SECRETARY FOR PLANNING AND EVALUATION	no_exact_or_verified_match
+sam-org	sam-org/100004911	IMMED OFFICE OF THE SECRETARY OF HEALTH AND HUMAN SERVICES	no_exact_or_verified_match
+sam-org	sam-org/100005153	OFFICE OF ASSISTANT SECRETARY FOR PERSONNEL	no_exact_or_verified_match
+sam-org	sam-org/100006326	OFFICE OF ASSISTANT SECRETARY FOR LEGISLATION	no_exact_or_verified_match
+sam-org	sam-org/100006445	OFFICE OF ASSISTANT SECRETARY FOR PUBLIC AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100006689	PUBLIC BUILDINGS SERVICE	no_exact_or_verified_match
+sam-org	sam-org/100011981	ENERGY, DEPARTMENT OF	duplicate_twin_non_fiscal_holder:sam-org/100011980
+sam-org	sam-org/100012427	USDA, DEPARTMENTAL ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100013001	USDA, OFFICE OF THE CHIEF INFORMATION OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100013095	OFFICE OF PROCUREMENT OPERATIONS	no_exact_or_verified_match
+sam-org	sam-org/100014068	OFFICE OF PERSONNEL MANAGEMENT	duplicate_twin_non_fiscal_holder:sam-org/300000020
+sam-org	sam-org/100015299	FEDERAL PRISON SYSTEM / BUREAU OF PRISONS	no_exact_or_verified_match
+sam-org	sam-org/100021083	USDA ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100033442	AGRICULTURE, DEPARTMENT OF	duplicate_twin_non_fiscal_holder:sam-org/100006809
+sam-org	sam-org/100033888	OFFICE OF GENERAL COUNSEL	no_exact_or_verified_match
+sam-org	sam-org/100036911	OFFICE FOR CIVIL RIGHTS	no_exact_or_verified_match
+sam-org	sam-org/100037358	ASSISTANT SECRETARY FOR COMMUNITY PLANNING AND DEVELOPMENT	no_exact_or_verified_match
+sam-org	sam-org/100038044	OFFICE OF THE ADMINISTRATOR(ACMD)	no_exact_or_verified_match
+sam-org	sam-org/100038381	OFFICE OF ASSISTANT SECRETARY FOR HEALTH	no_exact_or_verified_match
+sam-org	sam-org/100039265	OFFICE OF THE SECRETARY OF HOUSING AND URBAN DEVELOPMENT	no_exact_or_verified_match
+sam-org	sam-org/100041419	ASST SECRETARY FOR HOUSING--FEDERAL HOUSING COMMISSIONER	no_exact_or_verified_match
+sam-org	sam-org/100041966	ASSISTANT SECRETARY FOR ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100042076	ASSISTANT SECRETARY FOR PUBLIC AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100042510	ASSISTANT SECRETARY FOR POLICY DEVELOPMENT AND RESEARCH	no_exact_or_verified_match
+sam-org	sam-org/100042614	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/100042830	OFFICE OF THE SECRETARY	no_exact_or_verified_match
+sam-org	sam-org/100043614	ASSISTANT SECRETARY FOR CONGRESSIONAL AND INTERGOVERNMENTAL RELATIONS	no_exact_or_verified_match
+sam-org	sam-org/100045573	DEPARTMENTAL OFFICES	no_exact_or_verified_match
+sam-org	sam-org/100047088	ASSISTANT SECRETARY FOR FAIR HOUSING AND EQUAL OPPORTUNITY	no_exact_or_verified_match
+sam-org	sam-org/100052551	ASSISTANT SECRETARY FOR PUBLIC AND INDIAN HOUSING	no_exact_or_verified_match
+sam-org	sam-org/100056401	USDA, OFFICE OF OPERATIONS	no_exact_or_verified_match
+sam-org	sam-org/100070343	OFFICE OF THE UNDER SECRETARY OF HEALTH AND HUMAN SERVICES	no_exact_or_verified_match
+sam-org	sam-org/100074951	FINANCIAL MANAGEMENT SERVICE	no_exact_or_verified_match
+sam-org	sam-org/100076165	CORPORATION FOR NATIONAL AND COMMUNITY SERVICE	duplicate_twin_non_fiscal_holder:sam-org/100076164
+sam-org	sam-org/100076247	OFFICE OF THE ASSISTANT SECRETARY FOR ADMINISTRATION AND MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100076294	MILLENNIUM CHALLENGE CORPORATION	duplicate_twin_of_existing_bridge:millennium-challenge-corporation
+sam-org	sam-org/100076383	OFFICE OF GOVERNMENT WIDE POLICY	no_exact_or_verified_match
+sam-org	sam-org/100078714	USDA, ASSISTANT SECRETARY FOR DEPARTMENTAL MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100081982	OFFICE OF THE ASSISTANT SECRETARY FOR ADMINISTRATION (ASA)	no_exact_or_verified_match
+sam-org	sam-org/100090285	PENSION BENEFIT GUARANTY CORPORATION	duplicate_twin_non_fiscal_holder:sam-org/100090284
+sam-org	sam-org/100092850	OFFICE OF JOB CORPS	no_exact_or_verified_match
+sam-org	sam-org/100094132	LIBRARY OF CONGRESS	duplicate_twin_non_fiscal_holder:sam-org/100094131
+sam-org	sam-org/100108115	DEPARTMENTAL OFFICES	no_exact_or_verified_match
+sam-org	sam-org/100109415	OFFICE OF THE SECRETARY	no_exact_or_verified_match
+sam-org	sam-org/100112620	OFFICE OF THE CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100113310	OFFICE OF THE UNDER SECRETARY	no_exact_or_verified_match
+sam-org	sam-org/100113671	OFFICE OF THE GENERAL COUNSEL	no_exact_or_verified_match
+sam-org	sam-org/100113843	ADMINISTRATIVE REVIEW BOARD	no_exact_or_verified_match
+sam-org	sam-org/100113849	OFFICE OF THE INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/100113926	SPECIAL INSPECTOR GENERAL FOR THE TROUBLED ASSET RELIEF PROGRAM	no_exact_or_verified_match
+sam-org	sam-org/100114021	USDA, OFFICE OF COMMUNICATION	no_exact_or_verified_match
+sam-org	sam-org/100114027	USDA, OFFICE OF HUMAN RESOURCE MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100114029	USDA, OFFICE OF ASSISTANT SECRETARY OF CIVIL RIGHTS	no_exact_or_verified_match
+sam-org	sam-org/100114032	USDA, OFFICE OF HOMELAND SECURITY AND EMERGENCY COORDINATION	no_exact_or_verified_match
+sam-org	sam-org/100114034	USDA, NATIONAL APPEALS DIVISION	no_exact_or_verified_match
+sam-org	sam-org/100114036	USDA, OFFICE OF ADMINISTRATIVE LAW JUDGE	no_exact_or_verified_match
+sam-org	sam-org/100114038	USDA, OFFICE OF BUDGET AND PROGRAM ANALYSIS	no_exact_or_verified_match
+sam-org	sam-org/100114040	USDA, OFFICE OF THE CHIEF ECONOMIST	no_exact_or_verified_match
+sam-org	sam-org/100114042	USDA, OFFICE OF ETHICS	no_exact_or_verified_match
+sam-org	sam-org/100114044	USDA, OFFICE OF SECURITY SERVICES	no_exact_or_verified_match
+sam-org	sam-org/100114046	USDA, OFFICE OF SMALL AND DISADVANTAGED BUSINESS UTILIZATION	no_exact_or_verified_match
+sam-org	sam-org/100114048	USDA, OFFICE OF GENERAL COUNSEL	no_exact_or_verified_match
+sam-org	sam-org/100114050	USDA, OFFICE OF EXECUTIVE SECRETARIAT	no_exact_or_verified_match
+sam-org	sam-org/100114110	OFFICE OF THE CHIEF INFORMATION OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100114140	OFFICE OF THE INSPECTOR GENERAL FOR TAX ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100114210	WOODROW WILSON INTERNATIONAL CENTER FOR SCHOLARS	no_exact_or_verified_match
+sam-org	sam-org/100114303	NATIONAL GALLERY OF ART	no_exact_or_verified_match
+sam-org	sam-org/100114992	OFFICE OF PUBLIC AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100115218	OFFICE OF ADMINISTRATIVE LAW JUDGES	no_exact_or_verified_match
+sam-org	sam-org/100116100	WOMEN'S BUREAU	no_exact_or_verified_match
+sam-org	sam-org/100116202	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/100116252	INSULAR AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100116263	OFFICE OF THE SOLICITOR	no_exact_or_verified_match
+sam-org	sam-org/100120624	FEDERAL ACQUISITION SERVICE	no_exact_or_verified_match
+sam-org	sam-org/100120764	USDA, MANAGEMENT SERVICES	no_exact_or_verified_match
+sam-org	sam-org/100122042	OFFICE OF THE SOLICITOR	no_exact_or_verified_match
+sam-org	sam-org/100128542	USDA, OFFICE OF THE JUDICIAL OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100129718	OFFICE OF CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100129759	OFFICE OF CITIZEN SERVICES AND INNOVATIVE TECHNOLOGIES	no_exact_or_verified_match
+sam-org	sam-org/100138646	OFFICE OF CONGRESSIONAL AND INTERGOVERNMENTAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100139574	OFFICE OF CIVIL RIGHTS	no_exact_or_verified_match
+sam-org	sam-org/100140510	BUREAU OF INTERNATIONAL LABOR AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100141921	OFFICE OF THE CHIEF INFORMATION OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100142386	OFFICE OF THE ASSISTANT SECRETARY FOR POLICY	no_exact_or_verified_match
+sam-org	sam-org/100142498	OFF OF  CONGRESSIONAL AND INTERGOVERNMENTAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100143489	SURFACE TRANSPORTATION BOARD	duplicate_twin_non_fiscal_holder:sam-org/500037111
+sam-org	sam-org/100144022	OFFICE OF CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100145775	OFFICE OF THE SECRETARY OF LABOR	no_exact_or_verified_match
+sam-org	sam-org/100147884	OFFICE OF WORKERS COMPENSATION PROGRAM	no_exact_or_verified_match
+sam-org	sam-org/100148641	AGENCY FOR INTERNATIONAL DEVELOPMENT	duplicate_twin_non_fiscal_holder:sam-org/100148640
+sam-org	sam-org/100151899	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/100151964	IMMEDIATE OFFICE OF THE SECRETARY OF AGRICULTURE	no_exact_or_verified_match
+sam-org	sam-org/100166318	OFFICE OF THE INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/100167208	OFFICE OF ADMINISTRATIVE SERVICES	no_exact_or_verified_match
+sam-org	sam-org/100170337	OFFICE OF GENERAL COUNSEL	no_exact_or_verified_match
+sam-org	sam-org/100173615	GSA BOARD OF CONTRACT APPEALS	no_exact_or_verified_match
+sam-org	sam-org/100183365	OFFICE OF SMALL BUSINESS UTILIZATION	no_exact_or_verified_match
+sam-org	sam-org/100196117	U.S. EXPORT ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100212582	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/100212586	OFFICE OF HUMAN RESOURCES AND ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100212597	OFFICE OF GOVERNMENTAL AND PUBLIC AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100212906	OFFICE OF BILINGUAL EDUCATION AND MINORITY LANGUAGES AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100212950	OFFICE FOR CIVIL RIGHTS	no_exact_or_verified_match
+sam-org	sam-org/100212978	OFFICE OF SPECIAL EDUCATION AND REHABILITATIVE SERVICES	no_exact_or_verified_match
+sam-org	sam-org/100212981	OFFICE OF CAREER, TECHNICAL, AND ADULT EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/100212984	OFFICE OF ELEMENTARY AND SECONDARY EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/100213151	OFFICE OF EDUCATIONAL RESEARCH AND IMPROVEMENT	no_exact_or_verified_match
+sam-org	sam-org/100213182	OFFICE OF THE SECRETARY	no_exact_or_verified_match
+sam-org	sam-org/100500168	VIETNAM EDUCATION FOUNDATION	no_exact_or_verified_match
+sam-org	sam-org/100500176	ATF ACQUISITION AND PROPERTY MGMT DIV	no_exact_or_verified_match
+sam-org	sam-org/100525174	IMMEDIATE OFFICE OF ASST SEC FOR PUBLIC AND INTERGOVERNMENTAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525175	IMMEDIATE OFFICE OF THE ASST SECRETARY FOR INFORMATION AND TECHNOLOGY	no_exact_or_verified_match
+sam-org	sam-org/100525181	OFFICE OF THE SECRETARY	no_exact_or_verified_match
+sam-org	sam-org/100525182	OFFICE OF THE DEPUTY SECRETARY	no_exact_or_verified_match
+sam-org	sam-org/100525183	ASSISTANT SECRETARY FOR MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525184	ASSISTANT SECRETARY FOR PLANNING AND ANALYSIS	no_exact_or_verified_match
+sam-org	sam-org/100525185	ASSISTANT SECRETARY FOR PUBLIC AND INTERGOVERNMENT AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525186	ASSISTANT SECRETARY FOR CONGRESSIONAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525187	BOARD OF VETERANS APPEALS	no_exact_or_verified_match
+sam-org	sam-org/100525188	ASSISTANT SECRETARY FOR HUMAN RESOURCES AND ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100525189	BOARD OF CONTRACT APPEALS	no_exact_or_verified_match
+sam-org	sam-org/100525190	OFFICE OF SMALL AND DISADVANTAGED BUSINESS UTILIZATION	no_exact_or_verified_match
+sam-org	sam-org/100525191	UNDER SECRETARY FOR HEALTH/VETERANS HEALTH ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100525192	ACTUARIAL ANALYSIS AND DATA DEVELOPMENT SERVICE	no_exact_or_verified_match
+sam-org	sam-org/100525193	DEPUTY ASSISTANT SECRETARY FOR PROGRAM AND DATA ANALYSIS	no_exact_or_verified_match
+sam-org	sam-org/100525194	DEPUTY ASSISTANT SECRETARY FOR PLANNING AND EVALUATION	no_exact_or_verified_match
+sam-org	sam-org/100525195	IMMEDIATE OFFICE OF ASSISTANT SECRETARY FOR PLANNING AND ANALYSIS	no_exact_or_verified_match
+sam-org	sam-org/100525196	DEPUTY ASSISTANT SECRETARY FOR BUDGET	no_exact_or_verified_match
+sam-org	sam-org/100525197	ASSISTANT SECRETARY FOR FINANCIAL MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525198	IMMEDIATE OFFICE OF ASSISTANT SECRETARY FOR MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525199	DIRECTORY/NATIONAL CEMETERY ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100525200	DEPUTY ASSISTANT SECRETARY FOR EQUAL EMPLOYMENT OPPORTUNITY	no_exact_or_verified_match
+sam-org	sam-org/100525201	DEPUTY ASSISTANT SECRETARY ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100525202	DEPUTY ASSISTANT SECRETARY HUMAN RESOURCES MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525203	DEPUTY ASSISTANT SECRETARY FOR INTERGOVERNMENTAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525204	DEPUTY ASSISTANT SECRETARY FOR PUBLIC AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525205	UNDER SECRETARY FOR BENEFITS/VETERANS BENEFITS ADMINISTATION	no_exact_or_verified_match
+sam-org	sam-org/100525206	DEPUTY ASSISTANT SECRETARY FOR OFFICE OF RESOLUTION MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525207	DEPUTY ASSISTANT SECRETARY FOR ACQUISITION AND MATERIEL MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525208	DEPUTY ASSISTANT SECRETARY FOR SECURITY AND LAW ENFORCEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525209	IMMEDIATE OFFICE OF ASSISTANT SECRETARY FOR CONGRESSIONAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525242	FEDERAL PREVAILING RATE ADVISORY COMMITTEE	no_exact_or_verified_match
+sam-org	sam-org/100525243	PRESIDENT'S COMMISSION ON WHITE HOUSE FELLOWSHIPS	no_exact_or_verified_match
+sam-org	sam-org/100525244	PRESIDENT'S COMMISSION ON EXECUTIVE EXCHANGE	no_exact_or_verified_match
+sam-org	sam-org/100525245	DEPUTY ASSISTANT SECRETARY FOR CONGRESSIONAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525246	DEPUTY ASSISTANT SECRETARY FOR LEGISLATIVE AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525247	ASSISTANT SECRETARY FOR INFORMATION AND TECHNOLOGY	no_exact_or_verified_match
+sam-org	sam-org/100525248	DEPUTY ASSISTANT SECRETARY FOR INFORMATION AND TECHNOLOGY	no_exact_or_verified_match
+sam-org	sam-org/100525249	VETERANS DAY NATIONAL COMMITTEE	no_exact_or_verified_match
+sam-org	sam-org/100525250	FEDERAL EXECUTIVE BOARD-ALBUQUERQUE, NM	no_exact_or_verified_match
+sam-org	sam-org/100525251	FEDERAL EXECUTIVE BOARD-ATLANTA, GA	no_exact_or_verified_match
+sam-org	sam-org/100525252	FEDERAL EXECUTIVE BOARD-BALTIMORE, MD	no_exact_or_verified_match
+sam-org	sam-org/100525253	FEDERAL EXECUTIVE BOARD-BOSTON, MA	no_exact_or_verified_match
+sam-org	sam-org/100525254	FEDERAL EXECUTIVE BOARD-BUFFALO, NY	no_exact_or_verified_match
+sam-org	sam-org/100525255	FEDERAL EXECUTIVE BOARD-CHICAGO, IL	no_exact_or_verified_match
+sam-org	sam-org/100525256	FEDERAL EXECUTIVE BOARD-CINCINNATI, OH	no_exact_or_verified_match
+sam-org	sam-org/100525257	FEDERAL EXECUTIVE BOARD-CLEVELAND, OH	no_exact_or_verified_match
+sam-org	sam-org/100525258	FEDERAL EXECUTIVE BOARD-DALLAS-FT.WORTH, TX	no_exact_or_verified_match
+sam-org	sam-org/100525259	FEDERAL EXECUTIVE BOARD-DENVER, CO	no_exact_or_verified_match
+sam-org	sam-org/100525260	FEDERAL EXECUTIVE BOARD-DETROIT, MI	no_exact_or_verified_match
+sam-org	sam-org/100525261	FEDERAL EXECUTIVE BOARD-HONOLULU, HI	no_exact_or_verified_match
+sam-org	sam-org/100525262	FEDERAL EXECUTIVE BOARD-HOUSTON, TX	no_exact_or_verified_match
+sam-org	sam-org/100525263	FEDERAL EXECUTIVE BOARD-KANSAS CITY, KS	no_exact_or_verified_match
+sam-org	sam-org/100525264	FEDERAL EXECUTIVE BOARD-LOS ANGELES, CA	no_exact_or_verified_match
+sam-org	sam-org/100525265	FEDERAL EXECUTIVE BOARD-MIAMI, FL	no_exact_or_verified_match
+sam-org	sam-org/100525266	FEDERAL EXECUTIVE BOARD-NEWARK, NJ	no_exact_or_verified_match
+sam-org	sam-org/100525267	FEDERAL EXECUTIVE BOARD-NEW ORLEANS, LA	no_exact_or_verified_match
+sam-org	sam-org/100525268	FEDERAL EXECUTIVE BOARD-NEW YORK CITY, NY	no_exact_or_verified_match
+sam-org	sam-org/100525269	FEDERAL EXECUTIVE BOARD-OKLAHOMA, CITY, OK	no_exact_or_verified_match
+sam-org	sam-org/100525270	FEDERAL EXECUTIVE BOARD-PITTSBURGH, PA	no_exact_or_verified_match
+sam-org	sam-org/100525271	FEDERAL EXECUTIVE BOARD-PORTLAND, OR	no_exact_or_verified_match
+sam-org	sam-org/100525272	FEDERAL EXECUTIVE BOARD-ST. LOUIS, MO	no_exact_or_verified_match
+sam-org	sam-org/100525273	FEDERAL EXECUTIVE BOARD-SAN ANTONIO, TX	no_exact_or_verified_match
+sam-org	sam-org/100525274	FEDERAL EXECUTIVE BOARD-SAN FRANCISCO, CA	no_exact_or_verified_match
+sam-org	sam-org/100525275	FEDERAL EXECUTIVE BOARD-SEATTLE, WA	no_exact_or_verified_match
+sam-org	sam-org/100525276	FEDERAL EXECUTIVE BOARD-TWIN CITIES, MN	no_exact_or_verified_match
+sam-org	sam-org/100525281	PROGRAM SUPPORT CENTER	ambiguous_duplicate_fpds_under_same_parent: Both 100525281 (7565, USER SELECTABLE=FALSE) and 300000292 (7555, USER SELECTABLE=TRUE) are HHS 'PROGRAM SUPPORT CENTER' with identical 268 TAS; withheld pending owner review.
+sam-org	sam-org/100525284	ADMINISTRATIVE COMMITTEE OF THE FEDERAL REGISTER	no_exact_or_verified_match
+sam-org	sam-org/100525288	CHIEF ECONOMIST	no_exact_or_verified_match
+sam-org	sam-org/100525289	ASSISTANT SECRETARY FOR TECHNOLOGY POLICY	no_exact_or_verified_match
+sam-org	sam-org/100525290	OFFICE OF THE GENERAL COUNSEL	no_exact_or_verified_match
+sam-org	sam-org/100525291	OFFICE OF THE INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/100525292	DEPUTY COMMISSIONER - FINANCE, ASSESSMENT AND MANAGEMENT AND SENIOR FINANCIAL EXECUTIVE	no_exact_or_verified_match
+sam-org	sam-org/100525293	DEPUTY COMMISSIONER - PROGRAMS, POLICY, EVALUATION, AND COMMUNICATIONS	no_exact_or_verified_match
+sam-org	sam-org/100525294	DEPUTY COMMISSIONER - HUMAN RESOURCES	no_exact_or_verified_match
+sam-org	sam-org/100525295	DEPUTY COMMISSIONER - SYSTEMS	no_exact_or_verified_match
+sam-org	sam-org/100525296	DEPUTY COMMISSIONER - OPERATIONS	no_exact_or_verified_match
+sam-org	sam-org/100525297	OFFICE OF THE CHIEF ACTUARY	no_exact_or_verified_match
+sam-org	sam-org/100525298	DEPUTY COMMISSIONER - COMMUNICATIONS	no_exact_or_verified_match
+sam-org	sam-org/100525299	DEPUTY COMMISSIONER - DISABILITY AND INCOME SECURITY PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525300	OFFICE OF PLANNING, EVALUATION AND PROGRAM DEVELOPMENT	no_exact_or_verified_match
+sam-org	sam-org/100525301	OFFICE OF THE CHIEF INFORMATION OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100525302	OFFICE OF INNOVATION AND IMPROVEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525303	FEDERAL STUDENT AID	no_exact_or_verified_match
+sam-org	sam-org/100525306	FEDERAL INTERAGENCY COMMITTEE ON EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/100525328	JOINT CHIEFS OF STAFF, ORGANIZATION OF	no_exact_or_verified_match
+sam-org	sam-org/100525337	CENTER FOR WOMEN VETERANS	no_exact_or_verified_match
+sam-org	sam-org/100525338	OFFICE OF EMPLOYMENT DISCRIMINATION COMPLAINT ADJUDICATION	no_exact_or_verified_match
+sam-org	sam-org/100525339	SPECIAL ASSISTANT FOR VETERANS SERVICE ORGANIZATION LIAISON	no_exact_or_verified_match
+sam-org	sam-org/100525340	CHIEF OF STAFF	no_exact_or_verified_match
+sam-org	sam-org/100525341	ASSOCIATE DEPUTY FOR LABOR - MANAGEMENT RELATIONS	no_exact_or_verified_match
+sam-org	sam-org/100525342	DEPUTY ASSISTANT SECRETARY FOR SECURITY PREPAREDNESS	no_exact_or_verified_match
+sam-org	sam-org/100525343	DEPUTY ASSISTANT SECRETARY FOR SECURITY AND LAW ENFORCEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525347	OFFICE OF PUBLIC HEALTH AND SCIENCE	no_exact_or_verified_match
+sam-org	sam-org/100525348	SCHOOL SUPPORT AND TECHNOLOGY PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525366	NATIONAL ARCHIVES TRUST FUND BOARD	no_exact_or_verified_match
+sam-org	sam-org/100525370	IMMEDIATE OFFICE OF ASST SECRETARY FOR HUMAN RESOURCES AND ADMIN	no_exact_or_verified_match
+sam-org	sam-org/100525371	FEDERAL EXECUTIVE BOARD-PHILADELPHIA, PA	no_exact_or_verified_match
+sam-org	sam-org/100525372	OFFICE OF THE COMMISSIONER	no_exact_or_verified_match
+sam-org	sam-org/100525374	DEPUTY COMMISSIONER - LEGISLATION AND CONGRESSIONAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525378	COMMISSION ON THE INTELLIGENCE CAPABILITIES OF THE U.S REGARDING WEAPONS OF MASS DESTRUCTION	no_exact_or_verified_match
+sam-org	sam-org/100525379	POSTAL UNION OF THE AMERICAS AND SPAIN AND PORTUGAL	no_exact_or_verified_match
+sam-org	sam-org/100525380	ECONOMICS AND STATISTICS ADMINISTRATION/UNDER SECRETARY FOR ECONOMIC AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525381	FEDERAL LIBRARY & INFORMATION CENTER COMMITTEE	no_exact_or_verified_match
+sam-org	sam-org/100525382	OFFICE OF COMPLIANCE	no_exact_or_verified_match
+sam-org	sam-org/100525383	U.S. CAPITOL PRESERVATION COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/100525384	PERMANENT COMMITTEE FOR THE OLIVER WENDELL HOLMES DEVISE	no_exact_or_verified_match
+sam-org	sam-org/100525387	OFFICE OF HOMELAND SECURITY	no_exact_or_verified_match
+sam-org	sam-org/100525388	WHITE HOUSE COMMISSION ON PRESIDENTIAL SCHOLARS	no_exact_or_verified_match
+sam-org	sam-org/100525389	OFFICE OF CIVIL RIGHTS	no_exact_or_verified_match
+sam-org	sam-org/100525390	OFFICE OF THE GENERAL COUNSEL	no_exact_or_verified_match
+sam-org	sam-org/100525392	EXPORT ADMINISTRATION REVIEW BOARD	no_exact_or_verified_match
+sam-org	sam-org/100525396	CITIZENS' STAMP ADVISORY COMMITTEE	no_exact_or_verified_match
+sam-org	sam-org/100525419	INTERNATIONAL BOUNDARY COMMISSION: U.S. AND CANADA	no_exact_or_verified_match
+sam-org	sam-org/100525423	WEST AFRICAN RICE DEVELOPMENT ASSOCIATION	no_exact_or_verified_match
+sam-org	sam-org/100525424	INTERNATIONAL DEVELOPMENT ASSOCIATION	no_exact_or_verified_match
+sam-org	sam-org/100525425	AFRICAN DEVELOPMENT FUND	no_exact_or_verified_match
+sam-org	sam-org/100525426	ASIAN DEVELOPMENT BANK	no_exact_or_verified_match
+sam-org	sam-org/100525427	INTERNATIONAL FINANCE CORPORATION	no_exact_or_verified_match
+sam-org	sam-org/100525428	INTERNATIONAL FUND FOR AGRICULTURAL DEVELOPMENT	no_exact_or_verified_match
+sam-org	sam-org/100525429	INTER-AMERICAN DEVELOPMENT BANK	no_exact_or_verified_match
+sam-org	sam-org/100525430	INTERNATIONAL MONETARY FUND	no_exact_or_verified_match
+sam-org	sam-org/100525431	INTERNATL BANK FOR RECONSTRUCTION & DEV (WORLD BANK)	no_exact_or_verified_match
+sam-org	sam-org/100525432	CONSULTATIVE GROUP ON INTERNATIONAL AGRICULTURAL RESEARCH	no_exact_or_verified_match
+sam-org	sam-org/100525433	MULTINATIONAL FORCE AND OBSERVERS	no_exact_or_verified_match
+sam-org	sam-org/100525434	CONVNTN ON INTERNATL TRD IN ENDANGERED SPECIES OF WILD FAUN	no_exact_or_verified_match
+sam-org	sam-org/100525435	PRESIDENT OF THE UNITED STATES	no_exact_or_verified_match
+sam-org	sam-org/100525436	EXECUTIVE RESIDENCE AT THE WHITE HOUSE	no_exact_or_verified_match
+sam-org	sam-org/100525437	NATIONAL CRITICAL MATERIALS COUNCIL	no_exact_or_verified_match
+sam-org	sam-org/100525438	WHITE HOUSE CONFERENCE ON INDIAN EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/100525439	INTL DEVELOPMENT COOPERATION AGENCY (EXCLUDES OPIC)	non_emission_batch2_fr258: FR 258 (International Development Cooperation Agency) is deferred in agency-registry-non-emissions.parquet (batch2:fr258).
+sam-org	sam-org/100525440	OFFICE OF THE DIRECTOR, IDCA	no_exact_or_verified_match
+sam-org	sam-org/100525441	DEVELOPMENT COORDINATION COMMITTEE	no_exact_or_verified_match
+sam-org	sam-org/100525443	PERMANENT COMMITTEE FOR THE OLIVER WENDELL HOLMES DEVISE	no_exact_or_verified_match
+sam-org	sam-org/100525444	COMPTROLLER GENERAL OF THE UNITED STATES	no_exact_or_verified_match
+sam-org	sam-org/100525452	OFFICE OF THE CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+sam-org	sam-org/100525453	OFFICE OF LEGISLATION AND CONGRESSIONAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/100525454	OFFICE OF POLICY AND PLANNING	no_exact_or_verified_match
+sam-org	sam-org/100525455	NATIONAL INSTITUTE ON DISABILITY AND REHABILITATION RESEARCH	no_exact_or_verified_match
+sam-org	sam-org/100525456	REHABILITATIVE SERVICES ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/100525457	OFFICE OF SPECIAL EDUCATION PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525458	IMMED OFF OF THE ASST SEC FOR SPECIAL EDUC AND REHAB SERVICES	no_exact_or_verified_match
+sam-org	sam-org/100525459	FUND FOR THE IMPROVEMENT OF POSTSECONDARY EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/100525460	STUDENT FINANCIAL ASSISTANCE PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525461	IMMEDIATE OFF OF THE ASST SEC FOR EDUCATIONAL RESEARCH AND IMPROVEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525462	OFFICE OF HIGHER EDUCATION PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525463	OFFICE OF POSTSECONDARY EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/100525464	NATIONAL INSTITUTE OF EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/100525465	EDUCATION PROFESSIONAL DEVELOPMENT AND DISSEMINATION PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525466	NATIONAL CENTER FOR EDUCATION STATISTICS	no_exact_or_verified_match
+sam-org	sam-org/100525467	COMPENSATORY EDUCATION PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525468	IMMED OFF OF THE ASST SEC FOR ELEMENTARY AND SECONDARY EDUC	no_exact_or_verified_match
+sam-org	sam-org/100525469	MIGRANT EDUCATION PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525470	STATE AND LOCAL EDUCATION PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525471	INDIAN EDUCATION PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525472	ADVISORY COUNCILS AND COMMITTEES	no_exact_or_verified_match
+sam-org	sam-org/100525473	STUDENT LOAN MARKETING ASSOCIATION	no_exact_or_verified_match
+sam-org	sam-org/100525474	AMERICAN PRINTING HOUSE FOR THE BLIND	no_exact_or_verified_match
+sam-org	sam-org/100525475	GALLAUDET COLLEGE	no_exact_or_verified_match
+sam-org	sam-org/100525476	HOWARD UNIVERSITY	no_exact_or_verified_match
+sam-org	sam-org/100525477	NATIONAL TECHNICAL INSTITUTE FOR THE DEAF	no_exact_or_verified_match
+sam-org	sam-org/100525516	OFFICE OF OPERATIONS	parent_mismatch: GSA 'OFFICE OF OPERATIONS' (4719) is not USDA 'Operations Office' (100525711, 12B4).
+sam-org	sam-org/100525618	OFFICE OF REGIONAL ADMINISTRATOR, REGION 6	no_exact_or_verified_match
+sam-org	sam-org/100525619	OFFICE OF REGIONAL ADMINISTRATOR, REGION 7	no_exact_or_verified_match
+sam-org	sam-org/100525620	OFFICE OF REGIONAL ADMINISTRATOR, REGION 8	no_exact_or_verified_match
+sam-org	sam-org/100525621	OFFICE OF REGIONAL ADMINISTRATOR, REGION 9	no_exact_or_verified_match
+sam-org	sam-org/100525622	OFFICE OF REGIONAL ADMINISTRATOR, REGION 10	no_exact_or_verified_match
+sam-org	sam-org/100525623	OFFICE OF REGIONAL ADMINISTRATOR, REGION 1	no_exact_or_verified_match
+sam-org	sam-org/100525624	OFFICE OF REGIONAL ADMINISTRATOR, REGION 2	no_exact_or_verified_match
+sam-org	sam-org/100525625	OFFICE OF REGIONAL ADMINISTRATOR, REGION 3	no_exact_or_verified_match
+sam-org	sam-org/100525626	OFFICE OF REGIONAL ADMINISTRATOR, REGION 4	no_exact_or_verified_match
+sam-org	sam-org/100525627	OFFICE OF REGIONAL ADMINISTRATOR, REGION 5	no_exact_or_verified_match
+sam-org	sam-org/100525629	GORGAS MEMORIAL INST OF TROPICAL AND PREVENTATIVE MEDICINE	no_exact_or_verified_match
+sam-org	sam-org/100525635	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/100525648	FEDERAL HOME LOAN BANKS	no_exact_or_verified_match
+sam-org	sam-org/100525664	SMITHSONIAN INSTITUTION, EXC UNITS ADMIN UNDER SEP BRD OF TR	no_exact_or_verified_match
+sam-org	sam-org/100525665	ASSISTANT SECRETARY FOR ACQUISITION AND FACILITIES	no_exact_or_verified_match
+sam-org	sam-org/100525676	UNDER SECRETARY FOR FOOD SAFETY	no_exact_or_verified_match
+sam-org	sam-org/100525709	ASSISTANT SECRETARY FOR CONGRESSIONAL RELATIONS	no_exact_or_verified_match
+sam-org	sam-org/100525710	OFFICE OF EXECUTIVE OPERATIONS	no_exact_or_verified_match
+sam-org	sam-org/100525712	POLICY, ANALYSIS, AND COORDINATION CENTER	no_exact_or_verified_match
+sam-org	sam-org/100525713	MANAGEMENT SUPPORT STAFF	no_exact_or_verified_match
+sam-org	sam-org/100525714	USDA, CORRESPONDENCE MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525715	UNDER SECRETARY FOR NATURAL RESOURCES AND ENVIRONMENT	no_exact_or_verified_match
+sam-org	sam-org/100525717	UNDER SECRETARY FOR RURAL DEVELOPMENT	no_exact_or_verified_match
+sam-org	sam-org/100525718	ALTERNATIVE AGRICULTURAL RESEARCH AND COMMERCIALIZATION CENTER	no_exact_or_verified_match
+sam-org	sam-org/100525719	NATIONAL SHEEP INDUSTRY IMPROVEMENT CENTER	no_exact_or_verified_match
+sam-org	sam-org/100525720	UNDER SECRETARY FOR FOOD, NUTRITION, AND CONSUMER SERVICES	no_exact_or_verified_match
+sam-org	sam-org/100525721	CENTER FOR NUTRITION POLICY AND PROMOTION	no_exact_or_verified_match
+sam-org	sam-org/100525722	UNDER SECRETARY FOR RESEARCH, EDUCATION, AND ECONOMICS	no_exact_or_verified_match
+sam-org	sam-org/100525723	ASSISTANT SECRETARY FOR MARKETING AND REGULATORY PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/100525773	PENTAGON FORCE PROTECTION AGENCY	no_exact_or_verified_match
+sam-org	sam-org/100525800	OFFICE OF LOCAL DEFENSE COMMUNITY COOPERATION	no_exact_or_verified_match
+sam-org	sam-org/100525801	U.S. COURT OF APPEALS FOR THE ARMED FORCES	no_exact_or_verified_match
+sam-org	sam-org/100525832	BUREAU OF INTERNATIONAL SECURITY AND NONPROLIFERATION	no_exact_or_verified_match
+sam-org	sam-org/100525858	OMB, EXCEPT DIRECTOR	no_exact_or_verified_match
+sam-org	sam-org/100525859	LIBRARY OF CONGRESS TRUST FUND BOARD	no_exact_or_verified_match
+sam-org	sam-org/100525870	OFFICE OF HUMAN RESOURCES MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/100525871	CENTER FOR FAITH-BASED AND NEIGHBORHOOD PARTNERSHIPS (CFBNP)	no_exact_or_verified_match
+sam-org	sam-org/100525872	DEPARTMENTAL APPEALS BOARD (DAB)	no_exact_or_verified_match
+sam-org	sam-org/100525873	OFFICE OF GLOBAL AFFAIRS (OGA)	no_exact_or_verified_match
+sam-org	sam-org/100525874	OFFICE OF THE NATIONAL COORDINATOR FOR HEALTH INFORMATION TECHNOLOGY (ONC)	no_exact_or_verified_match
+sam-org	sam-org/100525881	OFFICE OF THE DEPUTY SECRETARY	no_exact_or_verified_match
+sam-org	sam-org/100525882	OFFICE OF ENGLISH LANGUAGE ACQUISITION	no_exact_or_verified_match
+sam-org	sam-org/300000001	THE LEGISLATIVE BRANCH	no_exact_or_verified_match
+sam-org	sam-org/300000002	SENATE, THE	no_exact_or_verified_match
+sam-org	sam-org/300000003	HOUSE OF REPRESENTATIVES, THE	duplicate_twin_non_fiscal_holder:sam-org/500048627
+sam-org	sam-org/300000008	BOTANIC GARDEN	no_exact_or_verified_match
+sam-org	sam-org/300000009	Congressional Office for International Leadership	no_exact_or_verified_match
+sam-org	sam-org/300000010	THE JUDICIAL BRANCH	no_exact_or_verified_match
+sam-org	sam-org/300000011	SUPREME COURT OF THE UNITED STATES	no_exact_or_verified_match
+sam-org	sam-org/300000012	U.S. COURTS OF APPEALS-JUDICIAL CIRCUITS (EXCEPT FED CIR)	no_exact_or_verified_match
+sam-org	sam-org/300000013	U.S. COURT OF APPEALS FOR THE FEDERAL CIRCUIT	no_exact_or_verified_match
+sam-org	sam-org/300000014	U.S. COURT OF INTERNATIONAL TRADE	no_exact_or_verified_match
+sam-org	sam-org/300000015	ADMINISTRATIVE OFFICE OF THE U.S. COURTS	duplicate_twin_non_fiscal_holder:sam-org/300000117
+sam-org	sam-org/300000016	FEDERAL JUDICIAL CENTER	no_exact_or_verified_match
+sam-org	sam-org/300000019	U.S. TAX COURT	no_exact_or_verified_match
+sam-org	sam-org/300000024	J. F. KENNEDY CENTER FOR THE PERFORMING ARTS	no_exact_or_verified_match
+sam-org	sam-org/300000027	INDIAN LAW AND ORDER COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/300000030	INTER-AGENCY COUNCIL FOR HOMELESS	no_exact_or_verified_match
+sam-org	sam-org/300000032	INTERAGENCY COUNCIL ON THE HOMELESS	no_exact_or_verified_match
+sam-org	sam-org/300000033	SECURITIES INVESTOR PROTECTION CORPORATION	no_exact_or_verified_match
+sam-org	sam-org/300000035	OFF OF THE FED INSPECTOR FOR THE AK NATURAL GAS TRANSPORT	no_exact_or_verified_match
+sam-org	sam-org/300000040	OFFICE OF SPECIAL COUNSEL	duplicate_twin_non_fiscal_holder:sam-org/300000256
+sam-org	sam-org/300000043	CHRISTOPHER COLUMBUS FELLOWSHIP FOUNDATION	no_exact_or_verified_match
+sam-org	sam-org/300000045	FEDERAL HOME LOAN BANK BOARD	no_exact_or_verified_match
+sam-org	sam-org/300000046	ARMED FORCES RETIREMENT HOME	duplicate_twin_non_fiscal_holder:sam-org/300000312
+sam-org	sam-org/300000060	INTELLIGENCE COMMUNITY MANAGEMENT ACCOUNT	no_exact_or_verified_match
+sam-org	sam-org/300000064	UNITED STATES HOLOCAUST MEMORIAL MUSEUM	no_exact_or_verified_match
+sam-org	sam-org/300000070	MORRIS K. UDALL SCHOLARSHIP AND EXCELLENCE IN NATIONAL ENVIRONMENTAL POLICY FOUNDATION	non_emission_held_fr296: same:fr296:fh:300000070 is heldForStatutoryRenameBasis in agency-registry-non-emissions.parquet.
+sam-org	sam-org/300000073	INTERAGENCY COUNCIL ON THE HOMELESS	no_exact_or_verified_match
+sam-org	sam-org/300000082	UNITED MINE WORKERS OF AMERICA BENEFIT FUNDS	no_exact_or_verified_match
+sam-org	sam-org/300000083	U.S. COURT OF VETERAN APPEALS	no_exact_or_verified_match
+sam-org	sam-org/300000101	CONGRESS, GENERALLY, NO ADDITIONAL SPECIFICATION AVAILABLE	no_exact_or_verified_match
+sam-org	sam-org/300000102	SENATE, THE	no_exact_or_verified_match
+sam-org	sam-org/300000104	JOINT HOUSE AND SENATE ENTITIES	no_exact_or_verified_match
+sam-org	sam-org/300000105	ARCHITECT OF THE CAPITOL	duplicate_twin_non_fiscal_holder:sam-org/300000004
+sam-org	sam-org/300000106	UNITED STATES GOVERNMENT PUBLISHING OFFICE	duplicate_twin_non_fiscal_holder:sam-org/300000005
+sam-org	sam-org/300000107	GOVERNMENT ACCOUNTABILITY OFFICE	duplicate_twin_of_existing_bridge:government-accountability-office
+sam-org	sam-org/300000108	GAO, EXCEPT COMPTROLLER GENERAL	no_exact_or_verified_match
+sam-org	sam-org/300000109	CONGRESSIONAL BUDGET OFFICE	duplicate_twin_non_fiscal_holder:sam-org/300000007
+sam-org	sam-org/300000110	BOTANIC GARDEN	no_exact_or_verified_match
+sam-org	sam-org/300000111	OPEN WORLD LEADERSHIP CENTER	no_exact_or_verified_match
+sam-org	sam-org/300000112	THE JUDICIAL BRANCH	no_exact_or_verified_match
+sam-org	sam-org/300000113	SUPREME COURT OF THE UNITED STATES	no_exact_or_verified_match
+sam-org	sam-org/300000114	U.S. COURTS OF APPEALS-JUDICIAL CIRCUITS (EXCEPT FED CIR)	no_exact_or_verified_match
+sam-org	sam-org/300000115	U.S. COURT OF APPEALS FOR THE FEDERAL CIRCUIT	no_exact_or_verified_match
+sam-org	sam-org/300000116	U.S. COURT OF INTERNATIONAL TRADE	no_exact_or_verified_match
+sam-org	sam-org/300000118	FEDERAL JUDICIAL CENTER	no_exact_or_verified_match
+sam-org	sam-org/300000119	CHIEF JUSTICE OF THE UNITED STATES	no_exact_or_verified_match
+sam-org	sam-org/300000120	ASSOCIATE JUSTICES OF THE SUPREME COURT	no_exact_or_verified_match
+sam-org	sam-org/300000121	SUPREME COURT, EXCEPT JUSTICES	no_exact_or_verified_match
+sam-org	sam-org/300000123	EXECUTIVE OFFICE OF THE PRESIDENT	duplicate_twin_non_fiscal_holder:sam-org/100041854
+sam-org	sam-org/300000130	COUNCIL OF ECONOMIC ADVISORS	no_exact_or_verified_match
+sam-org	sam-org/300000133	DIRECTOR, OMB	no_exact_or_verified_match
+sam-org	sam-org/300000137	INTER-AMERICAN FOUNDATION	duplicate_twin_non_fiscal_holder:sam-org/500037110
+sam-org	sam-org/300000138	PEACE CORPS	duplicate_twin_non_fiscal_holder:sam-org/100007189
+sam-org	sam-org/300000139	UNITED STATES TRADE AND DEVELOPMENT AGENCY	duplicate_twin_non_fiscal_holder:sam-org/300000017
+sam-org	sam-org/300000140	OFFICE OF THE VICE PRESIDENT OF THE UNITED STATES	no_exact_or_verified_match
+sam-org	sam-org/300000150	USDA, BOARD OF CONTRACT APPEALS	no_exact_or_verified_match
+sam-org	sam-org/300000153	USDA, OFFICE OF CONGRESSIONAL RELATIONS	no_exact_or_verified_match
+sam-org	sam-org/300000154	COMMERCE, DEPARTMENT OF	duplicate_twin_of_existing_bridge:commerce-department
+sam-org	sam-org/300000155	OFFICE OF THE CHIEF FINANCIAL OFFICER & ASSISTANT SECRETARY FOR ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/300000157	ECONOMIC AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/300000159	TECHNOLOGY ADMINSTRATION	no_exact_or_verified_match
+sam-org	sam-org/300000160	INTERIOR, DEPARTMENT OF THE	duplicate_twin_non_fiscal_holder:sam-org/100010393
+sam-org	sam-org/300000161	CENTRAL UTAH PROJECT COMPLETION ACT OFFICE	no_exact_or_verified_match
+sam-org	sam-org/300000164	BUREAU OF TRUST FUNDS ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/300000171	JUSTICE, DEPARTMENT OF	duplicate_twin_non_fiscal_holder:sam-org/100011955
+sam-org	sam-org/300000172	OFFICES, BOARDS AND DIVISIONS	no_exact_or_verified_match
+sam-org	sam-org/300000173	OFFICE OF THE INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/300000177	LABOR, DEPARTMENT OF	duplicate_twin_non_fiscal_holder:sam-org/100012049
+sam-org	sam-org/300000189	POSTAL SERVICE	duplicate_twin_non_fiscal_holder:sam-org/300000018
+sam-org	sam-org/300000190	STATE, DEPARTMENT OF	duplicate_twin_non_fiscal_holder:sam-org/100012062
+sam-org	sam-org/300000191	BUREAU OF ECONOMIC AND BUSINESS AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/300000192	BUREAU OF POLITICO-MILITARY AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/300000202	U.S. TAX COURT	no_exact_or_verified_match
+sam-org	sam-org/300000203	NATIONAL CREDIT UNION ADMINISTRATION	duplicate_twin_of_existing_bridge:national-credit-union-administration
+sam-org	sam-org/300000204	FEDERAL RETIREMENT THRIFT INVESTMENT BOARD	duplicate_twin_non_fiscal_holder:sam-org/300000022
+sam-org	sam-org/300000205	FEDERAL COMMUNICATIONS COMMISSION	duplicate_twin_of_existing_bridge:federal-communications-commission
+sam-org	sam-org/300000206	SOCIAL SECURITY ADMINISTRATION	duplicate_twin_non_fiscal_holder:sam-org/100012403
+sam-org	sam-org/300000207	FEDERAL TRADE COMMISSION	duplicate_twin_of_existing_bridge:federal-trade-commission
+sam-org	sam-org/300000208	INTERSTATE COMMERCE COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000023
+sam-org	sam-org/300000209	NUCLEAR REGULATORY COMMISSION	duplicate_twin_of_existing_bridge:nuclear-regulatory-commission
+sam-org	sam-org/300000210	SMITHSONIAN INSTITUTION	duplicate_twin_non_fiscal_holder:sam-org/100076256
+sam-org	sam-org/300000211	J. F. KENNEDY CENTER FOR THE PERFORMING ARTS	no_exact_or_verified_match
+sam-org	sam-org/300000212	NATIONAL GALLERY OF ART	no_exact_or_verified_match
+sam-org	sam-org/300000213	INTERNATIONAL TRADE COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000025
+sam-org	sam-org/300000214	VETERANS AFFAIRS, DEPARTMENT OF	duplicate_twin_non_fiscal_holder:sam-org/100006568
+sam-org	sam-org/300000215	GENERAL COUNSEL	no_exact_or_verified_match
+sam-org	sam-org/300000216	INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/300000217	CENTER FOR MINORITY VETERANS	no_exact_or_verified_match
+sam-org	sam-org/300000218	MERIT SYSTEMS PROTECTION BOARD	duplicate_twin_of_existing_bridge:merit-systems-protection-board
+sam-org	sam-org/300000219	EQUAL EMPLOYMENT OPPORTUNITY COMMISSION	duplicate_twin_of_existing_bridge:equal-employment-opportunity-commission
+sam-org	sam-org/300000221	GENERAL SERVICES ADMINISTRATION	duplicate_twin_of_existing_bridge:general-services-administration
+sam-org	sam-org/300000222	IMMEDIATE OFFICE OF THE ADMINISTRATOR	no_exact_or_verified_match
+sam-org	sam-org/300000223	OFFICE OF PUBLIC AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/300000224	INFORMATION SECURITY OVERSIGHT OFFICE	parent_mismatch: Legacy GSA 'INFORMATION SECURITY OVERSIGHT OFFICE' (4710) is not NARA-parented FR 243 (100525283, 8852).
+sam-org	sam-org/300000225	OFFICE OF POLICY ANALYSIS	no_exact_or_verified_match
+sam-org	sam-org/300000226	OFFICE OF ACQUISITION POLICY	no_exact_or_verified_match
+sam-org	sam-org/300000227	OFFICE OF ETHICS AND CIVIL RIGHTS	no_exact_or_verified_match
+sam-org	sam-org/300000228	INFORMATION TECHNOLOGY SERVICE	no_exact_or_verified_match
+sam-org	sam-org/300000229	OFFICE OF REGIONAL ADMINISTRATORS	no_exact_or_verified_match
+sam-org	sam-org/300000230	FEDERAL PROPERTY RESOURCES SERVICE	no_exact_or_verified_match
+sam-org	sam-org/300000231	OFFICE OF SMALL BUSINESS UTILIZATION	no_exact_or_verified_match
+sam-org	sam-org/300000232	OFFICE OF CHILDCARE	no_exact_or_verified_match
+sam-org	sam-org/300000233	OFFICE OF SMART CARD INITIATIVES	no_exact_or_verified_match
+sam-org	sam-org/300000234	OFFICE OF MISSION ASSURANCE	no_exact_or_verified_match
+sam-org	sam-org/300000235	OFFICE OF COMMUNICATIONS AND MARKETING	no_exact_or_verified_match
+sam-org	sam-org/300000236	TECHNOLOGY TRANSFORMATION SERVICE	no_exact_or_verified_match
+sam-org	sam-org/300000237	INDIAN LAW AND ORDER COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/300000238	STATE JUSTICE INSTITUTE	duplicate_twin_non_fiscal_holder:sam-org/300000028
+sam-org	sam-org/300000239	OFFICE OF NAVAJO AND HOPI INDIAN RELOCATION	duplicate_twin_non_fiscal_holder:sam-org/300000029
+sam-org	sam-org/300000240	INTER-AGENCY COUNCIL FOR HOMELESS	no_exact_or_verified_match
+sam-org	sam-org/300000241	NUCLEAR WASTE TECHNICAL REVIEW BOARD	duplicate_twin_non_fiscal_holder:sam-org/300000031
+sam-org	sam-org/300000242	INTERAGENCY COUNCIL ON THE HOMELESS	no_exact_or_verified_match
+sam-org	sam-org/300000243	NATIONAL SCIENCE FOUNDATION	duplicate_twin_non_fiscal_holder:sam-org/100011765
+sam-org	sam-org/300000244	SECURITIES AND EXCHANGE COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/100039806
+sam-org	sam-org/300000245	SECURITIES INVESTOR PROTECTION CORPORATION	no_exact_or_verified_match
+sam-org	sam-org/300000246	FEDERAL DEPOSIT INSURANCE CORPORATION	duplicate_twin_of_existing_bridge:federal-deposit-insurance-corporation
+sam-org	sam-org/300000247	OFF OF THE FED INSPECTOR FOR THE AK NATURAL GAS TRANSPORT	no_exact_or_verified_match
+sam-org	sam-org/300000249	FEDERAL LABOR RELATIONS AUTHORITY	duplicate_twin_non_fiscal_holder:sam-org/300000037
+sam-org	sam-org/300000250	CENTRAL INTELLIGENCE AGENCY	duplicate_twin_non_fiscal_holder:sam-org/300000038
+sam-org	sam-org/300000254	RAILROAD RETIREMENT BOARD	duplicate_twin_non_fiscal_holder:sam-org/100188643
+sam-org	sam-org/300000255	CONSUMER PRODUCT SAFETY COMMISSION	duplicate_twin_of_existing_bridge:consumer-product-safety-commission
+sam-org	sam-org/300000257	NATIONAL LABOR RELATIONS BOARD	duplicate_twin_non_fiscal_holder:sam-org/100188615
+sam-org	sam-org/300000258	TENNESSEE VALLEY AUTHORITY	duplicate_twin_non_fiscal_holder:sam-org/300000041
+sam-org	sam-org/300000259	FEDERAL MARITIME COMMISSION	duplicate_twin_of_existing_bridge:federal-maritime-commission
+sam-org	sam-org/300000260	ENVIRONMENTAL PROTECTION AGENCY	duplicate_twin_of_existing_bridge:environmental-protection-agency
+sam-org	sam-org/300000267	TRANSPORTATION, DEPARTMENT OF	duplicate_twin_non_fiscal_holder:sam-org/100000136
+sam-org	sam-org/300000269	HOMELAND SECURITY, DEPARTMENT OF	duplicate_twin_of_existing_bridge:homeland-security-department
+sam-org	sam-org/300000270	IMMEDIATE OFFICE OF THE SECRETARY	no_exact_or_verified_match
+sam-org	sam-org/300000271	OFFICE OF INTELLIGENCE AND ANALYSIS	no_exact_or_verified_match
+sam-org	sam-org/300000272	SCIENCE AND TECHNOLOGY	no_exact_or_verified_match
+sam-org	sam-org/300000273	OFFICE OF THE UNDER SECRETARY FOR MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/300000277	OFFICE OF THE CHIEF PROCUREMENT OFFICER	no_exact_or_verified_match
+sam-org	sam-org/300000278	OFFICE OF THE CHIEF FINANCIAL OFFICER	no_exact_or_verified_match
+sam-org	sam-org/300000279	OFFICE OF THE CHIEF READINESS SUPPORT OFFICER	no_exact_or_verified_match
+sam-org	sam-org/300000280	OFFICE OF THE CHIEF INFORMATION OFFICER	no_exact_or_verified_match
+sam-org	sam-org/300000281	OFFICE OF THE CHIEF HUMAN CAPITAL OFFICER	no_exact_or_verified_match
+sam-org	sam-org/300000282	OFFICE OF THE CHIEF SECURITY OFFICER	no_exact_or_verified_match
+sam-org	sam-org/300000283	SMALL BUSINESS ADMINISTRATION	duplicate_twin_non_fiscal_holder:sam-org/100037917
+sam-org	sam-org/300000284	AMERICAN BATTLE MONUMENTS COMMISSION	duplicate_twin_of_existing_bridge:american-battle-monuments-commission
+sam-org	sam-org/300000285	HEALTH AND HUMAN SERVICES, DEPARTMENT OF	duplicate_twin_of_existing_bridge:health-and-human-services-department
+sam-org	sam-org/300000286	OFFICE OF INTERGOVERNMENTAL AND EXTERNAL AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/300000287	OFFICE OF THE SECRETARY OF HEALTH AND HUMAN SERVICES	no_exact_or_verified_match
+sam-org	sam-org/300000288	U.S. OFFICE OF CONSUMER AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/300000290	FAMILY SUPPORT ADMINISTRATION	no_exact_or_verified_match
+sam-org	sam-org/300000291	OFFICE OF HUMAN DEVELOPMENT SERVICES	no_exact_or_verified_match
+sam-org	sam-org/300000292	PROGRAM SUPPORT CENTER	ambiguous_duplicate_fpds_under_same_parent: Both 100525281 (7565, USER SELECTABLE=FALSE) and 300000292 (7555, USER SELECTABLE=TRUE) are HHS 'PROGRAM SUPPORT CENTER' with identical 268 TAS; withheld pending owner review.
+sam-org	sam-org/300000293	NAT CENTER FOR HEALTH SERV RESEARCH AND HEALTH CARE TECH ASSES	no_exact_or_verified_match
+sam-org	sam-org/300000294	NATIONAL CENTER FOR HEALTH STATISTICS	no_exact_or_verified_match
+sam-org	sam-org/300000295	OFFICE OF THE ASSISTANT SECRETARY FOR FINANCIAL RESOURCES (ASFR)	no_exact_or_verified_match
+sam-org	sam-org/300000296	OFFICE OF MEDICARE HEARINGS AND APPEALS (OMHA)	no_exact_or_verified_match
+sam-org	sam-org/300000298	CHRISTOPHER COLUMBUS FELLOWSHIP FOUNDATION	no_exact_or_verified_match
+sam-org	sam-org/300000299	FARM CREDIT ADMINISTRATION	duplicate_twin_non_fiscal_holder:sam-org/300000044
+sam-org	sam-org/300000300	BANKS FOR COOPERATIVES (13)	no_exact_or_verified_match
+sam-org	sam-org/300000301	FEDERAL INTERMEDIATE CREDIT BANKS (12)	no_exact_or_verified_match
+sam-org	sam-org/300000302	FARM CREDIT BANKS	no_exact_or_verified_match
+sam-org	sam-org/300000303	FEDERAL LAND BANKS (12)	no_exact_or_verified_match
+sam-org	sam-org/300000304	FARM CREDIT SYSTEM FINANCIAL ASSISTANCE CORPORATION	no_exact_or_verified_match
+sam-org	sam-org/300000305	FEDERAL LAND BANK ASSOCIATIONS	no_exact_or_verified_match
+sam-org	sam-org/300000307	FEDERAL AGRICULTURAL MORTGAGE CORPORATION (FARMER MAC)	no_exact_or_verified_match
+sam-org	sam-org/300000310	EXPORT-IMPORT BANK OF THE U.S.	duplicate_twin_non_fiscal_holder:sam-org/100140118
+sam-org	sam-org/300000311	UNITED STATES SOLDIERS AND AIRMENS HOME	no_exact_or_verified_match
+sam-org	sam-org/300000313	HOUSING AND URBAN DEVELOPMENT, DEPARTMENT OF	duplicate_twin_non_fiscal_holder:sam-org/100000391
+sam-org	sam-org/300000314	DEPUTY SECRETARY OF HOUSING AND URBAN DEVELOPMENT	no_exact_or_verified_match
+sam-org	sam-org/300000315	BOARD OF CONTRACT APPEALS	no_exact_or_verified_match
+sam-org	sam-org/300000316	ADMINISTRATIVE LAW JUDGES	no_exact_or_verified_match
+sam-org	sam-org/300000317	OFFICE OF SMALL AND DISADVANTAGED BUSINESS UTILIZATION	no_exact_or_verified_match
+sam-org	sam-org/300000318	ASSISTANT SECRETARY FOR LABOR RELATIONS	no_exact_or_verified_match
+sam-org	sam-org/300000319	ASSISTANT TO THE DEPUTY SECRETARY OFFICE OF FIELD POLICY MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/300000320	OFFICE OF DEPARTMENTAL EQUAL EMPLOYMENT OPPORTUNITY	no_exact_or_verified_match
+sam-org	sam-org/300000321	SOLAR ENERGY AND ENERGY CONSERVATION BANK	no_exact_or_verified_match
+sam-org	sam-org/300000322	OFFICE OF DEPARTMENTAL OPERATIONS AND COORDINATION	no_exact_or_verified_match
+sam-org	sam-org/300000323	OFFICE OF LEAD HAZARD CONTROL AND HEALTHY HOMES	no_exact_or_verified_match
+sam-org	sam-org/300000324	CHIEF PROCUREMENT OFFICER	no_exact_or_verified_match
+sam-org	sam-org/300000326	CENTER FOR FAITH-BASED AND COMMUNITY INITIATIVES	no_exact_or_verified_match
+sam-org	sam-org/300000327	OFFICE OF FIELD POLICY AND MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/300000328	OFFICE OF THE CHIEF HUMAN CAPITAL OFFICER	no_exact_or_verified_match
+sam-org	sam-org/300000329	OFFICE OF HEARING AND APPEALS	no_exact_or_verified_match
+sam-org	sam-org/300000330	OFFICE OF STRATEGIC PLANNING AND MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/300000331	FEDERAL NATIONAL MORTGAGE ASSOCIATION	no_exact_or_verified_match
+sam-org	sam-org/300000332	FEDERAL HOME LOAN MORTGAGE CORPORATION (FREDDIE MAC)	no_exact_or_verified_match
+sam-org	sam-org/300000333	NATIONAL ARCHIVES AND RECORDS ADMINISTRATION	duplicate_twin_non_fiscal_holder:sam-org/100076449
+sam-org	sam-org/300000347	SELECTIVE SERVICE SYSTEM	duplicate_twin_non_fiscal_holder:sam-org/300000047
+sam-org	sam-org/300000348	EDUCATION, DEPARTMENT OF	duplicate_twin_of_existing_bridge:education-department
+sam-org	sam-org/300000349	OFFICE OF INTERGOVERNMENTAL AND INTERAGENCY AFFAIRS	no_exact_or_verified_match
+sam-org	sam-org/300000350	IMMED OFF OF THE ASST SEC FOR POSTSECONDARY EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/300000351	LIBRARIES AND LEARNING TECHNOLOGIES PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/300000352	ACADEMIC IMPROVEMENT AND TEACHER QUALITY PROGRAMS	no_exact_or_verified_match
+sam-org	sam-org/300000353	OFFICE OF MANAGEMENT	no_exact_or_verified_match
+sam-org	sam-org/300000354	OFFICE OF COMMUNICATIONS AND OUTREACH	no_exact_or_verified_match
+sam-org	sam-org/300000355	INSTITUTE OF EDUCATION SCIENCES	no_exact_or_verified_match
+sam-org	sam-org/300000356	COLLEGE CONSTRUCTION LOAN INSURANCE ASSOCIATION (CONNIE LEE)	no_exact_or_verified_match
+sam-org	sam-org/300000357	FEDERAL MEDIATION AND CONCILIATION SERVICE	duplicate_twin_of_existing_bridge:federal-mediation-and-conciliation-service
+sam-org	sam-org/300000358	NATIONAL CAPITAL PLANNING COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000048
+sam-org	sam-org/300000359	FEDERAL MINE SAFETY AND HEALTH REVIEW COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000049
+sam-org	sam-org/300000360	FEDERAL ELECTION COMMISSION	duplicate_twin_of_existing_bridge:federal-election-commission
+sam-org	sam-org/300000361	COMMODITY FUTURES TRADING COMMISSION	duplicate_twin_of_existing_bridge:commodity-futures-trading-commission
+sam-org	sam-org/300000362	NATIONAL TRANSPORTATION SAFETY BOARD	duplicate_twin_non_fiscal_holder:sam-org/300000051
+sam-org	sam-org/300000363	HARRY S TRUMAN SCHOLARSHIP FOUNDATION	duplicate_twin_non_fiscal_holder:sam-org/300000052
+sam-org	sam-org/300000364	THE COUNCIL OF THE INSPECTORS GENERAL ON INTEGRITY AND EFFICIENCY	duplicate_twin_non_fiscal_holder:sam-org/300000053
+sam-org	sam-org/300000365	JAPAN-U.S. FRIENDSHIP COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000054
+sam-org	sam-org/300000366	MARINE MAMMAL COMMISSION	duplicate_twin_of_existing_bridge:marine-mammal-commission
+sam-org	sam-org/300000367	OCCUPATIONAL SAFETY AND HEALTH REVIEW COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000056
+sam-org	sam-org/300000368	ADMINISTRATIVE CONFERENCE OF THE U. S.	duplicate_twin_of_existing_bridge:administrative-conference-of-the-united-states
+sam-org	sam-org/300000369	DEFENSE NUCLEAR FACILITIES SAFETY BOARD	duplicate_twin_of_existing_bridge:defense-nuclear-facilities-safety-board
+sam-org	sam-org/300000370	COMMISSION ON CIVIL RIGHTS	duplicate_twin_non_fiscal_holder:sam-org/100002723
+sam-org	sam-org/300000371	COMMITTEE FOR PURCHASE FROM PEOPLE WHO ARE BLIND OR SEVERELY DISABLED	duplicate_twin_non_fiscal_holder:sam-org/300000059
+sam-org	sam-org/300000372	INTELLIGENCE COMMUNITY MANAGEMENT ACCOUNT	no_exact_or_verified_match
+sam-org	sam-org/300000373	ELECTION ASSISTANCE COMMISSION	duplicate_twin_of_existing_bridge:election-assistance-commission
+sam-org	sam-org/300000374	NATIONAL MEDIATION BOARD	duplicate_twin_non_fiscal_holder:sam-org/300000061
+sam-org	sam-org/300000375	PRIVACY AND CIVIL LIBERTIES OVERSIGHT BOARD	duplicate_twin_non_fiscal_holder:sam-org/300000062
+sam-org	sam-org/300000376	ADVISORY COUNCIL ON HISTORIC PRESERVATION	duplicate_twin_non_fiscal_holder:sam-org/300000063
+sam-org	sam-org/300000377	UNITED STATES HOLOCAUST MEMORIAL MUSEUM	no_exact_or_verified_match
+sam-org	sam-org/300000378	ARCHITECTURAL AND TRANSPORTATION BARRIERS COMPLIANCE BOARD	duplicate_twin_non_fiscal_holder:sam-org/100114157
+sam-org	sam-org/300000379	GULF COAST ECOSYSTEM RESTORATION COUNCIL	duplicate_twin_non_fiscal_holder:sam-org/100152711
+sam-org	sam-org/300000380	INSTITUTE OF AMERICAN INDIAN AND ALASKA NATIVE CULTURE AND ARTS DEVELOPMENT	duplicate_twin_non_fiscal_holder:sam-org/300000065
+sam-org	sam-org/300000381	COMMISSION OF FINE ARTS	duplicate_twin_non_fiscal_holder:sam-org/300000066
+sam-org	sam-org/300000382	FEDERAL HOUSING FINANCE BOARD	duplicate_twin_non_fiscal_holder:sam-org/300000067
+sam-org	sam-org/300000383	JAMES MADISON MEMORIAL FELLOWSHIP COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/300000384	FEDERAL HOUSING FINANCE AGENCY	duplicate_twin_non_fiscal_holder:sam-org/300000069
+sam-org	sam-org/300000385	MORRIS K. UDALL SCHOLARSHIP AND EXCELLENCE IN NATIONAL ENVIRONMENTAL POLICY FOUNDATION	no_exact_or_verified_match
+sam-org	sam-org/300000386	DELTA REGIONAL AUTHORITY	duplicate_twin_non_fiscal_holder:sam-org/300000071
+sam-org	sam-org/300000387	OFFICE OF GOVERNMENT ETHICS	duplicate_twin_non_fiscal_holder:sam-org/300000072
+sam-org	sam-org/300000388	INTERAGENCY COUNCIL ON THE HOMELESS	no_exact_or_verified_match
+sam-org	sam-org/300000389	NORTHERN BORDER REGIONAL COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000074
+sam-org	sam-org/300000390	CONSUMER FINANCIAL PROTECTION BUREAU	duplicate_twin_of_existing_bridge:consumer-financial-protection-bureau
+sam-org	sam-org/300000391	BARRY GOLDWATER SCHOLARSHIP AND EXCELLENCE IN EDUCATION FUND	no_exact_or_verified_match
+sam-org	sam-org/300000392	RECOVERY ACCOUNTABILITY AND TRANSPARENCY BOARD	duplicate_twin_non_fiscal_holder:sam-org/300000077
+sam-org	sam-org/300000393	FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL	duplicate_twin_non_fiscal_holder:sam-org/300000078
+sam-org	sam-org/300000394	CHEMICAL SAFETY AND HAZARD INVESTIGATION BOARD	duplicate_twin_non_fiscal_holder:sam-org/300000079
+sam-org	sam-org/300000395	UNITED STATES AGENCY FOR GLOBAL MEDIA, BBG	no_exact_or_verified_match
+sam-org	sam-org/300000396	PRESIDIO TRUST	duplicate_twin_non_fiscal_holder:sam-org/300000080
+sam-org	sam-org/300000397	DENALI COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/100114164
+sam-org	sam-org/300000398	UNITED STATES INSTITUTE OF PEACE	duplicate_twin_non_fiscal_holder:sam-org/300000081
+sam-org	sam-org/300000399	UNITED MINE WORKERS OF AMERICA BENEFIT FUNDS	no_exact_or_verified_match
+sam-org	sam-org/300000400	U.S. COURT OF VETERAN APPEALS	no_exact_or_verified_match
+sam-org	sam-org/300000401	COURT SERVICES AND OFFENDER SUPERVISION AGENCY	no_exact_or_verified_match
+sam-org	sam-org/300000403	U.S. ARMY CORPS OF ENGINEERS - CIVIL PROGRAM FINANCING ONLY	no_exact_or_verified_match
+sam-org	sam-org/300000404	DEPT OF DEFENSE	duplicate_twin_non_fiscal_holder:sam-org/100000000
+sam-org	sam-org/300000405	DEFENSE HUMAN RESOURCES ACTIVITY	no_exact_or_verified_match
+sam-org	sam-org/300000406	DEFENSE THREAT REDUCTION AGENCY (DTRA)	no_exact_or_verified_match
+sam-org	sam-org/300000407	DEFENSE CONTRACT MANAGEMENT AGENCY (DCMA)	no_exact_or_verified_match
+sam-org	sam-org/300000408	DEFENSE MICROELECTRONICS ACTIVITY (DMEA)	no_exact_or_verified_match
+sam-org	sam-org/300000409	USTRANSCOM	no_exact_or_verified_match
+sam-org	sam-org/300000411	IMMEDIATE OFFICE OF THE SECRETARY OF DEFENSE	no_exact_or_verified_match
+sam-org	sam-org/300000412	DEFENSE ADVANCED RESEARCH PROJECTS AGENCY  (DARPA)	no_exact_or_verified_match
+sam-org	sam-org/300000416	DEFENSE SECURITY COOPERATION AGENCY (DSCA)	no_exact_or_verified_match
+sam-org	sam-org/300000417	DEFENSE COUNTERINTELLIGENCE AND SECURITY AGENCY (DCSA)	no_exact_or_verified_match
+sam-org	sam-org/300000418	DEFENSE COMMISSARY AGENCY  (DECA)	no_exact_or_verified_match
+sam-org	sam-org/300000419	DEFENSE FINANCE AND ACCOUNTING SERVICE (DFAS)	no_exact_or_verified_match
+sam-org	sam-org/300000421	U.S. CYBER COMMAND	no_exact_or_verified_match
+sam-org	sam-org/300000422	DEFENSE HEALTH AGENCY (DHA)	no_exact_or_verified_match
+sam-org	sam-org/300000424	INSPECTOR GENERAL, OFFICE OF	no_exact_or_verified_match
+sam-org	sam-org/300000425	DEFENSE MEDIA ACTIVITY (DMA)	no_exact_or_verified_match
+sam-org	sam-org/300000426	DEPT OF DEFENSE EDUCATION ACTIVITY (DODEA)	no_exact_or_verified_match
+sam-org	sam-org/300000427	WASHINGTON HEADQUARTERS SERVICES (WHS)	no_exact_or_verified_match
+sam-org	sam-org/300000429	MISSILE DEFENSE AGENCY (MDA)	no_exact_or_verified_match
+sam-org	sam-org/300000430	U.S. SPECIAL OPERATIONS COMMAND (USSOCOM)	no_exact_or_verified_match
+sam-org	sam-org/300000545	INTERNATIONAL BOUNDARY AND WATER COMMISSION: U.S.-MEXICO	non_emission_scope_lesson_fr255: SAM labels 'INTERNATIONAL BOUNDARY AND WATER COMMISSION: U.S.-MEXICO' without fiscal code; USAspending 19BM is U.S.-Mexico section under State.
+sam-org	sam-org/300000600	FEDERAL RESERVE SYSTEM, BOARD OF GOVERNORS	no_exact_or_verified_match
+sam-org	sam-org/300000693	INTERNATIONAL BOUNDARY AND WATER COMMISSION: U.S.-MEXICO	non_emission_scope_lesson_fr255: SAM child 300000693 (19BM) corresponds to State-nested U.S. Section; withheld per same:fr255 scope caution.
+sam-org	sam-org/300000695	COMMISSION ON SECURITY AND COOPERATION IN EUROPE	no_exact_or_verified_match
+sam-org	sam-org/300000702	JOHN C. STENNIS CENTER FOR PUBLIC DEVELOPMENT	no_exact_or_verified_match
+sam-org	sam-org/300000709	JUDICIAL PANEL ON MULTIDISTRICT LITIGATION	no_exact_or_verified_match
+sam-org	sam-org/300000715	INTERSTATE COMMISSION ON THE POTOMAC RIVER BASIN	no_exact_or_verified_match
+sam-org	sam-org/300000716	NATIONAL BIPARTISAN COMMISSION ON THE FUTURE OF MEDICARE	duplicate_twin_non_fiscal_holder:sam-org/300000886
+sam-org	sam-org/300000724	U.S. COMMISSION ON INTERNATIONAL RELIGIOUS FREEDOM	no_exact_or_verified_match
+sam-org	sam-org/300000725	INTERNATIONAL ASTRONOMICAL UNION	no_exact_or_verified_match
+sam-org	sam-org/300000746	NATIONAL WOMEN'S BUSINESS COUNCIL	duplicate_twin_non_fiscal_holder:sam-org/300000919
+sam-org	sam-org/300000758	COMMISSION FOR THE PRESERVATION OF AMERICA'S HERITAGE ABROAD	no_exact_or_verified_match
+sam-org	sam-org/300000767	OFFICE OF THE DIRECTOR - CSOSA	no_exact_or_verified_match
+sam-org	sam-org/300000769	COMMISSION ON SECURITY AND COOPERATION IN EUROPE	no_exact_or_verified_match
+sam-org	sam-org/300000776	JOHN C. STENNIS CENTER FOR PUBLIC DEVELOPMENT	no_exact_or_verified_match
+sam-org	sam-org/300000783	JUDICIAL PANEL ON MULTIDISTRICT LITIGATION	no_exact_or_verified_match
+sam-org	sam-org/300000883	APPALACHIAN REGIONAL COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000713
+sam-org	sam-org/300000885	INTERSTATE COMMISSION ON THE POTOMAC RIVER BASIN	no_exact_or_verified_match
+sam-org	sam-org/300000889	MEDICARE PAYMENT ADVISORY COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000719
+sam-org	sam-org/300000893	UNITED STATES-CHINA ECONOMIC AND SECURITY REVIEW COMMISSION	duplicate_twin_non_fiscal_holder:sam-org/300000723
+sam-org	sam-org/300000894	U.S. COMMISSION ON INTERNATIONAL RELIGIOUS FREEDOM	no_exact_or_verified_match
+sam-org	sam-org/300000895	INTERNATIONAL ASTRONOMICAL UNION	no_exact_or_verified_match
+sam-org	sam-org/300000931	COMMISSION FOR THE PRESERVATION OF AMERICA'S HERITAGE ABROAD	no_exact_or_verified_match
+sam-org	sam-org/300000940	OFFICE OF THE DIRECTOR - CSOSA	no_exact_or_verified_match
+sam-org	sam-org/500019031	ARMY AIR FORCE EXCHANGE SERVICE (AAFES)	no_exact_or_verified_match
+sam-org	sam-org/500019032	DEFENSE POW-MIA ACCOUNTING AGENCY (DPAA)	no_exact_or_verified_match
+sam-org	sam-org/500019036	DEPT OF DEFENSE TEST RESOURCE MANAGEMENT CENTER	no_exact_or_verified_match
+sam-org	sam-org/500019037	NATIONAL RECONNAISSANCE OFFICE (NRO)	no_exact_or_verified_match
+sam-org	sam-org/500021729	Testing DEPT	no_exact_or_verified_match
+sam-org	sam-org/500033704	MEDICAID AND CHIP PAYMENT AND ACCESS COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/500042177	National Council on Disability	duplicate_twin_of_existing_bridge:national-council-on-disability
+sam-org	sam-org/500044550	Countering Weapons of Mass Destruction	no_exact_or_verified_match
+sam-org	sam-org/500044551	Cybersecurity and Infrastructure Security Agency	non_emission_no_fr_bridge_cisa: CISA has noCounterpartInHeldFRRoster in agency-registry-non-emissions.parquet (no-fr-bridge:regs:CISA).
+sam-org	sam-org/500046229	SPACE DEVELOPMENT AGENCY (SDA)	no_exact_or_verified_match
+sam-org	sam-org/500048137	INTELLIGENCE ADVANCED RESEARCH PROJECTS ACTIVITY	no_exact_or_verified_match
+sam-org	sam-org/500048138	ADNI ACQUISITION TECHNOLOGY AND FACILITIES	no_exact_or_verified_match
+sam-org	sam-org/500048727	PRETRIAL SERVICES AGENCY	no_exact_or_verified_match
+sam-org	sam-org/500049351	FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL APPRAISAL SUBCOMMITTEE	no_exact_or_verified_match
+sam-org	sam-org/500049427	UNITED STATES INTERNATIONAL DEVELOPMENT FINANCE CORPORATION	duplicate_twin_non_fiscal_holder:sam-org/500049426
+sam-org	sam-org/500049444	FEDERAL PERMITTING IMPROVEMENT STEERING COUNCIL	duplicate_twin_non_fiscal_holder:sam-org/500049443
+sam-org	sam-org/500154577	DISTRICT OF COLUMBIA COURTS	no_exact_or_verified_match
+sam-org	sam-org/500154578	DISTRICT OF COLUMBIA COURTS	no_exact_or_verified_match
+sam-org	sam-org/500154874	THE UNITED STATES SENATE SERGEANT AT ARMS	no_exact_or_verified_match
+sam-org	sam-org/500155058	MEDICAID AND CHIP PAYMENT AND ACCESS COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/500155066	LEGAL SERVICES CORPORATION	duplicate_twin_child_of_uncoded_root:sam-org/500155065
+sam-org	sam-org/500155067	OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/500155068	BUREAU OF INDIAN EDUCATION	no_exact_or_verified_match
+sam-org	sam-org/500170616	VIETNAM EDUCATION FOUNDATION	no_exact_or_verified_match
+sam-org	sam-org/500171694	SPEC INSP GEN FOR PANDEMIC RECOVERY	no_exact_or_verified_match
+sam-org	sam-org/500174963	400 YEARS OF AFRICAN AMERICAN HISTORY COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/500176315	PUBLIC BUILDINGS REFORM BOARD	duplicate_twin_of_existing_bridge:public-buildings-reform-board
+sam-org	sam-org/500177527	OFFICE OF FORMER PRESIDENTS	no_exact_or_verified_match
+sam-org	sam-org/500178995	NATIONAL RAILROAD PASSENGER CORPORATION OFFICE OF INSPECTOR GENERAL	no_exact_or_verified_match
+sam-org	sam-org/500178996	OFFICE OF DATA ANALYTICS	no_exact_or_verified_match
+sam-org	sam-org/500180152	CUSTOMER EXPERIENCE DIVISION	no_exact_or_verified_match
+sam-org	sam-org/500181358	OFFICE OF SAFETY, SECURITY AND PROTECTION (OSSP)	no_exact_or_verified_match
+sam-org	sam-org/500185221	POSTAL REGULATORY COMMISSION	duplicate_twin_child_of_uncoded_root:sam-org/500185220
+sam-org	sam-org/500185998	SOUTHEAST CRESCENT REGIONAL COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/500185999	SOUTHEAST CRESCENT REGIONAL COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/500190776	PUBLIC DEFENDER SERVICE FOR THE DISTRICT OF COLUMBIA (PDSDC)	no_exact_or_verified_match
+sam-org	sam-org/500190777	PUBLIC DEFENDER SERVICE FOR THE DISTRICT OF COLUMBIA (PDSDC)	no_exact_or_verified_match
+sam-org	sam-org/500190958	OFFICE OF TRIBAL RELATIONS	no_exact_or_verified_match
+sam-org	sam-org/500193110	UNITED STATES CAPITOL POLICE	no_exact_or_verified_match
+sam-org	sam-org/500193410	SOUTHWEST BORDER REGIONAL COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/500194198	SOUTHWEST BORDER REGIONAL COMMISSION	no_exact_or_verified_match
+sam-org	sam-org/500201056	TREASURY COMMON SERVICES CENTER	no_exact_or_verified_match
