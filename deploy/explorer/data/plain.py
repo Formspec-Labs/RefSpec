@@ -17,6 +17,8 @@ import sys
 from functools import cache
 from pathlib import Path
 
+from write import MANIFEST_FILE
+
 INTERNAL = re.compile(
     r"\bheld\b|\broster|merge key|batch\d|\bG2\b|REF-\d|urn:|\bsealed\b|\bDefer\b|same-entity|\bin hand\b|crosswalk"
     r"|adjudicat|HTTP \d|\bthe owner\b|alias round|_id\b|\bGEOID \(|<uuid>|slug|cross-stack|\bODCS\b|(?<!\d )\bFR \d{1,3}\b",
@@ -131,7 +133,10 @@ def speak_plainly(records):
 
 def speak_in(out):
     """The same for built data. Search results keep an agency's old status until the next full build."""
-    manifest = json.loads((out / "manifest-2.json").read_text("utf8"))
+    path = out / MANIFEST_FILE
+    if not path.exists():
+        path = out / "manifest-2.json"
+    manifest = json.loads(path.read_text("utf8"))
     slugs = [entry["slug"] for entry in manifest["lists"]]
     for path in sorted((out / manifest["version"] / "d").glob("*.bin")):
         rows = json.loads(gzip.decompress(path.read_bytes()))

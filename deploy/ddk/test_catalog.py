@@ -9,6 +9,7 @@ import pyarrow.parquet as pq
 import pytest
 from catalog import (
     CATALOG,
+    COLUMNS,
     CONCEPT,
     LINKING_TABLES,
     LOOKUPS,
@@ -22,7 +23,7 @@ from catalog import (
 )
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
-from sources import PEERS, digest, pinned
+from sources import PEERS, ROOT, digest, pinned
 
 
 def test_cached_bytes_and_traversal_are_refused(tmp_path):
@@ -83,13 +84,21 @@ def test_tables_matched_by_models_say_so(tmp_path):
     assert found == {"cfr-part-agencies": ("model", True), "cfr-part-authorities": ("rule", False)}
 
 
+def test_every_column_of_the_two_laws_tables_is_described():
+    index = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
+    for name, texts in COLUMNS.items():
+        path = index / f"{name}.parquet"
+        (table,) = table_spec(name, path, path.name).contract["schema"]
+        assert {column["name"]: column.get("description") for column in table["properties"]} == texts
+
+
 def test_section_laws_and_laws_carry_model_check_cautions(tmp_path):
     path = tmp_path / "table.parquet"
     records = {}
     for name in ("usc-section-laws", "laws"):
         pq.write_table(pa.table({column: ["a"] for column in TABLES[name].keys.split()}), path)
         records[name] = discovery_record(table_spec(name, path, path.name))
-    assert "81" in records["usc-section-laws"]["cautions"][0]["details"]
+    assert "82" in records["usc-section-laws"]["cautions"][0]["details"]
     assert "51" in records["usc-section-laws"]["cautions"][0]["details"]
     assert "13" in records["laws"]["cautions"][0]["summary"]
 

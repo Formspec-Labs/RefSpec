@@ -62,6 +62,18 @@ def read_credit(credit):
     return found["public"] or f"{found['year']}:{found['chapter']}", ", ".join(filter(None, parts)), place["section"] or ""
 
 
+def read_note_credit(words, section_credit):
+    """Read a short-title note's credit, supplying ``ch. N`` when it omits the chapter of the section's own act."""
+    text = words.removeprefix("Act ")
+    if credit := read_credit(text):
+        return credit
+    if (note := re.match(r"(\w+\.? \d+, \d{4}), (?=title )", text)) and (
+        own := re.match(rf"{re.escape(note[1])}, (ch\. ?\d+), ", section_credit)
+    ):
+        return read_credit(f"{note[1]}, {own[1]}, {text[note.end() :]}")
+    return None
+
+
 def rows(path):
     with lzma.open(path, "rt", encoding="utf8") as file:
         yield from csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
@@ -97,7 +109,7 @@ def reach(unit, aside, part, section):
             # A bill can have divisions of its own: "div. B, § 1000(a)(7) [div. A, title VII, § 705]".
             inner = re.match(r".*div\. \w+", part)
             return (inner[0], None) if inner else None
-        return (part, hundred(part, number)) if "title" in part else None
+        return (part, None) if "title" in part else None
     if unit in ("act", "joint resolution"):
         # Inside a division, "this Act" is the bill that the division once was. An act can also give its name in its last title.
         # So can a bill that the law passed by reference.
@@ -149,7 +161,7 @@ def read_short_titles():
             elif titled and number == first[law, part] and unit != "part" and (span := hundred(part, number)):
                 covers = part, span  # Section 601 names title VI, unless it says "this part".
         elif "short title" in row["place"].lower():
-            credit = read_credit(words.removeprefix("Act "))
+            credit = read_note_credit(words, credits.get((row["title"], row["section"].lower()), ""))
             said = QUOTED.search(words) or TOLD.search(words)
             if not credit or not said:
                 continue

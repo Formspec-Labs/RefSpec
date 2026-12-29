@@ -1,10 +1,12 @@
 """Visitors read plain words, and a build stops at a maintainers' note."""
 
+import gzip
 import json
 
 import pytest
-from plain import INTERNAL, citation, event_key, name_note, notes, speak, status
+from plain import INTERNAL, citation, event_key, name_note, notes, speak, speak_in, status
 from read import DEFINITIONS, ROOT
+from write import MANIFEST_FILE, pack
 
 
 def test_every_plain_text_passes_its_own_guard():
@@ -78,6 +80,18 @@ def test_speaking_twice_changes_nothing():
     once = json.dumps(x)
     speak("regsgov", "PRES", x, None)
     assert json.dumps(x) == once
+
+
+@pytest.mark.parametrize("filename", [MANIFEST_FILE, "manifest-2.json"])
+def test_standalone_rewrite_reads_the_numbered_manifest(tmp_path, filename):
+    (tmp_path / filename).write_text(json.dumps({"version": "fixture", "lists": [{"slug": "regsgov"}]}))
+    if filename == MANIFEST_FILE:
+        (tmp_path / "manifest-2.json").write_text("stale")
+    path = tmp_path / "fixture/d/0.bin"
+    pack(path, json.dumps([{"l": 0, "k": "PRES", "x": {"unmatched": "no held roster"}}]).encode())
+    speak_in(tmp_path)
+    [row] = json.loads(gzip.decompress(path.read_bytes()))
+    assert row["x"]["unmatched"] == notes()["unmatched"]["PRES"]
 
 
 def test_every_kind_of_id_has_words_for_visitors():

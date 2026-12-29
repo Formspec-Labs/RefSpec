@@ -3191,7 +3191,7 @@ title	section	law	act_section	name	also	within
 7	4005	96-494	212	Agricultural Trade Suspension Adjustment Act of 1980		Agricultural Act of 1980
 7	4201	97-98	1540	Farmland Protection Policy Act		Agriculture and Food Act of 1981
 7	4202	97-98	1541	Farmland Protection Policy Act		Agriculture and Food Act of 1981
-7	4203	97-98	1542	Agriculture and Food Act of 1981		
+7	4203	97-98		Farmland Protection Policy Act		Agriculture and Food Act of 1981
 7	4204	97-98	1543	Farmland Protection Policy Act		Agriculture and Food Act of 1981
 7	4205	97-98	1544	Farmland Protection Policy Act		Agriculture and Food Act of 1981
 7	4206	97-98	1545	Farmland Protection Policy Act		Agriculture and Food Act of 1981
@@ -20022,14 +20022,14 @@ title	section	law	act_section	name	also	within
 27	207	1935:814	107	Federal Alcohol Administration Act		
 27	208	1935:814	108	Federal Alcohol Administration Act		
 27	211	1935:814	117	Federal Alcohol Administration Act		
-27	213	1935:814	202			
-27	214	1935:814	203			
-27	215	1935:814	204			
-27	216	1935:814	205			
-27	217	1935:814	206			
-27	218	1935:814	207			
-27	219	1935:814	208			
-27	219a	1935:814	209			
+27	213	1935:814	202	Alcoholic Beverage Labeling Act of 1988		
+27	214	1935:814	203	Alcoholic Beverage Labeling Act of 1988		
+27	215	1935:814	204	Alcoholic Beverage Labeling Act of 1988		
+27	216	1935:814	205	Alcoholic Beverage Labeling Act of 1988		
+27	217	1935:814	206	Alcoholic Beverage Labeling Act of 1988		
+27	218	1935:814	207	Alcoholic Beverage Labeling Act of 1988		
+27	219	1935:814	208	Alcoholic Beverage Labeling Act of 1988		
+27	219a	1935:814	209	Alcoholic Beverage Labeling Act of 1988		
 29	1	1888:389	1			
 29	2	1913:141	4			
 29	2b	1940:267		Industrial Productivity and Labor Costs Act		
@@ -20189,7 +20189,7 @@ title	section	law	act_section	name	also	within
 29	522	86-257	602	Labor-Management Reporting and Disclosure Act of 1959		
 29	523	86-257	603	Labor-Management Reporting and Disclosure Act of 1959		
 29	524	86-257	604	Labor-Management Reporting and Disclosure Act of 1959		
-29	524a	98-473	2201			
+29	524a	98-473	2201	Comprehensive Crime Control Act of 1984		
 29	525	86-257	605	Labor-Management Reporting and Disclosure Act of 1959		
 29	526	86-257	606	Labor-Management Reporting and Disclosure Act of 1959		
 29	527	86-257	607	Labor-Management Reporting and Disclosure Act of 1959		
@@ -21345,7 +21345,7 @@ title	section	law	act_section	name	also	within
 33	59b	86-226	2			
 33	59c	89-298	307			
 33	59c-1	90-483	113			
-33	59c-2	93-251	51			
+33	59c-2	93-251	51	Water Resources Development Act of 1974		
 33	59c-3	104-303	556	Water Resources Development Act of 1996		
 33	59d	89-298	308			
 33	59e	90-149				
@@ -21356,7 +21356,7 @@ title	section	law	act_section	name	also	within
 33	59i	90-483	115			
 33	59j	92-605	1			
 33	59j-1	100-676	38	Water Resources Development Act of 1988		
-33	59k	93-251	97			
+33	59k	93-251	97	Water Resources Development Act of 1974		
 33	59l	94-587	154	Water Resources Development Act of 1976		
 33	59m	94-587	162	Water Resources Development Act of 1976		
 33	59n	94-587	178	Water Resources Development Act of 1976		
@@ -21540,7 +21540,7 @@ title	section	law	act_section	name	also	within
 33	547	1920:252	2	River and Harbor Act of 1920		
 33	547a	94-587	140	Water Resources Development Act of 1976		
 33	549a	91-611	216			
-33	549b	115-270	1117	America's Water Infrastructure Act of 2018		
+33	549b	115-270	1117	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	550	1918:155	7	River and Harbor Act of 1918		
 33	551	1919:95	1	River and Harbor Act of 1919		
 33	553	1912:253	1	River and Harbor Act of 1912		
@@ -21588,11 +21588,11 @@ title	section	law	act_section	name	also	within
 33	577b	91-611	103			
 33	578	86-645	108			
 33	578a	114-322	1165	Water Resources Development Act of 2016		Water Infrastructure Improvements for the Nation Act
-33	578b	115-270	1168	America's Water Infrastructure Act of 2018		
+33	578b	115-270	1168	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	579a	99-662	1001	Water Resources Development Act of 1986		
 33	579d-2	116-260	301	Water Resources Development Act of 2020		Consolidated Appropriations Act, 2021
-33	579e	115-270	1107	America's Water Infrastructure Act of 2018		
-33	579f	115-270	1154	America's Water Infrastructure Act of 2018		
+33	579e	115-270	1107	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
+33	579f	115-270	1154	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	579g	118-272	1150	Water Resources Development Act of 2024		Thomas R. Carper Water Resources Development Act of 2024
 33	581	1912:253	9	River and Harbor Act of 1912		
 33	583	1925:467	5			
@@ -21606,7 +21606,7 @@ title	section	law	act_section	name	also	within
 33	595a	91-611	111			
 33	597	86-645	302			
 33	598	90-483	209			
-33	598a	115-270	1115	America's Water Infrastructure Act of 2018		
+33	598a	115-270	1115	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	598b	118-272	1104	Water Resources Development Act of 2024		Thomas R. Carper Water Resources Development Act of 2024
 33	598c	118-272	1145	Water Resources Development Act of 2024		Thomas R. Carper Water Resources Development Act of 2024
 33	601	1888:860	1			
@@ -21631,7 +21631,7 @@ title	section	law	act_section	name	also	within
 33	630	1922:427	5	River and Harbor Act of 1922		
 33	631	1902:1079	5			
 33	633	85-500	111			
-33	634	115-270	1114	America's Water Infrastructure Act of 2018		
+33	634	115-270	1114	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	635	116-260	106	Water Resources Development Act of 2020		Consolidated Appropriations Act, 2021
 33	641	1879:43	1			
 33	642	1879:43	2			
@@ -21686,7 +21686,7 @@ title	section	law	act_section	name	also	within
 33	701b-8	1954:1264	202			
 33	701b-8a	85-500	208			
 33	701b-9	1947:411	1			
-33	701b-11	93-251	73			
+33	701b-11	93-251	73	Water Resources Development Act of 1974		
 33	701b-12	99-662	402	Water Resources Development Act of 1986		
 33	701b-14	110-114	5004	Water Resources Development Act of 2007		
 33	701b-15	113-121	1036	Water Resources Reform and Development Act of 2014		
@@ -21705,7 +21705,7 @@ title	section	law	act_section	name	also	within
 33	701g	1937:877	2	Flood Control Act of 1937		
 33	701h	1936:688	5	Flood Control Act of 1936		
 33	701h-1	1940:884				
-33	701h-2	115-270	1166	America's Water Infrastructure Act of 2018		
+33	701h-2	115-270	1166	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	701h-3	116-260	107	Water Resources Development Act of 2020		Consolidated Appropriations Act, 2021
 33	701h-4	116-260	144	Water Resources Development Act of 2020		Consolidated Appropriations Act, 2021
 33	701i	1938:795	3	Flood Control Act of 1938		
@@ -21759,7 +21759,7 @@ title	section	law	act_section	name	also	within
 33	702l	1928:569	12	Flood Control Act of 1928		
 33	702m	1928:569	14	Flood Control Act of 1928		
 33	702n	1934:159				
-33	702o	115-270	1128	America's Water Infrastructure Act of 2018		
+33	702o	115-270	1128	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	703	1917:144	2	Flood Control Act of 1917		
 33	704	1928:569	13	Flood Control Act of 1928		
 33	705	1934:581				
@@ -21916,7 +21916,7 @@ title	section	law	act_section	name	also	within
 33	1208	92-63	9	Vessel Bridge-to-Bridge Radiotelephone Act		
 33	1251	1948:758	101	Federal Water Pollution Control Act	Clean Water Act	
 33	1252	1948:758	102	Federal Water Pollution Control Act	Clean Water Act	
-33	1252a	93-251	65			
+33	1252a	93-251	65	Water Resources Development Act of 1974		
 33	1253	1948:758	103	Federal Water Pollution Control Act	Clean Water Act	
 33	1254	1948:758	104	Federal Water Pollution Control Act	Clean Water Act	
 33	1254a	100-4	105	Water Quality Act of 1987		
@@ -22151,7 +22151,7 @@ title	section	law	act_section	name	also	within
 33	2105	98-623	206	National Fishing Enhancement Act of 1984		
 33	2106	98-623	208	National Fishing Enhancement Act of 1984		
 33	2201	99-662	2	Water Resources Development Act of 1986		
-33	2202	115-270	1105	America's Water Infrastructure Act of 2018		
+33	2202	115-270	1105	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	2203	116-260	136	Water Resources Development Act of 2020		Consolidated Appropriations Act, 2021
 33	2211	99-662	101	Water Resources Development Act of 1986		
 33	2211a	113-121	2107	Water Resources Reform and Development Act of 2014		
@@ -22199,7 +22199,7 @@ title	section	law	act_section	name	also	within
 33	2261	99-662	702	Water Resources Development Act of 1986		
 33	2262	99-662	703	Water Resources Development Act of 1986		
 33	2263	99-662	704	Water Resources Development Act of 1986		
-33	2263a	115-270	1108	America's Water Infrastructure Act of 2018		
+33	2263a	115-270	1108	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	2265	99-662	715	Water Resources Development Act of 1986		
 33	2266	99-662	724	Water Resources Development Act of 1986		
 33	2267	99-662	728	Water Resources Development Act of 1986		
@@ -22271,7 +22271,7 @@ title	section	law	act_section	name	also	within
 33	2314b	113-121	1034	Water Resources Reform and Development Act of 2014		
 33	2315	100-676	10	Water Resources Development Act of 1988		
 33	2315a	113-121	1012	Water Resources Reform and Development Act of 2014		
-33	2315b	115-270	1120	America's Water Infrastructure Act of 2018		
+33	2315b	115-270	1120	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	2316	101-640	306	Water Resources Development Act of 1990		
 33	2317	101-640	307	Water Resources Development Act of 1990		
 33	2317a	110-114	2015	Water Resources Development Act of 2007		
@@ -22334,20 +22334,20 @@ title	section	law	act_section	name	also	within
 33	2346a	118-272	1120	Water Resources Development Act of 2024		Thomas R. Carper Water Resources Development Act of 2024
 33	2347	110-114	2044	Water Resources Development Act of 2007		
 33	2347a	113-121	1010	Water Resources Reform and Development Act of 2014		
-33	2347b	115-270	1126	America's Water Infrastructure Act of 2018		
+33	2347b	115-270	1126	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	2347c	116-260	155	Water Resources Development Act of 2020		Consolidated Appropriations Act, 2021
 33	2348	110-114	2045	Water Resources Development Act of 2007		
 33	2348a	117-263	8134	Water Resources Development Act of 2022		James M. Inhofe National Defense Authorization Act for Fiscal Year 2023
 33	2349	113-121	1005	Water Resources Reform and Development Act of 2014		
 33	2350	113-121	1033	Water Resources Reform and Development Act of 2014		
 33	2351	113-121	3022	Water Resources Reform and Development Act of 2014		
-33	2351a	115-270	1113	America's Water Infrastructure Act of 2018		
+33	2351a	115-270	1113	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	2351b	117-263	8101	Water Resources Development Act of 2022		James M. Inhofe National Defense Authorization Act for Fiscal Year 2023
 33	2352	106-541	214	Water Resources Development Act of 2000		
 33	2353	114-322	1151	Water Resources Development Act of 2016		Water Infrastructure Improvements for the Nation Act
 33	2353a	116-260	138	Water Resources Development Act of 2020		Consolidated Appropriations Act, 2021
 33	2354	114-322	1172	Water Resources Development Act of 2016		Water Infrastructure Improvements for the Nation Act
-33	2355	115-270	1127	America's Water Infrastructure Act of 2018		
+33	2355	115-270	1127	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	2356	116-260	112	Water Resources Development Act of 2020		Consolidated Appropriations Act, 2021
 33	2357	117-263	8108	Water Resources Development Act of 2022		James M. Inhofe National Defense Authorization Act for Fiscal Year 2023
 33	2501	100-688	3102	United States Public Vessel Medical Waste Anti-Dumping Act of 1988		
@@ -22485,7 +22485,7 @@ title	section	law	act_section	name	also	within
 33	3303b	110-114	9006	National Levee Safety Act of 2007		Water Resources Development Act of 2007
 33	3304	110-114	9007	National Levee Safety Act of 2007		Water Resources Development Act of 2007
 33	3305	110-114	9008	National Levee Safety Act of 2007		Water Resources Development Act of 2007
-33	3306	115-270	1123	America's Water Infrastructure Act of 2018		
+33	3306	115-270	1123	Water Resources Development Act of 2018		America's Water Infrastructure Act of 2018
 33	3307	117-263	8121	Water Resources Development Act of 2022		James M. Inhofe National Defense Authorization Act for Fiscal Year 2023
 33	3401	111-11	12001	Omnibus Public Land Management Act of 2009		
 33	3402	111-11	12002	Omnibus Public Land Management Act of 2009		
@@ -23299,18 +23299,18 @@ title	section	law	act_section	name	also	within
 34	41506	109-162	1106	Violence Against Women and Department of Justice Reauthorization Act of 2005		
 34	41507	109-162	1107	Violence Against Women and Department of Justice Reauthorization Act of 2005		
 34	41508	110-177	303	Court Security Improvement Act of 2007		
-34	50101	98-473	609M			
-34	50102	98-473	609N			
-34	50103	98-473	609O			
-34	50104	98-473	609P			
-34	50105	98-473	609Q			
-34	50106	98-473	609R			
-34	50107	98-473	609S			
-34	50108	98-473	609T			
-34	50109	98-473	609V			
-34	50110	98-473	609W			
-34	50111	98-473	609X			
-34	50112	98-473	609Y			
+34	50101	98-473	609M	Comprehensive Crime Control Act of 1984		
+34	50102	98-473	609N	Comprehensive Crime Control Act of 1984		
+34	50103	98-473	609O	Comprehensive Crime Control Act of 1984		
+34	50104	98-473	609P	Comprehensive Crime Control Act of 1984		
+34	50105	98-473	609Q	Comprehensive Crime Control Act of 1984		
+34	50106	98-473	609R	Comprehensive Crime Control Act of 1984		
+34	50107	98-473	609S	Comprehensive Crime Control Act of 1984		
+34	50108	98-473	609T	Comprehensive Crime Control Act of 1984		
+34	50109	98-473	609V	Comprehensive Crime Control Act of 1984		
+34	50110	98-473	609W	Comprehensive Crime Control Act of 1984		
+34	50111	98-473	609X	Comprehensive Crime Control Act of 1984		
+34	50112	98-473	609Y	Comprehensive Crime Control Act of 1984		
 34	50301	110-298	2	Law Enforcement Congressional Badge of Bravery Act of 2008		
 34	50311	110-298	101	Law Enforcement Congressional Badge of Bravery Act of 2008		
 34	50312	110-298	102	Law Enforcement Congressional Badge of Bravery Act of 2008		
@@ -25769,7 +25769,7 @@ title	section	law	act_section	name	also	within
 42	1962d-5	89-298	201			
 42	1962d-5a	90-483	215			
 42	1962d-5b	91-611	221			
-42	1962d-5c	93-251	40			
+42	1962d-5c	93-251	40	Water Resources Development Act of 1974		
 42	1962d-5d	94-587	120	Water Resources Development Act of 1976		
 42	1962d-5e	94-587	150	Water Resources Development Act of 1976		
 42	1962d-5f	94-587	156	Water Resources Development Act of 1976		
@@ -25783,9 +25783,9 @@ title	section	law	act_section	name	also	within
 42	1962d-11a	94-587	181	Water Resources Development Act of 1976		
 42	1962d-11b	99-662	1111	Water Resources Development Act of 1986		
 42	1962d-14a	94-587	203	Water Resources Development Act of 1976		
-42	1962d-15	93-251	9			
-42	1962d-16	93-251	22			
-42	1962d-17	93-251	80			
+42	1962d-15	93-251	9	Water Resources Development Act of 1974		
+42	1962d-16	93-251	22	Water Resources Development Act of 1974		
+42	1962d-17	93-251	80	Water Resources Development Act of 1974		
 42	1962d-18	94-587	193	Water Resources Development Act of 1976		
 42	1962d-19	98-552	3			
 42	1962d-20	99-662	1109	Water Resources Development Act of 1986		

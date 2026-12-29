@@ -92,6 +92,16 @@ def test_a_credit_starts_with_the_law_that_the_section_is_part_of(credit, read):
         (("16", "501"), "", ""),
         # "This part" in 20 U.S.C. 7541 is not title VI of the law.
         (("20", "7541"), "Elementary and Secondary Education Act of 1965", ""),
+        # Title short-title notes cover sections in that title even outside the short-title section's hundred block.
+        (("33", "59c-2"), "Water Resources Development Act of 1974", ""),
+        (("33", "549b"), "Water Resources Development Act of 2018", ""),
+        (("29", "524a"), "Comprehensive Crime Control Act of 1984", ""),
+        (("34", "50101"), "Comprehensive Crime Control Act of 1984", ""),
+        # The credit of 7 U.S.C. 4203 prints title XIV for § 1542 of title XV, and names.tsv corrects it.
+        (("7", "4203"), "Farmland Protection Policy Act", ""),
+        # Title II's short-title note omits "ch. 814", which 27 U.S.C. 201's own credit supplies.
+        (("27", "213"), "Alcoholic Beverage Labeling Act of 1988", ""),
+        (("27", "215"), "Alcoholic Beverage Labeling Act of 1988", ""),
     ],
 )
 def test_a_section_goes_by_the_act_that_it_is_part_of(place, name, also):
@@ -136,6 +146,9 @@ def test_a_name_for_one_title_keeps_the_name_of_the_whole_law():
         "Dodd-Frank Wall Street Reform and Consumer Protection Act",
     )
     assert laws["33", "1251"].within == ""
+    assert laws["33", "549b"].within == "America's Water Infrastructure Act of 2018"
+    assert laws["16", "1455a"].within == "Marine Resources and Engineering Development Act of 1966"
+    assert laws["7", "4203"].within == "Agriculture and Food Act of 1981"
     # One act of 1940 holds two, side by side. The index gives its first title's name to the whole.
     assert (laws["15", "80b-1"].name, laws["15", "80b-1"].within) == ("Investment Advisers Act of 1940", "")
     assert laws["15", "80a-1"].name == "Investment Company Act of 1940"
@@ -148,14 +161,14 @@ def test_a_name_for_one_title_keeps_the_name_of_the_whole_law():
     ("unit", "aside", "part", "section", "covers"),
     [
         ("act", "", "", "1", ("", None)),
-        ("title", "", "title III", "301", ("title III", (300, 399))),
-        ("title", "", "title X", "1001", ("title X", (1000, 1099))),
+        ("title", "", "title III", "301", ("title III", None)),
+        ("title", "", "title X", "1001", ("title X", None)),
         ("subtitle", " [subtitle C (§§ 1731-1733)]", "title XVII", "1731", ("title XVII", (1731, 1733))),
         ("division", "", "div. B, §1000(a)(7), div. A, title VI", "601", ("div. B, §1000(a)(7), div. A", None)),
         ("act", "", "§1(a)(9), title I", "101", ("§1(a)(9)", None)),
         ("section", "", "title V", "596", ("title V", (596, 596))),
         ("title", ' [probably should be “subtitle”, meaning subtitle B (§§ 40201-40295)]', "title IV", "40201", ("title IV", (40201, 40295))),
-        ("act", " [probably should be ‘this title’, enacting this chapter]", "title II", "201", ("title II", (200, 299))),
+        ("act", " [probably should be ‘this title’, enacting this chapter]", "title II", "201", ("title II", None)),
         # Nothing printed says how far these reach.
         ("subtitle", "", "title I", "101", None),
         ("part", "", "title VI", "6301", None),

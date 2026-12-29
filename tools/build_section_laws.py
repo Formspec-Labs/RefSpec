@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "research/evidence/law-names-and-house-rules-2026-12-29"
 INDEX = ROOT / "portfolio/distributions/usc-act-index-2026-08-22/usc-popular-names.parquet"
 sys.path.insert(0, str(ROOT / "deploy/explorer/data"))
-from read import Records, law_name, read_act_names, read_laws
+from read import Records, law_name, quoted, read_act_names, read_laws
 from short_titles import ADDED, CREDITS, number_of, read_credit, read_short_titles, reused_titles, rows
 
 # Titles that Congress enacted as law. Their first credit is the law that rewrote the title, which nobody cites.
@@ -49,9 +49,9 @@ def read_names():
 def whole_names(db):
     """law -> the name of the whole law and another it goes by, where the sources single one out."""
     placed = {
-        key
-        for (key,) in db.execute(
-            f"""SELECT DISTINCT a.name || '|' || a.table3_key FROM '{INDEX}' a JOIN '{INDEX}' b USING (name_key)
+        f"{quoted(name)}|{key}"
+        for name, key in db.execute(
+            f"""SELECT DISTINCT a.name, a.table3_key FROM '{INDEX}' a JOIN '{INDEX}' b USING (name_key)
             WHERE a.content_type = 'cite' AND a.table3_key IS NOT NULL AND b.content_type = 'short-title-ref'"""
         ).fetchall()
     }
@@ -81,7 +81,7 @@ def strays(db, whole):
         f"""SELECT table3_key, name, usc_title, usc_section FROM '{INDEX}'
         WHERE content_type = 'cite' AND table3_key IS NOT NULL AND usc_title IS NOT NULL"""
     ).fetchall():
-        places.setdefault((law, re.sub(MARK, "", name)), set()).add((title, re.sub(r"\W+$", "", section or "").lower()))
+        places.setdefault((law, re.sub(MARK, "", quoted(name))), set()).add((title, re.sub(r"\W+$", "", section or "").lower()))
     for row in rows(CREDITS):
         if credit := read_credit(row["first"]):
             sections.setdefault(credit[0], []).append(

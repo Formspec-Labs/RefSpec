@@ -8,7 +8,7 @@ import { Fits } from './question.tsx';
 import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { cites } from './connect.ts';
 import { purpose } from './text.ts';
-import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText, WROTE } from './words.ts';
+import { attested, CITING, count, CROSS, day, GRADE, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText, WORDS_ONLY, WROTE } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
 const Links = ({ refs }: { refs: Ref[] }) => (
@@ -35,7 +35,9 @@ export const sameLawNote = (all: NonNullable<Extra['acts']>, key: string, index:
   const within = all[index][4];
   if (within) return `. It is part of ${actArticle(within)}${within}`;
   const first = all.findIndex(([other]) => other === key);
-  return first < index ? `. It is part of the same law as ${actArticle(all[first][1])}${all[first][1]}` : '';
+  if (first >= index) return '';
+  const verb = all[first][4] === all[index][1] ? 'It includes' : 'It is part of the same law as';
+  return `. ${verb} ${actArticle(all[first][1])}${all[first][1]}`;
 };
 
 /** Three things or more, or things with commas of their own, need semicolons between them. */
@@ -403,28 +405,37 @@ function Sample({ x }: { x: Extra }) {
 
 const ruled = (sources: Source[]) => sources.every(([kind]) => kind === 'rule');
 
-/** Matches in other lists, one list at a time. Those that rest only on a rule wait behind a press. */
+/** Matches in other lists, one list at a time, in groups that never mix: what a publisher states to be the same, what
+ * a review or a near match adds, and what rests only on a rule, which waits behind a press. Each says who stands behind it. */
 function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   const all = inGroup(edges, ...CROSS).flatMap(([group, source, found]) => found.map((n) => ({ group, source, n })));
   const across = all.filter(({ n }) => n[0] !== own);
   if (!across.length) return null;
   const show = (some: typeof across) => (
     <ul class="rows">
-      {byTitle(some, ({ n }) => String(n[0])).map(([list, found]) => (
-        <li class="flat">
-          <small>{manifest.lists[Number(list)].name}</small>
-          <Preview items={found}>{({ group, source, n }) => {
-            const label = matchDirection(group, source);
-            return <div><a href={url.record(keyOf(n))}><b>{lined(n[2], keyOf(n))}</b></a> {label && <span class="quiet">{label}</span>}</div>;
-          }}</Preview>
-          <small>{[...new Set(found.flatMap(({ source }) => source.map(said)))].join('. ')}</small>
-        </li>
-      ))}
+      {byTitle(some, ({ n }) => String(n[0])).map(([list, found]) => {
+        const sides: [string, string][] = [[manifest.lists[own].publisher, 'this list'], [manifest.lists[Number(list)].publisher, 'the other list']];
+        return (
+          <li class="flat">
+            <small>{manifest.lists[Number(list)].name}</small>
+            <Preview items={found}>{({ group, source, n }) => {
+              const label = group === 'same' || group === 'close' ? GRADE[group] : matchDirection(group, source);
+              return <div><a href={url.record(keyOf(n))}><b>{lined(n[2], keyOf(n))}</b></a> {label && <span class="quiet">{label}</span>}</div>;
+            }}</Preview>
+            <small>{[...new Set(found.flatMap(({ source }) => source.map((one) => attested(one, sides))))].join('. ')}</small>
+          </li>
+        );
+      })}
     </ul>
   );
   const sided = ({ group }: { group: Group }) => group === 'wider' || group === 'tighter';
   const stated = across.filter((m) => !ruled(m.source) && !sided(m) && m.group !== 'nearby');
   const nearby = across.filter((m) => !ruled(m.source) && m.group === 'nearby');
+  const exact: typeof stated = [], weighed: typeof stated = [];
+  for (const m of stated) {
+    const { group, source } = m;
+    (group === 'same' && source.some(([kind]) => kind === 'stated') ? exact : weighed).push(m);
+  }
   const uneven = across.filter((m) => !ruled(m.source) && sided(m));
   const guessed = across.filter(({ source }) => ruled(source));
   const ways = new Set(uneven.map(({ group, source }) => matchDirection(group, source)));
@@ -432,10 +443,11 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
   const unevenLabel = many(uneven.length, `${way} match`, `${way} matches`);
   return (
     <Section title="What other lists call it">
-      {stated.length > 0 && show(stated)}
+      {exact.length > 0 && <div class="tier"><h3 class="sub">Stated by a publisher as the same</h3>{show(exact)}</div>}
+      {weighed.length > 0 && <div class="tier weighed"><h3 class="sub">Reviewed, related or nearly the same</h3>{show(weighed)}</div>}
       {nearby.length > 0 && <details open={!stated.length && nearby.length < 13}><summary>Show {many(nearby.length, 'related idea')}</summary>{show(nearby)}</details>}
       {uneven.length > 0 && <details><summary>Show {unevenLabel}</summary>{show(uneven)}</details>}
-      {guessed.length > 0 && <details><summary>Show {many(guessed.length, 'likely match', 'likely matches')}, not stated by either publisher</summary>{show(guessed)}</details>}
+      {guessed.length > 0 && <details class="tier words"><summary>Show {many(guessed.length, 'likely match', 'likely matches')}, not stated by either publisher</summary>{show(guessed)}</details>}
     </Section>
   );
 }
@@ -523,8 +535,10 @@ function IdeaLinks({ item }: { item: Item }) {
   const ideas = useLoad(() => ideasFor(item), [item]);
   return <Wait on={ideas}>{(found) => found.map(({ idea, member, bridge }) => {
     const how = member[3];
-    return <p class="try"><a href={url.idea(idea.k)}>Explore the idea “{idea.n}”</a>
-      {how === 'words' && 'Same words, possibly a different meaning'}{how === 'close' && 'Nearly the same'}
+    const link = <a href={url.idea(idea.k)}>Explore the idea “{idea.n}”</a>;
+    // Shared words say nothing about meaning, so this link waits behind its own warning.
+    if (how === 'words') return <details class="tier words"><summary>{WORDS_ONLY} <span class="quiet">(the idea “{idea.n}”)</span></summary><p class="try">{link}</p></details>;
+    return <p class="try">{link}{how === 'close' && GRADE.close}{(how === 'same' || how === 'derived_2hop') && GRADE.same}
       {how === 'derived_2hop' && bridge && <small>via <a href={url.record(bridge[0])}>{bridge[1]}</a></small>}</p>;
   })}</Wait>;
 }

@@ -8,7 +8,8 @@ from this checkout. inputs.json pins every outside file, and a mismatch stops th
 
 Every record gets one number, its rank, so sorting by number sorts by usefulness:
   t/  names, 256 records a file        d/  whole records, cut at about 160 KB
-  k/  hash of a key or name -> number  w/  word -> numbers, cut by first letters
+  k/  address, =name or ~alias -> ID   w/  primary and secondary word postings
+  len.bin  two preferred label lengths per byte, earliest record in the low nibble
   b/  each list in reading order       lists.bin  the list each record is in
 Files are gzip under a .bin name, so any static host serves them untouched.
 """
@@ -61,13 +62,12 @@ from read import (
 )
 from subjects import AGENCY_MATCHES, MATCHES, PLACE_MATCHES, VERIFIED, read_subjects
 from ties import add_ties
-from write import write
+from write import FORMAT, MANIFEST_FILE, write
 from writers import EVIDENCE, read_writers
 
 from refspec import section_laws
 from refspec.registry import executive_orders, omb_inventory
 
-FORMAT = 2
 SOURCES = {
     "eo": "https://www.federalregister.gov/presidential-documents/executive-orders",
     "omb-form": "https://www.reginfo.gov/public/do/PRAXML?type=inventory",
@@ -213,7 +213,7 @@ def main():
         args.out / version,
         {"format": FORMAT, "version": version, "release": pins["release"], "atlas": pins["atlasDate"]},
     )
-    (args.out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
+    (args.out / MANIFEST_FILE).write_bytes(orjson.dumps(manifest))
     add_ideas(args.out)
     add_ties(args.out)
     files = [p for p in args.out.rglob("*") if p.is_file()]

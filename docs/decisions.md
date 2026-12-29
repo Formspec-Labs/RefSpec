@@ -7564,7 +7564,18 @@ to each other, such as "no held entity roster contains a same-entity resource".
   reviewers for others, so one word for both was wrong.
 
 <a id="ref-109"></a>
-## REF-109 — The Code's own words name its acts
+## REF-109 — Explorer search ranks fields and links to regulations under narrower subjects
+
+- A subject with no regulations of its own can show `nr` leads to direct narrower subjects.
+  A lead needs a Federal Register topic of its own or a same-concept match. The count
+  comes from the narrower subject's page, and duplicate sets of regulations appear once.
+- Explorer format 3 keeps primary and secondary word matches separate and gives search
+  the preferred-label lengths it needs to rank them. `manifest-3.json` gives format 3
+  its own entry point. The app can read the same files from an embedded folder or R2.
+  The R2 publisher verifies public reads of versioned files before it switches the manifest.
+
+<a id="ref-110"></a>
+## REF-110 — The Code's own words name its acts
 
 REF-106 left 4,463 Code sections with only a law's number, and gave 3,800 more the name of a large law whose parts have
 names of their own. The House's index of popular names misses many acts that the Code itself names, as in 16 U.S.C. 4201:
@@ -7573,7 +7584,7 @@ names of their own. The House's index of popular names misses many acts that the
 - `short-titles.tsv.xz` holds every such sentence. `deploy/explorer/data/short_titles.py` reads which part of its law each
   covers: the act, a title, a division, a printed range of sections, or one section. Where the words print no reach, as
   with "this subtitle" alone, the name is left out.
-- The narrowest name wins, then a checked name, the Code's, and the index's. 659 sections gain a name. 3,852 have none, 48 of
+- The narrowest name wins, then a checked name, the Code's, and the index's. 672 sections gain a name. 3,823 have none, 32 of
   them because the only name for the law turned out to be that of another part.
 - A name that the Code gives to one title is never the whole law's, whatever the index says. The Investment Advisers Act is
   not part of the Investment Company Act: the act of 1940 holds both.
@@ -7594,5 +7605,9 @@ names of their own. The House's index of popular names misses many acts that the
   of 2010 (part of the Dodd-Frank Wall Street Reform and Consumer Protection Act)", so the familiar name is not lost.
 - A law can pass other bills by reference, and each bill has a title I of its own. The clause that passed the bill is part
   of the place, so 2 U.S.C. 1903, from § 1(a)(2) of Pub. L. 106-554, does not take the name of title I of § 1(a)(9).
-- A title's name counts only for sections with its numbers, 300 to 399 for title III. The credit of 16 U.S.C. 1455a
-  prints title II for a section of title III, and `names.tsv` corrects it.
+- In the Code's own headingless text, a title's name counts only for sections with its numbers, 300 to 399 for title III.
+  Short-title notes that name a title apply across that title even when its sections do not stay in one hundred-block.
+  Credits that misprint the title — 16 U.S.C. 1455a (title II for title III) and 7 U.S.C. 4203 (title XIV for title XV) —
+  are corrected in `names.tsv`. When an `Act <date>, title ...` short-title note omits `ch. N`, `short_titles.py` reads the
+  chapter from that section's own credit for the same date, keeping the Alcoholic Beverage Labeling Act of 1988 on
+  27 U.S.C. 213–219a.
