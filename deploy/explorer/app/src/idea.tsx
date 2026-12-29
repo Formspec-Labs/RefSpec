@@ -92,6 +92,21 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
     <>
       <div class="field">
         <Title class="name">{idea.n}</Title>
+        {idea.st && <p class="badge">{idea.st}</p>}
+        {idea.also?.length ? (
+          <div class="also">
+            <span>Also under this name</span>
+            <ul>
+              {idea.also.map(([key, name, rules = 0, status]) => (
+                <li key={key}>
+                  <a href={url.idea(key)}>{name}</a>
+                  {rules > 0 && ` (${many(rules, 'federal regulation')})`}
+                  {status && ` — ${status}`}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <Definition idea={idea} />
         {abroad.length > 0 && (
           <ul class="abroad">

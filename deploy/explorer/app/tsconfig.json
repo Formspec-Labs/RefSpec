@@ -4,5 +4,5 @@
     "types": ["vite/client", "node"], "jsx": "react-jsx", "jsxImportSource": "preact",
     "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "*.ts"]
+  "include": ["src", "*.ts", "test"]
 }

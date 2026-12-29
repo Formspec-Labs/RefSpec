@@ -20,11 +20,12 @@ Under the version folder, in a folder of its own so that a new grouping never me
 """
 
 import gzip
+import math
 import random
 import re
 import shutil
 import sys
-from collections import Counter, defaultdict, deque
+from collections import Counter, defaultdict
 from functools import cache
 from hashlib import sha256
 from pathlib import Path
@@ -80,7 +81,7 @@ class Held:
             for row in orjson.loads(gzip.decompress((folder / f"d/{n}.bin").read_bytes())):
                 if row["l"] in wanted:
                     self.at[row["l"], row["k"]] = len(self.rows)
-                    self.rows.append({k: row[k] for k in "lkndae" if k in row})
+                    self.rows.append({k: row[k] for k in "lkndaes" if k in row})
                     slug = self.slugs[row["l"]]
                     if slug in (TOPIC, "fr-thesaurus"):
                         redirects[slug, fold(row["n"])].append(self.rows[-1])
@@ -330,20 +331,32 @@ def neighbors(held, ideas):
 
 
 def walk(near, start, end, most, *, both=False):
-    """A shortest walk, or None when it takes more than `most` steps."""
-    before, queue = {start: None}, deque([(start, 0)])
-    while queue:
-        here, steps = queue.popleft()
-        if here == end:
-            path = [end]
-            while before[path[-1]] is not None:
-                path.append(before[path[-1]])
-            return path[::-1]
-        if steps < most:
-            for there in (n for group in near[here].values() for n in group):
-                if there not in before and (not both or any(here in group for group in near[there].values())):
-                    before[there] = here
-                    queue.append((there, steps + 1))
+    """Among shortest walks prefer fewer derived links, then less connected stops, then lower ranks."""
+    if start == end:
+        return [start]
+    seen = {start}
+    layer = {start: (0, 0, [start])}
+    for _ in range(most):
+        following = {}
+        for here, (derived, cost, path) in layer.items():
+            groups = near[here].values()
+            # Charge a stop only on departure, so neither endpoint counts.
+            if here != start:
+                cost += math.floor(math.log2(2 + sum(map(len, groups))) * 1024)
+            for group in groups:
+                for there, via in group.items():
+                    if there in seen or (both and not any(here in back for back in near[there].values())):
+                        continue
+                    candidate = (derived + (via is not None), cost, [*path, there])
+                    if there not in following or candidate < following[there]:
+                        following[there] = candidate
+        # Every route of this length can improve a stop before we expand it.
+        if end in following:
+            return following[end][2]
+        if not following:
+            break
+        seen.update(following)
+        layer = following
     return None
 
 
@@ -410,12 +423,35 @@ def qualified_heads(held, ideas):
             yield head, n
 
 
-def names(held, ideas):
-    """Primary English headings win over all aliases. Foreign labels have a separate fallback index."""
-    english, foreign = {}, {}
-    fallback = defaultdict(set)
+def rule_count(held, members):
+    return len({part for i, _ in members if held.slug(i) == TOPIC for part in held.regulations(i)})
+
+
+def primary_names(held, ideas):
+    """Keep every address, with active headings first and rank breaking ties."""
+    by_name = defaultdict(list)
     for n, members in enumerate(ideas):
-        english.setdefault(fold(held.name(members[0][0])), n)
+        by_name[fold(held.name(members[0][0]))].append(n)
+
+    english, also = {}, {}
+    for words, ranks in by_name.items():
+        if len(ranks) > 1:
+            labels = {}
+            for n in ranks:
+                root = ideas[n][0][0]
+                labels[n] = [held.key(root), held.name(root), rule_count(held, ideas[n]), held.rows[root].get("s", "")]
+            ranks.sort(key=lambda n: bool(labels[n][3]))
+            for n in ranks:
+                also[n] = [labels[other] for other in ranks if other != n]
+        english[words] = ranks[0]
+    return english, also
+
+
+def names(held, ideas, primary=None):
+    """Primary English headings win over all aliases. Foreign labels have a separate fallback index."""
+    english = primary if primary is not None else primary_names(held, ideas)[0]
+    foreign = {}
+    fallback = defaultdict(set)
 
     def trusted(i, how):
         return how not in ("close", "words") and held.slug(i) != "wikidata"
@@ -453,9 +489,10 @@ def names(held, ideas):
     return english, foreign
 
 
-def describe(held, members, near, label):
-    top = held.name(members[0][0])
-    idea = {"k": held.key(members[0][0]), "n": top}
+def describe(held, members, near, label, also=None):
+    root = members[0][0]
+    top = held.name(root)
+    idea = {"k": held.key(root), "n": top, "st": held.rows[root].get("s"), "also": also}
     idea["m"] = [[held.rows[i]["l"], held.rows[i]["k"], clean(held.rows[i]["n"]), how] for i, how in members]
     words = fold(top)
     for i, how in members:
@@ -475,7 +512,7 @@ def describe(held, members, near, label):
             if above:
                 shelves.append([held.rows[i]["l"], above[:4], *(["words"] if how == "words" else [])])
     idea["f"] = shelves
-    idea["r"] = len({part for i, _ in members if held.slug(i) == TOPIC for part in held.regulations(i)})
+    idea["r"] = rule_count(held, members)
     for letter, links in near.items():
         idea[letter] = [label(n) + ([via] if via else []) for n, via in links.items()]
     return {k: v for k, v in idea.items() if v}
@@ -500,13 +537,14 @@ def add_ideas(out):
     held = Held(folder, manifest)
     ideas = group(held)
     near = neighbors(held, ideas)
-    english, foreign = names(held, ideas)
+    primary, also = primary_names(held, ideas)
+    english, foreign = names(held, ideas, primary)
 
     def label(n):
         i = ideas[n][0][0]
         return [held.key(i), held.name(i)]
 
-    described = [orjson.dumps(describe(held, members, near[n], label)) for n, members in enumerate(ideas)]
+    described = [orjson.dumps(describe(held, members, near[n], label, also.get(n))) for n, members in enumerate(ideas)]
     files = {
         str(start // IDEAS_PER_FILE): b"[" + b",".join(described[start : start + IDEAS_PER_FILE]) + b"]"
         for start in range(0, len(described), IDEAS_PER_FILE)

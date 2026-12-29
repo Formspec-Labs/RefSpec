@@ -31,10 +31,54 @@ def test_a_divided_heading_takes_a_plain_name_only_with_the_same_words(heading, 
 
 def test_walks_are_shortest_and_give_up_after_the_most_steps():
     links = [[1, 2], [3], [4], [4], []]
-    near = [{"w": to, "v": [], "s": []} for to in links]
+    near = [{"w": dict.fromkeys(to)} for to in links]
+    near[2]["w"][4] = "Bridge"  # A longer all-direct walk must still lose.
     assert walk(near, 0, 4, 5) == [0, 2, 4]
     assert walk(near, 0, 4, 1) is None
     assert walk(near, 4, 0, 5) is None
+    assert walk(near, 0, 0, 0) == [0]
+
+
+def test_direct_links_beat_a_quieter_route_even_when_the_paths_rejoin_before_the_end():
+    near = [
+        {"w": {1: None, 2: None}},
+        {"v": {3: "Bridge"}},
+        {"s": {3: None, 4: None, 5: None}},
+        {"w": {6: None}},
+        {},
+        {},
+        {},
+    ]
+    assert walk(near, 0, 6, 3) == [0, 2, 3, 6]
+    near[1]["v"][3] = None
+    assert walk(near, 0, 6, 3) == [0, 1, 3, 6]
+
+
+def test_walk_breaks_equal_cost_ties_by_the_whole_path_instead_of_discovery_order():
+    near = [{"s": dict.fromkeys(to)} for to in ([2, 1], [4], [3], [5], [5], [])]
+    assert walk(near, 0, 5, 3) == [0, 1, 4, 5]
+
+
+def test_rice_to_beer_prefers_barley_and_malt_in_both_directions():
+    # Both routes start Rice -> Grain. The published Beverages -> Beer edge skips Fermented Beverages.
+    rice, grain, food, beverages, barley, malt, beer, extra = range(8)
+    near = [{"w": {}, "v": {}, "s": {}} for _ in range(8)]
+    for child, parent in [
+        (rice, grain),
+        (grain, food),
+        (beverages, food),
+        (barley, grain),
+        (malt, beer),
+        (extra, food),
+    ]:
+        near[child]["w"][parent] = near[parent]["v"][child] = None
+    near[barley]["s"][malt] = near[malt]["s"][barley] = None
+    expected = [rice, grain, barley, malt, beer]
+    for via in ("Fermented Beverages", None):  # Even with direct links, Food is the broader hub.
+        near[beer]["w"][beverages] = near[beverages]["v"][beer] = via
+        assert walk(near, rice, beer, 4, both=True) == expected
+        assert walk(near, beer, rice, 4, both=True) == expected[::-1]
+        assert puzzles(near, {"rice": rice, "beer": beer}) == [expected[::-1], expected]
 
 
 def sample(tmp_path, records):
@@ -159,6 +203,46 @@ def test_primary_names_beat_member_names_and_untrusted_aliases(tmp_path):
     ]
     assert not {"dubious", "unverified", "pointer"} & english.keys()
     assert "pointer" not in foreign
+
+
+def test_colliding_headings_keep_all_addresses_and_link_to_each_other_by_status_then_rank(tmp_path):
+    retired = "Retired by its publisher"
+    records = {
+        "lcsh/sh00006119": ("Industries", {"same": "fr-topic/a mesh/a"}, {"s": retired}),
+        "mesh/a": ("Industry", {}),
+        "fr-topic/a": ("A", {}),
+        "lcsh/sh85065960": ("Industries", {"same": "fr-topic/b"}),
+        "fr-topic/b": ("B", {}, {"s": retired}),  # Only the root determines the Idea's status.
+        "lcsh/other": ("Industry", {"same": "fr-topic/c"}),
+        "fr-topic/c": ("C", {}),
+        "fr-topic/plain": ("Truth in lending", {"regulations": "cfr/1"}),
+        "fr-topic/hyphen": ("Truth-in-lending", {"regulations": "cfr/34 cfr/226 cfr/1026"}),
+        "fr-topic/alone": ("Other", {"regulations": "cfr/1"}, {"s": retired}),
+        **{f"cfr/{i}": (str(i), {}) for i in (1, 34, 226, 1026)},
+    }
+    sample(tmp_path, records)
+    add_ideas(tmp_path)
+    info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
+    folder = tmp_path / "v" / info["at"]
+    rows = orjson.loads(gzip.decompress((folder / "0.bin").read_bytes()))
+    index = {
+        (a, b): n
+        for shard in (folder / "k").glob("*.bin")
+        for a, b, n in struct.iter_unpack("<III", gzip.decompress(shard.read_bytes()))
+    }
+    assert len(rows) == info["count"] == 6
+    assert all(index[place(row["k"])] == n for n, row in enumerate(rows))
+    old, active, other, alone, plain, hyphen = rows
+    assert old["st"] == alone["st"] == retired
+    assert "st" not in active and "also" not in alone
+    assert rows[index[place("=industry")]] is active
+    assert rows[index[place("=truth in lending")]] is plain
+    for peers in ([active, other, old], [plain, hyphen]):
+        for row in peers:
+            assert row["also"] == [
+                [peer["k"], peer["n"], peer.get("r", 0), peer.get("st", "")] for peer in peers if peer is not row
+            ]
+    assert plain["also"] == [["fr-topic/hyphen", "Truth-in-lending", 3, ""]]
 
 
 def test_bare_headings_beat_aliases_only_for_a_single_supported_sense(tmp_path):
@@ -341,7 +425,7 @@ def test_every_kept_child_has_a_way_back_even_at_large_hubs(tmp_path):
 
 
 def test_puzzles_ignore_one_way_shortcuts_and_never_revisit_an_idea():
-    near = [{"w": links} for links in ([1, 3], [0, 2], [1, 3], [2])]
+    near = [{"w": dict.fromkeys(links)} for links in ([1, 3], [0, 2], [1, 3], [2])]
     paths = puzzles(near, {"coffee": 0, "jazz": 3})
     assert paths
     for path in paths:

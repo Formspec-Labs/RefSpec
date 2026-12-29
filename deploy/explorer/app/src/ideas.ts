@@ -8,6 +8,10 @@ export type Near = [key: string, name: string, via?: string];
 /** One thing that several lists name. data/ideas.py groups them. */
 export interface Idea {
   k: string; n: string; m: Member[];
+  /** Publisher status of the heading this idea starts from. */
+  st?: string;
+  /** Other primary headings with the same folded name, active first. Zero and '' mean no rules or status. */
+  also?: [key: string, name: string, rules?: number, status?: string][];
   /** Its definition, and the list that gives it. */
   d?: [text: string, list: number, label?: string];
   /** The wider terms that each list files it under. */
@@ -45,12 +49,22 @@ export async function ideaOf(key: string): Promise<Idea | null> {
   return idea?.k === key ? idea : null;
 }
 
+// Ignore case and spacing, but keep distinctions like Art/Arts and Truth-in-lending/Truth in lending.
+const spelling = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
+
 /** Keep the language of the matched name separate from the Idea itself. */
 export async function ideaNamed(text: string): Promise<(Idea & { foreign?: string }) | null> {
   const name = fold(text);
   if (!name) return null;
   const english = await numberOf(`=${name}`);
-  if (english !== undefined) return ideaAt(english);
+  if (english !== undefined) {
+    const idea = await ideaAt(english);
+    if (!idea.also?.length) return idea;
+    const raw = spelling(text);
+    if (raw === spelling(idea.n)) return idea;
+    const sibling = idea.also.find(([, label]) => spelling(label) === raw);
+    return sibling ? ideaOf(sibling[0]) : idea;
+  }
   // The shared fold removes just the s from e.g. "volcanoes".
   const words = tokens(text);
   const last = words.pop()!;
