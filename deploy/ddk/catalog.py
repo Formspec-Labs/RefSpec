@@ -1,6 +1,5 @@
 """Build the RefSpec public catalog with the standard DDK external table publisher."""
 
-from hashlib import sha256
 from pathlib import Path
 from typing import NamedTuple
 
@@ -31,12 +30,11 @@ from courts_nos_tables import (
 )
 from ddk import publication as dp
 from ddk.docspec_recipe_gate import pyarrow_schema_to_odcs
-from ddk.documents import json_dumps
+from publisher_discovery import DISCOVERY as PUBLISHER_DISCOVERY_EXT
+from publisher_discovery import PROJECT, ROOT, apply_review, check_disclosure, dataset_target
 from sources import AGENT, BASE, PEERS, digest, inputs, peers
 
 from refspec.civic.tables import SCHEMAS
-
-PUBLISHER_DISCOVERY_EXT = "urn:ddk:publisher:discovery"
 
 PREFIX = "ddk-catalogs/refspec"
 CATALOG = "urn:refspec:catalog:public"
@@ -1479,175 +1477,50 @@ CAUTIONS = {
 }
 
 
-def discovery_record(spec: dp.ExternalTableSpec) -> dict:
-    """Build one urn:ddk:publisher:discovery v1 record with honest per-table terms."""
+def _source_record(spec: dp.ExternalTableSpec) -> dict:
     name = spec.table_name
-    contract = spec.contract
-    assert isinstance(contract, dict), f"Expected dict contract for {name}"
-    source_sha256 = sha256((json_dumps(contract) + "\n").encode("utf-8")).hexdigest()
-    target = {
-        "kind": "dataset",
-        "datasetId": spec.catalog_id or f"urn:ddk:dataset:{name}",
-        "definition": {
-            "contractId": str(contract["id"]),
-            "version": str(contract["version"]),
-            "object": name,
-            "sourceSha256": source_sha256,
-        },
-    }
+    record = {"target": dataset_target(spec)}
     caution = CAUTIONS.get(name, MATCHED_BY_MODELS if name in MODEL_TABLES else None)
     cautions = {"cautions": caution if isinstance(caution, list) else [caution]} if caution else {}
     if name in COURTS_NOS_TERMS:
         return {
-            "target": target,
+            **record,
             "publishers": PUBLISHERS[name],
             "terms": COURTS_NOS_TERMS[name],
             **cautions,
             **({"unknowns": COURTS_NOS_UNKNOWNS[name]} if name in COURTS_NOS_UNKNOWNS else {}),
         }
     if name in PUBLISHERS and name not in SCHEMAS:
-        terms = [
-            {
-                "label": "U.S. federal government work (public domain under 17 U.S.C. § 105)",
-                "scope": "data",
-                "url": "https://www.law.cornell.edu/uscode/text/17/105",
-            }
-        ]
-        if name == "fr-topic-entity-links":
-            terms.append(
-                {
-                    "label": "EuroVoc and MeSH place names retain their upstream reuse terms",
-                    "scope": "data",
-                    "url": "https://github.com/Formspec-Labs/RefSpec/blob/main/NOTICE",
-                }
-            )
-        if name in DERIVED_TABLES:
-            terms.append(
-                {
-                    "label": "RefSpec links and matches — CC BY 4.0 (Formspec Labs LLC)",
-                    "scope": "derivedView",
-                    "url": "https://creativecommons.org/licenses/by/4.0/",
-                }
-            )
-        return {
-            "target": target,
-            "publishers": PUBLISHERS[name],
-            "terms": terms,
-            **cautions,
-        }
+        return {**record, "publishers": PUBLISHERS[name], **cautions}
     if name in SCHEMAS:
-        return {
-            "target": target,
-            "publishers": [
-                *(RULES if name == "cfr-subjects" else PUBLISHERS[name.partition("-")[0]]),
-                REFSPEC,
-            ],
-            "terms": [
-                {
-                    "label": "U.S. federal government work (public domain under 17 U.S.C. § 105)",
-                    "scope": "data",
-                    "url": "https://www.law.cornell.edu/uscode/text/17/105",
-                },
-                {
-                    "label": "RefSpec links and matches — CC BY 4.0 (Formspec Labs LLC)",
-                    "scope": "derivedView",
-                    "url": "https://creativecommons.org/licenses/by/4.0/",
-                },
-            ],
-            **cautions,
-        }
-    if name.startswith("usc-"):
-        return {
-            "target": target,
-            "publishers": [
-                {
-                    "name": "Office of the Law Revision Counsel, U.S. House of Representatives",
-                    "url": "https://uscode.house.gov/",
-                }
-            ],
-            "terms": [
-                {
-                    "label": "U.S. federal government work (public domain under 17 U.S.C. § 105)",
-                    "scope": "data",
-                    "url": "https://www.law.cornell.edu/uscode/text/17/105",
-                }
-            ],
-        }
-    if name.startswith("agency-"):
-        return {
-            "target": target,
-            "publishers": [
-                *AGENCY_SOURCES[name],
-                REFSPEC,
-            ],
-            "terms": [
-                {
-                    "label": "Underlying U.S. federal agency records (public domain under 17 U.S.C. § 105)",
-                    "scope": "data",
-                    "url": "https://www.law.cornell.edu/uscode/text/17/105",
-                },
-                {
-                    "label": "RefSpec reviewed agency crosswalks and annotations — CC BY 4.0 (Formspec Labs LLC)",
-                    "scope": "derivedView",
-                    "url": "https://creativecommons.org/licenses/by/4.0/",
-                },
-            ],
-        }
-    if name == "identifier-definitions":
-        return {
-            "target": target,
-            "publishers": [REFSPEC],
-            "terms": [
-                {
-                    "label": "RefSpec specification and identifier definitions — CC BY 4.0 (Formspec Labs LLC)",
-                    "scope": "data",
-                    "url": "https://creativecommons.org/licenses/by/4.0/",
-                }
-            ],
-        }
-    # Mixed vocabulary atlas tables (atlas-schemes, atlas-concepts, atlas-labels, atlas-relations)
-    return {
-        "target": target,
-        "publishers": [
+        publishers = RULES if name == "cfr-subjects" else PUBLISHERS[name.partition("-")[0]]
+        record["publishers"] = [*publishers, REFSPEC]
+        record.update(cautions)
+    elif name.startswith("usc-"):
+        record["publishers"] = [LAWS[0]]
+    elif name.startswith("agency-"):
+        record["publishers"] = [*AGENCY_SOURCES[name], REFSPEC]
+    elif name == "identifier-definitions":
+        record["publishers"] = [REFSPEC]
+    else:
+        record["publishers"] = [
             *VOCABULARY_SOURCES,
-            {
-                "name": "Formspec Labs LLC (RefSpec US Civic Core Vocabulary Pack)",
-                "url": "https://github.com/Formspec-Labs/RefSpec",
-            },
-        ],
-        "terms": [
-            {
-                "label": "Mixed upstream vocabulary terms: verify per-scheme rights metadata (includes ODC-BY FAST, CC BY-SA 4.0 ELSST, NLM MeSH attribution terms, and sources with unstated reuse terms such as DOE/OSTI)",
-                "scope": "data",
-                "url": "https://github.com/Formspec-Labs/RefSpec/blob/main/NOTICE",
-            },
-            {
-                "label": "RefSpec crosswalk packaging and original specification metadata — CC BY 4.0 (Formspec Labs LLC)",
-                "scope": "derivedView",
-                "url": "https://creativecommons.org/licenses/by/4.0/",
-            },
-        ],
-        "cautions": [
-            {
-                "summary": "Not a uniform public-domain dataset: individual vocabularies carry distinct attribution, share-alike, or unstated reuse terms.",
-                "details": "Check source_release and per-scheme rights metadata before republishing individual vocabulary rows (for example, ODC-BY for FAST, CC BY-SA 4.0 for ELSST, NLM MeSH attribution rules, and DOE/OSTI where a website footer is not a dataset license).",
-            }
-        ],
-        "unknowns": [
-            {
-                "fact": "Upstream dataset reuse terms for selected schemes (e.g., DOE/OSTI)",
-                "reason": "Some upstream vocabulary publishers do not supply an explicit dataset reuse license; RefSpec preserves rightsStatus='notStated' rather than inferring permission.",
-            }
-        ],
-    }
+            REFSPEC | {"name": "Formspec Labs LLC (RefSpec US Civic Core Vocabulary Pack)"},
+        ]
+    return record
 
 
-def discovery_extension(tables: list[dp.ExternalTableSpec]) -> dict:
-    """Build the urn:ddk:publisher:discovery (schemaVersion 1) extension for all published RefSpec tables."""
-    return {
-        "schemaVersion": 1,
-        "records": [discovery_record(spec) for spec in tables],
-    }
+def discovery_extension(tables: list[dp.ExternalTableSpec], *, root: Path = ROOT, require_all: bool = False) -> dict:
+    return apply_review(
+        [_source_record(spec) for spec in tables],
+        root=root,
+        require_all=require_all,
+        reviewed_additions=COURTS_NOS_TERMS,
+    )
+
+
+def discovery_record(spec: dp.ExternalTableSpec) -> dict:
+    return discovery_extension([spec])["records"][0]
 
 
 def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_dir: Path | None = None):
@@ -1667,10 +1540,12 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
         pointer_key=f"{PREFIX}/current.json",
         properties={"public_base_url": BASE, "bucket": "spicy-regs"},
     )
+    discovery = discovery_extension(tables, require_all=True)
     bundle = dp.build_external_generation_bundle(
         dataset="refspec",
         catalog_id=CATALOG,
-        project_id="urn:refspec:project:public",
+        project_id=PROJECT["id"],
+        version=PROJECT["version"],
         authority="urn:refspec",
         tables=tables,
         destination=destination,
@@ -1695,9 +1570,10 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
         relationships=list(relationships(peer_catalogs=bound)),
         extensions={
             dp.LOOKUP_KEYS_EXT: LOOKUPS,
-            PUBLISHER_DISCOVERY_EXT: discovery_extension(tables),
+            PUBLISHER_DISCOVERY_EXT: discovery,
         },
         read_presets=PRESETS,
         synthesize_iceberg=False,
     )
+    check_disclosure(bundle.catalog_dir, discovery)
     return bundle, paths
