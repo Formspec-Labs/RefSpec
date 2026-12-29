@@ -10,7 +10,7 @@ import graph_csr_export as graph
 import ideas
 import orjson
 import pytest
-from ideas import Held, add_ideas, describe, group, names, neighbors, plain, puzzles, walk
+from ideas import Held, add_ideas, describe, group, names, neighbors, plain, puzzles, subjects, titled, walk
 from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
 from write import pack
@@ -546,3 +546,51 @@ def test_failed_rebuild_keeps_the_published_manifest_and_shards(tmp_path, monkey
     add_ideas(tmp_path)
     new = tmp_path / "v" / orjson.loads(manifest.read_bytes())["ideas"]["at"]
     assert not old.exists() and (new / "k/2.bin").is_file()
+
+
+def test_a_thing_leads_to_its_own_topics_or_else_to_wider_ones(tmp_path):
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/beast": ("Animals", {"same": "fr-topic/beast"}),
+            "lcsh/home": ("Domestic animals", {"broader": "lcsh/beast", "same": "fr-topic/home"}),
+            "lcsh/dogs": ("Dogs", {"broader": "lcsh/home", "same": "fr-topic/dogs"}),
+            "lcsh/pets": ("Pets", {"broader": "lcsh/home", "same": "fr-topic/pets"}, {"a": [["Companion dogs"]]}),
+            "lcsh/cows": ("Livestock", {"broader": "lcsh/home", "same": "fr-topic/cows"}),
+            "lcsh/calf": ("Calves", {"broader": "lcsh/cows", "same": "fr-topic/calf"}),
+            "lcsh/shots": ("Vaccines", {"broader": "lcsh/beast", "same": "fr-topic/shots"}),
+            "fr-topic/beast": ("Animals", {"regulations": "cfr/1 cfr/2"}),
+            "fr-topic/home": ("Domestic animals", {}),
+            "fr-topic/dogs": ("Dogs", {}),
+            "fr-topic/pets": ("Pets", {"regulations": "cfr/3"}),
+            "fr-topic/cows": ("Livestock", {"regulations": "cfr/1 cfr/2 cfr/3"}),
+            "fr-topic/calf": ("Calves", {}),
+            "fr-topic/shots": ("Vaccines", {}),
+            "fr-topic/immune": ("Immunization", {"regulations": "cfr/1"}, {"a": [["Vaccines"]]}),
+            **{f"cfr/{n}": (str(n), {}) for n in range(1, 4)},
+        },
+    )
+    ideas = group(held)
+    found = dict(zip((held.key(m[0][0]) for m in ideas), subjects(held, ideas, neighbors(held, ideas)), strict=True))
+    animals, pets, cows = ["beast", "Animals", 2], ["pets", "Pets", 1], ["cows", "Livestock", 3]
+    assert found["lcsh/pets"] == ([pets], [])  # Its own is enough.
+    assert found["lcsh/calf"] == ([], [cows])  # One step up.
+    # Two steps up. Pets are also called companion dogs, but Livestock beside them says nothing of dogs.
+    assert found["lcsh/dogs"] == ([], [pets, animals])
+    assert found["lcsh/shots"] == ([["immune", "Immunization", 1, 1]], [])  # The thesaurus sends Vaccines there.
+
+
+def test_a_regulation_is_found_by_another_name_in_its_title(tmp_path):
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/drone": ("Drone aircraft", {"same": "fr-topic/drone"}, {"a": [["Unmanned aircraft"], ["Pilotless"]]}),
+            "fr-topic/drone": ("Drone aircraft", {}),
+            "cfr/14-107": ("Small unmanned aircraft systems", {}, {"c": "14 CFR Part 107"}),
+            "cfr/14-1": ("Pilotless rules", {}, {"c": "14 CFR Part 1"}),  # One word of another name is too loose.
+            "cfr/14-2": ("Drone aircraft", {}, {"c": "14 CFR Part 2", "s": "Removed"}),
+        },
+    )
+    assert list(titled(held, group(held), held.parts)) == [
+        [["14-107", "Small unmanned aircraft systems", "14 CFR Part 107", "Unmanned aircraft"]]
+    ]

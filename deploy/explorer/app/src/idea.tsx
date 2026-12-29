@@ -134,6 +134,9 @@ export function IdeaView({ idea, title: Title = 'h2' }: { idea: Idea; title?: 'h
         )}
       </div>
       {idea.r && <Rules idea={idea} />}
+      {idea.t?.filter(([, , , see]) => see).map(([key, name, rules]) => (
+        <p>The Federal Register puts “{idea.n}” under <a href={url.record(`fr-topic/${key}`)}>{name}</a>, with {many(rules, 'regulation')}.</p>
+      ))}
       {near.some(([, to]) => to) && (
         <Section title="Keep going">{near.map(([name, to]) => to && <><h3 class="sub">{name}</h3><Tags key={idea.k + name} to={to} label={name} /></>)}</Section>
       )}

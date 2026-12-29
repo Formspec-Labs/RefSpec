@@ -7203,7 +7203,8 @@ build, so a new edition is reviewed instead of guessed.
 
 All reviewers were Claude models, so these matches do not meet the gate's rule
 of two model families. They stay in the explorer. No Atlas mapping release,
-pack or bundle carries them.
+pack or bundle carries them. REF-105 added them to the DDK catalog as a table
+that says a model made them.
 
 <a id="ref-093"></a>
 ## REF-093 — Two records connect through one regulation, not through the shortest chain
@@ -7466,3 +7467,27 @@ The tests hold the examples it found.
   is one: the later order's note says "in part", but its own note says both "revoked in part" and "superseded" (Mike,
   2026-12-27). Orders 7543, 7729, 7826, 8016 and 11182 stay `changed`, because the later order's note says "in part".
 - Text that moved between Code sections says at both ends whether it was the section or a note under it.
+
+<a id="ref-105"></a>
+## REF-105 — RefSpec, not the website, says which subjects are near each other
+
+On 2026-12-29 Mike asked that new work on the explorer go into RefSpec itself and not only into the website. That is the
+split of REF-100. Two facts behind the subject question lived only in the site.
+
+- The catalog gets `subject-headings`: the 1,002 reviewed matches of REF-092 between Federal Register topics and Library
+  of Congress headings. It follows `ecfr-agencies`, which also holds matches by Claude models: a table of its own, marked
+  as made by a model, with the way each match was agreed in `match_basis`. REF-092's reason still keeps the matches out
+  of every Atlas mapping release.
+- `deploy/explorer/data/ideas.py` now works out, for each thing, which topics its regulations are filed under, which others
+  to try, and which regulations use another name for it. The page only shows them.
+  - The Federal Register's thesaurus counts: it sends "Vaccines" to Immunization, so vaccines lead to its 10 regulations.
+  - Others come from one or two steps up the hierarchy. The first version also took everything beside a thing and put the
+    shortest lists first, so vaccines led to Coffee and salt to Gemstones. A neighbor now stays only when a publisher gives
+    it a name that holds the thing's own, as "Companion dogs" is a name for Pets.
+  - "Drones" reaches 14 CFR 107 because EuroVoc also calls them "unmanned aircraft", which is in its title. A name of one word
+    counts only when it is the heading, because "Regulation" is another name for Social control.
+  - All of this needs the libraries' lists, which the checkout does not hold, so the catalog has no table of it.
+
+"Mattresses" finds its three regulations by the words of their headings, which are in `cfr-parts`. That is a search and not
+a link: the Federal Register files no regulation under its topic "Mattresses and mattress pads", and RefSpec does not say
+that it does.

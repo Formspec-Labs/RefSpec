@@ -3,7 +3,7 @@ import { additionalHits, listNumber, listsOfAll, manifest, search, titles } from
 import { liveSearchRefSpec, SLUG_TO_DDK_DATASET, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
-import { Fits, lineOf } from './question.tsx';
+import { Fits, lineOf, Titled, titledRules, Tries } from './question.tsx';
 import { Rows, SearchBox, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { isAppendix } from './text.ts';
 import { count, many } from './words.ts';
@@ -20,7 +20,8 @@ async function find(text: string, only: string) {
   const exact = found.exact.filter(keep);
   const rest = found.all.slice(found.exact.length).filter(keep);
   const exactCollections = exact.map((n) => manifest.lists[lists[n]].collection);
-  return { ...found, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
+  const rules = idea ? await titledRules(text, found.all, lists, idea) : null;
+  return { ...found, rules, idea, exact, rest, exactCollections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
 function More({ numbers }: { numbers: number[] }) {
@@ -87,13 +88,14 @@ export function Search({ q, only }: { q: string; only: string }) {
       <SearchBox value={q} label="Name, code or subject" list={list && only} />
       {q && (
         <Wait on={found}>
-          {({ idea, exact, rest, exactCollections, all, sizes, suggestion, missing }) => {
+          {({ idea, exact, rest, exactCollections, all, sizes, rules, tries, missing }) => {
             const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign);
             const language = LANGUAGES.find(([slug]) => slug === idea?.foreign)?.[1];
             return (
               <>
                 {idea && ideaFirst && (
                   <>
+                    {rules && <Titled q={q} {...rules} start={4} />}
                     <p class="try"><a href="#records">Skip to {many(exact.length + rest.length, 'record')}</a></p>
                     <IdeaView idea={idea} />
                     <h2 id="records">Every record for “{q}”</h2>
@@ -122,7 +124,7 @@ export function Search({ q, only }: { q: string; only: string }) {
                 {!exact.length && !rest.length && !hasLive && (
                   <div class="note stop">
                     <p>No record has every word of “{q}”{missing.length > 0 && `. Nothing here says ${missing.map((w) => `“${w}”`).join(' or ')}`}.</p>
-                    {suggestion && <p><a href={url.search(suggestion)}>Search for {suggestion}</a></p>}
+                    {tries.length > 0 && <p><Tries tries={tries} /></p>}
                     {list && <p><a href={url.search(q)}>Search every list</a></p>}
                   </div>
                 )}

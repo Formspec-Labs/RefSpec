@@ -23,6 +23,7 @@ from extra import (
     read_orders,
 )
 from read import Records, official, read_code_sections, read_laws, read_moves, read_references
+from subjects import read_matches
 from writers import CHAPTER_BASIS, CHAPTER_IS, chapter_agency, load, read_agencies
 
 sys.path.insert(0, str(ROOT / "tools"))
@@ -38,6 +39,13 @@ BASIS = {
     ("authority", MISPRINT): "misprinted number",
 }
 REVIEW = "Two blind reviewers, both Claude models, gave the same answer."
+
+TOPIC_RESOURCE = "urn:ref:source-concept:v2:federal-register-api:"
+AGREED = {
+    "both": "Two blind reviewers, both Claude models, gave the same relation or a close one.",
+    "settled": "The first two reviewers, both Claude models, differed. A later blind answer matched one of theirs.",
+    "weaker": "One blind round, by a Claude model, gave this direction. The other called the two nearly the same.",
+}
 
 
 def text(*names):
@@ -78,6 +86,7 @@ SCHEMAS = {
     ],
     "cfr-part-citations": [number("cfr_title"), *needed("cfr_part"), number("cited_title"), *needed("cited_part")],
     "cfr-subjects": [number("cfr_title"), *needed("cfr_part", "topic", "topic_resource", "rule", "date")],
+    "subject-headings": [*needed("topic_resource", "topic", "relation", "heading", "heading_name", "match_basis")],
     "county-succession": [
         *needed("county_fips", "name"), many("predecessors"), many("successors"),
         # Keep each date and its sources together for row display. Look up the row by county_fips.
@@ -222,6 +231,16 @@ def subject_rows():
         yield int(row["title"]), row["part"], topic, topics[topic.casefold()], row["rule"], row["date"]
 
 
+def heading_rows():
+    """The Library of Congress headings that reviewers matched to each Federal Register topic, read from the topic."""
+    for match in read_matches():
+        heading = f"http://id.loc.gov/authorities/subjects/{match['heading']}"
+        yield (
+            TOPIC_RESOURCE + match["topic"], match["topic_name"], match["relation"], heading, match["heading_name"],
+            AGREED[match["agreed"]],
+        )  # fmt: skip
+
+
 def county_rows():
     """One row for each end of a replacement. Keep split dates and Census reference dates distinct."""
     payload = build_county_view()
@@ -319,6 +338,7 @@ def read_tables():
         "usc-section-moves": move_rows(db, sections),
         "cfr-parts": part_rows(records),
         "cfr-subjects": subject_rows(),
+        "subject-headings": heading_rows(),
         "county-succession": county_rows(),
         "ecfr-agencies": agency_rows(),
         "cfr-part-agencies": writer_rows(),

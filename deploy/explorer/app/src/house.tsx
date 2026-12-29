@@ -1,7 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { manifest, record } from './data.ts';
 import { Rows, url, useLoad, Wait } from './ui.tsx';
-import { capital, count, many } from './words.ts';
+import { capital, count } from './words.ts';
 
 /** `topic` is the Federal Register topic that its regulations are filed under, and `lead` the CFR part to show first. */
 interface Thing { name: string; topic: string; lead: string; says: string; box: [x: number, y: number, width: number, height: number]; art: preact.JSX.Element }
@@ -56,7 +56,7 @@ const THINGS: Thing[] = [
     art: <><path class="o y" d="M198 450h16v16h-16z" /><path class="o r" d="M215 450h16v16h-16z" /><path class="o w" d="M206 440h16v11h-16z" /><circle class="o y" cx="244" cy="458" r="8" /></>,
   },
   {
-    name: 'Refrigerator door', topic: '019fc4eb-9000-7fb8-ab82-89a027d3e47a', lead: '16-1750', says: 'The door has to open from the inside.', box: [38, 486, 78, 152],
+    name: 'Refrigerator door', topic: '019fc4eb-9000-7fb8-ab82-89a027d3e47a', lead: '16-1750', says: 'A refrigerator door has to open from the inside.', box: [38, 486, 78, 152],
     art: <><path class="o w" d="M46 494h62v140H46z" /><path class="o" d="M46 540h62M98 510v20M98 552v34" /><path class="o y" d="M58 556h18v14H58z" /><path class="o r" d="M66 508h12v14H66z" /></>,
   },
   {
@@ -80,13 +80,14 @@ const THINGS: Thing[] = [
     art: <><path class="o y" d="M322 548h30c0 10-7 14-15 14s-15-4-15-14z" /><path class="o w" d="M322 548c0-9 7-12 10-10 1-9 16-9 16 1 5 0 5 6 4 9z" /><path class="o" d="M331 565h12" /><circle class="r" cx="340" cy="530" r="3.5" /></>,
   },
 ];
-const FIRST = THINGS.findIndex((t) => t.name === 'Popcorn');
+const FIRST = THINGS.findIndex((t) => t.name === 'Refrigerator door');
 
 async function regulations({ topic, lead, says }: Thing) {
-  const item = await record(`fr-topic/${topic}`);
+  const [item, first] = await Promise.all([record(`fr-topic/${topic}`), record(`cfr/${lead}`)]);
+  const writer = (first?.e ?? []).filter(([group]) => group === 'writtenby').flatMap(([, , all]) => all).find(([list]) => manifest.lists[list].slug === 'agency')?.[2];
   const parts = (item?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , all]) => all);
   parts.sort((a, b) => Number(b[1] === lead) - Number(a[1] === lead));
-  return { says, topic: item?.n ?? '', parts: parts.map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code })) };
+  return { says, writer, law: `cfr/${lead}`, topic: item?.n ?? '', parts: parts.map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code })) };
 }
 
 const Drawn = ({ thing: { name, box: [x, y, width, height], art }, picked, found, pick }: { thing: Thing; picked: boolean; found: boolean; pick: () => void }) => (
@@ -105,10 +106,19 @@ const found = new Set([FIRST]);
 export function House() {
   const [at, setAt] = useState(FIRST);
   const rules = useLoad(() => regulations(THINGS[at]), [at]);
+  const tell = useRef<HTMLDivElement>(null);
+  const picked = useRef(false);
+  // On a phone the answer is below the house, so a tap has to bring it into view.
+  useEffect(() => {
+    if (!picked.current || rules.state === 'wait') return;
+    picked.current = false;
+    tell.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [rules]);
   const all = found.size === THINGS.length;
   const total = useLoad(async () => all && new Set((await Promise.all(THINGS.map(regulations))).flatMap((r) => r.parts.map((p) => p.key))).size, [all]);
   const pick = (n: number) => {
     found.add(n);
+    picked.current = true;
     setAt(n);
   };
   return (
@@ -122,19 +132,21 @@ export function House() {
         <path class="o" d="M304 522h64" stroke-width="3" />
         {THINGS.map((t, n) => <Drawn thing={t} picked={n === at} found={found.has(n)} pick={() => pick(n)} />)}
       </svg>
-      <div class="tell" aria-live="polite">
+      <div class="tell" ref={tell} aria-live="polite">
         <Wait on={rules}>
-          {({ says, topic, parts }) => (
+          {({ says, writer, law, topic, parts }) => (
             <>
               <h2>{says}</h2>
-              <p class="quiet">{many(parts.length, 'regulation')} filed under “{topic}”.</p>
-              <Rows rows={parts} start={1} key={topic} />
-              <p class="below"><a href={url.search(topic)}>See every name for it</a></p>
+              <Rows rows={parts.slice(0, 1)} />
+              <p>{writer && `Written by the ${writer}. `}<a href={url.record(law)}>See the law behind it</a></p>
+              <p class="quiet">{parts.length > 1 ? `This is one of ${count(parts.length)} regulations` : 'This is the only regulation'} filed under “{topic}”.</p>
+              <Rows rows={parts.slice(1)} start={0} key={topic} />
+              <p class="below"><a href={url.search(topic)}>Look up “{topic}”</a></p>
             </>
           )}
         </Wait>
         <p class="quiet below">
-          {all ? `You found all ${THINGS.length}.` : `You have found ${found.size} of ${THINGS.length}. Tap something else.`}
+          {all ? `You found all ${THINGS.length}.` : `${found.size === 1 ? 'This is' : 'You have found'} ${found.size} of ${THINGS.length}. Tap another.`}
           {total.state === 'ready' && total.value && ` Together they lead to ${count(total.value)} regulations.`}
         </p>
       </div>

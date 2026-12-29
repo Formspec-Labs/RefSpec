@@ -511,7 +511,7 @@ export function Record({ id }: { id: string }) {
             <Matches edges={edges} own={item.l} />
             <Web item={item} edges={edges} />
             <OtherNames item={item} slug={list.slug} />
-            {item.d && !told && <Section title="About it"><p>{item.d}</p></Section>}
+            {item.d && !told && <Section title={list.slug === 'agency' ? `How the ${list.publisher} describes it` : 'About it'}><p>{item.d}</p></Section>}
             {item.o && <Section title="Scope note">{item.o.map((note) => <p>{note}</p>)}</Section>}
             <Section title="Where this comes from"><ListFacts list={list} uri={item.u} /></Section>
           </>
