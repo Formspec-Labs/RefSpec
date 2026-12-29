@@ -281,7 +281,8 @@ def read_authorities(records, sources):
         targets |= {records.keys.get(f"eo/{number}") for number in cited_orders(text)}
         for target in targets - {None}:
             records.edges.append((here, target, "authority", "allows", source))
-        row["x"]["acts"] = cited_acts([records.rows[target] for target in sorted(targets - {None})])
+        if part_acts := cited_acts([records.rows[target] for target in sorted(targets - {None})]):
+            row["x"]["acts"] = part_acts
         for laws, how in ((on_page, BY_PAGE), (meant.values(), MISPRINT)):
             for law in {records.keys[f"law/{law_address(key)}"] for key in laws} - targets:
                 records.edges.append((here, law, "authority", "allows", sources[("rule", how, date)]))

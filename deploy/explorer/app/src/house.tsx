@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { manifest, record } from './data.ts';
+import { manifest, record, type Extra } from './data.ts';
 import { Act, Rows, url, useLoad, Wait } from './ui.tsx';
 import { capital, count } from './words.ts';
 
@@ -83,17 +83,37 @@ const THINGS: Thing[] = [
 ];
 const FIRST = THINGS.findIndex((t) => t.name === 'Refrigerator door');
 
+export const countOtherLaws = (acts: NonNullable<Extra['acts']>, citedLaws: string[], preferred?: string) => {
+  const act = acts.find(([key]) => key === preferred) ?? acts[0];
+  // One law can hold several acts, so this counts distinct laws across both extracted acts and directly cited law edges.
+  const others = act ? new Set([...acts.map(([key]) => key), ...citedLaws]).size - 1 : 0;
+  return { act, others };
+};
+
+export function orderHouseParts(
+  topicParts: { key: string; label: string; code: string | 0 | null | undefined }[],
+  leadKey: string,
+  leadRecord: { n: string; c?: string } | null,
+) {
+  const matchIndex = topicParts.findIndex((part) => part.key === leadKey);
+  if (matchIndex >= 0) {
+    const parts = [topicParts[matchIndex], ...topicParts.slice(0, matchIndex), ...topicParts.slice(matchIndex + 1)];
+    return { parts, inTopic: true, total: topicParts.length };
+  }
+  const parts = leadRecord ? [{ key: leadKey, label: capital(leadRecord.n), code: leadRecord.c }, ...topicParts] : topicParts;
+  return { parts, inTopic: false, total: topicParts.length };
+}
+
 async function regulations({ topic, lead, law, says }: Thing) {
   const [item, first] = await Promise.all([record(`fr-topic/${topic}`), record(`cfr/${lead}`)]);
   const writer = (first?.e ?? []).filter(([group]) => group === 'writtenby').flatMap(([, , all]) => all).find(([list]) => manifest.lists[list].slug === 'agency')?.[2];
   const acts = first?.x?.acts ?? [];
-  const act = acts.find(([key]) => key === law) ?? acts[0];
   const cited = (first?.e ?? []).filter(([group]) => group === 'authority').flatMap(([, , all]) => all).filter(([list]) => manifest.lists[list].slug === 'law').map(([, key]) => `law/${key}`);
-  // One law can hold several acts, so this counts laws.
-  const others = act ? new Set([...acts.map(([key]) => key), ...cited]).size - 1 : 0;
-  const parts = (item?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , all]) => all);
-  parts.sort((a, b) => Number(b[1] === lead) - Number(a[1] === lead));
-  return { says, writer, act, others, rule: `cfr/${lead}`, topic: item?.n ?? '', parts: parts.map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code })) };
+  const { act, others } = countOtherLaws(acts, cited, law);
+  const topicParts = (item?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , all]) => all).map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code }));
+  const rule = `cfr/${lead}`;
+  const { parts, inTopic, total } = orderHouseParts(topicParts, rule, first ?? null);
+  return { says, writer, act, others, rule, topic: item?.n ?? '', parts, inTopic, total };
 }
 
 const Drawn = ({ thing: { name, box: [x, y, width, height], art }, picked, found, pick }: { thing: Thing; picked: boolean; found: boolean; pick: () => void }) => (
@@ -140,12 +160,12 @@ export function House() {
       </svg>
       <div class="tell" ref={tell} aria-live="polite">
         <Wait on={rules}>
-          {({ says, writer, act, others, rule, topic, parts }) => (
+          {({ says, writer, act, others, rule, topic, parts, inTopic, total }) => (
             <>
               <h2>{says}</h2>
               <Rows rows={parts.slice(0, 1)} />
-              <p>{writer && `Written by the ${writer}`}{act ? <> under <Act act={act} />{others > 0 && (others === 1 ? ' and another law' : ' and other laws')}.</> : <>. <a href={url.record(rule)}>See the law behind it</a></>}</p>
-              <p class="quiet">{parts.length > 1 ? `This is one of ${count(parts.length)} regulations` : 'This is the only regulation'} filed under “{topic}”.</p>
+              <p>{writer && `Written by the ${writer}`}{act ? <> {writer ? 'under' : 'It rests on'} <Act act={act} />{others > 0 && (others === 1 ? ' and another law' : ' and other laws')}.</> : <>{writer && '. '}<a href={url.record(rule)}>See the law behind it</a></>}</p>
+              <p class="quiet">{inTopic ? (total > 1 ? `This is one of ${count(total)} regulations` : 'This is the only regulation') : `${count(total)} other ${total === 1 ? 'regulation is' : 'regulations are'}`} filed under “{topic}”.</p>
               <Rows rows={parts.slice(1)} start={0} key={topic} />
               <p class="below"><a href={url.search(topic)}>Look up “{topic}”</a></p>
             </>

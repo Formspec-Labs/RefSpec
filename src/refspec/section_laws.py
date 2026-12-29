@@ -38,5 +38,5 @@ class SectionLaw:
 def section_laws() -> MappingProxyType[tuple[str, str], SectionLaw]:
     """(title, section in lower case) -> the act it is part of."""
     text = files("refspec").joinpath(RESOURCE).read_text("utf8")
-    rows = (SectionLaw(**row) for row in csv.DictReader(text.splitlines(), delimiter="\t"))
+    rows = (SectionLaw(**row) for row in csv.DictReader(text.splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE))
     return MappingProxyType({(row.title, row.section): row for row in rows})

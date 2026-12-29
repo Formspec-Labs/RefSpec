@@ -76,7 +76,7 @@ def whole_names(db):
         name, also, *_ = *re.sub(r" \((?=[^)]*[a-z])[^)]*\)(?= / |$)", "", row["label"]).split(" / "), ""
         # A later year is right for an act that was renamed, and those have a place in the Code. Else it is misfiled.
         year = re.search(r"\b(\d{4})$", name)
-        made = int(key[:4]) if ":" in key else 1788 + 2 * int(key.partition("-")[0])
+        made = int(key[:4]) if ":" in key else 1789 + 2 * int(key.partition("-")[0])
         if year and int(year[1]) > made and f"{row['label']}|{key}" not in placed:
             continue
         names[key] = name, also
@@ -100,7 +100,9 @@ def build() -> bytes:
             number = int(re.match(r"\d*", section)[0] or 0)
             name = whole.get(law, ("", ""))
             for its_part, span, *found in checked.get(law, ()):
-                if its_part in ("", part) and (not span or span[0] <= number <= span[1]):
+                if (its_part in ("", part) or (its_part and part.startswith(f"{its_part}, "))) and (
+                    not span or span[0] <= number <= span[1]
+                ):
                     name = found
                     used.add((law, its_part, span))
                     break

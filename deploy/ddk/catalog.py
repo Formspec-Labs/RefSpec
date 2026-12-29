@@ -1150,7 +1150,27 @@ MATCHED_HEADINGS = {
     "summary": "AI reviewers matched the Federal Register's topics to the Library's headings.",
     "details": "Claude Opus and Claude Sonnet answered independently, and fresh Claude Opus sessions settled the pairs they differed on. No person approved each match. See match_basis.",
 }
-CAUTIONS = {"omb-agency-codes": MATCHED_BY_ONE, "subject-headings": MATCHED_HEADINGS}
+CAUTIONS = {
+    "omb-agency-codes": MATCHED_BY_ONE,
+    "subject-headings": MATCHED_HEADINGS,
+    "usc-section-laws": {
+        "summary": "Some act names in this table were checked or dropped by a Claude model, not verified one by one by a person.",
+        "details": (
+            "79 act names in research/evidence/law-names-and-house-rules-2026-12-29/names.tsv "
+            "(13 whole-law names and 66 part- or section-range names) were checked by a Claude model against "
+            "short-title notes, and 50 whole-law index names that appear to name only one title were dropped "
+            "without individual verification. All other names come from the House's index of popular names."
+        ),
+    },
+    "laws": {
+        "summary": "13 whole-law names in this table use Claude-checked overrides from names.tsv.",
+        "details": (
+            "For 13 laws (whole-law rows without a part filter in "
+            "research/evidence/law-names-and-house-rules-2026-12-29/names.tsv), read_laws() uses the "
+            "Claude-checked name instead of the House popular-names heuristic. No person approved each override."
+        ),
+    },
+}
 
 
 def discovery_record(spec: dp.ExternalTableSpec) -> dict:
@@ -1188,7 +1208,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
                     "url": "https://creativecommons.org/licenses/by/4.0/",
                 },
             ],
-            **({"cautions": [CAUTIONS.get(name, MATCHED_BY_MODELS)]} if name in MODEL_TABLES else {}),
+            **({"cautions": [CAUTIONS.get(name, MATCHED_BY_MODELS)]} if name in MODEL_TABLES or name in CAUTIONS else {}),
         }
     if name.startswith("usc-"):
         return {

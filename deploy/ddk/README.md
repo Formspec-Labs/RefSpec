@@ -25,7 +25,8 @@ connected datasets. A DDK client can also follow a key to matching records with
 - [The explorer's readers](../explorer/data/tables.py) supply eighteen tables built from the checkout.
   They cover laws, U.S. Code sections, CFR parts, executive orders, form control numbers and county changes.
   AI models matched agencies in `ecfr-agencies`, `cfr-part-agencies` and `omb-agency-codes`,
-  and subjects in `subject-headings`.
+  subjects in `subject-headings`, and selected act-name overrides and drops in `usc-section-laws`
+  (79 names, 50 drops) and `laws` (13 whole-law overrides).
   The FAR chapter attribution is a later RefSpec decision recorded in `match_basis`.
 - `cfr-subjects` links 72 parts missing from the subject index through 369 assignments from final rules.
   Follow `topic_resource` to the Federal Register topic in `atlas-concepts`. `subject-headings` holds the separate

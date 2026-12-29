@@ -8,6 +8,7 @@ semicolon only amended it, so it is left out.
 rules.json.xz: the text of the CFR part that each object in the house shows first, a paragraph a line.
 """
 
+import contextlib
 import gzip
 import hashlib
 import html
@@ -66,14 +67,19 @@ def credits(path):
 
 
 def main():
-    if len(sys.argv) > 1:
-        path = Path(sys.argv[1])
-    else:
-        path = Path(tempfile.mkdtemp()) / "usc.zip"
-        path.write_bytes(get(CODE))
-    if hashlib.sha256(path.read_bytes()).hexdigest() != CODE_SHA256:
-        raise SystemExit("the U.S. Code zip is not the pinned one")
-    rows = list(credits(path))
+    with (
+        contextlib.nullcontext(Path(sys.argv[1]))
+        if len(sys.argv) > 1
+        else tempfile.TemporaryDirectory()
+    ) as chosen:
+        if len(sys.argv) > 1:
+            path = chosen
+        else:
+            path = Path(chosen) / "usc.zip"
+            path.write_bytes(get(CODE))
+        if hashlib.sha256(path.read_bytes()).hexdigest() != CODE_SHA256:
+            raise SystemExit("the U.S. Code zip is not the pinned one")
+        rows = list(credits(path))
     (OUT / "credits.tsv.xz").write_bytes(lzma.compress("".join("\t".join(r) + "\n" for r in rows).encode(), preset=9))
     print(len(rows) - 1, "sections with a source credit")
     rules = {}

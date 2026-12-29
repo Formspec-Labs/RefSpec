@@ -48,10 +48,27 @@ def test_a_credit_starts_with_the_law_that_the_section_is_part_of(credit, read):
         (("16", "668dd"), "National Wildlife Refuge System Administration Act of 1966", ""),
         # The index's name for this law belongs to its title I alone, and this section is in title II.
         (("33", "3002"), "", ""),
+        # Division-only override in names.tsv applies to nested "div. I, title ..." credits.
+        (("22", "6711"), "Chemical Weapons Convention Implementation Act of 1998", ""),
+        (("22", "6771"), "Chemical Weapons Convention Implementation Act of 1998", ""),
+        # Second-session FY+1 Public Laws (previously dropped by the off-by-one year check).
+        (("2", "30a"), "Legislative Branch Appropriations Act, 1991", ""),
+        (("15", "2056d"), "Consolidated Appropriations Act, 2021", ""),
+        (("15", "4112"), "James M. Inhofe National Defense Authorization Act for Fiscal Year 2023", ""),
     ],
 )
 def test_a_section_goes_by_the_act_that_it_is_part_of(place, name, also):
     assert (section_laws()[place].name, section_laws()[place].also) == (name, also)
+
+
+def test_misfiled_later_year_renames_remain_filtered():
+    import duckdb
+
+    whole = builder.whole_names(duckdb.connect())
+    for key in ("99-548", "1885:164", "88-482", "1946:80"):
+        assert key not in whole
+    # 89-669 is kept because the index explicitly places it in the Code ("placed").
+    assert whole["89-669"] == ("National Wildlife Refuge System Administration Act of 1966", "")
 
 
 def test_nothing_here_is_a_title_that_is_itself_a_law_or_an_index_mark():

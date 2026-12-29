@@ -64,9 +64,10 @@ const ICONS: Record<string, string> = {
   ok: 'm4 12 5 5L20 6',
 };
 export const Icon = ({ name }: { name: string }) => <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
-/** Some names take no article, such as "Public Law 115-232" and "Billy's Law". */
+/** Some names take no article, such as "Public Law 115-232", "Billy's Law", and "Kristen's Act". */
+export const actArticle = (name: string) => (/^Public Law|['’]s (?:Act|Law)\b/.test(name) ? '' : 'the ');
 export const Act = ({ act: [key, name, also] }: { act: [string, string, string, ...unknown[]] }) => (
-  <>{/^Public Law|'s Law$/.test(name) ? '' : 'the '}<a href={url.record(key)}>{name}</a>{also && <>, also called {/^Title |^[A-Z]+$|'s Law$/.test(also) ? '' : 'the '}{also}</>}</>
+  <>{actArticle(name)}<a href={url.record(key)}>{name}</a>{also && <>, also called {/^Title |^[A-Z]+$|['’]s (?:Act|Law)\b/.test(also) ? '' : 'the '}{also}</>}</>
 );
 
 export const Says = ({ children }: { children: ComponentChildren }) => <span class="ok"><Icon name="ok" /><span>{children}</span></span>;
@@ -105,13 +106,23 @@ export function Preview<T>({ items, label = '', children }: {
   );
 }
 
-export interface Line { key: string; label: string; code?: string | 0 | null; part?: string | null; note?: ComponentChildren }
+export interface Line { key: string; id?: string; label: string; code?: string | 0 | null; part?: string | null; note?: ComponentChildren }
 
 /** Codes that only repeat the address of a library record are noise beside its name. */
 const PLAIN = new Set(['lcsh', 'mesh', 'law', 'usc', 'fast', 'eurovoc']);
 /** Library headings write their subdivisions with two hyphens. */
-export const lined = (label: string) => label.replaceAll('--', ' › ');
+export const lined = (label: string, key?: string) => (key?.startsWith('law/') ? label : label.replaceAll('--', ' › '));
 const said = (row: Line) => Boolean(row.code) && !PLAIN.has(row.key.split('/')[0]) && row.code !== row.label;
+
+export const rowItem = (row: Line) => (
+  <li key={row.id ?? `${row.key}\0${row.label}`}>
+    <a class="row" href={url.record(row.key)}>
+      <b>{lined(row.label, row.key)}</b>{said(row) && <>{' '}<code>{row.code}</code></>}
+      {row.part && <small>{row.part}</small>}
+      {row.note}
+    </a>
+  </li>
+);
 
 /** Ruled rows. Shows a few, then the rest in steps, so that a list of thousands stays quick. */
 export function Rows({ rows, start = 8 }: { rows: Line[]; start?: number }) {
@@ -120,15 +131,7 @@ export function Rows({ rows, start = 8 }: { rows: Line[]; start?: number }) {
   return (
     <>
       <ul class="rows">
-        {rows.slice(0, shown).map((row) => (
-          <li key={row.key}>
-            <a class="row" href={url.record(row.key)}>
-              <b>{lined(row.label)}</b>{said(row) && <>{' '}<code>{row.code}</code></>}
-              {row.part && <small>{row.part}</small>}
-              {row.note}
-            </a>
-          </li>
-        ))}
+        {rows.slice(0, shown).map(rowItem)}
       </ul>
       {left > 0 && (
         <button type="button" class="more" onClick={() => setShown(shown + 200)}>
