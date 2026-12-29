@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { start } from '../src/data.ts';
+import { MANIFEST_FILE, start } from '../src/data.ts';
 import { englishNames, ideaNamed, ideaOf, type Idea } from '../src/ideas.ts';
 import { fold, place } from '../src/text.ts';
+import { DATA_BASE } from '../src/config.ts';
 
 test('an exact spelling selects a sibling without adding keys to the reader', async (t) => {
   const retired = 'Retired by its publisher';
@@ -24,10 +25,10 @@ test('an exact spelling selects a sibling without adding keys to the reader', as
   const index = new Uint32Array(keys.sort((a, b) => a[0] - b[0]).flat());
   const requests: string[] = [];
   t.mock.method(globalThis, 'fetch', async (path: string) => {
-    if (path === '/data/manifest-2.json') return Response.json({
-      version: 'fixture', lists: [], ideas: { at: 'ideas', keyFiles: 1, perFile: 1 },
+    if (path === `${DATA_BASE}${MANIFEST_FILE}`) return Response.json({
+      format: 3, avgLength: 1, version: 'fixture', lists: [], ideas: { at: 'ideas', keyFiles: 1, perFile: 1 },
     });
-    const file = path.slice('/data/fixture/ideas/'.length, -4);
+    const file = path.slice(`${DATA_BASE}fixture/ideas/`.length, -4);
     requests.push(file);
     return new Response(gzipSync(file === 'k/0' ? index : JSON.stringify([ideas[Number(file)]])));
   });

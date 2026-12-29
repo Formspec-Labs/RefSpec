@@ -346,6 +346,9 @@ export interface LiveGraphHop {
   weight?: number;
 }
 export interface LiveGraphPath { hops: LiveGraphHop[]; score?: number }
+/** A path search with what its reply left open. `unread` says that the search stopped before it read every route.
+ * `filteredWithheld` counts the links that the request's filters held back. `note` is the catalog's own remark. */
+export interface LiveGraphPathsStatus { paths: LiveGraphPath[]; unread: boolean; filteredWithheld: number; note?: string }
 export interface LiveGraphNeighborsResult {
   node: LiveGraphNode;
   neighbors: LiveGraphHop[];
@@ -446,6 +449,16 @@ async function postGraph(action: 'paths' | 'neighbors', req: LiveGraphPathsReque
 export async function liveGraphPaths(
   req: LiveGraphPathsRequest, opts: LiveGraphOptions = {},
 ): Promise<LiveGraphPath[] | null> {
+  const found = await liveGraphPathsWithStatus(req, opts);
+  return !found || found.unread || (!found.paths.length && found.filteredWithheld) ? null : found.paths;
+}
+
+/** The same search, for a caller that can say what the reply left open instead of showing nothing. Null means that no
+ * well-formed reply came: the request was never sent, the transport or the server failed, or the reply broke its format.
+ * An unread or filtered reply is an answer, and comes back with its paths and both marks. */
+export async function liveGraphPathsWithStatus(
+  req: LiveGraphPathsRequest, opts: LiveGraphOptions = {},
+): Promise<LiveGraphPathsStatus | null> {
   const { start, target, targetDataset, maxHops = target ? 6 : 2, minHops = 1 } = req;
   if (!node(start) || !filters(req) || !within(maxHops, 1, 6) || !within(minHops, 1, maxHops) ||
       (target !== undefined && (!node(target) || minHops > 1)) ||
@@ -455,10 +468,9 @@ export async function liveGraphPaths(
     ...commonFields(req), start: ref(start), target: target && ref(target), targetDataset,
     maxHops: req.maxHops, minHops: req.minHops,
   }, opts);
-  if (!data || data.unread || !matches(data.start, start) ||
+  if (!data || !matches(data.start, start) ||
       (target ? !matches(data.target, target) : data.target !== undefined) ||
-      !Array.isArray(data.paths) || data.paths.length > (req.limit ?? 10) ||
-      (!data.paths.length && data.filteredWithheld)) return null;
+      !Array.isArray(data.paths) || data.paths.length > (req.limit ?? 10)) return null;
   // A targeted query from a row to itself returns a zero-hop path with score 0.
   const minimum = target && matches(target, start) ? 0 : minHops;
   const paths: LiveGraphPath[] = [];
@@ -471,7 +483,10 @@ export async function liveGraphPaths(
         (targetDataset && last.dataset !== targetDataset.trim()))) return null;
     paths.push({ hops: path.hops, ...(path.score === undefined ? {} : { score: path.score }) });
   }
-  return paths;
+  return {
+    paths, unread: data.unread, filteredWithheld: data.filteredWithheld ?? 0,
+    ...(data.note === undefined ? {} : { note: data.note }),
+  };
 }
 
 export async function liveGraphNeighbors(

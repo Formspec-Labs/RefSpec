@@ -542,7 +542,12 @@ def read_registry(db, folder, records, sources):
         cite = [[r["citation"], r["url"]] for r in item["records"] or []]
         row = rows[item["fr_resource"]]
         row["x"]["names"].append([item["name_key"], item["fr_relation"], item["reasoning"], cite])
-        row["also"] += [item["name_key"], name.replace("-", " ")]
+        # Only a reviewed identity makes this an exact name of the agency.
+        aliases = [item["name_key"], name.replace("-", " ")]
+        if item["fr_relation"] == "same":
+            row["also"].extend(aliases)
+        else:
+            row.setdefault("partof", []).extend(aliases)
     for row in rows.values():
         row["x"]["events"].sort(key=lambda e: e["date"])
         successors = [
@@ -718,7 +723,7 @@ def read_laws(db, records):
         newest[key].append(place)
     sections |= {key: places for key, places in newest.items() if key not in sections}
     enacted = read_enacted()
-    checked = {row["law"]: row["name"] for row in read_act_names() if row["name"] and not row["part"]}
+    checked = {row["law"]: row for row in read_act_names() if row["name"] and not row["part"]}
     row_of = {}
     for key in sorted(set(sections) | set(called) | set(enacted)):
         first = {(t, base) for act, t, s, _ in sections.get(key, []) if act in ("1", "1(a)") for base in bases(s)}
@@ -735,7 +740,7 @@ def read_laws(db, records):
         # A name from a later volume says nothing of a chapter that the table does not list, and little beside others.
         dated = [one for one in known if ":" not in key or one[0] <= LAST_CHAPTERS or one[0] == UNPRINTED]
         named = [(*one[:4], where[one[4]]) for one in dated or (known if key in sections else ())]
-        title = checked.get(key) or (None if twice else own_name(named, start, own, first))
+        title = checked[key]["name"] if key in checked else (None if twice else own_name(named, start, own, first))
         # One short title is printed whole, as 'Guiding … Act" or the "GENIUS Act'.
         title = title or (law and law["short_title"].partition('"')[0]) or law_name(key)
         # For some laws GovInfo gives the title of an inner part.
@@ -753,6 +758,8 @@ def read_laws(db, records):
             row["uri"] = f"https://www.govinfo.gov/app/details/{law['govinfo'].partition('-Pg')[0]}/{law['govinfo']}"
         row["alts"] = [[n] for n in dict.fromkeys(one[3] for one in known) if n != row["label"]]
         row["also"] = [f"Pub. L. {key}", f"P.L. {key}", f"PL {key}"] if number else []
+        if key in checked and checked[key]["also"]:
+            row["also"].append(checked[key]["also"])
         row["x"] = {
             "names": [[n, where[k], [v, p] if max(v, p) < UNPRINTED else None] for v, p, _, n, k in known],
             "sections": sections.get(key, []),
@@ -1018,6 +1025,22 @@ def read_references(db, records, sources):
     print(f"  {len(linked):,} direct Code references, {len(ranges):,} by range, {lost:,} unresolved")
 
 
+def read_section_laws(records, laws):
+    """Attach the source act and the reviewed section or title a reader can search by name."""
+    for (title, section), found in section_laws().items():
+        row, law = records.at(f"usc/{title}-{section.replace(' ', '_')}"), laws.get(found.law)
+        if not row or not law:
+            continue
+        row["x"]["of"] = [f"law/{law['local']}", found.name or law_name(found.law), found.also, found.act_section]
+        # The Communications Decency Act added § 230 to the Communications Act of 1934.
+        # The Education Amendments give eight sections the same title. Start at § 901.
+        if (found.law, found.act_section) == ("1934:652", "230"):
+            row["also"].append(f"Section {found.act_section}")
+        if (found.law, found.act_section) == ("92-318", "901") and found.also:
+            row["also"].append(found.also)
+            law["also"].append(found.also)
+
+
 def read_code_sections(db, records, laws):
     spans = {}
     for title, section, years in db.execute(f"""SELECT title, section, list(DISTINCT year ORDER BY year)
@@ -1121,10 +1144,7 @@ def read_code_sections(db, records, laws):
         first, last = map(section_order, ends)
         return [section for at, section in renamed[title] if first <= at <= last]
 
-    for (title, section), found in section_laws().items():
-        row, law = records.at(f"usc/{title}-{section.replace(' ', '_')}"), laws.get(found.law)
-        if row and law:
-            row["x"]["of"] = [f"law/{law['local']}", found.name or law_name(found.law), found.also, found.act_section]
+    read_section_laws(records, laws)
 
     acts = read_title5_acts()
     for key, row in laws.items():

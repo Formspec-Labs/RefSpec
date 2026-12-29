@@ -1,8 +1,8 @@
 import { bytes, hasEnded, history, listNumber, listOf, listsOfAll, manifest, namesFor, record, results, samBridge, search, titles, type AgencyEvent, type Group, type Item, type Ref, type Source, type Title } from './data.ts';
 import { ddkNodeKey, DEFAULT_DDK_LIVE_TIMEOUT_MS, SLUG_TO_DDK_DATASET } from './ddkLive.ts';
-import { liveGraphPaths, type LiveGraphPath } from './fastGraph.ts';
+import { liveGraphPathsWithStatus, type LiveGraphPath, type LiveGraphPathsStatus } from './fastGraph.ts';
 import { ideaNamed, ideasFor, memberKey, topicMembers } from './ideas.ts';
-import { namedLawLinks } from './words.ts';
+import { many, namedLawLinks } from './words.ts';
 export { ddkNodeKey };
 
 /** How one record leads to the next. The ones after `Group` are links that records hold outside their list of links. */
@@ -200,16 +200,30 @@ function catalogNode(key: string) {
   return parts ? { dataset, key: parts } : null;
 }
 
-/** Run only after the static answer. Changing either endpoint cancels the optional lookup. */
-export function watchLivePaths(a: string, b: string, kind: Found['kind'], show: (paths: LiveGraphPath[]) => void) {
+/** What a live search left open, in one sentence. Nothing when it read every route and held no link back. */
+export function liveNote({ paths, unread, filteredWithheld }: LiveGraphPathsStatus): string | undefined {
+  const open = [
+    unread && 'stopped before it had checked every route',
+    filteredWithheld > 0 && `held back ${many(filteredWithheld, 'link')} under its filter`,
+  ].filter(Boolean);
+  if (!open.length) return undefined;
+  const means = paths.length ? 'Other routes may exist, some of them shorter.' : 'That no route is shown here does not prove that none exists.';
+  return `The live catalog search ${open.join(' and ')}. ${means}`;
+}
+
+/** Run only after the static answer. Changing either endpoint cancels the optional lookup. A search that failed, or
+ * that read every route and found none, shows nothing. One that stopped early or held links back says so. */
+export function watchLivePaths(a: string, b: string, kind: Found['kind'], show: (paths: LiveGraphPath[], note?: string) => void) {
   if (kind !== 'none' && kind !== 'range') return;
   const start = catalogNode(a), target = catalogNode(b);
   if (!start || !target) return;
   const controller = new AbortController();
-  liveGraphPaths({ start, target, direction: 'both', maxHops: 4, limit: 3 }, {
+  liveGraphPathsWithStatus({ start, target, direction: 'both', maxHops: 4, limit: 3 }, {
     timeoutMs: DEFAULT_DDK_LIVE_TIMEOUT_MS, signal: controller.signal,
-  }).then((paths) => {
-    if (!controller.signal.aborted && paths?.length) show(paths);
+  }).then((found) => {
+    if (controller.signal.aborted || !found) return;
+    const note = liveNote(found);
+    if (found.paths.length || note) show(found.paths, note);
   }).catch(() => {}); // A live lookup never replaces the static answer.
   return () => controller.abort();
 }

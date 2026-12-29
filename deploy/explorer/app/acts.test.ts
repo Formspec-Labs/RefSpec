@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import type { VNode } from 'preact';
 import { createServer } from 'vite';
 import type { Item, List, Neighbor } from './src/data.ts';
+import { MANIFEST_FILE } from './src/data.ts';
+import { DATA_BASE } from './src/config.ts';
 
 async function uiServer(t: TestContext) {
   const server = await createServer({
@@ -155,7 +157,10 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
   assert.equal(old({ state: 'omitted', years: [['1994', '2024']], to: [['5', '1', '5-1', false, true]] } as never), 'It was omitted from the current U.S. Code.');
   assert.equal(old({ state: 'gone', years: [['1994', '1997']] } as never), 'It is not in force in the current U.S. Code. It last appeared in 1997.');
   assert.equal(textOf(answerFor({ item: cfrItem, list: cfrList, edges: [], past: null }).content), 'Its authority note is below.');
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }], sources: [] }));
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    assert.equal(path, `${DATA_BASE}${MANIFEST_FILE}`);
+    return Response.json({ format: 3, avgLength: 1, version: 'fixture', lists: [{ slug: 'law' }], sources: [] });
+  });
   await start();
   const cfrWithLaw: Item = {
     l: 1,
@@ -174,7 +179,10 @@ test('a cited range is one piece, and the acts named are not called the only one
   const server = await uiServer(t);
   const { answerFor } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
   const { start } = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }], sources: [] }));
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    assert.equal(path, `${DATA_BASE}${MANIFEST_FILE}`);
+    return Response.json({ format: 3, avgLength: 1, version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }], sources: [] });
+  });
   await start();
   const list = { slug: 'cfr' } as List;
   const says = (x: Item['x'], ...laws: Neighbor[]) => {
@@ -211,7 +219,10 @@ test('a cited range is one piece, and the acts named are not called the only one
     'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491 a.',
   );
   // Executive order formatting (titled vs bare) and agency writer "The " prefix / exemptions.
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }, { slug: 'eo' }, { slug: 'agency' }], sources: [] }));
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    assert.equal(path, `${DATA_BASE}${MANIFEST_FILE}`);
+    return Response.json({ format: 3, avgLength: 1, version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }, { slug: 'eo' }, { slug: 'agency' }], sources: [] });
+  });
   await start();
   const withEdges = (x: Item['x'], authority: Neighbor[], writers: Neighbor[] = []) => {
     const item: Item = { l: 2, k: '1-3', n: 'A rule', x: { authority: ['As cited', '', '', '2026-12-21'], ...x } };
