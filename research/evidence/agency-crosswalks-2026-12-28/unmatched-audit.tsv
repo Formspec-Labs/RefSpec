@@ -400,6 +400,7 @@ opm-agency	opm-agency/LL07	AFGHANISTAN WAR COMMISSION. NOTE: ORGANIZATION DOES N
 opm-agency	opm-agency/LL08	NATIONAL SECURITY COMMISSION ON EMERGING BIOTECHNOLOGY. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
 opm-agency	opm-agency/LL09	COMMISSION ON THE NATIONAL DEFENSE STRATEGY. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
 opm-agency	opm-agency/LL10	CONGRESSIONAL COMMISSION ON THE STRATEGIC POSTURE OF THE UNITED STATES. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
+opm-agency	opm-agency/LL11	FUTURE OF THE NAVY COMMISSION	unverified_name_variant: Legislative Branch code LL11 has no reviewed link to FR 623 (National Commission on the Future of the Navy).
 opm-agency	opm-agency/LL12	U.S. CAPITOL POLICE	no_exact_or_verified_match
 opm-agency	opm-agency/LQ00	JOHN C. STENNIS CENTER FOR PUBLIC SERVICE TRAINING AND DEVELOPMENT. NOTE: ORGANIZATION DOES NOT MAKE HR SUBMISSIONS TO OPM. CODE MAY BE USED FOR OTHER DOCUMENTATION PURPOSES.	no_exact_or_verified_match
 opm-agency	opm-agency/NN10	HEADQUARTERS, NASA	no_exact_or_verified_match
@@ -1116,8 +1117,9 @@ sam-org	sam-org/300000426	DEPT OF DEFENSE EDUCATION ACTIVITY (DODEA)	no_exact_or
 sam-org	sam-org/300000427	WASHINGTON HEADQUARTERS SERVICES (WHS)	no_exact_or_verified_match
 sam-org	sam-org/300000429	MISSILE DEFENSE AGENCY (MDA)	no_exact_or_verified_match
 sam-org	sam-org/300000430	U.S. SPECIAL OPERATIONS COMMAND (USSOCOM)	no_exact_or_verified_match
+sam-org	sam-org/300000543	FEDERAL RESERVE SYSTEM, BOARD OF GOVERNORS	part_of_federal_reserve_system: registry alias for the Board of Governors is partOf FR 188. OPM separates FRBG from FR.
 sam-org	sam-org/300000545	INTERNATIONAL BOUNDARY AND WATER COMMISSION: U.S.-MEXICO	non_emission_scope_lesson_fr255: SAM labels 'INTERNATIONAL BOUNDARY AND WATER COMMISSION: U.S.-MEXICO' without fiscal code; USAspending 19BM is U.S.-Mexico section under State.
-sam-org	sam-org/300000600	FEDERAL RESERVE SYSTEM, BOARD OF GOVERNORS	no_exact_or_verified_match
+sam-org	sam-org/300000600	FEDERAL RESERVE SYSTEM, BOARD OF GOVERNORS	part_of_federal_reserve_system: same Board of Governors as parent sam-org/300000543, distinct from FR 188.
 sam-org	sam-org/300000693	INTERNATIONAL BOUNDARY AND WATER COMMISSION: U.S.-MEXICO	non_emission_scope_lesson_fr255: SAM child 300000693 (19BM) corresponds to State-nested U.S. Section; withheld per same:fr255 scope caution.
 sam-org	sam-org/300000695	COMMISSION ON SECURITY AND COOPERATION IN EUROPE	no_exact_or_verified_match
 sam-org	sam-org/300000702	JOHN C. STENNIS CENTER FOR PUBLIC DEVELOPMENT	no_exact_or_verified_match
@@ -1153,7 +1155,7 @@ sam-org	sam-org/500046229	SPACE DEVELOPMENT AGENCY (SDA)	no_exact_or_verified_ma
 sam-org	sam-org/500048137	INTELLIGENCE ADVANCED RESEARCH PROJECTS ACTIVITY	no_exact_or_verified_match
 sam-org	sam-org/500048138	ADNI ACQUISITION TECHNOLOGY AND FACILITIES	no_exact_or_verified_match
 sam-org	sam-org/500048727	PRETRIAL SERVICES AGENCY	no_exact_or_verified_match
-sam-org	sam-org/500049351	FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL APPRAISAL SUBCOMMITTEE	no_exact_or_verified_match
+sam-org	sam-org/500049351	FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL APPRAISAL SUBCOMMITTEE	duplicate_twin_child_of_uncoded_root:sam-org/500049350
 sam-org	sam-org/500049427	UNITED STATES INTERNATIONAL DEVELOPMENT FINANCE CORPORATION	duplicate_twin_non_fiscal_holder:sam-org/500049426
 sam-org	sam-org/500049444	FEDERAL PERMITTING IMPROVEMENT STEERING COUNCIL	duplicate_twin_non_fiscal_holder:sam-org/500049443
 sam-org	sam-org/500154577	DISTRICT OF COLUMBIA COURTS	no_exact_or_verified_match

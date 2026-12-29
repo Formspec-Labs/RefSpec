@@ -1,64 +1,157 @@
-# Agency Crosswalks: SAM.gov (`sam-org`) and OPM (`opm-agency`) to Federal Agency Registry
+# SAM.gov and Office of Personnel Management agency matches
 
-Evidence date: `2026-12-28`
+The Explorer adds **222 SAM.gov identities** and **245 Office of Personnel
+Management (OPM) identities** to the Federal Agency Registry. A `same` link
+identifies an organization. The separate Treasury links show a fiscal grouping.
+They cannot establish who administers an account.
 
-This directory holds fail-closed crosswalk tables connecting SAM.gov Federal
-Hierarchy organizations (`sam-org`, 907 records) and OPM workforce agency codes
-(`opm-agency`, 798 records: 31 two-character, 151 `*00`, 616 four-character
-subelements) to the Federal Agency Registry (`agency`, 473 organizations).
+Reviewed December 28–29, 2026 against the [Explorer input pins](../../../deploy/explorer/data/inputs.json).
 
-## Pinned Inputs
+## Identity coverage
 
-- Atlas Parquet view (`2026-08-22`): `output/parquet-view/tables/` (`resources.parquet`, `labels.parquet`, `statements.parquet`)
-- Agency Registry release `abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c`:
-  `agency-registry-organizations.parquet` (473), `agency-registry-aliases.parquet` (157; only the 29 `fr_relation == "same"` rows are used),
-  `agency-registry-bridges.parquet` (73 existing: 45 `sam-org`, 8 `opm-agency`, 18 `ecfr-agency`, 2 `regsgov`),
-  `agency-registry-fiscal-codes.parquet` (2,161: 726 unique `fpds-agency-code`, 726 `cgac`, 709 `frec`),
-  `agency-registry-non-emissions.parquet` (30).
-- Corroborating publisher capture: `tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv` (used to verify publisher spelling variants and subtier names).
-
-## Measured Impact (Before -> After)
-
-| Metric | Before (Registry Bridges) | Added Here | After |
+| Records with an agency match | Registry alone | Added | Combined |
 | --- | ---: | ---: | ---: |
-| `sam-org` records bridged | 45 / 907 | +223 | 268 / 907 |
-| Distinct `agency/` bridged to `sam-org` | 41 | +223 | 264 |
-| Distinct Treasury accounts reached via `sam-org` | 1,676 / 3,581 | +1,802 | 3,478 / 3,581 |
-| `(agency, treasury-account)` pairs | 2,858 | +27,895 | 30,753 |
-| `opm-agency` records bridged (all) | 8 / 798 | +246 | 254 / 798 |
-| `opm-agency` top-level (`2-char` / `*00`) bridged | 0 / 182 | +133 (28 2-char, 105 `*00`) | 133 / 182 |
-| `opm-agency` subelements (`4-char` non-`*00`) directly bridged | 8 / 616 | +113 | 121 / 616 |
-| `opm-agency` subelements reaching `agency/` (direct or `parent`+`same`) | 8 / 616 | +594 | 602 / 616 |
-| Distinct `agency/` bridged to `opm-agency` | 8 | +243 | 251 |
+| SAM Federal Hierarchy organizations | 45 | 222 | 267 / 907 |
+| Distinct agencies reached from SAM | 41 | 222 | 263 |
+| OPM codes | 8 | 245 | 253 / 798 |
+| OPM departments and independent agencies | 0 | 133 | 133 / 182 |
+| OPM subelements with a direct match | 8 | 112 | 120 / 616 |
+| OPM subelements with a direct match or a matched parent | 8 | 593 | 601 / 616 |
+| Distinct agencies reached from OPM | 8 | 242 | 250 |
 
-Exact `basis` counts:
-- `sam-org-matches.tsv` (223 rows): `unique_fiscal_code_and_name` (194), `unique_fiscal_code_and_reviewed_variant` (20), `exact_official_name` (3), `unique_fiscal_code_and_parent_context` (2), `unique_fiscal_code_and_verified_alias` (2), `verified_alias` (1), `reviewed_publisher_variant` (1).
-- `opm-agency-matches.tsv` (246 rows): `exact_official_name` (232), `reviewed_publisher_variant` (5), `parent_disambiguated_name` (4), `verified_alias_with_parent` (3), `verified_alias` (2).
-- `unmatched-audit.tsv` (1,183 rows): 639 unbridged `sam-org` + 544 unbridged `opm-agency` (exact partition: 268 + 639 = 907; 254 + 544 = 798).
+OPM has 28 matched two-character codes and 105 ending in `00`. Only Energy
+(`DN`, `DN00`), Armed Forces Retirement Home (`RH`, `RH00`) and State
+(`ST`, `ST00`) accept two codes. Each pair has identical OPM labels.
+The loader rejects new SAM collisions and preserves both approved filings
+for each of Federal Register agencies 588, 589, 591 and 600.
 
-## Rules & Non-Emission Exclusions
+[The audit](unmatched-audit.tsv) lists 640 SAM records and 545 OPM codes
+without a direct match. Some OPM codes still reach a matched parent.
 
-- **Tier 1 (unique fiscal code):** Every `fpds-agency-code` in `agency-registry-fiscal-codes.parquet` attaches 1-to-1 to a single `sam-org` record. Across 159 same-name parent/child SAM pairs, 158 carry identical Treasury account lists (the sole exception is `100000000 DEPT OF DEFENSE` with 337 TAS vs child `300000404` with 111 TAS); 130 hold fiscal codes on the parent only, 22 on the child only, and 7 on neither. Following `agency_registry_codes.py`'s `levelDisambiguated` rule, this crosswalk emits only the canonical fiscal-code holder (or the root when neither holds a code), leaving redundant twins in `unmatched-audit.tsv` (`82` non-fiscal twin + `29` twin of existing bridge + `2` uncoded child).
-- **Tier 2 (official name, verified alias, parent context):** Exact/normalized official names (stripping OPM `. NOTE: ...` reporting boilerplate where present, normalizing `U.S.`/`US`/`Dept.`/`Department of`/word-order inversions), the 29 `fr_relation == "same"` aliases from `agency-registry-aliases.parquet` (never `partOf` aliases or rejected `alias:*` strings), explicit parent-disambiguated generic names (e.g., OIGs, USDA OCFO), and 21 SAM / 4 OPM raw-source-verified publisher variants.
-- **No parent-child conflation or cross-branch mismatch:** Sub-bureaus never map `same` to their parent agency, and every child match checks parent-chain consistency (e.g., `opm-agency/ARCE` under `AR` resolves inside `defense-department`, the ancestor of `army-department`).
-- **Explicit exclusions:**
-  - `same:fr296:fh:300000070` (`heldForStatutoryRenameBasis`) and parallel `opm-agency/EO00` (Morris K. Udall Foundation)
-  - `no-fr-bridge:regs:CISA` (`sam-org/500044551`)
-  - `batch2:fr258` (`sam-org/100525439`) and `batch2:fr568` (`opm-agency/IN23`)
-  - `same:fr255:ecfr` scope lesson: `opm-agency/GW00`, `sam-org/300000545`, `sam-org/300000693` (U.S. Section of binational IBWC)
-  - Parent mismatches: `sam-org/100525516` (GSA Office of Operations, `4719` != USDA `100525711`, `12B4`), `sam-org/300000224` (GSA legacy ISOO, `4710` != NARA `100525283`, `8852`)
-  - Ambiguous duplicate FPDS under same parent: `sam-org/100525281` (`7565`, `USER SELECTABLE=FALSE`) and `sam-org/300000292` (`7555`, `USER SELECTABLE=TRUE`), both HHS Program Support Center with identical 268 TAS
-  - Subset/subunit OPM codes: `opm-agency/SM03` (`EXCEPT UNITS ADMINISTERED UNDER SEPARATE BOARDS OF TRUSTEES`), `opm-agency/HFHA` (agency-proper subelement under `HF`), `opm-agency/HB01` (office under `HB`), `opm-agency/IN06` (`INDIAN AFFAIRS` omitting `Bureau of`), `opm-agency/EC00` (unparented `OFFICE OF ADMINISTRATION`).
-  - Note: `same:fr151:ecfr:export-import-bank` rejected only the eCFR bridge for FR 151, not `sam-org/100140118` (`FPDS=8300`) or `opm-agency/EB00`.
-- **Historical records:** Five matched `sam-org` records (`100076645`, `100129390`, `300000023`, `300000067`, `300000502`) and five `opm-agency` records (`AG30`, `CX00`, `IN26`, `IN27`, `TR35`) match the historical registry record carrying the same name (never its successor); successor links are noted in `evidence_note`.
+## Treasury accounts before and after the correction
 
-## Raw-Source Specimens
+The August 22 Atlas contains 3,581 Treasury Account Symbols. Its 85,462 SAM
+links cover 3,543 symbols. Each link means the two publishers share a Common
+Government-wide Accounting Classification (CGAC) agency identifier. The
+[Atlas reader](../../../src/refspec/atlas/v3_registry_rosters.py) explicitly sets
+`administrationClaimed` to false. All 85,462 original links remain in place.
 
-- `sam-org/100000000`: label `DEPT OF DEFENSE`, `FPDS=9700`, `CGAC=097`, `TOPTIER=TRUE` -> `agency/defense-department` (337 TAS vs child `300000404`'s 111).
-- `sam-org/100525516` vs `sam-org/100525711`: both labeled `OFFICE OF OPERATIONS`; parent `100006688` (GSA, `FPDS=4719`) ruled out, parent `100006809` (USDA, `FPDS=12B4`) matched to `agency/operations-office`.
-- `opm-agency/SM03`: label `SMITHSONIAN INSTITUTION (EXCEPT UNITS ADMINISTERED UNDER SEPARATE BOARDS OF TRUSTEES)`; restricted subset excluded because `opm-agency/SM` already bridges the whole institution.
-- `opm-agency/GW00`: label `INTERNATIONAL BOUNDARY AND WATER COMMISSION, U.S. SECTION`; excluded per the withdrawn `same:fr255:ecfr` U.S. Section precedent.
+| SAM identities used | Rule | Distinct symbols on agencies | Agency–account pairs |
+| --- | --- | ---: | ---: |
+| Original 45 | Copy every SAM account | 1,676 | 2,858 |
+| Original 45 | Apply both level checks and fiscal review | 784 | 784 |
+| 268 at `f888e3bcb` | Copy every SAM account | 3,478 | 30,753 |
+| 267 after review | Apply both level checks and fiscal review | 3,248 | 3,248 |
 
-## Integration Note
+The correction removes **27,505 pairs**. The dropped Board of Governors filing
+had no accounts. With the same checks on both sets of identities, the 222 new
+SAM matches add **2,464 pairs**. Each symbol appears once across 104 agencies.
 
-`deploy/explorer/data/agency_crosswalks.py` exports `CROSSWALK_FILES = (SAM_ORG_MATCHES, OPM_AGENCY_MATCHES)`. During integration, add `*CROSSWALK_FILES` to `build_version()`'s stamp file list in `deploy/explorer/data/build.py`. `read.py` calls `read_agency_crosswalks(records, sources)` immediately before `link_agencies(records, sources, lists)`.
+1. Exclude agencies with a registry parent. This removes 25,615 pairs.
+2. Exclude SAM sub-tiers even when the Federal Register lists the target at the
+   top level. This removes another 1,182 pairs. Atlas records a parent for all
+   738 SAM sub-tiers. The other 169 SAM records are departments or independent
+   agencies. The House filing `500048627` is a sub-tier with 78 congressional
+   accounts under `000`, including Senate accounts. The Medicare commission
+   filing `300000886` carries `048` but has zero account links in this Atlas.
+3. Count every remaining SAM root that lists the symbol, including roots
+   without an agency match. Withhold unreviewed shared groups. For reviewed
+   groups require the exact SAM and registry identities in
+   [`SHARED_CGAC`](../../../deploy/explorer/data/agency_crosswalks.py). Check
+   the FAST Book title and symbol exceptions below. This removes 708 more
+   pairs. Existing direct links take precedence.
+
+| Agency | Retained symbols | Agency | Retained symbols |
+| --- | ---: | --- | ---: |
+| Agriculture | 308 | Defense | 337 |
+| Health and Human Services | 268 | Treasury | 293 |
+| Interior | 268 | Labor | 55 |
+| Commerce | 105 | Energy | 111 |
+| Executive Office of the President | 44 | Postal Service | 10 |
+
+The Mint, Forest Service, Legal Services Corporation, Postal Regulatory
+Commission, Pension Benefit Guaranty Corporation, Peace Corps, Trade and
+Development Agency, House and Medicare commission receive zero copied accounts.
+Their identity links remain.
+
+### What the publishers show
+
+- Agriculture `100006809` is a SAM `Department/Ind. Agency`. Forest Service
+  `100013241` is its `Sub-Tier`. Both carry `012` and 312 symbols. In the
+  [Treasury FAST Book](../../../tests/fixtures/treasury_tas_fast_book/fast-book-part-ii-iii-2026-07-31.xlsx),
+  `012X2002` names the Rural Housing Voucher Account. The agency column for
+  `012X2002.003` also says Agriculture, but its title names the Office of
+  Federal Housing Enterprise Oversight at Housing and Urban Development.
+  Keep the first. Withhold the second, two forfeiture titles naming Justice
+  and Treasury, and a high-risk pool whose title leaves the agency uncertain.
+- Defense `100000000` lists `097`, `096`, `017`, `021` and `057` in
+  `cgaclist`. Its same-name child `300000404` lists only `097`. The parent
+  preserves all 337 symbols, including the 111 on that child.
+- Under `020` both durations of `0151` name the Corporation for Public
+  Broadcasting and both durations of `0501` name Legal Services. The 24
+  symbols in `HELD_TAS` also cover the pension corporation (`016`), postal
+  commission (`018`), boundary commission (`019`) and separate cultural
+  institutions (`033`).
+- Under `011` require the account title to end with the Executive Office name.
+  The agency column alone would include Peace Corps and trade accounts,
+  even “Peach Corps, Mexico” on `011X7840.128`. For `362` keep only
+  `362X5026`, “Registry Fees, Appraisal Subcommittee”, on the subcommittee.
+  For `511` keep only `511 1734` on Court Services. All 15 `049` accounts
+  belong to the National Science Foundation grouping.
+
+## How the identity decisions were checked
+
+The pinned registry release
+(`abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c`)
+has 473 organizations, 73 bridges, 157 aliases, 2,161 fiscal-code rows
+and 30 non-emissions. Only 29 aliases marked `same` qualify. The 726 unique
+Federal Procurement Data System (FPDS) codes identify SAM filings. CGAC
+and financial reporting codes provide context under REF-083. [USAspending](../../../tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv)
+supplies names and filing levels.
+
+| Evidence basis | SAM | OPM |
+| --- | ---: | ---: |
+| Unique FPDS code and name | 194 | 0 |
+| Unique FPDS code and reviewed variant | 19 | 0 |
+| Unique FPDS code and parent context | 2 | 0 |
+| Unique FPDS code and verified alias | 2 | 0 |
+| Exact or normalized official name | 3 | 232 |
+| Reviewed publisher variant | 1 | 4 |
+| Verified alias | 1 | 2 |
+| Verified alias with parent | 0 | 3 |
+| Parent-disambiguated name | 0 | 4 |
+
+- The registry marks “board of governors of federal reserve system” as
+  `partOf` Federal Register 188. OPM separates `FRBG` from `FR`. Hold SAM
+  `300000543` and its child `300000600`. Hold `LL11` because no reviewed
+  identifier ties “FUTURE OF THE NAVY COMMISSION” to Federal Register 623.
+- Prefer the filing selected by the registry's `levelDisambiguated` rule.
+  Appraisal Subcommittee `500049350` and child `500049351` have the same name
+  and neither has a registry fiscal code. Keep the root. The audit records
+  82 twins without the selected code, 29 twins of existing bridges and
+  three children of uncoded roots.
+- The loader applies registry exclusions including CISA under DHS (REF-088),
+  the Udall Foundation pair and deferred agencies 258 and 568. The eCFR
+  Export-Import Bank refusal affects only that pair. The audit retains
+  separate reasons for the U.S. section of the boundary commission, the HHS
+  Program Support Center filings and Smithsonian subset `SM03`.
+- Two SAM filings say `OFFICE OF OPERATIONS`. Agriculture's `100525711` has
+  code `12B4`. General Services' `100525516` has `4719`. Only the first
+  matches Agriculture's office. Historical matches retain the original
+  agency and name successors in the notes.
+- The TSVs preserve labels. `DNFE` ends in a period. `LG00` puts reporting
+  history after the name without a `NOTE:` marker.
+
+## Verification and integration
+
+[The tests](../../../deploy/explorer/data/test_agency_crosswalks.py) use the
+checked-in publisher files and approved decisions. They compare the prior
+account rule with the corrected result, pin the exact removed pairs and
+exercise malformed inputs and prohibited matches through the production
+loader. The OPM label digest covers the sorted code, tab, preferred label
+and newline for each of the 790 codes outside the eight existing bridges.
+
+During T2A integration, import `CROSSWALK_FILES` from `agency_crosswalks`
+and include `*CROSSWALK_FILES` in `build_version()` in
+`deploy/explorer/data/build.py`. This branch leaves that file unchanged.
+The export covers both match TSVs. The unmatched audit does not drive builds.

@@ -370,9 +370,9 @@ def read_forms(records, sources):
         if requests and (expires := requests[0]["expiration_date"]) and expires < HELD_ON:
             row["x"]["pastApprovalDate"] = True
         agency, total = agencies[code], total + 1
-        if agency.match != "same":
+        if agency.match != "same" or "agency" not in records.lists:
             row["x"]["office"] = agency.name
-        if agency.agency:
+        if agency.agency and "agency" in records.lists:
             stated = any(not r["reference"].endswith("CF") for r in requests)
             kinds = [("stated", RUNS, HELD_ON) if stated else ("rule", STARTS, HELD_ON if requests else HISTORICAL_REPORT_DATE)]
             there = records.keys[f"agency/{agency.agency}"]
@@ -424,6 +424,8 @@ def read_counties(path, pin, records):
 
 def read_closures(records):
     """Agencies that ended with no successor."""
+    if "agency" not in records.lists:
+        return
     agencies = {row["x"]["fr"]: row for row in records.rows if row["list"] == "agency"}
     for path in sorted(HISTORY.glob("*.json")):
         for fact in json.loads(path.read_text())["facts"]:

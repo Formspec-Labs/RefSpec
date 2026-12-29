@@ -128,6 +128,9 @@ def read_writers(records, sources):
         here = records.keys.get(f"ecfr-agency/{slug}")
         if here is None:  # The list was left out of this build.
             continue
+        if "agency" not in records.lists:
+            homes[slug] = [(here, stated)]
+            continue
         checked = sources[
             ("review", "RefSpec", found.get("date") or "2026-12-28")
             if found.get("basis")
@@ -145,7 +148,7 @@ def read_writers(records, sources):
         target = records.keys[f"cfr/{title}-{part}"]
         links = set()
         for slug in slugs:
-            if dept := chapter_agency(title, chapters[(title, part)], slug):
+            if "agency" in records.lists and (dept := chapter_agency(title, chapters[(title, part)], slug)):
                 links.add((records.keys[f"agency/{dept}"], stated))
             else:
                 links.update(homes.get(slug, ()))

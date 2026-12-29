@@ -1,8 +1,4 @@
-"""Load verified SAM.gov (sam-org) and OPM (opm-agency) crosswalks into agency identity links.
-
-Pure stdlib module (no MLX/DuckDB/network dependencies). Exports ``CROSSWALK_FILES``
-so ``build.py`` can include the evidence TSVs in its content-addressed build stamp.
-"""
+"""Validate SAM.gov and OPM identities and limit which Treasury accounts follow a SAM match."""
 
 from __future__ import annotations
 
@@ -20,7 +16,9 @@ __all__ = [
     "REVIEWED",
     "SAM_ORG_MATCHES",
     "UNMATCHED_AUDIT",
+    "account_matches",
     "audit_crosswalk_rows",
+    "opm_parent",
     "read_agency_crosswalks",
     "read_crosswalk",
 ]
@@ -45,7 +43,7 @@ REQUIRED_COLUMNS: tuple[str, ...] = (
 BASIS_SOURCES: Mapping[str, tuple[str, str, str]] = {
     "unique_fiscal_code_and_name": (
         "rule",
-        "Unique USAspending FPDS/CGAC/FREC fiscal code and matching official agency name.",
+        "A unique USAspending contracts code (FPDS) and the official agency name agree.",
         REVIEWED,
     ),
     "unique_fiscal_code_and_verified_alias": (
@@ -96,15 +94,77 @@ def read_crosswalk(path: Path) -> list[dict[str, str]]:
     with path.open(encoding="utf8", newline="") as file:
         reader = csv.DictReader(file, delimiter="\t")
         if tuple(reader.fieldnames or ()) != REQUIRED_COLUMNS:
-            raise SystemExit(
-                f"{path} header {tuple(reader.fieldnames or ())} does not match {REQUIRED_COLUMNS}"
-            )
+            raise SystemExit(f"{path} header {tuple(reader.fieldnames or ())} does not match {REQUIRED_COLUMNS}")
         rows = list(reader)
     for idx, row in enumerate(rows, start=2):
+        if None in row:
+            raise SystemExit(f"{path}:{idx} has surplus columns")
         for col in REQUIRED_COLUMNS:
             if row.get(col) is None or not row[col].strip():
                 raise SystemExit(f"{path}:{idx} has empty required field {col!r}")
     return rows
+
+
+# These OPM department codes and their 00 forms have identical publisher labels.
+OPM_TWINS = {
+    "agency/energy-department": {"opm-agency/DN", "opm-agency/DN00"},
+    "agency/armed-forces-retirement-home": {"opm-agency/RH", "opm-agency/RH00"},
+    "agency/state-department": {"opm-agency/ST", "opm-agency/ST00"},
+}
+
+
+# Reviewed FAST Book groups shared by independent SAM roots, including roots
+# without an agency bridge. Never pick a winner by filing order or bridge count.
+SHARED_CGAC = {
+    "011": ("100041854", "executive-office-of-the-president"),
+    "016": ("100012049", "labor-department"),
+    "018": ("300000018", "postal-service"),
+    "019": ("100012062", "state-department"),
+    "020": ("100013311", "treasury-department"),
+    "033": ("100076256", "smithsonian-institution"),
+    "049": ("100011765", "national-science-foundation"),
+    "362": ("500049350", "appraisal-subcommittee-of-the-federal-financial-institutions-examination-council"),
+    "511": ("300000084", "court-services-and-offender-supervision-agency-for-the-district-of-columbia"),
+}
+# The title names a different organization or leaves the department uncertain.
+# Keep the exact symbol, including its duration and subaccount, as published.
+HELD_TAS = {
+    "012X2002.003", "012X5410", "012X5411", "012X6320",  # HUD, Justice, Treasury, high-risk pool
+    "016 4204", "016X4204", "016X6110",  # Pension Benefit Guaranty Corporation
+    "018 0200",  # Postal Regulatory Commission
+    "019 1069", "019X1069", "019X1078",  # International Boundary and Water Commission
+    "020 0151", "020X0151", "020 0501", "020X0501",  # public broadcasting and legal services
+    "033 0200", "033X0200", "033X0201",  # National Gallery of Art
+    "033X0301", "033 0302", "033X0302", "033 0303", "033X0303", "033 0400",  # Kennedy and Wilson centers
+}  # fmt: skip
+
+
+def account_matches(sam, agency, account, *, shared):
+    """Limit a top-level match to its reviewed Treasury grouping, never a claim of administration."""
+    symbol = account["code"] or account["local"].replace("_", " ")
+    cgac = symbol[:3]
+    if symbol in HELD_TAS or cgac in {"000", "009", "010", "048"}:
+        return False
+    if cgac not in SHARED_CGAC:
+        return not shared
+    if (sam["local"], agency["local"]) != SHARED_CGAC[cgac]:
+        return False
+    if cgac == "011":
+        # The agency column also covers Peace Corps, USTDA and foreign assistance.
+        return account["label"].endswith((", Executive Office of the President", ", Executive Office of President"))
+    if cgac == "511":
+        return symbol == "511 1734"
+    if cgac == "362":
+        return symbol == "362X5026"
+    return True
+
+
+def opm_parent(records, code):
+    """Use the same department for validation and for the later parent edge."""
+    if len(code) != 4 or code.endswith("00"):
+        return None
+    prefix = f"opm-agency/{code[:2]}"
+    return records.keys.get(prefix + "00", records.keys.get(prefix))
 
 
 def audit_crosswalk_rows(
@@ -128,14 +188,12 @@ def audit_crosswalk_rows(
         source_key = row["source_key"]
         agency_key = row["agency_key"]
         basis = row["basis"]
-        if not source_key.startswith(prefix):
+        if not source_key.startswith(prefix) or source_key == prefix:
             raise SystemExit(f"Expected {prefix}* source_key, got {source_key!r}")
-        if not agency_key.startswith("agency/"):
+        if not agency_key.startswith("agency/") or agency_key == "agency/":
             raise SystemExit(f"Expected agency/* agency_key, got {agency_key!r}")
         if source_key in seen:
-            raise SystemExit(
-                f"Duplicate source_key {source_key!r} (maps to {seen[source_key]!r} and {agency_key!r})"
-            )
+            raise SystemExit(f"Duplicate source_key {source_key!r} (maps to {seen[source_key]!r} and {agency_key!r})")
         if basis not in BASIS_SOURCES:
             raise SystemExit(f"Unknown crosswalk basis {basis!r} for {source_key!r}")
         if not row.get("evidence_note", "").strip():
@@ -149,84 +207,89 @@ def audit_crosswalk_rows(
         seen[source_key] = agency_key
         checked.append(row)
 
-    if parent_of_source:
-        resolved = {**(source_to_agency or {}), **seen}
-        for row in checked:
-            source_key = row["source_key"]
-            agency_key = row["agency_key"]
-            parent_key = parent_of_source.get(source_key)
-            if parent_key and resolved.get(parent_key) == agency_key:
-                raise SystemExit(
-                    f"Sub-bureau {source_key!r} cannot be marked same as parent cabinet/agency {agency_key!r} "
-                    f"(via {parent_key!r})"
-                )
+    existing = source_to_agency or {}
+    resolved = {**existing, **seen}
+    by_agency = defaultdict(set)
+    for source, agency in resolved.items():
+        if source.startswith(prefix):
+            by_agency[agency].add(source)
+    for source, agency in seen.items():
+        if source in existing and existing[source] != agency:
+            raise SystemExit(f"{source} already links to {existing[source]}, conflicting with {agency}")
+        parent = (parent_of_source or {}).get(source)
+        if parent == agency or resolved.get(parent) == agency:
+            raise SystemExit(f"Sub-bureau {source!r} cannot be marked same as parent {agency!r} (via {parent!r})")
+    for agency in dict.fromkeys(seen.values()):
+        matches = by_agency[agency]
+        if len(matches) > 1 and matches != OPM_TWINS.get(agency):
+            raise SystemExit(f"Duplicate agency_key {agency!r} for {sorted(matches)}")
     return checked
 
 
-def read_agency_crosswalks(
-    records,
-    sources,
-    *,
-    paths: Mapping[str, Path] | None = None,
-) -> int:
-    """Emit verified ``same`` edges before ``link_agencies()`` runs.
-
-    Skips gracefully when ``agency``, ``sam-org``, or ``opm-agency`` is omitted
-    via ``--without``. Fails closed on drifted labels, missing keys, duplicate
-    source keys, or conflicts with an existing ``same`` edge.
-    """
-    if not any(key.startswith("agency/") for key in records.keys):
+def read_agency_crosswalks(records, sources, *, paths: Mapping[str, Path] | None = None) -> int:
+    """Validate both files against the loaded registry and Atlas before adding any links."""
+    targets = paths if paths is not None else {"sam-org": SAM_ORG_MATCHES, "opm-agency": OPM_AGENCY_MATCHES}
+    if "agency" not in records.lists or records.lists.isdisjoint(targets):
         return 0
 
-    targets = (
-        paths
-        if paths is not None
-        else {"sam-org": SAM_ORG_MATCHES, "opm-agency": OPM_AGENCY_MATCHES}
-    )
     rows = records.rows
-    existing_agencies: dict[int, set[int]] = defaultdict(set)
-    for a, b, group, _, _ in records.edges:
-        if group != "same":
-            continue
-        if rows[b]["list"] == "agency" and rows[a]["list"] in targets:
-            existing_agencies[a].add(b)
-        elif rows[a]["list"] == "agency" and rows[b]["list"] in targets:
-            existing_agencies[b].add(a)
+    existing, parents = {}, {}
+    blocked_pairs = records.blocked_pairs.copy()
 
-    added = 0
+    def remember_parent(child, parent):
+        if parents.setdefault(child, parent) != parent:
+            raise SystemExit(f"{child} has conflicting parents {parents[child]} and {parent}")
+
+    for a, b, group, _, _ in records.edges:
+        if group == "same":
+            if rows[a]["list"] == "agency":
+                a, b = b, a
+            if rows[a]["list"] in targets and rows[b]["list"] == "agency":
+                source, agency = records.key(a), records.key(b)
+                if existing.setdefault(source, agency) != agency:
+                    raise SystemExit(f"{source} already links to conflicting agencies {existing[source]} and {agency}")
+        elif group in ("parent", "children"):
+            if group == "children":
+                a, b = b, a
+            if rows[a]["list"] in targets:
+                child, parent = records.key(a), records.key(b)
+                if rows[b]["list"] == "agency":
+                    # A registry component can also have a SAM parent.
+                    blocked_pairs.add((parent, child))
+                elif rows[b]["list"] == rows[a]["list"]:
+                    remember_parent(child, parent)
+
+    pending = []
     for source_list, path in targets.items():
-        if not any(key.startswith(f"{source_list}/") for key in records.keys):
+        if source_list not in records.lists:
             continue
-        entries = audit_crosswalk_rows(read_crosswalk(path), source_list=source_list)
+        entries = read_crosswalk(path)
+        if source_list == "opm-agency":
+            for entry in entries:
+                source = entry["source_key"]
+                parent = opm_parent(records, source.removeprefix("opm-agency/"))
+                if parent is not None:
+                    remember_parent(source, records.key(parent))
+        audit_crosswalk_rows(
+            entries,
+            source_list=source_list,
+            source_to_agency=existing,
+            parent_of_source=parents,
+            blocked_pairs=blocked_pairs,
+            blocked_agencies=records.blocked_agencies,
+            blocked_sources=records.blocked_sources,
+        )
         for entry in entries:
-            source_key = entry["source_key"]
-            agency_key = entry["agency_key"]
-            source_row = records.at(source_key)
-            if source_row is None or source_row["label"] != entry["source_name"]:
-                actual = None if source_row is None else source_row["label"]
-                raise SystemExit(
-                    f"{source_key} is {actual!r}, expected {entry['source_name']!r}. Review the crosswalk again."
-                )
-            agency_row = records.at(agency_key)
-            if agency_row is None or agency_row["label"] != entry["agency_name"]:
-                actual = None if agency_row is None else agency_row["label"]
-                raise SystemExit(
-                    f"{agency_key} is {actual!r}, expected {entry['agency_name']!r}. Review the crosswalk again."
-                )
-            src_idx = records.keys[source_key]
-            ag_idx = records.keys[agency_key]
-            already = existing_agencies.get(src_idx, set())
-            if ag_idx in already:
-                continue
-            if already:
-                other = ", ".join(sorted(f"agency/{rows[i]['local']}" for i in already))
-                raise SystemExit(
-                    f"{source_key} already links to {other}, conflicting with {agency_key}"
-                )
-            source = sources[BASIS_SOURCES[entry["basis"]]]
-            records.edges.append((src_idx, ag_idx, "same", "same", source))
-            existing_agencies[src_idx].add(ag_idx)
-            added += 1
-    if added:
-        print(f"  {added:,} verified sam-org/opm-agency crosswalk links added")
-    return added
+            for side in ("source", "agency"):
+                key, name = entry[f"{side}_key"], entry[f"{side}_name"]
+                row = records.at(key)
+                actual = row["label"] if row else None
+                if actual != name:
+                    raise SystemExit(f"{key} is {actual!r}, expected {name!r}. Review the crosswalk again.")
+            if entry["source_key"] not in existing:
+                pending.append((records.keys[entry["source_key"]], records.keys[entry["agency_key"]], entry["basis"]))
+    for source, agency, basis in pending:
+        records.edges.append((source, agency, "same", "same", sources[BASIS_SOURCES[basis]]))
+    if pending:
+        print(f"  {len(pending):,} verified sam-org/opm-agency crosswalk links added")
+    return len(pending)
