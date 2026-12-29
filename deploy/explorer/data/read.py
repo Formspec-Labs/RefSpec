@@ -1050,7 +1050,7 @@ def read_code_sections(db, records, laws):
             "from": [],
             "to": [],
         }
-        row["status"] = {"current": None, "gone": "Not in the current Code"}.get(state, state.capitalize())
+        row["status"] = {"current": None, "gone": "Not in the current Code", "unknown": None}.get(state, state.capitalize())
         if by_title[title]:
             before = by_title[title][-1]
             before["x"]["next"], row["x"]["prev"] = section, before["x"]["section"]

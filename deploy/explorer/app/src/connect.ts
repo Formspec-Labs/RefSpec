@@ -122,6 +122,12 @@ export async function cites(item: Item): Promise<[named: number, all: number]> {
   return [named, ranged];
 }
 
+/** How many regulations cite any of these Code sections by number. */
+export async function citing(sections: string[]): Promise<number> {
+  const { near } = await ties();
+  return new Set(sections.flatMap((key) => [...(near.get(key) ?? [])].filter((part) => slugOf(part) === 'cfr'))).size;
+}
+
 /** What a person picked, and the record that regulations know it by: MeSH's Coffee leads through the Federal Register's. */
 export interface End { key: string; item: Item; near: Near[]; at: string; alias?: Near; via?: Ref[] }
 const CIVIC = new Set(['agency', 'cfr', 'fr-topic', 'law', 'usc', 'eo']);

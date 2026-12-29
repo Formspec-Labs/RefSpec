@@ -11,7 +11,7 @@ const TRY: [a: string, b: string, name: string, why: string][] = [
   ['agency/national-aeronautics-and-space-administration', 'fr-topic/019fc4eb-9000-7cae-bbe0-06f1e190bee5', 'NASA and animal welfare', 'Not only people have flown'],
   ['agency/food-and-drug-administration', 'fr-topic/019fc4eb-9000-7ef8-9928-1063404b7ccf', 'The FDA and airlines', 'Someone has to check the water on board'],
   ['law/111-148', 'fr-topic/019fc4eb-9000-78b8-ab06-2462919a72c4', 'Obamacare and health insurance', 'The close tie you would expect'],
-  ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act', '106 regulations; 30 cite it directly'],
+  ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act of 1977', '106 regulations; 30 cite it directly'],
   ['agency/minerals-management-service', 'agency/marine-minerals-administration', 'An agency that closed and one open today', 'Three changes apart'],
 ];
 

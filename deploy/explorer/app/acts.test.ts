@@ -148,6 +148,12 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
   const uscItem: Item = { l: 0, k: '33-1251', n: '33 U.S.C. § 1251', x: { state: 'current' } };
   const cfrItem: Item = { l: 1, k: '7-1214', n: 'Christmas Tree Order', x: { authority: ['7 U.S.C. 7411', null, null, '2026-12-21'] } };
   assert.equal(textOf(answerFor({ item: uscItem, list: uscList, edges: [], past: null }).content), 'It is in the current U.S. Code.');
+  // A repealed number still prints in every edition, so its last edition says nothing. Where the text went does.
+  const old = (x: Item['x']) => textOf(answerFor({ item: { ...uscItem, x }, list: uscList, edges: [], past: null }).content);
+  assert.equal(old({ state: 'repealed', years: [['1994', '2024']], to: [['54', '100904', '54-100904', false, false]] } as never), 'It was repealed and is no longer in the current U.S. Code. Its text went to 54 U.S.C. § 100904.');
+  assert.equal(old({ state: 'transferred', years: [], to: [['34', '30101', '34-30101', false, false], ['34', '30102', '34-30102', false, false]] } as never), 'It was transferred to 34 U.S.C. § 30101 and 34 U.S.C. § 30102.');
+  assert.equal(old({ state: 'omitted', years: [['1994', '2024']], to: [['5', '1', '5-1', false, true]] } as never), 'It was omitted from the current U.S. Code.');
+  assert.equal(old({ state: 'gone', years: [['1994', '1997']] } as never), 'It is not in force in the current U.S. Code. It last appeared in 1997.');
   assert.equal(textOf(answerFor({ item: cfrItem, list: cfrList, edges: [], past: null }).content), 'Its authority note is below.');
   t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }], sources: [] }));
   await start();

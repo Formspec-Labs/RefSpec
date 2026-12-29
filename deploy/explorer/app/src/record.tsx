@@ -6,7 +6,7 @@ import { ListFacts } from './lists.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
 import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
-import { cites } from './connect.ts';
+import { cites, citing, nearOf } from './connect.ts';
 import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
@@ -83,7 +83,9 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
   }
   if (list.slug === 'usc') {
     const last = x.years?.at(-1)?.[1];
-    return plain(<>{uscStateText(x.state)}{x.state !== 'current' && last && <> It last appeared in {last}.</>}{x.of && <> It is {x.of[3] ? `section ${x.of[3]}` : 'part'} of <Act act={x.of} />.</>}</>);
+    // A number in use today can have held other text, and a note once printed here is not the section.
+    const went = x.state === 'current' ? [] : (x.to ?? []).filter(([, , , , here]) => !here).map((ref) => usc(ref));
+    return plain(<>{uscStateText(x.state, went.length > 0)}{went.length > 0 && <>{went.length > 3 ? `${went.length} places, listed below` : listed(went)}.</>}{x.state === 'gone' && last && <> It last appeared in {last}.</>}{x.of && <> It is {x.of[3] ? `section ${x.of[3]}` : 'part'} of <Act act={x.of} />.</>}</>);
   }
   if (list.slug === 'cfr') {
     if (x.gone) return plain(<>It is not in the Code of Federal Regulations now. {x.indexed ? <>Only the Office of the Federal Register's index of {day(x.gone)} names it.</> : <>RefSpec last has it from {day(x.gone)}.</>}</>);
@@ -127,7 +129,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
   }
   if (list.slug === 'eo') {
     const [ended, back] = (['endedby', 'restoredby'] as const).map((group) => inGroup(edges, group).flatMap(([, , all]) => all));
-    return plain(<>{x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : x.president ? <>President {x.president} signed it. The National Archives’ table gives no day for its signing.</> : <>RefSpec has its number, but not its title or date. The National Archives’ tables of titles start in 1937.</>}{ended.length > 0 && <> <Links refs={ended.map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</>);
+    return plain(<>{x.signed ? <>President {x.president} signed it on {day(x.signed)}.</> : x.president ? <>President {x.president} signed it. The National Archives’ table gives no day for its signing.</> : <>The National Archives’ tables of titles start in 1937, so RefSpec has only its number.{inGroup(edges, 'endedby', 'changedby').length > 0 && ' Later orders on this page may say more.'}</>}{ended.length > 0 && <> <Links refs={ended.map((n) => [keyOf(n), n[3] || n[2]])} /> later revoked or replaced it.</>}{back.length > 0 && <> <Links refs={back.map((n) => [keyOf(n), n[3] || n[2]])} /> put it back in force.</>}</>);
   }
   const rules = total(inGroup(edges, 'regulations'));
   if (rules) return plain(<>{many(rules, 'part')} of the Code of Federal Regulations {rules === 1 ? 'is' : 'are'} filed under this subject.</>);
@@ -189,10 +191,19 @@ function gone({ sections, moved = [] }: Extra) {
   return sections!.some(([, title, section, state]) => state && !(/^Rev\. T/.test(state) && section?.split(', ').every((one: string) => followed.has(`${title} U.S.C. § ${one.toLowerCase()}`))));
 }
 
+/** A law that the House lists only by name. Most regulations cite it by its place in the Code. */
+function Named({ item }: { item: Item }) {
+  const linked = namedLawLinks(namesFor('law', item.x!.names).laws);
+  const found = useLoad(() => Promise.all([cites(item), citing(linked.map(([key]) => key))]), [item]);
+  return <Wait on={found}>{([[n], more]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law by name.{more > 0 && <> {many(more, 'regulation')} {more === 1 ? 'cites' : 'cite'} {linked.length > 3 ? 'the U.S. Code sections it names' : <Links refs={linked} />}.</>}{!n && !more && ` ${LIMIT}`}</p>}</Wait>;
+}
+
 /** Whether any regulation leads back to a law. A law with none says what that does and does not mean. */
 function Rests({ item }: { item: Item }) {
+  // A name that the House lists for part of the Code, with no act behind it, has nothing that it wrote.
+  if (!/^law\/\d+-|^law\/\d{4}-/.test(keyOf([item.l, item.k, item.n, 0]))) return <Named item={item} />;
   const found = useLoad(() => cites(item), [item]);
-  return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} may do so, through a range of sections or a section that was split up or partly repealed when its title was rewritten.`}{!all && ` ${LIMIT}`}{gone(item.x!) && ' Text that was since repealed is not counted, or text that moved to where RefSpec cannot follow it.'}</p>}</Wait>;
+  return <Wait on={found}>{([n, all]) => <p>{n ? `${many(n, 'regulation')} ${n === 1 ? 'cites' : 'cite'}` : 'No regulation here cites'} this law or a U.S. Code section that it wrote or changed.{all > n && ` ${n ? count(all - n) + ' more' : many(all, 'regulation')} may do so, through a range of sections or a section that was split up or partly repealed when its title was rewritten.`}{!all && ` ${LIMIT}`}{gone(item.x!) && ' This leaves out text since repealed, or moved to where RefSpec cannot follow it.'}</p>}</Wait>;
 }
 
 function Parts({ edges }: { edges: Edge[] }) {
@@ -249,6 +260,13 @@ const usc = ([title, section, local, note]: Move) => {
   return <>{note && 'a note under '}{local ? <a href={url.record(`usc/${local}`)}>{name}</a> : name}</>;
 };
 
+/** Each law once, by what it did to the text itself. The law that the section is part of comes first, and notes and dropped text last. */
+const lawsOf = ({ laws, of }: Extra) => {
+  const still = ([, , , , note, state]: NonNullable<Extra['laws']>[number]) => Number(!note && !state);
+  const once = new Map([...laws!].sort((a, b) => still(a) - still(b)).map((law) => [law[0], law]));
+  return [...once.values()].sort((a, b) => Number(b[0] === of?.[0]) - Number(a[0] === of?.[0]) || still(b) - still(a));
+};
+
 function CodeSection({ x, title }: { x: Extra; title: string }) {
   return (
     <>
@@ -258,7 +276,7 @@ function CodeSection({ x, title }: { x: Extra; title: string }) {
       </details>}
       {x.laws!.length > 0 && (
         <Section title="Laws that wrote or changed it">
-          <Rows rows={[...new Map([...x.laws!].sort((a, b) => Number(!a[4] && !a[5]) - Number(!b[4] && !b[5])).map((l) => [l[0], l])).values()].map(([key, label, code, act, note, state]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, note && 'printed as a note', state && placeState(state)].filter(Boolean).join(', ')}</small> }))} />
+          <Rows rows={lawsOf(x).map(([key, label, code, act, note, state]) => ({ key, label, code, note: <small>{[act && `Section ${act} of the law`, note && 'printed as a note', state && placeState(state)].filter(Boolean).join(', ')}</small> }))} />
         </Section>
       )}
       {x.before && (
@@ -275,9 +293,9 @@ function CodeSection({ x, title }: { x: Extra; title: string }) {
           </ul>
         </Section>
       )}
-      {x.years!.length > 0 && <Section title="When it was in the Code"><p>{x.years!.map(([a, b]) => (a === b ? a : `${a} to ${b}`)).join(', ')}, among the yearly editions RefSpec holds.</p></Section>}
+      {x.years!.length > 0 && <Section title="Editions it appears in"><p>{x.years!.map(([a, b]) => (a === b ? a : `${a} to ${b}`)).join(', ')}, among the yearly editions RefSpec holds.</p></Section>}
       <p class="pages">
-        {x.prev && <a href={url.record(`usc/${title}-${x.prev.replaceAll(' ', '_')}`)}>Before: § {x.prev}</a>}
+        {x.prev && <a href={url.record(`usc/${title}-${x.prev.replaceAll(' ', '_')}`)}>Previous: § {x.prev}</a>}
         {x.next && <a href={url.record(`usc/${title}-${x.next.replaceAll(' ', '_')}`)}>Next: § {x.next}</a>}
       </p>
     </>
@@ -438,7 +456,7 @@ function Web({ item, edges }: { item: Item; edges: Edge[] }) {
   }
   const key = `${manifest.lists[item.l].slug}/${item.k}`;
   const [map, setMap] = useState(() => matchMedia('(min-width:821px)').matches);
-  const mapped = groups.size > 0 || edges.length > 0 || Boolean(item.x?.sections?.length || item.x?.laws?.length || item.x?.events?.length);
+  const mapped = nearOf(item).length > 0;
   if (!mapped) return null;
   return (
     <Section title="What it connects to">
@@ -553,6 +571,7 @@ export function Record({ id }: { id: string }) {
                 <p class="try">{item.c && item.c !== item.n && <code>{item.c}</code>}{item.p && <span>{item.p}</span>}{item.s && <span>{item.s}</span>}</p>
               )}
               {answer && <p class="state">{answer}</p>}
+              {item.u && ['laws', 'regulations'].includes(list.collection) && <p class="try"><a href={item.u}>Read it at {new URL(item.u).hostname.replace(/^www\./, '')}</a></p>}
               {rulesSaid(edges)}
               {['subjects', 'world'].includes(list.collection) && <IdeaLinks item={item} />}
               {list.slug === 'omb-form' && item.x && <FormHistory x={item.x} date={list.date} edges={edges} />}
