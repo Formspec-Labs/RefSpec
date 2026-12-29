@@ -17,6 +17,7 @@ from extra import (
     note_only_usc,
     read_authorities,
     read_orders,
+    read_reused,
 )
 from pages import Pages
 from read import REFERENCES, ROOT, Records, in_quotes, read_code_sections, read_laws, read_references
@@ -57,6 +58,16 @@ def links():
         for here, there, kind in ((a, b, out), (b, a, back)):
             found.setdefault(names[here], {}).setdefault(kind, {}).setdefault(names[there], []).append(said[source])
     return found
+
+
+def test_a_number_that_went_to_another_law_is_not_linked(links):
+    # 32 CFR 655 cites 10 U.S.C. 3013 for the Secretary of the Army. Since 2021 that section is on technical data.
+    for part, told in read_reused().items():
+        leads = {there for kind in ("authority", "spans") for there in links.get(f"cfr/{part}", {}).get(kind, {})}
+        for numbers, _ in told:
+            assert leads.isdisjoint(f"usc/{number.replace(':', '-')}" for number in numbers), part
+    # The acquisition rules mean the section of today.
+    assert "usc/10-3016" in links["cfr/48-1"]["authority"]
 
 
 def test_the_shared_reader_finds_every_order_the_old_pattern_did(notes):

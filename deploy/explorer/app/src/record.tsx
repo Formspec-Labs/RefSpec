@@ -30,11 +30,21 @@ const total = (edges: Edge[]) => new Set(edges.flatMap(([, , all]) => all.map((n
 
 const codeCite = (local: string) => local.replace('-', ' U.S.C. § ').replaceAll('_', ' ');
 /** Whether a note cites a section "et seq.", so that the rule rests on more than that section. */
-const onward = (note = '', local: string) => note.replaceAll(/[()]/g, ' ').split(/\bet\.? seq/i).slice(0, -1).some((before) => before.trimEnd().replace(/,$/, '').endsWith(` ${local.split('-').slice(1).join('-')}`));
+const onward = (note = '', local: string) => note.replaceAll(/(?<=U\.S\.C\.)(?=\d)/g, ' ').replaceAll(/(?<=[\w)])\(\w{1,4}\)/g, '').replaceAll(/[()]/g, ' ').split(/\bet\.? seq/i).slice(0, -1).some((before) => before.trimEnd().replace(/,$/, '').endsWith(` ${local.split('-').slice(1).join('-')}`));
 export const sameLawNote = (all: NonNullable<Extra['acts']>, key: string, index: number) => {
   const first = all.findIndex(([other]) => other === key);
   return first < index ? `. Congress passed it in the same law as ${actArticle(all[first][1])}${all[first][1]}` : '';
 };
+
+/** A law without a name of its own goes by its number, not by the long title after it. */
+const lawNamed = (local: string, name: string) => <Act act={[`law/${local}`, name.replace(/^(Public Law [\d-]+): .*/, '$1'), '']} />;
+
+/** The tax code is the one title that people know by its name. */
+const CodeTitleName = ({ title }: { title: string }) => <>{title === '26' && 'the '}<a href={url.record(`usc-title/${title}`)}>{title === '26' ? 'Internal Revenue Code' : `Title ${title} of the U.S. Code`}</a></>;
+
+/** How much of a note is about these sections. One cited "et seq." stands for the rest of its act, so it counts as ten more. What a note adds for single sections of the rule does not. */
+const weight = (sections: string[], note = '') => sections.length + (sections.some((one) => onward(note.split(/\bSections? [^;]*?also issued/)[0], one)) ? 10 : 0);
+const inOrder = (acts: NonNullable<Extra['acts']>, note = '') => [...acts].sort((one, other) => weight(other[3], note) - weight(one[3], note));
 
 /** Three things or more, or things with commas of their own, need semicolons between them. */
 const listed = (all: ComponentChildren[], long = all.length > 2) => all.map((one, i) => <>{i > 0 && (i === all.length - 1 ? (long ? '; and ' : ' and ') : (long ? '; ' : ', '))}{one}</>);
@@ -46,9 +56,9 @@ const pieces = (sections: string[], ranges: NonNullable<Extra['ranges']>) => {
   return sections.filter((one) => !ends.has(one) || ends.has(run.get(one) ?? '')).map((one): [string, string?] => (ends.has(run.get(one) ?? '') ? [one, run.get(one)] : [one]));
 };
 const piece = ([first, last]: [string, string?]) => (last ? `${codeCite(first).replace('§', '§§')} to ${last.slice(last.indexOf('-') + 1).replaceAll('_', ' ')}` : codeCite(first));
-const Cited = ({ sections, ranges }: { sections: string[]; ranges: NonNullable<Extra['ranges']> }) => {
+const Cited = ({ sections, ranges, note }: { sections: string[]; ranges: NonNullable<Extra['ranges']>; note?: string }) => {
   const all = pieces(sections, ranges);
-  return <>{all.map(([first, last], i) => <>{i > 0 && (i === all.length - 1 ? ' and ' : ', ')}<a href={url.record(`usc/${first}`)}>{codeCite(first).replace('§', last ? '§§' : '§')}</a>{last && <> to <a href={url.record(`usc/${last}`)}>{last.slice(last.indexOf('-') + 1).replaceAll('_', ' ')}</a></>}</>)}</>;
+  return <>{all.map(([first, last], i) => <>{i > 0 && (i === all.length - 1 ? ' and ' : ', ')}<a href={url.record(`usc/${first}`)}>{codeCite(first).replace('§', last ? '§§' : '§')}</a>{last && <> to <a href={url.record(`usc/${last}`)}>{last.slice(last.indexOf('-') + 1).replaceAll('_', ' ')}</a></>}{onward(note, last ?? first) && ' onward'}</>)}</>;
 };
 
 const places = (sections: NonNullable<Extra['sections']>) => new Set(sections.map(([, title, section]) => `${title} ${section}`)).size;
@@ -101,31 +111,53 @@ export const answerFor = ({ item, list, edges, past, ended }: { item: Item; list
     const agencies = inGroup(edges, 'writtenby').flatMap(([, , all]) => all);
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
     const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
-    const who = known.length ? known : agencies;
+    // The Treasury's rules name both the bureau and the Fiscal Service it is part of, which sounds like one agency twice.
+    const bureau = known.some(([, local]) => local === 'bureau-of-the-fiscal-service');
+    const who = known.length ? known.filter(([, local]) => !bureau || local !== 'fiscal-service') : agencies;
     const writer = who.length > 0 && <>{/^(U\.S\. Customs|Federal Prison Industries)/.test(who[0][2]) ? '' : 'The '}<Links refs={who.map((n) => [keyOf(n), n[2]])} /> {ended ? 'wrote' : who.length === 1 ? 'writes' : 'write'} it. </>;
     const acts = x.acts ?? [];
     const ranges = x.ranges ?? [];
+    const note = x.authority?.[0];
     const inCode = laws.filter(([n]) => manifest.lists[n].slug === 'usc').map(([, local]) => local);
     const whole = ranges.every(([, , one]) => one) && (x.ranges || !inGroup(edges, 'spans').length);
+    // Other acts can lie between two sections of one act. The page still names the act and the range as the note prints them.
+    const plainRanges = whole || (x.ranges && ranges.every(([first, last]) => acts.some(([, , , sections]) => sections.includes(first) && sections.includes(last))));
+    const titled = inGroup(edges, 'cites').flatMap(([, , all]) => all).filter(([n]) => manifest.lists[n].slug === 'usc-title').map(([, title]) => title);
+    // A note can cite whole chapters, as in "47 U.S.C. chs. 1, 2". The other titles here are cited for their appendix.
+    const chapters = titled.filter((title) => new RegExp(`\\b${title} U\\.? ?S\\.? ?C\\.?,? (Subtitle [IVX]+ and )?(chapters?|chs?\\.)`, 'i').test(note ?? '')).map((title) => <>parts of <CodeTitleName title={title} /></>);
     // Each section comes with its act. What is left is a law cited by its number, an order, or a title that is itself a law.
     const loose = inCode.filter((one) => !acts.some(([, , , sections]) => sections.includes(one)));
     const rest = laws.filter(([n, local]) => manifest.lists[n].slug !== 'usc' && !acts.some(([act]) => act === `${manifest.lists[n].slug}/${local}`));
-    if (laws.length && laws.length < 4 && whole) {
-      return plain(<>{writer}It rests on {listed([
-        ...acts.map((act) => <><Act act={act} />, {onward(x.authority?.[0], act[3][0]) ? 'starting at' : 'at'} <Cited sections={act[3]} ranges={ranges} /></>),
-        ...(loose.length === 1 ? laws.filter(([n, local]) => manifest.lists[n].slug === 'usc' && local === loose[0]).map((n) => <Links refs={[[keyOf(n), n[2]]]} />) : loose.length ? [<Cited sections={loose} ranges={ranges} />] : []),
-        ...rest.map(([n, local, name]) => (manifest.lists[n].slug === 'eo' ? <><a href={url.record(`eo/${local}`)}>Executive Order {local}</a>{!/^Executive Order/.test(name) && <>, “{name}”</>}</> : <Act act={[`law/${local}`, name, '']} />)),
-      ], true)}.</>);
+    // Pages name the title of a cited chapter only when the note cites few laws.
+    const among = (x.linked === 'some' || (x.linked === 'chapters' && laws.length > 3)) && ', among others';
+    if (laws.length && laws.length < 4 && plainRanges) {
+      const refs = [
+        ...chapters,
+        ...inOrder(acts, note).map((act) => {
+          const only = act[3].length === 1 && onward(note, act[3][0]);
+          return <><Act act={act} />, {only ? 'starting at' : 'at'} <Cited sections={act[3]} ranges={ranges} note={only ? '' : note} /></>;
+        }),
+        ...(loose.length === 1 && !among && !onward(note, loose[0]) ? laws.filter(([n, local]) => manifest.lists[n].slug === 'usc' && local === loose[0]).map((n) => <Links refs={[[keyOf(n), n[2]]]} />) : loose.length ? [<Cited sections={loose} ranges={ranges} note={note} />] : []),
+        ...rest.map(([n, local, name]) => (manifest.lists[n].slug === 'eo' ? <><a href={url.record(`eo/${local}`)}>Executive Order {local}</a>{!/^Executive Order/.test(name) && <>, “{name}”</>}</> : lawNamed(local, name))),
+      ];
+      // Only a note with nothing left unlinked, for the whole rule and not one subpart, can say what the rule rests on.
+      return plain(<>{writer}{x.linked === 'all' && whole && !x.authority?.[1] ? 'It rests on ' : 'It cites '}{listed(refs, true)}{among}.</>);
     }
-    if (laws.length && x.authority) {
-      const shownActs = acts.slice(0, 3);
-      const names = shownActs.map((act) => <Act act={act} />);
-      const long = names.length > 2 || shownActs.some(([, name, also]) => Boolean(also) || name.includes(','));
-      if (names.length && acts.length < 4 && whole && !loose.length && !rest.length) return plain(<>{writer}It cites sections of the U.S. Code from {listed(names, long)}.</>);
-      const has = (slug: string) => rest.some(([n]) => manifest.lists[n].slug === slug);
-      const kinds = [inCode.length && 'sections of the U.S. Code', has('law') && 'laws by their number or page', has('eo') && 'executive orders'].filter(Boolean);
-      return plain(<>{writer}It cites {listed(kinds)}.{names.length > 0 && <> The acts it cites include {listed(names, long)}.</>}</>);
+    if (laws.length && note) {
+      const cited = rest.filter(([n]) => manifest.lists[n].slug === 'law');
+      // A title that Congress enacted whole is itself the law, so its sections go by the title.
+      const named = [
+        ...inOrder(acts, note).map((act) => ({ size: weight(act[3], note), comma: Boolean(act[2]) || act[1].includes(','), node: <Act act={act} /> })),
+        ...byTitle(loose, (one) => one.split('-')[0]).map(([title, all]) => ({ size: weight(all, note), comma: false, node: <CodeTitleName title={title} /> })),
+        ...cited.map(([, local, name]) => ({ size: 1, comma: name.includes(','), node: lawNamed(local, name) })),
+      ].sort((one, other) => other.size - one.size);
+      const long = named.length > 2 || named.some(({ comma }) => comma);
+      const nodes = named.slice(0, 3).map(({ node }) => node);
+      if (whole && !rest.length && named.length < 4 && !among) return plain(<>{writer}It cites sections of {listed(nodes, long)}.</>);
+      const others = among || !whole || cited.length < rest.length || named.length > 3;
+      return plain(<>{writer}It cites {nodes.length ? listed(nodes, long) : 'executive orders'}{others && nodes.length > 0 && ', among others'}{!nodes.length && among && ' and other authorities'}.</>);
     }
+    if (x.authority && titled.length && titled.length < 4) return plain(<>{writer}It cites {listed(titled.map((title) => <CodeTitleName title={title} />))}{among}.</>);
     if (x.authority) return plain(<>{writer}Its authority note is below.</>);
     if (writer) return plain(writer);
   }
@@ -317,6 +349,13 @@ function CodeTitle({ x }: { x: Extra }) {
   );
 }
 
+/** A number that a note cites for a law that no longer stands there. */
+function Former({ one: [title, first, last, then, moved] }: { one: NonNullable<Extra['former']>[number] }) {
+  const cited = `${title} U.S.C. ${last ? `§§ ${first} ${Number(last) - Number(first) === 1 ? 'and' : 'to'} ${last}` : `§ ${first}`}`;
+  if (!then) return <p class="below">The U.S. Code had no {cited} when this regulation was written. The section with that number today is newer, so RefSpec does not link it.</p>;
+  return <p class="below">In this note, {cited} {last ? 'mean older laws' : 'means an older law'} about {then}. {moved.length > 0 && <>{last ? 'They are' : 'It is'} now {listed(moved.map((key) => <a href={url.record(`usc/${key}`)}>{key.replace('-', ' U.S.C. § ')}</a>), false)}. </>}{last ? 'Other laws have had those numbers' : 'Another law has had that number'} since, so RefSpec does not link {last ? 'them' : 'it'}.</p>;
+}
+
 /** The sections that only some kinds of record have. */
 function Details({ item, list, edges, past, ended }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null; ended: boolean }) {
   const x = item.x ?? {};
@@ -335,10 +374,11 @@ function Details({ item, list, edges, past, ended }: { item: Item; list: List; e
           <Quote text={x.authority[0]} />
           <Says>The Code of Federal Regulations says so, {day(x.authority[3])}</Says>
           {Boolean(x.acts?.length) && <>
-            <h3 class="sub">The laws behind those numbers</h3>
-            <Rows start={6} rows={x.acts!.map(([key, name, also, sections], n, all) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {pieces(sections, x.ranges ?? []).slice(0, 4).map(piece).join(', ')}{pieces(sections, x.ranges ?? []).length > 4 && ' and more of the sections cited'}{sameLawNote(all, key, n)}</small> }))} />
+            <h3 class="sub">Laws behind those numbers</h3>
+            <Rows start={6} rows={inOrder(x.acts!, x.authority[0]).map(([key, name, also, sections], n, all) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {pieces(sections, x.ranges ?? []).slice(0, 4).map((one) => piece(one) + (onward(x.authority![0], one[1] ?? one[0]) ? ' onward' : '')).join(', ')}{pieces(sections, x.ranges ?? []).length > 4 && ' and more of the sections cited'}{sameLawNote(all, key, n)}</small> }))} />
             <Says>The U.S. Code says which law each section is part of. The names come from the House’s index or a RefSpec AI reader</Says>
           </>}
+          {x.former?.map((one) => <Former one={one} />)}
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}
