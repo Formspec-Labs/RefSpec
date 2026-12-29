@@ -284,7 +284,8 @@ test('search scope chips precede the idea and link to the unscoped and scoped re
   assert.match(textOf(empty), /No U\.S\. Civic Core record has every word of “about coffee”/);
   assert.deepEqual(links(empty), [['Search every list', '/search/?q=about%20coffee', undefined]]);
   const phrase = await load.find('show coffee plants', 'civic-core');
-  assert.deepEqual(phrase.words, ['coffee plants']);
+  // It names a library heading and no regulation, agency or law, so it is not worth another search.
+  assert.deepEqual(phrase.words, []);
 });
 
 test('exact matches keep active headings before retired headings across languages', async (t) => {
@@ -346,6 +347,53 @@ test('the result page explains corrected spellings and partial matches', async (
   const q = 'coffee brewing standards';
   const partial = load.SearchContents({ ...renderProps, q, found: { ...renderProps.found, partial: true } });
   assert.match(textOf(partial), /Some results match most of the words in “coffee brewing standards”/);
+});
+
+test('FromHouse never emits an empty stop box or nests inside a scoped single-list miss', async (t) => {
+  const { load, data } = await searchPage(t);
+  const lists = [
+    { slug: 'agency', collection: 'agencies', name: 'Agencies' },
+    { slug: 'cfr', collection: 'regulations', name: 'CFR parts' },
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ format: 3, avgLength: 1, version: 'house-stop', lists }));
+  await data.start();
+  const isFromHouse = (v: VNode<Record<string, unknown>>) => typeof v.type === 'function' && v.type.name === 'FromHouse';
+  const isStop = (v: VNode<Record<string, unknown>>) => v.props.class === 'note stop';
+  const emptyFound = (only: string, words: string[] = []): Parameters<typeof load.SearchContents>[0]['found'] => ({
+    only, idea: null, from: null, exact: [], rest: [], exactCollections: [], all: [], inScope: [], sections: null,
+    sizes: [[0, 1], [1, 1]], rules: null, words, missing: [], corrected: undefined, partial: false, checkCompound: false,
+  });
+  const base = { compound: null, hasLive: false, onLive: () => {} };
+
+  // Unscoped question matching a house object: renders FromHouse, zero stop boxes, zero empty paragraphs.
+  const asked = load.SearchContents({ ...base, q: 'is popcorn regulated', found: emptyFound('') });
+  assert.equal(findNodes(asked, isFromHouse).length, 1);
+  assert.equal(findNodes(asked, isStop).length, 0);
+  assert.equal(findNodes(asked, (v) => v.type === 'p' && textOf(v) === '').length, 0);
+
+  // Scoped single-list misses (plain or question): no FromHouse, no nested .note inside .note.stop, no empty <p>.
+  for (const q of ['popcorn', 'is popcorn regulated']) {
+    const scoped = load.SearchContents({ ...base, q, found: emptyFound('agency') });
+    assert.equal(findNodes(scoped, isFromHouse).length, 0, q);
+    const stops = findNodes(scoped, isStop);
+    assert.equal(stops.length, 1, q);
+    assert.equal(findNodes(stops[0], (v) => v.props.class === 'note').length, 0, q);
+    assert.equal(findNodes(stops[0], isFromHouse).length, 0, q);
+    assert.equal(findNodes(stops[0], (v) => v.type === 'p' && textOf(v) === '').length, 0, q);
+    assert.match(textOf(stops[0]), /Nothing in this list says/);
+  }
+
+  // Unscoped plain miss matching a house object: FromHouse renders outside .note.stop (both without and with tries).
+  const plain = load.SearchContents({ ...base, q: 'popcorn', found: emptyFound('') });
+  assert.equal(findNodes(plain, isFromHouse).length, 1);
+  assert.equal(findNodes(plain, isStop).length, 0);
+
+  const plainWithTries = load.SearchContents({ ...base, q: 'popcorn', found: emptyFound('', ['pop']) });
+  assert.equal(findNodes(plainWithTries, isFromHouse).length, 1);
+  const [stopWithTries] = findNodes(plainWithTries, isStop);
+  assert.ok(stopWithTries);
+  assert.equal(findNodes(stopWithTries, isFromHouse).length, 0);
+  assert.equal(findNodes(stopWithTries, (v) => v.props.class === 'note').length, 0);
 });
 
 function textOf(node: unknown): string {

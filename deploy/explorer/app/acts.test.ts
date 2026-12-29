@@ -200,6 +200,12 @@ test('a cited range is one piece, and the acts named are not called the only one
   assert.equal(says({ acts: [social], linked: 'all', authority: ['42 U.S.C. 670(a)(1) et seq.; 42 U.S.C. 1302.', '', '', '2026-12-21'] }, section('42-670'), section('42-1302')), 'It rests on the Social Security Act, at 42 U.S.C. § 670 onward and 42 U.S.C. § 1302.');
   // Other acts lie between the ends, so the page names the act and the range, and does not say that the rule rests on this one.
   assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]], linked: 'all' }, ...ends), 'It cites the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
+  // A law that one section or subpart is issued under is not one that the whole rule rests on.
+  for (const only of ['Section 172.4 is also issued under 31 U.S.C. 9701.', 'Subpart A, issued under 31 U.S.C. 9701.']) {
+    assert.match(says({ linked: 'all', authority: [`7 U.S.C. 136. ${only}`, '', '', '2026-12-21'] }, section('7-136'), section('31-9701')), /^It cites /);
+  }
+  // One section keeps its heading also when the note cites more.
+  assert.equal(says({ linked: 'some' }, [1, '46-70041', '46 U.S.C. § 70041: Regattas and marine parades', 0]), 'It cites 46 U.S.C. § 70041: Regattas and marine parades, among others.');
   // The ends are parts of two acts.
   assert.equal(says({ acts: [[...popcorn.slice(0, 3), ['7-7481']] as typeof popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites the Popcorn Act and Title 7 of the U.S. Code, among others.');
   // A note under "Subpart a" does not speak for the whole rule.
@@ -373,4 +379,53 @@ test('connect does not report an included common section as left out, and onlyCo
   if (lawVsLaw?.found.kind === 'none') {
     assert.deepEqual(lawVsLaw.found.common, [['usc/5-552a'], ['usc/5-552a']]);
   }
+});
+
+test('a law named by a later act says so, and a title that GovInfo may have cut off is not called full', async (t) => {
+  const server = await uiServer(t);
+  const { answerFor, mayBeCut } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const says = (k: string, n: string, made: string) => textOf(answerFor({
+    item: { l: 0, k, n, x: { act: [made, ''], sections: [] } } as unknown as Item, list: { slug: 'law' } as List, edges: [], past: null,
+  }).content);
+  assert.match(says('91-173', 'Federal Mine Safety and Health Act of 1977', '1969-12-30'), /became law on Dec 30, 1969, before it had this name\./);
+  // Named for the next fiscal year, or known only by a title that names another act.
+  assert.doesNotMatch(says('99-170', 'National Aeronautics and Space Administration Authorization Act of 1986', '1985-12-05'), /before it had/);
+  assert.doesNotMatch(says('92-277', 'Public Law 92-277: An Act to amend the Manpower Development and Training Act of 1982', '1972-04-24'), /before it had/);
+  const cut = (k: string, d: string) => mayBeCut({ l: 0, k, n: '', d } as Item);
+  assert.ok(cut('91-596', `${'a'.repeat(251)} inf`));
+  assert.ok(!cut('91-190', `${'a'.repeat(230)}, and for other purposes`));
+  assert.ok(!cut('91-596', 'An Act to assure safe working conditions'));
+  assert.ok(!cut('111-96', 'a'.repeat(254)));
+});
+
+test('only the words of the house, in a row and in either number, lead to its lines', async (t) => {
+  const server = await uiServer(t);
+  const { lineOn, thingIn } = await server.ssrLoadModule('/src/house.tsx') as typeof import('./src/house.tsx');
+  const found = (q: string) => thingIn(q)?.name;
+  assert.equal(found('is popcorn regulated'), 'Popcorn');
+  assert.equal(found('can i have a pet in public housing'), 'Pets');
+  assert.equal(found('who makes bunk bed rules'), 'Bunk beds');
+  for (const q of ['petting zoo rules', 'televised debates', 'is there lead in the paint', 'carpet cleaning', '']) assert.equal(found(q), undefined, q);
+  assert.equal(lineOn('16-1750')?.says, 'A refrigerator door has to open from the inside.');
+  assert.equal(lineOn('16-1751'), undefined);
+});
+
+test('FromHouse links directly to the Federal Register topic without looping through /rules/', async (t) => {
+  const server = await uiServer(t);
+  const { FromHouse } = await server.ssrLoadModule('/src/question.tsx') as typeof import('./src/question.tsx');
+  const cases: [string, string, string][] = [
+    ['medicine cabinet', '/record/?id=cfr/16-1700', '/record/?id=fr-topic/019fc4eb-9000-7257-a969-cfa1d441ed6d'],
+    ['lead paint', '/record/?id=cfr/40-745', '/record/?id=fr-topic/019fc4eb-9000-783d-8224-ce4769eac44f'],
+    ['refrigerator door', '/record/?id=cfr/16-1750', '/record/?id=fr-topic/019fc4eb-9000-7fb8-ab82-89a027d3e47a'],
+    ['is popcorn regulated', '/record/?id=cfr/7-1215', '/record/?id=fr-topic/019fc4eb-9000-7c0d-92e3-cf2d931ddfd1'],
+  ];
+  for (const [q, ruleHref, topicHref] of cases) {
+    const node = FromHouse({ q });
+    assert.ok(node, q);
+    const hrefs = findNodes(node, (v) => v.type === 'a').map((v) => v.props.href);
+    assert.deepEqual(hrefs, [ruleHref, topicHref], q);
+    assert.ok(!hrefs.some((href) => String(href).startsWith('/rules/')), q);
+    assert.match(textOf(node), /every regulation under that subject/);
+  }
+  assert.equal(FromHouse({ q: 'petting zoo rules' }), null);
 });

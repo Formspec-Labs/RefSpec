@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { compoundSearch, type CompoundAnswer } from './compound.ts';
 import { abroad, additionalHits, fits, listNumber, listsOfAll, manifest, record, search, titles, type Title } from './data.ts';
 import { ddkTargetForSlug, liveSearchForList, type LiveSearchHit } from './ddkLive.ts';
-import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
+import { thingIn } from './house.tsx';
+import { ideaNamed, NAMED_COLLECTIONS, otherTopics, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
-import { calledLine, lineOf, OneThing, Titled, titledRules, Tries } from './question.tsx';
+import { calledLine, FromHouse, lineOf, OneThing, subjectLines, subjectsOf, Titled, titledRules, Tries } from './question.tsx';
 import { rowItem, Rows, SearchBox, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { citation, fold, isAppendix } from './text.ts';
 import { asks, meanings, tries } from './tries.ts';
@@ -61,7 +62,7 @@ export async function find(text: string, only: string, rule = '') {
   let rest = found.all.slice(found.exact.length).filter(keep);
   const [rows, rules, suggestions] = await Promise.all([
     exact.length > 1 ? titles(exact) : [],
-    focused ? null : meanings(text).then((own) => titledRules(text, inScope, lists, own.idea, own.second)),
+    focused ? null : meanings(text).then(async ({ idea, second }) => ({ ...await titledRules(text, inScope, lists, idea, second), subjects: subjectsOf(idea, second), others: idea ? otherTopics(idea) : [] })),
     inScope.every((n) => !english(n)) ? tries(text, false) : undefined,
   ]);
   // Active records come first. Within each status, English comes before other languages.
@@ -261,6 +262,10 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
   // Regulations come first, except when the search names an agency, a law or a regulation.
   const named = exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
   const absent = missing.filter((word) => !words.includes(word));
+  const thing = thingIn(q);
+  const noResults = !exact.length && !rest.length && !hasLive && !compound;
+  const showTries = words.length > 0 || (asks(q) && !thing);
+  const showStop = noResults && Boolean(list || !thing || words.length > 0 || only);
   return (
     <>
       <nav class="tags" aria-label="Search scope">
@@ -274,6 +279,9 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
       {inScope.length > 0 && partial && <p class="note">Some results match most of the words in “{matchedText}”.</p>}
       {inScope.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{matchedText}”. <Tries tries={words} /></p>}
       {from && <><h2>The regulation you came from</h2><Rows rows={[{ key: `cfr/${from.k}`, label: capital(from.n), code: from.c }]} /></>}
+      {asks(q) && !list && <FromHouse q={q} />}
+      {rules && !named && rules.subjects.length > 0 && <><h2>Subjects with regulations</h2><Rows rows={subjectLines(rules.subjects, q)} start={4} /></>}
+      {rules && !named && !rules.subjects.length && rules.others.length > 0 && <><h2>Nearby subjects with regulations</h2><Rows rows={subjectLines(rules.others.map((topic) => ({ topic })), q)} start={4} /></>}
       {rules && !named && <Titled q={q} {...rules} start={4} />}
       {idea && ideaFirst && (
         <>
@@ -305,13 +313,18 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
           <IdeaView idea={idea} />
         </>
       )}
-      {!exact.length && !rest.length && !hasLive && !compound && (
-        <div class="note stop">
-          {list ? <p>Nothing in this list says “{q}”.</p> :
-            <p>No {scope && 'U.S. Civic Core '}record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>}
-          {(words.length > 0 || asks(q)) && <p>{words.length ? <Tries tries={words} /> : <OneThing />}</p>}
-          {only && <p><a href={url.search(q)}>Search every list</a></p>}
-        </div>
+      {noResults && (
+        <>
+          {!asks(q) && !list && <FromHouse q={q} />}
+          {showStop && (
+            <div class="note stop">
+              {list ? <p>Nothing in this list says “{q}”.</p> :
+                !thing && <p>No {scope && 'U.S. Civic Core '}record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>}
+              {showTries && <p>{words.length ? <Tries tries={words} /> : <OneThing />}</p>}
+              {only && <p><a href={url.search(q)}>Search every list</a></p>}
+            </div>
+          )}
+        </>
       )}
     </>
   );
