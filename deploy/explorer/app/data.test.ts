@@ -317,6 +317,12 @@ test('unknown words cannot turn short searches into partial matches', { skip }, 
   }
 });
 
+test('a format that takes any word is loose', { skip }, async () => {
+  const shaped = (await fits('zzqx')).filter((f) => !f.exact && !f.loose);
+  assert.deepEqual(shaped, []);
+  assert.ok((await fits('01001')).some((f) => !f.loose));
+});
+
 test('a retired authorized heading cannot hide an active subdivision', async (t) => {
   const at = place('=housing');
   t.mock.method(globalThis, 'fetch', async (path: string) => {
@@ -369,10 +375,4 @@ test('an agency’s page opens with a whole sentence on what it does', () => {
   assert.equal(purpose('No end here'), '');
   assert.equal(purpose(`${'long '.repeat(80)}. Short one.`), '');
   assert.equal(purpose('It was created by act of 1977. The act provides one department.'), '');
-});
-
-test('a format that takes any word is loose', { skip }, async () => {
-  const shaped = (await fits('zzqx')).filter((f) => !f.exact && !f.loose);
-  assert.deepEqual(shaped, []);
-  assert.ok((await fits('01001')).some((f) => !f.loose));
 });

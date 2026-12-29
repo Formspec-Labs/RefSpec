@@ -98,7 +98,7 @@ test('a stated match names who says so and which of the two lists they publish',
   assert.equal(attested(['review', 'RefSpec, blind', '2026-12-26'], sides), 'Matched by RefSpec AI reviewers who worked apart, Dec 26, 2026');
   assert.equal(attested(['rule', 'Both lists use the same words, apart from case and punctuation.', '2026-12-26'], sides),
     'Worked out by a rule: both lists use the same words, apart from case and punctuation');
-  assert.equal(attested(['review', 'Library of Congress', '2026-12-26'], sides), 'Checked by RefSpec reviewers, Dec 26, 2026');
+  assert.equal(attested(['review', 'Library of Congress', '2026-12-26'], sides), 'Decided by RefSpec, Dec 26, 2026');
 });
 
 test('a connection starts from a Federal Register topic, never from a library heading alone', async (t) => {
