@@ -22,7 +22,7 @@ connected datasets. A DDK client can also follow a key to matching records with
   the Act classifications use release point 119-73 and the popular names use
   119-102. A section number can recur. The reader preserves
   all matching records and keeps the release points separate.
-- [The explorer's readers](../explorer/data/tables.py) supply seventeen tables built from the checkout.
+- [The explorer's readers](../explorer/data/tables.py) supply eighteen tables built from the checkout.
   They cover laws, U.S. Code sections, CFR parts, executive orders, form control numbers and county changes.
   AI models matched agencies in `ecfr-agencies`, `cfr-part-agencies` and `omb-agency-codes`,
   and subjects in `subject-headings`.

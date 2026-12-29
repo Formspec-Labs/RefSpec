@@ -5,7 +5,7 @@ import { ideasFor } from './ideas.ts';
 import { ListFacts } from './lists.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
-import { Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { Act, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { cites } from './connect.ts';
 import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText } from './words.ts';
 
@@ -60,7 +60,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
   }
   if (list.slug === 'usc') {
     const last = x.years?.at(-1)?.[1];
-    return plain(<>{uscStateText(x.state)}{x.state !== 'current' && last && <> It last appeared in {last}.</>}</>);
+    return plain(<>{uscStateText(x.state)}{x.state !== 'current' && last && <> It last appeared in {last}.</>}{x.of && <> It is {x.of[3] ? `section ${x.of[3]}` : 'part'} of <Act act={x.of} />.</>}</>);
   }
   if (list.slug === 'cfr') {
     if (x.gone) return plain(<>It is not in the Code of Federal Regulations now. {x.indexed ? <>Only the Office of the Federal Register's index of {day(x.gone)} names it.</> : <>RefSpec last has it from {day(x.gone)}.</>}</>);
@@ -69,8 +69,10 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
     const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
     const writer = agencies.length > 0 && <><Links refs={(known.length ? known : agencies).map((n) => [keyOf(n), n[2]])} /> {(known.length || agencies.length) === 1 ? 'writes' : 'write'} it. </>;
-    if (laws.length && laws.length < 4) return plain(<>{writer}It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.</>);
-    if (x.authority) return plain(laws.length ? <>{writer}It cites {count(laws.length)} laws, orders and Code sections as its authority.</> : <>{writer}Its authority note is below.</>);
+    const acts = x.acts ?? [];
+    const parts = acts.length > 0 && <> {laws.length === 1 ? 'That section is part of ' : acts.length > 3 ? 'The acts it cites most are ' : acts.length > 1 ? 'The acts it cites are ' : 'The act it cites is '}{acts.slice(0, 3).map((act, i, { length }) => <>{i > 0 && (i === length - 1 ? '; and ' : '; ')}<Act act={act} /></>)}.</>;
+    if (laws.length && laws.length < 4) return plain(<>{writer}It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.{parts}</>);
+    if (x.authority) return plain(laws.length ? <>{writer}It cites {count(laws.length)} laws, orders and Code sections as its authority.{parts}</> : <>{writer}Its authority note is below.</>);
     if (writer) return plain(writer);
   }
   if (list.slug === 'omb-form') {
@@ -275,6 +277,11 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           {x.authority[1] && <p class="quiet">{x.authority[1]}</p>}
           <Quote text={x.authority[0]} />
           <Says>The Code of Federal Regulations says so, {day(x.authority[3])}</Says>
+          {Boolean(x.acts?.length) && <>
+            <h3 class="sub">The laws behind those numbers</h3>
+            <Rows start={6} rows={x.acts!.map(([key, name, also, sections]) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {sections.slice(0, 4).map((one) => one.replace('-', ' U.S.C. § ').replaceAll('_', ' ')).join(', ')}{sections.length > 4 && ` and ${count(sections.length - 4)} more of the sections cited`}</small> }))} />
+            <Says>The U.S. Code says which law each section is part of</Says>
+          </>}
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}

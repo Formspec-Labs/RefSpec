@@ -350,6 +350,22 @@ TABLES = {
         ),
         keys="",
     ),
+    "usc-section-laws": Table(
+        title="The act that each U.S. Code section is part of",
+        description=(
+            "Names the act of Congress behind a section of the U.S. Code, so 33 U.S.C. 1251 leads to the Federal Water "
+            "Pollution Control Act, also called the Clean Water Act. Laws that only amended the section are left out."
+        ),
+        row="One section and the act it is part of.",
+        technical_notes=(
+            "The first law in the section's source credit, from the Code of release point 119-102. `act_section` is the "
+            "section's number in that act. `name` is the act's name in the House's index of popular names, or a "
+            "name that a Claude model checked against the Code's short title notes, where an act is one title of a "
+            "larger law. It is empty where neither gives one. Titles that Congress enacted as law, such as title 49, "
+            "and sections from the Revised Statutes are left out."
+        ),
+        keys="title section",
+    ),
     "usc-section-names": Table(
         title="Names of U.S. Code sections",
         description=(
@@ -627,6 +643,8 @@ LOOKUPS = [
         ("laws", "table3_key"),
         ("law-code-sections", "law"),
         ("law-code-sections", "title section"),
+        ("usc-section-laws", "law"),
+        ("usc-section-laws", "title section"),
         ("usc-section-names", "title section"),
         ("usc-section-moves", "former_title former_section"),
         ("usc-section-references", "title section"),
@@ -683,6 +701,7 @@ CONCEPT = {
     ("laws", "law"): "urn:ddk:legislative:concept:public-law",
     ("laws", "enacted_on"): "urn:ddk:common:concept:publisher-date-text",
     ("law-code-sections", "law"): "urn:ddk:legislative:concept:public-law",
+    ("usc-section-laws", "law"): "urn:ddk:legislative:concept:public-law",
     ("usc-oracle-chapters", "chapter"): "urn:refspec:concept:usc-chapter",
     ("usc-oracle-sections", "section"): "urn:refspec:concept:usc-section",
     ("usc-oracle-annual-sections", "section"): "urn:refspec:concept:usc-section",
@@ -898,6 +917,8 @@ def relationships(peer_catalogs=None):
     for source, field, target, key, meaning in [
         ("law-code-sections", "law", "laws", "law", "Open the law."),
         ("law-code-sections", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
+        ("usc-section-laws", "law", "laws", "law", "Open the act that the section is part of."),
+        ("usc-section-laws", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
         ("usc-section-moves", "title section", "usc-section-names", "title section", "Open the section that holds the text now."),
         ("usc-section-references", "title section", "usc-section-names", "title section", "Open the section that cites."),
         ("usc-section-references", "cited_title cited_section", "usc-section-names", "title section", "Open the cited section."),

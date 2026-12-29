@@ -37,6 +37,7 @@ from extra import (
 from ideas import add_ideas
 from read import (
     CODE_DATE,
+    ACT_NAMES,
     DEFINITIONS,
     HERE,
     LAWS,
@@ -60,6 +61,7 @@ from ties import add_ties
 from write import write
 from writers import EVIDENCE, read_writers
 
+from refspec import section_laws
 from refspec.registry import executive_orders, omb_inventory
 
 FORMAT = 2
@@ -236,8 +238,10 @@ def build_version(pins, without):
         LAWS / "recent.tsv",
         LAWS / "placements.tsv",
         REFERENCES,
+        ACT_NAMES,
         *sorted((PACKAGE / executive_orders.RESOURCE).glob("*.tsv")),
         PACKAGE / omb_inventory.AGENCY_RESOURCE,
+        PACKAGE / section_laws.RESOURCE,
     ]:
         stamp.update(path.read_bytes())
     stamp.update(" ".join(sorted(without)).encode())
