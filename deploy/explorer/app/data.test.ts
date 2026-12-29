@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { additionalHits, search, start, titles, under } from './src/data.ts';
-import { fold, place } from './src/text.ts';
+import { additionalHits, fits, search, start, titles, under } from './src/data.ts';
+import { fold, place, purpose } from './src/text.ts';
 import { COLLECTIONS, GROUPS, QUESTIONS, RIGHTS } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
@@ -226,4 +226,18 @@ test('the rebuilt graph solves custom pairs with exact bridges and cached distan
   assert.deepEqual((await ideaSuggest('caca'))[0], [cacao, 'Cacao']);
   assert.equal((await ideaSuggest('heart attack'))[0][1], 'Myocardial infarction');
   assert.deepEqual((await ideaSuggest('sh85024603'))[0], [chocolate, 'Chocolate']);
+});
+
+test('an agency’s page opens with a whole sentence on what it does', () => {
+  assert.equal(purpose('The U.S. Mint makes coins. It is old.'), 'The U.S. Mint makes coins.');
+  assert.equal(purpose('It was created by Pub. L. 91-190 in 1970.  \n\nIt protects the air.'), 'It protects the air.');
+  assert.equal(purpose('No end here'), '');
+  assert.equal(purpose(`${'long '.repeat(80)}. Short one.`), '');
+  assert.equal(purpose('It was created by act of 1977. The act provides one department.'), '');
+});
+
+test('a format that takes any word is loose', { skip }, async () => {
+  const shaped = (await fits('zzqx')).filter((f) => !f.exact && !f.loose);
+  assert.deepEqual(shaped, []);
+  assert.ok((await fits('01001')).some((f) => !f.loose));
 });
