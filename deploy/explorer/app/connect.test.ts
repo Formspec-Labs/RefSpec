@@ -99,7 +99,7 @@ test('no link says so, and names what followed an agency that is gone', { skip }
   const none = await ask('law/111-148', 'agency/minerals-management-service');
   assert.ok(none.kind === 'none');
   const loose = await ask('law/111-148', EPA);
-  assert.ok(loose.kind === 'range' || loose.kind === 'none' && none.counts[0] > 0 && none.counts[1] > 0);
+  assert.ok(loose.kind === 'range' || loose.kind === 'none' && loose.counts.every((count) => count > 0));
   const gone = await ask(MMS, WATER);
   assert.ok(gone.kind === 'none' && gone.counts[0] === 0 && gone.latest[0].length > 0);
   assert.equal(await connect(EPA, 'law/0-0'), null);

@@ -146,7 +146,8 @@ def _plant(monkeypatch, target, before, after):
     monkeypatch.setattr(roster, "_capture", capture)
 
 
-def test_repinned_companion_accepts_heading_whitespace_but_requires_um(tmp_path, monkeypatch, rosters):
+@pytest.fixture
+def repin_companion(tmp_path, monkeypatch):
     directory = shutil.copytree(roster.EVIDENCE, tmp_path / "evidence")
     archive = directory / (roster.ANSI + ".gz")
     manifest = directory / "sources.json"
@@ -164,17 +165,31 @@ def test_repinned_companion_accepts_heading_whitespace_but_requires_um(tmp_path,
         manifest.write_text(json.dumps(pins, ensure_ascii=False, indent=2) + "\n")
         monkeypatch.setattr(roster, "SOURCES_PIN", "sha256:" + sha256(manifest.read_bytes()).hexdigest())
 
-    original = gzip.decompress(archive.read_bytes())
+    return directory, gzip.decompress(archive.read_bytes()), repin
+
+
+UM_ROW = b"<tr><td>U.S. Minor Outlying Islands</td>\n<td>74</td>\n<td>UM</td>\n<td>2</td>\n</tr>"
+
+
+def test_repinned_companion_accepts_heading_whitespace_but_requires_um(repin_companion, rosters):
+    directory, original, repin = repin_companion
     spaced = original.replace(b"Freely Associated States</h5>", b"Freely  Associated States </h5>", 1)
     assert spaced != original
     repin(spaced)
     assert {r["state_fips"]: r["jurisdiction_kind"] for r in roster.state_roster(directory)} == {
         r["state_fips"]: r["jurisdiction_kind"] for r in rosters["us-states"]
     }
-    um = b"<tr><td>U.S. Minor Outlying Islands</td>\n<td>74</td>\n<td>UM</td>\n<td>2</td>\n</tr>"
-    assert spaced.count(um) == 1
-    repin(spaced.replace(um, b""))
+    assert spaced.count(UM_ROW) == 1
+    repin(spaced.replace(UM_ROW, b""))
     with pytest.raises(ValueError, match="Missing Census companion.*74"):
+        roster.state_roster(directory)
+
+
+def test_repinned_companion_rejects_duplicate_um(repin_companion):
+    directory, original, repin = repin_companion
+    assert original.count(UM_ROW) == 1
+    repin(original.replace(UM_ROW, UM_ROW * 2))
+    with pytest.raises(ValueError, match="Invalid Census companion area: 74 UM status 2"):
         roster.state_roster(directory)
 
 
@@ -233,6 +248,15 @@ def test_standalone_reader_supplies_parents_and_preserves_source_numbers():
     assert {source for *_, source in records.edges} == {sources["stated", "Census Bureau", "2026-12-29"]}
     with pytest.raises(ValueError, match="shared Explorer sources"):
         read_county_roster(records)
+
+
+def test_explorer_can_include_active_counties_without_the_state_list():
+    records = Records()
+    assert read_county_roster(records, include_states=False) == {}
+    assert set(records.lists) == {"us-county"}
+    assert len(records.rows) == 3235
+    assert records.at("us-county/51059")["label"] == "Fairfax County, Virginia"
+    assert not records.edges
 
 
 def test_explorer_rosters_preserve_separate_history_and_parent_links(tmp_path):

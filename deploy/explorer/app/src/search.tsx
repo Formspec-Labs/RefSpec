@@ -2,7 +2,7 @@ import { cloneElement } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { compoundSearch, type CompoundAnswer } from './compound.ts';
 import { abroad, additionalHits, fits, listNumber, listsOfAll, manifest, record, search, titles, type Title } from './data.ts';
-import { ddkTargetForSlug, liveSearchRefSpec, type LiveSearchHit } from './ddkLive.ts';
+import { ddkTargetForSlug, liveSearchForList, type LiveSearchHit } from './ddkLive.ts';
 import { ideaNamed, NAMED_COLLECTIONS, shouldShowIdeaFirst } from './ideas.ts';
 import { IdeaView, LANGUAGES } from './idea.tsx';
 import { calledLine, lineOf, OneThing, Titled, titledRules, Tries } from './question.tsx';
@@ -221,7 +221,7 @@ function LiveMatches({ q, only, all, onState }: { q: string; only: string; all: 
     }
     const controller = new AbortController();
     let active = true;
-    liveSearchRefSpec(q, { dataset: target?.dataset, scheme: target?.scheme, signal: controller.signal }).then(async (found) => {
+    liveSearchForList(q, only, { signal: controller.signal }).then(async (found) => {
       if (!active) return;
       const live = (found ?? []).filter((hit) => civic ? isCivicList(listNumber(hit.listSlug)) : !only || hit.listSlug === only);
       const filtered = await additionalHits(live, all);

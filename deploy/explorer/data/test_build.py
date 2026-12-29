@@ -17,6 +17,8 @@ GRADUATED_SOURCES = (
     "src/refspec/civic/__init__.py",
     "src/refspec/civic/cfr.py",
     "src/refspec/civic/counties.py",
+    "src/refspec/civic/counties_roster.py",
+    "src/refspec/civic/courts.py",
     "src/refspec/civic/crosswalks.py",
     "src/refspec/civic/extra.py",
     "src/refspec/civic/laws.py",
@@ -26,6 +28,12 @@ GRADUATED_SOURCES = (
     "src/refspec/civic/subjects.py",
     "src/refspec/civic/tables.py",
     "src/refspec/civic/writers.py",
+)
+CENSUS_INPUTS = (
+    "research/evidence/us-counties-states-2026-12/sources.json",
+    "research/evidence/us-counties-states-2026-12/national_state2020.txt.gz",
+    "research/evidence/us-counties-states-2026-12/national_county2020.txt.gz",
+    "research/evidence/us-counties-states-2026-12/ansi.html.gz",
 )
 
 
@@ -38,7 +46,7 @@ def test_version_includes_every_graduated_source():
     assert {build.ROOT / source for source in GRADUATED_SOURCES} == set(build.graduated_source_paths())
 
 
-@pytest.mark.parametrize("source", GRADUATED_SOURCES)
+@pytest.mark.parametrize("source", (*GRADUATED_SOURCES, *CENSUS_INPUTS))
 def test_one_changed_source_byte_changes_the_explorer_version(monkeypatch, source):
     before = build.build_version({}, [])
     target = build.ROOT / source

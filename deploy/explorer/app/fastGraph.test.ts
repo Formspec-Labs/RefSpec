@@ -350,6 +350,26 @@ test('LiveGraphPaths only augments eligible pairs and drops aborted, empty and o
   assert.deepEqual(shown, [paths.paths]);
 });
 
+test('live paths omit Census intermediates and retain direct links to Census records', async (t) => {
+  const a = 'regsgov/EPA', b = 'agency/environmental-protection-agency';
+  const county = { ...local, target: { dataset: 'us-counties', key: ['51059'], external: false } };
+  let result = {
+    ...paths,
+    paths: [{ hops: [county, local], score: 1 }, ...paths.paths],
+  };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(result));
+  const shown: unknown[] = [];
+  const show = (found: unknown) => shown.push(found);
+  watchLivePaths(a, b, 'none', show);
+  await setImmediate();
+  assert.deepEqual(shown, [paths.paths]);
+
+  result = { ...paths, target: county.target, paths: [{ hops: [county], score: 1 }] };
+  watchLivePaths(a, 'us-county/51059', 'none', show);
+  await setImmediate();
+  assert.deepEqual(shown, [paths.paths, result.paths]);
+});
+
 test('a status keeps an unread or filtered reply apart from a failed one, and the old reader still drops both', async () => {
   const req = { start, target, maxHops: 1 };
   const read = { paths: paths.paths, unread: false, filteredWithheld: 0 };

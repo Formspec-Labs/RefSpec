@@ -6,6 +6,29 @@ from typing import NamedTuple
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from county_roster_tables import (
+    COUNTY_ROSTER_ATTRIBUTE_CONCEPTS,
+    COUNTY_ROSTER_COLUMNS,
+    COUNTY_ROSTER_CONCEPTS,
+    COUNTY_ROSTER_LOOKUPS,
+    COUNTY_ROSTER_PUBLISHERS,
+    COUNTY_ROSTER_RELATIONSHIPS,
+    COUNTY_ROSTER_TABLES,
+)
+from courts_nos_tables import (
+    COURTS_NOS_ATTRIBUTE_CONCEPTS,
+    COURTS_NOS_CAUTIONS,
+    COURTS_NOS_COLUMNS,
+    COURTS_NOS_CONCEPTS,
+    COURTS_NOS_DERIVED_TABLES,
+    COURTS_NOS_LINKING_TABLES,
+    COURTS_NOS_LOOKUPS,
+    COURTS_NOS_PUBLISHERS,
+    COURTS_NOS_RELATIONSHIPS,
+    COURTS_NOS_TABLES,
+    COURTS_NOS_TERMS,
+    COURTS_NOS_UNKNOWNS,
+)
 from ddk import publication as dp
 from ddk.docspec_recipe_gate import pyarrow_schema_to_odcs
 from ddk.documents import json_dumps
@@ -55,6 +78,7 @@ LINKING_TABLES = {
     "agency-crosswalks",
     "fr-topic-entity-links",
 }
+LINKING_TABLES |= COURTS_NOS_LINKING_TABLES
 
 
 class Table(NamedTuple):
@@ -633,6 +657,8 @@ TABLES = {
         "The evidence keeps the target identifier and distinguishes exact and close matches.",
         "topic target_iri",
     ),
+    **COUNTY_ROSTER_TABLES,
+    **COURTS_NOS_TABLES,
 }
 # Tables whose matches were made by models, not by a rule or a publisher.
 MODEL_TABLES = {
@@ -653,6 +679,7 @@ DERIVED_TABLES = (
     | MODEL_TABLES
     | {"naics-hierarchy"}
 )
+DERIVED_TABLES |= COURTS_NOS_DERIVED_TABLES
 PRESETS = [
     {
         "id": "epa",
@@ -755,6 +782,7 @@ LOOKUPS = [
         ("fr-topic-entity-links", "target_iri"),
     ]
 ]
+LOOKUPS += COUNTY_ROSTER_LOOKUPS + COURTS_NOS_LOOKUPS
 CONCEPT = {
     (PROJECTION, "source_value"): AGENCY_CODE,
     ("agency-projection-unresolved", "source_value"): AGENCY_CODE,
@@ -839,15 +867,21 @@ CONCEPT = {
     ("agency-crosswalks", "agency_slug"): FR_AGENCY,
     ("fr-topic-entity-links", "topic_resource"): ATLAS_RESOURCE,
     ("fr-topic-entity-links", "target_iri"): ATLAS_RESOURCE,
+    **COUNTY_ROSTER_CONCEPTS,
+    **COURTS_NOS_CONCEPTS,
 }
-ATTRIBUTE_CONCEPTS = {
-    FR_AGENCY,
-    CFR_TITLE,
-    CFR_PART,
-    "urn:ddk:common:concept:publisher-date-text",
-    "urn:ddk:fiscal:concept:omb-agency-code",
-    "urn:refspec:concept:fec-committee-field-code",
-}
+ATTRIBUTE_CONCEPTS: set[str] = (
+    {
+        FR_AGENCY,
+        CFR_TITLE,
+        CFR_PART,
+        "urn:ddk:common:concept:publisher-date-text",
+        "urn:ddk:fiscal:concept:omb-agency-code",
+        "urn:refspec:concept:fec-committee-field-code",
+    }
+    | COUNTY_ROSTER_ATTRIBUTE_CONCEPTS
+    | COURTS_NOS_ATTRIBUTE_CONCEPTS
+)
 
 
 # The House's tables print these values without explaining them.
@@ -940,6 +974,8 @@ COLUMNS = {
         "target_name": "Name of the matched agency or place.",
         "provenance": "Source and evidence that supported the match.",
     },
+    **COUNTY_ROSTER_COLUMNS,
+    **COURTS_NOS_COLUMNS,
 }
 
 
@@ -1009,6 +1045,8 @@ def relationship(source, field, target, key, meaning, peer=None, cardinality="ma
 
 
 def relationships(peer_catalogs=None):
+    yield from COUNTY_ROSTER_RELATIONSHIPS
+    yield from COURTS_NOS_RELATIONSHIPS
     for field, meaning in [
         ("code", "Open the published industry code."),
         ("parent_code", "Open the code's immediate parent."),
@@ -1306,6 +1344,8 @@ PUBLISHERS = {
         }
     ],
     "usc-titles": [LAWS[0]],
+    **COUNTY_ROSTER_PUBLISHERS,
+    **COURTS_NOS_PUBLISHERS,
 }
 RULES = [
     {"name": "Office of the Federal Register (final rules)", "url": "https://www.federalregister.gov/documents/current"}
@@ -1407,6 +1447,7 @@ MATCHED_HEADINGS = {
     "details": "Claude Opus and Claude Sonnet answered independently, and fresh Claude Opus sessions settled the pairs they differed on. No person approved each match. See match_basis.",
 }
 CAUTIONS = {
+    **COURTS_NOS_CAUTIONS,
     "omb-agency-codes": MATCHED_BY_ONE,
     "subject-headings": MATCHED_HEADINGS,
     "agency-crosswalks": {
@@ -1454,6 +1495,16 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
             "sourceSha256": source_sha256,
         },
     }
+    caution = CAUTIONS.get(name, MATCHED_BY_MODELS if name in MODEL_TABLES else None)
+    cautions = {"cautions": caution if isinstance(caution, list) else [caution]} if caution else {}
+    if name in COURTS_NOS_TERMS:
+        return {
+            "target": target,
+            "publishers": PUBLISHERS[name],
+            "terms": COURTS_NOS_TERMS[name],
+            **cautions,
+            **({"unknowns": COURTS_NOS_UNKNOWNS[name]} if name in COURTS_NOS_UNKNOWNS else {}),
+        }
     if name in PUBLISHERS and name not in SCHEMAS:
         terms = [
             {
@@ -1482,7 +1533,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
             "target": target,
             "publishers": PUBLISHERS[name],
             "terms": terms,
-            **({"cautions": [CAUTIONS[name]]} if name in CAUTIONS else {}),
+            **cautions,
         }
     if name in SCHEMAS:
         return {
@@ -1503,11 +1554,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
                     "url": "https://creativecommons.org/licenses/by/4.0/",
                 },
             ],
-            **(
-                {"cautions": [CAUTIONS.get(name, MATCHED_BY_MODELS)]}
-                if name in MODEL_TABLES or name in CAUTIONS
-                else {}
-            ),
+            **cautions,
         }
     if name.startswith("usc-"):
         return {

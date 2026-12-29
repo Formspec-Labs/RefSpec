@@ -30,6 +30,9 @@ export const SLUG_TO_DDK_DATASET: Readonly<Record<string, string>> = {
   'omb-form': 'omb-control-numbers',
   'ecfr-agency': 'ecfr-agencies',
   county: 'county-succession',
+  'us-county': 'us-counties',
+  'us-state': 'us-states',
+  court: 'courtlistener-courts',
   id: 'identifier-definitions',
   naics: 'naics',
   psc: 'psc',
@@ -230,6 +233,8 @@ const FEC_PREFIX = new Map([...FEC_KIND].map(([prefix, kind]) => [kind, prefix])
 const SIMPLE_KEYS = new Map([
   ['ecfr-agencies', ['ecfr-agency', 'ecfr_agency']],
   ['county-succession', ['county', 'county_fips']],
+  ['us-counties', ['us-county', 'county_fips']],
+  ['us-states', ['us-state', 'state_fips']],
   ['identifier-definitions', ['id', 'name']],
   ['naics', ['naics', 'code']],
   ['psc', ['psc', 'code']],
@@ -271,6 +276,17 @@ const CODED_ATLAS_TOKENS = new Map([
 const SPLIT_ATLAS = new Set(['bill-status', 'cra-form', 'assistance', 'budget-code', 'ferc']);
 const SOURCE_CONCEPT = /^urn:ref:source-concept:v2:([a-z0-9-]+):([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/;
 const INVALID_LOCAL = /[\s\p{Cc}\p{Cs}]/u;
+const COURT_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/;
+// Explorer keeps the Florida circuit courts' ordinal addresses from the Atlas notations.
+const COURT_IDS_BY_LOCAL = new Map<string, string>([
+  ['txctapp13a', 'txctapp13A'],
+  ['txctapp13b', 'txctapp13B'],
+  ...Array.from({ length: 20 }, (_, index): [string, string] => {
+    const ordinal = index + 1;
+    return [`${ordinal}${['st', 'nd', 'rd'][index] ?? 'th'}`, `flacirct${ordinal}`];
+  }),
+]);
+const COURT_LOCALS_BY_ID = new Map([...COURT_IDS_BY_LOCAL].map(([local, id]) => [id, local]));
 
 function localPart(value: string, spending = false): string | null {
   if (!value || INVALID_LOCAL.test(value)) return null;
@@ -311,7 +327,7 @@ function atlasLocal(slug: string, resource: string, notation?: unknown, sourceRe
   }
   if (notes === null) notes = [];
   if (!Array.isArray(notes) || !notes.every((note) => typeof note === 'string')) return null;
-  let code = slug === 'court' ? notes.find((note) => /^[a-z0-9]+$/.test(note)) : notes[0];
+  let code = slug === 'court' ? notes.find((note) => /^(?:[a-z0-9]+|txctapp13[AB])$/.test(note)) : notes[0];
   if (!code) return slug === 'cfr-title' ? null : id;
   if (slug === 'cfr-title') code += ' CFR';
   const local = tokens(code).join('-');
@@ -343,7 +359,12 @@ export function ddkNodeKey(slug: string, local: string, resourceUri?: string): (
     const range = /^([0-9]{2})-([0-9]{2})$/.exec(local);
     return (range ? range[1] < range[2] : /^[0-9]{2,6}$/.test(local)) ? [local] : null;
   }
-  if (slug === 'county') return /^[0-9]{5}$/.test(local) ? [local] : null;
+  if (slug === 'county' || slug === 'us-county') return /^[0-9]{5}$/.test(local) ? [local] : null;
+  if (slug === 'us-state') return /^[0-9]{2}$/.test(local) ? [local] : null;
+  if (slug === 'court') {
+    // Atlas UUIDs require notation evidence. The dedicated dataset uses the source ID.
+    return resourceUri === undefined && COURT_ID.test(local) ? [COURT_IDS_BY_LOCAL.get(local) ?? local] : null;
+  }
   if (slug === 'fec') {
     const [prefix, code, ...rest] = local.split('.');
     const kind = FEC_KIND.get(prefix);
@@ -391,6 +412,11 @@ export function explorerKeyForDataset(
   }
 
   switch (dataset) {
+    case 'courtlistener-courts': {
+      const code = field('court_id');
+      const local = COURT_LOCALS_BY_ID.get(code) ?? (COURT_ID.test(code) ? tokens(code).join('-') : null);
+      return local ? { key: `court/${local}`, listSlug: 'court' } : null;
+    }
     case 'fec-codes': {
       const kind = field('kind');
       const prefix = FEC_PREFIX.get(kind);
@@ -517,6 +543,15 @@ export async function liveSearchRefSpec(
     });
   }
   return hits;
+}
+
+/** Older catalogs may still expose courts only through their Atlas scheme. */
+export async function liveSearchForList(query: string, slug: string, options: DdkLiveConfig = {}) {
+  const target = ddkTargetForSlug(slug);
+  const hits = await liveSearchRefSpec(query, { ...options, ...target });
+  return slug === 'court' && !hits?.length && !options.signal?.aborted
+    ? (await liveSearchRefSpec(query, { ...options, dataset: 'atlas-concepts', scheme: ATLAS_CONCEPT_SLUG_TO_SCHEME.court })) ?? hits
+    : hits;
 }
 
 function toKeyArray(value: unknown): string[] | null {

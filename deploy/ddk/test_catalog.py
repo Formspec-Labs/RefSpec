@@ -19,6 +19,7 @@ from catalog import (
     LOOKUPS,
     ORG,
     PREFIX,
+    PUBLISHER_DISCOVERY_EXT,
     PUBLISHERS,
     TABLES,
     build,
@@ -27,6 +28,7 @@ from catalog import (
     table_spec,
 )
 from civic_lists import FR_TOPIC_PREFIX, PSC_WORKBOOK, committed_civic_tables, source_directory, write_civic_tables
+from courts_nos_tables import COURTS_NOS_CAUTIONS, COURTS_NOS_TERMS, COURTS_NOS_UNKNOWNS
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
 from sources import PEERS, ROOT, digest, pinned
@@ -251,12 +253,19 @@ def test_links_have_their_own_ids_and_start_from_a_published_table():
 
 
 def test_every_table_has_lookup_keys_and_typed_fields():
+    assert len(TABLES) == 55
     keys = {(entry["dataset"], tuple(entry["fields"])) for entry in LOOKUPS}
     assert len(keys) == len(LOOKUPS)
     assert {name for name, _ in keys} == {name for name, _ in CONCEPT} == TABLES.keys()
     assert ("agency-projection", ("source_value",)) in keys
     assert ("cfr-part-citations", ("cited_title", "cited_part")) in keys
     assert ("county-succession", ("county_fips",)) in keys
+    assert {
+        ("us-states", ("state_fips",)),
+        ("us-counties", ("county_fips",)),
+        ("courtlistener-courts", ("court_id",)),
+        ("nature-of-suit-authorities", ("nos_code",)),
+    } <= keys
     assert CONCEPT["agency-registry-bridges", "subject"] == CONCEPT[ORG, "resource_iri"] != CONCEPT[ORG, "slug"]
     for field in ("later_order", "earlier_order"):
         assert CONCEPT["executive-order-changes", field] == CONCEPT["executive-orders", "executive_order"]
@@ -307,13 +316,39 @@ def files_named(files, name):
 
 
 @pytest.mark.skipif(not os.environ.get("REFSPEC_DDK_CACHE"), reason="requires the selected release and checked peers")
-def test_release(tmp_path):
-    bundle, files = build(Path(os.environ["REFSPEC_DDK_CACHE"]), tmp_path)
+def test_release(tmp_path, monkeypatch):
+    civic_sources = source_directory()
+    monkeypatch.setenv("REFSPEC_COURTLISTENER_JURISDICTIONS_PATH", str(tmp_path / "unused.html"))
+    bundle, files = build(Path(os.environ["REFSPEC_DDK_CACHE"]), tmp_path, civic_sources_dir=civic_sources)
     result = load_catalog_artifacts(bundle.catalog_dir, expected_lock_sha256=bundle.lock_sha256, audience="public")
     catalog = result.catalog
     assert result.report["decision"] == "passed"
     assert catalog["id"] == CATALOG
     assert {row["alias"] for row in catalog["datasets"]} == TABLES.keys()
+    projects = catalog["extensions"]["urn:ddk:catalog:assembly"]["projectExtensions"]
+    (discovery,) = [
+        row["extensions"][PUBLISHER_DISCOVERY_EXT] for row in projects if PUBLISHER_DISCOVERY_EXT in row["extensions"]
+    ]
+    records = {row["target"]["definition"]["object"]: row for row in discovery["records"]}
+    assert len(discovery["records"]) == 55 and records.keys() == TABLES.keys()
+    for record in records.values():
+        assert record["publishers"]
+        assert all(set(publisher) == {"name", "url"} for publisher in record["publishers"])
+        assert all(isinstance(caution, dict) and caution["summary"] for caution in record.get("cautions", []))
+    for name, terms in COURTS_NOS_TERMS.items():
+        assert records[name]["terms"] == terms
+        assert records[name]["cautions"] == COURTS_NOS_CAUTIONS[name]
+    court = records["courtlistener-courts"]
+    assert all("public domain" not in term["label"].casefold() for term in court["terms"])
+    assert court["unknowns"] == COURTS_NOS_UNKNOWNS["courtlistener-courts"]
+    assert "rightsStatus='notStated'" in court["unknowns"][0]["reason"]
+    for name, count in {
+        "us-states": 60,
+        "us-counties": 3235,
+        "courtlistener-courts": 3359,
+        "nature-of-suit-authorities": 42,
+    }.items():
+        assert pq.read_metadata(files_named(files, name)).num_rows == count
     columns = {path.stem: set(pq.read_schema(path).names) for path in files.values()}
     for entry in LOOKUPS:
         assert set(entry["fields"]) <= columns[entry["dataset"]]
@@ -402,7 +437,7 @@ def test_receipt_preserves_readback_artifacts_as_sorted_json():
 
 
 def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms(tmp_path):
-    from catalog import PUBLISHER_DISCOVERY_EXT, discovery_extension
+    from catalog import discovery_extension
     from ddk import publication as dp
 
     usc_path = tmp_path / "usc.parquet"

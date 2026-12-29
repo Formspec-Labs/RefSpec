@@ -1,3 +1,4 @@
+import re
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -15,6 +16,7 @@ from refspec.registry.courtlistener_codes import (
     CourtListenerSourceDriftError,
 )
 from refspec.registry.usc_section_oracle import UscSectionOracle
+from refspec.spicyentities.keys import COURTLISTENER_COURT_ID_PATTERN
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +57,7 @@ def test_real_courts_and_authorities_build_as_arrow_tables():
     table = tables["courtlistener-courts"]
     assert "parent_court_id" not in table.column_names
     rows = {row["court_id"]: row for row in table.to_pylist()}
+    assert all(re.fullmatch(COURTLISTENER_COURT_ID_PATTERN, court_id) for court_id in rows)
     assert [row["source_ordinal"] for row in rows.values()] == list(range(3359))
     assert {row["source_sha256"] for row in rows.values()} == {courts.COURTLISTENER_PIN.expected_sha256}
     assert Counter(row["in_use"] for row in rows.values()) == {True: 472, False: 2887}

@@ -616,8 +616,8 @@ def test_ref086_person_scheme_patterns_match_identically_in_duckdb_re2_and_pytho
         con.close()
 
 
-def test_civic_geography_and_docket_patterns_match_identically_in_duckdb_re2_and_python() -> None:
-    """Civic geography and CourtListener docket regexes agree between DuckDB RE2 and Python re."""
+def test_civic_geography_and_court_patterns_match_identically_in_duckdb_re2_and_python() -> None:
+    """Civic geography and CourtListener regexes agree between DuckDB RE2 and Python re."""
     import duckdb
 
     cases = {
@@ -707,6 +707,10 @@ def test_civic_geography_and_docket_patterns_match_identically_in_duckdb_re2_and
                 "ocd-division/country:us\n",
                 "ocd-division/country:us/state:al?v=1",
             ],
+        ),
+        "courtlistener-court-id": (
+            ["nmd", "txctapp13A", "txctapp13B", "A-1", "a" * 32],
+            ["", "-nmd", "txctapp13_A", "txctapp13/A", "a" * 33, "nmd\n"],
         ),
         "courtlistener-docket-id": (
             ["1", "1001069", "73613631"],

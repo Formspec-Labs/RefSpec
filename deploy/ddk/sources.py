@@ -19,8 +19,12 @@ from refspec.text_norm import iterative_tarjan_sccs
 
 if __package__:
     from .civic_lists import civic_tables
+    from .county_roster_tables import county_roster_tables
+    from .courts_nos_tables import courts_nos_tables
 else:
     from civic_lists import civic_tables
+    from county_roster_tables import county_roster_tables
+    from courts_nos_tables import courts_nos_tables
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -297,6 +301,8 @@ def inputs(cache, out, *, civic_sources_dir=None):
         *vocabulary(pack),
         *read_tables().items(),
         *civic_tables(civic_sources_dir).items(),
+        *county_roster_tables().items(),
+        *courts_nos_tables(sources_dir=civic_sources_dir).items(),
     ):
         path = out / f"{name}.parquet"
         pq.write_table(table, path, compression="snappy")

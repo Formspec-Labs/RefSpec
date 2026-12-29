@@ -11,6 +11,8 @@ export type Link = Group | 'laws' | 'places' | 'moved' | 'before' | 'became' | '
 export interface Near { key: string; name: string; code?: string; link: Link; sources: Source[]; viaSam?: boolean; event?: AgencyEvent; act?: string; old?: string; parts?: number; ended?: boolean }
 
 export const slugOf = (key: string) => key.slice(0, key.indexOf('/'));
+const GEOGRAPHY_SLUGS = new Set(["county", "us-county", "us-state"]);
+const GEOGRAPHY_DATASETS = new Set([...GEOGRAPHY_SLUGS].map((slug) => ddkTargetForSlug(slug)!.dataset));
 export const keyOf = (item: Item) => `${manifest.lists[item.l].slug}/${item.k}`;
 
 const HOUSE = (): Source[] => {
@@ -161,10 +163,13 @@ async function endOf(key: string): Promise<End | null> {
     if (!topics.length) continue;
     const via: Ref[] = [];
     if (member[3] === 'derived_2hop') {
-      if (!bridge) continue;
+      if (!bridge || GEOGRAPHY_SLUGS.has(slugOf(bridge[0]))) continue;
       via.push(bridge);
     } else if (idea.k !== key && !near.some((n) => n.key === idea.k && (n.link === 'same' || n.link === 'close'))) continue;
-    if (idea.k !== key) via.push([idea.k, idea.n]);
+    if (idea.k !== key) {
+      if (GEOGRAPHY_SLUGS.has(slugOf(idea.k))) continue;
+      via.push([idea.k, idea.n]);
+    }
     // A reviewed topic can exist without any rule currently filed under it.
     const heading = idea.k === key ? item : await record(idea.k);
     if (!heading) continue;
@@ -224,8 +229,10 @@ export function watchLivePaths(a: string, b: string, kind: Found['kind'], show: 
     timeoutMs: DEFAULT_DDK_LIVE_TIMEOUT_MS, signal: controller.signal,
   }).then((found) => {
     if (controller.signal.aborted || !found) return;
-    const note = liveNote(found);
-    if (found.paths.length || note) show(found.paths, note);
+    const paths = found.paths.filter(({ hops }) =>
+      !hops.slice(0, -1).some(({ target }) => GEOGRAPHY_DATASETS.has(target.dataset)));
+    const note = liveNote({ ...found, paths });
+    if (paths.length || note) show(paths, note);
   }).catch(() => {}); // A live lookup never replaces the static answer.
   return () => controller.abort();
 }
@@ -341,7 +348,8 @@ export async function connect(first: string, second: string): Promise<Answer | n
   // Citing the same section says little: 362 sections cite the one on open records. A range that takes one in is weaker still.
   const both = (one: Near[], other: Near[]) => {
     const [mine, theirs] = [one, other].map((all) => new Set(all.filter((n) => sure(n) && !['cites', 'citedby', 'spans', 'spanned'].includes(n.link)).map((n) => n.key)));
-    return [...mine].filter((key) => theirs.has(key) && !all.wide.has(key) && !['cfr-title', 'cfr'].includes(slugOf(key)));
+    return [...mine].filter((key) => theirs.has(key) && !all.wide.has(key) &&
+      !GEOGRAPHY_SLUGS.has(slugOf(key)) && !['cfr-title', 'cfr'].includes(slugOf(key)));
   };
   const shared = both(ends[0], ends[1]).map((key) => ({ chain: whole([a.at, key, b.at]) }));
   if (!shared.length && (a.through || b.through)) shared.push(...both(a.near, b.near).map((key) => ({ chain: [a.key, key, b.key] })));

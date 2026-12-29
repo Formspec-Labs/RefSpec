@@ -2,7 +2,7 @@
   "description": "CourtListener court identifier, e.g. scotus, ca9, dcd.",
   "logicalType": "string",
   "logicalTypeOptions": {
-    "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,31}$"
   },
   "examples": [
     "scotus",

@@ -8,6 +8,7 @@ import {
   explorerKeyForDataset,
   liveGraphNeighborsRefSpec,
   liveResolveRefSpecKey,
+  liveSearchForList,
   liveSearchRefSpec,
   SCHEME_TO_ATLAS_SLUG,
   SLUG_TO_DDK_DATASET,
@@ -210,7 +211,7 @@ test('civic scheme routing uses the 27 schemes from the Explorer list index', ()
   assert.equal(SCHEME_TO_ATLAS_SLUG.size, 27);
   assert.deepEqual(ATLAS_CONCEPT_SLUG_TO_SCHEME, expected);
   for (const [slug, scheme] of Object.entries(expected)) {
-    assert.deepEqual(ddkTargetForSlug(slug), { dataset: 'atlas-concepts', scheme });
+    assert.deepEqual(ddkTargetForSlug(slug), slug === 'court' ? { dataset: 'courtlistener-courts' } : { dataset: 'atlas-concepts', scheme });
     assert.equal(SCHEME_TO_ATLAS_SLUG.get(scheme), slug);
   }
   assert.equal(ddkTargetForSlug('eurovoc'), null);
@@ -288,7 +289,64 @@ test('Atlas keys use native identifiers or the same notation rules as the static
     assert.deepEqual(ddkNodeKey(slug, local, resource), 'notations_json' in row && slug !== 'unified-agenda' ? null : [resource]);
   }
   assert.deepEqual(ddkNodeKey('treasury-account', '000_0100'), ['urn:ref:treasury-account:000%200100']);
-  assert.equal(ddkNodeKey('court', 'nmd'), null);
+  assert.deepEqual(ddkNodeKey('court', 'nmd'), ['nmd']);
+});
+
+test('Census roster keys keep their field names and leading zeros', () => {
+  for (const [slug, dataset, field, fips, leadingZero] of [
+    ['us-county', 'us-counties', 'county_fips', '51059', '01001'],
+    ['us-state', 'us-states', 'state_fips', '51', '01'],
+  ]) {
+    assert.deepEqual(ddkTargetForSlug(slug), { dataset });
+    for (const code of [fips, leadingZero]) {
+      assert.deepEqual(ddkNodeKey(slug, code), [code]);
+      const expected = { key: `${slug}/${code}`, listSlug: slug };
+      assert.deepEqual(explorerKeyForDataset(dataset, {}, { [field]: code }), expected);
+      assert.deepEqual(explorerKeyForDataset(dataset, { key: [code] }, null), expected);
+    }
+    assert.equal(ddkNodeKey(slug, '1'), null);
+  }
+});
+
+test('both court datasets preserve Explorer addresses for mixed-case IDs and Florida circuit ordinals', () => {
+  const scheme = ATLAS_CONCEPT_SLUG_TO_SCHEME.court;
+  for (const [code, local, id, notations_json] of [
+    ['txctapp13A', 'txctapp13a', '019fc4eb-9000-702d-ac85-02161d060874', ['txctapp13A']],
+    ['txctapp13B', 'txctapp13b', '019fc4eb-9000-7e59-b6ab-5b0bc209a398', ['txctapp13B']],
+    ['flacirct1', '1st', '019fc4eb-9000-79ba-b4d8-0032cbadcecf', ['1st', 'flacirct1']],
+    ['flacirct20', '20th', '019fc4eb-9000-760d-92a6-19f517f36ae9', ['20th', 'flacirct20']],
+  ] as const) {
+    const resource = `urn:ref:source-concept:v2:courtlistener:${id}`;
+    const expected = { key: `court/${local}`, listSlug: 'court' };
+    assert.deepEqual(explorerKeyForDataset('courtlistener-courts', {}, { court_id: code }), expected);
+    assert.deepEqual(explorerKeyForDataset('courtlistener-courts', { key: [code] }, null), expected);
+    assert.deepEqual(explorerKeyForDataset('atlas-concepts', { scheme, notations_json }, { resource }), expected);
+    assert.deepEqual(ddkNodeKey('court', local), [code]);
+  }
+  for (const code of ['', 'txctapp13/A', 'a'.repeat(33)]) {
+    assert.equal(explorerKeyForDataset('courtlistener-courts', { court_id: code }, null), null);
+  }
+});
+
+test('scoped court lookup tries the dedicated table before a scheme-checked Atlas fallback', async () => {
+  const requests: string[] = [];
+  const scheme = ATLAS_CONCEPT_SLUG_TO_SCHEME.court;
+  const hits = await liveSearchForList('Texas', 'court', {
+    fetchImpl: async (_, init) => {
+      const { dataset, filters } = JSON.parse(String(init?.body));
+      requests.push(dataset);
+      if (dataset === 'courtlistener-courts') return new Response(null, { status: 404 });
+      assert.deepEqual(filters, { scheme: [scheme] });
+      return Response.json({ rows: [
+        { dataset, scheme, key: ['urn:ref:source-concept:v2:courtlistener:019fc4eb-9000-7002-b210-4fc16386726a'],
+          notations_json: ['txctapp13B'], title: 'Texas Court of Appeals' },
+        { dataset, scheme: ATLAS_CONCEPT_SLUG_TO_SCHEME['policy-area'],
+          key: ['urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73a7-81e8-e1ae4dfc7689'], title: 'Wrong scheme' },
+      ] });
+    },
+  });
+  assert.deepEqual(requests, ['courtlistener-courts', 'atlas-concepts']);
+  assert.deepEqual(hits?.map(({ key }) => key), ['court/txctapp13b']);
 });
 
 const POLICY_RESOURCE = 'urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73a7-81e8-e1ae4dfc7689';

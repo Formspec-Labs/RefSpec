@@ -21,7 +21,7 @@ def _add_states(records, states):
         records.add("us-state", code, row["state_name"], code=code, also=[row["state_abbr"], code, f"FIPS {code}"])
 
 
-def read_county_roster(records, sources=None):
+def read_county_roster(records, sources=None, *, include_states=True):
     """Load after states and any county history. Pass Explorer's shared sources when combining lists.
 
     A standalone build can use the returned source index directly with the writer.
@@ -31,9 +31,10 @@ def read_county_roster(records, sources=None):
             raise ValueError("Pass the shared Explorer sources when adding county links to existing links")
         sources = {}
     rosters = build_rosters()
-    if "us-state" not in records.lists:
+    if include_states and "us-state" not in records.lists:
         _add_states(records, rosters["us-states"])
-    parent = sources.setdefault(("stated", "Census Bureau", "2026-12-29"), len(sources))
+    if include_states:
+        parent = sources.setdefault(("stated", "Census Bureau", "2026-12-29"), len(sources))
     for row in rosters["us-counties"]:
         code, name = row["county_fips"], row["county_name"]
         records.add(
@@ -44,8 +45,9 @@ def read_county_roster(records, sources=None):
             also=[name, f"{name}, {row['state_abbr']}", code, f"FIPS {code}"],
         )
         here = records.keys[f"us-county/{code}"]
-        state = records.keys[f"us-state/{row['state_fips']}"]
-        records.edges.append((here, state, "parent", "children", parent))
+        if include_states:
+            state = records.keys[f"us-state/{row['state_fips']}"]
+            records.edges.append((here, state, "parent", "children", parent))
         if row["in_county_succession"] and "county" in records.lists:
             why = "This code appears in the Census record of county changes."
             history = sources.setdefault(("rule", why, "2026-12-20"), len(sources))

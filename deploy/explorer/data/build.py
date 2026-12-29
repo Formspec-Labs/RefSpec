@@ -66,6 +66,8 @@ from write import FORMAT, MANIFEST_FILE, write
 from writers import EVIDENCE, read_writers
 
 from refspec import section_laws
+from refspec.civic import counties_roster
+from refspec.civic.counties import read_county_roster, read_state_roster
 from refspec.registry import executive_orders, omb_inventory
 
 SOURCES = {
@@ -194,6 +196,10 @@ def main():
     read_authorities(records, sources)
     read_forms(records, sources)
     read_counties(args.counties, pins["counties"], records)
+    if "us-state" in lists:
+        read_state_roster(records)
+    if "us-county" in lists:
+        read_county_roster(records, sources, include_states="us-state" in lists)
     read_closures(records)
     speak_plainly(records)
     read_writers(records, sources)
@@ -236,6 +242,15 @@ def build_version(pins, without):
     for path in [
         *sorted(HERE.glob("*.py")),
         *graduated_source_paths(),
+        counties_roster.EVIDENCE / "sources.json",
+        *(
+            counties_roster.EVIDENCE / f"{name}.gz"
+            for name in (
+                counties_roster.STATE,
+                counties_roster.COUNTY,
+                counties_roster.ANSI,
+            )
+        ),
         HERE / "lists.tsv",
         HERE / "usc-titles.json",
         HERE / "plain.json",
