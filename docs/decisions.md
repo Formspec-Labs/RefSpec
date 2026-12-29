@@ -7512,6 +7512,8 @@ On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and
   law is left out, because its credits name the law that rewrote the title.
 - A page says that a section is part of an act, or that a regulation rests on it. It never says that a law led to a
   regulation.
+- A note's range, such as 7 U.S.C. 7481-7491, is kept with whether one act holds all of it. A page prints the range, gives
+  no count of sections, and names acts as "include" when the note cites anything else.
 - The house's lines are page wording and stay in the site. Each must have a quote of its rule in `house.tsv`.
 
 The module sits outside `refspec.registry`, because a new registry module moves the pinned Federal Register release.

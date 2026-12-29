@@ -3,7 +3,7 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { VNode } from 'preact';
 import { createServer } from 'vite';
-import type { Item, List } from './src/data.ts';
+import type { Item, List, Neighbor } from './src/data.ts';
 
 async function uiServer(t: TestContext) {
   const server = await createServer({
@@ -20,7 +20,8 @@ function textOf(node: unknown): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
   if (Array.isArray(node)) return node.map(textOf).join('');
   if (typeof node === 'object' && 'props' in node) {
-    return textOf((node as VNode<{ children?: unknown }>).props.children);
+    const { type, props } = node as VNode<{ children?: unknown }>;
+    return textOf(typeof type === 'function' ? (type as (props: unknown) => unknown)(props) : props.children);
   }
   return '';
 }
@@ -159,6 +160,67 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
   };
   assert.equal(
     textOf(answerFor({ item: cfrWithLaw, list: cfrList, edges: [['authority', [], [[0, '93-637', 'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act', 0]]]], past: null }).content),
-    'It rests on Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
+    'It rests on the Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
+  );
+});
+
+test('a cited range is one piece, and the acts named are not called the only ones when a note cites more', async (t) => {
+  const server = await uiServer(t);
+  const { answerFor } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const { start } = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }], sources: [] }));
+  await start();
+  const list = { slug: 'cfr' } as List;
+  const says = (x: Item['x'], ...laws: Neighbor[]) => {
+    const item: Item = { l: 2, k: '1-1', n: 'A rule', x: { authority: ['As cited', '', '', '2026-12-21'], ...x } };
+    return textOf(answerFor({ item, list, edges: [['authority', [], laws]], past: null }).content);
+  };
+  const section = (local: string): Neighbor => [1, local, local, 0];
+  const popcorn: [string, string, string, string[]] = ['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491']];
+  const ends = [section('7-7481'), section('7-7491')];
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', true]] }, ...ends), 'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491.');
+  // Other acts lie between the ends, so the page does not say that the rule rests on this one.
+  assert.equal(says({ acts: [popcorn], ranges: [['7-7481', '7-7491', false]] }, ...ends), 'It cites sections of the U.S. Code. The acts it cites include the Popcorn Act.');
+  const more = ['7-1', '7-2', '7-3', '7-4'];
+  const seed: [string, string, string, string[]] = ['law/1-1', 'Seed Act', '', more.slice(0, 2)];
+  const feed: [string, string, string, string[]] = ['law/1-2', 'Feed Act', '', more.slice(2)];
+  assert.equal(says({ acts: [seed, feed] }, ...more.map(section)), 'It cites sections of the U.S. Code from the Seed Act and the Feed Act.');
+  assert.equal(says({ acts: [seed, feed] }, ...more.map(section), [0, '107-319', 'Public Law 107-319', 0]), 'It cites sections of the U.S. Code and laws by their number or page. The acts it cites include the Seed Act and the Feed Act.');
+  // Two acts where one carries an "also called" alias or comma need semicolon separation.
+  const cwa: [string, string, string, string[]] = ['law/1948-ch758', 'Federal Water Pollution Control Act', 'Clean Water Act', ['33-1251', '33-1321']];
+  const caa: [string, string, string, string[]] = ['law/1955-ch360', 'Clean Air Act', '', ['42-7401', '42-7402']];
+  assert.equal(
+    says({ acts: [cwa, caa] }, ...['33-1251', '33-1321', '42-7401', '42-7402'].map(section)),
+    'It cites sections of the U.S. Code from the Federal Water Pollution Control Act, also called the Clean Water Act; and the Clean Air Act.',
+  );
+  // Pre-rebuild records lack x.ranges; a spans edge still prevents claiming every section is from the named acts.
+  const preRebuild: Item = { l: 2, k: '1-2', n: 'Legacy rule', x: { authority: ['As cited', '', '', '2026-12-21'], acts: [popcorn] } };
+  assert.equal(
+    textOf(answerFor({ item: preRebuild, list, edges: [['authority', [], ends], ['spans', [], [section('7-7482')]]], past: null }).content),
+    'It cites sections of the U.S. Code. The acts it cites include the Popcorn Act.',
+  );
+  // Chained range whose second endpoint is absent from sections must not repeat the middle endpoint, and underscores display as spaces.
+  assert.equal(
+    says({ acts: [['law/104-127', 'Popcorn Act', '', ['7-7481', '7-7491_a']]], ranges: [['7-7481', '7-7491_a', true], ['7-7491_a', '7-7499', true]] }, section('7-7481'), section('7-7491_a')),
+    'It rests on the Popcorn Act, at 7 U.S.C. §§ 7481 to 7491 a.',
+  );
+  // Executive order formatting (titled vs bare) and agency writer "The " prefix / exemptions.
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc' }, { slug: 'eo' }, { slug: 'agency' }], sources: [] }));
+  await start();
+  const withEdges = (x: Item['x'], authority: Neighbor[], writers: Neighbor[] = []) => {
+    const item: Item = { l: 2, k: '1-3', n: 'A rule', x: { authority: ['As cited', '', '', '2026-12-21'], ...x } };
+    return textOf(answerFor({ item, list, edges: [['authority', [], authority], ['writtenby', [], writers]], past: null }).content);
+  };
+  assert.equal(
+    withEdges({}, [[2, '12866', 'Regulatory Planning and Review', 0]], [[3, 'epa', 'Environmental Protection Agency', 0]]),
+    'The Environmental Protection Agency writes it. It rests on Executive Order 12866, “Regulatory Planning and Review”.',
+  );
+  assert.equal(
+    withEdges({}, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'cbp', 'U.S. Customs and Border Protection', 0]]),
+    'U.S. Customs and Border Protection writes it. It rests on Executive Order 7523.',
+  );
+  assert.equal(
+    withEdges({}, [[2, '7523', 'Executive Order 7523', 0]], [[3, 'fpi', 'Federal Prison Industries, Inc.', 0]]),
+    'Federal Prison Industries, Inc. writes it. It rests on Executive Order 7523.',
   );
 });

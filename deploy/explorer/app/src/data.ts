@@ -50,6 +50,8 @@ export interface Extra {
   of?: [key: string, name: string, also: string, act: string];
   /** The acts that a CFR part's cited Code sections are part of, the most cited first. */
   acts?: [key: string, name: string, also: string, sections: string[]][];
+  /** The ranges of Code sections that a CFR part cites. `whole` means that one act holds all of the range, or none does. */
+  ranges?: [first: string, last: string, whole: boolean][];
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
   behind?: [key: string, label: string, parts: number][];

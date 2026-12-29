@@ -201,6 +201,15 @@ def cited_acts(cited):
     return sorted(acts.values(), key=lambda act: -len(act[3]))
 
 
+def in_one_act(records, ends, between):
+    """Whether one act holds both ends of a range and all between, or none does, as in a title that is itself a law."""
+    rows = [records.at(f"usc/{end}") for end in ends]
+    if None in rows:
+        return False
+    rows += [records.rows[index] for index in between]
+    return len({tuple(row["x"].get("of", ())[:2]) for row in rows}) == 1
+
+
 def read_authorities(records, sources):
     """Every CFR part as the eCFR has it now, with the law it says it rests on.
 
@@ -244,7 +253,7 @@ def read_authorities(records, sources):
         text = normalize_authority_text(text)
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
-        targets, within, runs = set(), set(), code_lists(text)
+        targets, within, runs, ranges = set(), set(), code_lists(text), []
         for title, why in sorted(set(title_citations(text, records))):
             records.explorer_edges.append((here, title, "cites", "citedby", sources[("rule", why, date)]))
         notes_only = note_only_usc(text)
@@ -265,7 +274,10 @@ def read_authorities(records, sources):
             # 18 CFR 300 prints 16 U.S.C. 832-832l, with a letter l, as "832-8321".
             misprint = len(start) > 2 and re.fullmatch(rf"{start}1", citation.span_end or "")
             if citation.family == "usc" and citation.span_end and not misprint:
-                within.update(sections_between(in_force.get(title, ()), start, citation.span_end))
+                between = set(sections_between(in_force.get(title, ()), start, citation.span_end))
+                within |= between
+                ends = [f"{title}-{start}", f"{title}-{citation.span_end}"]
+                ranges.append([*ends, in_one_act(records, ends, between)])
                 end_hit = records.keys.get(f"usc/{title}-{citation.span_end}")
                 if end_hit is not None and f"{title}:{citation.span_end}" not in notes_only:
                     targets.add(end_hit)
@@ -285,6 +297,8 @@ def read_authorities(records, sources):
             records.edges.append((here, target, "authority", "allows", source))
         if part_acts := cited_acts([records.rows[target] for target in sorted(targets - {None})]):
             row["x"]["acts"] = part_acts
+        if ranges:
+            row["x"]["ranges"] = [list(r) for r in sorted({tuple(r) for r in ranges})]
         for laws, how in ((on_page, BY_PAGE), (meant.values(), MISPRINT)):
             for law in {records.keys[f"law/{law_address(key)}"] for key in laws} - targets:
                 records.edges.append((here, law, "authority", "allows", sources[("rule", how, date)]))
