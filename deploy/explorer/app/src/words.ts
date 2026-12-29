@@ -98,10 +98,10 @@ export const uscStateText = (state?: string) => {
     default: return 'It is not in force in the current U.S. Code.';
   }
 };
-/** Label a cross-list match direction only for RefSpec's reviewed matches (LoC publishes some reversed). */
+/** Which way a match between lists runs. The Library of Congress publishes most of its own reversed, so only a review or the headings' own words settle it. */
 export const matchDirection = (group: Group, sources: Source[]): string | null => {
   if (group === 'close' || group === 'nearby') return GROUPS[group].toLowerCase();
-  if ((group === 'wider' || group === 'tighter') && sources.length > 0 && sources.every(([kind]) => kind === 'review')) {
+  if ((group === 'wider' || group === 'tighter') && sources.length > 0 && (sources.every(([kind]) => kind === 'review') || sources.some(([kind]) => kind === 'rule'))) {
     return group === 'wider' ? 'broader' : 'narrower';
   }
   return null;

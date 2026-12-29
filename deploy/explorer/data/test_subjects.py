@@ -2,6 +2,7 @@ import json
 
 import pytest
 import subjects
+from build import Sources
 from cfr import read_rows, write_rows
 from read import Records
 from subjects import read_matches, read_subjects
@@ -278,3 +279,44 @@ def test_weaker_matches_follow_both_rounds_and_never_reverse_direction():
     want = {1, 8, 28, 60, 74, 77, 79, 81, 86, 97, 104, 114, 124, 129, 139, 150, 168, 169, 176, 181, 188, 199, 213, 223}
     assert weaker == want
     assert len(weaker) == sum(m["agreed"] == "weaker" for m in MATCHES)
+
+
+def test_headings_set_a_reversed_match_right_and_leave_the_rest_undecided():
+    import duckdb
+    from read import AS_PUBLISHED, SCHEME, TURNED_ROUND, Records, read_atlas_links
+
+    names = {
+        "lcsh": ["Trees", "Brides--Religious aspects--Judaism", "Isar River (Germany)"],
+        "fast": ["Trees--Research", "Brides--Religious aspects", "Germany--Isar River Region"],
+        "yso": ["Trees--Research"],
+    }
+    records, sources = Records(), Sources()
+    for slug, headings in names.items():
+        for n, heading in enumerate(headings):
+            records.add(slug, str(n), heading, ids=[f"{slug}{n}"])
+    lists = {slug: {"slug": slug, "scheme": slug, "publisher": slug} for slug in names}
+    pairs = [("lcsh0", "fast0"), ("lcsh1", "fast1"), ("lcsh2", "fast2"), ("lcsh0", "yso0")]
+    with duckdb.connect() as db:
+        db.execute("CREATE TABLE resources (id VARCHAR, scheme VARCHAR)")
+        db.executemany("INSERT INTO resources VALUES (?, ?)", [(i, SCHEME + i[:-1]) for i in records.ids])
+        db.execute("""CREATE TABLE statements (subject VARCHAR, object VARCHAR, predicate VARCHAR,
+            statement_type VARCHAR, asserted_at VARCHAR)""")
+        broad = "http://www.w3.org/2004/02/skos/core#broadMatch"
+        db.executemany("INSERT INTO statements VALUES (?, ?, ?, 'Stated', '2026-08-15')", [(*p, broad) for p in pairs])
+        db.execute(
+            "CREATE TABLE derived AS SELECT *, '' AS generated_at, '' AS derivation_rule FROM statements LIMIT 0"
+        )
+        read_atlas_links(db, records, lists, sources)
+    told = {number: source for source, number in sources.items()}
+    links = join_links(records)
+
+    def seen(here, there):
+        group, found = links[records.ids[here]][records.ids[there], "x"]
+        return group, sorted(told[n][:2] for n in found)
+
+    stated = ("stated", "Library of Congress")
+    assert seen("lcsh0", "fast0") == ("tighter", [("rule", TURNED_ROUND), stated])
+    assert seen("fast0", "lcsh0") == ("wider", [("rule", TURNED_ROUND), stated])
+    assert seen("lcsh1", "fast1") == ("wider", [("rule", AS_PUBLISHED), stated])
+    assert seen("lcsh2", "fast2") == ("wider", [stated])
+    assert seen("lcsh0", "yso0") == ("wider", [stated])  # YSO does not build its headings this way.

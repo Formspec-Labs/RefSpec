@@ -74,6 +74,14 @@ from refspec.registry.cfr_authority_notes import Citation
             "15:14",
             False,
         ),
+        # 49 CFR 1500 and 17 CFR 270: an act's section before its own place in the Code.
+        ("Pub. L. 110-53 secs. 1408 (6 U.S.C. 1137), 1501 (6 U.S.C. 1151), and 1534 (6 U.S.C. 1184)", "6:1501", False),
+        ("Pub. L. 110-53 secs. 1408 (6 U.S.C. 1137), 1501 (6 U.S.C. 1151), and 1534 (6 U.S.C. 1184)", "6:1534", False),
+        ("Pub. L. 110-53 secs. 1408 (6 U.S.C. 1137), 1501 (6 U.S.C. 1151), and 1534 (6 U.S.C. 1184)", "6:1151", True),
+        ("secs. 6(c) (15 U.S.C. 80a-6(c)) and 38(a) (15 U.S.C. 80a-37(a))", "15:38", False),
+        # 14 CFR 13: a list that goes on after a parenthesis and opens no other title keeps its sections.
+        ("(18 U.S.C. 6002, 28 U.S.C. 2461 (note)), 49 U.S.C. 106(g), 44701 (note)), 46304", "49:46304", True),
+        ("6 U.S.C. 469 (c), 1140 (18 U.S.C. 842)", "6:1140", True),
         # 40 CFR 9: genuine section before the next U.S.C. title without a "secs." clause stays.
         ("21 U.S.C. 331j, 346a, 31 U.S.C. 9701", "21:346a", True),
     ],

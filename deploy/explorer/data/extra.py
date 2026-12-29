@@ -77,6 +77,7 @@ ELSEWHERE = re.compile(
 LEADING_SEC = re.compile(r"\.?\s*(?:secs?\.|sections?)\s+", re.IGNORECASE)
 ACT_SECTION_CLAUSE = re.compile(r"\bsecs?\.", re.IGNORECASE)
 TRAILING_ACT_SEC = re.compile(r"(^\.?\s*\d+[A-Za-z0-9-]*\s*),\s*(?:and\s+)?\d+[A-Za-z]*\s*,\s*$")
+NEXT_OPENS = re.compile(r"\)[^)]*\(\s*$")
 HYPHEN_RANGE = re.compile(r"\b(\d+[A-Za-z]+)-(\d+[A-Za-z]+-\d+[A-Za-z]*)\b")
 # 45 CFR 148 prints 42 U.S.C. 300gg-92 as "300-gg92", and 24 CFR 267 prints 15 U.S.C. 78o-11 as "78-o-11".
 MOVED_HYPHEN = re.compile(r"\b(\d+)-([a-z]{1,2})-?(\d+)\b")
@@ -151,6 +152,10 @@ def code_lists(text):
         )
         if at_next and ACT_SECTION_CLAUSE.search(text[clause_start : head.start()]):
             piece = TRAILING_ACT_SEC.sub(r"\1", piece)
+        # "secs. 1408 (6 U.S.C. 1137), 1501 (6 U.S.C. 1151)" in 49 CFR 1500: the number between the two parentheses is
+        # the act's own section. Asides are gone by now, so a ")" left here closes the one that the title stands in.
+        if NEXT_OPENS.search(piece):
+            piece = piece.partition(")")[0]
         runs.setdefault(title, []).append(piece)
     return runs
 

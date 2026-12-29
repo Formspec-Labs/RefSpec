@@ -294,6 +294,17 @@ def test_the_only_changes_to_which_sections_are_in_the_list():
             f"22:{s}" for s in ["214a", "217a", "218", "2651a", "2671", "2705", "2714", "2714a", "2721", "3926"]
         },
         ("39-230", True): {"5A:3"},
+        # Sections of the Investment Company Act, each printed before its own place in the Code, 15 U.S.C. 80a-19 and 80a-37.
+        ("17-270", False): {"15:19", "15:38"},
+        # The same with sections of Pub. L. 110-53, which are in title 6 under other numbers.
+        ("49-1500", False): {"6:1501", "6:1517", "6:1534"},
+        ("49-1503", False): {"6:1501", "6:1517", "6:1534"},
+        ("49-1570", False): {
+            f"6:{s}" for s in ["1405", "1408", "1413", "1414", "1501", "1512", "1517", "1522", "1531", "1534"]
+        },
+        ("49-1580", False): {"6:1512", "6:1517"},
+        ("49-1582", False): {"6:1405", "6:1408"},
+        ("49-1584", False): {"6:1531", "6:1534"},
         ("49-386", False): {f"49:{s}" for s in ["51", "131", "145", "311", "313", "315"]},
     }
 
