@@ -52,6 +52,8 @@ const things = [
   ['agency/nuclear-regulatory-commission', 'Nuclear Regulatory Commission', 'NRC'],
   ['ecfr-agency/nuclear-regulatory-commission', 'Nuclear Regulatory Commission'],
   ['agency/neighborhood-reinvestment-corporation', 'Neighborhood Reinvestment Corporation', 'NRC'],
+  ['law/88-206', 'Clean Air Act of 1963'],
+  ['law/91-604', 'Clean Air Act of 1970'],
 ];
 const at = (key: string) => things.findIndex(([k]) => k === key);
 const edges = (...keys: string[]) => keys.map(at);
@@ -150,7 +152,8 @@ test('compound search follows published links and Ideas without loading record k
     assert.match(education.parts[1].via ?? '', /Through Office of Postsecondary Education/);
     assert.deepEqual((await compoundSearch('doe rules'))?.parts.map(({ local }) => local), ['10-429']);
     assert.equal(await compoundSearch('nrc regulations'), null);
-    assert.equal(await compoundSearch('nuclear regulatory commission regulations'), null);
+    assert.deepEqual((await compoundSearch('nuclear regulatory commission regulations'))?.parts.map(({ local }) => local), ['10-20']);
+    assert.equal(await compoundSearch('clean air act regulations'), null);
   });
 
   await t.test('matches titles and direct topics and refuses ungrounded or foreign meanings', async () => {

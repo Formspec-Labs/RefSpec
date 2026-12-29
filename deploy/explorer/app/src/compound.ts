@@ -41,7 +41,20 @@ function indexTies({ things, parts, up, writers = [], wide: stops }: TiesData) {
   const add = (index: Map<string, number | null>, name: string, n: number) => {
     if (!name) return;
     maxWords = Math.max(maxWords, name.split(' ').length);
-    index.set(name, index.has(name) && index.get(name) !== n ? null : n);
+    if (!index.has(name)) {
+      index.set(name, n);
+      return;
+    }
+    const prev = index.get(name);
+    if (prev === n || prev === null || prev === undefined) return;
+    const prevSlug = things[prev][0].slice(0, things[prev][0].indexOf('/'));
+    const nextSlug = things[n][0].slice(0, things[n][0].indexOf('/'));
+    if (prevSlug === 'agency' && nextSlug === 'ecfr-agency') return;
+    if (prevSlug === 'ecfr-agency' && nextSlug === 'agency') {
+      index.set(name, n);
+      return;
+    }
+    index.set(name, null);
   };
   things.forEach(([key, name, code], n) => {
     const slug = key.slice(0, key.indexOf('/'));
