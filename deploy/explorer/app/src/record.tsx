@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { history, manifest, namesFor, results, record, samBridge, type AgencyEvent, type Extra, type Group, type Item, type List, type Move, type Neighbor, type Ref, type Source } from './data.ts';
+import { hasEnded, history, manifest, namesFor, results, record, samBridge, type AgencyEvent, type Extra, type Group, type Item, type List, type Move, type Neighbor, type Ref, type Source } from './data.ts';
 import { ideasFor } from './ideas.ts';
 import { ListFacts } from './lists.tsx';
 import { LinkMap } from './map.tsx';
@@ -8,7 +8,7 @@ import { Fits } from './question.tsx';
 import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { cites } from './connect.ts';
 import { purpose } from './text.ts';
-import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText } from './words.ts';
+import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText, WROTE } from './words.ts';
 
 const keyOf = ([list, local]: Neighbor) => `${manifest.lists[list].slug}/${local}`;
 const Links = ({ refs }: { refs: Ref[] }) => (
@@ -54,12 +54,12 @@ const Cited = ({ sections, ranges }: { sections: string[]; ranges: NonNullable<E
 const places = (sections: NonNullable<Extra['sections']>) => new Set(sections.map(([, title, section]) => `${title} ${section}`)).size;
 
 /** Whether a record page's top answer sentence already displayed `item.d`. */
-export const answerFor = ({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }): { content: ComponentChildren; usesDescription: boolean } => {
+export const answerFor = ({ item, list, edges, past, ended }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null; ended?: boolean }): { content: ComponentChildren; usesDescription: boolean } => {
   const plain = (content: ComponentChildren) => ({ content, usesDescription: false });
   const x = item.x ?? {};
   const key = `${list.slug}/${item.k}`;
   const written = inGroup(edges, 'writes').flatMap(([, , all]) => all);
-  const writes = written.length > 0 && <>It writes {many(written.length, 'part')} of the Code of Federal Regulations, in {many(new Set(written.map(([, local]) => local.split('-')[0])).size, 'title')}.</>;
+  const writes = written.length > 0 && <>It {ended ? 'wrote' : 'writes'} {many(written.length, 'part')} of the Code of Federal Regulations, in {many(new Set(written.map(([, local]) => local.split('-')[0])).size, 'title')}.</>;
   const next = past?.events.filter((e) => e.from.some(([k]) => k === key)).at(-1);
   if (next && past) {
     const to = results(next);
@@ -102,7 +102,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
     const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
     const who = known.length ? known : agencies;
-    const writer = who.length > 0 && <>{/^(U\.S\. Customs|Federal Prison Industries)/.test(who[0][2]) ? '' : 'The '}<Links refs={who.map((n) => [keyOf(n), n[2]])} /> {who.length === 1 ? 'writes' : 'write'} it. </>;
+    const writer = who.length > 0 && <>{/^(U\.S\. Customs|Federal Prison Industries)/.test(who[0][2]) ? '' : 'The '}<Links refs={who.map((n) => [keyOf(n), n[2]])} /> {ended ? 'wrote' : who.length === 1 ? 'writes' : 'write'} it. </>;
     const acts = x.acts ?? [];
     const ranges = x.ranges ?? [];
     const inCode = laws.filter(([n]) => manifest.lists[n].slug === 'usc').map(([, local]) => local);
@@ -318,7 +318,7 @@ function CodeTitle({ x }: { x: Extra }) {
 }
 
 /** The sections that only some kinds of record have. */
-function Details({ item, list, edges, past }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null }) {
+function Details({ item, list, edges, past, ended }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null; ended: boolean }) {
   const x = item.x ?? {};
   const rules = inGroup(edges, 'regulations', 'allows', 'writes');
   const spanned = inGroup(edges, 'spanned');
@@ -347,7 +347,7 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
       {list.slug === 'law' && <Section title="Regulations that lead back to it"><Rests item={item} /></Section>}
       {list.slug === 'usc' && <CodeSection x={x} title={item.k.split('-')[0]} />}
       {list.slug === 'usc-title' && <CodeTitle x={x} />}
-      {rules.length > 0 && <Section title={GROUPS[rules[0][0]]}><Parts edges={rules} />{rules[0][0] === 'writes' && <Says>{[...new Set(rules.flatMap(([, source]) => source.map(said)))].join('. ')}</Says>}</Section>}
+      {rules.length > 0 && <Section title={ended && rules[0][0] === 'writes' ? WROTE : GROUPS[rules[0][0]]}><Parts edges={rules} />{rules[0][0] === 'writes' && <Says>{[...new Set(rules.flatMap(([, source]) => source.map(said)))].join('. ')}</Says>}</Section>}
       {spanned.length > 0 && <Section title={GROUPS.spanned} side="They name the first and last section"><Parts edges={spanned} /></Section>}
       {x.behind && x.behind.length > 0 && (
         <Section title="Laws behind its regulations" side="The ones they cite most">
@@ -540,21 +540,30 @@ function FormHistory({ x, date, edges }: { x: Extra; date: string; edges: Edge[]
   </div>;
 }
 
+/** Whether an agency ended, or for a regulation, whether every agency named as its writer did. */
+async function writerEnded(item: Item): Promise<boolean> {
+  if (manifest.lists[item.l].slug !== 'cfr') return hasEnded(item);
+  const found = inGroup(edgesOf(item), 'writtenby').flatMap(([, , all]) => all);
+  const known = found.filter(([n]) => manifest.lists[n].slug === 'agency');
+  const writers = await Promise.all((known.length ? known : found).map((n) => record(keyOf(n))));
+  return writers.length > 0 && (await Promise.all(writers.map((one) => one && hasEnded(one)))).every(Boolean);
+}
+
 export function Record({ id }: { id: string }) {
   const found = useLoad(async () => {
     const item = await record(id);
-    return item && { item, past: item.x?.events?.length ? await history(item) : null };
+    return item && { item, past: item.x?.events?.length ? await history(item) : null, ended: await writerEnded(item) };
   }, [id]);
   useTitle(found.state === 'ready' ? (found.value ? lined(found.value.item.n, `${manifest.lists[found.value.item.l].slug}/${found.value.item.k}`) : 'Record not found') : '');
   return (
     <Wait on={found}>
       {(value): ComponentChildren => {
         if (!value) return <><h1>There is no record at this address</h1><p>It may have been replaced since the link was made. Search for it by name.</p><SearchBox label="Name, code or subject" /></>;
-        const { item, past } = value;
+        const { item, past, ended } = value;
         const list = manifest.lists[item.l];
         const edges = edgesOf(item);
         const name = lined(item.n, `${list.slug}/${item.k}`);
-        const { content, usesDescription } = answerFor({ item, list, edges, past });
+        const { content, usesDescription } = answerFor({ item, list, edges, past, ended });
         // An agency of today opens with what it does. One that ended or changed opens with that.
         const lead = list.slug === 'agency' && !item.s && item.d ? purpose(item.d) : '';
         const answer = list.slug === 'agency' && usesDescription ? null : content;
@@ -574,7 +583,7 @@ export function Record({ id }: { id: string }) {
               {list.slug === 'omb-form' && item.x && <FormHistory x={item.x} date={list.date} edges={edges} />}
               {list.slug === 'agency' && item.s && inGroup(edges, 'forms').length > 0 && <span class="badge">Historical forms</span>}
             </div>
-            <Details item={item} list={list} edges={edges} past={past} />
+            <Details item={item} list={list} edges={edges} past={past} ended={ended} />
             <Matches edges={edges} own={item.l} />
             <Web item={item} edges={edges} />
             <OtherNames item={item} slug={list.slug} />

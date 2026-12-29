@@ -54,7 +54,7 @@ export const GROUPS: Record<Group, string> = {
   cites: 'It also cites',
   citedby: 'Also cited by',
   writes: 'Regulations it writes',
-  writtenby: 'Who writes it',
+  writtenby: 'The agency behind it',
   runby: 'The agency behind it',
   forms: 'Its forms and surveys',
   changed: 'Orders it amended or extended',
@@ -73,6 +73,9 @@ export const TIES: Record<Link, string> = {
   authority: 'rests on', allows: 'is cited as the authority for', spans: 'cites a range of sections that includes', spanned: 'is inside a range of sections cited by', cites: 'cites', citedby: 'is cited by', writes: 'writes',
   writtenby: 'is written by', runby: 'is a form or survey of', forms: 'runs', changed: 'amended or extended', changedby: 'was amended or extended by', ended: 'revoked or replaced', endedby: 'was revoked or replaced by', restored: 'put back in force', restoredby: 'was put back in force by', laws: 'was written or changed by', places: 'wrote or changed', moved: 'wrote or changed text that moved to', before: 'holds text written or changed by', became: 'was followed by', handing: 'began to hand over to', was: 'came after',
 };
+/** An agency that ended writes nothing now. */
+export const tie = (link: Link, ended?: boolean) => (ended && link === 'writes' ? 'wrote' : ended && link === 'writtenby' ? 'was written by' : TIES[link]);
+export const WROTE = 'Regulations it wrote';
 /** Where the citations on each kind of record come from. */
 export const CITING: Partial<Record<string, string>> = {
   usc: 'These are citations in the text of the law that the House turned into links. It leaves many out, most of all in title 26, so this list can be short of some.',

@@ -401,6 +401,15 @@ export async function fits(value: string): Promise<{ definition: Definition; exa
     .sort((a, b) => Number(b.exact) - Number(a.exact));
 }
 
+/** Whether an agency has ended, by the Federal Register's record of it. Its regulations can outlast it in the Code. */
+export async function hasEnded(item: Item): Promise<boolean> {
+  const slug = manifest.lists[item.l].slug;
+  if (slug === 'agency') return Boolean(item.s);
+  if (slug !== 'ecfr-agency') return false;
+  const same = (item.e ?? []).filter(([group]) => group === 'same').flatMap(([, , found]) => found).find(([list]) => manifest.lists[list].slug === 'agency');
+  return Boolean(same && (await record(`agency/${same[1]}`))?.s);
+}
+
 /** An agency that took two sets of functions is listed twice in the event, and named once here. */
 export const results = (event: AgencyEvent): Ref[] => [...new Map(event.to.map(([key, name]) => [key, name])).entries()];
 

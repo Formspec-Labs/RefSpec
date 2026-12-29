@@ -274,3 +274,13 @@ test('a search that finds nothing offers another form, a spelling or a longer na
   assert.ok(!(await meanings('household appliances')).idea!.p);
   assert.deepEqual(await tries('zzqx', false), []);
 });
+
+test('an agency that ended wrote its regulations, and one of today writes them', { skip }, async () => {
+  const gone = 'agency/international-development-cooperation-agency';
+  const { tie } = await import('./src/words.ts');
+  const words = async (from: string, to: string) => { const near = (await linkOf(from, to))!; return tie(near.link, near.ended); };
+  assert.equal(await words(gone, 'cfr/22-1203'), 'wrote');
+  assert.equal(await words('cfr/22-1203', gone), 'was written by');
+  assert.equal(await words('agency/environmental-protection-agency', 'cfr/40-112'), 'writes');
+  assert.equal(await words('cfr/40-112', 'agency/environmental-protection-agency'), 'is written by');
+});
