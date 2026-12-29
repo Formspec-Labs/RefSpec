@@ -8117,7 +8117,18 @@ def test_audit_keeps_mapping_evidence_separate_from_held_endpoint_selection() ->
 
 @pytest.mark.parametrize("compact", [False, True])
 @pytest.mark.parametrize(
-    "fault", ["none", "missing-assertion", "reversed", "missing-binding", "wrong-assertion", "wrong-record", "split"]
+    "fault",
+    [
+        "none",
+        "missing-assertion",
+        "derived-assertion",
+        "reversed",
+        "missing-binding",
+        "derived-binding",
+        "wrong-assertion",
+        "wrong-record",
+        "split",
+    ],
 )
 def test_mesh_remap_requires_the_directed_assertion_bound_to_its_source_record(
     suite: Fixture, mesh_association_xml: bytes, compact: bool, fault: str
@@ -8138,31 +8149,35 @@ def test_mesh_remap_requires_the_directed_assertion_bound_to_its_source_record(
     if fault != "missing-assertion":
         if fault == "reversed":
             child, parent = parent, child
-        lines.extend(
-            [
-                _quad(assertion, f"{RDF}type", f"{ATLAS}RelationAssertion"),
-                _quad(assertion, f"{RDF}type", f"{ATLAS}NativeRelationAssertion"),
-                _quad(assertion, f"{RDF}subject", child),
-                _quad(assertion, f"{RDF}predicate", f"{ATLAS}thesaurusRelated"),
-                _quad(assertion, f"{RDF}object", parent),
+        assertion_lines = [
+            _quad(assertion, f"{RDF}type", f"{ATLAS}RelationAssertion"),
+            _quad(assertion, f"{RDF}type", f"{ATLAS}NativeRelationAssertion"),
+            _quad(assertion, f"{RDF}subject", child),
+            _quad(assertion, f"{RDF}predicate", f"{ATLAS}thesaurusRelated"),
+            _quad(assertion, f"{RDF}object", parent),
+        ]
+        if fault == "derived-assertion":
+            assertion_lines = [
+                line.replace(f"<{GRAPH}>", "<urn:ref:atlas:graph:v3:derived>") for line in assertion_lines
             ]
-        )
+        lines.extend(assertion_lines)
     if fault != "missing-binding":
-        lines.extend(
-            [
-                _quad(binding, f"{RDF}type", f"{RKAF}EvidenceBinding"),
-                _quad(
-                    binding,
-                    f"{RKAF}bindsAssertion",
-                    assertion if fault != "wrong-assertion" else "urn:mesh:other-assertion",
-                ),
-                _quad(
-                    binding if fault != "split" else "urn:mesh:other-binding",
-                    f"{ATLAS}evidenceSourceRecord",
-                    record if fault != "wrong-record" else "urn:mesh:other-record",
-                ),
-            ]
-        )
+        binding_lines = [
+            _quad(binding, f"{RDF}type", f"{RKAF}EvidenceBinding"),
+            _quad(
+                binding,
+                f"{RKAF}bindsAssertion",
+                assertion if fault != "wrong-assertion" else "urn:mesh:other-assertion",
+            ),
+            _quad(
+                binding if fault != "split" else "urn:mesh:other-binding",
+                f"{ATLAS}evidenceSourceRecord",
+                record if fault != "wrong-record" else "urn:mesh:other-record",
+            ),
+        ]
+        if fault == "derived-binding":
+            binding_lines = [line.replace(f"<{GRAPH}>", "<urn:ref:atlas:graph:v3:derived>") for line in binding_lines]
+        lines.extend(binding_lines)
     suite.write_pack_lines(lines)
     atlas = read_atlas_source(suite.distribution, ("sources/example/all.nq.zst",), compact_normalized_claims=compact)
     assert not atlas.structural_failures
@@ -8174,7 +8189,11 @@ def test_mesh_remap_requires_the_directed_assertion_bound_to_its_source_record(
         assert relations.passed, relations.failures
         assert provenance.passed, provenance.failures
     else:
-        expected = "thesaurusRelated assertion" if fault in {"missing-assertion", "reversed"} else "EvidenceBinding"
+        expected = (
+            "thesaurusRelated assertion"
+            if fault in {"missing-assertion", "derived-assertion", "reversed"}
+            else "EvidenceBinding"
+        )
         for check in (relations, provenance):
             assert any(expected in error and record in error for error in check.failures), check.failures
 

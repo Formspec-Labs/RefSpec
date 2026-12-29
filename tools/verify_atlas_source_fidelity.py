@@ -741,6 +741,7 @@ class AtlasView:
     checked_pack_transports: Mapping[str, tuple[str, int]]
     record_statuses: frozenset[tuple[str, LiteralValue]] = frozenset()
     s27_assertions: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+    s27_bound_records: Mapping[tuple[str, str], frozenset[str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -1406,16 +1407,9 @@ class SourcePair:
 
     @cached_property
     def bound_s27_relations(self) -> tuple[frozenset[tuple[str, str, str]], tuple[str, ...]]:
-        """Credit a transformed publisher claim only through its own assertion and evidence binding."""
-        assertions = self.atlas.s27_assertions
-        bindings: dict[tuple[str, str], set[str]] = {ends: set() for ends in assertions.values()}
-        if assertions:
-            binds_assertion = f"{RKAF}bindsAssertion"
-            for binding, predicate, assertion in self.atlas.all_raw_iri_claims:
-                if predicate != binds_assertion or assertion not in assertions:
-                    continue
-                if f"{RKAF}EvidenceBinding" in self.atlas.rdf_types.get(binding, ()):
-                    bindings[assertions[assertion]].add(binding)
+        """Credit a transformed publisher claim only through its asserted-graph assertion and evidence binding."""
+        assertion_ends = frozenset(self.atlas.s27_assertions.values())
+        bound_records = self.atlas.s27_bound_records
 
         verified: set[tuple[str, str, str]] = set()
         failures: list[str] = []
@@ -1433,14 +1427,15 @@ class SourcePair:
                     continue
                 relation = (ends[0], f"{SKOS}related", ends[1])
             subject, _, obj = relation
-            if (subject, obj) not in bindings or (subject, f"{ATLAS}thesaurusRelated", obj) not in self.atlas.relations:
+            if (subject, obj) not in assertion_ends or (
+                subject,
+                f"{ATLAS}thesaurusRelated",
+                obj,
+            ) not in self.atlas.relations:
                 failures.append(
                     f"{self.spec.name}: source record <{record}> lacks its atlas:thesaurusRelated assertion"
                 )
-            elif not any(
-                (binding, f"{ATLAS}evidenceSourceRecord", record) in self.atlas.all_raw_iri_claims
-                for binding in bindings[subject, obj]
-            ):
+            elif record not in bound_records.get((subject, obj), ()):
                 failures.append(
                     f"{self.spec.name}: source record <{record}> lacks an EvidenceBinding to its atlas:thesaurusRelated assertion"
                 )
@@ -8189,6 +8184,15 @@ def read_atlas_source(
     definitions: dict[str, set[LiteralValue]] = defaultdict(set)
     notes: dict[str, set[LiteralValue]] = defaultdict(set)
     reified: dict[str, dict[str, str]] = defaultdict(dict)
+    asserted_reified: dict[str, dict[str, str]] = defaultdict(dict)
+    asserted_s27_types: dict[str, set[str]] = defaultdict(set)
+    asserted_binds_assertion: dict[str, set[str]] = defaultdict(set)
+    asserted_evidence_record: dict[str, set[str]] = defaultdict(set)
+    s27_type_iris = frozenset(
+        {f"{ATLAS}RelationAssertion", f"{ATLAS}NativeRelationAssertion", f"{RKAF}EvidenceBinding"}
+    )
+    rkaf_binds_assertion = f"{RKAF}bindsAssertion"
+    atlas_evidence_source_record = f"{ATLAS}evidenceSourceRecord"
     native_schemes: dict[str, frozenset[str]] = {}
     native_top_concepts: dict[str, frozenset[str]] = {}
     native_literal_claims_by_record: dict[str, set[tuple[str | None, str, LiteralValue]]] = defaultdict(set)
@@ -8324,6 +8328,8 @@ def read_atlas_source(
                     continue
                 if predicate == RDF_TYPE:
                     rdf_types[quad.subject].add(quad.obj)
+                    if quad.graph == ASSERTED_GRAPH and not quad.is_literal and quad.obj in s27_type_iris:
+                        asserted_s27_types[quad.subject].add(quad.obj)
                     if quad.obj in (SKOS_CONCEPT, ATLAS_RESOURCE):
                         resources.add(quad.subject)
                     if quad.obj == ATLAS_RELEASE:
@@ -8369,6 +8375,12 @@ def read_atlas_source(
                             f"{pack}: relation assertion <{quad.subject}> has contradictory {_short(predicate)} values"
                         )
                     reified[quad.subject][predicate] = quad.obj
+                    if quad.graph == ASSERTED_GRAPH and not quad.is_literal:
+                        asserted_reified[quad.subject][predicate] = quad.obj
+                elif quad.graph == ASSERTED_GRAPH and not quad.is_literal and predicate == rkaf_binds_assertion:
+                    asserted_binds_assertion[quad.subject].add(quad.obj)
+                elif quad.graph == ASSERTED_GRAPH and not quad.is_literal and predicate == atlas_evidence_source_record:
+                    asserted_evidence_record[quad.subject].add(quad.obj)
                 elif predicate == ATLAS_SOURCE_LOCATOR:
                     if quad.subject in locator_by_subject and locator_by_subject[quad.subject] != quad.obj:
                         structural_failures.append(
@@ -8703,11 +8715,34 @@ def read_atlas_source(
             structural_failures.append(f"relation assertion <{assertion}> is incomplete; missing {missing_parts}")
             continue
         relation_rows.add((parts[RDF_SUBJECT], parts[RDF_PREDICATE], parts[RDF_OBJECT]))
-        if parts[RDF_PREDICATE] == f"{ATLAS}thesaurusRelated" and {
-            f"{ATLAS}RelationAssertion",
-            f"{ATLAS}NativeRelationAssertion",
-        }.issubset(rdf_types.get(assertion, ())):
-            s27_assertions[assertion] = (parts[RDF_SUBJECT], parts[RDF_OBJECT])
+        asserted_parts = asserted_reified.get(assertion)
+        if (
+            asserted_parts is not None
+            and RDF_SUBJECT in asserted_parts
+            and RDF_OBJECT in asserted_parts
+            and asserted_parts.get(RDF_PREDICATE) == f"{ATLAS}thesaurusRelated"
+            and {f"{ATLAS}RelationAssertion", f"{ATLAS}NativeRelationAssertion"}.issubset(
+                asserted_s27_types.get(assertion, ())
+            )
+        ):
+            s27_assertions[assertion] = (asserted_parts[RDF_SUBJECT], asserted_parts[RDF_OBJECT])
+    s27_bound_records_mut: dict[tuple[str, str], set[str]] = defaultdict(set)
+    if s27_assertions:
+        for binding, bound_assertions in asserted_binds_assertion.items():
+            if f"{RKAF}EvidenceBinding" not in asserted_s27_types.get(binding, ()):
+                continue
+            records_for_binding = asserted_evidence_record.get(binding)
+            if not records_for_binding:
+                continue
+            for assertion in bound_assertions:
+                ends = s27_assertions.get(assertion)
+                if ends is not None:
+                    s27_bound_records_mut[ends].update(records_for_binding)
+    s27_bound_records = {ends: frozenset(records) for ends, records in s27_bound_records_mut.items()}
+    asserted_reified.clear()
+    asserted_s27_types.clear()
+    asserted_binds_assertion.clear()
+    asserted_evidence_record.clear()
     relations = frozenset(relation_rows)
 
     # A comparison pack must not silently collapse multiple source records onto one resource.
@@ -8849,6 +8884,7 @@ def read_atlas_source(
         label_links=label_links,
         relation_assertions=relation_assertions,
         s27_assertions=s27_assertions,
+        s27_bound_records=s27_bound_records,
         structural_failures=tuple(structural_failures),
         checked_packs=tuple(packs),
         checked_pack_transports=dict(sorted(checked_pack_transports.items())),
