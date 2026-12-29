@@ -9062,59 +9062,59 @@
         "r02": {
           "candidates": {
             "a": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-757f-970a-2aec46c72046",
-              "label": "Adhesives",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-75ac-a37b-3a7b0e2d1454",
+              "label": "Advance care planning",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "b": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-76f0-8639-4881ee64911f",
-              "label": "Accountants",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-75dd-8098-f621513acbf6",
+              "label": "Health care",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "c": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7017-92c3-03e64e3c31c6",
-              "label": "Accounting",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7e87-a052-074ac150af78",
+              "label": "Adoption and foster care",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "d": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-790a-9915-43b9489100c3",
-              "label": "Administrative practice and procedure",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7414-998a-0390c305bdac",
+              "label": "Health",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "e": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7a0b-954d-85d4f2151525",
-              "label": "Actuaries, Joint Board for the Enrollment of",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7998-aeb3-d1010323df46",
+              "label": "Hospice care",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "f": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-75b6-ad42-80134da1923f",
-              "label": "Acreage allotments",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7082-8b34-a019c042998e",
+              "label": "Home health care",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "g": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7246-b951-99bb6b7c7c63",
-              "label": "Acid rain",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7652-8e8d-b0e344e796be",
+              "label": "Health statistics",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "h": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7189-8bb0-ff7e97e223e2",
-              "label": "Technology Administration, Commerce Department",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7887-ac9e-1fbb94425e67",
+              "label": "Day care",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-753e-8798-2d7f620024b5",
-            "label": "Commerce",
-            "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
-            "scheme": "crs-policy-area"
+            "id": "urn:ref:gao-topic:health-care",
+            "label": "Health Care",
+            "release": "urn:ref:atlas-release:v3:gao-topics:5c8d0da30178794162977de93f487c998da11779c95acf88bed364bc3262d78c",
+            "scheme": "gao-topic"
           }
         },
         "r03": {
@@ -9227,7 +9227,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7cfe-86a1-0e9342f41d2e",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7cfe-86a1-0e9342f41d2e",
             "label": "Government Operations and Politics",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -9401,7 +9401,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7497-8f6b-61d753d3e1d5",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7497-8f6b-61d753d3e1d5",
             "label": "Civil Rights and Liberties, Minority Issues",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -9521,7 +9521,7 @@
             "letter": "b"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
             "label": "International Affairs",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -9579,7 +9579,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7a2e-b382-41d6f87ee91c",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7a2e-b382-41d6f87ee91c",
             "label": "Animals",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -9927,14 +9927,14 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-73ed-9c71-0e182f08c846",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73ed-9c71-0e182f08c846",
             "label": "Labor and Employment",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
           }
         }
       },
-      "sha256": "sha256:980a4f3f5d543f1d04cf1ee8288c1f1ccb6590d011af99f7f8da0405e419edeb"
+      "sha256": "sha256:ec4ec915d5f8830c1d4cdac1c0f2838655e3b37c020ab01c867edbd23ecfc10d"
     },
     "fr-topic-02.json": {
       "rows": {
@@ -10342,7 +10342,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-75cb-a489-cfe213376d6a",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-75cb-a489-cfe213376d6a",
             "label": "Economics and Public Finance",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -10400,7 +10400,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7bc7-9200-4e838e72f891",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7bc7-9200-4e838e72f891",
             "label": "Native Americans",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -10868,14 +10868,14 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-771e-b4f3-d5342c4c3a38",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-771e-b4f3-d5342c4c3a38",
             "label": "Families",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
           }
         }
       },
-      "sha256": "sha256:3c5da174bc632be133aab9c2f86daf7cd1f3515a95bc79cc5621dc393ddcc8c0"
+      "sha256": "sha256:dc6a26dc422820f4e4d7d0ec671703f4cb084bc26c00cf400c6c1316a29d5fcb"
     },
     "fr-topic-03.json": {
       "rows": {
@@ -11055,7 +11055,7 @@
             "letter": "e"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7fb3-8e22-77d2d4d1e3ce",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7fb3-8e22-77d2d4d1e3ce",
             "label": "Health",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -11470,7 +11470,7 @@
             "letter": "g"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7aaa-ab83-582ddbe07fe8",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7aaa-ab83-582ddbe07fe8",
             "label": "Water Resources Development",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -11823,14 +11823,14 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7e0f-8217-e6bb2c30d6b0",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7e0f-8217-e6bb2c30d6b0",
             "label": "Public Lands and Natural Resources",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
           }
         }
       },
-      "sha256": "sha256:d46d01c4c3cb88dba9747fb1f5b14b710b2a25781addf713f41994edf7dfff1d"
+      "sha256": "sha256:7f412ac18a8f85583be74a4261450332cdee09203a6358c811a048469ee31bb2"
     },
     "fr-topic-04.json": {
       "rows": {
@@ -12234,7 +12234,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-73a7-81e8-e1ae4dfc7689",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73a7-81e8-e1ae4dfc7689",
             "label": "Agriculture and Food",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -12354,7 +12354,7 @@
             "letter": "f"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
             "label": "International Affairs",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -12586,7 +12586,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-79a0-b46b-26a99aa8836f",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-79a0-b46b-26a99aa8836f",
             "label": "Foreign Trade and International Finance",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -12771,7 +12771,7 @@
           }
         }
       },
-      "sha256": "sha256:8dbb74a530ca74a77f447e1fd422cbf7a013b127e9ec5289e83b6e52374ef32b"
+      "sha256": "sha256:6fd7e44368de39ceba745a12520a00a276ec26051a848af916d0fbc7d01dbd9b"
     },
     "fr-topic-05.json": {
       "rows": {
@@ -12948,7 +12948,7 @@
             "removed": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-76f5-82ad-67e66cb36042"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7fc1-869b-3842f791f08a",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7fc1-869b-3842f791f08a",
             "label": "Education",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -13238,7 +13238,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-71ec-8760-c816276a5f05",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-71ec-8760-c816276a5f05",
             "label": "Social Sciences and History",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -13718,7 +13718,7 @@
           }
         }
       },
-      "sha256": "sha256:1fd6375549532aea566c523bab4ff447c989c0b1abd5ef5507cb53ab7f4e1688"
+      "sha256": "sha256:8072de29ea9cf4bdc599277069cde3ab9a0e18fde53190d980aaa750611e0e89"
     },
     "fr-topic-06.json": {
       "rows": {
@@ -13779,7 +13779,7 @@
             "removed": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7414-998a-0390c305bdac"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7fb3-8e22-77d2d4d1e3ce",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7fb3-8e22-77d2d4d1e3ce",
             "label": "Health",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -13895,7 +13895,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7367-b34f-ee192578d576",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7367-b34f-ee192578d576",
             "label": "Environmental Protection",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -14011,7 +14011,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
             "label": "International Affairs",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -14368,7 +14368,7 @@
             "removed": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7739-b266-e513090baf43"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7207-8928-11b57baf0261",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7207-8928-11b57baf0261",
             "label": "Law",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -14484,7 +14484,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7fc1-869b-3842f791f08a",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7fc1-869b-3842f791f08a",
             "label": "Education",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -14542,7 +14542,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7941-9b87-db42eff2614c",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7941-9b87-db42eff2614c",
             "label": "Sports and Recreation",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -14665,7 +14665,7 @@
           }
         }
       },
-      "sha256": "sha256:8ba80c981988ab95bd46077ecd13ace8059a51f43afc643237545cdcfed02947"
+      "sha256": "sha256:28419d58aa13e91a791b6ee306acfed087119dc985e5221f03421f32bf87024b"
     },
     "fr-topic-07.json": {
       "rows": {
@@ -14900,7 +14900,7 @@
             "removed": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-77a2-b457-f65b18e9a7fe"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-74b3-89ca-4747f4b5c9fa",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-74b3-89ca-4747f4b5c9fa",
             "label": "Energy",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -15136,7 +15136,7 @@
             "letter": "d"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
             "label": "International Affairs",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -15426,7 +15426,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7ebc-8a46-3b94559b372a",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7ebc-8a46-3b94559b372a",
             "label": "Immigration",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -15542,7 +15542,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7fb3-8e22-77d2d4d1e3ce",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7fb3-8e22-77d2d4d1e3ce",
             "label": "Health",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -15607,7 +15607,7 @@
           }
         }
       },
-      "sha256": "sha256:025a004b253f628e074bfd63229b75ee09a667f719431b87150b38111fb5e4d0"
+      "sha256": "sha256:e72662d247cefbb6d7a7b17b128f47e5f6296c54f6c1a8fb71180241eacfa3cd"
     },
     "fr-topic-08.json": {
       "rows": {
@@ -15779,7 +15779,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-74db-812e-11ee4359e916",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-74db-812e-11ee4359e916",
             "label": "Social Welfare",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -15895,7 +15895,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-792c-9181-145d147e910c",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-792c-9181-145d147e910c",
             "label": "Science, Technology, Communications",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -15953,7 +15953,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7798-889c-fee9f80a1f9f",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7798-889c-fee9f80a1f9f",
             "label": "Emergency Management",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -16243,7 +16243,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-72d8-b4f4-c587ca404b77",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-72d8-b4f4-c587ca404b77",
             "label": "Congress",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -16305,7 +16305,7 @@
             "letter": "a"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-73a7-81e8-e1ae4dfc7689",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73a7-81e8-e1ae4dfc7689",
             "label": "Agriculture and Food",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -16479,7 +16479,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7138-8dbe-48c31c9fe8b8",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7138-8dbe-48c31c9fe8b8",
             "label": "Housing and Community Development",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -16544,7 +16544,7 @@
           }
         }
       },
-      "sha256": "sha256:c5569de75e6c39962d59759222ad4d12acb2e78b4106b323ca5094392282c3bd"
+      "sha256": "sha256:e4864eb2a247678fb3c8c3762fe6692275325f77ed8bb0a919bc248a7de1e61b"
     },
     "fr-topic-09.json": {
       "rows": {
@@ -16836,7 +16836,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-74b3-89ca-4747f4b5c9fa",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-74b3-89ca-4747f4b5c9fa",
             "label": "Energy",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -16894,7 +16894,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7aa7-af80-f55f45ecc279",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7aa7-af80-f55f45ecc279",
             "label": "Transportation and Public Works",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -17010,7 +17010,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7aaa-ab83-582ddbe07fe8",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7aaa-ab83-582ddbe07fe8",
             "label": "Water Resources Development",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -17126,7 +17126,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7207-8928-11b57baf0261",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7207-8928-11b57baf0261",
             "label": "Law",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -17246,7 +17246,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-70b4-a2c9-214f4e3410e4",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-70b4-a2c9-214f4e3410e4",
             "label": "Finance and Financial Sector",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -17362,7 +17362,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7dd1-863d-18aa94a3d1da",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7dd1-863d-18aa94a3d1da",
             "label": "Crime and Law Enforcement",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -17489,7 +17489,7 @@
           }
         }
       },
-      "sha256": "sha256:f04bf635e10502ee97ca84e7f232bcc576f037614ca7431ad589d4a5d0290afa"
+      "sha256": "sha256:8a1acafecb730b3fc4ef3600186beeaeffbf053f0cb7ce68ae4fd0493ad87541"
     },
     "fr-topic-10.json": {
       "rows": {
@@ -17545,7 +17545,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-71f2-a342-118a85c1c7cb",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-71f2-a342-118a85c1c7cb",
             "label": "Taxation",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -17603,7 +17603,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7ace-950e-ac3b683d55ad",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7ace-950e-ac3b683d55ad",
             "label": "Arts, Culture, Religion",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -17719,7 +17719,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7805-af53-3dc53647864d",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7805-af53-3dc53647864d",
             "label": "Armed Forces and National Security",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -18422,66 +18422,66 @@
           }
         }
       },
-      "sha256": "sha256:4429e479d3269f425ef3ad66adeb102e57111a784bc9e9adbf866f22b2a68cd6"
+      "sha256": "sha256:c24adb8e55117f517abb5db3279c4bfb3e75b36ef5f7d34a86a70d6d0e18e186"
     },
     "fr-topic-11.json": {
       "rows": {
         "r01": {
           "candidates": {
             "a": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-75ac-a37b-3a7b0e2d1454",
-              "label": "Advance care planning",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-757f-970a-2aec46c72046",
+              "label": "Adhesives",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "b": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-75dd-8098-f621513acbf6",
-              "label": "Health care",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-76f0-8639-4881ee64911f",
+              "label": "Accountants",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "c": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7e87-a052-074ac150af78",
-              "label": "Adoption and foster care",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7017-92c3-03e64e3c31c6",
+              "label": "Accounting",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "d": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7414-998a-0390c305bdac",
-              "label": "Health",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-790a-9915-43b9489100c3",
+              "label": "Administrative practice and procedure",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "e": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7998-aeb3-d1010323df46",
-              "label": "Hospice care",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7a0b-954d-85d4f2151525",
+              "label": "Actuaries, Joint Board for the Enrollment of",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "f": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7082-8b34-a019c042998e",
-              "label": "Home health care",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-75b6-ad42-80134da1923f",
+              "label": "Acreage allotments",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "g": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7652-8e8d-b0e344e796be",
-              "label": "Health statistics",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7246-b951-99bb6b7c7c63",
+              "label": "Acid rain",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             },
             "h": {
-              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7887-ac9e-1fbb94425e67",
-              "label": "Day care",
+              "id": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-7189-8bb0-ff7e97e223e2",
+              "label": "Technology Administration, Commerce Department",
               "release": "urn:ref:atlas-release:federal-register-api-topics-2026-08-03:fae5748bcb2df8c8c8c66a82c75069c79566d34d5705015a51bd9483bbcaef9d",
               "scheme": "fr-topic"
             }
           },
           "source": {
-            "id": "urn:ref:gao-topic:health-care",
-            "label": "Health Care",
-            "release": "urn:ref:atlas-release:v3:gao-topics:5c8d0da30178794162977de93f487c998da11779c95acf88bed364bc3262d78c",
-            "scheme": "gao-topic"
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-753e-8798-2d7f620024b5",
+            "label": "Commerce",
+            "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
+            "scheme": "crs-policy-area"
           }
         },
         "r02": {
@@ -18721,78 +18721,83 @@
           }
         }
       },
-      "sha256": "sha256:9f1d09742bbb6a3e5f42d79a2bd6b5c7f7041e604368821ac61525862f8059d3"
+      "sha256": "sha256:9d7bbb0dbe03819c8777dc6179d633d00848b3aab6fe888c9be689b771805cf1"
     },
     "lcsh-01.json": {
       "rows": {
         "r01": {
           "candidates": {
             "a": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85095018",
-              "label": "Operations, Surgical",
+              "id": "http://id.loc.gov/authorities/subjects/sh90002111",
+              "label": "Taxation--United States--States",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "b": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85063977",
-              "label": "Ice breaking operations",
+              "id": "http://id.loc.gov/authorities/subjects/sh85077943",
+              "label": "Local taxation",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "c": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85139574",
-              "label": "Undercover operations",
+              "id": "http://id.loc.gov/authorities/subjects/sh2025000013",
+              "label": "Taxation and crime",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "d": {
-              "id": "http://id.loc.gov/authorities/subjects/sh87007576",
-              "label": "Concrete operations (Psychology)",
+              "id": "http://id.loc.gov/authorities/subjects/sh85132860",
+              "label": "Taxation--Islamic countries",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "e": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2010117322",
-              "label": "Undercover operations--United States",
+              "id": "http://id.loc.gov/authorities/subjects/sh85132861",
+              "label": "Taxation--United States",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "f": {
-              "id": "http://id.loc.gov/authorities/subjects/sh91001744",
-              "label": "Cohomology operations",
+              "id": "http://id.loc.gov/authorities/subjects/sh85048544",
+              "label": "Firearms--Taxation",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "g": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85018806",
-              "label": "Calculus of operations",
+              "id": "http://id.loc.gov/authorities/subjects/sh85132877",
+              "label": "Noncitizens--Taxation",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "h": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85148111",
-              "label": "Word processing operations",
+              "id": "http://id.loc.gov/authorities/subjects/sh85004713",
+              "label": "Amusements--Taxation",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "i": {
-              "id": "http://id.loc.gov/authorities/subjects/sh91001743",
-              "label": "Dyer-Lashof operations",
+              "id": "http://id.loc.gov/authorities/subjects/sh85132868",
+              "label": "Progressive taxation",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "j": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85031619",
-              "label": "Contractors' operations",
+              "id": "http://id.loc.gov/authorities/subjects/sh85132863",
+              "label": "Double taxation",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             }
           },
+          "control": {
+            "kind": "ablated",
+            "letter": "b",
+            "removed": "http://id.loc.gov/authorities/subjects/sh85132846"
+          },
           "source": {
-            "id": "urn:ref:gao-topic:government-operations",
-            "label": "Government Operations",
-            "release": "urn:ref:atlas-release:v3:gao-topics:5c8d0da30178794162977de93f487c998da11779c95acf88bed364bc3262d78c",
-            "scheme": "gao-topic"
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-71f2-a342-118a85c1c7cb",
+            "label": "Taxation",
+            "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
+            "scheme": "crs-policy-area"
           }
         },
         "r02": {
@@ -19147,7 +19152,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7207-8928-11b57baf0261",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7207-8928-11b57baf0261",
             "label": "Law",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -19642,7 +19647,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7805-af53-3dc53647864d",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7805-af53-3dc53647864d",
             "label": "Armed Forces and National Security",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -19859,7 +19864,7 @@
           }
         }
       },
-      "sha256": "sha256:0d22e495b7c349074928234bd250b44483b040686589e4722ddae48abb58f3cb"
+      "sha256": "sha256:bb65c8a874da97ab141a66b427db2e78c92b343ad17e36b368d678d002c98c5f"
     },
     "lcsh-02.json": {
       "rows": {
@@ -20137,7 +20142,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7497-8f6b-61d753d3e1d5",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7497-8f6b-61d753d3e1d5",
             "label": "Civil Rights and Liberties, Minority Issues",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -20277,7 +20282,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-73a7-81e8-e1ae4dfc7689",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73a7-81e8-e1ae4dfc7689",
             "label": "Agriculture and Food",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -20347,7 +20352,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7a2e-b382-41d6f87ee91c",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7a2e-b382-41d6f87ee91c",
             "label": "Animals",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -20487,7 +20492,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-75cb-a489-cfe213376d6a",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-75cb-a489-cfe213376d6a",
             "label": "Economics and Public Finance",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -20837,7 +20842,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-771e-b4f3-d5342c4c3a38",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-771e-b4f3-d5342c4c3a38",
             "label": "Families",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -20988,7 +20993,7 @@
           }
         }
       },
-      "sha256": "sha256:40adb279a1986e970940abe46a3e498fa9d6961253e80da7b9d09405a5137e3e"
+      "sha256": "sha256:40d9386a2c2af41ac016ae428289ac5dbfe3448c20ef5a72538c60f099fe36a9"
     },
     "lcsh-03.json": {
       "rows": {
@@ -21056,7 +21061,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-70b4-a2c9-214f4e3410e4",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-70b4-a2c9-214f4e3410e4",
             "label": "Finance and Financial Sector",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -21196,7 +21201,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7367-b34f-ee192578d576",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7367-b34f-ee192578d576",
             "label": "Environmental Protection",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -21476,7 +21481,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-71ec-8760-c816276a5f05",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-71ec-8760-c816276a5f05",
             "label": "Social Sciences and History",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -22117,7 +22122,7 @@
           }
         }
       },
-      "sha256": "sha256:f33ff74043e16cfe1e42a56b3fc9c95b4c54546b6c2ae2a5925046f6654d1ca2"
+      "sha256": "sha256:1ce58d9b6515642ef1ae043bc264efdbd0f77025fb24307212d7bb364c0312cb"
     },
     "lcsh-04.json": {
       "rows": {
@@ -22259,7 +22264,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7798-889c-fee9f80a1f9f",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7798-889c-fee9f80a1f9f",
             "label": "Emergency Management",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -22469,7 +22474,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-753e-8798-2d7f620024b5",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-753e-8798-2d7f620024b5",
             "label": "Commerce",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -22823,7 +22828,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7dd1-863d-18aa94a3d1da",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7dd1-863d-18aa94a3d1da",
             "label": "Crime and Law Enforcement",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -22897,7 +22902,7 @@
             "letter": "a"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7aa7-af80-f55f45ecc279",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7aa7-af80-f55f45ecc279",
             "label": "Transportation and Public Works",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -23177,7 +23182,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7fb3-8e22-77d2d4d1e3ce",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7fb3-8e22-77d2d4d1e3ce",
             "label": "Health",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -23254,7 +23259,7 @@
           }
         }
       },
-      "sha256": "sha256:1892d7b28f7999c9fe0f1b3d427f632dc18816fd665c2724264b6092a0c9f456"
+      "sha256": "sha256:49fb37c3dd53efdb0ec5dd80f588a2e78b69c1b30f4ef47303fbd34da7dc2285"
     },
     "lcsh-05.json": {
       "rows": {
@@ -23322,7 +23327,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-72d8-b4f4-c587ca404b77",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-72d8-b4f4-c587ca404b77",
             "label": "Congress",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -23392,7 +23397,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-72fe-afe2-aa65eb6e4844",
             "label": "International Affairs",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -23467,7 +23472,7 @@
             "removed": "http://id.loc.gov/authorities/subjects/sh85044203"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7367-b34f-ee192578d576",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7367-b34f-ee192578d576",
             "label": "Environmental Protection",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -23607,7 +23612,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-74db-812e-11ee4359e916",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-74db-812e-11ee4359e916",
             "label": "Social Welfare",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -24393,7 +24398,7 @@
           }
         }
       },
-      "sha256": "sha256:4d5922361f3d0877741cd5ba907038342f7767960044c483959d6a5ed870a276"
+      "sha256": "sha256:a1987968349c93c025cb453e2c220a656cb9f1e29082f09510c46430e3ce0fe1"
     },
     "lcsh-06.json": {
       "rows": {
@@ -24601,7 +24606,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-71f2-a342-118a85c1c7cb",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-71f2-a342-118a85c1c7cb",
             "label": "Taxation",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -24610,74 +24615,69 @@
         "r04": {
           "candidates": {
             "a": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85019618",
-              "label": "Cannibalism in animals",
+              "id": "http://id.loc.gov/authorities/subjects/sh85067130",
+              "label": "Integrated water development",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "b": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85073746",
-              "label": "Laboratory animals",
+              "id": "http://id.loc.gov/authorities/subjects/sh2010118322",
+              "label": "Water resources development--Texas",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "c": {
-              "id": "http://id.loc.gov/authorities/subjects/sh96006429",
-              "label": "Pottery animals",
+              "id": "http://id.loc.gov/authorities/subjects/sh2008113396",
+              "label": "Water resources development--Congresses",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "d": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2024001582",
-              "label": "Guard animals",
+              "id": "http://id.loc.gov/authorities/subjects/sh85145612",
+              "label": "Water resources development",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "e": {
-              "id": "http://id.loc.gov/authorities/subjects/sh96000942",
-              "label": "Germfree animals",
+              "id": "http://id.loc.gov/authorities/subjects/sh2010118311",
+              "label": "Water resources development--Netherlands",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "f": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2002000223",
-              "label": "Fungivores",
+              "id": "http://id.loc.gov/authorities/subjects/sh2010118326",
+              "label": "Water resources development--Israel",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "g": {
-              "id": "http://id.loc.gov/authorities/subjects/sh87007104",
-              "label": "Animals--Wintering",
+              "id": "http://id.loc.gov/authorities/subjects/sh2008113401",
+              "label": "Water resources development--United States--Finance",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "h": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85015037",
-              "label": "Bloodsucking animals",
+              "id": "http://id.loc.gov/authorities/subjects/sh2010118317",
+              "label": "Water resources development--United States--Congresses",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "i": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2007005479",
-              "label": "Intersexuality in animals",
+              "id": "http://id.loc.gov/authorities/subjects/sh2008113397",
+              "label": "Water resources development--China",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "j": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85005274",
-              "label": "Animal welfare",
+              "id": "http://id.loc.gov/authorities/subjects/sh2010118258",
+              "label": "Water resources development--United States",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             }
           },
-          "control": {
-            "kind": "ablated",
-            "letter": "b",
-            "removed": "http://id.loc.gov/authorities/subjects/sh85005249"
-          },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7a2e-b382-41d6f87ee91c",
-            "label": "Animals",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7aaa-ab83-582ddbe07fe8",
+            "label": "Water Resources Development",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
           }
@@ -24746,7 +24746,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-79a0-b46b-26a99aa8836f",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-79a0-b46b-26a99aa8836f",
             "label": "Foreign Trade and International Finance",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -25184,76 +25184,71 @@
         "r12": {
           "candidates": {
             "a": {
-              "id": "http://id.loc.gov/authorities/subjects/sh90002111",
-              "label": "Taxation--United States--States",
+              "id": "http://id.loc.gov/authorities/subjects/sh85095018",
+              "label": "Operations, Surgical",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "b": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85077943",
-              "label": "Local taxation",
+              "id": "http://id.loc.gov/authorities/subjects/sh85063977",
+              "label": "Ice breaking operations",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "c": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2025000013",
-              "label": "Taxation and crime",
+              "id": "http://id.loc.gov/authorities/subjects/sh85139574",
+              "label": "Undercover operations",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "d": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85132860",
-              "label": "Taxation--Islamic countries",
+              "id": "http://id.loc.gov/authorities/subjects/sh87007576",
+              "label": "Concrete operations (Psychology)",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "e": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85132861",
-              "label": "Taxation--United States",
+              "id": "http://id.loc.gov/authorities/subjects/sh2010117322",
+              "label": "Undercover operations--United States",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "f": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85048544",
-              "label": "Firearms--Taxation",
+              "id": "http://id.loc.gov/authorities/subjects/sh91001744",
+              "label": "Cohomology operations",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "g": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85132877",
-              "label": "Noncitizens--Taxation",
+              "id": "http://id.loc.gov/authorities/subjects/sh85018806",
+              "label": "Calculus of operations",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "h": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85004713",
-              "label": "Amusements--Taxation",
+              "id": "http://id.loc.gov/authorities/subjects/sh85148111",
+              "label": "Word processing operations",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "i": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85132868",
-              "label": "Progressive taxation",
+              "id": "http://id.loc.gov/authorities/subjects/sh91001743",
+              "label": "Dyer-Lashof operations",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "j": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85132863",
-              "label": "Double taxation",
+              "id": "http://id.loc.gov/authorities/subjects/sh85031619",
+              "label": "Contractors' operations",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             }
           },
-          "control": {
-            "kind": "ablated",
-            "letter": "b",
-            "removed": "http://id.loc.gov/authorities/subjects/sh85132846"
-          },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-71f2-a342-118a85c1c7cb",
-            "label": "Taxation",
-            "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
-            "scheme": "crs-policy-area"
+            "id": "urn:ref:gao-topic:government-operations",
+            "label": "Government Operations",
+            "release": "urn:ref:atlas-release:v3:gao-topics:5c8d0da30178794162977de93f487c998da11779c95acf88bed364bc3262d78c",
+            "scheme": "gao-topic"
           }
         },
         "r13": {
@@ -25460,7 +25455,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7aa7-af80-f55f45ecc279",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7aa7-af80-f55f45ecc279",
             "label": "Transportation and Public Works",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -25537,7 +25532,7 @@
           }
         }
       },
-      "sha256": "sha256:d2f4dab7ded2813ce2bf9f7348472797d115cdbd4a0263a7a9d9d6269a2b4927"
+      "sha256": "sha256:04db44530533e8ad7373e6f230b8bd31b67b700c947d17c6fa97463905e4ea55"
     },
     "lcsh-07.json": {
       "rows": {
@@ -25679,7 +25674,7 @@
             "letter": "a"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7798-889c-fee9f80a1f9f",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7798-889c-fee9f80a1f9f",
             "label": "Emergency Management",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -26099,7 +26094,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-73ed-9c71-0e182f08c846",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73ed-9c71-0e182f08c846",
             "label": "Labor and Employment",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -26169,7 +26164,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7e0f-8217-e6bb2c30d6b0",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7e0f-8217-e6bb2c30d6b0",
             "label": "Public Lands and Natural Resources",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -26675,7 +26670,7 @@
           }
         }
       },
-      "sha256": "sha256:f6e1839b7730902668bbfa84c7007c296cebdb4cb76e6cf3abcef57825946f4d"
+      "sha256": "sha256:70b494b038ba359583eec5f2e44d4c630dbc5005c1eb0f1262749f39ec7d1f16"
     },
     "lcsh-08.json": {
       "rows": {
@@ -26748,7 +26743,7 @@
             "removed": "http://id.loc.gov/authorities/subjects/sh85145612"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7aaa-ab83-582ddbe07fe8",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7aaa-ab83-582ddbe07fe8",
             "label": "Water Resources Development",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -27308,7 +27303,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-74b3-89ca-4747f4b5c9fa",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-74b3-89ca-4747f4b5c9fa",
             "label": "Energy",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -27452,7 +27447,7 @@
             "letter": "c"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7ace-950e-ac3b683d55ad",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7ace-950e-ac3b683d55ad",
             "label": "Arts, Culture, Religion",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -27531,69 +27526,74 @@
         "r13": {
           "candidates": {
             "a": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85067130",
-              "label": "Integrated water development",
+              "id": "http://id.loc.gov/authorities/subjects/sh85019618",
+              "label": "Cannibalism in animals",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "b": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2010118322",
-              "label": "Water resources development--Texas",
+              "id": "http://id.loc.gov/authorities/subjects/sh85073746",
+              "label": "Laboratory animals",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "c": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2008113396",
-              "label": "Water resources development--Congresses",
+              "id": "http://id.loc.gov/authorities/subjects/sh96006429",
+              "label": "Pottery animals",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "d": {
-              "id": "http://id.loc.gov/authorities/subjects/sh85145612",
-              "label": "Water resources development",
+              "id": "http://id.loc.gov/authorities/subjects/sh2024001582",
+              "label": "Guard animals",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "e": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2010118311",
-              "label": "Water resources development--Netherlands",
+              "id": "http://id.loc.gov/authorities/subjects/sh96000942",
+              "label": "Germfree animals",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "f": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2010118326",
-              "label": "Water resources development--Israel",
+              "id": "http://id.loc.gov/authorities/subjects/sh2002000223",
+              "label": "Fungivores",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "g": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2008113401",
-              "label": "Water resources development--United States--Finance",
+              "id": "http://id.loc.gov/authorities/subjects/sh87007104",
+              "label": "Animals--Wintering",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "h": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2010118317",
-              "label": "Water resources development--United States--Congresses",
+              "id": "http://id.loc.gov/authorities/subjects/sh85015037",
+              "label": "Bloodsucking animals",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "i": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2008113397",
-              "label": "Water resources development--China",
+              "id": "http://id.loc.gov/authorities/subjects/sh2007005479",
+              "label": "Intersexuality in animals",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             },
             "j": {
-              "id": "http://id.loc.gov/authorities/subjects/sh2010118258",
-              "label": "Water resources development--United States",
+              "id": "http://id.loc.gov/authorities/subjects/sh85005274",
+              "label": "Animal welfare",
               "release": "urn:ref:atlas-release:3:lcsh-subjects:consolidated:2026-08-06",
               "scheme": "lcsh"
             }
           },
+          "control": {
+            "kind": "ablated",
+            "letter": "b",
+            "removed": "http://id.loc.gov/authorities/subjects/sh85005249"
+          },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7aaa-ab83-582ddbe07fe8",
-            "label": "Water Resources Development",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7a2e-b382-41d6f87ee91c",
+            "label": "Animals",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
           }
@@ -27802,14 +27802,14 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7ace-950e-ac3b683d55ad",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7ace-950e-ac3b683d55ad",
             "label": "Arts, Culture, Religion",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
           }
         }
       },
-      "sha256": "sha256:b4afdce28ed83c3e2053001a01e63a36ef2860e41e57f2b6586414f2fcd6455e"
+      "sha256": "sha256:c5663b5ecb92eebe64e8af28e36f33e05b64c814cf6383f85fc99c89ffa4088b"
     },
     "lcsh-09.json": {
       "rows": {
@@ -28236,7 +28236,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7138-8dbe-48c31c9fe8b8",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7138-8dbe-48c31c9fe8b8",
             "label": "Housing and Community Development",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -28446,7 +28446,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7cfe-86a1-0e9342f41d2e",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7cfe-86a1-0e9342f41d2e",
             "label": "Government Operations and Politics",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -28656,7 +28656,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7bc7-9200-4e838e72f891",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7bc7-9200-4e838e72f891",
             "label": "Native Americans",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -28866,7 +28866,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7fc1-869b-3842f791f08a",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7fc1-869b-3842f791f08a",
             "label": "Education",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -28943,7 +28943,7 @@
           }
         }
       },
-      "sha256": "sha256:52fae7ce9f56ac2aca1cab70b1ab8bf9753b32cfaa5bd14894dd14d12c69b825"
+      "sha256": "sha256:772ab82acde1b6364b4f4c567028a1da436395a0e756a0044d91feb45f4b4817"
     },
     "lcsh-10.json": {
       "rows": {
@@ -29431,7 +29431,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-792c-9181-145d147e910c",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-792c-9181-145d147e910c",
             "label": "Science, Technology, Communications",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -29855,7 +29855,7 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7ebc-8a46-3b94559b372a",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7ebc-8a46-3b94559b372a",
             "label": "Immigration",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -30069,14 +30069,14 @@
             }
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-7941-9b87-db42eff2614c",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7941-9b87-db42eff2614c",
             "label": "Sports and Recreation",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
           }
         }
       },
-      "sha256": "sha256:e1ec3a7433f25f3d2a0690f2598839a8a4e1663d90dadb3d0c5d090b563d5430"
+      "sha256": "sha256:13c45d72e19483deaa5bb4b6423c054afc2fedd18457a379e0ae0a1ccde2dfe7"
     },
     "lcsh-11.json": {
       "rows": {
@@ -30358,7 +30358,7 @@
             "letter": "j"
           },
           "source": {
-            "id": "urn:ref:source-concept:v2:loc-lst:019fc9f2-c758-73ed-9c71-0e182f08c846",
+            "id": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-73ed-9c71-0e182f08c846",
             "label": "Labor and Employment",
             "release": "urn:ref:source-concept-release:subject:3e2d1e3d598d818c4d53e9514c05ad8a5a804a3f138e1325f1605c7eed517d7e:atlas-3",
             "scheme": "crs-policy-area"
@@ -30575,7 +30575,7 @@
           }
         }
       },
-      "sha256": "sha256:e212c1a9a9664d342719c720982ebbd3863826132b256004f9d21f3a71baa9f9"
+      "sha256": "sha256:2566a16cc8bd1367d77d28c26e8db04eaba135fbf8004b79d3c216e4de40aac8"
     }
   },
   "requestedScope": {

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
+from dataclasses import replace
 from importlib import import_module
 from pathlib import Path
 from urllib.parse import quote
@@ -9,8 +11,8 @@ import pytest
 
 from refspec.atlas.v3_registry_alignments_civic import (
     ADMITTED_FIELDS,
-    ADMITTED_SHA256,
-    BUNDLE_SHA256,
+    CONTROL_CRITERION,
+    OUTCOMES,
     RELEASE_KEY,
     admitted_row,
     agreed_relation,
@@ -32,6 +34,8 @@ def two_proofs(first, second):
             **identity,
             "session": f"test-{i}",
             "verdictRelation": verdict,
+            "outcome": OUTCOMES[verdict],
+            "responseSha256": sha256_digest(identity["provider"].encode()),
             "attestedAt": "2026-12-29T14:00:00+00:00",
         }
         for i, (identity, verdict) in enumerate(zip(runner.JUDGES.values(), (first, second), strict=True))
@@ -112,6 +116,8 @@ def test_release_builder_checks_external_bundle_and_tsv_pins(tmp_path: Path):
         "releaseKey": RELEASE_KEY,
         "status": "passed",
         "controlGate": "passed",
+        "controlCriterion": CONTROL_CRITERION,
+        "graphGate": {"status": "passed"},
         "observedScope": scope,
         "requestedScope": scope,
         "admittedSha256": sha256_digest(tsv),
@@ -130,6 +136,15 @@ def test_release_builder_checks_external_bundle_and_tsv_pins(tmp_path: Path):
     (mapping,) = result["mappings"]
     assert mapping.predicate.endswith("#narrowMatch")
     assert {evidence.reviewer_iri for evidence in mapping.evidence} == {proof["actor"] for proof in row["validations"]}
+
+    for bad_scope in (
+        {**bundle, "observedScope": None, "requestedScope": None},
+        {key: value for key, value in bundle.items() if key not in {"observedScope", "requestedScope"}},
+    ):
+        bad_bytes = json.dumps(bad_scope).encode()
+        bundle_path.write_bytes(bad_bytes)
+        with pytest.raises(ValueError, match="gate has not passed"):
+            load_civic_policy_spine_mapping_records(tmp_path, expected_bundle_sha256=sha256_digest(bad_bytes))
 
     bundle_path.write_bytes(bundle_bytes + b" ")
     with pytest.raises(ValueError, match="bundle SHA-256"):
@@ -174,11 +189,36 @@ def test_lcsh_requires_an_authorized_heading_not_a_subdivision(tag):
     assert verify.heading_label(node) is None
 
 
-def test_s27_fails_on_direction_normalized_cycle():
+def test_lcsh_scope_note_is_verified_against_the_pinned_heading(monkeypatch):
+    uri = build.BASE + "sh-test"
+    node = {
+        "@id": uri,
+        "@type": ["madsrdf:Authority"],
+        "bflc:marcKey": "150  $aExample",
+        "madsrdf:authoritativeLabel": {"@value": "Example"},
+        "madsrdf:isMemberOfMADSCollection": {"@id": build.BASE + "collection_LCSHAuthorizedHeadings"},
+        "madsrdf:note": ["Use under names of cities.", "Here are entered works on the subject."],
+        "skos:scopeNote": {"@value": "A distinct scope note.", "@language": "en"},
+    }
+    monkeypatch.setattr(verify, "lcsh_graphs", lambda _path: [(1, [node])])
+    notes = ("A distinct scope note.", "Here are entered works on the subject.")
+    verify.verify_headings({uri: ("Example", notes)})
+    with pytest.raises(ValueError, match="scope notes differ"):
+        verify.verify_headings({uri: ("Example", ())})
+
+
+def test_direction_normalized_hierarchical_cycle_fails():
     safe = [claim("a", "b", "broadMatch"), claim("c", "b", "narrowMatch")]
     verify.verify_graph(safe)
-    with pytest.raises(ValueError, match="S27"):
+    with pytest.raises(ValueError, match="hierarchical cycle"):
         verify.verify_graph([*safe, claim("c", "a", "broadMatch")])
+
+
+def test_s27_fails_on_transitive_hierarchy_association_conflict():
+    hierarchy = [claim("a", "b", "broadMatch"), claim("b", "c", "broadMatch")]
+    verify.verify_graph([*hierarchy, claim("a", "d", "relatedMatch", eligibility="rkaf:notEligible")])
+    with pytest.raises(ValueError, match="SKOS S27 hierarchy-association conflict"):
+        verify.verify_graph([*hierarchy, claim("a", "c", "relatedMatch", eligibility="rkaf:notEligible")])
 
 
 @pytest.mark.parametrize("relation", ["broadMatch", "narrowMatch", "relatedMatch"])
@@ -192,7 +232,8 @@ def test_s46_fails_on_transitive_exact_match_component(relation):
         verify.verify_graph([*safe, conflicting])
 
 
-def test_controls_gate_passes_at_full_agreement_and_refuses_a_missed_positive():
+@pytest.fixture
+def perfect_controls():
     key = runner.strict_json((build.HERE / "key.json").read_bytes())
     results = {judge: {} for judge in runner.JUDGES}
     for name, packet in key["packets"].items():
@@ -208,64 +249,187 @@ def test_controls_gate_passes_at_full_agreement_and_refuses_a_missed_positive():
                 **identity,
                 "answers": values,
                 "session": f"{judge}-{name}",
-                "responseSha256": "test-receipt",
+                "responseSha256": sha256_digest(f"{judge}-{name}".encode()),
                 "attestedAt": "2026-12-29T14:00:00+00:00",
             }
 
     _, controls = fold.candidate_rows(key, results)
+    return key, results, controls
+
+
+def test_controls_gate_passes_at_full_agreement_and_refuses_a_missed_positive(perfect_controls):
+    key, results, controls = perfect_controls
     report = fold.control_report(key, results, controls)
     assert report["status"] == "passed"
+    assert report["criterion"] == CONTROL_CRITERION
     assert report["threshold"] == 0.95
-    assert report["folded"]["recall"] == report["folded"]["precision"] == 1.0
+    folded = report["mappingAdmission"]["folded"]
+    assert folded["recall"] == folded["precision"] == folded["specificity"] == 1.0
 
-    gold, alternatives = next(item for item in controls if item[0]["kind"] == "ablated")
-    target = next(row for row in alternatives if row["id"].endswith(f"-{gold['letter']}"))
-    target["validations"][0]["verdictRelation"] = "insufficient_evidence"
+    gold, alternatives = next(
+        (control, rows)
+        for control, rows in controls
+        if control["kind"] == "ablated"
+        and fold.planted_candidate(control, rows)["id"] not in fold.MASKED_ABLATED_CONTROLS
+    )
+    target = fold.planted_candidate(gold, alternatives)
+    target["validations"][0].update(verdictRelation="insufficient_evidence", outcome="abstains")
     failed = fold.control_report(key, results, controls)
-    assert failed["folded"]["recall"] == 15 / 16
+    assert failed["mappingAdmission"]["folded"]["recall"] == 14 / 15
     assert failed["status"] == "failed"
 
 
-def test_checked_in_run_recomputes_both_control_scores_and_loads_all_records():
-    key = runner.strict_json((build.HERE / "key.json").read_bytes())
-    results = fold.input_answers(key)
-    _, controls = fold.candidate_rows(key, results)
+def test_negative_abstentions_fail_mapping_admission(perfect_controls):
+    key, results, controls = perfect_controls
+    for control, alternatives in controls:
+        if control["kind"].endswith("_random"):
+            for proof in fold.planted_candidate(control, alternatives)["validations"]:
+                proof.update(verdictRelation="insufficient_evidence", outcome="abstains")
     report = fold.control_report(key, results, controls)
-    assert report == json.loads((build.HERE / "controls-v2.json").read_bytes())
-    assert report["status"] == "passed"
-    assert report["strictRandomUnrelated"] == {
-        "total": 26,
-        "codex": 21,
-        "gemini": 24,
-        "foldedBothUnrelated": 21,
-        "foldedAdjudicatedRelatedOnRandom": 2,
-    }
-    for reviewer in report["reviewers"].values():
-        assert reviewer["packets"] == len(key["packets"])
-    for scores in [report["folded"], *(reviewer["metrics"] for reviewer in report["reviewers"].values())]:
-        assert (scores["fp"], scores["tn"], scores["tp"], scores["forbiddenAgencyAdmissions"]) == (0, 62, 16, 0)
-        assert scores["precision"] == scores["recall"] == scores["specificity"] == 1.0
-
-    assert sha256_digest((build.HERE / "crosswalk-bundle-v2.json").read_bytes()) == BUNDLE_SHA256
-    assert sha256_digest((build.HERE / "admitted-v2.tsv").read_bytes()) == ADMITTED_SHA256
-    result = load_civic_policy_spine_mapping_records(build.HERE)
-    assert len(result["mappings"]) == 1285
-    assert all(len(mapping.evidence) == 2 for mapping in result["mappings"])
+    assert report["status"] == "failed"
+    for score in [
+        report["mappingAdmission"]["folded"],
+        *(review["metrics"] for review in report["mappingAdmission"]["reviewers"].values()),
+    ]:
+        assert (score["fp"], score["abstainedNegatives"], score["tn"]) == (0, 26, 36)
+        assert not score["passed"]
 
 
-def test_random_related_is_diagnostic_but_random_mappings_fail_the_gate():
-    key = runner.strict_json((build.HERE / "key.json").read_bytes())
-    results = fold.input_answers(key)
-    _, controls = fold.candidate_rows(key, results)
+def test_random_related_is_diagnostic_but_random_mappings_fail_the_gate(perfect_controls):
+    key, results, controls = perfect_controls
     control, alternatives = next(item for item in controls if item[0]["kind"] == "hub_random")
     planted = fold.planted_candidate(control, alternatives)
     for validation in planted["validations"]:
-        validation["verdictRelation"] = "same"
+        validation.update(verdictRelation="related", outcome="supports")
+    planted["adjudicatedRelation"] = "skos:relatedMatch"
+    report = fold.control_report(key, results, controls)
+    assert report["mappingAdmission"]["passed"]
+    original = report["originalProtocolStrictUnrelated"]
+    assert not original["passed"]
+    assert original["precision"] == 16 / 17
+    assert original["strictRandomUnrelated"]["foldedAdjudicatedRelatedOnRandom"] == 1
+
+    for validation in planted["validations"]:
+        validation.update(verdictRelation="same", outcome="supports")
     planted["adjudicatedRelation"] = "skos:exactMatch"
     report = fold.control_report(key, results, controls)
     assert report["status"] == "failed"
-    scores = report["folded"]
-    assert (scores["fp"], scores["tn"], scores["precision"]) == (1, 61, 16 / 17)
+    scores = report["mappingAdmission"]["folded"]
+    assert (scores["fp"], scores["tn"], scores["precision"]) == (1, 61, 15 / 16)
+
+
+def test_masked_law_control_keeps_raw_denominator(perfect_controls):
+    key, results, controls = perfect_controls
+    target = next(
+        row
+        for control, alternatives in controls
+        if (row := fold.planted_candidate(control, alternatives))["id"] == "fr-topic-06-r11-c"
+    )
+    for validation in target["validations"]:
+        validation.update(verdictRelation="related", outcome="supports")
+
+    report = fold.control_report(key, results, controls)
+    assert report["mappingAdmission"]["passed"]
+    assert report["mappingAdmission"]["recall"] == 1
+    assert report["mappingAdmission"]["folded"]["tp"] == 15
+    assert not report["unmaskedMappingAdmission"]["passed"]
+    assert report["unmaskedMappingAdmission"]["recall"] == 15 / 16
+    (mask,) = report["maskedAblatedControls"]
+    assert mask["candidate"] == target["id"]
+    assert mask["verdicts"] == {"openai": "related", "google": "related"}
+
+    target["source"] = {**target["source"], "id": "urn:test:different-source"}
+    with pytest.raises(ValueError, match="differs from its pinned pair"):
+        fold.control_report(key, results, controls)
+
+
+def test_sealed_revision_holds_graph_conflict_and_preserves_related_verdicts():
+    key = runner.strict_json((build.HERE / "key.json").read_bytes())
+    judges = fold.input_answers(key)
+    assert all(len(receipts) == len(key["packets"]) == 32 for receipts in judges.values())
+    bundle, controls, admitted, withheld = fold.review(
+        key, judges, deferred_sha256=sha256_digest((build.HERE / "deferred-entities.tsv").read_bytes())
+    )
+    assert controls["mappingAdmission"]["passed"]
+    assert controls["unmaskedMappingAdmission"]["recall"] == 15 / 16
+    assert bundle["status"] == "blocked"
+    assert bundle["graphGate"]["provisionalMappingCount"] == 1170
+    assert bundle["graphGate"]["status"] == "failed"
+    assert "SKOS S46" in bundle["graphGate"]["error"]
+    assert len(admitted.splitlines()) == 1
+    assert len(withheld.splitlines()) == 3533
+    commerce = next(row for row in bundle["candidates"] if row["id"] == "lcsh-04-r05-g")
+    assert commerce["adjudicatedRelation"] == "skos:relatedMatch"
+    assert commerce["eligibility"] == "rkaf:notEligible"
+
+    with pytest.raises(ValueError, match="gate has not passed"):
+        load_civic_policy_spine_mapping_records(build.HERE)
+
+
+def test_shared_response_artifact_cannot_admit(perfect_controls):
+    first, second = two_proofs("same", "same")
+    assert agreed_relation([first, second]) == "exactMatch"
+    first["responseSha256"] = second["responseSha256"]
+    assert agreed_relation([first, second]) is None
+
+    key, results, _ = perfect_controls
+    name = next(iter(key["packets"]))
+    results["codex-sol"][name]["responseSha256"] = results["gemini-neon-high"][name]["responseSha256"]
+    with pytest.raises(ValueError, match="share a response artifact"):
+        fold.candidate_rows(key, results)
+
+
+def test_verdict_requires_matching_outcome():
+    first, second = two_proofs("same", "same")
+    first["outcome"] = "abstains"
+    assert agreed_relation([first, second]) is None
+
+
+def test_atlas_owner_refuses_incorrect_crs_policy_namespace():
+    tables = {
+        "crs-policy-area": build.crs_terms("policy-areas"),
+        "crs-entity": build.crs_terms("legislative-entities"),
+    }
+    verify.verify_crs_inventory(tables)
+    original = tables["crs-policy-area"][0]
+    assert original.definition
+    tables["crs-policy-area"][0] = replace(original, id=original.id.replace("loc-cgpa", "loc-lst"))
+    with pytest.raises(ValueError, match="disagree with the Atlas owner"):
+        verify.verify_crs_inventory(tables)
+
+
+def test_verify_refuses_reassigned_control_letter(monkeypatch, tmp_path: Path):
+    key = runner.strict_json((build.HERE / "key.json").read_bytes())
+    altered = deepcopy(key)
+    control = next(
+        row["control"]
+        for packet in altered["packets"].values()
+        for row in packet["rows"].values()
+        if row.get("control", {}).get("letter") == "c"
+    )
+    control["letter"] = "a"
+    (tmp_path / "key.json").write_text(json.dumps(altered), encoding="utf-8")
+    for name in ("crosswalk-bundle-v2.json", "admitted-v2.tsv", "deferred-entities.tsv"):
+        (tmp_path / name).symlink_to(build.HERE / name)
+
+    monkeypatch.setattr(verify, "HERE", tmp_path)
+    monkeypatch.setattr(verify, "load_tables", lambda: ({}, "test"))
+    monkeypatch.setattr(verify, "build", lambda *_args, **_kwargs: key)
+    with pytest.raises(ValueError, match="Planted control inventory differs"):
+        verify.verify()
+
+
+@pytest.mark.parametrize("name", ["crosswalk-bundle-v2.json", "admitted-v2.tsv", "deferred-entities.tsv"])
+def test_verify_authenticates_each_external_artifact_pin(monkeypatch, tmp_path: Path, name):
+    for candidate in ("key.json", "crosswalk-bundle-v2.json", "admitted-v2.tsv", "deferred-entities.tsv"):
+        path = tmp_path / candidate
+        if candidate == name:
+            path.write_bytes((build.HERE / name).read_bytes() + b" ")
+        else:
+            path.symlink_to(build.HERE / candidate)
+    monkeypatch.setattr(verify, "HERE", tmp_path)
+    with pytest.raises(ValueError, match="external SHA-256 pin"):
+        verify.verify()
 
 
 def test_gemini_intake_refuses_misattributed_batch_session(tmp_path: Path):

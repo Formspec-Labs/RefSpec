@@ -3,68 +3,86 @@
     "r01": {
       "candidates": {
         "a": {
-          "alternate": [
-            "Surgical operations"
-          ],
-          "label": "Operations, Surgical"
+          "label": "Taxation--United States--States"
         },
         "b": {
           "alternate": [
-            "Icebreaking operations"
+            "Municipal taxation",
+            "Taxation, Local",
+            "Taxation, Municipal"
           ],
-          "label": "Ice breaking operations"
+          "label": "Local taxation",
+          "scopeNote": [
+            "Here are entered general works on municipal taxation, and taxation by other units of local government. Works on taxation of individual cities, counties, etc. are entered under [Taxation--[local subdivision].] Works on taxation of municipalities by federal or state governments are entered under [Municipal corporations--Taxation.]"
+          ]
         },
         "c": {
           "alternate": [
-            "Covert investigation (Criminal investigation)",
-            "Covert operations (Criminal investigation)",
-            "Operations, Undercover",
-            "Sting operations"
+            "Crime and taxation"
           ],
-          "label": "Undercover operations"
+          "label": "Taxation and crime"
         },
         "d": {
           "alternate": [
-            "Operations, Concrete (Psychology)"
+            "Islamic taxation",
+            "Muslim taxation",
+            "Taxation, Islamic",
+            "Taxation, Muslim"
           ],
-          "label": "Concrete operations (Psychology)"
+          "label": "Taxation--Islamic countries"
         },
         "e": {
-          "label": "Undercover operations--United States"
+          "alternate": [
+            "United States--Revenue",
+            "United States--Taxation"
+          ],
+          "label": "Taxation--United States"
         },
         "f": {
           "alternate": [
-            "Operations (Algebraic topology)"
+            "Pistols--Taxation",
+            "Revolvers--Taxation"
           ],
-          "label": "Cohomology operations"
+          "label": "Firearms--Taxation"
         },
         "g": {
           "alternate": [
-            "Operations, Calculus of"
+            "Taxation of aliens",
+            "Taxation of noncitizens"
           ],
-          "label": "Calculus of operations"
+          "label": "Noncitizens--Taxation"
         },
         "h": {
           "alternate": [
-            "Operations, Word processing"
+            "Admissions, Taxation of",
+            "Gate receipts, Taxation of",
+            "Taxation of admissions",
+            "Tickets of admission, Taxation of"
           ],
-          "label": "Word processing operations"
+          "label": "Amusements--Taxation"
         },
         "i": {
           "alternate": [
-            "Operations, Dyer-Lashof"
+            "Graduated taxation",
+            "Proportional taxation",
+            "Taxation, Progressive"
           ],
-          "label": "Dyer-Lashof operations"
+          "label": "Progressive taxation"
         },
         "j": {
-          "label": "Contractors' operations"
+          "alternate": [
+            "Double taxation--Law and legislation",
+            "International taxation (Double taxation)",
+            "Taxation, Double"
+          ],
+          "label": "Double taxation"
         }
       },
       "source": {
-        "definition": "Federal government organization, management, and regulation, plus intergovernmental issues. Census and elections, as well as government efficiency and effectiveness.",
-        "label": "Government Operations"
+        "definition": "Primary focus of measure is all aspects of income, excise, property, inheritance, and employment taxes; tax administration and collection. Measures concerning state and local finance may fall under Economics and Public Finance policy area.",
+        "label": "Taxation"
       },
-      "sourceVocabulary": "GAO Topics"
+      "sourceVocabulary": "CRS Policy Areas"
     },
     "r02": {
       "candidates": {
@@ -169,7 +187,10 @@
             "Budget functional classification",
             "Functional classification (Budget)"
           ],
-          "label": "Budget function classification"
+          "label": "Budget function classification",
+          "scopeNote": [
+            "Here are entered works on grouping governmental budget resources according to the needs being addressed."
+          ]
         },
         "i": {
           "label": "Budget deficits--United States"
@@ -227,7 +248,10 @@
             "Consumers' goods",
             "Goods, Consumer"
           ],
-          "label": "Consumer goods"
+          "label": "Consumer goods",
+          "scopeNote": [
+            "Here are entered works on products which are purchased for personal or household purposes."
+          ]
         },
         "g": {
           "alternate": [
@@ -288,7 +312,10 @@
             "Money washing",
             "Washing of money"
           ],
-          "label": "Money laundering"
+          "label": "Money laundering",
+          "scopeNote": [
+            "Here are entered works on the practice of channeling illegally-obtained money through a third party in order to conceal the true source and cause it to appear legitimate."
+          ]
         },
         "f": {
           "alternate": [
@@ -387,7 +414,10 @@
             "Legislative acts",
             "Legislative enactments"
           ],
-          "label": "Law"
+          "label": "Law",
+          "scopeNote": [
+            "Here are entered general works on law or legal systems as well as collections of statutes not limited to a specific topic. Works on the science of law are entered [Jurisprudence.] Works on legislative enactments as a source of law, as distinct from constitutional law or from the law arising from judicial or administrative decisions are entered under [Statutes.] Works on the legislative process are entered under [Legislation.] Works on the interpretation of statutes and other laws are entered under [Law--Interpretation and construction.]"
+          ]
         },
         "h": {
           "alternate": [
@@ -418,7 +448,10 @@
             "Mosaic law",
             "Torah law"
           ],
-          "label": "Jewish law"
+          "label": "Jewish law",
+          "scopeNote": [
+            "Here are entered works on Jewish law, including law in the Bible. Works on the influence of the Bible upon secular law are entered under [Bible and law.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -430,6 +463,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting civil actions and administrative remedies, courts and judicial administration, general constitutional issues, dispute resolution, including mediation and arbitration. Measures concerning specific constitutional amendments may fall under the policy area relevant to the subject matter of the amendment (e.g., Education). Measures concerning criminal procedure and law enforcement may fall under Crime and Law Enforcement policy area.",
         "label": "Law"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -442,7 +476,10 @@
             "Consumers' goods",
             "Goods, Consumer"
           ],
-          "label": "Consumer goods"
+          "label": "Consumer goods",
+          "scopeNote": [
+            "Here are entered works on products which are purchased for personal or household purposes."
+          ]
         },
         "b": {
           "alternate": [
@@ -477,7 +514,10 @@
             "Recycled manufactures",
             "Secondary materials (Recycled products)"
           ],
-          "label": "Recycled products"
+          "label": "Recycled products",
+          "scopeNote": [
+            "Here are entered works on commercial products with recycled content. Works on the debris resulting from a process, such as manufacturing, that is of no further use to the system producing it are entered under [Waste products.]"
+          ]
         },
         "g": {
           "alternate": [
@@ -536,13 +576,19 @@
             "Religion and women",
             "Women in religion"
           ],
-          "label": "Women and religion"
+          "label": "Women and religion",
+          "scopeNote": [
+            "Here are entered general works on the relationship between women and religion, including the involvement of women in religion. Works on the religious or devotional life of women are entered under [Women--Religious life.] Works on theology or religious doctrines concerning women are entered under [Women--Religious aspects.]"
+          ]
         },
         "e": {
           "alternate": [
             "Religion, Civil"
           ],
-          "label": "Civil religion"
+          "label": "Civil religion",
+          "scopeNote": [
+            "Here are entered works describing a collection of shared national beliefs, symbols, and rituals that are borrowed from religion but free of association with any single religious sect and which function as a source of meaning and social solidarity."
+          ]
         },
         "f": {
           "alternate": [
@@ -745,7 +791,10 @@
             "Man-made chemicals industry",
             "Synthetic chemicals industry"
           ],
-          "label": "Chemical industry"
+          "label": "Chemical industry",
+          "scopeNote": [
+            "Here are entered works on industries that produce chemicals or are based on chemical processes. Works on individual chemical industries are entered under specific headings, e.g. [Sulfuric acid industry.]"
+          ]
         },
         "g": {
           "alternate": [
@@ -827,7 +876,10 @@
           "alternate": [
             "Zones, Postal"
           ],
-          "label": "Postal zones"
+          "label": "Postal zones",
+          "scopeNote": [
+            "Here are entered works on geographical areas used to determine postal rates or for administrative purposes within postal systems. Works on systems of numeric or alphanumeric codes used to expedite sorting and delivery of mail are entered under [Postal codes.]"
+          ]
         },
         "h": {
           "alternate": [
@@ -908,7 +960,10 @@
             "Multinational forces",
             "Multinational military forces"
           ],
-          "label": "Multinational armed forces"
+          "label": "Multinational armed forces",
+          "scopeNote": [
+            "This heading may be divided geographically by places where forces are stationed."
+          ]
         },
         "i": {
           "alternate": [
@@ -921,6 +976,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is military operations and spending, facilities, procurement and weapons, personnel, intelligence; strategic materials; war and emergency powers; veterans’ issues. Measures concerning alliances and collective security, arms sales and military assistance, or arms control may fall under International Affairs policy area.",
         "label": "Armed Forces and National Security"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -949,7 +1005,10 @@
             "Liberal arts education",
             "Liberal education"
           ],
-          "label": "Education, Humanistic"
+          "label": "Education, Humanistic",
+          "scopeNote": [
+            "Here are entered works on programs of education in various subjects aiming towards a greater individual self-awareness or psychological growth as well as a mutual understanding among people and cultures. Works on programs of secondary or higher education that include coursework covering areas of knowledge and experience that should be common to all educated people, irrespective of specialization in a subject discipline, to provide the set of skills and knowlege needed to function in society, are entered under [General education.] Works on programs of education that seek to interrelate separate parts of the learning experience are entered under [Holistic education.]"
+          ]
         },
         "d": {
           "alternate": [
@@ -958,7 +1017,10 @@
             "Islam--Education",
             "Muslim education"
           ],
-          "label": "Islamic education"
+          "label": "Islamic education",
+          "scopeNote": [
+            "Here are entered works on secular education within an Islamic framework, as well as works that discuss both secular and religious education within that framework. Works on education in the Islamic religion are entered under [Islamic religious education.] Works on the study and teaching of Islam as an academic field are entered under [Islam--Study and teaching.]"
+          ]
         },
         "e": {
           "alternate": [
@@ -996,7 +1058,10 @@
             "Buddhism--Education",
             "Education and Buddhism"
           ],
-          "label": "Buddhism and education"
+          "label": "Buddhism and education",
+          "scopeNote": [
+            "Here are entered works on the relationship of Buddhism to secular education. Works on education in the Buddhist religion within institutions or in private life are entered under [Buddhist education.] Works on the techniques and methodology for studying or teaching Buddhism are entered under [Buddhism--Study and teaching.]"
+          ]
         },
         "i": {
           "alternate": [

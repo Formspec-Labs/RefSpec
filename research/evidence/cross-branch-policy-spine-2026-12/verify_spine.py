@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import argparse
 import csv
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from refspec.atlas.v3_registry_alignments_civic import verify_graph
+from refspec.atlas.v3_registry_alignments_civic import ADMITTED_SHA256, BUNDLE_SHA256, DEFERRED_SHA256, verify_graph
 from refspec.registry.infrastructure.artifact_serialization import canonical_json_bytes, sha256_digest
+from tools.generate_atlas_v3_full import SOURCE_SPECS, _load_crs
 
 from .build_packets import (
     BASE,
@@ -18,13 +21,15 @@ from .build_packets import (
     LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI,
     REQUESTED_PARTITION,
     Term,
+    build,
     entity_partition,
     input_pins,
     lcsh_graphs,
+    lcsh_scope_notes,
     load_tables,
     source_root,
 )
-from .fold_spine import input_answers, review
+from .fold_spine import MASKED_ABLATED_CONTROLS, input_answers, review
 from .run_adjudication import strict_json
 
 TRACKS = {
@@ -54,15 +59,18 @@ def heading_label(node: dict) -> str | None:
     return node.get("madsrdf:authoritativeLabel", {}).get("@value") if approved else None
 
 
-def verify_headings(wanted: dict[str, str]) -> None:
+def verify_headings(wanted: dict[str, tuple[str, tuple[str, ...]]]) -> None:
     found = set()
     for line, graph in lcsh_graphs(source_root() / LCSH_BULK_FILENAME):
         for node in graph:
             iri = node.get("@id")
             if iri not in wanted or "bflc:marcKey" not in node:
                 continue
-            if iri in found or heading_label(node) != wanted[iri]:
+            label, notes = wanted[iri]
+            if iri in found or heading_label(node) != label:
                 raise ValueError(f"Unauthorized LCSH heading or label: {iri}, line {line}")
+            if lcsh_scope_notes(node) != notes:
+                raise ValueError(f"LCSH scope notes differ from the pinned heading: {iri}, line {line}")
             found.add(iri)
     if missing := wanted.keys() - found:
         raise ValueError(f"LCSH heading IDs absent from the pinned source: {sorted(missing)}")
@@ -84,8 +92,41 @@ def check_endpoint(
         raise ValueError(f"Endpoint label or release differs from pinned {scheme}: {iri}")
 
 
+def verify_packet_plan(key: dict, inventories: tuple) -> None:
+    with TemporaryDirectory(prefix="civic-spine-verify-") as directory:
+        regenerated = build(Path(directory), inventories=inventories)
+
+    def controls(plan):
+        return {
+            (name, row_id): row["control"]
+            for name, packet in plan["packets"].items()
+            for row_id, row in packet["rows"].items()
+            if "control" in row
+        }
+
+    if controls(key) != controls(regenerated):
+        raise ValueError("Planted control inventory differs from deterministic regeneration")
+    if key != regenerated:
+        raise ValueError("Blind packet key differs from deterministic regeneration")
+
+
+def verify_crs_inventory(tables: dict) -> None:
+    for scheme, key in (("crs-policy-area", "crs-policy-areas"), ("crs-entity", "crs-legislative-entities")):
+        (spec,) = [spec for spec in SOURCE_SPECS if spec.key == key]
+        release = _load_crs(spec)
+        expected = {
+            row.iri: (next(label.value for label in row.labels if label.role == "preferred"), row.definition or "")
+            for row in release.resources
+        }
+        observed = {row.id: (row.label, row.definition) for row in tables[scheme]}
+        if observed != expected or any(row.release != release.atlas_release_iri for row in tables[scheme]):
+            raise ValueError(f"Civic spine CRS endpoints or definitions disagree with the Atlas owner: {scheme}")
+
+
 def verify_inventory(key: dict) -> None:
     tables, view_digest = load_tables()
+    verify_packet_plan(key, (tables, view_digest))
+    verify_crs_inventory(tables)
     eligible, deferred_rows, counts = entity_partition(tables["crs-entity"])
     with (HERE / "deferred-entities.tsv").open(encoding="utf-8", newline="") as stream:
         if list(csv.DictReader(stream, delimiter="\t")) != deferred_rows:
@@ -127,6 +168,12 @@ def verify_inventory(key: dict) -> None:
             if set(shown) != {"source", "sourceVocabulary", "candidates"}:
                 raise ValueError(f"Unexpected blind data in {name} {row_id}")
             source_term = inventory[source["scheme"]][source["id"]]
+            if control:
+                reference = f"{name.removesuffix('.json')}-{row_id}-{control['letter']}"
+                if reference in MASKED_ABLATED_CONTROLS and (
+                    source_term.definition != MASKED_ABLATED_CONTROLS[reference]["sourceDefinition"]
+                ):
+                    raise ValueError(f"Masked control definition differs from pinned CRS evidence: {reference}")
             if canonical_json_bytes(shown["source"]) != canonical_json_bytes(source_term.blind()):
                 raise ValueError("Blind source differs from its pinned fields")
             (target_scheme,) = {target["scheme"] for target in candidates.values()}
@@ -148,11 +195,13 @@ def verify_inventory(key: dict) -> None:
                 if target_scheme == "lcsh":
                     if target["release"] != LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI:
                         raise ValueError("LCSH endpoint release differs from its pin")
-                    if wanted.setdefault(target["id"], target["label"]) != target["label"]:
-                        raise ValueError(f"Conflicting LCSH label for {target['id']}")
-                    if set(shown["candidates"][letter]) - {"label", "alternate"}:
+                    candidate = shown["candidates"][letter]
+                    context = (target["label"], tuple(candidate.get("scopeNote", ())))
+                    if wanted.setdefault(target["id"], context) != context:
+                        raise ValueError(f"Conflicting LCSH label or scope notes for {target['id']}")
+                    if set(candidate) - {"label", "alternate", "scopeNote"}:
                         raise ValueError("LCSH blind candidate leaked context")
-                    if shown["candidates"][letter]["label"] != target["label"]:
+                    if candidate["label"] != target["label"]:
                         raise ValueError("LCSH blind candidate label disagrees with key")
                 else:
                     check_endpoint(target, inventory, deferred)
@@ -164,18 +213,33 @@ def verify_inventory(key: dict) -> None:
     verify_headings(wanted)
 
 
-def verify() -> dict:
+def verify(*, unpinned: bool = False) -> dict:
     key = strict_json((HERE / "key.json").read_bytes())
+    payloads = {
+        name: (HERE / name).read_bytes()
+        for name in ("crosswalk-bundle-v2.json", "admitted-v2.tsv", "deferred-entities.tsv")
+    }
+    if not unpinned:
+        for name, pin in (
+            ("crosswalk-bundle-v2.json", BUNDLE_SHA256),
+            ("admitted-v2.tsv", ADMITTED_SHA256),
+            ("deferred-entities.tsv", DEFERRED_SHA256),
+        ):
+            if sha256_digest(payloads[name]) != pin:
+                raise ValueError(f"Civic spine {name} differs from its external SHA-256 pin")
+
     verify_inventory(key)
-    actual = strict_json((HERE / "crosswalk-bundle-v2.json").read_bytes())
-    verify_graph(actual["candidates"])
+    actual = strict_json(payloads["crosswalk-bundle-v2.json"])
     bundle, controls, admitted, withheld = review(
-        key, input_answers(key), deferred_sha256=sha256_digest((HERE / "deferred-entities.tsv").read_bytes())
+        key, input_answers(key), deferred_sha256=sha256_digest(payloads["deferred-entities.tsv"])
     )
+    if actual.get("answersCanonicalSha256") != bundle["answersCanonicalSha256"]:
+        raise ValueError("Civic spine answer artifacts differ from the bundle SHA-256 pins")
+    verify_graph(actual["candidates"])
     if (
         actual != bundle
         or strict_json((HERE / "controls-v2.json").read_bytes()) != controls
-        or (HERE / "admitted-v2.tsv").read_bytes() != admitted
+        or payloads["admitted-v2.tsv"] != admitted
         or (HERE / "disagreements-v2.tsv").read_bytes() != withheld
     ):
         raise ValueError("Folded outputs differ from the pinned packet and judge evidence")
@@ -185,9 +249,12 @@ def verify() -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-blocked", action="store_true", help="verify a held run without granting admission")
+    parser.add_argument("--unpinned", action="store_true", help="verify a fresh bundle before setting external pins")
     options = parser.parse_args()
-    bundle = verify()
-    print(f"Verified source authority, packet coverage, controls, and SKOS checks. Release {bundle['status']}.")
+    bundle = verify(unpinned=options.unpinned)
+    print(f"Verified source authority, packet coverage, and controls. Release {bundle['status']}.")
+    graph = bundle["graphGate"]
+    print(f"Graph gate {graph['status']}. {graph.get('error', '')}".rstrip())
     if bundle["status"] != "passed" and not options.allow_blocked:
         raise SystemExit(1)
 

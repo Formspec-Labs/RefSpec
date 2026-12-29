@@ -68,15 +68,62 @@ CODEX = (
     "--json",
     "-",
 )
-GEMINI_BATCHES = (
+# The first three exports supplied the agency receipts. Batch 3 also held
+# two superseded hub packets, which are outside its retained range.
+GEMINI_AGENCY_BATCHES = (
     ("c1e43080-a26f-4df3-9b24-cfcc1b9bcaca", "99acafa0967efba958442d1a791e0a6423bd04131775ba549992a99fdfcbf52f"),
     ("6a3b268c-24df-49d0-bf49-290a79bc93aa", "58025be0f12071a9a791376037e2ff023e09da0ba61a39e8cd0bb3376798fd2a"),
     ("265fa89a-9490-48fa-8963-ad0fd740bbb8", "94c4b1464e9a964e1207203b618a60a85427d2e0779f62b4d8bb1b58f8e1dc32"),
-    ("105960d0-51a4-4cb2-af4e-376f4bab2f81", "621fe4201bece16fd44b96b01653bf01465bfe2f751eee1424626e7e567b1757"),
-    ("2526b6be-cf2d-487a-a896-ca0e65f14bcd", "50ea9ba5c79894ac8082e41f80e2fb35b5ac686d343b2ec99b5f69f60950959d"),
-    ("49773aa7-017c-432e-a004-d182dd0f7751", "6102e9338b18465fed1d6075fff31b9a16137453352ae8d9e06fa948c85f0bc9"),
-    ("93d1adf8-a874-49e6-91e6-1aa7ecefc013", "9125eb56e13787527789c5da37ca2488ba74d7e28ba892d151813bd5edfd7510"),
-    ("0bb1a99f-1c3b-4eb4-8dc7-56023b6e45b5", "9b9c7e80fb9d929f82479e3808d19392141c56cb0f832bff44b5265f722adb28"),
+)
+GEMINI_HUB_BATCHES = (
+    (
+        "A",
+        "fr-topic",
+        1,
+        4,
+        "5d738422-b9b8-4c6e-8778-b3c73e5a6eee",
+        "00bde97a7619e6306dff180f3867078e8668955e7a6b43c21c63e40b6cd77138",
+    ),
+    (
+        "B",
+        "fr-topic",
+        5,
+        8,
+        "0a64eb2b-5161-4ac8-881f-1f32b23b259d",
+        "e8b0032a4db70b437b12c6fa5a74e82b7005eff005acf8cd12970c11a2af4e28",
+    ),
+    (
+        "C",
+        "fr-topic",
+        9,
+        11,
+        "5fef7e50-02c2-402c-a8cc-eca9157765fa",
+        "4d2045ebf4dbedee6251bba73fe7633f747d16312af9fde7be4370997433da50",
+    ),
+    (
+        "D",
+        "lcsh",
+        1,
+        4,
+        "e6c5fb49-79ad-417a-8109-c24859dbe355",
+        "160e518ff2598325b665eb0cc90794dca018972232a93dcdde4976073b1444d3",
+    ),
+    (
+        "E",
+        "lcsh",
+        5,
+        8,
+        "5693f7e6-5b79-4825-9625-c3a70d7f67d7",
+        "666e4ee7d325f943adce7c3bf3589210fefebc74312cf3d3d13344b895031439",
+    ),
+    (
+        "F",
+        "lcsh",
+        9,
+        11,
+        "daad730f-ade5-4c33-8821-af0d23978f70",
+        "a2ae580de47bd4ad0c2c74aa7d41b715e25508d8a1455bbc0b961ab148430253",
+    ),
 )
 SESSION_PREFIX = "refspec-civic-judge-"
 
@@ -193,26 +240,41 @@ def run_packet(key: dict, name: str, brief: bytes, packet: bytes) -> dict:
     )
 
 
-def gemini_batches(key: dict):
-    names = sorted(key["packets"])
-    for index, ((session, digest), offset) in enumerate(zip(GEMINI_BATCHES, range(0, len(names), 4), strict=True), 1):
-        packets = names[offset : offset + 4]
-        if len(packets) != 4:
-            raise ValueError("Gemini batch is missing sealed packets")
-        yield index, session, "sha256:" + digest, packets
+def gemini_hub_batches():
+    for batch, prefix, first, last, session, digest in GEMINI_HUB_BATCHES:
+        names = tuple(f"{prefix}-{n:02d}.json" for n in range(first, last + 1))
+        yield batch, session, "sha256:" + digest, names
+
+
+def gemini_provenance(key: dict) -> dict[str, tuple[str, str]]:
+    provenance = {
+        f"agency-{n:02d}.json": (session, "sha256:" + digest)
+        for (session, digest), numbers in zip(
+            GEMINI_AGENCY_BATCHES, (range(1, 5), range(5, 9), range(9, 11)), strict=True
+        )
+        for n in numbers
+    }
+    for _, session, digest, names in gemini_hub_batches():
+        for name in names:
+            if name in provenance:
+                raise ValueError(f"Gemini batch repeats a packet: {name}")
+            provenance[name] = (session, digest)
+    if provenance.keys() != key["packets"].keys():
+        raise ValueError("Gemini batch inventory differs from the key")
+    return provenance
 
 
 def seal_gemini(key: dict, batch_dir: Path, blind_dir: Path) -> list[dict]:
-    packets = key["packets"]
+    packets = {name: key["packets"][name] for _, _, _, names in gemini_hub_batches() for name in names}
     if {path.name for path in blind_dir.iterdir()} != {"brief.txt", *packets}:
-        raise ValueError("Gemini staging directory differs from the sealed blind inventory")
+        raise ValueError("Gemini staging directory differs from the sealed hub packet inventory")
     for name, expected in [("brief.txt", key["briefSha256"]), *((n, p["sha256"]) for n, p in packets.items())]:
         sealed = (HERE / "blind" / name).read_bytes()
         if sha256_digest(sealed) != expected or (blind_dir / name).read_bytes() != sealed:
             raise ValueError(f"Gemini staged input differs from the sealed input: {name}")
     receipts = []
-    for index, session, digest, names in gemini_batches(key):
-        path = batch_dir / f"w4b_gemini_batch{index}.json"
+    for index, session, digest, names in gemini_hub_batches():
+        path = batch_dir / f"w4b_gemini_v2_batch{index}.json"
         with path.open("rb") as stream:
             raw = stream.read()
             attested_at = datetime.fromtimestamp(os.fstat(stream.fileno()).st_mtime, UTC).isoformat(timespec="seconds")
@@ -234,11 +296,7 @@ def read_answers(path: Path, judge: str, key: dict, *, complete: bool) -> dict:
         if complete:
             raise ValueError(f"Missing judge evidence: {judge}")
         return results
-    batches = (
-        {name: (session, digest) for _, session, digest, names in gemini_batches(key) for name in names}
-        if judge == "gemini-neon-high"
-        else {}
-    )
+    batches = gemini_provenance(key) if judge == "gemini-neon-high" else {}
     for line in path.read_text(encoding="utf-8").splitlines():
         row = strict_json(line)
         name = row["packet"]
@@ -313,10 +371,18 @@ def main() -> None:
     else:
         if not options.batch_dir or not options.blind_dir:
             parser.error("The Gemini import requires --batch-dir and --blind-dir")
+        existing = read_answers(path, options.judge, key, complete=False)
+        preserved = [
+            line
+            for line in path.read_bytes().splitlines(keepends=True)
+            if strict_json(line)["packet"].startswith("agency-")
+        ]
+        if len(preserved) != 10 or sum(name.startswith("agency-") for name in existing) != 10:
+            raise ValueError("Missing preserved Gemini agency receipts")
         receipts = seal_gemini(key, options.batch_dir, options.blind_dir)
-        path.write_bytes(canonical_jsonl_bytes(receipts))
+        path.write_bytes(b"".join(preserved) + canonical_jsonl_bytes(receipts))
         read_answers(path, options.judge, key, complete=True)
-        print(f"Sealed {len(receipts)} Gemini packet receipts")
+        print(f"Sealed {len(receipts)} Gemini hub packet receipts and preserved {len(preserved)} agency receipts")
 
 
 if __name__ == "__main__":

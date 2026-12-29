@@ -103,7 +103,10 @@
             "Real property--Taxation",
             "Taxation of real property"
           ],
-          "label": "Real property tax"
+          "label": "Real property tax",
+          "scopeNote": [
+            "Here are entered works on the taxation of real property. Works on the effect of various types of taxes on real property are entered under [Real property and taxation.]"
+          ]
         },
         "c": {
           "alternate": [
@@ -221,7 +224,10 @@
             "Taxation, Local",
             "Taxation, Municipal"
           ],
-          "label": "Local taxation"
+          "label": "Local taxation",
+          "scopeNote": [
+            "Here are entered general works on municipal taxation, and taxation by other units of local government. Works on taxation of individual cities, counties, etc. are entered under [Taxation--[local subdivision].] Works on taxation of municipalities by federal or state governments are entered under [Municipal corporations--Taxation.]"
+          ]
         },
         "g": {
           "label": "Taxation--United States--States"
@@ -253,6 +259,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is all aspects of income, excise, property, inheritance, and employment taxes; tax administration and collection. Measures concerning state and local finance may fall under Economics and Public Finance policy area.",
         "label": "Taxation"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -261,111 +268,42 @@
       "candidates": {
         "a": {
           "alternate": [
-            "Animals--Cannibalism",
-            "Cannibalism (Animals)",
-            "Cannibalistic behavior in animals"
+            "Integrated development of water resources",
+            "Water development, Integrated"
           ],
-          "label": "Cannibalism in animals"
+          "label": "Integrated water development"
         },
         "b": {
-          "alternate": [
-            "Animals in research",
-            "Animals, Experimental",
-            "Animals, Laboratory",
-            "Experimental animals",
-            "Lab animals"
-          ],
-          "label": "Laboratory animals"
+          "label": "Water resources development--Texas"
         },
         "c": {
-          "alternate": [
-            "Animals, Pottery",
-            "Ceramic animals"
-          ],
-          "label": "Pottery animals"
+          "label": "Water resources development--Congresses"
         },
         "d": {
-          "alternate": [
-            "Protection animals",
-            "Sentry animals",
-            "Watch animals"
-          ],
-          "label": "Guard animals"
+          "label": "Water resources development"
         },
         "e": {
-          "alternate": [
-            "Axenic animals",
-            "Germ-free animals",
-            "Gnotobiotes (Animals)",
-            "Gnotobiotic animals",
-            "Pathogen-free animals"
-          ],
-          "label": "Germfree animals"
+          "label": "Water resources development--Netherlands"
         },
         "f": {
-          "alternate": [
-            "Fungivorous animals",
-            "Mycetophages",
-            "Mycetophagous animals",
-            "Mycophages (Animals)",
-            "Mycophagists (Animals)",
-            "Mycophagous animals"
-          ],
-          "label": "Fungivores"
+          "label": "Water resources development--Israel"
         },
         "g": {
-          "alternate": [
-            "Overwintering in animals",
-            "Wintering in animals",
-            "Wintering-over in animals"
-          ],
-          "label": "Animals--Wintering"
+          "label": "Water resources development--United States--Finance"
         },
         "h": {
-          "alternate": [
-            "Bloodsuckers (Animals)",
-            "Haematophagous animals",
-            "Hematophagous animals",
-            "Sanguivorous animals"
-          ],
-          "label": "Bloodsucking animals"
+          "label": "Water resources development--United States--Congresses"
         },
         "i": {
-          "alternate": [
-            "Animal hermaphroditism",
-            "Animal intersexuality",
-            "Animals--Intersexuality",
-            "Hermaphrodites (Animals)",
-            "Hermaphroditic animals",
-            "Intersex animals",
-            "Intersexed animals",
-            "Intersexual animals"
-          ],
-          "label": "Intersexuality in animals"
+          "label": "Water resources development--China"
         },
         "j": {
-          "alternate": [
-            "Abuse of animals",
-            "Animal cruelty",
-            "Animals, Cruelty to",
-            "Animals, Protection of",
-            "Animals, Treatment of",
-            "Animals--Abuse of",
-            "Cruelty to animals",
-            "Humane treatment of animals",
-            "Kindness to animals",
-            "Mistreatment of animals",
-            "Neglect of animals",
-            "Prevention of cruelty to animals",
-            "Protection of animals",
-            "Treatment of animals",
-            "Welfare, Animal"
-          ],
-          "label": "Animal welfare"
+          "label": "Water resources development--United States"
         }
       },
       "source": {
-        "label": "Animals"
+        "definition": "Primary focus of measure is the supply and use of water and control of water flows; dams and reservoirs; floods and storm protection; droughts. Measures concerning water quality may fall under Environmental Protection policy area.",
+        "label": "Water Resources Development"
       },
       "sourceVocabulary": "CRS Policy Areas"
     },
@@ -399,7 +337,10 @@
             "Trade, International",
             "World trade"
           ],
-          "label": "International trade"
+          "label": "International trade",
+          "scopeNote": [
+            "Here are entered works on trade among nations. Works on foreign trade of specific countries, cities, etc. are entered under headings of the type [[place]--Commerce,] further subdivided by place, if appropriate. If so subdivided, a second heading is assigned with the place names in reverse positions, e.g. [1. Canada--Commerce--United States.  2. United States--Commerce--Canada.]"
+          ]
         },
         "f": {
           "alternate": [
@@ -441,6 +382,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is competitiveness, trade barriers and adjustment assistance; foreign loans and international monetary system; international banking; trade agreements and negotiations; customs enforcement, tariffs, and trade restrictions; foreign investment. Measures concerning border enforcement may fall under Immigration policy area.",
         "label": "Foreign Trade and International Finance"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -589,7 +531,10 @@
             "Fundamental rights",
             "Rights, Civil"
           ],
-          "label": "Civil rights"
+          "label": "Civil rights",
+          "scopeNote": [
+            "Here are entered works on citizens' rights as established by law and protected by constitution. Works on the rights of persons regardless of their legal, socioeconomic or cultural status and as recognized by the international community are entered under [Human rights.]"
+          ]
         },
         "c": {
           "alternate": [
@@ -829,82 +774,74 @@
     "r12": {
       "candidates": {
         "a": {
-          "label": "Taxation--United States--States"
+          "alternate": [
+            "Surgical operations"
+          ],
+          "label": "Operations, Surgical",
+          "scopeNote": [
+            "Here is entered literature relating to the risks and accidents of surgical operations, treatment of patients after operations, mortality, and other generalities. Works on the details of the operations themselves are entered under [Surgery, Operative.] Works relating especially to methods of securing asepsis are entered under [Surgery, Aseptic and antiseptic.]"
+          ]
         },
         "b": {
           "alternate": [
-            "Municipal taxation",
-            "Taxation, Local",
-            "Taxation, Municipal"
+            "Icebreaking operations"
           ],
-          "label": "Local taxation"
+          "label": "Ice breaking operations"
         },
         "c": {
           "alternate": [
-            "Crime and taxation"
+            "Covert investigation (Criminal investigation)",
+            "Covert operations (Criminal investigation)",
+            "Operations, Undercover",
+            "Sting operations"
           ],
-          "label": "Taxation and crime"
+          "label": "Undercover operations"
         },
         "d": {
           "alternate": [
-            "Islamic taxation",
-            "Muslim taxation",
-            "Taxation, Islamic",
-            "Taxation, Muslim"
+            "Operations, Concrete (Psychology)"
           ],
-          "label": "Taxation--Islamic countries"
+          "label": "Concrete operations (Psychology)"
         },
         "e": {
-          "alternate": [
-            "United States--Revenue",
-            "United States--Taxation"
-          ],
-          "label": "Taxation--United States"
+          "label": "Undercover operations--United States"
         },
         "f": {
           "alternate": [
-            "Pistols--Taxation",
-            "Revolvers--Taxation"
+            "Operations (Algebraic topology)"
           ],
-          "label": "Firearms--Taxation"
+          "label": "Cohomology operations"
         },
         "g": {
           "alternate": [
-            "Taxation of aliens",
-            "Taxation of noncitizens"
+            "Operations, Calculus of"
           ],
-          "label": "Noncitizens--Taxation"
+          "label": "Calculus of operations"
         },
         "h": {
           "alternate": [
-            "Admissions, Taxation of",
-            "Gate receipts, Taxation of",
-            "Taxation of admissions",
-            "Tickets of admission, Taxation of"
+            "Operations, Word processing"
           ],
-          "label": "Amusements--Taxation"
+          "label": "Word processing operations",
+          "scopeNote": [
+            "Here are entered works on the various word processing activities performed within an organization, using equipment and operators in either a centralized or a decentralized configuration."
+          ]
         },
         "i": {
           "alternate": [
-            "Graduated taxation",
-            "Proportional taxation",
-            "Taxation, Progressive"
+            "Operations, Dyer-Lashof"
           ],
-          "label": "Progressive taxation"
+          "label": "Dyer-Lashof operations"
         },
         "j": {
-          "alternate": [
-            "Double taxation--Law and legislation",
-            "International taxation (Double taxation)",
-            "Taxation, Double"
-          ],
-          "label": "Double taxation"
+          "label": "Contractors' operations"
         }
       },
       "source": {
-        "label": "Taxation"
+        "definition": "Federal government organization, management, and regulation, plus intergovernmental issues. Census and elections, as well as government efficiency and effectiveness.",
+        "label": "Government Operations"
       },
-      "sourceVocabulary": "CRS Policy Areas"
+      "sourceVocabulary": "GAO Topics"
     },
     "r13": {
       "candidates": {
@@ -918,7 +855,10 @@
           "alternate": [
             "Indian gaming"
           ],
-          "label": "Gambling on Indian reservations"
+          "label": "Gambling on Indian reservations",
+          "scopeNote": [
+            "Here are entered works on gambling taking place on Indian reservations without regard to the ethnicity of the participants, including works on reservation gambling enterprises owned by Indian tribes. Works on gambling by Indigenous participants are entered under [Indigenous peoples--Gambling.]"
+          ]
         },
         "c": {
           "alternate": [
@@ -933,7 +873,10 @@
             "Indian gaming",
             "Indians--Gambling"
           ],
-          "label": "Indigenous peoples--Gambling"
+          "label": "Indigenous peoples--Gambling",
+          "scopeNote": [
+            "Here are entered general works on gambling by Indigenous participants. Works on gambling by specific groups of Indigenous peoples or by members of specific tribes are entered under the heading for the group or tribe with the subdivision [Gambling,] e.g. [Igbo (African people)--Gambling.] Works on gambling taking place on Indian reservations without regard to the ethnicity of the participants, including works on reservation gambling enterprises owned by Indian tribes, are entered under [Gambling on Indian reservations.]"
+          ]
         },
         "e": {
           "alternate": [
@@ -1103,6 +1046,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is all aspects of transportation modes and conveyances, including funding and safety matters; Coast Guard; infrastructure development; travel and tourism. Measures concerning water resources and navigation projects may fall under Water Resources Development policy area.",
         "label": "Transportation and Public Works"
       },
       "sourceVocabulary": "CRS Policy Areas"

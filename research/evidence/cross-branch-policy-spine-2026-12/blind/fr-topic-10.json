@@ -28,6 +28,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is all aspects of income, excise, property, inheritance, and employment taxes; tax administration and collection. Measures concerning state and local finance may fall under Economics and Public Finance policy area.",
         "label": "Taxation"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -60,6 +61,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is art, literature, performing arts in all formats; arts and humanities funding; libraries, exhibitions, cultural centers; sound recording, motion pictures, television and film; cultural property and resources; cultural relations; and religion. Measures concerning intellectual property aspects of the arts may fall under Commerce policy area. Measures concerning religious freedom may fall under Civil Rights and Liberties, Minority Issues policy area.",
         "label": "Arts, Culture, Religion"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -124,6 +126,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is military operations and spending, facilities, procurement and weapons, personnel, intelligence; strategic materials; war and emergency powers; veterans’ issues. Measures concerning alliances and collective security, arms sales and military assistance, or arms control may fall under International Affairs policy area.",
         "label": "Armed Forces and National Security"
       },
       "sourceVocabulary": "CRS Policy Areas"

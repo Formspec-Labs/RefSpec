@@ -17,7 +17,10 @@
             "Food trade",
             "Food--Processing"
           ],
-          "label": "Food industry and trade"
+          "label": "Food industry and trade",
+          "scopeNote": [
+            "Here are entered works on the processing of food in general and on the marketing of processed food products. Works on the processing of specific kinds of food products are entered under the heading for the specific product with the subdivision Processing or under the heading for the industry. General works on the processing of agricultural products are entered under [Agricultural processing.] Works on a specific aspect or method of processing are entered under the heading for the specific process."
+          ]
         },
         "d": {
           "label": "Food service--Safety measures"
@@ -147,7 +150,10 @@
             "Commodities, Primary",
             "Primary products"
           ],
-          "label": "Primary commodities"
+          "label": "Primary commodities",
+          "scopeNote": [
+            "Here are entered works on raw materials and semifinished goods."
+          ]
         },
         "d": {
           "alternate": [
@@ -215,7 +221,10 @@
             "Labor output",
             "Productivity of labor"
           ],
-          "label": "Labor productivity"
+          "label": "Labor productivity",
+          "scopeNote": [
+            "Here are entered works on the units produced by workers in relation to a given effort or unit of time expended. Works on the hours that employees are at work are entered under [Hours of labor.] Works on the number of hours of labor necessary to accomplish a task are entered under [Labor time.]"
+          ]
         },
         "c": {
           "alternate": [
@@ -258,7 +267,10 @@
             "Illegal employment (Under-the-table employment)",
             "Unreported employment"
           ],
-          "label": "Under-the-table employment"
+          "label": "Under-the-table employment",
+          "scopeNote": [
+            "Here are entered works on employment that is not reported to the state in order to circumvent the law."
+          ]
         },
         "h": {
           "alternate": [
@@ -283,6 +295,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting hiring and composition of the workforce, wages and benefits, labor-management relations; occupational safety, personnel management, unemployment compensation, pensions. Measures concerning public-sector employment may fall under Government Operations and Politics policy area.",
         "label": "Labor and Employment"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -318,7 +331,10 @@
             "Treatment of animals",
             "Welfare, Animal"
           ],
-          "label": "Animal welfare"
+          "label": "Animal welfare",
+          "scopeNote": [
+            "Here are entered works on the protection and treatment of animals. Works on the inherent rights attributed to animals are entered under [Animal rights.]"
+          ]
         },
         "c": {
           "alternate": [
@@ -496,7 +512,10 @@
             "Commercial paper market",
             "Prime paper"
           ],
-          "label": "Commercial paper issues"
+          "label": "Commercial paper issues",
+          "scopeNote": [
+            "Here are entered works on short-term unsecured promissory notes issued by firms and for sale on the open market."
+          ]
         },
         "b": {
           "alternate": [

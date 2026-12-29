@@ -92,6 +92,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is public assistance and Social Security programs; social services matters, including community service, volunteer, and charitable activities. Measures concerning such health programs as Medicare and Medicaid may fall under Health policy area.",
         "label": "Social Welfare"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -157,6 +158,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is natural sciences, space exploration, research policy and funding, research and development, STEM education, scientific cooperation and communication; technology and cybersecurity policy, telecommunication, information technology; digital media, journalism. Measures concerning scientific education may fall under Education policy area.",
         "label": "Science, Technology, Communications"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -189,6 +191,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is emergency and disaster preparedness, response, recovery and mitigation; response to civil disturbances, natural and other disasters, including fires; emergency communications; security preparedness. Measures concerning public health emergencies may fall under Health policy area.",
         "label": "Emergency Management"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -352,6 +355,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is Members of Congress; general congressional oversight; congressional agencies, committees, personnel, and operations; legislative procedures; U.S. Capitol. Measures concerning oversight and investigation of specific matters may fall under the issue-specific relevant policy area.",
         "label": "Congress"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -384,6 +388,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is agricultural practices; agricultural prices and marketing; agricultural education; food assistance or nutrition programs; food industry, supply, and safety; aquaculture; horticulture and plants. Measures concerning international trade in agricultural products may fall under Foreign Trade and International Finance policy area. Measures concerning forests on public lands may fall under Public Lands and Natural Resources policy area.",
         "label": "Agriculture and Food"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -482,6 +487,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is home ownership; housing programs administration and funding; residential rehabilitation; regional planning, rural and urban development; affordable housing; homelessness; housing industry and construction; fair housing. Measures concerning mortgages and mortgage finance may fall under Finance and Financial Sector policy area.",
         "label": "Housing and Community Development"
       },
       "sourceVocabulary": "CRS Policy Areas"

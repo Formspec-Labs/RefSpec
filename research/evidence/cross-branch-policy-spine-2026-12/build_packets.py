@@ -88,6 +88,7 @@ class Term:
     definition: str = ""
     category: str = ""
     source: str = ""
+    scope_notes: tuple[str, ...] = ()
 
     def blind(self) -> dict:
         result = {"label": self.label}
@@ -95,6 +96,8 @@ class Term:
             result["alternate"] = self.alternate
         if self.definition:
             result["definition"] = self.definition
+        if self.scope_notes:
+            result["scopeNote"] = self.scope_notes
         return result
 
     def endpoint(self, scheme: str) -> dict:
@@ -119,8 +122,11 @@ def crs_terms(name: str) -> list[Term]:
         row = observations[concept["sourceObservation"]]
         iri = concept["id"]
         if concept["identityKind"] == "refspecSourceScoped":
-            # Atlas 3.1's loc-lst fallback keeps the exact sealed UUIDv7.
-            iri = "urn:ref:source-concept:v2:loc-lst:" + concept["localRecordId"].removeprefix("urn:uuid:")
+            namespace = {
+                "http://id.loc.gov/vocabulary/subjectSchemes/cgpa": "loc-cgpa",
+                "http://id.loc.gov/vocabulary/subjectSchemes/lst": "loc-lst",
+            }[concept["sourceScheme"]]
+            iri = f"urn:ref:source-concept:v2:{namespace}:" + concept["localRecordId"].removeprefix("urn:uuid:")
         elif concept["identityKind"] != "publisherConceptIri":
             raise ValueError(f"Unexpected CRS identity: {iri}")
         labels = [label["value"] for label in row["labels"] if label["language"] == "en"]
@@ -133,6 +139,7 @@ def crs_terms(name: str) -> list[Term]:
                 preferred,
                 view.release_id + ":atlas-3",
                 tuple(label for label in labels if label != preferred),
+                definition=row["definition"] if name == "policy-areas" else "",
                 category=row["category"],
                 source=row["id"],
             )
@@ -266,6 +273,25 @@ def lcsh_graphs(path: Path):
                 yield line, json.loads(raw)["@graph"]
 
 
+def lcsh_scope_notes(node: dict) -> tuple[str, ...]:
+    notes = []
+    for field in ("madsrdf:hasScopeNote", "skos:scopeNote", "madsrdf:note"):
+        values = node.get(field, [])
+        for value in values if isinstance(values, list) else [values]:
+            if isinstance(value, dict):
+                lang = value.get("@language", "en")
+                if lang.split("-")[0].lower() != "en":
+                    continue
+                value = value.get("@value")
+            if (
+                isinstance(value, str)
+                and value.strip()
+                and not value.lstrip().casefold().startswith(("use as a", "use under"))
+            ):
+                notes.append(value)
+    return tuple(dict.fromkeys(notes))
+
+
 def lcsh_terms(path: Path):
     for _, graph in lcsh_graphs(path):
         for node in graph:
@@ -286,6 +312,7 @@ def lcsh_terms(path: Path):
                     label,
                     LCSH_CONSOLIDATED_ATLAS_RELEASE_IRI,
                     tuple(sorted(alternate - {label})),
+                    scope_notes=lcsh_scope_notes(node),
                 )
 
 
@@ -399,22 +426,86 @@ def named(terms, label):
     return next(term for term in terms if term.label == label)
 
 
-def negative_pair(rng, sources, targets, target_scheme):
-    # Filter trivial collisions before random sampling. The draw is independent of the rank.
+def negative_pair(rng, sources, targets, rank, limit):
     for _ in range(1000):
         scheme, source = rng.choice(sources)
         target = rng.choice(targets)
-        source_words = set(words(source.label))
-        if not source_words.intersection(words(" ".join((target.label, *target.alternate)))):
-            return (scheme, source), target_scheme, target
-    raise ValueError("Could not sample a lexically disjoint control")
+        if target not in rank[source.id][:limit] and not set(words(source.label)).intersection(
+            words(" ".join((target.label, *target.alternate)))
+        ):
+            return (scheme, source), target
+    raise ValueError("Could not sample a lexically disjoint control outside the shortlist")
 
 
-def build() -> None:
-    tables, agency_digest = load_tables()
+def ablation_exposure(batch):
+    removed = {key.get("control", {}).get("removed") for _, key in batch} - {None}
+    return sum(target["id"] in removed for _, key in batch for target in key["candidates"].values())
+
+
+def separate_ablations(batches: list[list[tuple[dict, dict]]]) -> None:
+    """Move ablated rows between packets so their removed targets stay outside."""
+
+    proposed = [
+        (batch, position)
+        for batch in batches
+        for position, (_, key) in enumerate(batch)
+        if key.get("control", {}).get("kind") == "ablated"
+    ]
+    for batch, position in proposed:
+        if batch[position][1].get("control", {}).get("kind") != "ablated":
+            continue
+        before = ablation_exposure(batch)
+        if not before:
+            continue
+        for peer in batches:
+            if peer is batch:
+                continue
+            peer_before = ablation_exposure(peer)
+            for index, (_, key) in enumerate(peer):
+                if key.get("control", {}).get("kind") == "ablated":
+                    continue
+                batch[position], peer[index] = peer[index], batch[position]
+                if ablation_exposure(batch) + ablation_exposure(peer) < before + peer_before:
+                    break
+                batch[position], peer[index] = peer[index], batch[position]
+            else:
+                continue
+            break
+    if any(map(ablation_exposure, batches)):
+        raise ValueError("An ablated target is visible elsewhere in its packet")
+
+
+def distribute_crs_context(batches):
+    """Give every hub packet at least one corrected CRS definition."""
+
+    def is_crs(row):
+        return row[1]["source"]["scheme"] == "crs-policy-area"
+
+    for batch in batches:
+        if any(map(is_crs, batch)):
+            continue
+        for peer in batches:
+            if sum(map(is_crs, peer)) < 2:
+                continue
+            for index, row in enumerate(peer):
+                if not is_crs(row) or "control" in row[1]:
+                    continue
+                batch[0], peer[index] = peer[index], batch[0]
+                if not (ablation_exposure(batch) or ablation_exposure(peer)):
+                    break
+                batch[0], peer[index] = peer[index], batch[0]
+            else:
+                continue
+            break
+        else:
+            raise ValueError("Could not distribute the CRS definitions across the hub packets")
+
+
+def build(output: Path = HERE, *, inventories=None) -> dict:
+    tables, agency_digest = load_tables() if inventories is None else inventories
     agencies = tables["agency"]
     eligible, deferred, partition = entity_partition(tables["crs-entity"])
-    with (HERE / "deferred-entities.tsv").open("w", encoding="utf-8", newline="") as stream:
+    with (output / "deferred-entities.tsv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=DEFERRED_FIELDS, delimiter="\t", lineterminator="\n")
         writer.writeheader()
         writer.writerows(deferred)
@@ -465,9 +556,7 @@ def build() -> None:
             else:
                 targets = target_tables[target_scheme]
             for _ in range(10 if target_scheme == "agency" else 8):
-                source, _, target = negative_pair(rng, sources, targets, target_scheme)
-                while target in rank[source[1].id][:limit]:
-                    source, _, target = negative_pair(rng, sources, targets, target_scheme)
+                source, target = negative_pair(rng, sources, targets, rank, limit)
                 kind = "foreign" if foreign else ("org_random" if target_scheme == "agency" else "hub_random")
                 add(source, target_scheme, (*rank[source[1].id][: limit - 1], target), control=kind, planted=target)
 
@@ -499,16 +588,19 @@ def build() -> None:
         candidates = congress[term.id]
         add(("crs-entity", term), "agency", candidates, control="congress", planted=candidates[0])
 
-    (HERE / "blind").mkdir(exist_ok=True)
-    brief = HERE / "blind" / "brief.txt"
+    (output / "blind").mkdir(exist_ok=True)
+    brief = output / "blind" / "brief.txt"
     brief.write_text(BRIEF, encoding="utf-8")
     packet_keys = {}
     for target_scheme, rows in lists.items():
         rng.shuffle(rows)
-        for offset in range(0, len(rows), 16):
-            name = f"{target_scheme}-{offset // 16 + 1:02d}.json"
-            packet = HERE / "blind" / name
-            batch = rows[offset : offset + 16]
+        batches = [rows[offset : offset + 16] for offset in range(0, len(rows), 16)]
+        if target_scheme != "agency":
+            separate_ablations(batches)
+            distribute_crs_context(batches)
+        for index, batch in enumerate(batches, 1):
+            name = f"{target_scheme}-{index:02d}.json"
+            packet = output / "blind" / name
             scheme_names = {
                 "fr-topic": "Federal Register Topics",
                 "lcsh": "Library of Congress Subject Headings",
@@ -527,19 +619,16 @@ def build() -> None:
                 keyed_rows[row] = key
             write_json(packet, {"targetVocabulary": scheme_names[target_scheme], "rows": blind_rows})
             packet_keys[name] = {"sha256": sha256_digest(packet.read_bytes()), "rows": keyed_rows}
-    print(f"Hubs: {HUB_COUNTS}. Entity partition: {partition}. Controls: {dict(seen)}.")
-    write_json(
-        HERE / "key.json",
-        {
-            "schemaVersion": "2.0",
-            "briefSha256": sha256_digest(brief.read_bytes()),
-            "packets": packet_keys,
-            "inputs": input_pins(agency_digest),
-            "scope": partition,
-            # Preserve the original seal and retain the estimate for comparison.
-            "requestedScope": BLUEPRINT_PARTITION,
-        },
-    )
+    key = {
+        "schemaVersion": "2.0",
+        "briefSha256": sha256_digest(brief.read_bytes()),
+        "packets": packet_keys,
+        "inputs": input_pins(agency_digest),
+        "scope": partition,
+        "requestedScope": BLUEPRINT_PARTITION,
+    }
+    write_json(output / "key.json", key)
+    return key
 
 
 if __name__ == "__main__":

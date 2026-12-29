@@ -135,7 +135,10 @@
           "label": "In-flight entertainment systems"
         },
         "j": {
-          "label": "Entertainment events"
+          "label": "Entertainment events",
+          "scopeNote": [
+            "Here are entered works on various types of entertainment events treated collectively, including sports events, concerts, fairs, festivals, circuses, etc."
+          ]
         }
       },
       "source": {
@@ -194,7 +197,10 @@
             "Fundamental rights",
             "Rights, Civil"
           ],
-          "label": "Civil rights"
+          "label": "Civil rights",
+          "scopeNote": [
+            "Here are entered works on citizens' rights as established by law and protected by constitution. Works on the rights of persons regardless of their legal, socioeconomic or cultural status and as recognized by the international community are entered under [Human rights.]"
+          ]
         },
         "h": {
           "alternate": [
@@ -382,7 +388,10 @@
             "Energy resources",
             "Power supply"
           ],
-          "label": "Power resources"
+          "label": "Power resources",
+          "scopeNote": [
+            "Here are entered works on the available sources of mechanical power in general. Works on the physics and engineering aspects of power are entered under [Power (Mechanics).]"
+          ]
         },
         "f": {
           "alternate": [
@@ -404,13 +413,19 @@
           "alternate": [
             "Energy psychotherapy"
           ],
-          "label": "Energy psychology"
+          "label": "Energy psychology",
+          "scopeNote": [
+            "Here are entered works on a field that studies the relationship of the body's energy systems, including electrical activity of the nervous system, acupuncture meridians, chakras, and biofields, with emotions, behavior, and psychological health and seeks to harness bioenergy systems in the diagnosis and treatment of psychological problems."
+          ]
         },
         "i": {
           "alternate": [
             "Energy"
           ],
-          "label": "Power (Mechanics)"
+          "label": "Power (Mechanics)",
+          "scopeNote": [
+            "Here are entered works on the physics and engineering aspects of power. Works on the available sources of mechanical power in general are entered under [Power resources.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -419,7 +434,10 @@
             "Energy insecurity",
             "Security, Energy"
           ],
-          "label": "Energy security"
+          "label": "Energy security",
+          "scopeNote": [
+            "Here are entered works on physical and economic access to adequate energy."
+          ]
         }
       },
       "source": {
@@ -493,6 +511,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is natural sciences, space exploration, research policy and funding, research and development, STEM education, scientific cooperation and communication; technology and cybersecurity policy, telecommunication, information technology; digital media, journalism. Measures concerning scientific education may fall under Education policy area.",
         "label": "Science, Technology, Communications"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -520,7 +539,10 @@
             "Radio vision",
             "TV"
           ],
-          "label": "Television"
+          "label": "Television",
+          "scopeNote": [
+            "Here are entered general works on television and general technical works on equipment."
+          ]
         },
         "e": {
           "alternate": [
@@ -603,7 +625,10 @@
             "Screening for drug abuse",
             "Testing for drug abuse"
           ],
-          "label": "Drug testing"
+          "label": "Drug testing",
+          "scopeNote": [
+            "Here are entered works on testing to identify the personal use or misuse of drugs. Works on testing the effectiveness or safety of drugs are entered under [Drugs--Testing.] Technical works on chemical analysis to determine the composition or presence of drugs are entered under [Drugs--Analysis.]"
+          ]
         },
         "g": {
           "alternate": [
@@ -858,7 +883,10 @@
             "International migration",
             "Migration, International"
           ],
-          "label": "Emigration and immigration"
+          "label": "Emigration and immigration",
+          "scopeNote": [
+            "Here are entered works on migration across national borders in modern times. Works on the movement of population within the borders of a single country are entered under [Migration, Internal.] Works on the spread of population, largely in prehistoric times, are entered under [Human beings--Migrations.] Works on the mass migrations of peoples are entered under [Migrations of nations.]"
+          ]
         },
         "i": {
           "alternate": [
@@ -871,6 +899,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is administration of immigration and naturalization matters; immigration enforcement procedures; customs and border protection; refugees and asylum policies; travel and residence documentation for non-U.S. nationals, such as visas; foreign labor; benefits for immigrants. Measures concerning smuggling and trafficking of persons and controlled substances may fall under Crime and Law Enforcement policy area. Measures concerning refugees may fall under International Affairs policy area.",
         "label": "Immigration"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -895,7 +924,10 @@
             "Internal security sector",
             "National security sector"
           ],
-          "label": "Security sector"
+          "label": "Security sector",
+          "scopeNote": [
+            "Here are entered works that discuss those organizations and institutions that safeguard the state and protect its citizens from internal or external threats."
+          ]
         },
         "d": {
           "label": "Homeland in art"
@@ -905,7 +937,10 @@
             "Collective security",
             "International security"
           ],
-          "label": "Security, International"
+          "label": "Security, International",
+          "scopeNote": [
+            "This heading may be subdivided geographically only by regions comprising more than one country."
+          ]
         },
         "f": {
           "label": "Homeland in photography"
@@ -973,7 +1008,10 @@
             "Collective security",
             "International security"
           ],
-          "label": "Security, International"
+          "label": "Security, International",
+          "scopeNote": [
+            "This heading may be subdivided geographically only by regions comprising more than one country."
+          ]
         },
         "g": {
           "label": "Information technology--Security measures"
@@ -984,13 +1022,19 @@
             "Non-traditional security (Human security)",
             "Security, Human"
           ],
-          "label": "Human security"
+          "label": "Human security",
+          "scopeNote": [
+            "Here are entered works on the right of human beings to be free from social and political violence, including environmental, economic, food, health, personal, and political threats."
+          ]
         },
         "i": {
           "alternate": [
             "Security, Water"
           ],
-          "label": "Water security"
+          "label": "Water security",
+          "scopeNote": [
+            "Here are entered works on physical and economic access to adequate water. Works on water resources both superficial and underground, primarily for domestic, manufacturing, or agricultural purposes are entered under [Water-supply.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -1074,6 +1118,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is youth, amateur, college (including NCAA) and professional athletics; outdoor recreation; sports and recreation facilities. Measures concerning recreation areas may fall under Public Lands and Natural Resources policy area.",
         "label": "Sports and Recreation"
       },
       "sourceVocabulary": "CRS Policy Areas"

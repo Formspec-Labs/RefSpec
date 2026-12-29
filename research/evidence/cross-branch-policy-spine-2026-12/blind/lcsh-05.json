@@ -49,6 +49,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is Members of Congress; general congressional oversight; congressional agencies, committees, personnel, and operations; legislative procedures; U.S. Capitol. Measures concerning oversight and investigation of specific matters may fall under the issue-specific relevant policy area.",
         "label": "Congress"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -90,7 +91,10 @@
             "Peaceful coexistence",
             "World order"
           ],
-          "label": "International relations"
+          "label": "International relations",
+          "scopeNote": [
+            "Here are entered theoretical works on the relations among the nations of the world. Works on general political history and historical accounts of relations among nations are entered under [World politics.] Works on the foreign relations of an individual country are entered under the name of the country with the subdivision [Foreign relations.]"
+          ]
         },
         "g": {
           "alternate": [
@@ -126,6 +130,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting foreign aid, human rights, international law and organizations; national governance; passports for U.S. nationals; arms control; diplomacy and foreign officials; alliances and collective security. Measures concerning trade agreements, tariffs, foreign investments, and foreign loans may fall under Foreign Trade and International Finance policy area.",
         "label": "International Affairs"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -167,6 +172,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is regulation of pollution including from hazardous substances and radioactive releases; climate change and greenhouse gases; reclamation of abandoned mines; oil spills; algal blooms; hypoxia in water; environmental assessment and research; solid waste and recycling; ecology; protection of coastal zones; invasive species. Measures concerning energy exploration, efficiency, and conservation may fall under Energy policy area. Measures concerning black lung benefits for miners may fall under Labor and Employment policy area.",
         "label": "Environmental Protection"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -219,7 +225,10 @@
             "Insecurity, Food",
             "Security, Food"
           ],
-          "label": "Food security"
+          "label": "Food security",
+          "scopeNote": [
+            "Here are entered works on physical and economic access to adequate food. Economic works on the availability of food are entered under [Food supply.]"
+          ]
         },
         "f": {
           "alternate": [
@@ -247,7 +256,10 @@
             "Food carts",
             "Trucks, Food"
           ],
-          "label": "Food trucks"
+          "label": "Food trucks",
+          "scopeNote": [
+            "Here are entered works on vehicles from which food is sold to consumers. Works on refrigerated trucks used to transport food and other perishables are entered under [Refrigerated trucks.]"
+          ]
         },
         "i": {
           "alternate": [
@@ -304,7 +316,10 @@
             "Social welfare",
             "Social work"
           ],
-          "label": "Social service"
+          "label": "Social service",
+          "scopeNote": [
+            "Here are entered works on the methods employed in social work, public or private. Works on tax-supported welfare activities are entered under [Public welfare.] Works on privately supported welfare activities are entered under [Charities.] Works that discuss collectively the various policies, programs, services, and facilities to meet basic human needs relating to the quality of life, such as education, health, welfare, etc. are entered under [Human services.]"
+          ]
         },
         "d": {
           "alternate": [
@@ -320,7 +335,10 @@
             "Relief (Aid)",
             "Social welfare"
           ],
-          "label": "Charities"
+          "label": "Charities",
+          "scopeNote": [
+            "Here are entered works on privately supported welfare activities. Works on tax-supported welfare activities are entered under [Public welfare.] Works on the methods employed in social work, public or private, are entered under [Social service.] Works that discuss collectively the various policies, programs, services, and facilities to meet basic human needs relating to the quality of life, such as education, health, welfare, etc. are entered under [Human services.]"
+          ]
         },
         "e": {
           "alternate": [
@@ -363,7 +381,10 @@
             "Welfare (Public assistance)",
             "Welfare reform"
           ],
-          "label": "Public welfare"
+          "label": "Public welfare",
+          "scopeNote": [
+            "Here are entered works on tax-supported welfare activities. Works on privately supported welfare activities are entered under [Charities.] Works on the methods employed in social work, public or private, are entered under [Social service.] Works that discuss collectively the various policies, programs, services, and facilities to meet basic human needs relating to the quality of life, such as education, health, welfare, etc. are entered under [Human services.]"
+          ]
         },
         "i": {
           "alternate": [
@@ -382,6 +403,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is public assistance and Social Security programs; social services matters, including community service, volunteer, and charitable activities. Measures concerning such health programs as Medicare and Medicaid may fall under Health policy area.",
         "label": "Social Welfare"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -512,7 +534,10 @@
             "Assistance, Technological",
             "Technological assistance"
           ],
-          "label": "Technical assistance"
+          "label": "Technical assistance",
+          "scopeNote": [
+            "Here are entered works on technical assistance as a form of international aid. This heading may be subdivided geographically for works on technical assistance rendered to a specific place. Works on technical assistance originating in an individual region or country are entered under [Technical assistance] qualified by region or nationality, e.g. [Technical assistance, American.]"
+          ]
         },
         "f": {
           "label": "National Employ the Older Worker Week"
@@ -540,14 +565,20 @@
             "Nonimmigrant labor certification",
             "Worker certification, Foreign"
           ],
-          "label": "Foreign worker certification"
+          "label": "Foreign worker certification",
+          "scopeNote": [
+            "Here are entered works on the legal process by which it is determined that able, willing, and qualified workers cannot be found in a particular location for a particular job and that employing foreign workers will not adversely affect the wages and working conditions of similarly employed domestic workers."
+          ]
         },
         "j": {
           "alternate": [
             "Assistance, Medical",
             "Medical technical assistance"
           ],
-          "label": "Medical assistance"
+          "label": "Medical assistance",
+          "scopeNote": [
+            "Here are entered works on medical assistance as a form of international aid. This heading may be subdivided geographically for works on medical assistance rendered to a specific place. Works on medical assistance originating in an individual region or country are entered under [Medical assistance] qualified by region or nationality, e.g. [Medical assistance, American.]"
+          ]
         }
       },
       "source": {
@@ -563,7 +594,10 @@
             "Military crimes",
             "Offenses, Military"
           ],
-          "label": "Military offenses"
+          "label": "Military offenses",
+          "scopeNote": [
+            "Here are entered works on criminal offenses subject to adjudication by courts-martial. Works on the maintenance of discipline, military disciplinary power, and offenses subject to disciplinary action are entered under [Military discipline.]"
+          ]
         },
         "b": {
           "alternate": [
@@ -600,7 +634,10 @@
             "Surveying, Military",
             "Topography, Military"
           ],
-          "label": "Military topography"
+          "label": "Military topography",
+          "scopeNote": [
+            "Here are entered works on the detailed mapping or surveying of the features of an area for military purposes."
+          ]
         },
         "f": {
           "alternate": [
@@ -628,7 +665,10 @@
             "Military government courts",
             "Military tribunals"
           ],
-          "label": "Military courts"
+          "label": "Military courts",
+          "scopeNote": [
+            "Here are entered works on courts established to administer martial law, to try martial law violations, and to try prisoners of war. Works on courts established to try members of a country's armed forces for military offenses are entered under [Courts-martial and courts of inquiry.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -730,13 +770,19 @@
           "alternate": [
             "Religion, Primitive"
           ],
-          "label": "Religion"
+          "label": "Religion",
+          "scopeNote": [
+            "Here are entered works on the general concept of religion. Works on specific religions are entered under [Religions.]"
+          ]
         },
         "d": {
           "alternate": [
             "Religion, Civil"
           ],
-          "label": "Civil religion"
+          "label": "Civil religion",
+          "scopeNote": [
+            "Here are entered works describing a collection of shared national beliefs, symbols, and rituals that are borrowed from religion but free of association with any single religious sect and which function as a source of meaning and social solidarity."
+          ]
         },
         "e": {
           "alternate": [
@@ -755,7 +801,10 @@
             "Religion and women",
             "Women in religion"
           ],
-          "label": "Women and religion"
+          "label": "Women and religion",
+          "scopeNote": [
+            "Here are entered general works on the relationship between women and religion, including the involvement of women in religion. Works on the religious or devotional life of women are entered under [Women--Religious life.] Works on theology or religious doctrines concerning women are entered under [Women--Religious aspects.]"
+          ]
         },
         "h": {
           "alternate": [
@@ -791,10 +840,16 @@
             "Sociology of development",
             "Sociology of economic development"
           ],
-          "label": "Economic development--Sociological aspects"
+          "label": "Economic development--Sociological aspects",
+          "scopeNote": [
+            "Here are entered works on sociological theories applied to economic development."
+          ]
         },
         "c": {
-          "label": "Development economics"
+          "label": "Development economics",
+          "scopeNote": [
+            "Here are entered works on development economics as a branch of learning. This heading may be divided geographically for works on this branch of learning in a specific place."
+          ]
         },
         "d": {
           "label": "Economic development--History"
@@ -1051,7 +1106,10 @@
           "label": "Cantatas (Equal voices)"
         },
         "c": {
-          "label": "Equal pay for equal work"
+          "label": "Equal pay for equal work",
+          "scopeNote": [
+            "Here are entered works on equal pay for jobs that require identical skills, responsibilities, and effort. Works on comparable pay for jobs that require comparable skills, responsibilities, effort, and working conditions are entered under [Pay equity.]"
+          ]
         },
         "d": {
           "alternate": [
@@ -1100,7 +1158,10 @@
             "Equal employment opportunity",
             "Equal opportunity in employment"
           ],
-          "label": "Affirmative action programs"
+          "label": "Affirmative action programs",
+          "scopeNote": [
+            "Here are entered works on programs intended to provide opportunities for members of minority groups who are regarded as having suffered from discrimination. Works on the use of political institutions to reconcile interethnic differences and conflicts within multi-ethnic states are entered under [Ethnic accommodation.]"
+          ]
         }
       },
       "source": {
@@ -1147,7 +1208,10 @@
             "Natural resources--Comanagement",
             "Natural resources--Cooperative management"
           ],
-          "label": "Natural resources--Co-management"
+          "label": "Natural resources--Co-management",
+          "scopeNote": [
+            "Here are entered works on the shared management of natural resources between government agencies and local communities, including joint research projects."
+          ]
         },
         "f": {
           "alternate": [

@@ -19,7 +19,10 @@
             "Information resource management",
             "Information systems management"
           ],
-          "label": "Information resources management"
+          "label": "Information resources management",
+          "scopeNote": [
+            "Here are entered works on the coordination of information gathering and dissemination responsibilities."
+          ]
         },
         "d": {
           "label": "Information technology--Management--Congresses"
@@ -65,7 +68,10 @@
             "Audits",
             "Financial statements--Auditing"
           ],
-          "label": "Auditing"
+          "label": "Auditing",
+          "scopeNote": [
+            "Here are entered works on the examination of records, activities or processes for the purpose of determining conformity with prescribed criteria or to provide a basis for independent evaluation."
+          ]
         },
         "e": {
           "alternate": [
@@ -152,7 +158,10 @@
             "Slum clearance",
             "Urban housing"
           ],
-          "label": "Housing"
+          "label": "Housing",
+          "scopeNote": [
+            "Here are entered works on the social and economic aspects of housing. Works on the history and description of human shelters are entered under [Dwellings.] Works on the architectural aspects of residences are entered under [Architecture, Domestic.]"
+          ]
         },
         "g": {
           "alternate": [
@@ -195,7 +204,10 @@
             "Fundamental rights",
             "Rights, Civil"
           ],
-          "label": "Civil rights"
+          "label": "Civil rights",
+          "scopeNote": [
+            "Here are entered works on citizens' rights as established by law and protected by constitution. Works on the rights of persons regardless of their legal, socioeconomic or cultural status and as recognized by the international community are entered under [Human rights.]"
+          ]
         },
         "b": {
           "alternate": [
@@ -259,6 +271,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is discrimination on basis of race, ethnicity, age, sex, gender, health or disability; First Amendment rights; due process and equal protection; abortion rights; privacy. Measures concerning abortion rights and procedures may fall under Health policy area.",
         "label": "Civil Rights and Liberties, Minority Issues"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -331,7 +344,10 @@
             "Labor output",
             "Productivity of labor"
           ],
-          "label": "Labor productivity"
+          "label": "Labor productivity",
+          "scopeNote": [
+            "Here are entered works on the units produced by workers in relation to a given effort or unit of time expended. Works on the hours that employees are at work are entered under [Hours of labor.] Works on the number of hours of labor necessary to accomplish a task are entered under [Labor time.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -339,7 +355,10 @@
             "Illegal employment (Under-the-table employment)",
             "Unreported employment"
           ],
-          "label": "Under-the-table employment"
+          "label": "Under-the-table employment",
+          "scopeNote": [
+            "Here are entered works on employment that is not reported to the state in order to circumvent the law."
+          ]
         }
       },
       "source": {
@@ -375,7 +394,10 @@
             "Insecurity, Food",
             "Security, Food"
           ],
-          "label": "Food security"
+          "label": "Food security",
+          "scopeNote": [
+            "Here are entered works on physical and economic access to adequate food. Economic works on the availability of food are entered under [Food supply.]"
+          ]
         },
         "d": {
           "alternate": [
@@ -408,7 +430,10 @@
             "Food carts",
             "Trucks, Food"
           ],
-          "label": "Food trucks"
+          "label": "Food trucks",
+          "scopeNote": [
+            "Here are entered works on vehicles from which food is sold to consumers. Works on refrigerated trucks used to transport food and other perishables are entered under [Refrigerated trucks.]"
+          ]
         },
         "h": {
           "alternate": [
@@ -446,6 +471,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is agricultural practices; agricultural prices and marketing; agricultural education; food assistance or nutrition programs; food industry, supply, and safety; aquaculture; horticulture and plants. Measures concerning international trade in agricultural products may fall under Foreign Trade and International Finance policy area. Measures concerning forests on public lands may fall under Public Lands and Natural Resources policy area.",
         "label": "Agriculture and Food"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -533,7 +559,10 @@
             "Treatment of animals",
             "Welfare, Animal"
           ],
-          "label": "Animal welfare"
+          "label": "Animal welfare",
+          "scopeNote": [
+            "Here are entered works on the protection and treatment of animals. Works on the inherent rights attributed to animals are entered under [Animal rights.]"
+          ]
         },
         "i": {
           "alternate": [
@@ -557,6 +586,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is animal protection; human-animal relationships; wildlife conservation and habitat protection; veterinary medicine. Measures concerning endangered or threatened species may fall under Environmental Protection policy area. Measures concerning wildlife refuge matters may fall under Public Lands and Natural Resources policy area.",
         "label": "Animals"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -690,6 +720,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is budgetary matters such as appropriations, public debt, the budget process, government lending, and government accounts; monetary policy and inflation; economic development, performance, and economic theory.",
         "label": "Economics and Public Finance"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -753,7 +784,10 @@
             "Fee system (Taxation)",
             "Inland revenue"
           ],
-          "label": "Internal revenue"
+          "label": "Internal revenue",
+          "scopeNote": [
+            "Here are entered works on government revenues from any domestic source, usually considered to be any source other than tariffs."
+          ]
         }
       },
       "source": {
@@ -892,7 +926,10 @@
             "Trade, International",
             "World trade"
           ],
-          "label": "International trade"
+          "label": "International trade",
+          "scopeNote": [
+            "Here are entered works on trade among nations. Works on foreign trade of specific countries, cities, etc. are entered under headings of the type [[place]--Commerce,] further subdivided by place, if appropriate. If so subdivided, a second heading is assigned with the place names in reverse positions, e.g. [1. Canada--Commerce--United States.  2. United States--Commerce--Canada.]"
+          ]
         }
       },
       "source": {
@@ -923,13 +960,19 @@
             "Church--Mission",
             "Church--Purpose"
           ],
-          "label": "Mission of the church"
+          "label": "Mission of the church",
+          "scopeNote": [
+            "Here are entered works on the purpose of the church and its activities. General works on the activities and programs of missionaries and works on Christian missions are entered under [Missions.]"
+          ]
         },
         "e": {
           "alternate": [
             "Surgical operations"
           ],
-          "label": "Operations, Surgical"
+          "label": "Operations, Surgical",
+          "scopeNote": [
+            "Here is entered literature relating to the risks and accidents of surgical operations, treatment of patients after operations, mortality, and other generalities. Works on the details of the operations themselves are entered under [Surgery, Operative.] Works relating especially to methods of securing asepsis are entered under [Surgery, Aseptic and antiseptic.]"
+          ]
         },
         "f": {
           "alternate": [
@@ -961,7 +1004,10 @@
             "Mission communities",
             "Mission settlements"
           ],
-          "label": "Missionary settlements"
+          "label": "Missionary settlements",
+          "scopeNote": [
+            "Here are entered works on communities, typically rural, that have grown up around a mission church, and often include schools, trading posts, residences and medical facilities."
+          ]
         }
       },
       "source": {
@@ -982,7 +1028,10 @@
           "alternate": [
             "Families of emigrants"
           ],
-          "label": "Immigrant families"
+          "label": "Immigrant families",
+          "scopeNote": [
+            "Here are entered works on entire families who have emigrated, or families in which one or more members emigrated while others remained in the home country. When subdivided by place, the name of the place may designate either the country emigrated to or the home country of the immigrants."
+          ]
         },
         "c": {
           "alternate": [
@@ -1010,7 +1059,10 @@
             "Relationships, Family",
             "Structure, Family"
           ],
-          "label": "Families"
+          "label": "Families",
+          "scopeNote": [
+            "Here are entered works on the sociological concept and structure of families as well as works on the everyday life, interactions, and relationships of family members."
+          ]
         },
         "g": {
           "alternate": [
@@ -1039,6 +1091,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is child and family welfare, services, and relationships; marriage and family status; domestic violence and child abuse. Measures concerning public assistance programs or aging may fall under Social Welfare policy area.",
         "label": "Families"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -1166,7 +1219,10 @@
             "Social security--Retirement test",
             "Social security--Work clause"
           ],
-          "label": "Old age pensions--Retirement test"
+          "label": "Old age pensions--Retirement test",
+          "scopeNote": [
+            "Here are entered works on the provision in pension plans by which one's pension benefits are reduced in proportion as one's earned income increases."
+          ]
         },
         "h": {
           "label": "Phased retirement"

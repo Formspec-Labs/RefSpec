@@ -8,7 +8,10 @@
             "Internal security sector",
             "National security sector"
           ],
-          "label": "Security sector"
+          "label": "Security sector",
+          "scopeNote": [
+            "Here are entered works that discuss those organizations and institutions that safeguard the state and protect its citizens from internal or external threats."
+          ]
         },
         "b": {
           "label": "Informal sector (Economics)--Peru"
@@ -42,6 +45,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is U.S. banking and financial institutions regulation; consumer credit; bankruptcy and debt collection; financial services and investments; insurance; securities; real estate transactions; currency. Measures concerning financial crimes may fall under Crime and Law Enforcement. Measures concerning business and corporate finance may fall under Commerce policy area. Measures concerning international banking may fall under Foreign Trade and International Finance policy area.",
         "label": "Finance and Financial Sector"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -151,6 +155,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is regulation of pollution including from hazardous substances and radioactive releases; climate change and greenhouse gases; reclamation of abandoned mines; oil spills; algal blooms; hypoxia in water; environmental assessment and research; solid waste and recycling; ecology; protection of coastal zones; invasive species. Measures concerning energy exploration, efficiency, and conservation may fall under Energy policy area. Measures concerning black lung benefits for miners may fall under Labor and Employment policy area.",
         "label": "Environmental Protection"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -410,7 +415,10 @@
     "r07": {
       "candidates": {
         "a": {
-          "label": "Social sciences--United States"
+          "label": "Social sciences--United States",
+          "scopeNote": [
+            "Here are entered works on the discipline of social sciences in the United States."
+          ]
         },
         "b": {
           "alternate": [
@@ -420,10 +428,16 @@
             "Social science",
             "Social studies"
           ],
-          "label": "Social sciences"
+          "label": "Social sciences",
+          "scopeNote": [
+            "Here are entered general and comprehensive works on the various branches of learning that deal with the institutions and functioning of human society, including anthropology, criminology and law, economics, education, history, political science, and sociology."
+          ]
         },
         "c": {
-          "label": "Social sciences--History"
+          "label": "Social sciences--History",
+          "scopeNote": [
+            "Here are entered works on the history of social sciences as a discipline."
+          ]
         },
         "d": {
           "alternate": [
@@ -464,6 +478,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is policy sciences, history, matters related to the study of society. Measures concerning particular aspects of government functions may fall under Government Operations and Politics policy area.",
         "label": "Social Sciences and History"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -594,7 +609,10 @@
           "alternate": [
             "Purchase of small business enterprises"
           ],
-          "label": "Small business--Purchasing"
+          "label": "Small business--Purchasing",
+          "scopeNote": [
+            "Here are entered works on purchasing small business enterprises."
+          ]
         },
         "f": {
           "alternate": [
@@ -608,7 +626,10 @@
             "Small and medium-sized enterprises",
             "Small businesses"
           ],
-          "label": "Small business"
+          "label": "Small business",
+          "scopeNote": [
+            "Here are entered works on small independent enterprises as contrasted with \"big business.\""
+          ]
         },
         "g": {
           "label": "Small business--Accidents"
@@ -695,7 +716,10 @@
             "Urban community development",
             "Urban economic development"
           ],
-          "label": "Community development, Urban"
+          "label": "Community development, Urban",
+          "scopeNote": [
+            "Here are entered general works on urban community development and works limited to urban community development in regions, counties, states, etc. Works on community development in individual cities, city regions, or metropolitan areas are entered under the heading [Community development] with local subdivision."
+          ]
         }
       },
       "source": {
@@ -781,7 +805,10 @@
             "Environmental stewardship",
             "Stewardship, Environmental"
           ],
-          "label": "Environmental management"
+          "label": "Environmental management",
+          "scopeNote": [
+            "Here are entered works on a multidisciplinary approach to the environmentally sound use and management of natural resources by applying principles from ecological engineering, environmental engineering, planning, environmental economics, and environmental law."
+          ]
         }
       },
       "source": {
@@ -798,7 +825,10 @@
             "Fashions, Antique",
             "Vintage apparel"
           ],
-          "label": "Vintage clothing"
+          "label": "Vintage clothing",
+          "scopeNote": [
+            "Here are entered works on old clothing, usually 20th century, which is purchased, reproduced, or collected because it represents a bygone fashion era and a quality of workmanship not always found in contemporary clothing."
+          ]
         },
         "b": {
           "label": "Printed fashion apparel industry"
@@ -862,7 +892,10 @@
             "Dressing (Clothing)",
             "Garments"
           ],
-          "label": "Clothing and dress"
+          "label": "Clothing and dress",
+          "scopeNote": [
+            "Here are entered works on the utilitarian aspects of clothing, including works on how to dress.  Works on clothing treated as an artistic object, as well as works on clothing created for the stage, screen, or special events, are entered under [Costume.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -1007,7 +1040,10 @@
             "Peaceful coexistence",
             "World order"
           ],
-          "label": "International relations"
+          "label": "International relations",
+          "scopeNote": [
+            "Here are entered theoretical works on the relations among the nations of the world. Works on general political history and historical accounts of relations among nations are entered under [World politics.] Works on the foreign relations of an individual country are entered under the name of the country with the subdivision [Foreign relations.]"
+          ]
         },
         "i": {
           "label": "Consumer affairs directors"

@@ -36,7 +36,10 @@
             "Collective security",
             "International security"
           ],
-          "label": "Security, International"
+          "label": "Security, International",
+          "scopeNote": [
+            "This heading may be subdivided geographically only by regions comprising more than one country."
+          ]
         },
         "h": {
           "label": "Homeland in literature"
@@ -47,7 +50,10 @@
             "Internal security sector",
             "National security sector"
           ],
-          "label": "Security sector"
+          "label": "Security sector",
+          "scopeNote": [
+            "Here are entered works that discuss those organizations and institutions that safeguard the state and protect its citizens from internal or external threats."
+          ]
         },
         "j": {
           "alternate": [
@@ -55,7 +61,10 @@
             "Heimatfilms",
             "Homeland films"
           ],
-          "label": "Heimatfilme"
+          "label": "Heimatfilme",
+          "scopeNote": [
+            "Here are entered works on films produced in Germany that present an idealized view of country life in southern Germany."
+          ]
         }
       },
       "source": {
@@ -113,6 +122,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is emergency and disaster preparedness, response, recovery and mitigation; response to civil disturbances, natural and other disasters, including fires; emergency communications; security preparedness. Measures concerning public health emergencies may fall under Health policy area.",
         "label": "Emergency Management"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -134,7 +144,10 @@
             "Peaceful coexistence",
             "World order"
           ],
-          "label": "International relations"
+          "label": "International relations",
+          "scopeNote": [
+            "Here are entered theoretical works on the relations among the nations of the world. Works on general political history and historical accounts of relations among nations are entered under [World politics.] Works on the foreign relations of an individual country are entered under the name of the country with the subdivision [Foreign relations.]"
+          ]
         },
         "c": {
           "label": "United States--Foreign relations"
@@ -143,7 +156,10 @@
           "alternate": [
             "United States--Relations--Foreign countries"
           ],
-          "label": "United States--Relations"
+          "label": "United States--Relations",
+          "scopeNote": [
+            "If further subdivided by place, additional subject entry is made with the two place names in reversed position, e.g. [1. United States--Relations--Canada.  2. Canada--Relations--United States.]"
+          ]
         },
         "e": {
           "label": "Moldova--Foreign relations"
@@ -208,7 +224,10 @@
           "alternate": [
             "IT (Information technology)"
           ],
-          "label": "Information technology"
+          "label": "Information technology",
+          "scopeNote": [
+            "Here are entered works on the acquisition, processing, storage and dissemination of vocal, pictorial, textual and numeric information by microelectronics, computers and telecommunication."
+          ]
         },
         "j": {
           "alternate": [
@@ -263,7 +282,10 @@
             "Bankruptcy, National",
             "National bankruptcy"
           ],
-          "label": "State bankruptcy"
+          "label": "State bankruptcy",
+          "scopeNote": [
+            "Here are entered works on the bankruptcy of national governments. Works on bankruptcy of subnational state or provincial governments are entered under [State government bankruptcy.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -331,7 +353,10 @@
             "Social security--Retirement test",
             "Social security--Work clause"
           ],
-          "label": "Old age pensions--Retirement test"
+          "label": "Old age pensions--Retirement test",
+          "scopeNote": [
+            "Here are entered works on the provision in pension plans by which one's pension benefits are reduced in proportion as one's earned income increases."
+          ]
         },
         "j": {
           "alternate": [
@@ -390,7 +415,10 @@
             "Administration of criminal justice",
             "Criminal justice, Administration of--Law and legislation"
           ],
-          "label": "Criminal justice, Administration of"
+          "label": "Criminal justice, Administration of",
+          "scopeNote": [
+            "Here are entered works on the criminal justice system. Works on the discipline that studies the causes, detection and prevention of crime, and the treatment or punishment of criminals, are entered under [Criminology.] Works on the occurrence of crime are entered under [Crime.]"
+          ]
         },
         "g": {
           "alternate": [
@@ -406,7 +434,10 @@
             "Restitution (Criminal justice)",
             "Restitution for victims of crime"
           ],
-          "label": "Reparation (Criminal justice)"
+          "label": "Reparation (Criminal justice)",
+          "scopeNote": [
+            "Here are entered works on the process by which individual criminal offenders make good for the damages caused by their crimes."
+          ]
         },
         "i": {
           "alternate": [
@@ -443,7 +474,10 @@
             "Illegal employment (Under-the-table employment)",
             "Unreported employment"
           ],
-          "label": "Under-the-table employment"
+          "label": "Under-the-table employment",
+          "scopeNote": [
+            "Here are entered works on employment that is not reported to the state in order to circumvent the law."
+          ]
         },
         "c": {
           "alternate": [
@@ -485,7 +519,10 @@
             "Labor output",
             "Productivity of labor"
           ],
-          "label": "Labor productivity"
+          "label": "Labor productivity",
+          "scopeNote": [
+            "Here are entered works on the units produced by workers in relation to a given effort or unit of time expended. Works on the hours that employees are at work are entered under [Hours of labor.] Works on the number of hours of labor necessary to accomplish a task are entered under [Labor time.]"
+          ]
         },
         "i": {
           "alternate": [
@@ -503,6 +540,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting hiring and composition of the workforce, wages and benefits, labor-management relations; occupational safety, personnel management, unemployment compensation, pensions. Measures concerning public-sector employment may fall under Government Operations and Politics policy area.",
         "label": "Labor and Employment"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -539,7 +577,10 @@
           "alternate": [
             "Public coal lands"
           ],
-          "label": "Coal lands"
+          "label": "Coal lands",
+          "scopeNote": [
+            "Here are entered works on lands in the public domain that contain coal."
+          ]
         },
         "f": {
           "alternate": [
@@ -577,6 +618,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is natural areas (including wilderness); lands under government jurisdiction (e.g., national parks, national forests, and monuments); land use practices and policies; parks, monuments, and historic sites; fisheries and marine resources; wildfire mitigation and disaster relief on federal lands. Measures concerning energy supplies and production may fall under Energy policy area.",
         "label": "Public Lands and Natural Resources"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -630,7 +672,10 @@
           "label": "Home entertainment systems"
         },
         "i": {
-          "label": "Entertainment events"
+          "label": "Entertainment events",
+          "scopeNote": [
+            "Here are entered works on various types of entertainment events treated collectively, including sports events, concerts, fairs, festivals, circuses, etc."
+          ]
         },
         "j": {
           "label": "Information technology--United States--Management"
@@ -649,7 +694,10 @@
             "Heimatfilms",
             "Homeland films"
           ],
-          "label": "Heimatfilme"
+          "label": "Heimatfilme",
+          "scopeNote": [
+            "Here are entered works on films produced in Germany that present an idealized view of country life in southern Germany."
+          ]
         },
         "b": {
           "label": "Homeland in photography"
@@ -665,7 +713,10 @@
             "Collective security",
             "International security"
           ],
-          "label": "Security, International"
+          "label": "Security, International",
+          "scopeNote": [
+            "This heading may be subdivided geographically only by regions comprising more than one country."
+          ]
         },
         "f": {
           "label": "Homeland in art"
@@ -696,7 +747,10 @@
             "Internal security sector",
             "National security sector"
           ],
-          "label": "Security sector"
+          "label": "Security sector",
+          "scopeNote": [
+            "Here are entered works that discuss those organizations and institutions that safeguard the state and protect its citizens from internal or external threats."
+          ]
         }
       },
       "source": {
@@ -756,7 +810,10 @@
           "alternate": [
             "Consumer-directed health care"
           ],
-          "label": "Consumer-driven health care"
+          "label": "Consumer-driven health care",
+          "scopeNote": [
+            "Here are entered works on a system of health care aimed at controlling costs and improving quality by encouraging greater decision making on the part of patients through the provision of flexible health insurance plans, tax-sheltered savings accounts for health expenses, and more information about services."
+          ]
         },
         "g": {
           "alternate": [
@@ -792,7 +849,10 @@
           "alternate": [
             "PHC (Primary health care)"
           ],
-          "label": "Primary health care"
+          "label": "Primary health care",
+          "scopeNote": [
+            "Here are entered works on essential health care made universally accessible to individuals and families in the community by means acceptable to them, through their participation, and at a cost that the community and country can afford. Works on basic or general health care provided usually by a family or general practitioner, internist, pediatrician, obstetrician, gynecologist, physicians' assistant, or nurse practitioner, are entered under [Primary care (Medicine).]"
+          ]
         }
       },
       "source": {
@@ -837,7 +897,10 @@
             "Natural resources--Comanagement",
             "Natural resources--Cooperative management"
           ],
-          "label": "Natural resources--Co-management"
+          "label": "Natural resources--Co-management",
+          "scopeNote": [
+            "Here are entered works on the shared management of natural resources between government agencies and local communities, including joint research projects."
+          ]
         },
         "e": {
           "label": "Natural resources--United States"

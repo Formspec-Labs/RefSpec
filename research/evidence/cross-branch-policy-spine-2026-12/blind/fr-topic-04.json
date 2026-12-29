@@ -221,6 +221,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is agricultural practices; agricultural prices and marketing; agricultural education; food assistance or nutrition programs; food industry, supply, and safety; aquaculture; horticulture and plants. Measures concerning international trade in agricultural products may fall under Foreign Trade and International Finance policy area. Measures concerning forests on public lands may fall under Public Lands and Natural Resources policy area.",
         "label": "Agriculture and Food"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -286,6 +287,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting foreign aid, human rights, international law and organizations; national governance; passports for U.S. nationals; arms control; diplomacy and foreign officials; alliances and collective security. Measures concerning trade agreements, tariffs, foreign investments, and foreign loans may fall under Foreign Trade and International Finance policy area.",
         "label": "International Affairs"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -415,6 +417,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is competitiveness, trade barriers and adjustment assistance; foreign loans and international monetary system; international banking; trade agreements and negotiations; customs enforcement, tariffs, and trade restrictions; foreign investment. Measures concerning border enforcement may fall under Immigration policy area.",
         "label": "Foreign Trade and International Finance"
       },
       "sourceVocabulary": "CRS Policy Areas"

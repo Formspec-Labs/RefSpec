@@ -94,6 +94,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is elementary, secondary, or higher education including special education and matters of academic performance, school administration, teaching, educational costs, and student aid (including federal student loans). Measures concerning college sports (including NCAA) may fall under Sports and Recreation policy area.",
         "label": "Education"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -255,6 +256,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is policy sciences, history, matters related to the study of society. Measures concerning particular aspects of government functions may fall under Government Operations and Politics policy area.",
         "label": "Social Sciences and History"
       },
       "sourceVocabulary": "CRS Policy Areas"

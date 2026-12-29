@@ -3,35 +3,35 @@
     "r01": {
       "candidates": {
         "a": {
-          "label": "Advance care planning"
+          "label": "Adhesives"
         },
         "b": {
-          "label": "Health care"
+          "label": "Accountants"
         },
         "c": {
-          "label": "Adoption and foster care"
+          "label": "Accounting"
         },
         "d": {
-          "label": "Health"
+          "label": "Administrative practice and procedure"
         },
         "e": {
-          "label": "Hospice care"
+          "label": "Actuaries, Joint Board for the Enrollment of"
         },
         "f": {
-          "label": "Home health care"
+          "label": "Acreage allotments"
         },
         "g": {
-          "label": "Health statistics"
+          "label": "Acid rain"
         },
         "h": {
-          "label": "Day care"
+          "label": "Technology Administration, Commerce Department"
         }
       },
       "source": {
-        "definition": "Health care services, facilities, personnel, costs, insurance, and reform. Federal programs such as Medicare, Medicaid, and the military and veterans’ health systems.",
-        "label": "Health Care"
+        "definition": "Primary focus of measure is business investment, development, regulation; small business; consumer affairs; competition and restrictive trade practices; manufacturing, distribution, retail; marketing; intellectual property. Measures concerning international competitiveness and restrictions on imports and exports may fall under Foreign Trade and International Finance policy area.",
+        "label": "Commerce"
       },
-      "sourceVocabulary": "GAO Topics"
+      "sourceVocabulary": "CRS Policy Areas"
     },
     "r02": {
       "candidates": {

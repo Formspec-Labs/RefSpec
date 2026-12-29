@@ -92,6 +92,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is science or practice of the diagnosis, treatment, and prevention of disease; health services administration and funding, including such programs as Medicare and Medicaid; health personnel and medical education; drug use, safety, treatment, and research; health care coverage and insurance; health facilities. Measures concerning controlled substances and drug trafficking may fall under Crime and Law Enforcement policy area.",
         "label": "Health"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -316,6 +317,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is the supply and use of water and control of water flows; dams and reservoirs; floods and storm protection; droughts. Measures concerning water quality may fall under Environmental Protection policy area.",
         "label": "Water Resources Development"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -509,6 +511,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is natural areas (including wilderness); lands under government jurisdiction (e.g., national parks, national forests, and monuments); land use practices and policies; parks, monuments, and historic sites; fisheries and marine resources; wildfire mitigation and disaster relief on federal lands. Measures concerning energy supplies and production may fall under Energy policy area.",
         "label": "Public Lands and Natural Resources"
       },
       "sourceVocabulary": "CRS Policy Areas"

@@ -7,59 +7,209 @@
     "org_random": 10,
     "wrong_bureau": 10
   },
-  "folded": {
-    "fn": 0,
-    "forbiddenAgencyAdmissions": 0,
-    "fp": 0,
+  "criterion": "mapping_admission_v2_related_not_eligible",
+  "mappingAdmission": {
+    "folded": {
+      "abstainedNegatives": 0,
+      "fn": 0,
+      "forbiddenAgencyAdmissions": 0,
+      "fp": 0,
+      "passed": true,
+      "precision": 1.0,
+      "recall": 1.0,
+      "specificity": 1.0,
+      "strictRandomMisses": 0,
+      "tn": 62,
+      "tp": 15,
+      "unrejectedNegatives": 0,
+      "wrongPositiveRelation": 0
+    },
     "passed": true,
     "precision": 1.0,
     "recall": 1.0,
-    "specificity": 1.0,
-    "tn": 62,
-    "tp": 16,
-    "wrongPositiveRelation": 0
-  },
-  "packetCount": 32,
-  "reviewers": {
-    "codex-sol": {
-      "metrics": {
-        "fn": 0,
-        "forbiddenAgencyAdmissions": 0,
-        "fp": 0,
-        "passed": true,
-        "precision": 1.0,
-        "recall": 1.0,
-        "specificity": 1.0,
-        "tn": 62,
-        "tp": 16,
-        "wrongPositiveRelation": 0
+    "reviewers": {
+      "codex-sol": {
+        "metrics": {
+          "abstainedNegatives": 0,
+          "fn": 0,
+          "forbiddenAgencyAdmissions": 0,
+          "fp": 0,
+          "passed": true,
+          "precision": 1.0,
+          "recall": 1.0,
+          "specificity": 1.0,
+          "strictRandomMisses": 0,
+          "tn": 62,
+          "tp": 15,
+          "unrejectedNegatives": 0,
+          "wrongPositiveRelation": 0
+        },
+        "packets": 32
       },
-      "packets": 32
+      "gemini-neon-high": {
+        "metrics": {
+          "abstainedNegatives": 0,
+          "fn": 0,
+          "forbiddenAgencyAdmissions": 0,
+          "fp": 0,
+          "passed": true,
+          "precision": 1.0,
+          "recall": 1.0,
+          "specificity": 1.0,
+          "strictRandomMisses": 0,
+          "tn": 62,
+          "tp": 15,
+          "unrejectedNegatives": 0,
+          "wrongPositiveRelation": 0
+        },
+        "packets": 32
+      }
     },
-    "gemini-neon-high": {
-      "metrics": {
-        "fn": 0,
-        "forbiddenAgencyAdmissions": 0,
-        "fp": 0,
-        "passed": true,
-        "precision": 1.0,
-        "recall": 1.0,
-        "specificity": 1.0,
-        "tn": 62,
-        "tp": 16,
-        "wrongPositiveRelation": 0
+    "specificity": 1.0
+  },
+  "maskedAblatedControls": [
+    {
+      "candidate": "fr-topic-06-r11-c",
+      "letter": "c",
+      "packet": "fr-topic-06.json",
+      "reason": "CRS describes a policy area focused on civil and general legal matters and explicitly distinguishes criminal procedure and law enforcement. Military law includes military criminal justice and discipline, so it is associated with this policy area without being strictly contained by it.",
+      "row": "r11",
+      "sourceDefinition": "Primary focus of measure is matters affecting civil actions and administrative remedies, courts and judicial administration, general constitutional issues, dispute resolution, including mediation and arbitration. Measures concerning specific constitutional amendments may fall under the policy area relevant to the subject matter of the amendment (e.g., Education). Measures concerning criminal procedure and law enforcement may fall under Crime and Law Enforcement policy area.",
+      "sourceId": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7207-8928-11b57baf0261",
+      "sourceLabel": "Law",
+      "targetId": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-776b-8366-cc9b13ed73aa",
+      "targetLabel": "Military law",
+      "verdicts": {
+        "google": "related",
+        "openai": "related"
+      }
+    }
+  ],
+  "originalProtocolStrictUnrelated": {
+    "folded": {
+      "abstainedNegatives": 0,
+      "fn": 1,
+      "forbiddenAgencyAdmissions": 0,
+      "fp": 0,
+      "passed": false,
+      "precision": 0.7894736842105263,
+      "recall": 0.9375,
+      "specificity": 0.9354838709677419,
+      "strictRandomMisses": 4,
+      "tn": 58,
+      "tp": 15,
+      "unrejectedNegatives": 0,
+      "wrongPositiveRelation": 0
+    },
+    "passed": false,
+    "precision": 0.7894736842105263,
+    "reviewers": {
+      "codex-sol": {
+        "metrics": {
+          "abstainedNegatives": 0,
+          "fn": 1,
+          "forbiddenAgencyAdmissions": 0,
+          "fp": 0,
+          "passed": false,
+          "precision": 0.8333333333333334,
+          "recall": 0.9375,
+          "specificity": 0.9516129032258065,
+          "strictRandomMisses": 3,
+          "tn": 59,
+          "tp": 15,
+          "unrejectedNegatives": 0,
+          "wrongPositiveRelation": 0
+        },
+        "packets": 32
       },
-      "packets": 32
+      "gemini-neon-high": {
+        "metrics": {
+          "abstainedNegatives": 0,
+          "fn": 1,
+          "forbiddenAgencyAdmissions": 0,
+          "fp": 0,
+          "passed": false,
+          "precision": 0.8823529411764706,
+          "recall": 0.9375,
+          "specificity": 0.967741935483871,
+          "strictRandomMisses": 2,
+          "tn": 60,
+          "tp": 15,
+          "unrejectedNegatives": 0,
+          "wrongPositiveRelation": 0
+        },
+        "packets": 32
+      }
+    },
+    "strictRandomUnrelated": {
+      "codex": 23,
+      "foldedAdjudicatedRelatedOnRandom": 1,
+      "foldedBothUnrelated": 22,
+      "gemini": 24,
+      "total": 26
     }
   },
+  "packetCount": 32,
   "schemaVersion": "2.0",
   "status": "passed",
-  "strictRandomUnrelated": {
-    "codex": 21,
-    "foldedAdjudicatedRelatedOnRandom": 2,
-    "foldedBothUnrelated": 21,
-    "gemini": 24,
-    "total": 26
-  },
-  "threshold": 0.95
+  "threshold": 0.95,
+  "unmaskedMappingAdmission": {
+    "folded": {
+      "abstainedNegatives": 0,
+      "fn": 1,
+      "forbiddenAgencyAdmissions": 0,
+      "fp": 0,
+      "passed": false,
+      "precision": 1.0,
+      "recall": 0.9375,
+      "specificity": 1.0,
+      "strictRandomMisses": 0,
+      "tn": 62,
+      "tp": 15,
+      "unrejectedNegatives": 0,
+      "wrongPositiveRelation": 0
+    },
+    "passed": false,
+    "precision": 1.0,
+    "recall": 0.9375,
+    "reviewers": {
+      "codex-sol": {
+        "metrics": {
+          "abstainedNegatives": 0,
+          "fn": 1,
+          "forbiddenAgencyAdmissions": 0,
+          "fp": 0,
+          "passed": false,
+          "precision": 1.0,
+          "recall": 0.9375,
+          "specificity": 1.0,
+          "strictRandomMisses": 0,
+          "tn": 62,
+          "tp": 15,
+          "unrejectedNegatives": 0,
+          "wrongPositiveRelation": 0
+        },
+        "packets": 32
+      },
+      "gemini-neon-high": {
+        "metrics": {
+          "abstainedNegatives": 0,
+          "fn": 1,
+          "forbiddenAgencyAdmissions": 0,
+          "fp": 0,
+          "passed": false,
+          "precision": 1.0,
+          "recall": 0.9375,
+          "specificity": 1.0,
+          "strictRandomMisses": 0,
+          "tn": 62,
+          "tp": 15,
+          "unrejectedNegatives": 0,
+          "wrongPositiveRelation": 0
+        },
+        "packets": 32
+      }
+    },
+    "specificity": 1.0
+  }
 }

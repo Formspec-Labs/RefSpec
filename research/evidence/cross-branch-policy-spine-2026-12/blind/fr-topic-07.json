@@ -126,6 +126,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is all sources and supplies of energy, including renewable energy sources (e.g., solar and wind), oil and gas, coal, nuclear power; energy efficiency and conservation; costs, prices, and revenues; electric power transmission; public utility matters; hydropower.",
         "label": "Energy"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -255,6 +256,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting foreign aid, human rights, international law and organizations; national governance; passports for U.S. nationals; arms control; diplomacy and foreign officials; alliances and collective security. Measures concerning trade agreements, tariffs, foreign investments, and foreign loans may fall under Foreign Trade and International Finance policy area.",
         "label": "International Affairs"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -415,6 +417,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is administration of immigration and naturalization matters; immigration enforcement procedures; customs and border protection; refugees and asylum policies; travel and residence documentation for non-U.S. nationals, such as visas; foreign labor; benefits for immigrants. Measures concerning smuggling and trafficking of persons and controlled substances may fall under Crime and Law Enforcement policy area. Measures concerning refugees may fall under International Affairs policy area.",
         "label": "Immigration"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -479,6 +482,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is science or practice of the diagnosis, treatment, and prevention of disease; health services administration and funding, including such programs as Medicare and Medicaid; health personnel and medical education; drug use, safety, treatment, and research; health care coverage and insurance; health facilities. Measures concerning controlled substances and drug trafficking may fall under Crime and Law Enforcement policy area.",
         "label": "Health"
       },
       "sourceVocabulary": "CRS Policy Areas"

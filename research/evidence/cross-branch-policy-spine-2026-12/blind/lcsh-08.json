@@ -38,6 +38,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is the supply and use of water and control of water flows; dams and reservoirs; floods and storm protection; droughts. Measures concerning water quality may fall under Environmental Protection policy area.",
         "label": "Water Resources Development"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -76,7 +77,10 @@
           "alternate": [
             "Torts, Constitutional"
           ],
-          "label": "Constitutional torts"
+          "label": "Constitutional torts",
+          "scopeNote": [
+            "Here are entered works on constitutional violations against private citizens by agents of a government for which private citizens may seek damages or redress."
+          ]
         },
         "i": {
           "label": "Torts--Brazil"
@@ -198,7 +202,10 @@
             "Guns",
             "Small arms"
           ],
-          "label": "Firearms"
+          "label": "Firearms",
+          "scopeNote": [
+            "Here are entered works on small arms. Works on large guns such as cannons are entered under [Ordnance.]"
+          ]
         },
         "g": {
           "alternate": [
@@ -211,7 +218,10 @@
           "alternate": [
             "Guns, Submachine"
           ],
-          "label": "Submachine guns"
+          "label": "Submachine guns",
+          "scopeNote": [
+            "Here are entered works on hand- or shoulder-held full-automatic weapons using pistol ammunition. Works on modern military light shoulder weapons, with selective-fire or full-automatic capability, using reduced-size and -range rifle ammunition are entered under [Assault rifles.]"
+          ]
         },
         "i": {
           "alternate": [
@@ -335,7 +345,10 @@
             "International migration",
             "Migration, International"
           ],
-          "label": "Emigration and immigration"
+          "label": "Emigration and immigration",
+          "scopeNote": [
+            "Here are entered works on migration across national borders in modern times. Works on the movement of population within the borders of a single country are entered under [Migration, Internal.] Works on the spread of population, largely in prehistoric times, are entered under [Human beings--Migrations.] Works on the mass migrations of peoples are entered under [Migrations of nations.]"
+          ]
         },
         "i": {
           "alternate": [
@@ -385,7 +398,10 @@
           "label": "Space industrialization"
         },
         "d": {
-          "label": "Space"
+          "label": "Space",
+          "scopeNote": [
+            "Here are entered works on the unbounded three-dimensional region in which all matter exists. Works on the space outside Earth's atmosphere are entered under [Outer space.]"
+          ]
         },
         "e": {
           "alternate": [
@@ -410,20 +426,29 @@
             "Space communities",
             "Space habitats"
           ],
-          "label": "Space colonies"
+          "label": "Space colonies",
+          "scopeNote": [
+            "Here are entered works dealing with communities established in space or on natural extraterrestrial bodies. Works dealing with manned installations existing for specific functions on natural extraterrestrial bodies are entered under [Extraterrestrial bases.] Works dealing with manned installations existing for specific functions, such as servicing space ships, etc., in orbit around the Earth or other natural extraterrestrial bodies are entered under [Space stations.]"
+          ]
         },
         "h": {
           "alternate": [
             "Pirates, Space"
           ],
-          "label": "Space pirates"
+          "label": "Space pirates",
+          "scopeNote": [
+            "Here are entered works on stock characters that target space ships in science fiction."
+          ]
         },
         "i": {
           "alternate": [
             "Science and space",
             "Space research"
           ],
-          "label": "Space sciences"
+          "label": "Space sciences",
+          "scopeNote": [
+            "Here are entered general works which include the requisite sciences for astronautical undertakings, for the scientific results of space exploration, and for the scientific applications of space flight. General works on the universe are entered under [Astronomy.] Special aspects are entered under particular subjects, e.g. [Astronautics in meteorology; Cosmic physics; Outer space--Exploration; Space biology; Space medicine.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -491,7 +516,10 @@
             "Sociology of development",
             "Sociology of economic development"
           ],
-          "label": "Economic development--Sociological aspects"
+          "label": "Economic development--Sociological aspects",
+          "scopeNote": [
+            "Here are entered works on sociological theories applied to economic development."
+          ]
         }
       },
       "source": {
@@ -508,7 +536,10 @@
             "Energy resources",
             "Power supply"
           ],
-          "label": "Power resources"
+          "label": "Power resources",
+          "scopeNote": [
+            "Here are entered works on the available sources of mechanical power in general. Works on the physics and engineering aspects of power are entered under [Power (Mechanics).]"
+          ]
         },
         "b": {
           "alternate": [
@@ -545,7 +576,10 @@
             "Energy insecurity",
             "Security, Energy"
           ],
-          "label": "Energy security"
+          "label": "Energy security",
+          "scopeNote": [
+            "Here are entered works on physical and economic access to adequate energy."
+          ]
         },
         "g": {
           "alternate": [
@@ -557,13 +591,19 @@
           "alternate": [
             "Energy psychotherapy"
           ],
-          "label": "Energy psychology"
+          "label": "Energy psychology",
+          "scopeNote": [
+            "Here are entered works on a field that studies the relationship of the body's energy systems, including electrical activity of the nervous system, acupuncture meridians, chakras, and biofields, with emotions, behavior, and psychological health and seeks to harness bioenergy systems in the diagnosis and treatment of psychological problems."
+          ]
         },
         "i": {
           "alternate": [
             "Energy"
           ],
-          "label": "Power (Mechanics)"
+          "label": "Power (Mechanics)",
+          "scopeNote": [
+            "Here are entered works on the physics and engineering aspects of power. Works on the available sources of mechanical power in general are entered under [Power resources.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -577,6 +617,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is all sources and supplies of energy, including renewable energy sources (e.g., solar and wind), oil and gas, coal, nuclear power; energy efficiency and conservation; costs, prices, and revenues; electric power transmission; public utility matters; hydropower.",
         "label": "Energy"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -683,7 +724,10 @@
             "Pop culture",
             "Popular arts"
           ],
-          "label": "Popular culture"
+          "label": "Popular culture",
+          "scopeNote": [
+            "Here are entered works on literature, art, music, motion pictures, etc. produced for a mass audience. General works on learning and scholarship, literature, the arts, etc. are entered under [Intellectual life.]"
+          ]
         },
         "b": {
           "label": "Religion and culture--Periodicals"
@@ -737,6 +781,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is art, literature, performing arts in all formats; arts and humanities funding; libraries, exhibitions, cultural centers; sound recording, motion pictures, television and film; cultural property and resources; cultural relations; and religion. Measures concerning intellectual property aspects of the arts may fall under Commerce policy area. Measures concerning religious freedom may fall under Civil Rights and Liberties, Minority Issues policy area.",
         "label": "Arts, Culture, Religion"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -837,41 +882,115 @@
       "candidates": {
         "a": {
           "alternate": [
-            "Integrated development of water resources",
-            "Water development, Integrated"
+            "Animals--Cannibalism",
+            "Cannibalism (Animals)",
+            "Cannibalistic behavior in animals"
           ],
-          "label": "Integrated water development"
+          "label": "Cannibalism in animals"
         },
         "b": {
-          "label": "Water resources development--Texas"
+          "alternate": [
+            "Animals in research",
+            "Animals, Experimental",
+            "Animals, Laboratory",
+            "Experimental animals",
+            "Lab animals"
+          ],
+          "label": "Laboratory animals"
         },
         "c": {
-          "label": "Water resources development--Congresses"
+          "alternate": [
+            "Animals, Pottery",
+            "Ceramic animals"
+          ],
+          "label": "Pottery animals"
         },
         "d": {
-          "label": "Water resources development"
+          "alternate": [
+            "Protection animals",
+            "Sentry animals",
+            "Watch animals"
+          ],
+          "label": "Guard animals"
         },
         "e": {
-          "label": "Water resources development--Netherlands"
+          "alternate": [
+            "Axenic animals",
+            "Germ-free animals",
+            "Gnotobiotes (Animals)",
+            "Gnotobiotic animals",
+            "Pathogen-free animals"
+          ],
+          "label": "Germfree animals"
         },
         "f": {
-          "label": "Water resources development--Israel"
+          "alternate": [
+            "Fungivorous animals",
+            "Mycetophages",
+            "Mycetophagous animals",
+            "Mycophages (Animals)",
+            "Mycophagists (Animals)",
+            "Mycophagous animals"
+          ],
+          "label": "Fungivores"
         },
         "g": {
-          "label": "Water resources development--United States--Finance"
+          "alternate": [
+            "Overwintering in animals",
+            "Wintering in animals",
+            "Wintering-over in animals"
+          ],
+          "label": "Animals--Wintering"
         },
         "h": {
-          "label": "Water resources development--United States--Congresses"
+          "alternate": [
+            "Bloodsuckers (Animals)",
+            "Haematophagous animals",
+            "Hematophagous animals",
+            "Sanguivorous animals"
+          ],
+          "label": "Bloodsucking animals"
         },
         "i": {
-          "label": "Water resources development--China"
+          "alternate": [
+            "Animal hermaphroditism",
+            "Animal intersexuality",
+            "Animals--Intersexuality",
+            "Hermaphrodites (Animals)",
+            "Hermaphroditic animals",
+            "Intersex animals",
+            "Intersexed animals",
+            "Intersexual animals"
+          ],
+          "label": "Intersexuality in animals"
         },
         "j": {
-          "label": "Water resources development--United States"
+          "alternate": [
+            "Abuse of animals",
+            "Animal cruelty",
+            "Animals, Cruelty to",
+            "Animals, Protection of",
+            "Animals, Treatment of",
+            "Animals--Abuse of",
+            "Cruelty to animals",
+            "Humane treatment of animals",
+            "Kindness to animals",
+            "Mistreatment of animals",
+            "Neglect of animals",
+            "Prevention of cruelty to animals",
+            "Protection of animals",
+            "Treatment of animals",
+            "Welfare, Animal"
+          ],
+          "label": "Animal welfare",
+          "scopeNote": [
+            "Here are entered works on the protection and treatment of animals. Works on the inherent rights attributed to animals are entered under [Animal rights.]"
+          ]
         }
       },
       "source": {
-        "label": "Water Resources Development"
+        "definition": "Primary focus of measure is animal protection; human-animal relationships; wildlife conservation and habitat protection; veterinary medicine. Measures concerning endangered or threatened species may fall under Environmental Protection policy area. Measures concerning wildlife refuge matters may fall under Public Lands and Natural Resources policy area.",
+        "label": "Animals"
       },
       "sourceVocabulary": "CRS Policy Areas"
     },
@@ -951,13 +1070,19 @@
           "label": "American literature--Indian authors"
         },
         "c": {
-          "label": "Native American flute music"
+          "label": "Native American flute music",
+          "scopeNote": [
+            "Here are entered compositions not in a specific form or of a specific type for solo Native American flute, and collections of compositions in several forms or types for solo Native American flute."
+          ]
         },
         "d": {
           "alternate": [
             "Indian literature (American Indian)"
           ],
-          "label": "Indian literature"
+          "label": "Indian literature",
+          "scopeNote": [
+            "Here are entered collections of works by Indian authors in Indian languages. Collections of works in a specific Indian language are entered under the corresponding heading for the literature, e.g. [Nahuatl literature.] Collections of works by Indian authors in non-Indian languages are entered under the specific non-Indian literature with the subdivision Indian authors, e.g. [Canadian literature--Indian authors.]"
+          ]
         },
         "e": {
           "alternate": [
@@ -1051,7 +1176,10 @@
           "alternate": [
             "Religion, Primitive"
           ],
-          "label": "Religion"
+          "label": "Religion",
+          "scopeNote": [
+            "Here are entered works on the general concept of religion. Works on specific religions are entered under [Religions.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -1060,10 +1188,14 @@
             "Pop culture",
             "Popular arts"
           ],
-          "label": "Popular culture"
+          "label": "Popular culture",
+          "scopeNote": [
+            "Here are entered works on literature, art, music, motion pictures, etc. produced for a mass audience. General works on learning and scholarship, literature, the arts, etc. are entered under [Intellectual life.]"
+          ]
         }
       },
       "source": {
+        "definition": "Primary focus of measure is art, literature, performing arts in all formats; arts and humanities funding; libraries, exhibitions, cultural centers; sound recording, motion pictures, television and film; cultural property and resources; cultural relations; and religion. Measures concerning intellectual property aspects of the arts may fall under Commerce policy area. Measures concerning religious freedom may fall under Civil Rights and Liberties, Minority Issues policy area.",
         "label": "Arts, Culture, Religion"
       },
       "sourceVocabulary": "CRS Policy Areas"

@@ -8,10 +8,14 @@ from collections import Counter
 
 from refspec.atlas.v3_registry_alignments_civic import (
     ADMITTED_FIELDS,
+    CONTROL_CRITERION,
+    OUTCOMES,
     RELATED,
     RELEASE_KEY,
+    CivicGraphConflict,
     admitted_row,
     agreed_relation,
+    verify_graph,
 )
 from refspec.registry.infrastructure.artifact_serialization import (
     canonical_json_bytes,
@@ -32,10 +36,34 @@ CONTROL_COUNTS = {
 }
 
 
+MASKED_ABLATED_CONTROLS = {
+    "fr-topic-06-r11-c": {
+        "sourceId": "urn:ref:source-concept:v2:loc-cgpa:019fc9f2-c758-7207-8928-11b57baf0261",
+        "targetId": "urn:ref:source-concept:v2:federal-register-api:019fc4eb-9000-776b-8366-cc9b13ed73aa",
+        "sourceLabel": "Law",
+        "targetLabel": "Military law",
+        "sourceDefinition": (
+            "Primary focus of measure is matters affecting civil actions and administrative remedies, courts and "
+            "judicial administration, general constitutional issues, dispute resolution, including mediation and "
+            "arbitration. Measures concerning specific constitutional amendments may fall under the policy area "
+            "relevant to the subject matter of the amendment (e.g., Education). Measures concerning criminal "
+            "procedure and law enforcement may fall under Crime and Law Enforcement policy area."
+        ),
+        "reason": (
+            "CRS describes a policy area focused on civil and general legal matters and explicitly distinguishes "
+            "criminal procedure and law enforcement. Military law includes military criminal justice and discipline, "
+            "so it is associated with this policy area without being strictly contained by it."
+        ),
+    },
+}
+
+
 def candidate_rows(key: dict, results: dict) -> tuple[list[dict], list[tuple[dict, list[dict]]]]:
     candidates, controls = [], []
     for name, packet in key["packets"].items():
         receipts = [family[name] for family in results.values() if name in family]
+        if len({receipt["responseSha256"] for receipt in receipts}) != len(receipts):
+            raise ValueError(f"Independent judges share a response artifact: {name}")
         for row_id, letters in expected_pairs(packet).items():
             row = packet["rows"][row_id]
             alternatives = []
@@ -43,7 +71,6 @@ def candidate_rows(key: dict, results: dict) -> tuple[list[dict], list[tuple[dic
                 validations = []
                 for receipt in receipts:
                     verdict = receipt["answers"][row_id][position]
-                    outcome = {"unrelated": "rejects", "insufficient_evidence": "abstains"}.get(verdict, "supports")
                     validations.append(
                         {
                             **{
@@ -58,7 +85,7 @@ def candidate_rows(key: dict, results: dict) -> tuple[list[dict], list[tuple[dic
                                 )
                             },
                             "verdictRelation": verdict,
-                            "outcome": outcome,
+                            "outcome": OUTCOMES[verdict],
                         }
                     )
                 relation = agreed_relation(validations)
@@ -90,38 +117,72 @@ def planted_candidate(control, alternatives):
     return next(row for row in alternatives if row["id"].endswith(f"-{control['letter']}"))
 
 
-def count_metrics(controls, provider: str) -> dict:
-    counts = Counter(tp=0, fp=0, fn=0, tn=0, wrongPositiveRelation=0, forbiddenAgencyAdmissions=0)
+def count_metrics(controls, provider: str, *, strict_random: bool = False) -> dict:
+    counts = Counter(
+        tp=0,
+        fp=0,
+        fn=0,
+        tn=0,
+        wrongPositiveRelation=0,
+        abstainedNegatives=0,
+        unrejectedNegatives=0,
+        strictRandomMisses=0,
+        forbiddenAgencyAdmissions=0,
+    )
     for control, alternatives in controls:
         kind = control["kind"]
         rows = alternatives if kind == "congress" else [planted_candidate(control, alternatives)]
-        relations = []
+        relations, verdicts = [], []
         for row in rows:
             validations = row["validations"]
             if provider == "folded":
                 relations.append(agreed_relation(validations))
+                verdicts.extend(proof["verdictRelation"] for proof in validations)
             else:
                 (proof,) = [proof for proof in validations if proof["provider"] == provider]
-                relations.append(MAPPING_VERDICTS.get(proof["verdictRelation"]))
+                verdict = proof["verdictRelation"]
+                relations.append(MAPPING_VERDICTS.get(verdict))
+                verdicts.append(verdict)
         maps = sum(relation not in {None, RELATED} for relation in relations)
         if kind == "ablated":
             recovered = relations[0] == "narrowMatch"
             counts["tp" if recovered else "fn"] += 1
             counts["wrongPositiveRelation"] += bool(maps) and not recovered
+            continue
+        if kind == "congress":
+            counts["forbiddenAgencyAdmissions"] += maps
+        if maps:
+            counts["fp"] += 1
+        elif strict_random and kind.endswith("_random") and not all(v == "unrelated" for v in verdicts):
+            counts["strictRandomMisses"] += 1
+        elif "insufficient_evidence" in verdicts:
+            counts["abstainedNegatives"] += 1
+        elif not all(v in {"unrelated", "related"} for v in verdicts):
+            counts["unrejectedNegatives"] += 1
         else:
-            counts["fp" if maps else "tn"] += 1
-            if kind == "congress":
-                counts["forbiddenAgencyAdmissions"] += maps
-    called_positive = counts["tp"] + counts["fp"] + counts["wrongPositiveRelation"]
+            counts["tn"] += 1
+    false_claims = counts["fp"] + counts["wrongPositiveRelation"] + counts["strictRandomMisses"]
+    called_positive = counts["tp"] + false_claims
     precision = counts["tp"] / called_positive if called_positive else 0.0
     recall = counts["tp"] / (counts["tp"] + counts["fn"])
-    specificity = counts["tn"] / (counts["tn"] + counts["fp"])
+    negatives = (
+        counts["tn"]
+        + counts["fp"]
+        + counts["abstainedNegatives"]
+        + counts["unrejectedNegatives"]
+        + counts["strictRandomMisses"]
+    )
+    specificity = counts["tn"] / negatives
     return {
         **counts,
         "precision": precision,
         "recall": recall,
         "specificity": specificity,
-        "passed": precision >= 0.95 and recall >= 0.95 and counts["forbiddenAgencyAdmissions"] == 0,
+        "passed": precision >= 0.95
+        and recall >= 0.95
+        and counts["abstainedNegatives"] == 0
+        and counts["unrejectedNegatives"] == 0
+        and counts["forbiddenAgencyAdmissions"] == 0,
     }
 
 
@@ -160,30 +221,87 @@ def strict_random_unrelated(controls, reviewers: dict, complete: bool) -> dict:
     }
 
 
+def mask_ablated_controls(key: dict, controls: list) -> tuple[list, list[dict]]:
+    scored, excluded = [], {}
+    for control, alternatives in controls:
+        planted = planted_candidate(control, alternatives)
+        reference = planted["id"]
+        if reference not in MASKED_ABLATED_CONTROLS:
+            scored.append((control, alternatives))
+            continue
+        mask = MASKED_ABLATED_CONTROLS[reference]
+        source, target = planted["source"], planted["target"]
+        if (
+            control["kind"] != "ablated"
+            or (source["scheme"], target["scheme"]) != ("crs-policy-area", "fr-topic")
+            or (source["id"], source["label"]) != (mask["sourceId"], mask["sourceLabel"])
+            or (target["id"], target["label"]) != (mask["targetId"], mask["targetLabel"])
+            or reference in excluded
+        ):
+            raise ValueError(f"Masked ablated control differs from its pinned pair: {reference}")
+        packet, row_id, letter = reference.rsplit("-", 2)
+        packet += ".json"
+        row = key["packets"][packet]["rows"][row_id]
+        if row.get("control") != control or row["candidates"][letter] != target:
+            raise ValueError(f"Masked ablated control differs from the key: {reference}")
+        excluded[reference] = {
+            "candidate": reference,
+            "packet": packet,
+            "row": row_id,
+            "letter": letter,
+            **mask,
+            "verdicts": {proof["provider"]: proof["verdictRelation"] for proof in planted["validations"]},
+        }
+    if excluded.keys() != MASKED_ABLATED_CONTROLS.keys():
+        raise ValueError("Masked ablated controls differ from the pinned inventory")
+    return scored, list(excluded.values())
+
+
 def control_report(key: dict, results: dict, controls: list) -> dict:
     kinds = Counter(control["kind"] for control, _ in controls)
     if kinds != CONTROL_COUNTS:
         raise ValueError(f"Planted control inventory differs: {dict(kinds)}")
     packet_count = len(key["packets"])
-    reviewers = {}
-    for judge, identity in JUDGES.items():
-        count = len(results[judge])
-        score = count_metrics(controls, identity["provider"]) if count == packet_count else None
-        reviewers[judge] = {"packets": count, "metrics": score}
-    complete = all(row["metrics"] is not None for row in reviewers.values())
-    folded = count_metrics(controls, "folded") if complete else None
-    passed = complete and folded["passed"] and all(row["metrics"]["passed"] for row in reviewers.values())
-    judge_failed = any(row["metrics"] is not None and not row["metrics"]["passed"] for row in reviewers.values())
-    status = "passed" if passed else "failed" if complete or judge_failed else "incomplete"
+    scored, masked = mask_ablated_controls(key, controls)
+
+    def scores(rows: list, *, strict_random: bool = False) -> dict:
+        reviewers = {}
+        for judge, identity in JUDGES.items():
+            count = len(results[judge])
+            metrics = (
+                count_metrics(rows, identity["provider"], strict_random=strict_random)
+                if count == packet_count
+                else None
+            )
+            reviewers[judge] = {"packets": count, "metrics": metrics}
+        complete = all(row["metrics"] is not None for row in reviewers.values())
+        folded = count_metrics(rows, "folded", strict_random=strict_random) if complete else None
+        passed = complete and folded["passed"] and all(row["metrics"]["passed"] for row in reviewers.values())
+        return {"reviewers": reviewers, "folded": folded, "passed": passed}
+
+    mapping = scores(scored)
+    unmasked = scores(controls)
+    original = scores(controls, strict_random=True)
+    complete = mapping["folded"] is not None
+    judge_failed = any(
+        row["metrics"] is not None and not row["metrics"]["passed"] for row in mapping["reviewers"].values()
+    )
+    for metric in ("precision", "specificity", "recall"):
+        mapping[metric] = mapping["folded"][metric] if complete else None
+        unmasked[metric] = unmasked["folded"][metric] if complete else None
+    original["precision"] = original["folded"]["precision"] if complete else None
+    original["strictRandomUnrelated"] = strict_random_unrelated(controls, mapping["reviewers"], complete)
     return {
         "schemaVersion": "2.0",
+        "criterion": CONTROL_CRITERION,
         "threshold": 0.95,
         "packetCount": packet_count,
         "counts": dict(kinds),
-        "reviewers": reviewers,
-        "folded": folded,
-        "strictRandomUnrelated": strict_random_unrelated(controls, reviewers, complete),
-        "status": status,
+        "maskedAblatedControls": masked,
+        "mappingAdmission": mapping,
+        "unmaskedMappingAdmission": unmasked,
+        "originalProtocolStrictUnrelated": original,
+        "status": "passed" if mapping["passed"] else "failed" if complete or judge_failed else "incomplete",
     }
 
 
@@ -198,15 +316,39 @@ def tsv_bytes(fields: tuple[str, ...], rows: list[dict]) -> bytes:
 def review(key: dict, results: dict, *, deferred_sha256: str) -> tuple[dict, dict, bytes, bytes]:
     candidates, controls = candidate_rows(key, results)
     report = control_report(key, results, controls)
-    release_allowed = report["status"] == "passed" and key["scope"] == REQUESTED_PARTITION
+    preconditions_met = report["status"] == "passed" and key["scope"] == REQUESTED_PARTITION
+    trial = Counter()
+    for row in candidates:
+        relation = row["adjudicatedRelation"]
+        eligible = preconditions_met and relation not in {None, f"skos:{RELATED}"}
+        row["eligibility"] = "rkaf:searchOnly" if eligible else "rkaf:notEligible"
+        if eligible:
+            trial[(row["target"]["scheme"], relation)] += 1
+
+    graph = {
+        "status": "not_run",
+        "provisionalMappingCount": sum(trial.values()),
+        "provisionalByTrackAndRelation": [
+            {"track": scheme, "relation": relation, "count": count}
+            for (scheme, relation), count in sorted(trial.items())
+        ],
+    }
+    if preconditions_met:
+        try:
+            verify_graph(candidates)
+        except CivicGraphConflict as error:
+            graph.update(status="failed", error=str(error))
+        else:
+            graph["status"] = "passed"
+
+    release_allowed = graph["status"] == "passed"
     admitted, withheld = [], []
     for row in candidates:
         relation = row["adjudicatedRelation"]
-        eligible = release_allowed and relation not in {None, "skos:relatedMatch"}
-        row["eligibility"] = "rkaf:searchOnly" if eligible else "rkaf:notEligible"
-        if eligible:
+        if release_allowed and row["eligibility"] == "rkaf:searchOnly":
             admitted.append(admitted_row(row))
             continue
+        row["eligibility"] = "rkaf:notEligible"
         if len(row["validations"]) != len(JUDGES):
             reason = "missing_independent_review"
         elif relation == f"skos:{RELATED}":
@@ -215,7 +357,7 @@ def review(key: dict, results: dict, *, deferred_sha256: str) -> tuple[dict, dic
             verdicts = {proof["verdictRelation"] for proof in row["validations"]}
             reason = "unanimous_refusal" if len(verdicts) == 1 else "verdict_disagreement"
         else:
-            reason = "release_gate_blocked"
+            reason = "graph_gate_blocked" if graph["status"] == "failed" else "release_gate_blocked"
         withheld.append({**admitted_row(row), "relation": relation or "", "reason": reason})
     admitted_bytes = tsv_bytes(ADMITTED_FIELDS, admitted)
     withheld_bytes = tsv_bytes((*ADMITTED_FIELDS, "reason"), withheld)
@@ -224,6 +366,8 @@ def review(key: dict, results: dict, *, deferred_sha256: str) -> tuple[dict, dic
         "releaseKey": RELEASE_KEY,
         "status": "passed" if release_allowed else "blocked",
         "controlGate": report["status"],
+        "controlCriterion": CONTROL_CRITERION,
+        "graphGate": graph,
         "observedScope": key["scope"],
         "requestedScope": REQUESTED_PARTITION,
         "blueprintScope": key["requestedScope"],
@@ -252,18 +396,18 @@ def fold() -> None:
     bundle, report, admitted, withheld = review(
         key, input_answers(key), deferred_sha256=sha256_digest((HERE / "deferred-entities.tsv").read_bytes())
     )
-    if bundle["status"] == "passed":
-        from .verify_spine import verify_graph, verify_inventory
+    if report["status"] == "passed":
+        from .verify_spine import verify_inventory
 
         verify_inventory(key)
-        verify_graph(bundle["candidates"])
     write_json(HERE / "controls-v2.json", report)
     (HERE / "admitted-v2.tsv").write_bytes(admitted)
     (HERE / "disagreements-v2.tsv").write_bytes(withheld)
     write_json(HERE / "crosswalk-bundle-v2.json", bundle)
     if bundle["status"] != "passed":
         raise SystemExit(
-            f"Civic spine held: controls {report['status']}; scope matches: {key['scope'] == REQUESTED_PARTITION}"
+            f"Civic spine held: controls {report['status']}; scope matches: {key['scope'] == REQUESTED_PARTITION}; "
+            f"graph {bundle['graphGate']['status']}: {bundle['graphGate'].get('error', 'no conflict reported')}"
         )
 
 

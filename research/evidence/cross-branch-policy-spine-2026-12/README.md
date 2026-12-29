@@ -1,9 +1,13 @@
 # Civic Hub Policy Spine, December 2026
 
-**Protocol v2 gate passed.** Codex and Gemini covered all 32 packets.
-The fold admitted 1,285 search-only mappings and withheld 2,247 pairs.
-The strict verifier confirmed the source endpoints, control scores, and
-SKOS integrity. [Admission table](admitted-v2.tsv) · [Withheld pairs](disagreements-v2.tsv)
+**Calibration passed and the release is blocked.** The
+`mapping_admission_v2_related_not_eligible` criterion passed for both
+judges and the fold after excluding one source-invalid positive control.
+All three recovered 15/15 valid positives. The unmasked result stays
+15/16, or 93.75% recall. The judges agreed on 1,170 provisional
+mappings. The graph gate held all of them because the “Animals” links
+contain one S46 conflict and two S27 conflicts. The admitted table is
+empty. [Control report](controls-v2.json) · [Withheld pairs](disagreements-v2.tsv)
 
 ## Source scope
 
@@ -17,130 +21,109 @@ SKOS integrity. [Admission table](admitted-v2.tsv) · [Withheld pairs](disagreem
 | CRS international organizations | 3 | Deferred |
 | Remaining CRS organizations | 122 | Agency shortlist |
 | Federal Register Topics | 1,044 | Publisher thesaurus collection |
-| Agency Registry View 1.9 endpoints | 224 | Distinct roster identifiers named in approved bridges, aliases, or change events |
+| Agency Registry View 1.9 endpoints | 224 | Distinct roster IDs named in approved bridges, aliases, or change events |
 
 The CRS entity release has 478 observations, including 177 organization
-names. The original estimate allocated 124 organization candidates, 45
-congressional entities, and eight international organizations. The 45 count
-covers the 21 House, 20 Senate, and four joint committees. The same source carries seven legislative support
-organizations. The list includes Architect of the Capitol, Congressional Budget Office,
-Congressional Research Service, Government Accountability Office,
-Government Publishing Office, Library of Congress, and Medicare Payment
-Advisory Commission. The three international organizations are the European
-Union, Organization of American States, and United Nations. The remaining
-122 names are candidates for review. The fold uses the verified partition.
-The original estimate stays in the byte-identical packet key.
-[GAO's legislative branch audit](https://www.gao.gov/products/gao-07-516)
+names. The 52 congressional entities include 21 House, 20 Senate, and four
+joint committees, plus seven legislative support organizations. The three
+international organizations are the European Union, Organization of American
+States, and United Nations. The original estimate of 124 candidate
+organizations, 45 congressional entities, and eight international
+organizations is retained in the key alongside the observed counts.
+[Exact deferred rows](deferred-entities.tsv) · [GAO legislative branch audit](https://www.gao.gov/products/gao-07-516)
 
-The captured CRS organizations page places `European Union` between
-`Equal Employment Opportunity Commission (EEOC)` and `Executive Office of the
-President`. It places `U.S. International Development Finance Corporation`
-and `U.S. International Trade Commission` near `U.S. Postal Service`,
-`U.S. Sentencing Commission`, and `United Nations`. Those distinct entries
-show why a label containing “International” cannot support deferring a U.S.
-agency. [Exact deferred rows](deferred-entities.tsv)
+The 32 policy areas use the Atlas producer's `loc-cgpa` namespace and
+include their published CRS definitions. The GAO capture includes the
+Science and Technology taxonomy page. Among 1,187 distinct candidate Library
+of Congress Subject Headings (LCSH), 109 carry scope notes. In the pinned
+MADS/RDF capture, line 59 identifies Multimedia (Art) as a MARC 150 authority
+in `collection_LCSHAuthorizedHeadings` and gives a scope note distinguishing
+it from Mixed media (Art). The verifier checks the authorized MARC 150 and 151
+records and scope notes against the capture. [REF-060](../../../docs/decisions.md#ref-060-gaos-browse-page-is-a-list-not-the-vocabulary-boundary)
 
-The GAO list includes the captured Science and Technology taxonomy page.
-[REF-060](../../../docs/decisions.md#ref-060-gaos-browse-page-is-a-list-not-the-vocabulary-boundary)
+## Controls and review evidence
 
-The Library of Congress Subject Headings (LCSH) loader and verifier reopen
-the pinned August 6, 2026 MADS/RDF capture. Line 1 identifies ActionScript as
-an authority and MARC 150 heading in `collection_LCSHAuthorizedHeadings`.
-Line 3 has the same collection membership for the MARC 151 geographic
-heading Trail Creek Watershed (Jackson County, Or.). Line 1,867 identifies
-“Effect of logging on” as MARC 180 and lists
-`collection_Subdivisions` and `collection_TopicSubdivisions`. It has no
-authorized-heading membership. The shortlists accept authorized MARC 150
-and 151 records and exclude standalone subdivisions and untraced references.
+The blind packets contain 406 primary rows and 78 planted controls. Judge A
+ran `openai/gpt-6.2-sol` in separate read-only packet directories. Judge B's
+operator reported that the six revised `google/gemini-4-neon-high` sessions saw
+only their assigned hub packets and the brief. The importer verified the
+22 staged hub packets and the brief against the sealed bytes, checked all
+six export hashes, and sealed one receipt per packet. The ten existing
+agency receipts for each judge and all ten agency packets were preserved
+byte for byte. Gemini receipt timestamps come from the export files.
 
-## Review and controls
+| Gemini hub batch | Packets | Conversation | Raw export SHA-256 |
+| --- | --- | --- | --- |
+| A | Federal Register 01–04 | `5d738422-b9b8-4c6e-8778-b3c73e5a6eee` | `00bde97a7619e6306dff180f3867078e8668955e7a6b43c21c63e40b6cd77138` |
+| B | Federal Register 05–08 | `0a64eb2b-5161-4ac8-881f-1f32b23b259d` | `e8b0032a4db70b437b12c6fa5a74e82b7005eff005acf8cd12970c11a2af4e28` |
+| C | Federal Register 09–11 | `5fef7e50-02c2-402c-a8cc-eca9157765fa` | `4d2045ebf4dbedee6251bba73fe7633f747d16312af9fde7be4370997433da50` |
+| D | LCSH 01–04 | `e6c5fb49-79ad-417a-8109-c24859dbe355` | `160e518ff2598325b665eb0cc90794dca018972232a93dcdde4976073b1444d3` |
+| E | LCSH 05–08 | `5693f7e6-5b79-4825-9625-c3a70d7f67d7` | `666e4ee7d325f943adce7c3bf3589210fefebc74312cf3d3d13344b895031439` |
+| F | LCSH 09–11 | `daad730f-ade5-4c33-8821-af0d23978f70` | `a2ae580de47bd4ad0c2c74aa7d41b715e25508d8a1455bbc0b961ab148430253` |
 
-The offline generator scores token overlap using BM25, publisher labels,
-and a small synonym list. It uses eight candidates for each Federal Register
-and agency row and ten for each LCSH row. It keeps agency predecessors and
-successors as separate source records. All 142 hubs appear on both topic
-tracks, and all 122 remaining CRS organization names appear on the agency
-track. Candidate pools reflect lexical retrieval and can miss valid targets.
+Both judges called CRS Law and Federal Register Military law `related`
+in `fr-topic-06.json:r11:c`. The original positive label expected a strict
+narrower relation. The pinned CRS definition states:
 
-The 406 primary rows contain 3,532 candidate pairs. Another 78 rows contain
-planted probes. Judge A ran `openai/gpt-6.2-sol` in one sandboxed, read-only
-directory per packet. The operator supplied Judge B's
-`google/gemini-4-neon-high` responses from eight isolated, read-only sessions,
-each given its four blind packets and the brief. The operator attested that
-those sessions had zero access to the key or Codex answers. The import
-checked every staged packet and the brief byte for byte against the original
-seal, pinned all eight raw exports, and validated every verdict. Each Gemini
-receipt identifies its batch conversation and packet. Its timestamp comes
-from the local raw export's modification time.
+> Primary focus of measure is matters affecting civil actions and administrative remedies, courts and judicial administration, general constitutional issues, dispute resolution, including mediation and arbitration. Measures concerning specific constitutional amendments may fall under the policy area relevant to the subject matter of the amendment (e.g., Education). Measures concerning criminal procedure and law enforcement may fall under Crime and Law Enforcement policy area.
 
-Each judge returned 4,206 verdicts across 484 rows. Six packets repeat a
-source because controls reuse source terms. A judge could notice repeated
-terms even though the packet contains no control flags.
+Military law includes military criminal justice and discipline, which fall
+outside the civil and general legal scope CRS describes. After the reviews,
+the fold excluded this one pair from the positive-control denominator. The
+key, packet, and both verdicts remain intact. The verifier checks the
+exclusion against the pinned definition. Each judge and the fold scored
+100% mapping precision and specificity, with 0/62 negative mappings, zero
+negative abstentions, and 0/10 congressional admissions. The original strict
+random-unrelated diagnostic was 23/26 for Codex, 24/26 for Gemini, and 22/26
+for both judges together. [Control report](controls-v2.json)
 
-| Result | Precision | Specificity | Recall | Congressional admissions |
-| --- | ---: | ---: | ---: | ---: |
-| Codex | 100% | 100% | 100% | 0/10 |
-| Gemini | 100% | 100% | 100% | 0/10 |
-| Two-family fold | 100% | 100% | 100% | 0/10 |
+## Provisional mappings and graph hold
 
-All three results recovered 16/16 positive controls and admitted 0/62
-negative controls. The strict `unrelated` diagnostic covers the 26 random
-negative probes. Codex gave that verdict on 21, Gemini on 24, and both
-judges gave it on 21. The fold recorded two unanimous `related` results on
-those probes as ineligible. The original Codex-only report counted five
-`related` verdicts as false positives. The revised gate measures mapping
-admission and preserves the stricter rubric as a separate diagnostic.
-[Control report](controls-v2.json)
-
-| Target track | Exact | Close | Broad | Narrow | Admitted | Withheld |
+| Target track | Exact | Close | Broad | Narrow | Provisional | Other pairs withheld |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Federal Register Topics | 36 | 8 | 11 | 328 | 383 | 753 |
-| LCSH | 33 | 11 | 2 | 780 | 826 | 594 |
+| Federal Register Topics | 37 | 7 | 11 | 316 | 371 | 765 |
+| LCSH | 21 | 12 | 6 | 684 | 723 | 697 |
 | Agency Registry | 76 | 0 | 0 | 0 | 76 | 900 |
-| Total | 145 | 19 | 13 | 1,108 | 1,285 | 2,247 |
+| Total | 134 | 19 | 17 | 1,000 | 1,170 | 2,362 |
 
-The withheld pairs include 427 unanimous `related` results. The 826 LCSH
-mappings resolve to 725 distinct authorized headings. The two topic tracks
-cover 137 of the 142 reviewed hubs, and the 76 agency links cover 46 of the
-122 reviewed CRS organization names. The verifier found
-zero deferred entities among admitted endpoints, zero S46 conflicts, and
-zero S27 cycles.
+Both revised judges returned `related` for CRS Commerce and LCSH Commerce
+at `lcsh-04.json:r05:g`. The new packet gives the CRS definition covering
+business and industry policy and the Library of Congress scope note covering
+domestic and foreign trade. The former run emitted an exact match for this
+pair. The revised pair is `relatedMatch`, marked `rkaf:notEligible`.
+
+In the provisional graph, exact matches `fr-topic-01-r10-h`,
+`fr-topic-05-r07-c`, and `lcsh-11-r05-i` connect CRS Animals to LCSH Animals
+through the Federal Register and LDA terms. The CRS-to-LCSH broad match
+`lcsh-02-r07-d` conflicts with that exact-match component under S46.
+The `relatedMatch` verdicts for Animals--Wintering and Germfree animals
+(`lcsh-02-r07-f` and `lcsh-02-r07-j`) also conflict under S27. The LDA Animals
+term is in the same exact-match component and has narrower mappings to those
+headings (`lcsh-11-r05-j` and `lcsh-11-r05-e`).
+[W3C SKOS integrity conditions](https://www.w3.org/TR/skos-reference/#semantic-relations)
+
+The fold records 1,170 pairs held by the graph gate and 2,362 other withheld
+pairs. It emits zero admissions. The release pins authenticate the blocked
+bundle and empty admission table, and the Atlas loader refuses the bundle.
 
 ## Reproduce and verify
 
 Run from the RefSpec worktree root. The defaults use this checkout's
-`output/registry-real-data-sources`. Set `CIVIC_SPINE_SOURCE_ROOT` when
-the Federal Register and LCSH captures live elsewhere. Set
-`CIVIC_SPINE_ROSTER_ROOT` to a RefSpec checkout with the pinned OPM workbook
-and roster inputs when this worktree lacks them. The generator checks the
-source pins before building packets.
+`output/registry-real-data-sources`. Set `CIVIC_SPINE_SOURCE_ROOT` for an
+external Federal Register and LCSH capture directory and
+`CIVIC_SPINE_ROSTER_ROOT` for a checkout with the pinned agency roster inputs.
 
 ```sh
 module=research.evidence.cross-branch-policy-spine-2026-12
 uv run --frozen python -m "$module.verify_spine"
 ```
 
-Run `build_packets` to regenerate the original packet bytes. To reseal
-the supplied Gemini exports, give `run_adjudication --judge gemini-neon-high`
-the raw exports through `--batch-dir` and the judge's staged input directory
-through `--blind-dir`. The verifier reopens the endpoint sources, checks
-candidate counts, and recomputes the fold and control report from both
-judges' retained answers.
+The default verifier authenticates the pinned bundle and both pinned tables,
+rebuilds the packet key, and recomputes the control and graph decisions from
+both families' receipts. It exits 1 after confirming the graph hold.
 
-## Atlas handoff
-
-`load_civic_policy_spine_mapping_records` checks the pinned bundle,
-admitted table, and deferred entity list. It returns 1,285 typed
-`RegistryMapping` records with `mappingAssertionsOnly` and
-`mappingReference` metadata, and checks the relation agreement and SKOS
-integrity before returning them.
-
-Atlas 3.1's current producer explicitly refuses the
-`twoMachineAdjudication` warrant. A producer needs to emit the relation
-comparison, resolver proofs, model lineage, and sealed request and response
-artifacts. The existing producer also requires mappings within one semantic
-ring. LDA is in the value ring and the topic endpoints are in the subject
-ring. Organization-to-organization SKOS claims need a binding decision
-because the current entity-ring mapping predicate set is different. Those
-producer and binding requirements apply even after a successful review
-run. [Protocol v2 design](../../../plans/relation-adjudicating-gate-v2-design.md)
+Atlas 3.1's current producer also requires separate work to emit
+`twoMachineAdjudication` proof records. Its same-ring requirements affect
+mappings from LDA value-ring records to subject-ring terms, and its entity
+predicate set needs a decision before taking organization SKOS claims.
+[Protocol v2](../../../plans/relation-adjudicating-gate-v2-design.md)

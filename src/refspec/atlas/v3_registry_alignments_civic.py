@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -29,19 +30,46 @@ RELATIONS = {
 }
 ADMITTED_FIELDS = ("candidate", "sourceScheme", "source", "targetScheme", "target", "relation", "eligibility")
 RELATED = "relatedMatch"
-BUNDLE_SHA256 = "sha256:305fa56853b2a2a01ad090a4e20fa841554cc603bc8103995313e86ede5f97a0"
-ADMITTED_SHA256 = "sha256:e1c484c77f5b3524df3e1b9aa1ceaf3c984864f0bbb3fcdd789833218097d65d"
+CONTROL_CRITERION = "mapping_admission_v2_related_not_eligible"
+OUTCOMES = {
+    "same": "supports",
+    "near_same": "supports",
+    "target_is_broader": "supports",
+    "target_is_narrower": "supports",
+    "related": "supports",
+    "unrelated": "rejects",
+    "insufficient_evidence": "abstains",
+}
+_SHA256 = re.compile(r"sha256:[0-9a-f]{64}")
+BUNDLE_SHA256 = "sha256:eb496e20164309f38ec306970c17d2f644ebdeb4ca3d3087604c5b0352e2dba9"
+ADMITTED_SHA256 = "sha256:3ad1476c266e4fc3661a272c541ad1fac89aad0f416fad08dd18f598b024e38a"
+
+
+DEFERRED_SHA256 = "sha256:b8eb414f6e04c6fa7d60934f792d5e80cb9b618135d402fea92091d91194bd99"
 
 
 def agreed_relation(validations: Sequence[Mapping[str, str]]) -> str | None:
-    """Fold the full verdict set after checking exact model, actor and session identity."""
+    """Fold verdicts only when their identities and response artifacts are independent."""
     if len(validations) != len(FAMILIES):
         return None
     providers = {proof["provider"]: (proof["model"], proof["actor"]) for proof in validations}
     sessions = {proof["session"] for proof in validations}
-    if providers != FAMILIES or len(sessions) != len(FAMILIES) or "" in sessions:
+    responses = {proof.get("responseSha256", "") for proof in validations}
+    if (
+        providers != FAMILIES
+        or len(sessions) != len(FAMILIES)
+        or "" in sessions
+        or len(responses) != len(FAMILIES)
+        or any(not isinstance(digest, str) or not _SHA256.fullmatch(digest) for digest in responses)
+    ):
         return None
-    return RELATIONS.get(frozenset(proof["verdictRelation"] for proof in validations))
+    verdicts = set()
+    for proof in validations:
+        verdict = proof["verdictRelation"]
+        if verdict not in OUTCOMES or proof.get("outcome") != OUTCOMES[verdict]:
+            return None
+        verdicts.add(verdict)
+    return RELATIONS.get(frozenset(verdicts))
 
 
 def admitted_row(candidate: Mapping) -> dict[str, str]:
@@ -56,8 +84,12 @@ def admitted_row(candidate: Mapping) -> dict[str, str]:
     }
 
 
+class CivicGraphConflict(ValueError):
+    """A mapping or association failed a civic spine graph check."""
+
+
 def verify_graph(candidates: list[dict]) -> None:
-    """Check S46 and cycles on the exact-match components of the released edges."""
+    """Check S46, acyclicity, and S27 on the exact-match components."""
     related = f"skos:{RELATED}"
     edges = [
         (row["source"]["id"], row["adjudicatedRelation"], row["target"]["id"])
@@ -83,19 +115,36 @@ def verify_graph(candidates: list[dict]) -> None:
             parent[right] = left
             sizes[left] += sizes[right]
     ids = {node: number for number, node in enumerate(parent)}
-    hierarchy = defaultdict(list)
+    hierarchy = defaultdict(set)
+    associations = defaultdict(set)
     for source, relation, target in edges:
         if relation not in {"skos:broadMatch", "skos:narrowMatch", related}:
             continue
         left, right = root(source), root(target)
         if left == right:
-            raise ValueError(f"SKOS S46 exact-match component conflicts with {relation}: {source}, {target}")
+            raise CivicGraphConflict(f"SKOS S46 exact-match component conflicts with {relation}: {source}, {target}")
         if relation == "skos:broadMatch":
-            hierarchy[ids[left]].append(ids[right])
+            hierarchy[ids[left]].add(ids[right])
         elif relation == "skos:narrowMatch":
-            hierarchy[ids[right]].append(ids[left])
-    if iterative_tarjan_sccs(hierarchy):
-        raise ValueError("SKOS S27 hierarchical cycle")
+            hierarchy[ids[right]].add(ids[left])
+        else:
+            associations[ids[left]].add(ids[right])
+            associations[ids[right]].add(ids[left])
+    if iterative_tarjan_sccs({node: tuple(targets) for node, targets in hierarchy.items()}):
+        raise CivicGraphConflict("SKOS hierarchical cycle")
+
+    nodes = {number: node for node, number in ids.items()}
+    for source in associations.keys() & hierarchy.keys():
+        forbidden = associations[source]
+        frontier = list(hierarchy[source])
+        visited = set(frontier)
+        while frontier:
+            target = frontier.pop()
+            if target in forbidden:
+                raise CivicGraphConflict(f"SKOS S27 hierarchy-association conflict: {nodes[source]}, {nodes[target]}")
+            next_nodes = hierarchy.get(target, set()) - visited
+            visited.update(next_nodes)
+            frontier.extend(next_nodes)
 
 
 def mapping_records(bundle: Mapping, bundle_digest: str) -> tuple[RegistryMapping, ...]:
@@ -162,7 +211,11 @@ def load_civic_policy_spine_mapping_records(
         or bundle.get("releaseKey") != RELEASE_KEY
         or bundle.get("status") != "passed"
         or bundle.get("controlGate") != "passed"
-        or bundle.get("observedScope") != bundle.get("requestedScope")
+        or bundle.get("controlCriterion") != CONTROL_CRITERION
+        or bundle.get("graphGate", {}).get("status") != "passed"
+        or not isinstance(bundle.get("observedScope"), dict)
+        or not bundle["observedScope"]
+        or bundle["observedScope"] != bundle.get("requestedScope")
     ):
         raise ValueError("Civic spine gate has not passed")
     tsv_bytes = (evidence_root / "admitted-v2.tsv").read_bytes()
@@ -176,7 +229,10 @@ def load_civic_policy_spine_mapping_records(
     if tuple(reader.fieldnames or ()) != ADMITTED_FIELDS or list(reader) != expected:
         raise ValueError("Civic spine admitted TSV disagrees with the bundle")
     deferred_bytes = (evidence_root / "deferred-entities.tsv").read_bytes()
-    if sha256_digest(deferred_bytes) != bundle["deferredEntitiesSha256"]:
+    deferred_pin = bundle["deferredEntitiesSha256"]
+    if (expected_bundle_sha256 == BUNDLE_SHA256 and deferred_pin != DEFERRED_SHA256) or (
+        sha256_digest(deferred_bytes) != deferred_pin
+    ):
         raise ValueError("Civic spine deferred entities SHA-256 differs from the bundle pin")
     deferred = {row["id"] for row in csv.DictReader(io.StringIO(deferred_bytes.decode("utf-8")), delimiter="\t")}
     if any(row["source"] in deferred or row["target"] in deferred for row in expected):

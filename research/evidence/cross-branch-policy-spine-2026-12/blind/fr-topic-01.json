@@ -35,34 +35,35 @@
     "r02": {
       "candidates": {
         "a": {
-          "label": "Adhesives"
+          "label": "Advance care planning"
         },
         "b": {
-          "label": "Accountants"
+          "label": "Health care"
         },
         "c": {
-          "label": "Accounting"
+          "label": "Adoption and foster care"
         },
         "d": {
-          "label": "Administrative practice and procedure"
+          "label": "Health"
         },
         "e": {
-          "label": "Actuaries, Joint Board for the Enrollment of"
+          "label": "Hospice care"
         },
         "f": {
-          "label": "Acreage allotments"
+          "label": "Home health care"
         },
         "g": {
-          "label": "Acid rain"
+          "label": "Health statistics"
         },
         "h": {
-          "label": "Technology Administration, Commerce Department"
+          "label": "Day care"
         }
       },
       "source": {
-        "label": "Commerce"
+        "definition": "Health care services, facilities, personnel, costs, insurance, and reform. Federal programs such as Medicare, Medicaid, and the military and veterans’ health systems.",
+        "label": "Health Care"
       },
-      "sourceVocabulary": "CRS Policy Areas"
+      "sourceVocabulary": "GAO Topics"
     },
     "r03": {
       "candidates": {
@@ -124,6 +125,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is government administration, including agency organization, contracting, facilities and property, information management and services; rulemaking and administrative law; elections and political activities; government employees and officials; Presidents; ethics and public participation; postal service. Measures concerning agency appropriations and the budget process may fall under Economics and Public Finance policy area.",
         "label": "Government Operations and Politics"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -221,6 +223,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is discrimination on basis of race, ethnicity, age, sex, gender, health or disability; First Amendment rights; due process and equal protection; abortion rights; privacy. Measures concerning abortion rights and procedures may fall under Health policy area.",
         "label": "Civil Rights and Liberties, Minority Issues"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -285,6 +288,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting foreign aid, human rights, international law and organizations; national governance; passports for U.S. nationals; arms control; diplomacy and foreign officials; alliances and collective security. Measures concerning trade agreements, tariffs, foreign investments, and foreign loans may fall under Foreign Trade and International Finance policy area.",
         "label": "International Affairs"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -317,6 +321,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is animal protection; human-animal relationships; wildlife conservation and habitat protection; veterinary medicine. Measures concerning endangered or threatened species may fall under Environmental Protection policy area. Measures concerning wildlife refuge matters may fall under Public Lands and Natural Resources policy area.",
         "label": "Animals"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -509,6 +514,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting hiring and composition of the workforce, wages and benefits, labor-management relations; occupational safety, personnel management, unemployment compensation, pensions. Measures concerning public-sector employment may fall under Government Operations and Politics policy area.",
         "label": "Labor and Employment"
       },
       "sourceVocabulary": "CRS Policy Areas"

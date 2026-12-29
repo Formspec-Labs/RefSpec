@@ -221,6 +221,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is budgetary matters such as appropriations, public debt, the budget process, government lending, and government accounts; monetary policy and inflation; economic development, performance, and economic theory.",
         "label": "Economics and Public Finance"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -253,6 +254,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting Native Americans, including Alaska Natives and Hawaiians, in a variety of domestic policy settings. This includes claims, intergovernmental relations, and Indian lands and resources.",
         "label": "Native Americans"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -512,6 +514,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is child and family welfare, services, and relationships; marriage and family status; domestic violence and child abuse. Measures concerning public assistance programs or aging may fall under Social Welfare policy area.",
         "label": "Families"
       },
       "sourceVocabulary": "CRS Policy Areas"

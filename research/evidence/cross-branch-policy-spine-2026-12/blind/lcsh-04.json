@@ -116,6 +116,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is emergency and disaster preparedness, response, recovery and mitigation; response to civil disturbances, natural and other disasters, including fires; emergency communications; security preparedness. Measures concerning public health emergencies may fall under Health policy area.",
         "label": "Emergency Management"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -130,7 +131,10 @@
             "Transport of prisoners",
             "Transportation of prisoners"
           ],
-          "label": "Prisoners--Transportation"
+          "label": "Prisoners--Transportation",
+          "scopeNote": [
+            "Here are entered works on the movement of prisoners from one place to another. Works on the banishment of prisoners to penal colonies are entered under [Penal transportation.]"
+          ]
         },
         "b": {
           "alternate": [
@@ -162,7 +166,10 @@
             "Municipal transportation",
             "Transportation, Urban"
           ],
-          "label": "Urban transportation"
+          "label": "Urban transportation",
+          "scopeNote": [
+            "Here are entered comprehensive works on the various modes of public and private transportation in urban areas in general or in various urban areas discussed collectively. Works limited to transportation in a specific city, city region, or metropolitan area are entered under [Transportation] with local subdivision. Works limited to the various modes of local public transportation are entered under [Local transit.]"
+          ]
         },
         "e": {
           "alternate": [
@@ -278,7 +285,10 @@
             "Misleading advertising",
             "Truth in advertising"
           ],
-          "label": "Deceptive advertising"
+          "label": "Deceptive advertising",
+          "scopeNote": [
+            "Here are entered works on advertising that includes false or misleading statements. Works on the portrayal of myth in advertising are entered under [Myth in advertising.]"
+          ]
         },
         "h": {
           "alternate": [
@@ -334,7 +344,10 @@
             "Trade",
             "Traffic (Commerce)"
           ],
-          "label": "Commerce"
+          "label": "Commerce",
+          "scopeNote": [
+            "Here are entered works on trade, both foreign and domestic. Works on the commerce of countries, cities, etc. are entered under headings of the type [place]--Commerce, further subdivided by place, if appropriate. If so subdivided, a second heading is assigned with the place names in reverse position, e.g. [1. Canada--Commerce--United States. 2. United States--Commerce--Canada.]"
+          ]
         },
         "h": {
           "label": "United States--Commerce--Canada"
@@ -347,6 +360,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is business investment, development, regulation; small business; consumer affairs; competition and restrictive trade practices; manufacturing, distribution, retail; marketing; intellectual property. Measures concerning international competitiveness and restrictions on imports and exports may fall under Foreign Trade and International Finance policy area.",
         "label": "Commerce"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -432,7 +446,10 @@
             "Municipal transportation",
             "Transportation, Urban"
           ],
-          "label": "Urban transportation"
+          "label": "Urban transportation",
+          "scopeNote": [
+            "Here are entered comprehensive works on the various modes of public and private transportation in urban areas in general or in various urban areas discussed collectively. Works limited to transportation in a specific city, city region, or metropolitan area are entered under [Transportation] with local subdivision. Works limited to the various modes of local public transportation are entered under [Local transit.]"
+          ]
         },
         "b": {
           "alternate": [
@@ -442,7 +459,10 @@
             "Transport of prisoners",
             "Transportation of prisoners"
           ],
-          "label": "Prisoners--Transportation"
+          "label": "Prisoners--Transportation",
+          "scopeNote": [
+            "Here are entered works on the movement of prisoners from one place to another. Works on the banishment of prisoners to penal colonies are entered under [Penal transportation.]"
+          ]
         },
         "c": {
           "alternate": [
@@ -550,7 +570,10 @@
             "Consumerism",
             "Protection, Consumer"
           ],
-          "label": "Consumer protection"
+          "label": "Consumer protection",
+          "scopeNote": [
+            "Here are entered works on governmental and private activities that guard the consuming public against dangers to its health, safety, or economic well-being."
+          ]
         },
         "j": {
           "label": "Consumer protection--France"
@@ -679,6 +702,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is criminal offenses, investigation and prosecution, procedure and sentencing; corrections and imprisonment; juvenile crime; law enforcement administration; controlled substances regulation. Measures concerning terrorism may fall under Emergency Management or International Affairs policy areas.",
         "label": "Crime and Law Enforcement"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -743,6 +767,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is all aspects of transportation modes and conveyances, including funding and safety matters; Coast Guard; infrastructure development; travel and tourism. Measures concerning water resources and navigation projects may fall under Water Resources Development policy area.",
         "label": "Transportation and Public Works"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -820,7 +845,10 @@
             "Liberal arts education",
             "Liberal education"
           ],
-          "label": "Education, Humanistic"
+          "label": "Education, Humanistic",
+          "scopeNote": [
+            "Here are entered works on programs of education in various subjects aiming towards a greater individual self-awareness or psychological growth as well as a mutual understanding among people and cultures. Works on programs of secondary or higher education that include coursework covering areas of knowledge and experience that should be common to all educated people, irrespective of specialization in a subject discipline, to provide the set of skills and knowlege needed to function in society, are entered under [General education.] Works on programs of education that seek to interrelate separate parts of the learning experience are entered under [Holistic education.]"
+          ]
         },
         "b": {
           "alternate": [
@@ -882,14 +910,20 @@
             "Islam--Education",
             "Muslim education"
           ],
-          "label": "Islamic education"
+          "label": "Islamic education",
+          "scopeNote": [
+            "Here are entered works on secular education within an Islamic framework, as well as works that discuss both secular and religious education within that framework. Works on education in the Islamic religion are entered under [Islamic religious education.] Works on the study and teaching of Islam as an academic field are entered under [Islam--Study and teaching.]"
+          ]
         },
         "i": {
           "alternate": [
             "Buddhism--Education",
             "Education and Buddhism"
           ],
-          "label": "Buddhism and education"
+          "label": "Buddhism and education",
+          "scopeNote": [
+            "Here are entered works on the relationship of Buddhism to secular education. Works on education in the Buddhist religion within institutions or in private life are entered under [Buddhist education.] Works on the techniques and methodology for studying or teaching Buddhism are entered under [Buddhism--Study and teaching.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -950,7 +984,10 @@
             "Money washing",
             "Washing of money"
           ],
-          "label": "Money laundering"
+          "label": "Money laundering",
+          "scopeNote": [
+            "Here are entered works on the practice of channeling illegally-obtained money through a third party in order to conceal the true source and cause it to appear legitimate."
+          ]
         },
         "g": {
           "label": "Money--United States"
@@ -996,7 +1033,10 @@
             "Global health",
             "International health"
           ],
-          "label": "World health"
+          "label": "World health",
+          "scopeNote": [
+            "Here are entered works discussing health from a global perspective, including worldwide patterns of health and disease and measures taken to improve and safeguard the health status of the world's inhabitants."
+          ]
         },
         "c": {
           "alternate": [
@@ -1053,7 +1093,10 @@
             "Personal health",
             "Wellness"
           ],
-          "label": "Health"
+          "label": "Health",
+          "scopeNote": [
+            "Here are entered works on optimal physical, mental, and social well-being, as well as how to achieve and preserve it. Works on personal body care and cleanliness are entered under [Hygiene.] Works on muscular efficiency and physical endurance are entered under [Physical fitness.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -1064,6 +1107,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is science or practice of the diagnosis, treatment, and prevention of disease; health services administration and funding, including such programs as Medicare and Medicaid; health personnel and medical education; drug use, safety, treatment, and research; health care coverage and insurance; health facilities. Measures concerning controlled substances and drug trafficking may fall under Crime and Law Enforcement policy area.",
         "label": "Health"
       },
       "sourceVocabulary": "CRS Policy Areas"

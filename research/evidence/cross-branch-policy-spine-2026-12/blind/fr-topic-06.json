@@ -28,6 +28,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is science or practice of the diagnosis, treatment, and prevention of disease; health services administration and funding, including such programs as Medicare and Medicaid; health personnel and medical education; drug use, safety, treatment, and research; health care coverage and insurance; health facilities. Measures concerning controlled substances and drug trafficking may fall under Crime and Law Enforcement policy area.",
         "label": "Health"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -93,6 +94,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is regulation of pollution including from hazardous substances and radioactive releases; climate change and greenhouse gases; reclamation of abandoned mines; oil spills; algal blooms; hypoxia in water; environmental assessment and research; solid waste and recycling; ecology; protection of coastal zones; invasive species. Measures concerning energy exploration, efficiency, and conservation may fall under Energy policy area. Measures concerning black lung benefits for miners may fall under Labor and Employment policy area.",
         "label": "Environmental Protection"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -157,6 +159,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting foreign aid, human rights, international law and organizations; national governance; passports for U.S. nationals; arms control; diplomacy and foreign officials; alliances and collective security. Measures concerning trade agreements, tariffs, foreign investments, and foreign loans may fall under Foreign Trade and International Finance policy area.",
         "label": "International Affairs"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -350,6 +353,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting civil actions and administrative remedies, courts and judicial administration, general constitutional issues, dispute resolution, including mediation and arbitration. Measures concerning specific constitutional amendments may fall under the policy area relevant to the subject matter of the amendment (e.g., Education). Measures concerning criminal procedure and law enforcement may fall under Crime and Law Enforcement policy area.",
         "label": "Law"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -414,6 +418,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is elementary, secondary, or higher education including special education and matters of academic performance, school administration, teaching, educational costs, and student aid (including federal student loans). Measures concerning college sports (including NCAA) may fall under Sports and Recreation policy area.",
         "label": "Education"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -446,6 +451,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is youth, amateur, college (including NCAA) and professional athletics; outdoor recreation; sports and recreation facilities. Measures concerning recreation areas may fall under Public Lands and Natural Resources policy area.",
         "label": "Sports and Recreation"
       },
       "sourceVocabulary": "CRS Policy Areas"

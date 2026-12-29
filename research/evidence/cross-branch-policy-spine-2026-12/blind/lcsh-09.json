@@ -26,7 +26,10 @@
             "Slum clearance",
             "Urban housing"
           ],
-          "label": "Housing"
+          "label": "Housing",
+          "scopeNote": [
+            "Here are entered works on the social and economic aspects of housing. Works on the history and description of human shelters are entered under [Dwellings.] Works on the architectural aspects of residences are entered under [Architecture, Domestic.]"
+          ]
         },
         "d": {
           "alternate": [
@@ -92,7 +95,10 @@
           "alternate": [
             "Torts, Constitutional"
           ],
-          "label": "Constitutional torts"
+          "label": "Constitutional torts",
+          "scopeNote": [
+            "Here are entered works on constitutional violations against private citizens by agents of a government for which private citizens may seek damages or redress."
+          ]
         },
         "b": {
           "label": "Torts--United States"
@@ -144,7 +150,10 @@
             "Travel--Posters",
             "Voyages and travels--Posters"
           ],
-          "label": "Travel posters"
+          "label": "Travel posters",
+          "scopeNote": [
+            "When this heading is qualified by nationality, the qualifier refers to the place of origin of the posters. If the posters consist of views of a particular place, an additional heading is assigned to bring out that place, e.g. [1. Travel posters, French.  2. Italy--Posters.]"
+          ]
         },
         "d": {
           "alternate": [
@@ -152,7 +161,10 @@
             "Grief tourism",
             "Thanatourism"
           ],
-          "label": "Dark tourism"
+          "label": "Dark tourism",
+          "scopeNote": [
+            "Here are entered works on tourism centered on sites of tragic events."
+          ]
         },
         "e": {
           "alternate": [
@@ -266,7 +278,10 @@
             "Peaceful coexistence",
             "World order"
           ],
-          "label": "International relations"
+          "label": "International relations",
+          "scopeNote": [
+            "Here are entered theoretical works on the relations among the nations of the world. Works on general political history and historical accounts of relations among nations are entered under [World politics.] Works on the foreign relations of an individual country are entered under the name of the country with the subdivision [Foreign relations.]"
+          ]
         },
         "j": {
           "alternate": [
@@ -397,10 +412,14 @@
             "Development, Regional",
             "Regional development"
           ],
-          "label": "Community development"
+          "label": "Community development",
+          "scopeNote": [
+            "Here are entered works on the effort to establish community programs, involving the participation of local residents, to improve the standard of living in developing countries or in developing areas of other countries."
+          ]
         }
       },
       "source": {
+        "definition": "Primary focus of measure is home ownership; housing programs administration and funding; residential rehabilitation; regional planning, rural and urban development; affordable housing; homelessness; housing industry and construction; fair housing. Measures concerning mortgages and mortgage finance may fall under Finance and Financial Sector policy area.",
         "label": "Housing and Community Development"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -510,7 +529,10 @@
           "alternate": [
             "Intelligence, Social"
           ],
-          "label": "Social intelligence"
+          "label": "Social intelligence",
+          "scopeNote": [
+            "Here are entered works on the ability to understand and adjust to social situations and relations. Works on the skills needed by an individual to achieve social acceptance are entered under [Social skills.]"
+          ]
         },
         "e": {
           "alternate": [
@@ -532,14 +554,20 @@
             "Electronic spying",
             "Intelligence, Electronic"
           ],
-          "label": "Electronic intelligence"
+          "label": "Electronic intelligence",
+          "scopeNote": [
+            "Here are entered works on the collection and processing, for subsequent intelligence purposes, of information derived primarily from electronic signals that do not contain speech or text. Works on tracking, analyzing, and countering digital security threats are entered under [Cyber intelligence (Computer security).]"
+          ]
         },
         "h": {
           "alternate": [
             "AmI (Ambient intelligence)",
             "Intelligence, Ambient"
           ],
-          "label": "Ambient intelligence"
+          "label": "Ambient intelligence",
+          "scopeNote": [
+            "Here are entered works on an environment in which everyday objects and devices, such as doors, keys, appliances, etc., are embedded with computing and networking technology that enable them to recognize, respond to, and adapt to the presence of human beings, and that enable people to interact with them in an intuitive, natural, and seamless manner."
+          ]
         },
         "i": {
           "alternate": [
@@ -605,6 +633,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is government administration, including agency organization, contracting, facilities and property, information management and services; rulemaking and administrative law; elections and political activities; government employees and officials; Presidents; ethics and public participation; postal service. Measures concerning agency appropriations and the budget process may fall under Economics and Public Finance policy area.",
         "label": "Government Operations and Politics"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -735,7 +764,10 @@
           "alternate": [
             "Economic due process (U.S. Constitution)"
           ],
-          "label": "Economic liberties (U.S. Constitution)"
+          "label": "Economic liberties (U.S. Constitution)",
+          "scopeNote": [
+            "Here are entered works on constitutional provisions, such as the contract clause and the just compensation clause, which prohibit government interference with economic pursuits and interests."
+          ]
         },
         "j": {
           "alternate": [
@@ -822,6 +854,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting Native Americans, including Alaska Natives and Hawaiians, in a variety of domestic policy settings. This includes claims, intergovernmental relations, and Indian lands and resources.",
         "label": "Native Americans"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -892,7 +925,10 @@
             "Commercial paper market",
             "Prime paper"
           ],
-          "label": "Commercial paper issues"
+          "label": "Commercial paper issues",
+          "scopeNote": [
+            "Here are entered works on short-term unsecured promissory notes issued by firms and for sale on the open market."
+          ]
         }
       },
       "source": {
@@ -1019,7 +1055,10 @@
             "Buddhism--Education",
             "Education and Buddhism"
           ],
-          "label": "Buddhism and education"
+          "label": "Buddhism and education",
+          "scopeNote": [
+            "Here are entered works on the relationship of Buddhism to secular education. Works on education in the Buddhist religion within institutions or in private life are entered under [Buddhist education.] Works on the techniques and methodology for studying or teaching Buddhism are entered under [Buddhism--Study and teaching.]"
+          ]
         },
         "d": {
           "alternate": [
@@ -1028,7 +1067,10 @@
             "Islam--Education",
             "Muslim education"
           ],
-          "label": "Islamic education"
+          "label": "Islamic education",
+          "scopeNote": [
+            "Here are entered works on secular education within an Islamic framework, as well as works that discuss both secular and religious education within that framework. Works on education in the Islamic religion are entered under [Islamic religious education.] Works on the study and teaching of Islam as an academic field are entered under [Islam--Study and teaching.]"
+          ]
         },
         "e": {
           "alternate": [
@@ -1075,10 +1117,14 @@
             "Liberal arts education",
             "Liberal education"
           ],
-          "label": "Education, Humanistic"
+          "label": "Education, Humanistic",
+          "scopeNote": [
+            "Here are entered works on programs of education in various subjects aiming towards a greater individual self-awareness or psychological growth as well as a mutual understanding among people and cultures. Works on programs of secondary or higher education that include coursework covering areas of knowledge and experience that should be common to all educated people, irrespective of specialization in a subject discipline, to provide the set of skills and knowlege needed to function in society, are entered under [General education.] Works on programs of education that seek to interrelate separate parts of the learning experience are entered under [Holistic education.]"
+          ]
         }
       },
       "source": {
+        "definition": "Primary focus of measure is elementary, secondary, or higher education including special education and matters of academic performance, school administration, teaching, educational costs, and student aid (including federal student loans). Measures concerning college sports (including NCAA) may fall under Sports and Recreation policy area.",
         "label": "Education"
       },
       "sourceVocabulary": "CRS Policy Areas"

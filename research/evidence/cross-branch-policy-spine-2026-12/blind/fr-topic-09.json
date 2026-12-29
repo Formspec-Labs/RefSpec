@@ -157,6 +157,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is all sources and supplies of energy, including renewable energy sources (e.g., solar and wind), oil and gas, coal, nuclear power; energy efficiency and conservation; costs, prices, and revenues; electric power transmission; public utility matters; hydropower.",
         "label": "Energy"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -189,6 +190,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is all aspects of transportation modes and conveyances, including funding and safety matters; Coast Guard; infrastructure development; travel and tourism. Measures concerning water resources and navigation projects may fall under Water Resources Development policy area.",
         "label": "Transportation and Public Works"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -253,6 +255,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is the supply and use of water and control of water flows; dams and reservoirs; floods and storm protection; droughts. Measures concerning water quality may fall under Environmental Protection policy area.",
         "label": "Water Resources Development"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -317,6 +320,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is matters affecting civil actions and administrative remedies, courts and judicial administration, general constitutional issues, dispute resolution, including mediation and arbitration. Measures concerning specific constitutional amendments may fall under the policy area relevant to the subject matter of the amendment (e.g., Education). Measures concerning criminal procedure and law enforcement may fall under Crime and Law Enforcement policy area.",
         "label": "Law"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -381,6 +385,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is U.S. banking and financial institutions regulation; consumer credit; bankruptcy and debt collection; financial services and investments; insurance; securities; real estate transactions; currency. Measures concerning financial crimes may fall under Crime and Law Enforcement. Measures concerning business and corporate finance may fall under Commerce policy area. Measures concerning international banking may fall under Foreign Trade and International Finance policy area.",
         "label": "Finance and Financial Sector"
       },
       "sourceVocabulary": "CRS Policy Areas"
@@ -445,6 +450,7 @@
         }
       },
       "source": {
+        "definition": "Primary focus of measure is criminal offenses, investigation and prosecution, procedure and sentencing; corrections and imprisonment; juvenile crime; law enforcement administration; controlled substances regulation. Measures concerning terrorism may fall under Emergency Management or International Affairs policy areas.",
         "label": "Crime and Law Enforcement"
       },
       "sourceVocabulary": "CRS Policy Areas"
