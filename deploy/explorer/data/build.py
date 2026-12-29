@@ -74,6 +74,8 @@ SOURCES = {
     "eo": "https://www.federalregister.gov/presidential-documents/executive-orders",
     "omb-form": "https://www.reginfo.gov/public/do/PRAXML?type=inventory",
     "county": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html",  # Lists the resource inventory does not carry, or carries under another page.
+    "us-state": "https://www.census.gov/library/reference/code-lists/ansi.html",
+    "us-county": "https://www.census.gov/library/reference/code-lists/ansi.html",
     "law": "https://uscode.house.gov/popularnames/popularnames.htm",
     "usc": "https://uscode.house.gov/",
     "usc-title": "https://uscode.house.gov/",
@@ -169,6 +171,8 @@ def main():
         "eo": ARCHIVES_DATE,
         "omb-form": "2026-11-29",
         "county": "2026-12-20",
+        "us-state": "2026-12-29",
+        "us-county": "2026-12-29",
         "usc": CODE_DATE,
         "usc-title": CODE_DATE,
         "id": "",
