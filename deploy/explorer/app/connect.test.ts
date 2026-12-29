@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { manifest, record, start } from './src/data.ts';
-import { nearbySubjects } from './src/ideas.ts';
+import { ideaNamed } from './src/ideas.ts';
 import { TIES } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
@@ -228,7 +228,7 @@ test('the front page and the connection page state the ties between the EPA and 
 });
 
 test('a thing that no regulation is filed under leads to subjects nearby', { skip }, async () => {
-  const names = async (text: string) => (await nearbySubjects(text)).map(({ name }) => name);
+  const names = async (text: string) => ((await ideaNamed(text))?.t ?? []).map(([, name]) => name);
   assert.equal((await names('dogs'))[0], 'Pets');
   assert.ok((await names('sunscreen')).includes('Cosmetics'));
   assert.deepEqual(await names('zzzz'), []);

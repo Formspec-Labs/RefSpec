@@ -5,7 +5,6 @@ import { Collections, Questions, SearchBox, Section, url, useLoad, useTitle, Wai
 import { count, day } from './words.ts';
 
 const EXAMPLE = 'agency/immigration-and-naturalization-service';
-const SOURCE = 'the Homeland Security Act of 2002';
 const on = (date: string) => `on ${day(date)}`.replaceAll(' ', '\u00a0');
 
 const Names = ({ refs }: { refs: Ref[] }) => <>{refs.map(([key, name]) => <a href={url.record(key)}>{name}</a>)}</>;
@@ -48,7 +47,7 @@ export function Home() {
         {(found) => found && (
           <Section title={`What happened to the ${found.start[1]}?`} side="An example answer">
             <Story {...found} />
-            <p class="below"><a href={url.record(EXAMPLE)}>Sources include {SOURCE}</a></p>
+            <p class="below"><a href={url.record(EXAMPLE)}>Sources include the {found.events[0].records[0][0].split(', ')[0]}</a></p>
           </Section>
         )}
       </Wait>

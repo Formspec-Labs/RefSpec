@@ -31,7 +31,8 @@ matches for 898 topics, and `unmatched.tsv` lists the 146 topics left without on
 
 753 topics have an exact or close match. The `agreed` column distinguishes 855 first-round
 agreements (`both`), 123 agreements after settling (`settled`) and 24 directional matches
-(`weaker`). All stay in the explorer under REF-092.
+(`weaker`). The explorer reads all of them (REF-092), and the release
+carries them as `subject-headings` (REF-105). No Atlas mapping release does.
 
 ## Recheck on 2026-12-28
 

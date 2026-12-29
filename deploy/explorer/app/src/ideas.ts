@@ -1,4 +1,4 @@
-import { bytes, json, listNumber, listsOfAll, manifest, record, search, titles, under, type Item, type List, type Ref } from './data.ts';
+import { bytes, json, listsOfAll, manifest, record, search, titles, under, type Item, type List, type Ref } from './data.ts';
 import { parseIdeasCsr, type IdeasGraph } from './fastGraph.ts';
 import { citationsIn, fold, forms, place, tokens } from './text.ts';
 
@@ -20,6 +20,8 @@ export interface Idea {
   /** How many regulations are filed under it. */
   r?: number;
   w?: Near[]; v?: Near[]; s?: Near[];
+  /** Federal Register topics with regulations: its own, or else the nearest that data/ideas.py found. */
+  t?: [topic: string, name: string, rules: number][];
 }
 
 const file = (name: string | number) => `${manifest.ideas.at}/${name}`;
@@ -307,19 +309,3 @@ export const shares = (a: string, b: string) => {
   const words = new Set(tokens(fold(a)));
   return tokens(fold(b)).some((w) => words.has(w));
 };
-
-/** Subjects with regulations that sit just above what the text names, or beside it under the same wider subject. The
- * fewest regulations come first, because a narrow subject is nearer: for dogs, Pets comes before Animals. */
-export async function nearbySubjects(text: string, most = 5): Promise<{ key: string; name: string; rules: number }[]> {
-  const topics = listNumber('fr-topic');
-  const [idea, graph] = await Promise.all([ideaNamed(text), ideaGraph()]);
-  const start = idea && graph && await ideaIndexOf(idea.k);
-  if (!graph || start === null || start === undefined) return [];
-  const wider = graph.neighborsOf(start).filter((step) => step.kind === 'w').map((step) => step.index);
-  const beside = wider.flatMap((n) => graph.neighborsOf(n).filter((step) => step.kind === 'v').map((step) => step.index));
-  const around = await Promise.all([...new Set([...wider, ...beside])].filter((n) => n !== start).slice(0, 200).map(ideaAt));
-  return around.flatMap((near) => {
-    const topic = near.m.find(([list]) => list === topics);
-    return near.r && topic ? [{ key: `fr-topic/${topic[1]}`, name: topic[2], rules: near.r }] : [];
-  }).sort((a, b) => a.rules - b.rules).slice(0, most);
-}

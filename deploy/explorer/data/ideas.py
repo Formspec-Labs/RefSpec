@@ -332,6 +332,31 @@ def neighbors(held, ideas):
     return result
 
 
+NEARBY = 5
+
+
+def topics_near(held, ideas, near):
+    """For each idea, the topics with regulations to try: its own, or else those just above it or beside it.
+
+    Beside means under the same wider idea. Of these the fewest regulations come first, because a narrow topic is
+    nearer: for Dogs, Pets comes before Livestock. An idea joined only by its words has no links, so it adds none.
+    """
+    own = []
+    for members in ideas:
+        topics = [i for i, how in members if held.slug(i) == TOPIC and how != "words"]
+        own.append({i: len(held.regulations(i)) for i in topics if held.regulations(i)})
+    under = {}  # Kept for each wider idea, because some have thousands of narrower ones.
+    for n, mine in enumerate(own):
+        found = dict(mine)
+        if not found:
+            for above in near[n]["w"]:
+                if above not in under:
+                    under[above] = {i: c for other in (above, *near[above]["v"]) for i, c in own[other].items()}
+                found |= under[above]
+        ranked = sorted(found.items(), key=lambda item: (item[1], held.name(item[0]), held.key(item[0])))
+        yield [[held.rows[i]["k"], held.rows[i]["n"], count] for i, count in ranked[:NEARBY]]
+
+
 def walk(near, start, end, most, *, both=False):
     """Among shortest walks prefer fewer derived links, then less connected stops, then lower ranks."""
     if start == end:
@@ -547,6 +572,9 @@ def add_ideas(out):
         return [held.key(i), held.name(i)]
 
     described = [describe(held, members, near[n], label, also.get(n)) for n, members in enumerate(ideas)]
+    for idea, topics in zip(described, topics_near(held, ideas, near), strict=True):
+        if topics:
+            idea["t"] = topics
     files = {"graph": pack_ideas_csr(described, compact=True)}
     for start in range(0, len(described), IDEAS_PER_FILE):
         files[str(start // IDEAS_PER_FILE)] = orjson.dumps(described[start : start + IDEAS_PER_FILE])

@@ -1,5 +1,5 @@
 import { fits, listNumber, listsOfAll, manifest, record, search, titles, type Title } from './data.ts';
-import { nearbySubjects } from './ideas.ts';
+import { ideaNamed } from './ideas.ts';
 import { titled } from './text.ts';
 import { Kind, Rows, SearchBox, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { many, type Question } from './words.ts';
@@ -68,7 +68,7 @@ async function covering(text: string) {
   return {
     subjects: filed,
     parts: parts.filter((part) => !part.status && titled(text, part.label)),
-    nearby: filed.length ? [] : await nearbySubjects(text),
+    nearby: filed.length ? [] : (await ideaNamed(text))?.t ?? [],
     suggestion,
   };
 }
@@ -85,7 +85,7 @@ function Covering({ question, q }: { question: Question; q: string }) {
             <p class="note stop">No regulation here is filed under “{q}” or has it in its title. {!nearby.length && <a href="/list/?id=fr-topic">Browse every subject</a>} {suggestion && <a href={`${question.path}?q=${encodeURIComponent(suggestion)}`}>Search for {suggestion}</a>}</p>
           )}
           {parts.length > 0 && <><h2>Regulations with “{q}” in the title</h2><Rows rows={parts.map((t) => lineOf(t, false))} /></>}
-          {nearby.length > 0 && <><h2>Nearby subjects with regulations</h2><Rows rows={nearby.map(({ key, name, rules }) => subject(key, name, rules))} /></>}
+          {nearby.length > 0 && <><h2>Nearby subjects with regulations</h2><Rows rows={nearby.map(([topic, name, rules]) => subject(`fr-topic/${topic}`, name, rules))} /></>}
         </>
       )}
     </Wait>
