@@ -1769,22 +1769,22 @@ title	section	law	act_section	name	also	within
 7	228d	1921:64	415	Packers and Stockyards Act, 1921		
 7	229b	107-171	10503	Farm Security and Rural Investment Act of 2002		
 7	229c	1921:64	417	Packers and Stockyards Act, 1921		
-7	241	1916:313	2	United States Grain Standards Act		
-7	242	1916:313	3	United States Grain Standards Act		
-7	243	1916:313	4	United States Grain Standards Act		
-7	244	1916:313	5	United States Grain Standards Act		
-7	245	1916:313	6	United States Grain Standards Act		
-7	246	1916:313	7	United States Grain Standards Act		
-7	247	1916:313	8	United States Grain Standards Act		
-7	248	1916:313	9	United States Grain Standards Act		
-7	249	1916:313	10	United States Grain Standards Act		
-7	250	1916:313	11	United States Grain Standards Act		
-7	251	1916:313	12	United States Grain Standards Act		
-7	252	1916:313	13	United States Grain Standards Act		
-7	253	1916:313	14	United States Grain Standards Act		
-7	254	1916:313	15	United States Grain Standards Act		
-7	255	1916:313	16	United States Grain Standards Act		
-7	256	1916:313	17	United States Grain Standards Act		
+7	241	1916:313	2	United States Warehouse Act		
+7	242	1916:313	3	United States Warehouse Act		
+7	243	1916:313	4	United States Warehouse Act		
+7	244	1916:313	5	United States Warehouse Act		
+7	245	1916:313	6	United States Warehouse Act		
+7	246	1916:313	7	United States Warehouse Act		
+7	247	1916:313	8	United States Warehouse Act		
+7	248	1916:313	9	United States Warehouse Act		
+7	249	1916:313	10	United States Warehouse Act		
+7	250	1916:313	11	United States Warehouse Act		
+7	251	1916:313	12	United States Warehouse Act		
+7	252	1916:313	13	United States Warehouse Act		
+7	253	1916:313	14	United States Warehouse Act		
+7	254	1916:313	15	United States Warehouse Act		
+7	255	1916:313	16	United States Warehouse Act		
+7	256	1916:313	17	United States Warehouse Act		
 7	281	1922:301	1	Honeybee Act		
 7	282	1922:301	2	Honeybee Act		
 7	283	1944:412	103	Department of Agriculture Organic Act of 1944		
@@ -10498,7 +10498,7 @@ title	section	law	act_section	name	also	within
 16	487	1922:407	2			
 16	487a	1936:494	2			
 16	488	1899:424	1			
-16	490	1916:313		United States Grain Standards Act		
+16	490	1916:313				
 16	492	1915:144		Terminal Inspection Act		
 16	494	1909:143				
 16	495	1899:221	1			
@@ -10952,7 +10952,7 @@ title	section	law	act_section	name	also	within
 16	680	1924:326	1			
 16	681	1924:326	2			
 16	682	1925:376				
-16	683	1916:313		United States Grain Standards Act		
+16	683	1916:313				
 16	684	1905:137	1			
 16	685	1905:137	2			
 16	686	1905:137	3			
@@ -13450,11 +13450,11 @@ title	section	law	act_section	name	also	within
 19	3581	103-465	315	Uruguay Round Agreements Act		
 19	3591	103-465	331	Uruguay Round Agreements Act		
 19	3592	103-465	334	Uruguay Round Agreements Act		
-19	3601	103-465	404	Export Enhancement Program Amendments of 1994		Uruguay Round Agreements Act
-19	3602	103-465	405	Export Enhancement Program Amendments of 1994		Uruguay Round Agreements Act
-19	3621	103-465	423	Export Enhancement Program Amendments of 1994		Uruguay Round Agreements Act
-19	3623	103-465	425	Export Enhancement Program Amendments of 1994		Uruguay Round Agreements Act
-19	3624	103-465	426	Export Enhancement Program Amendments of 1994		Uruguay Round Agreements Act
+19	3601	103-465	404	Uruguay Round Agreements Act		
+19	3602	103-465	405	Uruguay Round Agreements Act		
+19	3621	103-465	423	Uruguay Round Agreements Act		
+19	3623	103-465	425	Uruguay Round Agreements Act		
+19	3624	103-465	426	Uruguay Round Agreements Act		
 19	3701	106-200	102	African Growth and Opportunity Act		Trade and Development Act of 2000
 19	3702	106-200	103	African Growth and Opportunity Act		Trade and Development Act of 2000
 19	3703	106-200	104	African Growth and Opportunity Act		Trade and Development Act of 2000
@@ -15312,7 +15312,7 @@ title	section	law	act_section	name	also	within
 21	352	1938:675	502	Federal Food, Drug, and Cosmetic Act		
 21	353	1938:675	503	Federal Food, Drug, and Cosmetic Act		
 21	353a	1938:675	503A	Federal Food, Drug, and Cosmetic Act		
-21	353a-1	113-54	105	Drug Quality and Security Act		
+21	353a-1	113-54	105	Compounding Quality Act		Drug Quality and Security Act
 21	353b	1938:675	503B	Federal Food, Drug, and Cosmetic Act		
 21	353c	1938:675	503C	Federal Food, Drug, and Cosmetic Act		
 21	353d	1938:675	503D	Federal Food, Drug, and Cosmetic Act		
@@ -16159,15 +16159,15 @@ title	section	law	act_section	name	also	within
 22	283z-11	86-147	39	Inter-American Development Bank Act		
 22	283z-12	86-147	40	Inter-American Development Bank Act		
 22	283z-13	86-147	41	Inter-American Development Bank Act		
-22	283aa	98-473	101	John F. Kennedy Center Act Amendments of 1984		
-22	283bb	98-473	101	John F. Kennedy Center Act Amendments of 1984		
-22	283cc	98-473	101	John F. Kennedy Center Act Amendments of 1984		
-22	283dd	98-473	101	John F. Kennedy Center Act Amendments of 1984		
-22	283ee	98-473	101	John F. Kennedy Center Act Amendments of 1984		
-22	283ff	98-473	101	John F. Kennedy Center Act Amendments of 1984		
-22	283gg	98-473	101	John F. Kennedy Center Act Amendments of 1984		
-22	283hh	98-473	101	John F. Kennedy Center Act Amendments of 1984		
-22	283ii	98-473	101	John F. Kennedy Center Act Amendments of 1984		
+22	283aa	98-473	101			
+22	283bb	98-473	101			
+22	283cc	98-473	101			
+22	283dd	98-473	101			
+22	283ee	98-473	101			
+22	283ff	98-473	101			
+22	283gg	98-473	101			
+22	283hh	98-473	101			
+22	283ii	98-473	101			
 22	284	86-565	2	International Development Association Act		
 22	284a	86-565	3	International Development Association Act		
 22	284b	86-565	4	International Development Association Act		
@@ -17101,18 +17101,18 @@ title	section	law	act_section	name	also	within
 22	2430g	87-195	708	Foreign Assistance Act of 1961		
 22	2430h	87-195	709	Foreign Assistance Act of 1961		
 22	2430i	87-195	710	Foreign Assistance Act of 1961		
-22	2431	87-195	802	Foreign Assistance Act of 1961		
-22	2431a	87-195	803	Foreign Assistance Act of 1961		
-22	2431b	87-195	804	Foreign Assistance Act of 1961		
-22	2431c	87-195	805	Foreign Assistance Act of 1961		
-22	2431d	87-195	806	Foreign Assistance Act of 1961		
-22	2431e	87-195	807	Foreign Assistance Act of 1961		
-22	2431f	87-195	808	Foreign Assistance Act of 1961		
-22	2431g	87-195	809	Foreign Assistance Act of 1961		
-22	2431h	87-195	810	Foreign Assistance Act of 1961		
-22	2431i	87-195	811	Foreign Assistance Act of 1961		
-22	2431j	87-195	812	Foreign Assistance Act of 1961		
-22	2431k	87-195	813	Foreign Assistance Act of 1961		
+22	2431	87-195	802	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431a	87-195	803	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431b	87-195	804	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431c	87-195	805	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431d	87-195	806	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431e	87-195	807	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431f	87-195	808	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431g	87-195	809	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431h	87-195	810	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431i	87-195	811	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431j	87-195	812	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
+22	2431k	87-195	813	Tropical Forest and Coral Reef Conservation Act of 1998		Foreign Assistance Act of 1961
 22	2451	87-256	101	Mutual Educational and Cultural Exchange Act of 1961		
 22	2452	87-256	102	Mutual Educational and Cultural Exchange Act of 1961		
 22	2452a	101-610	602	National and Community Service Act of 1990		
@@ -18251,7 +18251,7 @@ title	section	law	act_section	name	also	within
 22	6991	106-286	601	U.S.-China Relations Act of 2000		
 22	7001	106-286	701	U.S.-China Relations Act of 2000		
 22	7002	106-398	1	Floyd D. Spence National Defense Authorization Act for Fiscal Year 2001		
-22	7003	119-60	8367	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
+22	7003	119-60	8367	National Defense Authorization Act for Fiscal Year 2026		
 22	7101	106-386	102	Trafficking Victims Protection Act of 2000		Victims of Trafficking and Violence Protection Act of 2000
 22	7102	106-386	103	Trafficking Victims Protection Act of 2000		Victims of Trafficking and Violence Protection Act of 2000
 22	7103	106-386	105	Trafficking Victims Protection Act of 2000		Victims of Trafficking and Violence Protection Act of 2000
@@ -18379,7 +18379,7 @@ title	section	law	act_section	name	also	within
 22	7815	108-333	105	North Korean Human Rights Act of 2004		
 22	7816	108-333	106	North Korean Human Rights Act of 2004		
 22	7817	108-333	107	North Korean Human Rights Act of 2004		
-22	7818	119-60	8361	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
+22	7818	119-60	8361	National Defense Authorization Act for Fiscal Year 2026		
 22	7831	108-333	201	North Korean Human Rights Act of 2004		
 22	7832	108-333	202	North Korean Human Rights Act of 2004		
 22	7833	108-333	203	North Korean Human Rights Act of 2004		
@@ -18566,7 +18566,7 @@ title	section	law	act_section	name	also	within
 22	8925	113-272	6	Ukraine Freedom Support Act of 2014		
 22	8925a	119-75	8106	Consolidated Appropriations Act, 2026		
 22	8926	113-272	7	Ukraine Freedom Support Act of 2014		
-22	8926a	119-60	8363	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
+22	8926a	119-60	8363	National Defense Authorization Act for Fiscal Year 2026		
 22	8927	113-272	8	Ukraine Freedom Support Act of 2014		
 22	8928	113-272	9	Ukraine Freedom Support Act of 2014		
 22	8929	113-272	10	Ukraine Freedom Support Act of 2014		
@@ -18807,16 +18807,16 @@ title	section	law	act_section	name	also	within
 22	10607	118-159	5107	Servicemember Quality of Life Improvement and National Defense Authorization Act for Fiscal Year 2025		
 22	10608	118-159	5108	Servicemember Quality of Life Improvement and National Defense Authorization Act for Fiscal Year 2025		
 22	10609	118-159	5109	Servicemember Quality of Life Improvement and National Defense Authorization Act for Fiscal Year 2025		
-22	10701	119-60	8332	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10702	119-60	8333	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10703	119-60	8334	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10704	119-60	8335	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10705	119-60	8336	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10706	119-60	8337	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10707	119-60	8338	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10708	119-60	8339	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10709	119-60	8340	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
-22	10710	119-60	8341	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
+22	10701	119-60	8332	National Defense Authorization Act for Fiscal Year 2026		
+22	10702	119-60	8333	National Defense Authorization Act for Fiscal Year 2026		
+22	10703	119-60	8334	National Defense Authorization Act for Fiscal Year 2026		
+22	10704	119-60	8335	National Defense Authorization Act for Fiscal Year 2026		
+22	10705	119-60	8336	National Defense Authorization Act for Fiscal Year 2026		
+22	10706	119-60	8337	National Defense Authorization Act for Fiscal Year 2026		
+22	10707	119-60	8338	National Defense Authorization Act for Fiscal Year 2026		
+22	10708	119-60	8339	National Defense Authorization Act for Fiscal Year 2026		
+22	10709	119-60	8340	National Defense Authorization Act for Fiscal Year 2026		
+22	10710	119-60	8341	National Defense Authorization Act for Fiscal Year 2026		
 24	6a	1943:125	3			
 24	13	1920:235	1			
 24	14a	1943:125	1			
@@ -18884,19 +18884,19 @@ title	section	law	act_section	name	also	within
 25	13	1921:115		Snyder Act		
 25	13-1	95-561	1103	Education Amendments of 1978		
 25	13a	93-638	8	Indian Self-Determination and Education Assistance Act		
-25	13b	98-473	100	John F. Kennedy Center Act Amendments of 1984		
-25	13c	98-473	100	John F. Kennedy Center Act Amendments of 1984		
-25	13d	98-473	100	John F. Kennedy Center Act Amendments of 1984		
+25	13b	98-473	100			
+25	13c	98-473	100			
+25	13d	98-473	100			
 25	13d-1	99-88	100	Supplemental Appropriations Act, 1985		
 25	13d-2	100-297	5404	Augustus F. Hawkins-Robert T. Stafford Elementary and Secondary School Improvement Amendments of 1988		
 25	13d-3	105-277	101	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
-25	13e	98-473	100	John F. Kennedy Center Act Amendments of 1984		
+25	13e	98-473	100			
 25	13f	106-291	122	Department of the Interior and Related Agencies Appropriations Act, 2001		
 25	14	1933:124				
-25	14a	98-473	100	John F. Kennedy Center Act Amendments of 1984		
+25	14a	98-473	100			
 25	14b	101-301	10			
 25	15	87-279				
-25	16	98-473	100	John F. Kennedy Center Act Amendments of 1984		
+25	16	98-473	100			
 25	17	100-297	5405	Augustus F. Hawkins-Robert T. Stafford Elementary and Secondary School Improvement Amendments of 1988		
 25	25	1914:222	17			
 25	25a	1929:705				
@@ -18937,7 +18937,7 @@ title	section	law	act_section	name	also	within
 25	123	1916:125	27			
 25	123a	1926:118				
 25	123b	1938:187	1			
-25	123c	98-473	100	John F. Kennedy Center Act Amendments of 1984		
+25	123c	98-473	100			
 25	123d	100-202	100			
 25	124	1922:199				
 25	125	1919:4	17	Hastings Amendment		
@@ -19004,12 +19004,12 @@ title	section	law	act_section	name	also	within
 25	286	1894:290	11			
 25	287	1896:398	1			
 25	290	1909:263				
-25	290a	98-473	100	John F. Kennedy Center Act Amendments of 1984		
+25	290a	98-473	100			
 25	291	1907:2285				
 25	292	1904:1402	1			
 25	292a	1929:705				
 25	292b	98-63		Supplemental Appropriations Act, 1983		
-25	292c	98-473	101	John F. Kennedy Center Act Amendments of 1984		
+25	292c	98-473	101			
 25	293	1917:146	1			
 25	293a	1953:98				
 25	293b	1950:778				
@@ -19916,7 +19916,6 @@ title	section	law	act_section	name	also	within
 25	5326	105-277	101	Omnibus Consolidated and Emergency Supplemental Appropriations Act, 1999		
 25	5327	106-113	113			
 25	5328	93-638	107	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
-25	1	93-638	108	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
 25	5330	93-638	109	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
 25	5331	93-638	110	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
 25	5332	93-638	111	Indian Self-Determination Act		Indian Self-Determination and Education Assistance Act
@@ -20190,7 +20189,7 @@ title	section	law	act_section	name	also	within
 29	522	86-257	602	Labor-Management Reporting and Disclosure Act of 1959		
 29	523	86-257	603	Labor-Management Reporting and Disclosure Act of 1959		
 29	524	86-257	604	Labor-Management Reporting and Disclosure Act of 1959		
-29	524a	98-473	2201	Comprehensive Forfeiture Act of 1984		
+29	524a	98-473	2201			
 29	525	86-257	605	Labor-Management Reporting and Disclosure Act of 1959		
 29	526	86-257	606	Labor-Management Reporting and Disclosure Act of 1959		
 29	527	86-257	607	Labor-Management Reporting and Disclosure Act of 1959		
@@ -20636,12 +20635,12 @@ title	section	law	act_section	name	also	within
 29	2652	103-3	402	Family and Medical Leave Act of 1993		
 29	2653	103-3	403	Family and Medical Leave Act of 1993		
 29	2654	103-3	404	Family and Medical Leave Act of 1993		
-29	2701	103-382	542	Howard M. Metzenbaum Multiethnic Placement Act of 1994		Improving America's Schools Act of 1994
-29	2702	103-382	543	Howard M. Metzenbaum Multiethnic Placement Act of 1994		Improving America's Schools Act of 1994
-29	2703	103-382	544	Howard M. Metzenbaum Multiethnic Placement Act of 1994		Improving America's Schools Act of 1994
-29	2704	103-382	545	Howard M. Metzenbaum Multiethnic Placement Act of 1994		Improving America's Schools Act of 1994
-29	2705	103-382	546	Howard M. Metzenbaum Multiethnic Placement Act of 1994		Improving America's Schools Act of 1994
-29	2706	103-382	547	Howard M. Metzenbaum Multiethnic Placement Act of 1994		Improving America's Schools Act of 1994
+29	2701	103-382	542	Improving America's Schools Act of 1994		
+29	2702	103-382	543	Improving America's Schools Act of 1994		
+29	2703	103-382	544	Improving America's Schools Act of 1994		
+29	2704	103-382	545	Improving America's Schools Act of 1994		
+29	2705	103-382	546	Improving America's Schools Act of 1994		
+29	2706	103-382	547	Improving America's Schools Act of 1994		
 29	3001	105-394	2	Assistive Technology Act of 1998		
 29	3002	105-394	3	Assistive Technology Act of 1998		
 29	3003	105-394	4	Assistive Technology Act of 1998		
@@ -23300,18 +23299,18 @@ title	section	law	act_section	name	also	within
 34	41506	109-162	1106	Violence Against Women and Department of Justice Reauthorization Act of 2005		
 34	41507	109-162	1107	Violence Against Women and Department of Justice Reauthorization Act of 2005		
 34	41508	110-177	303	Court Security Improvement Act of 2007		
-34	50101	98-473	609M	Comprehensive Forfeiture Act of 1984		
-34	50102	98-473	609N	Comprehensive Forfeiture Act of 1984		
-34	50103	98-473	609O	Comprehensive Forfeiture Act of 1984		
-34	50104	98-473	609P	Comprehensive Forfeiture Act of 1984		
-34	50105	98-473	609Q	Comprehensive Forfeiture Act of 1984		
-34	50106	98-473	609R	Comprehensive Forfeiture Act of 1984		
-34	50107	98-473	609S	Comprehensive Forfeiture Act of 1984		
-34	50108	98-473	609T	Comprehensive Forfeiture Act of 1984		
-34	50109	98-473	609V	Comprehensive Forfeiture Act of 1984		
-34	50110	98-473	609W	Comprehensive Forfeiture Act of 1984		
-34	50111	98-473	609X	Comprehensive Forfeiture Act of 1984		
-34	50112	98-473	609Y	Comprehensive Forfeiture Act of 1984		
+34	50101	98-473	609M			
+34	50102	98-473	609N			
+34	50103	98-473	609O			
+34	50104	98-473	609P			
+34	50105	98-473	609Q			
+34	50106	98-473	609R			
+34	50107	98-473	609S			
+34	50108	98-473	609T			
+34	50109	98-473	609V			
+34	50110	98-473	609W			
+34	50111	98-473	609X			
+34	50112	98-473	609Y			
 34	50301	110-298	2	Law Enforcement Congressional Badge of Bravery Act of 2008		
 34	50311	110-298	101	Law Enforcement Congressional Badge of Bravery Act of 2008		
 34	50312	110-298	102	Law Enforcement Congressional Badge of Bravery Act of 2008		
@@ -27199,7 +27198,7 @@ title	section	law	act_section	name	also	within
 42	6321	94-163	361	Energy Policy and Conservation Act		
 42	6322	94-163	362	Energy Policy and Conservation Act		
 42	6323	94-163	363	Energy Policy and Conservation Act		
-42	6323a	98-473	101	John F. Kennedy Center Act Amendments of 1984		
+42	6323a	98-473	101			
 42	6324	94-163	364	Energy Policy and Conservation Act		
 42	6325	94-163	365	Energy Policy and Conservation Act		
 42	6326	94-163	366	Energy Policy and Conservation Act		
@@ -29432,7 +29431,7 @@ title	section	law	act_section	name	also	within
 42	16280	115-248	3	Nuclear Energy Innovation Capabilities Act of 2017		
 42	16281	116-260	2001	Energy Act of 2020		Consolidated Appropriations Act, 2021
 42	16282	118-31	3131	National Defense Authorization Act for Fiscal Year 2024		
-42	16283	119-60	8366	Countering Wrongful Detention Act of 2025		National Defense Authorization Act for Fiscal Year 2026
+42	16283	119-60	8366	National Defense Authorization Act for Fiscal Year 2026		
 42	16291	109-58	961	Energy Research, Development, Demonstration, and Commercial Application Act of 2005		Energy Policy Act of 2005
 42	16291a	113-76		Consolidated Appropriations Act, 2014		
 42	16292	109-58	962	Energy Research, Development, Demonstration, and Commercial Application Act of 2005		Energy Policy Act of 2005

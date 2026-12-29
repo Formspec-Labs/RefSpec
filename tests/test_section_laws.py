@@ -70,12 +70,29 @@ def test_a_credit_starts_with_the_law_that_the_section_is_part_of(credit, read):
         (("34", "12291"), "Violence Against Women Act of 1994", ""),
         # The credit prints title II by mistake.
         (("16", "1455a"), "Coastal Zone Management Act of 1972", ""),
+        # The House says that "this title" probably means a subtitle, which does not hold this section.
+        (("22", "10701"), "National Defense Authorization Act for Fiscal Year 2026", ""),
+        # "This subpart" is §§ 551-554 of title V. This is § 542.
+        (("29", "2701"), "Improving America's Schools Act of 1994", ""),
+        # Parts B and C of one act of 1916 number their sections anew. 16 U.S.C. 490 is in neither.
+        (("7", "71"), "United States Grain Standards Act", ""),
+        (("7", "241"), "United States Warehouse Act", ""),
+        (("16", "490"), "", ""),
+        # "The following [amending section 76o of this title]" names one amendment, not title I of the law.
+        (("25", "13b"), "", ""),
+        # "This title [...] (and title IV of division B [...])" still names this title.
+        (("42", "17901"), "Health Information Technology for Economic and Clinical Health Act", ""),
         # "This part" in 20 U.S.C. 7541 is not title VI of the law.
         (("20", "7541"), "Elementary and Secondary Education Act of 1965", ""),
     ],
 )
 def test_a_section_goes_by_the_act_that_it_is_part_of(place, name, also):
     assert (section_laws()[place].name, section_laws()[place].also) == (name, also)
+
+
+def test_a_model_agreement_does_not_replace_the_real_section():
+    # 25 U.S.C. 1 is R.S. § 462. The agreement that 25 U.S.C. 5329 prints has a section 1 too.
+    assert ("25", "1") not in section_laws()
 
 
 def test_misfiled_later_year_renames_remain_filtered():

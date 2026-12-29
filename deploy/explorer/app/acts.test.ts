@@ -127,21 +127,21 @@ test('sameLawNote applies Act article rules and answerFor preserves law hyphens 
       ['law/104-127', 'Commodity Promotion, Research, and Information Act of 1996', '', ['7-7411']],
       ['law/104-127', 'Popcorn Promotion, Research, and Consumer Information Act', '', ['7-7481']],
     ], 'law/104-127', 1),
-    '. Congress passed it in the same law as the Commodity Promotion, Research, and Information Act of 1996',
+    '. It is part of the same law as the Commodity Promotion, Research, and Information Act of 1996',
   );
   assert.equal(
     sameLawNote([
       ['law/106-468', "Kristen's Act", '', ['34-40504']],
       ['law/106-468', 'Public Law 106-468', '', ['34-40505']],
     ], 'law/106-468', 1),
-    ". Congress passed it in the same law as Kristen's Act",
+    ". It is part of the same law as Kristen's Act",
   );
   assert.equal(
     sameLawNote([
       ['law/115-232', 'Public Law 115-232', '', ['50-4801']],
       ['law/115-232', 'Export Control Reform Act of 2018', '', ['50-4811']],
     ], 'law/115-232', 1),
-    '. Congress passed it in the same law as Public Law 115-232',
+    '. It is part of the same law as Public Law 115-232',
   );
   const uscList = { slug: 'usc' } as List;
   const cfrList = { slug: 'cfr' } as List;

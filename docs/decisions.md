@@ -7508,7 +7508,7 @@ On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and
 40 CFR 112 printed "33 U.S.C. § 1251" and never said Clean Water Act.
 
 - The act is the first law in the section's source credit. Laws after it only added or amended the section. `section_laws()`
-  in `src/refspec/section_laws.py` gives it for 33,221 sections, and the catalog publishes it as `usc-section-laws`. The
+  in `src/refspec/section_laws.py` gives it for 33,220 sections, and the catalog publishes it as `usc-section-laws`. The
   explorer reads the same data.
 - A name of a whole law is the one that REF-095's reader finds. It is wrong for a law whose titles are acts of their own:
   Pub. L. 90-321 holds the Truth in Lending Act and the Fair Credit Reporting Act. `names.tsv` beside the credits has the
@@ -7534,12 +7534,19 @@ names of their own. The House's index of popular names misses many acts that the
 - `short-titles.tsv.xz` holds every such sentence. `deploy/explorer/data/short_titles.py` reads which part of its law each
   covers: the act, a title, a division, a printed range of sections, or one section. Where the words print no reach, as
   with "this subtitle" alone, the name is left out.
-- The narrowest name wins, then a checked name, the Code's, and the index's. 691 sections gain a name. 3,796 have none, 24 of
+- The narrowest name wins, then a checked name, the Code's, and the index's. 659 sections gain a name. 3,830 have none, 26 of
   them because the only name for the law turned out to be that of another title.
 - A name that the Code gives to one title is never the whole law's, whatever the index says. The Investment Advisers Act is
   not part of the Investment Company Act: the act of 1940 holds both.
 - Congress can fill a title twice. Title IV of the Clean Air Act was noise in 1970 and acid rain in 1990, with two sections
   402. There the 1970 name goes only to the sections that the law of 1970 added.
+- "Probably means this subtitle" is the House's own correction, and the name keeps to it. A name in a note about "the
+  following" covers only that amendment. Where an act's parts number their sections anew, as in the act of Aug. 11, 1916,
+  each part keeps its name: Grain Standards is part B, and the Warehouse Act is part C.
+- 25 U.S.C. 5329 prints a model agreement with a "section 1" of its own. Its credit no longer replaces that of the real
+  25 U.S.C. 1, which rests on the Revised Statutes.
+- A page says that one act "is part of the same law as" another, not that Congress passed them together. The Trust
+  Indenture Act joined the Securities Act's law six years later.
 - `within` holds the larger law's name when `name` is that of one part. A page says "the Consumer Financial Protection Act
   of 2010 (part of the Dodd-Frank Wall Street Reform and Consumer Protection Act)", so the familiar name is not lost.
 - A law can pass other bills by reference, and each bill has a title I of its own. The clause that passed the bill is part

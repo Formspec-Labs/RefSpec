@@ -27,7 +27,7 @@ export const sameLawNote = (all: NonNullable<Extra['acts']>, key: string, index:
   const within = all[index][4];
   if (within) return `. It is part of ${actArticle(within)}${within}`;
   const first = all.findIndex(([other]) => other === key);
-  return first < index ? `. Congress passed it in the same law as ${actArticle(all[first][1])}${all[first][1]}` : '';
+  return first < index ? `. It is part of the same law as ${actArticle(all[first][1])}${all[first][1]}` : '';
 };
 
 /** Three things or more, or things with commas of their own, need semicolons between them. */

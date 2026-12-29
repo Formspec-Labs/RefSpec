@@ -97,11 +97,11 @@ def build() -> bytes:
     for row in rows(CREDITS):
         place = row["title"], row["section"].lower()
         credit = read_credit(row["first"])
-        if int(row["title"]) in ENACTED or not credit:
-            continue
-        if place in seen:
-            raise SystemExit(f"Two source credits for {place}")
+        # 25 U.S.C. 5329 prints a model agreement with a "section 1" and a credit of its own, after the real 25 U.S.C. 1.
+        again = place in seen
         seen.add(place)
+        if int(row["title"]) in ENACTED or not credit or again:
+            continue
         law, part, section = credit
         number, fits, added = number_of(section), [], ADDED.search(row["first"])
         for rank, names in enumerate((checked.get(law, ()), told.get(law, ()))):

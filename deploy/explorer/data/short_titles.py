@@ -21,13 +21,15 @@ CREDIT = re.compile(
 # A law that passed other bills by reference prints the bill's own place in brackets: "§ 1(a)(9) [title I, § 108]".
 # Each bill has a title I of its own, so the clause that passed it belongs to the place.
 BILL = re.compile(r"(?P<clause>§ ?[\w()-]+)? ?\[(?P<part>[^\]§]*)§§? ?(?P<section>[\w-]+)")
-PART = re.compile(r"(?:div\. \w+, )?title [IVXL]+\b|div\. \w+")
+# An act with no titles can have parts that number their sections anew, as the act of Aug. 11, 1916, does.
+PART = re.compile(r"(?:div\. \w+, )?title [IVXL]+\b|div\. \w+|(?<=^, )pt\. [A-Z]+(?=, $)")
 
-UNIT = r"(?P<unit>Act|title|division|subtitle|part|chapter|subchapter|section|joint resolution)"
+UNIT = r"(?P<unit>Act|title|division|subtitle|(?:sub)?[Pp]art|chapter|subchapter|section|joint resolution)"
 ASIDE = r"(?P<aside>(?:,? as amended,?)? ?(?:\[[^\]]*(?:\[[^\]]*\][^\]]*)*\])?)"
 SAYS = re.compile(r"\b(?:may|shall|is to|can)(?: also)? be (?:cited|referred to|known)(?: and cited)?(?: to)? as (?:the )?")
+# "This title" inside a note's own brackets is the Code's title, so no bracket may close between those words and the name.
 # Quotation marks inside the note's own are single, and a name can hold an apostrophe.
-QUOTED = re.compile(rf"provided.*?\b(?<![IVX)] of )[Tt]his {UNIT}{ASIDE}[^\[‘“”]{{0,40}}? ?{SAYS.pattern}‘(?P<name>[^’]*(?:’(?!\.|,|”|$| or| and|;)[^’]*)*)’")
+QUOTED = re.compile(rf"provided.*?\b(?<![IVX)] of )[Tt]his {UNIT}{ASIDE}(?: \(and [^‘“”]*?\))?[^\[\]‘“”]{{0,40}}? ?{SAYS.pattern}‘(?P<name>[^’]*(?:’(?!\.|,|”|$| or| and|;)[^’]*)*)’")
 TOLD = re.compile(
     r"provided (?:in part )?that (?:such act|this Act|Pub\. L\. \d+-\d+|act \w+\.? \d+, \d{4}, ch\. \d+)\b[^“]*?"
     r"(?: (?:may|could|was to|shall))?(?: also)? be cited as (?:the )?“(?P<name>[^”]+)”",
@@ -35,14 +37,15 @@ TOLD = re.compile(
 )
 # In the Code's own text the House turns "this Act" into "this chapter".
 TEXT = re.compile(rf"\bThis {UNIT} {SAYS.pattern}[“\"](?P<name>[^”\"]+)[”\"]")
-# A part of the law that PART does not know, such as "pt. B" of the act of Aug. 11, 1916, or a bill in brackets.
+# A part of the law that PART does not know, such as a subtitle, or a bill in brackets.
 INSIDE = re.compile(r"(?:Pub\. L\. \d+-\d+|Act .*?, ch\. \d+), (?!§|\w+\.? \d+, \d{4}|as )|[^“]*?§ ?[^“]*? ?\[[^“]*?\d{4}, \d+ Stat")
 # A bill that one section of another bill passed: "[div. B, title I, § 125 [§ 1]]".
 NESTED = re.compile(r"\[[^\]“]*§ ?[\w()-]+ ?\[§")
 SHORT_TITLE = re.compile(r"^§+ ?\S+ Short title\b|\(\w\) ?Short title", re.IGNORECASE)
 SPAN = re.compile(r"[(\[]§§ ?(\d+)\w?(?:-|, )(\d+)\w?[)\]]")
-# The House sets right a law that names the wrong part: "This title [probably should be “subtitle”, meaning subtitle B ...".
-MEANT = re.compile(r"\[probably should be [“‘](?:this )?(\w+)", re.IGNORECASE)
+# The House sets right a law that names the wrong part: "This title [probably should be “subtitle”, meaning subtitle B ...",
+# or "This title [probably means this subtitle, enacting ...".
+MEANT = re.compile(r"\[probably (?:should be|means) [“‘]?(?:this )?(\w+)", re.IGNORECASE)
 ADDED = re.compile(r", as added Pub\. L\. (\d+-\d+)")
 
 
@@ -100,7 +103,7 @@ def reach(unit, aside, part, section):
         # So can a bill that the law passed by reference.
         if "§" in part or part.count("title") > 1:
             return re.sub(r", title \w+$", "", part), None
-        return part if part.startswith("div.") else "", None
+        return part if part.startswith(("div.", "pt.")) else "", None
     if span := SPAN.search(aside):
         return part, (int(span[1]), int(span[2]))
     return (part, (number, number)) if unit == "section" and number else None
@@ -142,7 +145,7 @@ def read_short_titles():
                 # In a law of several titles, "this subchapter" is one of them: title I of the Securities Act of 1933.
                 covers = part, hundred(part, number)
             elif number == 1 and (part or not within):
-                covers = "", None
+                covers = part if part.startswith("pt.") else "", None
             elif titled and number == first[law, part] and unit != "part" and (span := hundred(part, number)):
                 covers = part, span  # Section 601 names title VI, unless it says "this part".
         elif "short title" in row["place"].lower():
