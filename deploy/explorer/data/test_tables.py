@@ -32,6 +32,8 @@ def test_every_link_ends_at_a_row_of_another_table(tables):
     for name, columns, held in [
         ("law-code-sections", ("law",), laws),
         ("law-code-sections", ("title", "section"), sections),
+        ("usc-section-laws", ("law",), laws),
+        ("usc-section-laws", ("title", "section"), sections),
         ("usc-section-moves", ("title", "section"), sections),
         ("usc-section-references", ("title", "section"), sections),
         ("usc-section-references", ("cited_title", "cited_section"), sections),

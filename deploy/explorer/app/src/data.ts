@@ -46,6 +46,10 @@ export interface Extra {
   /** The last edition with a CFR part that is not in force, or the date of the index that alone names it. */
   gone?: string; indexed?: boolean;
   authority?: [text: string, scope: string | null, origin: string | null, date: string];
+  /** The act that a Code section is part of. The name falls back on the law's number. */
+  of?: [key: string, name: string, also: string, act: string];
+  /** The acts that a CFR part's cited Code sections are part of, the most cited first. */
+  acts?: [key: string, name: string, also: string, sections: string[]][];
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
   behind?: [key: string, label: string, parts: number][];

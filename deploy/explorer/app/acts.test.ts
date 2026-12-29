@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import type { VNode } from 'preact';
+import { createServer } from 'vite';
+import type { Item, List } from './src/data.ts';
+
+async function uiServer(t: TestContext) {
+  const server = await createServer({
+    root: fileURLToPath(new URL('./', import.meta.url)),
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  return server;
+}
+
+function textOf(node: unknown): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (typeof node === 'object' && 'props' in node) {
+    return textOf((node as VNode<{ children?: unknown }>).props.children);
+  }
+  return '';
+}
+
+function findNodes(node: unknown, pred: (v: VNode<Record<string, unknown>>) => boolean, out: VNode<Record<string, unknown>>[] = []) {
+  if (node == null || typeof node !== 'object') return out;
+  if (Array.isArray(node)) {
+    for (const child of node) findNodes(child, pred, out);
+    return out;
+  }
+  const v = node as VNode<Record<string, unknown>>;
+  if (pred(v)) out.push(v);
+  if (v.props && 'children' in v.props) findNodes(v.props.children, pred, out);
+  return out;
+}
+
+test('Act suppresses "the" for Public Law, possessive Law/Act names, and keeps it otherwise', async (t) => {
+  const server = await uiServer(t);
+  const { Act } = await server.ssrLoadModule('/src/ui.tsx') as typeof import('./src/ui.tsx');
+  const cases: [[string, string, string], string][] = [
+    [['law/115-232', 'Public Law 115-232', ''], 'Public Law 115-232'],
+    [['law/113-4', "Billy's Law", ''], "Billy's Law"],
+    [['law/106-468', "Kristen's Act", ''], "Kristen's Act"],
+    [['law/116-165', "Savanna's Act", ''], "Savanna's Act"],
+    [['law/114-119', "International Megan's Law to Prevent Child Exploitation", ''], "International Megan's Law to Prevent Child Exploitation"],
+    [['law/105-277', "Children's Online Privacy Protection Act of 1998", ''], "the Children's Online Privacy Protection Act of 1998"],
+    [['law/1948-758', 'Federal Water Pollution Control Act', 'Clean Water Act'], 'the Federal Water Pollution Control Act, also called the Clean Water Act'],
+    [['law/92-318', 'Education Amendments of 1972', 'Title IX'], 'the Education Amendments of 1972, also called Title IX'],
+    [['law/96-510', 'Comprehensive Environmental Response, Compensation, and Liability Act of 1980', 'CERCLA'], 'the Comprehensive Environmental Response, Compensation, and Liability Act of 1980, also called CERCLA'],
+    [['law/114-119', 'Example Act', "Megan's Law"], "the Example Act, also called Megan's Law"],
+  ];
+  for (const [act, expected] of cases) {
+    assert.equal(textOf(Act({ act })), expected);
+  }
+});
+
+test('lined preserves double hyphens in law names and converts subject heading subdivisions', async (t) => {
+  const server = await uiServer(t);
+  const { lined } = await server.ssrLoadModule('/src/ui.tsx') as typeof import('./src/ui.tsx');
+  assert.equal(
+    lined('Magnuson-Moss Warranty--Federal Trade Commission Improvement Act', 'law/93-637'),
+    'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act',
+  );
+  assert.equal(lined('Coffee--Processing', 'lcsh/sh85027699'), 'Coffee › Processing');
+  assert.equal(lined('Coffee--Processing'), 'Coffee › Processing');
+});
+
+test('rowItem assigns unique keys when two named acts share one Public Law key and preserves law hyphens', async (t) => {
+  const server = await uiServer(t);
+  const { rowItem } = await server.ssrLoadModule('/src/ui.tsx') as typeof import('./src/ui.tsx');
+  const rendered = [
+    { key: 'law/104-127', label: 'Commodity Promotion, Research, and Information Act of 1996' },
+    { key: 'law/104-127', label: 'Popcorn Promotion, Research, and Consumer Information Act' },
+    { key: 'law/93-637', label: 'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act' },
+  ].map(rowItem);
+  const keys = rendered.map((v) => v.key);
+  assert.equal(new Set(keys).size, 3);
+  assert.ok(textOf(rendered[2]).includes('Magnuson-Moss Warranty--Federal Trade Commission Improvement Act'));
+  assert.equal(rowItem({ key: 'law/104-127', id: 'custom-id', label: 'Same' }).key, 'custom-id');
+  const bolds = findNodes(rendered[2], (v) => v.type === 'b');
+  assert.equal(textOf(bolds[0]), 'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act');
+});
+
+test('countOtherLaws counts distinct laws across acts and cited edges, and orderHouseParts pins lead first', async (t) => {
+  const server = await uiServer(t);
+  const { countOtherLaws, orderHouseParts } = await server.ssrLoadModule('/src/house.tsx') as typeof import('./src/house.tsx');
+  const sameLawActs: [string, string, string, string[]][] = [
+    ['law/104-127', 'Commodity Promotion, Research, and Information Act of 1996', '', ['7-7411']],
+    ['law/104-127', 'Popcorn Promotion, Research, and Consumer Information Act', '', ['7-7481']],
+  ];
+  assert.deepEqual(countOtherLaws(sameLawActs, []), { act: sameLawActs[0], others: 0 });
+  assert.deepEqual(countOtherLaws(sameLawActs, ['law/104-127']), { act: sameLawActs[0], others: 0 });
+  assert.deepEqual(countOtherLaws(sameLawActs, ['law/99-198']), { act: sameLawActs[0], others: 1 });
+  assert.deepEqual(countOtherLaws(sameLawActs, ['law/99-198', 'law/102-550']), { act: sameLawActs[0], others: 2 });
+  const twoLawActs: [string, string, string, string[]][] = [
+    ['law/104-127', 'Commodity Promotion, Research, and Information Act of 1996', '', ['7-7411']],
+    ['law/102-550', 'Residential Lead-Based Paint Hazard Reduction Act of 1992', '', ['42-4852d']],
+  ];
+  assert.deepEqual(countOtherLaws(twoLawActs, [], 'law/102-550'), { act: twoLawActs[1], others: 1 });
+  assert.deepEqual(countOtherLaws([], ['law/99-198']), { act: undefined, others: 0 });
+  const topicParts = [
+    { key: 'cfr/16-1250', label: 'Safety Standard Mandating ASTM F963 for Toys', code: '16 CFR Part 1250' },
+    { key: 'cfr/16-1501', label: 'Small Parts', code: '16 CFR Part 1501' },
+  ];
+  assert.deepEqual(orderHouseParts(topicParts, 'cfr/16-1501', { n: 'Small Parts', c: '16 CFR Part 1501' }), {
+    parts: [topicParts[1], topicParts[0]],
+    inTopic: true,
+    total: 2,
+  });
+  assert.deepEqual(orderHouseParts([topicParts[0]], 'cfr/16-1501', { n: 'small parts', c: '16 CFR Part 1501' }), {
+    parts: [{ key: 'cfr/16-1501', label: 'Small parts', code: '16 CFR Part 1501' }, topicParts[0]],
+    inTopic: false,
+    total: 1,
+  });
+});
+
+test('sameLawNote applies Act article rules and answerFor preserves law hyphens and tolerates missing x.of/x.acts', async (t) => {
+  const server = await uiServer(t);
+  const { answerFor, sameLawNote } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const { start } = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
+  assert.equal(
+    sameLawNote([
+      ['law/104-127', 'Commodity Promotion, Research, and Information Act of 1996', '', ['7-7411']],
+      ['law/104-127', 'Popcorn Promotion, Research, and Consumer Information Act', '', ['7-7481']],
+    ], 'law/104-127', 1),
+    '. Congress passed it in the same law as the Commodity Promotion, Research, and Information Act of 1996',
+  );
+  assert.equal(
+    sameLawNote([
+      ['law/106-468', "Kristen's Act", '', ['34-40504']],
+      ['law/106-468', 'Public Law 106-468', '', ['34-40505']],
+    ], 'law/106-468', 1),
+    ". Congress passed it in the same law as Kristen's Act",
+  );
+  assert.equal(
+    sameLawNote([
+      ['law/115-232', 'Public Law 115-232', '', ['50-4801']],
+      ['law/115-232', 'Export Control Reform Act of 2018', '', ['50-4811']],
+    ], 'law/115-232', 1),
+    '. Congress passed it in the same law as Public Law 115-232',
+  );
+  const uscList = { slug: 'usc' } as List;
+  const cfrList = { slug: 'cfr' } as List;
+  const uscItem: Item = { l: 0, k: '33-1251', n: '33 U.S.C. § 1251', x: { state: 'current' } };
+  const cfrItem: Item = { l: 1, k: '7-1214', n: 'Christmas Tree Order', x: { authority: ['7 U.S.C. 7411', null, null, '2026-12-21'] } };
+  assert.equal(textOf(answerFor({ item: uscItem, list: uscList, edges: [], past: null }).content), 'It is in the current U.S. Code.');
+  assert.equal(textOf(answerFor({ item: cfrItem, list: cfrList, edges: [], past: null }).content), 'Its authority note is below.');
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'fixture', lists: [{ slug: 'law' }], sources: [] }));
+  await start();
+  const cfrWithLaw: Item = {
+    l: 1,
+    k: '16-700',
+    n: 'Warranty Rule',
+    x: { authority: ['Pub. L. 93-637', null, null, '2026-12-21'] },
+    e: [['authority', [], [[0, '93-637', 'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act', 0]]]],
+  };
+  assert.equal(
+    textOf(answerFor({ item: cfrWithLaw, list: cfrList, edges: [['authority', [], [[0, '93-637', 'Magnuson-Moss Warranty--Federal Trade Commission Improvement Act', 0]]]], past: null }).content),
+    'It rests on Magnuson-Moss Warranty--Federal Trade Commission Improvement Act.',
+  );
+});

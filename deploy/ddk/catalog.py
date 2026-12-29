@@ -350,6 +350,22 @@ TABLES = {
         ),
         keys="",
     ),
+    "usc-section-laws": Table(
+        title="The act that each U.S. Code section is part of",
+        description=(
+            "Names the act of Congress behind a section of the U.S. Code, so 33 U.S.C. 1251 leads to the Federal Water "
+            "Pollution Control Act, also called the Clean Water Act. Laws that only amended the section are left out."
+        ),
+        row="One section and the act it is part of.",
+        technical_notes=(
+            "The first law in the section's source credit, from the Code of release point 119-102. `act_section` is the "
+            "section's number in that act. `name` is the act's name in the House's index of popular names, or a "
+            "name that a Claude model checked against the Code's short title notes, where an act is one title of a "
+            "larger law. It is empty where neither gives one. Titles that Congress enacted as law, such as title 49, "
+            "and sections from the Revised Statutes are left out."
+        ),
+        keys="title section",
+    ),
     "usc-section-names": Table(
         title="Names of U.S. Code sections",
         description=(
@@ -627,6 +643,8 @@ LOOKUPS = [
         ("laws", "table3_key"),
         ("law-code-sections", "law"),
         ("law-code-sections", "title section"),
+        ("usc-section-laws", "law"),
+        ("usc-section-laws", "title section"),
         ("usc-section-names", "title section"),
         ("usc-section-moves", "former_title former_section"),
         ("usc-section-references", "title section"),
@@ -683,6 +701,7 @@ CONCEPT = {
     ("laws", "law"): "urn:ddk:legislative:concept:public-law",
     ("laws", "enacted_on"): "urn:ddk:common:concept:publisher-date-text",
     ("law-code-sections", "law"): "urn:ddk:legislative:concept:public-law",
+    ("usc-section-laws", "law"): "urn:ddk:legislative:concept:public-law",
     ("usc-oracle-chapters", "chapter"): "urn:refspec:concept:usc-chapter",
     ("usc-oracle-sections", "section"): "urn:refspec:concept:usc-section",
     ("usc-oracle-annual-sections", "section"): "urn:refspec:concept:usc-section",
@@ -898,6 +917,8 @@ def relationships(peer_catalogs=None):
     for source, field, target, key, meaning in [
         ("law-code-sections", "law", "laws", "law", "Open the law."),
         ("law-code-sections", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
+        ("usc-section-laws", "law", "laws", "law", "Open the act that the section is part of."),
+        ("usc-section-laws", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
         ("usc-section-moves", "title section", "usc-section-names", "title section", "Open the section that holds the text now."),
         ("usc-section-references", "title section", "usc-section-names", "title section", "Open the section that cites."),
         ("usc-section-references", "cited_title cited_section", "usc-section-names", "title section", "Open the cited section."),
@@ -1129,7 +1150,27 @@ MATCHED_HEADINGS = {
     "summary": "AI reviewers matched the Federal Register's topics to the Library's headings.",
     "details": "Claude Opus and Claude Sonnet answered independently, and fresh Claude Opus sessions settled the pairs they differed on. No person approved each match. See match_basis.",
 }
-CAUTIONS = {"omb-agency-codes": MATCHED_BY_ONE, "subject-headings": MATCHED_HEADINGS}
+CAUTIONS = {
+    "omb-agency-codes": MATCHED_BY_ONE,
+    "subject-headings": MATCHED_HEADINGS,
+    "usc-section-laws": {
+        "summary": "Some act names in this table were checked or dropped by a Claude model, not verified one by one by a person.",
+        "details": (
+            "79 act names in research/evidence/law-names-and-house-rules-2026-12-29/names.tsv "
+            "(13 whole-law names and 66 part- or section-range names) were checked by a Claude model against "
+            "short-title notes, and 50 whole-law index names that appear to name only one title were dropped "
+            "without individual verification. All other names come from the House's index of popular names."
+        ),
+    },
+    "laws": {
+        "summary": "13 whole-law names in this table use Claude-checked overrides from names.tsv.",
+        "details": (
+            "For 13 laws (whole-law rows without a part filter in "
+            "research/evidence/law-names-and-house-rules-2026-12-29/names.tsv), read_laws() uses the "
+            "Claude-checked name instead of the House popular-names heuristic. No person approved each override."
+        ),
+    },
+}
 
 
 def discovery_record(spec: dp.ExternalTableSpec) -> dict:
@@ -1167,7 +1208,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
                     "url": "https://creativecommons.org/licenses/by/4.0/",
                 },
             ],
-            **({"cautions": [CAUTIONS.get(name, MATCHED_BY_MODELS)]} if name in MODEL_TABLES else {}),
+            **({"cautions": [CAUTIONS.get(name, MATCHED_BY_MODELS)]} if name in MODEL_TABLES or name in CAUTIONS else {}),
         }
     if name.startswith("usc-"):
         return {
