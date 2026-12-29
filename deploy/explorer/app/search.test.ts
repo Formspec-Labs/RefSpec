@@ -155,8 +155,8 @@ test('tries repairs single-word agency/law typos, multi-word typos on /search/, 
   assert.deepEqual(await tries('food labling', false), ['food labeling']);
   // Multi-word typo still does not run under rules-only question decomposition.
   assert.deepEqual(await tries('food labling', true), []);
-  // Repeated noun in a failed question is deduplicated.
-  assert.deepEqual(await tries('can my dog and my dog', false), ['dog']);
+  // No single word is picked out of a question.
+  assert.deepEqual(await tries('can my dog and my dog', false), []);
   // Nonsense stays empty.
   assert.deepEqual(await tries('zzqx', false), []);
 });

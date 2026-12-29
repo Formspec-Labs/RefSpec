@@ -273,6 +273,8 @@ export async function nearest(word: string): Promise<string | null> {
   if (word.length < 4 || /\d/.test(word)) return null;
   // Two letters off is another word when the word is short: "evict" is not "event".
   const most = word.length > 6 ? 2 : 1;
+  const letters = (text: string) => [...text].sort().join('');
+  const own = letters(word);
   let best: [number, number, string] | null = null;
   const files = await Promise.all(pickWordFiles(manifest.words, word).map((i) => words(i)));
   for (const { head } of files) {
@@ -280,7 +282,8 @@ export async function nearest(word: string): Promise<string | null> {
       if (/\d/.test(other)) continue;
       const far = distance(word, other, most);
       if (far && far <= most && uses > 2) {
-        const score = far * 4 - Math.log2(uses);
+        // The same letters in another order are one slip: "restaraunt" is "restaurant" and not "restraint".
+        const score = (letters(other) === own ? 1 : far) * 4 - Math.log2(uses);
         if (!best || score < best[0]) best = [score, uses, other];
       }
     }
@@ -358,14 +361,14 @@ export async function known(word: string) {
 const FOREIGN = new Set(['ndl', 'ndl-name', 'gnd', 'rameau', 'bne', 'bncf', 'yso', 'umthes']);
 export const abroad = (list: number) => FOREIGN.has(manifest.lists[list].slug);
 
-/** The most used word with the same stem: "eviction" for "evicted". */
+/** The most used word with the same stem, other than its own plural: "eviction" for "evicted". */
 export async function related(word: string): Promise<string | null> {
   const root = stem(word);
   if (!root) return null;
   let best: [string, number] | null = null;
   const first = Math.max(0, place(manifest.words, root));
   for (let f = first; f < Math.min(first + PREFIX_FILES, manifest.words.length); f++) {
-    for (const [other, uses] of (await words(f)).head) if (other !== word && stem(other) === root && (!best || uses > best[1])) best = [other, uses];
+    for (const [other, uses] of (await words(f)).head) if (fold(other) !== fold(word) && stem(other) === root && (!best || uses > best[1])) best = [other, uses];
   }
   return best?.[0] ?? null;
 }

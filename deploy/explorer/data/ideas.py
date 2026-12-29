@@ -399,22 +399,30 @@ def subjects(held, ideas, near):
         yield [], (rows(kin) + rows(found))[:NEARBY]
 
 
-def titled(held, ideas, parts):
+def titled(held, ideas, parts, own):
     """For each idea, the regulations whose title has one of its names, with the name that it has. It is the way from
     "drones" to "unmanned aircraft". A single word counts only when it is the heading,
-    because other names such as "Regulation" for Social control fit too much."""
+    because other names such as "Regulation" for Social control fit too much. Where the thing has topics of its own
+    (`own`), another name needs a second list to agree: only the Library calls household appliances "Household goods",
+    and regulations use that for a mover's load."""
     holding = defaultdict(list)
     for part in parts:
         words = fold(part["n"]).split()
         for phrase in {" ".join(words[a:b]) for a in range(len(words)) for b in range(a + 1, min(len(words), a + PHRASE) + 1)}:
             holding[phrase].append(part)
-    for members in ideas:
+    for n, members in enumerate(ideas):
         found, top = {}, held.name(members[0][0])
+        said = defaultdict(set)
+        for i, _how in members if own[n] else ():
+            for name in (held.name(i), *held.others(i)) if held.slug(i) not in FOREIGN else ():
+                said[fold(clean(name))].add(held.slug(i))
         for i, how in members:
             if how in ("close", "words") or held.slug(i) in FOREIGN:
                 continue
             for name in (held.name(i), *held.others(i)):
                 words = fold(clean(name))
+                if said and words != fold(top) and len(said[words]) < 2:
+                    continue
                 if " " in words or name == top:
                     for part in holding.get(words, ()):
                         found.setdefault(part["k"], [part["k"], part["n"], part["c"], clean(name)])
@@ -666,7 +674,7 @@ def add_ideas(out):
     described = [describe(held, members, near[n], label, also.get(n)) for n, members in enumerate(ideas)]
     add_definitions(held, described)
     leads = list(subjects(held, ideas, near))
-    extra = zip(leads, titled(held, ideas, held.parts), strict=True)
+    extra = zip(leads, titled(held, ideas, held.parts, [own for own, _ in leads]), strict=True)
     for idea, ((own, others), parts) in zip(described, extra, strict=True):
         idea |= {k: v for k, v in (("t", own), ("o", others), ("p", parts)) if v}
     files = {"graph": pack_ideas_csr(described, compact=True)}
