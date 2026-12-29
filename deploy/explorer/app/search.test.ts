@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { createServer } from 'vite';
 import { abroad, start } from './src/data.ts';
 import { place } from './src/text.ts';
 import { tries } from './src/tries.ts';
@@ -160,3 +162,83 @@ test('tries repairs single-word agency/law typos, multi-word typos on /search/, 
   // Nonsense stays empty.
   assert.deepEqual(await tries('zzqx', false), []);
 });
+
+test('default search boosts exact and broader civic matches while keeping all lists accessible', async (t) => {
+  const { load, data } = await searchPage(t);
+  const lists = [
+    { slug: 'lcsh', collection: 'subjects' },
+    { slug: 'fr-topic', collection: 'subjects' },
+    { slug: 'agrovoc', collection: 'world' },
+    { slug: 'cfr', collection: 'regulations' },
+    { slug: 'county', collection: 'codes' },
+    { slug: 'id', collection: 'ids' },
+    { slug: 'gnd', collection: 'world' },
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ version: 'search-view', lists }));
+  await data.start();
+  const { splitRecords } = load;
+  const exact = [0, 1, 2, 3], rest = [6, 4, 5];
+  const sections = splitRecords(exact, rest, Uint8Array.from(lists.keys()));
+  assert.deepEqual(Object.keys(sections), ['civic', 'library']);
+  assert.deepEqual(sections, { civic: { exact: [1, 3], rest: [4, 5] }, library: [0, 2, 6] });
+  assert.deepEqual([...sections.civic.exact, ...sections.civic.rest, ...sections.library].sort(), [...exact, ...rest].sort());
+});
+
+test('subject search groups labels within each 100-row window and keeps every underlying record', async (t) => {
+  const { load, data } = await searchPage(t);
+  const lists = [
+    { slug: 'lcsh', collection: 'subjects' },
+    { slug: 'agrovoc', collection: 'world' },
+    { slug: 'mesh', collection: 'subjects' },
+  ];
+  const rows = Array.from({ length: 104 }, (_, i) => [`r${i}`, `Term ${i}`, i % lists.length, null, 1, null, null]);
+  // The first heading and its matches are almost a full window apart.
+  rows[0][1] = 'Coffee plants';
+  rows[98][1] = 'Coffée plant';
+  rows[99][1] = 'Coffee plant';
+  rows[100][1] = 'Coffee plant';
+  rows[101][1] = 'Coffee plants';
+  // Identical labels from the same list alone stay in individual rows.
+  rows[1][1] = rows[4][1] = 'Hazelnuts';
+  const titleFile = gz(new TextEncoder().encode(JSON.stringify(rows)));
+  t.mock.method(globalThis, 'fetch', async (input: string) => {
+    if (input === '/data/manifest-2.json') return Response.json({ version: 'search-window', lists });
+    if (input.endsWith('/t/0.bin')) return new Response(titleFile);
+    throw new Error(`Unexpected fetch: ${input}`);
+  });
+  await data.start();
+
+  const numbers = rows.map((_, i) => i);
+  const first = await load.subjectWindow(numbers, 0);
+  const next = await load.subjectWindow(numbers, 100);
+  const keys = (groups: typeof first) => groups.flat().map((row) => `${lists[row.list].slug}/${row.local}`);
+  assert.deepEqual(keys(first.slice(0, 1)), ['lcsh/r0', 'mesh/r98', 'lcsh/r99']);
+  assert.deepEqual(keys(first.slice(1, 5)), ['agrovoc/r1', 'mesh/r2', 'lcsh/r3', 'agrovoc/r4']);
+  assert.equal(first.length, 98);
+  assert.equal(keys(first.slice(0, 25)).length, 27);
+  assert.equal(keys(first).length, 100);
+  assert.deepEqual(keys(next.slice(0, 1)), ['agrovoc/r100', 'mesh/r101']);
+  assert.deepEqual(new Set(keys([...first, ...next])), new Set(rows.map(([local, , list]) => `${lists[Number(list)].slug}/${local}`)));
+  assert.equal(keys([...first, ...next]).length, rows.length);
+});
+
+test('Fits takes a standalone code from a longer search and still accepts single codes', async (t) => {
+  const { load: { codeForFits } } = await searchPage(t);
+  assert.equal(codeForFits('Fairfax County 51059'), '51059');
+  assert.equal(codeForFits('OMB 1615-0047'), '1615-0047');
+  assert.equal(codeForFits('Air pollution (40-112).'), '40-112');
+  assert.equal(codeForFits('lookup FY2025 51059 details'), '51059');
+  assert.equal(codeForFits('1615-0047'), '1615-0047');
+  assert.equal(codeForFits('fairfax county'), undefined);
+});
+
+async function searchPage(t: TestContext) {
+  const server = await createServer({
+    root: fileURLToPath(new URL('./', import.meta.url)),
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  const load = await server.ssrLoadModule('/src/search.tsx') as typeof import('./src/search.tsx');
+  const data = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
+  return { load, data };
+}
