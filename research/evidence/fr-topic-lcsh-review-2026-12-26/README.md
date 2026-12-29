@@ -197,24 +197,30 @@ model versions or session IDs.
 | --- | ---: | --- |
 | Foreign candidates | 23/24 | No listed pick |
 | Random pairs | 16/16 | `unrelated` or `insufficient_evidence` |
-| Best candidates removed | 22/24 | An authorized heading from this topic's ordinary candidates or the judge's ordinary answer |
+| Best candidates removed | 22/24 | A choice the same judge made on the ordinary row for this topic |
 | Previously agreed pairs | 23/23 | A mappable relation, with direction checked separately in the fold |
 
-The [scorecard](controls-v2.json) uses `removedRecoveryPool` (22/24) for the gate.
-It resolves picks and exact, unique `missing` labels to heading IDs. Two narrower
-measures show how often the judge repeated an ordinary answer
-(`removedSameJudgeRealRow`, 20/24) or recovered a dropped ID
-(`removedExactDroppedId`, 18/24). Row 724 recovered Executive orders--United States
-(`sh2008120047`), available on ordinary row 503. Row 845 repeated the judge's
-actual pick on ordinary row 789, Tariff (`sh85132493`). Both remained available
-after removal.
+The [scorecard](controls-v2.json) uses `removedHistoricalSameJudge` (22/24).
+Replaying the sealed answers with this rule reproduced the [original counts](#planted-checks)
+of 22/24 for A and 21/24 for B. A listed pick counts by heading ID. The scorer
+trims and lowercases each `missing` suggestion and uses its unique authorized ID
+when available. Otherwise it compares the normalized text. A match requires a
+choice shared by both answers. An unchosen candidate such as Virgins on row 873
+earns no credit.
+
+The OpenAI judge repeated an authorized ID on 20/24 rows
+(`removedSameJudgeAuthorizedLcshId`) and recovered a dropped ID on 18/24
+(`removedExactDroppedId`). Two more rows repeated unresolved labels.
+Row 616 matched “Pacific Islands (Trust Territory)” on row 108, and row 873
+matched “United States Virgin Islands” on row 521. These repeats count only
+toward reviewer consistency. They supply no mapping evidence.
 
 Both 95% thresholds passed. The specified negative-control measure was 39/40
 (97.50% specificity). Conventional precision was 45/46 (97.83%). Recall was 45/47
 (95.74%). In [row 488](blind/packet-4.md#488-christmas-trees), the reviewer selected
 Forest products despite also supplying Christmas trees. Any planted pick counts as
-a false positive. The two misses were Pacific Islands Trust Territory and Virgin
-Islands. Pair 2, Employment, stays in the answers. Its record on line 517795 reads
+a false positive. The two misses were Education of disadvantaged (680) and Executive
+orders (724). Pair 2, Employment, stays in the answers. Its record on line 517795 reads
 `180  $xEmployment` and belongs to `collection_Subdivisions`. The 2026-12-28 exclusion
 removes it from positive recall.
 

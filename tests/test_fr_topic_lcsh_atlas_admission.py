@@ -71,8 +71,8 @@ def test_planted_controls_and_stop_threshold(controls, bundle, fold, control_inp
     assert Counter(c["group"] for c in checks) == {"foreign": 24, "random": 16, "removed": 24, "agreed": 23}
     assert {(c["group"], c["row"]) for c in checks if not c["passed"]} == {
         ("foreign", 488),
-        ("removed", 616),
-        ("removed", 873),
+        ("removed", 680),
+        ("removed", 724),
     }
     assert controls["mask"]["heading"] == "sh99005236"
     assert controls["mask"]["row"] == 2
@@ -105,58 +105,78 @@ def _previously_valid(entry, answer, records, by_label):
     return sorted(code for code in ids if code and records[code]["valid"])
 
 
-def test_removed_recovery_separates_pool_repeat_and_dropped_ids(controls, control_inputs, fold):
+def _removed_checks(result):
+    return {c["row"]: c for c in result["checks"] if c["group"] == "removed"}
+
+
+def test_removed_recovery_compared_with_previous_pool_rule(controls, control_inputs, fold):
     key, votes, records, by_label = control_inputs
-    checks = {c["row"]: c for c in controls["checks"] if c["group"] == "removed"}
-    excluded = set()
+    checks = _removed_checks(controls)
+    changes = set()
     for row, check in checks.items():
         entry = key["topics"][str(row)]
         real = key["topics"][str(check["realRow"])]
         assert real["kind"] == "real" and entry["topic"] == real["topic"]
-        old = _previously_valid(entry, votes[fold.TOPIC][row], records, by_label)
-        assert check["passed"] == bool(old)
-        assert set(check["validHeadings"]) <= set(old)
-        excluded.update((row, code) for code in set(old).difference(check["validHeadings"]))
-    # Both rows also recovered a genuine target, so neither lost its pass.
-    assert excluded == {(354, "sh85090122"), (680, "sh85029328")}
+        authorized = _previously_valid(entry, votes[fold.TOPIC][row], records, by_label)
+        chosen = _previously_valid(real, votes[fold.TOPIC][check["realRow"]], records, by_label)
+        pool_pass = bool(set(authorized) & (set(real["headings"]) | set(chosen)))
+        if pool_pass != check["passed"]:
+            changes.add((row, check["passed"]))
+    assert changes == {(616, True), (873, True), (680, False), (724, False)}
     score = controls["score"]
-    assert score["removedRecoveryPool"] == {"numerator": 22, "denominator": 24}
-    assert score["removedSameJudgeRealRow"] == {"numerator": 20, "denominator": 24}
+    assert score["removedHistoricalSameJudge"] == {"numerator": 22, "denominator": 24}
+    assert score["removedSameJudgeAuthorizedLcshId"] == {"numerator": 20, "denominator": 24}
     assert score["removedExactDroppedId"] == {"numerator": 18, "denominator": 24}
-    assert checks[724]["realRow"] == 503 and "sh2008120047" in key["topics"]["503"]["headings"]
-    assert checks[724]["validHeadings"] == ["sh2008120047"]
-    assert checks[724]["sameJudgeRealRowHeadings"] == checks[724]["exactDroppedHeadings"] == []
-    assert checks[845]["realRow"] == 789 and key["topics"]["789"]["headings"][5] == "sh85132493"
-    assert votes[fold.TOPIC][789]["picks"] == votes[fold.TOPIC][845]["picks"] == [["f", "broader"]]
-    assert checks[845]["sameJudgeRealRowHeadings"] == ["sh85132493"]
+    for row, label in ((616, "pacific islands (trust territory)"), (873, "united states virgin islands")):
+        assert checks[row]["sameJudgeChoices"] == [{"kind": "label", "value": label}]
+        assert checks[row]["sameJudgeAuthorizedIds"] == []
+    assert checks[845]["sameJudgeAuthorizedIds"] == ["sh85132493"]
     assert checks[845]["exactDroppedHeadings"] == []
 
 
-def test_removed_recovery_rejects_unrelated_authorized_heading(control_inputs, fold):
+@pytest.mark.parametrize(
+    "stem,hits,misses", [("first-round-a", 22, {845, 873}), ("first-round-b", 21, {506, 845, 914})]
+)
+def test_sealed_historical_same_judge_recovery(control_inputs, fold, stem, hits, misses):
+    key, votes, _, _ = control_inputs
+    votes[fold.TOPIC] = fold.answers(ROOT / f"answers/{stem}.jsonl", key["topics"], False)
+    result = fold.score_controls(*control_inputs)
+    assert result["score"]["removedHistoricalSameJudge"] == {"numerator": hits, "denominator": 24}
+    assert {i for i, c in _removed_checks(result).items() if not c["passed"]} == misses
+
+
+@pytest.mark.parametrize("row", [616, 680])
+def test_removed_recovery_rejects_unrelated_authorized_heading(control_inputs, fold, row):
     key, votes, records, by_label = control_inputs
     assert by_label["Soybean"] == "sh85125884"
-    answer = votes[fold.TOPIC][616]
-    answer["missing"] = [["Soybean", "same"]]
-    assert _previously_valid(key["topics"]["616"], answer, records, by_label) == ["sh85125884"]
-    result = fold.score_controls(*control_inputs)
-    check = next(c for c in result["checks"] if c["group"] == "removed" and c["row"] == 616)
+    answer = votes[fold.TOPIC][row]
+    answer.update(picks=[], missing=[["Soybean", "same"]])
+    assert _previously_valid(key["topics"][str(row)], answer, records, by_label) == ["sh85125884"]
+    check = _removed_checks(fold.score_controls(*control_inputs))[row]
     assert check["passed"] is False
-    assert check["validHeadings"] == []
+    assert check["sameJudgeChoices"] == []
+
+
+def test_virgins_distractor_in_both_virgin_islands_pools_fails(control_inputs, fold):
+    key, votes, _, _ = control_inputs
+    for row in ("521", "873"):
+        assert key["topics"][row]["headings"][6] == "sh2009000203"
+    votes[fold.TOPIC][873].update(picks=[["g", "same"]], missing=[])
+    result = fold.score_controls(*control_inputs)
+    assert _removed_checks(result)[873]["passed"] is False
+    assert result["passed"] is False and result["score"]["truePositives"] == 44
 
 
 @pytest.mark.parametrize(
     "row, label, code, dropped",
-    [(616, "Micronesia", "sh85084871", True), (914, "Adult day care centers", "sh85035959", False)],
+    [(616, "  MICRONESIA ", "sh85084871", True), (914, "Adult day care centers", "sh85035959", False)],
 )
 def test_removed_recovery_accepts_genuine_missing_labels(control_inputs, fold, row, label, code, dropped):
-    key, votes, records, by_label = control_inputs
-    answer = votes[fold.TOPIC][row]
-    answer.update(picks=[], missing=[[label, "narrower"]])
-    assert _previously_valid(key["topics"][str(row)], answer, records, by_label) == [code]
-    result = fold.score_controls(*control_inputs)
-    check = next(c for c in result["checks"] if c["group"] == "removed" and c["row"] == row)
+    key, votes, _, _ = control_inputs
+    votes[fold.TOPIC][row].update(picks=[], missing=[[label, "narrower"]])
+    check = _removed_checks(fold.score_controls(*control_inputs))[row]
     assert check["passed"] is True
-    assert check["validHeadings"] == check["sameJudgeRealRowHeadings"] == [code]
+    assert check["sameJudgeAuthorizedIds"] == [code]
     assert check["exactDroppedHeadings"] == ([code] if dropped else [])
     assert (code in key["topics"][str(check["realRow"])]["headings"]) is dropped
 

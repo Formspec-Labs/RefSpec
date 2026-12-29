@@ -1020,7 +1020,7 @@ def fr_topic_controls_pass(score: Mapping) -> bool:
 # by twoMachineAdjudication. Adding the key to the default group prematurely
 # would break every full build, even those that never requested this review.
 _FR_SEALED_AT = "2026-12-29T14:27:25+00:00"
-_FR_BUNDLE_SHA256 = "sha256:5ffb0c5b86fcce409615c7387c9ef19e0bd7ac1bb1944684c6e5126b0181bd55"
+_FR_BUNDLE_SHA256 = "sha256:798f77ab1dc37d8665a6efe4e909a0215d0ebae59c9585a4a3460e31d4804143"
 
 
 def _fr_input(root: Path, name: str, sha: str, size: int, role: str) -> tuple[RegistryInputPin, bytes]:
@@ -1103,11 +1103,11 @@ def _fr_mapping(row: Mapping, source: RegistryInputPin) -> RegistryMapping:
 def load_fr_topic_lcsh_mapping_release(source_root: Path = FR_TOPIC_LCSH_REVIEW) -> RegistryMappingRelease:
     """Open the exact REF-092 review directory as an opt-in Atlas mapping release."""
     root = Path(source_root)
-    source, raw = _fr_input(root, "crosswalk-bundle-v2.json", _FR_BUNDLE_SHA256, 3_489_358, "adjudicationBundle")
+    source, raw = _fr_input(root, "crosswalk-bundle-v2.json", _FR_BUNDLE_SHA256, 3_490_053, "adjudicationBundle")
     bundle = json.loads(raw)
     table, tsv = _fr_input(root, "admitted-v2.tsv", bundle["inputs"]["admitted-v2.tsv"], 79_807, "admittedMappings")
     controls, receipt = _fr_input(
-        root, "controls-v2.json", bundle["inputs"]["controls-v2.json"], 35_821, "controlReceipt"
+        root, "controls-v2.json", bundle["inputs"]["controls-v2.json"], 36_817, "controlReceipt"
     )
     control_record = json.loads(receipt)
     if control_record["passed"] is not True or control_record["score"] != bundle["controlScore"]:

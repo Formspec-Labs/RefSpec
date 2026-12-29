@@ -8,12 +8,14 @@
       "passed": true,
       "realRow": 325,
       "row": 46,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85083010"
       ],
-      "validHeadings": [
-        "sh85083010",
-        "sh85083013"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85083010"
+        }
       ]
     },
     {
@@ -24,11 +26,14 @@
       "passed": true,
       "realRow": 595,
       "row": 47,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85125884"
       ],
-      "validHeadings": [
-        "sh85125884"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85125884"
+        }
       ]
     },
     {
@@ -44,12 +49,14 @@
       "passed": true,
       "realRow": 418,
       "row": 234,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85145963"
       ],
-      "validHeadings": [
-        "sh85145963",
-        "sh85145965"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85145963"
+        }
       ]
     },
     {
@@ -60,12 +67,14 @@
       "passed": true,
       "realRow": 330,
       "row": 250,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85018008"
       ],
-      "validHeadings": [
-        "sh85012788",
-        "sh85018008"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85018008"
+        }
       ]
     },
     {
@@ -76,11 +85,14 @@
       "passed": true,
       "realRow": 682,
       "row": 253,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85147274"
       ],
-      "validHeadings": [
-        "sh85147274"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85147274"
+        }
       ]
     },
     {
@@ -106,11 +118,14 @@
       "passed": true,
       "realRow": 131,
       "row": 354,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85007238"
       ],
-      "validHeadings": [
-        "sh85007238"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85007238"
+        }
       ]
     },
     {
@@ -146,11 +161,14 @@
       "passed": true,
       "realRow": 708,
       "row": 506,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85127580"
       ],
-      "validHeadings": [
-        "sh85127580"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85127580"
+        }
       ]
     },
     {
@@ -161,11 +179,14 @@
       "passed": true,
       "realRow": 352,
       "row": 514,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh87004892"
       ],
-      "validHeadings": [
-        "sh87004892"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh87004892"
+        }
       ]
     },
     {
@@ -201,22 +222,29 @@
       "passed": true,
       "realRow": 983,
       "row": 590,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh87004893"
       ],
-      "validHeadings": [
-        "sh2008104317",
-        "sh87004893"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh87004893"
+        }
       ]
     },
     {
       "exactDroppedHeadings": [],
       "group": "removed",
-      "passed": false,
+      "passed": true,
       "realRow": 108,
       "row": 616,
-      "sameJudgeRealRowHeadings": [],
-      "validHeadings": []
+      "sameJudgeAuthorizedIds": [],
+      "sameJudgeChoices": [
+        {
+          "kind": "label",
+          "value": "pacific islands (trust territory)"
+        }
+      ]
     },
     {
       "exactDroppedHeadings": [
@@ -226,12 +254,14 @@
       "passed": true,
       "realRow": 832,
       "row": 638,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85001353"
       ],
-      "validHeadings": [
-        "sh85001319",
-        "sh85001353"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85001353"
+        }
       ]
     },
     {
@@ -242,12 +272,14 @@
       "passed": true,
       "realRow": 790,
       "row": 642,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85001028"
       ],
-      "validHeadings": [
-        "sh85001028",
-        "sh85001032"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85001028"
+        }
       ]
     },
     {
@@ -263,12 +295,14 @@
       "passed": true,
       "realRow": 690,
       "row": 662,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85141276"
       ],
-      "validHeadings": [
-        "sh85141276",
-        "sh85141294"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85141276"
+        }
       ]
     },
     {
@@ -280,13 +314,14 @@
       "passed": true,
       "realRow": 73,
       "row": 676,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85059459"
       ],
-      "validHeadings": [
-        "sh85059459",
-        "sh85059461",
-        "sh85110658"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85059459"
+        }
       ]
     },
     {
@@ -297,24 +332,20 @@
     {
       "exactDroppedHeadings": [],
       "group": "removed",
-      "passed": true,
+      "passed": false,
       "realRow": 204,
       "row": 680,
-      "sameJudgeRealRowHeadings": [],
-      "validHeadings": [
-        "sh2008105506"
-      ]
+      "sameJudgeAuthorizedIds": [],
+      "sameJudgeChoices": []
     },
     {
       "exactDroppedHeadings": [],
       "group": "removed",
-      "passed": true,
+      "passed": false,
       "realRow": 503,
       "row": 724,
-      "sameJudgeRealRowHeadings": [],
-      "validHeadings": [
-        "sh2008120047"
-      ]
+      "sameJudgeAuthorizedIds": [],
+      "sameJudgeChoices": []
     },
     {
       "group": "foreign",
@@ -337,11 +368,14 @@
       "passed": true,
       "realRow": 789,
       "row": 845,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85132493"
       ],
-      "validHeadings": [
-        "sh85132493"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85132493"
+        }
       ]
     },
     {
@@ -353,22 +387,29 @@
       "passed": true,
       "realRow": 166,
       "row": 858,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85119367"
       ],
-      "validHeadings": [
-        "sh85012606",
-        "sh85119367"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85119367"
+        }
       ]
     },
     {
       "exactDroppedHeadings": [],
       "group": "removed",
-      "passed": false,
+      "passed": true,
       "realRow": 521,
       "row": 873,
-      "sameJudgeRealRowHeadings": [],
-      "validHeadings": []
+      "sameJudgeAuthorizedIds": [],
+      "sameJudgeChoices": [
+        {
+          "kind": "label",
+          "value": "united states virgin islands"
+        }
+      ]
     },
     {
       "group": "foreign",
@@ -381,13 +422,14 @@
       "passed": true,
       "realRow": 393,
       "row": 914,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85035959"
       ],
-      "validHeadings": [
-        "sh85035951",
-        "sh85035959",
-        "sh85047038"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85035959"
+        }
       ]
     },
     {
@@ -403,11 +445,14 @@
       "passed": true,
       "realRow": 796,
       "row": 936,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85073739"
       ],
-      "validHeadings": [
-        "sh85073739"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85073739"
+        }
       ]
     },
     {
@@ -418,11 +463,14 @@
       "passed": true,
       "realRow": 578,
       "row": 950,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85032446"
       ],
-      "validHeadings": [
-        "sh85032446"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85032446"
+        }
       ]
     },
     {
@@ -443,13 +491,14 @@
       "passed": true,
       "realRow": 355,
       "row": 1056,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85101187"
       ],
-      "validHeadings": [
-        "sh85101185",
-        "sh85101187",
-        "sh88002180"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85101187"
+        }
       ]
     },
     {
@@ -465,12 +514,14 @@
       "passed": true,
       "realRow": 645,
       "row": 1070,
-      "sameJudgeRealRowHeadings": [
+      "sameJudgeAuthorizedIds": [
         "sh85067715"
       ],
-      "validHeadings": [
-        "sh85067715",
-        "sh85067717"
+      "sameJudgeChoices": [
+        {
+          "kind": "id",
+          "value": "sh85067715"
+        }
       ]
     },
     {
@@ -674,8 +725,8 @@
     "foreign": "Any listed pick fails the row.",
     "random": "Only unrelated or insufficient_evidence passes.",
     "removedExactDroppedId": "Recover an authorized ID present in the ordinary row and absent from the control candidates.",
-    "removedRecoveryPool": "Gate on an authorized ID in the topic's ordinary candidates or the judge's ordinary answer.",
-    "removedSameJudgeRealRow": "Recover an authorized ID chosen by this judge on the ordinary row, including exact missing labels."
+    "removedHistoricalSameJudge": "Repeat this judge's choice on the ordinary row by ID or unresolved label. Trim and lowercase suggestions before unique authorized label lookup.",
+    "removedSameJudgeAuthorizedLcshId": "Repeat an authorized ID chosen by this judge on the ordinary row."
   },
   "mask": {
     "heading": "sh99005236",
@@ -1058,11 +1109,11 @@
       "denominator": 24,
       "numerator": 18
     },
-    "removedRecoveryPool": {
+    "removedHistoricalSameJudge": {
       "denominator": 24,
       "numerator": 22
     },
-    "removedSameJudgeRealRow": {
+    "removedSameJudgeAuthorizedLcshId": {
       "denominator": 24,
       "numerator": 20
     },

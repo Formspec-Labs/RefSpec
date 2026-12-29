@@ -199,12 +199,13 @@ def authority(node, line):
 
 
 def read_authorities(path, labels, suggested):
-    """Index only records named by ID or exact missing label. Never join a variant."""
+    """Keep authoritative spellings for mapping and allow case-insensitive control replay."""
     import orjson
 
     with path.open("rb") as source:
         if "sha256:" + hashlib.file_digest(source, "sha256").hexdigest() != LCSH_BULK_SHA256:
             raise ValueError("Wrong Library of Congress edition")
+    suggested = {label.strip().lower() for label in suggested}
     records, by_label = {}, defaultdict(list)
     with gzip.open(path) as source:
         for line, raw in enumerate(source, 1):
@@ -214,12 +215,12 @@ def read_authorities(path, labels, suggested):
                     continue
                 code = uri.removeprefix(BASE)
                 label = node["madsrdf:authoritativeLabel"]["@value"]
-                if code not in labels and label not in suggested:
+                if code not in labels and label.strip().lower() not in suggested:
                     continue
                 if code in records or labels.get(code, label) != label:
                     raise ValueError(f"Conflicting authority or label for {code} at line {line}")
                 records[code] = authority(node, line)
-                if label in suggested and records[code]["valid"]:
+                if records[code]["valid"]:
                     by_label[label].append(code)
     return records, {label: codes[0] for label, codes in by_label.items() if len(codes) == 1}
 
@@ -249,22 +250,36 @@ def choices(row, entry, by_label):
         yield by_label.get(label), relation, "missing", label
 
 
-def removed_recovery(entry, row, real_id, real, ordinary_answer, records, by_label):
-    """Count each authorized answer only against this topic's ordinary question."""
-    candidates = set(real["headings"])
-    dropped = candidates.difference(entry["headings"])
-    chosen = {code for code, *_ in choices(ordinary_answer, real, by_label) if code}
-    authorized = {code for code, *_ in choices(row, entry, by_label) if code and records[code]["valid"]}
-    # Dropped IDs already belong to candidates. A real-row suggestion may be outside it.
+def chosen_set(entry, answer, control_labels):
+    """Compare a judge's selections by ID, falling back to an unresolved label only in controls."""
+    chosen = {("id", entry["headings"][ord(letter) - ord("a")]) for letter, _ in answer["picks"]}
+    for label, _ in answer["missing"]:
+        label = label.strip().lower()
+        code = control_labels.get(label)
+        chosen.add(("id", code) if code else ("label", label))
+    return chosen
+
+
+def removed_recovery(entry, answer, real_id, real, ordinary_answer, records, control_labels):
+    selected = chosen_set(entry, answer, control_labels)
+    repeated = selected & chosen_set(real, ordinary_answer, control_labels)
+    dropped = set(real["headings"]).difference(entry["headings"])
     return {
         "realRow": real_id,
-        "validHeadings": sorted(authorized & (candidates | chosen)),
-        "sameJudgeRealRowHeadings": sorted(authorized & chosen),
-        "exactDroppedHeadings": sorted(authorized & dropped),
+        "sameJudgeChoices": [{"kind": kind, "value": value} for kind, value in sorted(repeated)],
+        "sameJudgeAuthorizedIds": sorted(v for k, v in repeated if k == "id" and records[v]["valid"]),
+        "exactDroppedHeadings": sorted(v for k, v in selected if k == "id" and v in dropped and records[v]["valid"]),
     }
 
 
 def score_controls(key, votes, records, by_label):
+    # Normalization belongs only to the historical control. Mapping votes still
+    # require an exact, unique authoritative label.
+    control_labels = {}
+    for label, code in by_label.items():
+        normalized = label.strip().lower()
+        if control_labels.setdefault(normalized, code) != code:
+            control_labels[normalized] = None
     real_rows = {}
     for row_id, entry in key["topics"].items():
         if entry["kind"] == "real":
@@ -287,8 +302,10 @@ def score_controls(key, votes, records, by_label):
                 passed = not row["picks"]
             elif group == "removed":
                 real_id, real = real_rows[entry["topic"]]
-                check.update(removed_recovery(entry, row, real_id, real, votes[TOPIC][real_id], records, by_label))
-                passed = bool(check["validHeadings"])
+                check.update(
+                    removed_recovery(entry, row, real_id, real, votes[TOPIC][real_id], records, control_labels)
+                )
+                passed = bool(check["sameJudgeChoices"])
             elif group == "random":
                 passed = row["verdict"] in OUTCOMES
             elif group == "agreed":
@@ -305,11 +322,11 @@ def score_controls(key, votes, records, by_label):
     def recovery(field):
         return {"numerator": sum(bool(x[field]) for x in removed), "denominator": len(removed)}
 
-    pool = recovery("validHeadings")
-    tp = pool["numerator"] + sum(x["passed"] for x in checks if x["group"] == "agreed")
+    historical = recovery("sameJudgeChoices")
+    tp = historical["numerator"] + sum(x["passed"] for x in checks if x["group"] == "agreed")
     score = {
-        "removedRecoveryPool": pool,
-        "removedSameJudgeRealRow": recovery("sameJudgeRealRowHeadings"),
+        "removedHistoricalSameJudge": historical,
+        "removedSameJudgeAuthorizedLcshId": recovery("sameJudgeAuthorizedIds"),
         "removedExactDroppedId": recovery("exactDroppedHeadings"),
         "negativeCount": 40,
         "falsePositives": fp,
@@ -329,8 +346,8 @@ def score_controls(key, votes, records, by_label):
         "criteria": {
             "foreign": "Any listed pick fails the row.",
             "random": "Only unrelated or insufficient_evidence passes.",
-            "removedRecoveryPool": "Gate on an authorized ID in the topic's ordinary candidates or the judge's ordinary answer.",
-            "removedSameJudgeRealRow": "Recover an authorized ID chosen by this judge on the ordinary row, including exact missing labels.",
+            "removedHistoricalSameJudge": "Repeat this judge's choice on the ordinary row by ID or unresolved label. Trim and lowercase suggestions before unique authorized label lookup.",
+            "removedSameJudgeAuthorizedLcshId": "Repeat an authorized ID chosen by this judge on the ordinary row.",
             "removedExactDroppedId": "Recover an authorized ID present in the ordinary row and absent from the control candidates.",
             "agreed": "Recognize a mappable relation to the authorized target. Direction is checked separately in the universal fold.",
         },
@@ -476,11 +493,11 @@ def build(path, run):
     verified = verify_admitted(path, admitted, records)
     check_fr_topic_graph([(r["topic"], r["relation"], r["heading"]) for r in admitted])
     inputs.update({name: digest(data) for name, data in outputs.items()})
-    # Retain rejected listed picks as well, so the control score can be
-    # replayed from the seal without equating absent facts with a refusal.
+    # Preserve control selections for all three replays, including rejected picks.
     control_codes = {
         code
-        for i, row in votes[TOPIC].items()
+        for stem in ("first-round-a", "first-round-b", TOPIC)
+        for i, row in votes[stem].items()
         if (entry := key["topics"][str(i)])["kind"] == "removed"
         for code, *_ in choices(row, entry, by_label)
         if code

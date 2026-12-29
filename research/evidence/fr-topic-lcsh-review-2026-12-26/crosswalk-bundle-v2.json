@@ -3595,6 +3595,21 @@
       ],
       "valid": true
     },
+    "sh85031562": {
+      "collections": [
+        "collection_LCSHAuthorizedHeadings",
+        "collection_LCSH_General",
+        "collection_SubdivideGeographically"
+      ],
+      "label": "Continuing education",
+      "line": 278608,
+      "marc": "150",
+      "types": [
+        "madsrdf:Authority",
+        "madsrdf:Topic"
+      ],
+      "valid": true
+    },
     "sh85031620": {
       "collections": [
         "collection_LCSHAuthorizedHeadings",
@@ -9079,6 +9094,20 @@
       ],
       "label": "Military law",
       "line": 332247,
+      "marc": "150",
+      "types": [
+        "madsrdf:Authority",
+        "madsrdf:Topic"
+      ],
+      "valid": true
+    },
+    "sh85085264": {
+      "collections": [
+        "collection_LCSHAuthorizedHeadings",
+        "collection_LCSH_General"
+      ],
+      "label": "Military policy",
+      "line": 332283,
       "marc": "150",
       "types": [
         "madsrdf:Authority",
@@ -87260,11 +87289,11 @@
       "denominator": 24,
       "numerator": 18
     },
-    "removedRecoveryPool": {
+    "removedHistoricalSameJudge": {
       "denominator": 24,
       "numerator": 22
     },
-    "removedSameJudgeRealRow": {
+    "removedSameJudgeAuthorizedLcshId": {
       "denominator": 24,
       "numerator": 20
     },
@@ -87291,7 +87320,7 @@
     "blind/packet-8.md": "sha256:e4e8af0f51877092b419e3c2e45af96e7925d7b88b5183712d3a2db427b9113c",
     "blind/pairs-1.md": "sha256:2e973a2a8d95ec6a59d42754ac6a80322eda1fbd99ef0175f5c737d1c6735e59",
     "blind/pairs-2.md": "sha256:777a2bff3e4969f317e23e75bcbcecb12bcd4c5dcfeaa793da741ffd1a158cdd",
-    "controls-v2.json": "sha256:fddfc9ca3f02e6d6314366c9654d62fba6b9c19059c04ff1b525f25e48eda6ef",
+    "controls-v2.json": "sha256:8d387d8914f2d2d3dff3daedbd3ce0f84a1b5ce07c4b1b7fcc14becaf1338bb0",
     "disagreements-v2.tsv": "sha256:98452f6cfc17459f87c0df83ca9bfb341543afe6126036a3456845306f436ada",
     "federal-register-topics-zyte.json": "sha256:aba80a4dcacbffc7c9ec29eb88ea385ec313510fc8331d0f69078d940d1da35b",
     "key.json": "sha256:d2ea0a4de23ebdece943d11205b3ebe92a56f415ca0ef638623405a46291c3e2",
