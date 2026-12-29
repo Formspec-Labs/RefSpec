@@ -1,58 +1,59 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { manifest, record } from './data.ts';
-import { Rows, url, useLoad, Wait } from './ui.tsx';
+import { manifest, record, type Extra } from './data.ts';
+import { Act, Rows, url, useLoad, Wait } from './ui.tsx';
 import { capital, count } from './words.ts';
 
-/** `topic` is the Federal Register topic that its regulations are filed under, and `lead` the CFR part to show first. */
-interface Thing { name: string; topic: string; lead: string; says: string; box: [x: number, y: number, width: number, height: number]; art: preact.JSX.Element }
+/** `topic` is the Federal Register topic that its regulations are filed under, and `lead` the CFR part to show first.
+ * `law` is the law behind the line, where the part cites another one more. */
+interface Thing { name: string; topic: string; lead: string; law?: string; says: string; box: [x: number, y: number, width: number, height: number]; art: preact.JSX.Element }
 
 const THINGS: Thing[] = [
   {
-    name: 'Christmas tree', topic: '019fc4eb-9000-7ce0-8cdd-0b61ebdc97e1', lead: '7-1214', says: 'Christmas trees have a promotion and research order.', box: [170, 56, 60, 78],
+    name: 'Christmas tree', topic: '019fc4eb-9000-7ce0-8cdd-0b61ebdc97e1', lead: '7-1214', says: 'Growers of 500 or more Christmas trees a year pay a small fee per tree to promote them.', box: [170, 56, 60, 78],
     art: <><path class="o r" d="M194 120h12v12h-12z" /><path class="o s" d="M200 66l14 18h-7l13 17h-8l14 19h-52l14-19h-8l13-17h-7z" /><circle class="y" cx="200" cy="66" r="4.5" /><circle class="r" cx="194" cy="95" r="3" /><circle class="y" cx="209" cy="108" r="3.5" /><circle class="y" cx="190" cy="112" r="3" /></>,
   },
   {
-    name: 'Fireworks', topic: '019fc4eb-9000-7edd-b733-6d18042d9f69', lead: '16-1507', says: 'Fireworks devices have their own rule.', box: [244, 84, 52, 50],
+    name: 'Fireworks', topic: '019fc4eb-9000-7edd-b733-6d18042d9f69', lead: '16-1507', says: 'Most fireworks with a fuse need one that burns for 3 to 9 seconds.', box: [244, 84, 52, 50],
     art: <><path class="o y" d="M256 104h12v24h-12z" /><path class="o r" d="M255 104l7-12 7 12z" /><path class="o w" d="M276 108h10v20h-10z" /><path class="o r" d="M275 108l6-10 6 10z" /><path class="o" d="M262 128v5M281 128v5" /></>,
   },
   {
-    name: 'Bunk beds', topic: '019fc4eb-9000-7274-8543-e25414ca191e', lead: '16-1513', says: 'Bunk beds have a rule of their own.', box: [38, 158, 116, 140],
+    name: 'Bunk beds', topic: '019fc4eb-9000-7274-8543-e25414ca191e', lead: '16-1513', says: 'A top bunk needs a guardrail on each side.', box: [38, 158, 116, 140],
     art: <><path class="o y" d="M50 214h92v16H50zM50 272h92v14H50z" /><path class="o w" d="M50 202h92v12H50zM50 260h92v12H50z" /><path class="o r" d="M84 200h58v14H84zM84 258h58v14H84z" /><path class="o w" d="M53 194h26v9H53zM53 252h26v9H53z" /><path class="o" d="M50 176v120M142 176v120M118 188h24M112 230v62M126 230v62M112 246h14M112 262h14M112 278h14" /></>,
   },
   {
-    name: 'Jewelry', topic: '019fc4eb-9000-7b16-9445-c5c8bfc8e334', lead: '16-23', says: 'There are federal guides for jewelry and precious metals.', box: [160, 214, 58, 84],
+    name: 'Jewelry', topic: '019fc4eb-9000-7b16-9445-c5c8bfc8e334', lead: '16-23', says: 'Federal guides say when a seller may call jewelry gold.', box: [160, 214, 58, 84],
     art: <><path class="o w" d="M166 250h46v46h-46z" /><path class="o" d="M166 273h46M186 262h6M186 285h6" /><circle class="o" cx="189" cy="238" r="10" stroke-width="3" /><path class="o y" d="M183 226l3-5h6l3 5-6 7z" /></>,
   },
   {
-    name: 'Medicine cabinet', topic: '019fc4eb-9000-7257-a969-cfa1d441ed6d', lead: '16-1700', says: 'Poison prevention has its own packaging rule.', box: [236, 156, 68, 74],
+    name: 'Medicine cabinet', topic: '019fc4eb-9000-7257-a969-cfa1d441ed6d', lead: '16-1700', says: 'Most aspirin has to come in a package that is hard for young children to open.', box: [236, 156, 68, 74],
     art: <><path class="o s" d="M242 164h56v60h-56z" /><path class="o" d="M242 195h56" /><path class="o y" d="M250 176h12v19h-12z" /><path class="o w" d="M248 170h16v6h-16zM270 180h9v15h-9zM284 174h9v21h-9zM250 208h20v16h-20z" /><path class="o r" d="M280 210h12v14h-12z" /><path class="o" d="M260 212v8M256 216h8" /></>,
   },
   {
-    name: 'Cosmetics', topic: '019fc4eb-9000-7781-bc9e-c36f2f28428f', lead: '21-740', says: 'Cosmetics have a rule on warning statements.', box: [308, 196, 58, 54],
+    name: 'Cosmetics', topic: '019fc4eb-9000-7781-bc9e-c36f2f28428f', lead: '21-740', says: 'If nobody has shown that a cosmetic is safe, its label has to say so.', box: [308, 196, 58, 54],
     art: <><path class="o k" d="M320 228h14v18h-14z" /><path class="o y" d="M322 220h10v8h-10z" /><path class="o r" d="M323 220v-10l8-6v16z" /><path class="o r" d="M342 230h17v16h-17z" /><path class="o w" d="M346 216h9v14h-9z" /></>,
   },
   {
-    name: 'Television', topic: '019fc4eb-9000-75e0-8bd4-3157a620f00f', lead: '47-79', says: 'Video programming has to be accessible.', box: [40, 326, 104, 96],
+    name: 'Television', topic: '019fc4eb-9000-75e0-8bd4-3157a620f00f', lead: '47-79', says: 'Most new TV programs have to come with captions.', box: [40, 326, 104, 96],
     art: <><path class="o k" d="M48 340h88v56H48z" /><path fill="#ffc83d" d="M54 346h76v44H54z" /><path class="o r" d="M54 390l20-22 14 12 16-20 26 30z" /><path class="o" d="M76 332l16 8 18-12" /><path class="o w" d="M44 398h96v20H44z" /></>,
   },
   {
-    name: 'Pets', topic: '019fc4eb-9000-78c4-ad35-56c9c28ff95c', lead: '24-5', says: 'Pets come up in the federal housing rules.', box: [152, 366, 80, 70],
+    name: 'Pets', topic: '019fc4eb-9000-78c4-ad35-56c9c28ff95c', lead: '24-960', says: 'People who live in public housing may keep a pet, within reasonable rules.', box: [152, 366, 80, 70],
     art: <><path class="o w" d="M168 430c-4-22 2-34 18-36l14-20 6 8 16 3c4 8-2 13-12 13l-2 32h-8l-2-16-12 1-2 15z" /><path class="o r" d="M194 392l18 6" /><path class="o" d="M168 420c-8-2-10-8-8-14" /><circle class="k" cx="207" cy="385" r="2" /></>,
   },
   {
-    name: 'Lead paint', topic: '019fc4eb-9000-783d-8224-ce4769eac44f', lead: '40-745', says: 'Lead paint in homes has a poisoning prevention rule.', box: [236, 310, 62, 98],
+    name: 'Lead paint', topic: '019fc4eb-9000-783d-8224-ce4769eac44f', lead: '40-745', law: 'law/102-550', says: 'Sellers of most homes built before 1978 have to tell buyers about any lead paint they know of.', box: [236, 310, 62, 98],
     art: <><path class="r" d="M246 326h42v32h-42z" /><path class="o y" d="M244 316h46v16h-46z" /><path class="o" d="M290 324h5v22h-28v10" /><path class="o w" d="M263 356h8v24h-8z" /></>,
   },
   {
-    name: 'Bicycles', topic: '019fc4eb-9000-7723-aad3-748842488a87', lead: '16-1512', says: 'Bicycles have their own requirements, and so do helmets.', box: [288, 368, 84, 72],
+    name: 'Bicycles', topic: '019fc4eb-9000-7723-aad3-748842488a87', lead: '16-1512', says: 'Most bicycles have to be sold with brakes and reflectors.', box: [288, 368, 84, 72],
     art: <><circle class="o" cx="307" cy="416" r="17" /><circle class="o" cx="352" cy="416" r="17" /><path class="o" stroke-width="3" d="M307 416l14-26h22l9 26M321 390l11 26 11-26M307 416h25M343 390l-3-10h9M317 382h10M321 390l-2-8" /></>,
   },
   {
-    name: 'Carpets and rugs', topic: '019fc4eb-9000-76de-bdc3-8e7faa71557e', lead: '16-1630', says: 'Rugs have a flammability standard.', box: [44, 436, 140, 32],
+    name: 'Carpets and rugs', topic: '019fc4eb-9000-76de-bdc3-8e7faa71557e', lead: '16-1630', says: 'Carpets are tested with a small burning tablet to see how far the fire spreads.', box: [44, 436, 140, 32],
     art: <><path class="o r" d="M62 444h104l12 18H50z" /><path class="o y" d="M74 449h80l6 8H68z" /></>,
   },
   {
-    name: 'Toys', topic: '019fc4eb-9000-7c8f-b3c8-32a08f57bf02', lead: '16-1500', says: 'Toys fall under the hazardous substances rules.', box: [192, 436, 66, 32],
+    name: 'Toys', topic: '019fc4eb-9000-7c8f-b3c8-32a08f57bf02', lead: '16-1501', says: 'Most toys for children under 3 can’t have small parts that they could choke on.', box: [192, 436, 66, 32],
     art: <><path class="o y" d="M198 450h16v16h-16z" /><path class="o r" d="M215 450h16v16h-16z" /><path class="o w" d="M206 440h16v11h-16z" /><circle class="o y" cx="244" cy="458" r="8" /></>,
   },
   {
@@ -60,34 +61,59 @@ const THINGS: Thing[] = [
     art: <><path class="o w" d="M46 494h62v140H46z" /><path class="o" d="M46 540h62M98 510v20M98 552v34" /><path class="o y" d="M58 556h18v14H58z" /><path class="o r" d="M66 508h12v14H66z" /></>,
   },
   {
-    name: 'Microwave oven', topic: '019fc4eb-9000-7714-a0ae-1b838775b307', lead: '21-1030', says: 'It has a performance standard as something that gives off radiation.', box: [122, 516, 80, 50],
+    name: 'Microwave oven', topic: '019fc4eb-9000-7714-a0ae-1b838775b307', lead: '21-1030', says: 'A microwave oven needs at least two safety switches that stop it when the door opens.', box: [122, 516, 80, 50],
     art: <><path class="o w" d="M128 524h68v41h-68z" /><path class="o k" d="M134 530h42v29h-42z" /><path fill="#ffc83d" d="M140 536h30v17h-30z" /><path class="o" d="M184 534h6M184 542h6M184 550h6" /></>,
   },
   {
-    name: 'Popcorn', topic: '019fc4eb-9000-7c0d-92e3-cf2d931ddfd1', lead: '7-1215', says: 'Popcorn has its own promotion and research rule.', box: [206, 508, 48, 58],
+    name: 'Popcorn', topic: '019fc4eb-9000-7c0d-92e3-cf2d931ddfd1', lead: '7-1215', says: 'Big popcorn companies pay into a fund that promotes popcorn.', box: [206, 508, 48, 58],
     art: <><path class="o w" d="M212 530h36l-5 35h-26z" /><path class="r" d="M220 531h6l1 33h-5zM234 531h6l-2 33h-5z" /><path class="o y" d="M212 530c-4-8 4-12 8-9 0-8 10-9 12-3 4-5 12-2 10 4 8-1 9 6 6 8z" /></>,
   },
   {
-    name: 'Eggs', topic: '019fc4eb-9000-72fe-96f9-0d82cf4a7d0b', lead: '21-118', says: 'There is a rule for how eggs are produced, stored and shipped.', box: [256, 526, 48, 40],
+    name: 'Eggs', topic: '019fc4eb-9000-72fe-96f9-0d82cf4a7d0b', lead: '21-118', says: 'Big egg farms have to keep eggs at 45°F or colder, starting 36 hours after they are laid.', box: [256, 526, 48, 40],
     art: <><path class="o w" d="M262 552c0-20 12-20 12 0zM275 552c0-20 12-20 12 0zM288 552c0-20 12-20 12 0z" /><path class="o y" d="M259 551h42l-4 14h-34z" /></>,
   },
   {
-    name: 'Honey', topic: '019fc4eb-9000-7e03-bd40-45007bdee4cf', lead: '7-1212', says: 'Honey packers and importers have a research and promotion order.', box: [308, 484, 56, 38],
+    name: 'Honey', topic: '019fc4eb-9000-7e03-bd40-45007bdee4cf', lead: '7-1212', says: 'Big honey sellers and importers pay by the pound for honey research and advertising.', box: [308, 484, 56, 38],
     art: <><path class="o y" d="M322 496h26v24h-26z" /><path class="o w" d="M320 488h30v8h-30z" /><path class="o r" d="M322 504h26v8h-26z" /></>,
   },
   {
-    name: 'Ice cream', topic: '019fc4eb-9000-7fe7-8cb9-068b2752c67d', lead: '21-135', says: 'The government keeps a rule on what frozen desserts are.', box: [312, 524, 50, 42],
+    name: 'Ice cream', topic: '019fc4eb-9000-7fe7-8cb9-068b2752c67d', lead: '21-135', says: 'Plain ice cream has to be at least 10 percent milkfat.', box: [312, 524, 50, 42],
     art: <><path class="o y" d="M322 548h30c0 10-7 14-15 14s-15-4-15-14z" /><path class="o w" d="M322 548c0-9 7-12 10-10 1-9 16-9 16 1 5 0 5 6 4 9z" /><path class="o" d="M331 565h12" /><circle class="r" cx="340" cy="530" r="3.5" /></>,
   },
 ];
 const FIRST = THINGS.findIndex((t) => t.name === 'Refrigerator door');
 
-async function regulations({ topic, lead, says }: Thing) {
+export const countOtherLaws = (acts: NonNullable<Extra['acts']>, citedLaws: string[], preferred?: string) => {
+  const act = acts.find(([key]) => key === preferred) ?? acts[0];
+  // One law can hold several acts, so this counts distinct laws across both extracted acts and directly cited law edges.
+  const others = act ? new Set([...acts.map(([key]) => key), ...citedLaws]).size - 1 : 0;
+  return { act, others };
+};
+
+export function orderHouseParts(
+  topicParts: { key: string; label: string; code: string | 0 | null | undefined }[],
+  leadKey: string,
+  leadRecord: { n: string; c?: string } | null,
+) {
+  const matchIndex = topicParts.findIndex((part) => part.key === leadKey);
+  if (matchIndex >= 0) {
+    const parts = [topicParts[matchIndex], ...topicParts.slice(0, matchIndex), ...topicParts.slice(matchIndex + 1)];
+    return { parts, inTopic: true, total: topicParts.length };
+  }
+  const parts = leadRecord ? [{ key: leadKey, label: capital(leadRecord.n), code: leadRecord.c }, ...topicParts] : topicParts;
+  return { parts, inTopic: false, total: topicParts.length };
+}
+
+async function regulations({ topic, lead, law, says }: Thing) {
   const [item, first] = await Promise.all([record(`fr-topic/${topic}`), record(`cfr/${lead}`)]);
   const writer = (first?.e ?? []).filter(([group]) => group === 'writtenby').flatMap(([, , all]) => all).find(([list]) => manifest.lists[list].slug === 'agency')?.[2];
-  const parts = (item?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , all]) => all);
-  parts.sort((a, b) => Number(b[1] === lead) - Number(a[1] === lead));
-  return { says, writer, law: `cfr/${lead}`, topic: item?.n ?? '', parts: parts.map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code })) };
+  const acts = first?.x?.acts ?? [];
+  const cited = (first?.e ?? []).filter(([group]) => group === 'authority').flatMap(([, , all]) => all).filter(([list]) => manifest.lists[list].slug === 'law').map(([, key]) => `law/${key}`);
+  const { act, others } = countOtherLaws(acts, cited, law);
+  const topicParts = (item?.e ?? []).filter(([group]) => group === 'regulations').flatMap(([, , all]) => all).map(([list, key, label, code]) => ({ key: `${manifest.lists[list].slug}/${key}`, label: capital(label), code }));
+  const rule = `cfr/${lead}`;
+  const { parts, inTopic, total } = orderHouseParts(topicParts, rule, first ?? null);
+  return { says, writer, act, others, rule, topic: item?.n ?? '', parts, inTopic, total };
 }
 
 const Drawn = ({ thing: { name, box: [x, y, width, height], art }, picked, found, pick }: { thing: Thing; picked: boolean; found: boolean; pick: () => void }) => (
@@ -134,12 +160,12 @@ export function House() {
       </svg>
       <div class="tell" ref={tell} aria-live="polite">
         <Wait on={rules}>
-          {({ says, writer, law, topic, parts }) => (
+          {({ says, writer, act, others, rule, topic, parts, inTopic, total }) => (
             <>
               <h2>{says}</h2>
               <Rows rows={parts.slice(0, 1)} />
-              <p>{writer && `Written by the ${writer}. `}<a href={url.record(law)}>See the law behind it</a></p>
-              <p class="quiet">{parts.length > 1 ? `This is one of ${count(parts.length)} regulations` : 'This is the only regulation'} filed under “{topic}”.</p>
+              <p>{writer && `Written by the ${writer}`}{act ? <> {writer ? 'under' : 'It rests on'} <Act act={act} />{others > 0 && (others === 1 ? ' and another law' : ' and other laws')}.</> : <>{writer && '. '}<a href={url.record(rule)}>See the law behind it</a></>}</p>
+              <p class="quiet">{inTopic ? (total > 1 ? `This is one of ${count(total)} regulations` : 'This is the only regulation') : `${count(total)} other ${total === 1 ? 'regulation is' : 'regulations are'}`} filed under “{topic}”.</p>
               <Rows rows={parts.slice(1)} start={0} key={topic} />
               <p class="below"><a href={url.search(topic)}>Look up “{topic}”</a></p>
             </>

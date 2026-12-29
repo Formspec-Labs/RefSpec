@@ -5,7 +5,7 @@ import { ideasFor } from './ideas.ts';
 import { ListFacts } from './lists.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
-import { Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { cites } from './connect.ts';
 import { CITING, count, CROSS, day, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, uscStateText } from './words.ts';
 
@@ -19,6 +19,14 @@ type Edge = [Group, Source[], Neighbor[]];
 const edgesOf = (item: Item): Edge[] => (item.e ?? []).map(([group, sources, found]) => [group, sources.map((s) => manifest.sources[s]), found]);
 const inGroup = (edges: Edge[], ...groups: Group[]) => edges.filter(([group]) => groups.includes(group));
 const total = (edges: Edge[]) => new Set(edges.flatMap(([, , all]) => all.map((n) => keyOf(n)))).size;
+
+const codeCite = (local: string) => local.replace('-', ' U.S.C. § ').replaceAll('_', ' ');
+/** Whether a note cites a section "et seq.", so that the rule rests on more than that section. */
+const onward = (note = '', local: string) => note.replaceAll(/[()]/g, ' ').split(/\bet\.? seq/i).slice(0, -1).some((before) => before.trimEnd().replace(/,$/, '').endsWith(` ${local.split('-').slice(1).join('-')}`));
+export const sameLawNote = (all: NonNullable<Extra['acts']>, key: string, index: number) => {
+  const first = all.findIndex(([other]) => other === key);
+  return first < index ? `. Congress passed it in the same law as ${actArticle(all[first][1])}${all[first][1]}` : '';
+};
 
 const places = (sections: NonNullable<Extra['sections']>) => new Set(sections.map(([, title, section]) => `${title} ${section}`)).size;
 
@@ -40,7 +48,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
   if (past?.events.length) return plain(<>It is still in place after the changes below. {writes}</>);
   if (writes) return plain(writes);
   const use = inGroup(edges, 'use');
-  if (use.length) return plain(<>Its publisher says to use <Links refs={use.flatMap(([, , all]) => all).map((n) => [keyOf(n), lined(n[2])])} /> instead.</>);
+  if (use.length) return plain(<>Its publisher says to use <Links refs={use.flatMap(([, , all]) => all).map((n) => [keyOf(n), lined(n[2], keyOf(n))])} /> instead.</>);
   if (list.slug === 'law' && x.sections) {
     // Rows with no title are places outside the Code, such as the Revised Statutes of 1874.
     const coded = x.sections.filter(([, title]) => title);
@@ -60,7 +68,7 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
   }
   if (list.slug === 'usc') {
     const last = x.years?.at(-1)?.[1];
-    return plain(<>{uscStateText(x.state)}{x.state !== 'current' && last && <> It last appeared in {last}.</>}</>);
+    return plain(<>{uscStateText(x.state)}{x.state !== 'current' && last && <> It last appeared in {last}.</>}{x.of && <> It is {x.of[3] ? `section ${x.of[3]}` : 'part'} of <Act act={x.of} />.</>}</>);
   }
   if (list.slug === 'cfr') {
     if (x.gone) return plain(<>It is not in the Code of Federal Regulations now. {x.indexed ? <>Only the Office of the Federal Register's index of {day(x.gone)} names it.</> : <>RefSpec last has it from {day(x.gone)}.</>}</>);
@@ -69,8 +77,19 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
     const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
     const writer = agencies.length > 0 && <><Links refs={(known.length ? known : agencies).map((n) => [keyOf(n), n[2]])} /> {(known.length || agencies.length) === 1 ? 'writes' : 'write'} it. </>;
-    if (laws.length && laws.length < 4) return plain(<>{writer}It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.</>);
-    if (x.authority) return plain(laws.length ? <>{writer}It cites {count(laws.length)} laws, orders and Code sections as its authority.</> : <>{writer}Its authority note is below.</>);
+    const acts = x.acts ?? [];
+    if (laws.length && laws.length < 4) {
+      // Each section comes with its act. What is left is a law cited by its number, an order, or a title that is itself a law.
+      const rest = laws.filter((n) => !acts.some(([act, , , sections]) => keyOf(n) === act || (manifest.lists[n[0]].slug === 'usc' && sections.includes(n[1]))));
+      const refs = [
+        ...acts.map((act) => <><Act act={act} />, {onward(x.authority?.[0], act[3][0]) ? 'starting at' : 'at'} <Links refs={act[3].map((one) => [`usc/${one}`, codeCite(one)])} /></>),
+        ...rest.map((n) => <a href={url.record(keyOf(n))}>{laws.length > 1 && manifest.lists[n[0]].slug === 'usc' ? codeCite(n[1]) : lined(n[2], keyOf(n))}</a>),
+      ];
+      return plain(<>{writer}It rests on {refs.map((ref, i) => <>{i > 0 && (i === refs.length - 1 ? '; and ' : '; ')}{ref}</>)}.</>);
+    }
+    const what = laws.every(([n]) => manifest.lists[n].slug === 'usc') ? 'sections of the U.S. Code' : 'laws, orders and Code sections';
+    const named = acts.length > 0 && <> {acts.length > 3 ? 'The acts it cites most are ' : acts.length > 1 ? 'The acts it cites are ' : 'The act it cites is '}{acts.slice(0, 3).map((act, i, { length }) => <>{i > 0 && (i === length - 1 ? '; and ' : '; ')}<Act act={act} /></>)}.</>;
+    if (x.authority) return plain(laws.length ? <>{writer}It cites {count(laws.length)} {what} as its authority.{named}</> : <>{writer}Its authority note is below.</>);
     if (writer) return plain(writer);
   }
   if (list.slug === 'omb-form') {
@@ -275,6 +294,11 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           {x.authority[1] && <p class="quiet">{x.authority[1]}</p>}
           <Quote text={x.authority[0]} />
           <Says>The Code of Federal Regulations says so, {day(x.authority[3])}</Says>
+          {Boolean(x.acts?.length) && <>
+            <h3 class="sub">The laws behind those numbers</h3>
+            <Rows start={6} rows={x.acts!.map(([key, name, also, sections], n, all) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {sections.slice(0, 4).map(codeCite).join(', ')}{sections.length > 4 && ` and ${count(sections.length - 4)} more of the sections cited`}{sameLawNote(all, key, n)}</small> }))} />
+            <Says>The U.S. Code says which law each section is part of. The names come from the House’s index or a RefSpec AI reader</Says>
+          </>}
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
       )}
@@ -349,7 +373,7 @@ function Matches({ edges, own }: { edges: Edge[]; own: number }) {
           <small>{manifest.lists[Number(list)].name}</small>
           <Preview items={found}>{({ group, source, n }) => {
             const label = matchDirection(group, source);
-            return <div><a href={url.record(keyOf(n))}><b>{lined(n[2])}</b></a> {label && <span class="quiet">{label}</span>}</div>;
+            return <div><a href={url.record(keyOf(n))}><b>{lined(n[2], keyOf(n))}</b></a> {label && <span class="quiet">{label}</span>}</div>;
           }}</Preview>
           <small>{[...new Set(found.flatMap(({ source }) => source.map(said)))].join('. ')}</small>
         </li>
@@ -397,7 +421,7 @@ function Web({ item, edges }: { item: Item; edges: Edge[] }) {
         <a class="tag" href={url.connect(key)}>Connect it to something else</a>
       </p>
       {map ? <LinkMap item={item} start={key} key={key} /> : groups.size > 0 && <div class="web">
-        <p class="web-here"><small>You are here</small>{lined(item.n)}</p>
+        <p class="web-here"><small>You are here</small>{lined(item.n, key)}</p>
         <ul class="web-lines">
           {[...groups].map(([title, sets]) => (
             <li>
@@ -406,7 +430,7 @@ function Web({ item, edges }: { item: Item; edges: Edge[] }) {
               {sets.map(([group, source, found]) => (
                 <>
                   <Rows rows={found.map((n) => ({
-                    key: keyOf(n), label: lined(n[2]), code: n[3],
+                    key: keyOf(n), label: lined(n[2], keyOf(n)), code: n[3],
                     note: viaSam(group, source, n[1]) && <small>via SAM.gov</small>,
                   }))} start={5} />
                   <small class="by">{source.map(said).join('. ')}</small>
@@ -441,14 +465,14 @@ function OtherNames({ item, slug }: { item: Item; slug: string }) {
       </Section>}
       {laws.length > 0 && <Section title="Names the House lists for this law or its parts">
         <Preview items={laws}>{([name, places, cite]) => (
-          <div class="flat">{lined(name)}
+          <div class="flat">{lined(name, `${slug}/`)}
             {cite && <small>From {cite[0]} Stat. {cite[1]}</small>}
             {places.length > 0 && <small>{places.map(([title, section]) => `${title} U.S.C. § ${section}`).join(', ')}</small>}
           </div>
         )}</Preview>
       </Section>}
       {other.length > 0 && <Section title={x.requests ? 'Forms and other titles' : 'Also called'}>
-        <Preview items={other}>{([name, lang]) => <div class="flat" lang={lang}>{lined(name)}{lang && <small lang="en">{language(lang)}</small>}</div>}</Preview>
+        <Preview items={other}>{([name, lang]) => <div class="flat" lang={lang}>{lined(name, `${slug}/`)}{lang && <small lang="en">{language(lang)}</small>}</div>}</Preview>
       </Section>}
     </>
   );
@@ -482,7 +506,7 @@ export function Record({ id }: { id: string }) {
     const item = await record(id);
     return item && { item, past: item.x?.events?.length ? await history(item) : null };
   }, [id]);
-  useTitle(found.state === 'ready' ? (found.value ? lined(found.value.item.n) : 'Record not found') : '');
+  useTitle(found.state === 'ready' ? (found.value ? lined(found.value.item.n, `${manifest.lists[found.value.item.l].slug}/${found.value.item.k}`) : 'Record not found') : '');
   return (
     <Wait on={found}>
       {(value): ComponentChildren => {
@@ -490,7 +514,7 @@ export function Record({ id }: { id: string }) {
         const { item, past } = value;
         const list = manifest.lists[item.l];
         const edges = edgesOf(item);
-        const name = lined(item.n);
+        const name = lined(item.n, `${list.slug}/${item.k}`);
         const { content: answer, usesDescription } = answerFor({ item, list, edges, past });
         const told = usesDescription || Boolean(list.slug === 'law' && item.x?.act && item.d);
         return (

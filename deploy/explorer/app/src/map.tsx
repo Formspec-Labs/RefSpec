@@ -126,7 +126,7 @@ export function LinkMap({ item, start }: { item: Item; start: string }) {
     const under = [!kind && code !== name && code, kind, viaSam && 'via SAM.gov', ruled && 'Worked out by a rule', shared > 0 && `${many(shared, 'link')} in common with the start`].filter(Boolean).join('. ');
     return (
       <button type="button" class="dot" data-key={key} key={key} aria-pressed={path[column] === key} onClick={() => tap(key, name, column)}>
-        {lined(name)}{under && <small>{under}</small>}
+        {lined(name, key)}{under && <small>{under}</small>}
       </button>
     );
   };
@@ -156,7 +156,7 @@ export function LinkMap({ item, start }: { item: Item; start: string }) {
       {failed && <p class="note stop" role="alert">That one did not load. Tap it again.</p>}
       {path.length > 1 && (
         <p class="pages">
-          <a href={url.record(at)}>Open {lined(names.get(at) ?? at)}</a>
+          <a href={url.record(at)}>Open {lined(names.get(at) ?? at, at)}</a>
           <a href={url.connect(start, at)}>See how it connects to the start</a>
         </p>
       )}

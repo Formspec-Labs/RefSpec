@@ -2,7 +2,7 @@ import re
 
 import duckdb
 import pytest
-from extra import closed_up, code_lists, in_run, normalize_authority_text, note_only_usc
+from extra import cited_acts, closed_up, code_lists, in_run, normalize_authority_text, note_only_usc
 from pages import Pages
 from read import Records, moved, passed_before, read_code_sections, read_enacted, read_laws, read_moves
 
@@ -119,6 +119,9 @@ def moves():
         # Two names on the first page, with no place in the Code. Then one with a place, beside one for a part.
         ("1820-ch22", "Compromise of 1820 (Missouri) / Missouri Compromise"),
         ("1887-ch104", "Interstate Commerce Act"),
+        # The index lacks this one, and gives only later acts under the next. A reader checked both.
+        ("1956-ch890", "Refrigerator Safety Act"),
+        ("89-10", "Elementary and Secondary Education Act of 1965"),
         ("1954-ch736", "Internal Revenue Code of 1986"),
         # Renamed whole in 2003.
         ("1940-ch888", "Servicemembers Civil Relief Act"),
@@ -128,6 +131,17 @@ def moves():
 )
 def test_a_law_goes_by_the_name_of_the_whole_law(records, law, name):
     assert records.at(f"law/{law}")["label"] == name
+
+
+def test_a_section_names_the_act_that_it_is_part_of(records):
+    section = records.at("usc/33-1251")
+    act = ["law/1948-ch758", "Federal Water Pollution Control Act", "Clean Water Act"]
+    assert section["x"]["of"] == [*act, "101"]
+    # A rewritten title is itself the law. A law without a name goes by its number.
+    assert "of" not in records.at("usc/49-101")["x"]
+    assert records.at("usc/33-3002")["x"]["of"][1] == "Public Law 107-372"
+    cited = [records.at(f"usc/{one}") for one in ("42-7401", "33-1251", "49-101", "33-1321")]
+    assert cited_acts(cited) == [[*act, ["33-1251", "33-1321"]], ["law/1955-ch360", "Clean Air Act", "", ["42-7401"]]]
 
 
 def test_a_law_wrote_the_sections_that_are_still_its_own(records):

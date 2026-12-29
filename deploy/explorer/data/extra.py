@@ -189,6 +189,16 @@ BETWEEN = "The note cites a range of sections, and this one is between its ends.
 MISPRINT = "The note misprints this law's number. The page it cites is where this law begins."
 
 
+def cited_acts(cited):
+    """The acts that the cited Code sections are part of, each with those sections. The most cited comes first."""
+    acts = {}
+    for section in cited:
+        if of := section["x"].get("of"):
+            law, name, also, _ = of
+            acts.setdefault((law, name), [law, name, also, []])[3].append(section["local"])
+    return sorted(acts.values(), key=lambda act: -len(act[3]))
+
+
 def read_authorities(records, sources):
     """Every CFR part as the eCFR has it now, with the law it says it rests on.
 
@@ -271,6 +281,8 @@ def read_authorities(records, sources):
         targets |= {records.keys.get(f"eo/{number}") for number in cited_orders(text)}
         for target in targets - {None}:
             records.edges.append((here, target, "authority", "allows", source))
+        if part_acts := cited_acts([records.rows[target] for target in sorted(targets - {None})]):
+            row["x"]["acts"] = part_acts
         for laws, how in ((on_page, BY_PAGE), (meant.values(), MISPRINT)):
             for law in {records.keys[f"law/{law_address(key)}"] for key in laws} - targets:
                 records.edges.append((here, law, "authority", "allows", sources[("rule", how, date)]))

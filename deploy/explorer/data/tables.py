@@ -31,6 +31,7 @@ from build_county_succession_view import VIEW_PIN
 from build_county_succession_view import build as build_county_view
 
 from refspec.registry.infrastructure.artifact_serialization import sha256_digest
+from refspec.section_laws import section_laws
 
 BASIS = {
     ("authority", "stated"): "cited",
@@ -70,6 +71,7 @@ SCHEMAS = {
         *needed("law"), *text("act_section"), number("title"), *needed("section", "link"),
         *text("table_status", "former_citation"), number("former_section_went_to", nullable=True),
     ],
+    "usc-section-laws": [number("title"), *needed("section", "law"), *text("act_section", "name", "other_name")],
     "usc-section-names": [number("title"), *needed("section", "citation"), *text("heading"), *needed("state"), *text("url")],
     "usc-section-moves": [
         *needed("former_title", "former_section"), number("first_year", nullable=True), number("last_year"),
@@ -156,6 +158,15 @@ def law_places(sections):
         for ref, _, _, act, was, ways in row["x"].get("before", ()):
             seen[ref.removeprefix("law/"), act, int(title), section, "moved", None, was, ways] = None
     return seen
+
+
+def section_law_rows(sections):
+    """The act that each section is part of. An empty name stays empty, where a page falls back on the law's number."""
+    for row in sections:
+        if of := row["x"].get("of"):
+            title, section = code_place(row)
+            act = section_laws()[title, section.lower()]
+            yield int(title), section, of[0].removeprefix("law/"), *(one or None for one in (act.act_section, act.name, act.also))
 
 
 def section_rows(sections):
@@ -334,6 +345,7 @@ def read_tables():
     rows = {
         "laws": law_rows(laws),
         "law-code-sections": law_places(sections),
+        "usc-section-laws": section_law_rows(sections),
         "usc-section-names": section_rows(sections),
         "usc-section-moves": move_rows(db, sections),
         "cfr-parts": part_rows(records),

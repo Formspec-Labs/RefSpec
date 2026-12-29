@@ -7494,3 +7494,24 @@ split of REF-100. Two facts behind the subject question lived only in the site.
 "Mattresses" finds its three regulations by the words of their headings, which are in `cfr-parts`. That is a search and not
 a link: the Federal Register files no regulation under its topic "Mattresses and mattress pads", and RefSpec does not say
 that it does.
+
+<a id="ref-106"></a>
+## REF-106 — A Code section names the act it is part of
+
+On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and that the answer be in RefSpec itself.
+40 CFR 112 printed "33 U.S.C. § 1251" and never said Clean Water Act.
+
+- The act is the first law in the section's source credit. Laws after it only added or amended the section. `section_laws()`
+  in `src/refspec/section_laws.py` gives it for 33,221 sections, and the catalog publishes it as `usc-section-laws`. The
+  explorer reads the same data.
+- A name of a whole law is the one that REF-095's reader finds. It is wrong for a law whose titles are acts of their own:
+  Pub. L. 90-321 holds the Truth in Lending Act and the Fair Credit Reporting Act. `names.tsv` beside the credits has the
+  names a Claude model checked for these, each with its source. The checked names of whole laws also correct the law's own
+  record, so chapter 890 of 1956 is now the Refrigerator Safety Act.
+- Where no source gives a name, the data says nothing and a page shows the law's number. A title that Congress enacted as
+  law is left out, because its credits name the law that rewrote the title.
+- A page says that a section is part of an act, or that a regulation rests on it. It never says that a law led to a
+  regulation.
+- The house's lines are page wording and stay in the site. Each must have a quote of its rule in `house.tsv`.
+
+The module sits outside `refspec.registry`, because a new registry module moves the pinned Federal Register release.
