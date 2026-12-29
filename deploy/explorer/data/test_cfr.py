@@ -87,3 +87,64 @@ def test_every_kind_of_change_is_reported():
         "New: 1 CFR 5, Seals",
         "Renamed: 1 CFR 2, from Seals to Flags",
     ]
+
+
+def test_fetch_asks_for_the_whole_hyphenated_part_offline(tmp_path, monkeypatch):
+    import json
+
+    import cfr
+
+    tree = node(
+        "title",
+        "41",
+        "Property",
+        children=[
+            node("part", "201-1", "Management"),
+            node("part", "101-1", "Already indexed"),
+            node("part", "201--2", "Malformed"),
+            node("part", "201-3", "Reserved", reserved=True),
+        ],
+    )
+    (tmp_path / "structure").mkdir()
+    (tmp_path / "structure/title-41.json").write_text(json.dumps(tree))
+    monkeypatch.setattr(cfr, "fetch_structure", lambda raw: {"41": "2026-12-18"})
+    monkeypatch.setattr(cfr, "read_rows", lambda _: [{"title": "41", "part": "101-1", "subjects": INDEX}])
+    asked = []
+
+    def fake_get(url, path, *args):
+        asked.append(url)
+        return path
+
+    monkeypatch.setattr(cfr, "get", fake_get)
+    cfr.fetch(tmp_path)
+    assert len(asked) == 2
+    assert "conditions[cfr][title]=41&conditions[cfr][part]=201-1&" in asked[1]
+
+
+def test_neither_subject_source_revives_a_retired_part(monkeypatch):
+    from collections import defaultdict
+
+    import duckdb
+    import extra
+    from read import SCHEME, Records, read_atlas_links
+
+    records, sources = Records(), defaultdict(lambda: len(sources))
+    records.add("cfr", "1-1", "Old", ids=["old"])["x"]["gone"] = "2025-01-01"
+    records.add("cfr", "1-2", "New", ids=["new"])
+    records.add("fr-topic", "banks", "Banks", ids=["topic"])
+    subjects = [{"title": "1", "part": p, "topic": "Banks", "date": "2025-01-01"} for p in ("1", "2")]
+    monkeypatch.setattr(extra, "read_rows", lambda _: subjects)
+    extra.read_rule_subjects(records, sources)
+    lists = {k: {"slug": k, "scheme": k, "publisher": "OFR"} for k in ("cfr", "fr-topic")}
+    with duckdb.connect() as db:
+        db.execute(f"""CREATE TABLE resources AS SELECT * FROM (VALUES ('old', '{SCHEME}cfr'), ('new', '{SCHEME}cfr'),
+            ('topic', '{SCHEME}fr-topic')) r(id, scheme)""")
+        db.execute("""CREATE TABLE statements AS SELECT id AS subject, 'topic' AS object,
+            'https://refspec.org/ns/atlas/v3#hasIndexedSubject' AS predicate, 'Stated' AS statement_type,
+            '2026-01-01' AS asserted_at FROM resources WHERE id <> 'topic'""")
+        db.execute(
+            "CREATE TABLE derived AS SELECT *, '' AS generated_at, '' AS derivation_rule FROM statements LIMIT 0"
+        )
+        read_atlas_links(db, records, lists, sources)
+    assert [(a, b, group) for a, b, group, *_ in records.edges] == [(1, 2, "subjects")] * 2
+    assert records.at("cfr/1-1")["x"]["gone"] == "2025-01-01"

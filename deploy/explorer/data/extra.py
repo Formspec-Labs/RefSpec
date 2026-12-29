@@ -5,10 +5,11 @@ import json
 import re
 import sys
 from csv import DictReader
+from urllib.parse import urlsplit
 
 from cfr import INDEX, PARTS, SUBJECTS, read_rows
 from pages import Pages
-from read import HERE, ROOT, law_address, section_order, slug
+from read import HERE, ROOT, law_address, section_order, sections_between, slug
 from spicy_docs_citations.executive_orders import find_executive_order_citations
 
 sys.path.insert(0, str(ROOT / "src"))
@@ -66,7 +67,8 @@ def read_orders(records, sources):
 
 # The eCFR sets the letters l, o and i of a section number in italics, which leaves "78 o -4" for 78o-4.
 APART = re.compile(r"(?<=\d) ?((?:[ilo]{1,2}|[ax](?=-\d)))(?![a-z])(?: ?- ?(?=\d))?(?: (?=\())?", re.IGNORECASE)
-CODE = re.compile(r"\b(\d+)\s*(?:App\.?\s*)?U\.?\s?S\.?\s?C\b", re.IGNORECASE)
+CODE = re.compile(r"\b(\d+)\s*(App\.?\s*)?U\.?\s?S\.?\s?C\b(\.?\s+App\b\.?)?", re.IGNORECASE)
+CHAPTER = re.compile(r"\.?\s*(?:Subtitle [IVX]+ and )?(?:chapters?\b|chs?\.)\s*(\d+[a-z]*)", re.IGNORECASE)
 ASIDE = re.compile(r"\((?![^()]*U\.?\s?S\.?\s?C)[^()]*\)", re.IGNORECASE)
 ELSEWHERE = re.compile(
     r"\bPub\b|Public|\bStat\.|\bFR\b|\bF\.\s?R|\bCFR|Order|\bE\.\s?O|\bL\.|\bsecs?\.|\bsections?\b|\bAct\b|Plan|Title|\bparts?\b|D\.C|Appendix",
@@ -77,6 +79,12 @@ ACT_SECTION_CLAUSE = re.compile(r"\bsecs?\.", re.IGNORECASE)
 TRAILING_ACT_SEC = re.compile(r"(^\.?\s*\d+[A-Za-z0-9-]*\s*),\s*(?:and\s+)?\d+[A-Za-z]*\s*,\s*$")
 HYPHEN_RANGE = re.compile(r"\b(\d+[A-Za-z]+)-(\d+[A-Za-z]+-\d+[A-Za-z]*)\b")
 PAREN_NOTE = re.compile(r"\(\s*notes?\s*\)", re.IGNORECASE)
+GLUED_NOTE = re.compile(r"(?<=\d)nt\b", re.IGNORECASE)
+# 14 CFR 121 cites the note preceding 42301, then resumes the list at 44101.
+NOTE_CREDIT = re.compile(r", \d{5} preceding note added by Pub\. L\. \d+-\d+, sec\. \d+, \d+ Stat\. \d+(?=, \d{5}\b)")
+# In 22 CFR 51 the pair "214, 214a" resumes the section list after a parenthetical credit.
+# The shared reader skips the first number after a semicolon. Leave unrelated semicolons alone.
+RESUMED_PAIR = re.compile(r"\);(?= (\d+), \1a, )")
 
 
 def closed_up(text):
@@ -89,7 +97,7 @@ def normalize_authority_text(text):
 
 def note_only_usc(text):
     """U.S.C. identities cited only as a note (e.g. "28 U.S.C. 2461 note", "42 U.S.C. 1320d-2(note)")."""
-    body = PAREN_NOTE.sub(" note", note_body(text))
+    body = GLUED_NOTE.sub(" note", PAREN_NOTE.sub(" note", note_body(text)))
     cited, noted = set(), set()
     for parsed in parse_authority_citation(body):
         if parsed.authority_type != "usc" or parsed.usc_title is None:
@@ -108,12 +116,17 @@ def code_lists(text):
     Without this, a page of the Statutes at Large, a Secretary's Order such as 9-83 or a section of an act
     reads as a section of the last title named.
     """
-    text = ASIDE.sub(" ", text)
+    # Strip subsection markers first, then the surrounding credit (e.g. "Sec. 1000(a)(7)" in 22 CFR 51).
+    # A parenthesis containing another U.S.C. title must retain that title.
+    text = ASIDE.sub(" ", ASIDE.sub(" ", NOTE_CREDIT.sub("", text)))
     heads = list(CODE.finditer(text))
     ends = [head.start() for head in heads[1:]] + [len(text)]
     runs = {}
     for head, end in zip(heads, ends, strict=False):
         run = text[head.end() : end]
+        title = head[1] + ("A" if head[2] or head[3] else "")
+        if CHAPTER.match(run):
+            continue
         # Allow a leading section keyword immediately after "U.S.C." (e.g. "31 U.S.C. Sec. 1111" in 5 CFR 1320).
         lead = LEADING_SEC.match(run)
         turn = ELSEWHERE.search(run, lead.end() if lead else 0)
@@ -123,7 +136,7 @@ def code_lists(text):
         at_next = (not turn and end < len(text)) or (turn is not None and bool(re.match(r"Pub(?:lic|\b)", run[turn.start() :], re.IGNORECASE)))
         if at_next and ACT_SECTION_CLAUSE.search(text[clause_start : head.start()]):
             piece = TRAILING_ACT_SEC.sub(r"\1", piece)
-        runs.setdefault(head[1], []).append(piece)
+        runs.setdefault(title, []).append(piece)
     return runs
 
 
@@ -136,7 +149,38 @@ def cited_orders(text):
 def in_run(citation, runs):
     title, _, section = citation.identity.partition(":")
     word = re.compile(rf"(?<![\w.-]){re.escape(section)}(?!\w)", re.IGNORECASE)
-    return any(word.search(run) for run in runs.get(title.rstrip("A"), ()))
+    return any(word.search(run) for run in runs.get(title, ()))
+
+
+# The sealed Table III index retains the year and chapter but omits <public-law>. These pairs come
+# from congress + <public-law> and search-key on the same <act> in fulldump@119-73.xml (ACTS/receipt.json).
+# Exclude contradictory citations: 7 CFR 630's page is from 1936, not PL 75-430, and 45 CFR 51's
+# Immigration and Nationality Act is not PL 82-114. A chapter number alone is never a law number.
+EARLY_LAWS = {
+    "59-209": "1906:3060", "59-321": "1906:3572", "64-260": "1916:451", "66-280": "1920:285",
+    "67-34": "1921:42", "71-780": "1931:374", "72-231": "1932:333", "73-121": "1934:55",
+    "73-397": "1934:590", "74-46": "1935:85", "74-816": "1936:831", "74-835": "1936:858",
+    "75-718": "1938:676", "76-238": "1939:387", "78-410": "1944:373", "78-534": "1944:665",
+    "79-572": "1946:709", "79-706": "1946:933", "80-336": "1947:458", "80-566": "1948:359",
+    "80-896": "1948:826", "81-152": "1949:288", "81-193": "1949:372", "81-226": "1949:425",
+    "81-516": "1950:188", "82-414": "1952:477", "83-88": "1953:164", "83-565": "1954:655",
+    "83-566": "1954:656", "83-703": "1954:1073", "84-188": "1955:423", "84-592": "1956:400",
+    "84-627": "1956:462", "84-930": "1956:890", "84-959": "1956:930", "84-1021": "1956:1030",
+}  # fmt: skip
+
+
+def title_citations(text, records):
+    """Cite the title at the stated scope. Chapter and former appendix numbers are not main-text sections."""
+    for head in CODE.finditer(text):
+        title = records.keys.get(f"usc-title/{head[1]}")
+        if title is None:
+            continue
+        if head[2] or head[3]:
+            yield title, "The note cites the appendix to this title."
+        elif (chapter := CHAPTER.match(text, head.end())) and (
+            chapter[1].lower() in records.rows[title]["x"]["chapters"]
+        ):
+            yield title, "The note cites a chapter of this title."
 
 
 # How a law came to be linked when its number is not in the note, or not right there.
@@ -156,6 +200,8 @@ def read_authorities(records, sources):
         if row["list"] == "usc" and row["x"]["state"] == "current":
             title, section = row["local"].split("-", 1)
             in_force.setdefault(title, []).append((section_order(section), index))
+    for sections in in_force.values():
+        sections.sort()
     oracle = UscSectionOracle.from_repository(ROOT)
     pages = Pages.read()
     acts = {}
@@ -187,9 +233,11 @@ def read_authorities(records, sources):
         here = records.keys[f"cfr/{key}"]
         source = sources[("stated", "Code of Federal Regulations", date)]
         targets, within, runs = set(), set(), code_lists(text)
+        for title, why in sorted(set(title_citations(text, records))):
+            records.explorer_edges.append((here, title, "cites", "citedby", sources[("rule", why, date)]))
         notes_only = note_only_usc(text)
         on_page, meant = pages.cited(text)
-        for citation in read_note_citations(text, oracle=oracle):
+        for citation in read_note_citations(RESUMED_PAIR.sub("),", text), oracle=oracle):
             if citation.family == "cfr":
                 others.append((here, citation.identity.replace(":", "-"), source))
                 continue
@@ -200,16 +248,21 @@ def read_authorities(records, sources):
                 stray += 1
                 continue
             title, _, start = citation.identity.partition(":")
+            if citation.family == "usc" and title.endswith("A"):
+                continue  # The title link above keeps the appendix separate from today's Code.
             # 18 CFR 300 prints 16 U.S.C. 832-832l, with a letter l, as "832-8321".
             misprint = len(start) > 2 and re.fullmatch(rf"{start}1", citation.span_end or "")
-            if citation.span_end and not misprint:
-                first, last = section_order(start), section_order(citation.span_end)
-                within.update(index for at, index in in_force.get(title, ()) if first <= at <= last)
-                if citation.family == "usc" and (end_hit := records.keys.get(f"usc/{title}-{citation.span_end}")):
+            if citation.family == "usc" and citation.span_end and not misprint:
+                within.update(sections_between(in_force.get(title, ()), start, citation.span_end))
+                end_hit = records.keys.get(f"usc/{title}-{citation.span_end}")
+                if end_hit is not None and f"{title}:{citation.span_end}" not in notes_only:
                     targets.add(end_hit)
             if citation.family == "act":
                 named = acts.get(slug(citation.identity), ())
                 hit = next(iter(named)) if len(named) == 1 else None
+            elif citation.family == "public_law":
+                key = EARLY_LAWS.get(citation.identity, citation.identity)
+                hit = records.keys.get(f"law/{law_address(key)}")
             else:
                 prefix = "usc" if citation.family == "usc" else "law"
                 hit = records.keys.get(f"{prefix}/{citation.identity.replace(':', '-')}")
@@ -244,6 +297,8 @@ def read_rule_subjects(records, sources):
     for row in read_rows(SUBJECTS):
         source = sources[("stated", "Office of the Federal Register", row["date"])]
         part = records.keys[f"cfr/{row['title']}-{row['part']}"]
+        if records.rows[part]["x"].get("gone"):
+            continue
         records.edges.append((part, topics[row["topic"].casefold()], "subjects", "regulations", source))
 
 
@@ -268,6 +323,27 @@ def read_control_numbers():
         yield number, requests, own[0]["agency_code"] if own else number[:4], number in before
 
 
+def instrument_urls(requests):
+    """OIRA sometimes supplies bare domains, instructions or email addresses in the URL field."""
+    seen = set()
+    for request in requests:
+        for title, urls in request["collections"]:
+            for raw in urls:
+                url = raw.strip()
+                if not re.fullmatch(r"https?://[^\s\\\x00-\x1f\x7f]+", url, re.IGNORECASE):
+                    continue
+                try:
+                    parsed = urlsplit(url)
+                    if not parsed.hostname or parsed.username is not None or parsed.port == 0:
+                        continue
+                except ValueError:  # Invalid IPv6 address, port or authority.
+                    continue
+                pair = title, url
+                if pair not in seen:
+                    seen.add(pair)
+                    yield list(pair)
+
+
 def read_forms(records, sources):
     """Every control number, and its agency.
 
@@ -286,6 +362,13 @@ def read_forms(records, sources):
         row["alts"] = [[t] for t in dict.fromkeys([r["title"] for r in requests] + titles) if t != row["label"]]
         fields = ("reference", "status", "concluded_date", "expiration_date")
         row["x"] = {"requests": [[r[f] for f in fields] for r in requests], "in2001": before}
+        if urls := list(instrument_urls(requests)):
+            row["x"]["urls"] = urls[:1000]
+            row["x"]["urlsSource"] = [RUNS, HELD_ON]
+            if len(urls) > 1000:
+                row["x"]["urlsTotal"] = len(urls)
+        if requests and (expires := requests[0]["expiration_date"]) and expires < HELD_ON:
+            row["x"]["pastApprovalDate"] = True
         agency, total = agencies[code], total + 1
         if agency.match != "same":
             row["x"]["office"] = agency.name

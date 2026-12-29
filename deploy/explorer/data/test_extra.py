@@ -113,3 +113,125 @@ def test_an_office_that_the_federal_register_lacks_is_named_on_the_form(linked):
         if row["list"] == "omb-form":
             code = row["x"].get("office")
             assert bool(code) or found[row["local"]]["runby"]
+
+
+def test_oira_urls_retain_the_collection_and_source_without_inventing_a_scheme(linked):
+    from extra import HELD_ON, RUNS, instrument_urls
+
+    urls = [
+        " https://example.gov/form ",
+        "https://example.gov/form",
+        "http://example.gov/another",
+        "",
+        "comments.ustr.gov ",
+        "//example.gov",
+        "javascript:alert(1)",
+        "data:text/html,xyz",
+        "https:///missing",
+        "http://[invalid",
+        "https://example.gov:bad",
+        "https://user@example.gov/",
+        "https://example.gov /form",
+        "https://example.gov\n/form",
+        "https://example.gov\\@elsewhere/",
+    ]
+    requests = [{"collections": [["Form", urls], ["Instructions", ["https://example.gov/form"]]]}]
+    assert list(instrument_urls(requests)) == [
+        ["Form", "https://example.gov/form"],
+        ["Form", "http://example.gov/another"],
+        ["Instructions", "https://example.gov/form"],
+    ]
+    records, _ = linked
+    forms = [row["x"] for row in records.rows if row["list"] == "omb-form" and "urls" in row["x"]]
+    assert all(x["urlsSource"] == [RUNS, HELD_ON] for x in forms)
+    assert (len(forms), sum(len(x["urls"]) for x in forms)) == (1246, 4639)
+    assert "urls" not in records.at("omb-form/0350-0015")["x"]
+    assert records.at("omb-form/0420-0564")["x"]["urls"][0] == [
+        "Online Donation Form",
+        "https://www.peacecorps.gov/donate/peace-corps-fund/",
+    ]
+
+
+def test_past_approval_dates_do_not_change_oira_status(linked):
+    records, _ = linked
+    flagged = {row["local"]: row["x"]["requests"][0][1] for row in records.rows if row["x"].get("pastApprovalDate")}
+    assert flagged == {
+        "0925-0757": None,
+        "2577-0255": "Active",
+        "3046-0046": None,
+        "3133-0196": None,
+        "3206-0277": None,
+    }
+    assert not records.at("omb-form/1615-0126")["x"].get("pastApprovalDate")
+
+
+def test_agency_codes_and_accounts_follow_only_reviewed_identity_links():
+    from read import link_agencies
+
+    records, sources = Records(), defaultdict(lambda: len(sources))
+    lists = {k: {"date": "2026-08-15", "publisher": k} for k in ("ecfr-agency", "sam-org", "fcc-office")}
+
+    def add(key):
+        records.add(*key.split("/"), key)
+        return records.keys[key]
+
+    labor, department, office = map(add, ["agency/labor", "ecfr-agency/labor", "sam-org/office"])
+    dol, cisa, mma = map(add, ["regsgov/DOL", "regsgov/CISA", "regsgov/MMA"])
+    marine, sam = map(add, ["agency/marine-minerals-administration", "sam-org/labor"])
+    account, direct = map(add, ["treasury-account/a", "treasury-account/b"])
+    records.rows[marine]["x"]["codes"] = [["Treasury (CGAC)", "123"]]
+    fcc, bureau = map(add, ["agency/federal-communications-commission", "fcc-office/space"])
+    ambiguous, other = map(add, ["regsgov/XXX", "sam-org/other"])
+    records.edges = [
+        (dol, department, "same", "same", 0),
+        (department, labor, "same", "same", 0),
+        (office, cisa, "same", "same", 0),
+        (office, labor, "parent", "children", 0),
+        (marine, mma, "same", "same", 0),
+        (labor, sam, "same", "same", 0),
+        (sam, account, "accounts", "holders", 0),
+        (sam, direct, "accounts", "holders", 0),
+        (labor, direct, "accounts", "holders", 0),
+        (ambiguous, department, "same", "same", 0),
+        (ambiguous, other, "same", "same", 0),
+        (other, marine, "same", "same", 0),
+    ]
+    before = len(records.edges)
+    link_agencies(records, sources, lists)
+    added = {(a, b, group): list(sources)[s] for a, b, group, _, s in records.edges[before:]}
+    assert added.keys() == {
+        (dol, labor, "same"),
+        (labor, account, "accounts"),
+        (bureau, fcc, "parent"),
+    }
+    assert added[dol, labor, "same"][0] == "rule"
+    assert added[bureau, fcc, "parent"][0] == "stated"
+    assert "via SAM.gov" in added[labor, account, "accounts"][1]
+    assert records.rows[labor]["x"]["codes"] == [["Regulations.gov", "DOL"]]
+    assert records.rows[marine]["x"]["codes"] == [["Treasury (CGAC)", "123"], ["Regulations.gov", "MMA"]]
+    assert not {cisa, ambiguous} & {a for a, _, _ in added}
+
+
+def test_opm_subelements_use_the_listed_department_without_linking_duplicate_departments():
+    from read import link_agencies
+
+    records, sources = Records(), defaultdict(lambda: len(sources))
+    codes = ["AF", "AF02", "LC00", "LCCO", "DN", "DN00", "DNFE", "ST", "ST00", "RH", "RH00", "GAGP"]
+    for code in codes:
+        records.add("opm-agency", code, code)
+    link_agencies(records, sources, {"opm-agency": {"date": "2026-08-04"}})
+
+    # The former lookup only used XX00. Keep those links when both spellings exist.
+    old = set()
+    for code in codes:
+        parent = code[:2] + "00"
+        if len(code) == 4 and parent in codes and parent != code:
+            old.add((code, parent))
+    assert old == {("LCCO", "LC00"), ("DNFE", "DN00")}
+    assert {(codes[a], codes[b]) for a, b, *_ in records.edges} == old | {("AF02", "AF")}
+    assert len(records.edges) == 3
+    for _, _, out, back, source in records.edges:
+        assert (out, back) == ("parent", "children")
+        kind, why, date = list(sources)[source]
+        assert (kind, date) == ("rule", "2026-08-04")
+        assert "first two characters" in why and "ending in 00" not in why

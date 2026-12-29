@@ -22,26 +22,34 @@ from pathlib import Path
 
 import orjson
 from write import pack
+from writers import read_review
 
 GROUPS = {"writtenby", "authority", "subjects"}
 AGENCIES = {"agency", "ecfr-agency"}
-# 33 U.S.C. 1251, the Clean Water Act, serves 4 departments. 5 U.S.C. 552, on open records, serves 104.
 DEPARTMENTS = 8
-# Subjects such as "Oil pollution" cross many departments and still say something, so they go by their number of parts.
+# A common subject can still describe a narrow field, such as water pollution control.
 SUBJECT_PARTS = 150
+SUBJECT_DEPARTMENTS = 25
 
 
 def top(agency, up):
     """The department that an agency belongs to. The lists name a few agencies as each other's parent."""
-    seen = set()
-    while agency in up and agency not in seen:
-        seen.add(agency)
+    seen = {}
+    while agency in up:
+        if agency in seen:
+            return min(list(seen)[seen[agency] :])
+        seen[agency] = len(seen)
         agency = up[agency]
     return agency
 
 
 def wide(parts, up):
-    """Laws, sections and orders that too many departments name, and subjects on too many parts."""
+    """Count both lists' versions of an office under its department, without changing the published parents."""
+    up = up | {
+        f"ecfr-agency/{slug}": f"agency/{home}"
+        for slug, entry in read_review().items()
+        if (home := entry["writer"] or entry["same"])
+    }
     users, uses = defaultdict(set), Counter()
     for named in parts:
         writers = {top(thing, up) for thing in named if thing.split("/")[0] in AGENCIES}
@@ -52,7 +60,7 @@ def wide(parts, up):
     def common(thing):
         slug = thing.split("/")[0]
         return (
-            uses[thing] > SUBJECT_PARTS
+            uses[thing] > SUBJECT_PARTS and len(users[thing]) > SUBJECT_DEPARTMENTS
             if slug == "fr-topic"
             else slug not in AGENCIES and len(users[thing]) > DEPARTMENTS
         )
@@ -86,7 +94,7 @@ def add_ties(out):
         "things": [[key, names[key]] for key in things],
         "parts": [[local, name, *([at[key] for key in some] for some in links)] for local, name, *links in sorted(parts)],
         "up": sorted([at[key], at[parent]] for key, parent in up.items()),
-        "wide": sorted(at[key] for key in wide([named for _, _, named, _ in parts], up)),
+        "wide": sorted(at[key] for key in wide((set(named).union(inside) for _, _, named, inside in parts), up)),
     })  # fmt: skip
     for old in folder.glob("ties-*.bin"):
         old.unlink()
