@@ -363,12 +363,16 @@ def test_resealed_artifact_tamper_passes_binding_but_fails_publisher(tmp_path, m
         )
         # Isolate this source's record after parsing the actual authenticated artifact.
         rid = str(record)
+        ends = (expected["publisherRelation"]["subjectIri"], expected["publisherRelation"]["objectIri"])
         atlas = replace(
             atlas,
             source_records=frozenset({rid}),
             record_targets={},
             native_payloads={rid: atlas.native_payloads[rid]},
             compact_native_payload_records=frozenset(),
+            relations=atlas.relations | {(ends[0], f"{v.ATLAS}thesaurusRelated", ends[1])},
+            s27_assertions={**atlas.s27_assertions, "urn:ref:assertion:s27-specimen": ends},
+            s27_bound_records={**atlas.s27_bound_records, ends: frozenset({rid})},
         )
         verdicts.append(v._rdf_provenance_failures(v.SourcePair(source_spec, publisher, atlas)))
     assert records[0] != records[1]
@@ -494,7 +498,7 @@ S27_SPECIMEN = json.loads(
 )
 
 
-def _s27_failures(tmp_path, *, relations=None, payload=None):
+def _s27_failures(tmp_path, *, relations=None, payload=None, bound=True):
     """Run relation provenance for the specimen against a stock (non-reconstructing) publisher view."""
     record = S27_SPECIMEN["sourceRecord"]
     payload = S27_SPECIMEN["nativePayload"] if payload is None else payload
@@ -508,12 +512,24 @@ def _s27_failures(tmp_path, *, relations=None, payload=None):
         inputs=(),
         rdf_source=v.RdfSourcePolicy(evaluated_native_payload_fields=frozenset()),
     )
+    rel = payload["publisherRelation"]
+    ends = (rel["subjectIri"], rel["objectIri"])
+    binding_fields = (
+        {
+            "relations": frozenset({(ends[0], f"{v.ATLAS}thesaurusRelated", ends[1])}),
+            "s27_assertions": {"urn:ref:assertion:s27-specimen": ends},
+            "s27_bound_records": {ends: frozenset({record})},
+        }
+        if bound
+        else {}
+    )
     atlas = replace(
         v.read_atlas_source(tmp_path, ()),
         source_records=frozenset({record}),
         native_payloads={record: payload},
         record_source_locators={record: S27_SPECIMEN["sourceLocator"]},
         record_source_digests={record: v._canonical_json_digest(payload)},
+        **binding_fields,
     )
     return v._rdf_provenance_failures(v.SourcePair(spec, publisher, atlas))
 
@@ -521,6 +537,11 @@ def _s27_failures(tmp_path, *, relations=None, payload=None):
 def test_s27_relation_present_in_publisher_bytes_passes(tmp_path):
     assert v._canonical_json_digest(S27_SPECIMEN["nativePayload"]) == S27_SPECIMEN["sourceDigest"]
     assert _s27_failures(tmp_path) == []
+
+
+def test_s27_relation_without_bound_assertion_fails(tmp_path):
+    failures = _s27_failures(tmp_path, bound=False)
+    assert len(failures) == 1 and "lacks its atlas:thesaurusRelated assertion" in failures[0]
 
 
 def test_s27_relation_absent_from_publisher_bytes_fails(tmp_path):
