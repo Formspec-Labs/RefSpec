@@ -144,7 +144,7 @@ def read_code(list_, id_, notations):
     if list_ == "spending-code":
         return (notes or [None])[0], unquote(id_.split(":domain-value:")[1].split(":")[0]), []
     if list_ == "court":
-        short = [n for n in notes if re.fullmatch(r"[a-z0-9]+", n)]
+        short = [n for n in notes if re.fullmatch(r"[a-z0-9]+|txctapp13[AB]", n)]
         return (short or [None])[0], None, [n for n in notes if n not in short]
     if list_ == "nasa-tech":
         return next((n for n in notes if n.startswith("TX")), None), None, []
