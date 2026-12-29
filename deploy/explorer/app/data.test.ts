@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { additionalHits, search, start, titles, under } from './src/data.ts';
-import { fold, place } from './src/text.ts';
+import { fold, forms, place } from './src/text.ts';
 import { COLLECTIONS, GROUPS, QUESTIONS, RIGHTS } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const skip = existsSync(join(data, 'manifest-2.json')) ? false : 'Set EXPLORER_DATA to built data';
-const manifest = skip ? null : JSON.parse(readFileSync(join(data, 'manifest-2.json'), 'utf8'));
+const skip = existsSync(join(data, 'manifest-3.json')) ? false : 'Set EXPLORER_DATA to built data';
+const manifest = skip ? null : JSON.parse(readFileSync(join(data, 'manifest-3.json'), 'utf8'));
 const file = (name: string) => gunzipSync(readFileSync(join(data, manifest.version, `${name}.bin`)));
 
 before(async () => {
@@ -77,38 +77,53 @@ test('every step of every path is a link', { skip }, () => {
     });
 });
 
-// Decode just the literal posting from the published word file, independently of search().
+// Independent reader for the published files. Each field resets the delta base.
 function literal(word: string) {
-  const block = file(`w/${manifest.words.findLastIndex((head: string) => head <= word)}`);
+  const atFile = manifest.words.findLastIndex((head: string) => head <= word);
+  if (atFile < 0) return [];
+  const block = file(`w/${atFile}`);
   let at = 4 + block.readUInt32LE(0);
-  for (const [name, , size] of JSON.parse(block.subarray(4, at).toString())) {
+  for (const [name, count, primary, secondary = 0] of JSON.parse(block.subarray(4, at).toString())) {
     if (name === word) {
-      const out = [];
-      let n = 0;
-      const end = at + size;
-      while (at < end) {
-        let scale = 1;
-        do {
-          n += (block[at] % 128) * scale;
-          scale *= 128;
-        } while (block[at++] >= 128);
-        out.push(n);
+      const out: number[] = [];
+      for (const size of [primary, secondary]) {
+        let n = 0;
+        const end = at + size;
+        while (at < end) {
+          let scale = 1;
+          do {
+            n += (block[at] % 128) * scale;
+            scale *= 128;
+          } while (block[at++] >= 128);
+          out.push(n);
+        }
+        assert.equal(at, end);
       }
+      assert.equal(new Set(out).size, count, word);
       return out;
     }
-    at += size;
+    at += primary + secondary;
   }
-  throw new Error(`Missing posting for ${word}`);
+  return [];
 }
 
-test('all literal postings precede expansions, including hits below the first 200', { skip }, async () => {
-  for (const word of ['art', 'cat', 'bee', 'water', 'tax']) {
+test('broad words return both fields and grammatical forms without prefix leakage', { skip }, async () => {
+  assert.equal(manifest.format, 3);
+  assert.equal(file('len').length, Math.ceil(manifest.count / 2));
+  for (const word of ['art', 'cat', 'bee', 'water', 'tax', 'law']) {
     const { exact, all } = await search(word);
-    const first = new Set(exact);
-    const pinned = literal(word).filter((n) => !first.has(n));
-    assert.ok(pinned.length && all.length > exact.length + pinned.length);
-    assert.deepEqual(all.slice(exact.length, exact.length + pinned.length), pinned, word);
-    assert.equal(new Set(all).size, all.length);
+    const expected = new Set([...exact, ...forms(word).flatMap(literal)]);
+    for (const form of forms(word)) {
+      const at = place(`~${form}`);
+      for (const n of under(at, Uint8Array.from(file(`k/${at[0] % 2048}`)).buffer)) expected.add(n);
+    }
+    assert.ok(expected.size >= 25);
+    assert.deepEqual(all.slice(0, exact.length), exact, word);
+    const actual = new Set(all);
+    assert.equal(actual.size, all.length);
+    assert.deepEqual(all.filter((n) => !expected.has(n)), [], word);
+    const omitted = await titles([...expected].filter((n) => !actual.has(n)));
+    assert.ok(omitted.every((row) => row.part === 'LCSH subdivision'), word);
   }
   const { all } = await search('water');
   const [late] = await titles([all[300]]);
@@ -226,4 +241,66 @@ test('the rebuilt graph solves custom pairs with exact bridges and cached distan
   assert.deepEqual((await ideaSuggest('caca'))[0], [cacao, 'Cacao']);
   assert.equal((await ideaSuggest('heart attack'))[0][1], 'Myocardial infarction');
   assert.deepEqual((await ideaSuggest('sh85024603'))[0], [chocolate, 'Chocolate']);
+});
+
+test('the current index resolves agency, authorized heading and legal controls', { skip }, async () => {
+  const target = {
+    'consumer financial protection': 'agency/consumer-financial-protection-bureau',
+    OSHA: 'agency/occupational-safety-and-health-administration',
+    Housing: 'lcsh/sh85062603',
+    'Section 230': 'usc/47-230',
+    'Sec. 230': 'usc/47-230',
+    'Title IX': 'usc/20-1681',
+  };
+  for (const [q, key] of Object.entries(target)) {
+    const { all } = await search(q);
+    const [t] = await titles([all[0]]);
+    assert.equal(`${manifest.lists[t.list].slug}/${t.local}`, key, q);
+    if (q === 'Housing') {
+      assert.equal(t.part, null);
+      const [subdivision] = (await search('sh99005716')).exact;
+      assert.ok(subdivision !== undefined && !all.includes(subdivision));
+    }
+  }
+  const rows = await titles((await search('Mannite')).exact);
+  const firstRetired = rows.findIndex((row) => row.status);
+  assert.ok(firstRetired > 0 && rows.slice(firstRetired).every((row) => row.status));
+  const { things, up } = JSON.parse(file(manifest.ties).toString());
+  for (const code of ['EPA', 'OSHA', 'FAA', 'FDA', 'SEC', 'FTC', 'IRS', 'FCC', 'CFPB']) {
+    const office = things.findIndex(([key, , short]: string[]) => key.startsWith('agency/') && short === code);
+    assert.ok(office >= 0, code);
+    assert.ok(up.some(([from, to]: number[]) => to === office && things[from][0].startsWith('ecfr-agency/')), code);
+  }
+});
+
+test('the 25th literal result closes the prefix gate and lengths load only for ranking', async (t) => {
+  // Two independent delta streams. The short primary label at 130 has a multibyte gap.
+  const head = Buffer.from(JSON.stringify([['law', 25, 2, 24]]));
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(head.length);
+  const words = Buffer.concat([size, head, Buffer.from([130, 1, 0, ...Array(23).fill(1)])]);
+  const last = Buffer.from(JSON.stringify([['laws', 1, 0, 1]]));
+  const other = Buffer.alloc(4);
+  other.writeUInt32LE(last.length);
+  const requests: string[] = [];
+  const gz = (value: Uint8Array) => new Response(Uint8Array.from(gzipSync(value)));
+  t.mock.method(globalThis, 'fetch', async (path: string) => {
+    requests.push(path);
+    if (path === '/data/manifest-3.json') return Response.json({
+      version: 'fixture', format: 3, count: 131, avgLength: 3, words: ['law', 'lawn', 'laws'], lists: [],
+    });
+    if (path.includes('/k/')) return gz(new Uint8Array());
+    if (path.endsWith('/w/0.bin')) return gz(words);
+    if (path.endsWith('/w/2.bin')) return gz(Buffer.concat([other, last, Buffer.from([0])]));
+    if (path.endsWith('/len.bin')) return gz(new Uint8Array(66).fill(0x33).fill(1, 65));
+    throw new Error(`Unexpected request for ${path}`);
+  });
+  await start();
+  assert.deepEqual((await search('xy')).all, []);
+  assert.ok(!requests.some((path) => path.endsWith('/len.bin')));
+  const found = await search('law');
+  assert.equal(found.all[0], 130);
+  assert.deepEqual(new Set(found.all), new Set([130, ...Array.from({ length: 24 }, (_, i) => i)]));
+  assert.equal(requests.filter((path) => path.endsWith('/len.bin')).length, 1);
+  assert.ok(!requests.some((path) => path.endsWith('/w/1.bin')));
 });

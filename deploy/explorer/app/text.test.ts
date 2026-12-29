@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { split } from './src/ideas.ts';
-import { citation, citationsIn, fold, place, titled, tokens, yearOnly } from './src/text.ts';
+import { citation, citationsIn, dice, fold, place, titled, tokens, yearOnly } from './src/text.ts';
 
 const cases = JSON.parse(readFileSync(new URL('../text-cases.json', import.meta.url), 'utf8'));
 
@@ -114,7 +114,7 @@ test('a subject cannot span quote marks, parentheses, slashes or em dashes', () 
 });
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
-const index = join(data, 'manifest-2.json');
+const index = join(data, 'manifest-3.json');
 test('published CFR parts retain their addresses except for the previously dropped letter suffix', { skip: !existsSync(index) }, () => {
   const { version, ties } = JSON.parse(readFileSync(index, 'utf8'));
   const { parts } = JSON.parse(gunzipSync(readFileSync(join(data, version, `${ties}.bin`))).toString());
@@ -160,4 +160,20 @@ test('a title has a word in either number, but not inside a longer word', () => 
   assert.ok(!titled('crib toys', 'Safety standard for crib mattresses'));
   assert.ok(titled('evict', 'Evictions from certain subsidized projects'));
   assert.ok(!titled('flu', 'Fluoride'));
+});
+
+test('legal shorthands resolve only as complete searches, leaving contextual citations alone', () => {
+  for (const text of ['Section 230', 'Sec. 230', 'SEC 230']) assert.deepEqual(citation(text), ['usc/47-230']);
+  assert.deepEqual(citation('Title IX'), ['usc/20-1681', 'law/92-318']);
+  assert.deepEqual(citation('40 CFR section 230'), ['cfr/40-230']);
+  assert.deepEqual(citation('20 USC section 230'), ['usc/20-230']);
+  for (const text of ['Title IX of another act', 'Section 2300', 'Sec. 230a', 'Section 231']) assert.deepEqual(citation(text), []);
+  assert.deepEqual([...citationsIn('See section 230 and title IX of this act.')], []);
+});
+
+test('letter-pair similarity respects multiplicity and screens short lookalikes', () => {
+  assert.equal(dice('aaaa', 'aa'), 0.5);
+  assert.equal(dice('ab', 'ba'), 0);
+  assert.ok(dice('obmacare', 'obamacare') >= 0.55);
+  assert.ok(dice('watrr', 'water') < 0.55);
 });

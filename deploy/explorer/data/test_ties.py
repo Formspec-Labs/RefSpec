@@ -2,6 +2,7 @@ import gzip
 import json
 from collections import Counter, defaultdict
 
+from build import MANIFEST_FILE
 from ties import DEPARTMENTS, SUBJECT_DEPARTMENTS, SUBJECT_PARTS, add_ties, top, wide
 from write import pack
 
@@ -113,3 +114,43 @@ def test_the_binary_counts_range_members_but_keeps_them_out_of_named_links(tmp_p
     [index] = data["wide"]
     assert data["things"][index][0] == "usc/31-3802"
     assert all(index not in named and inside == [index] for _, _, named, inside in data["parts"])
+
+
+def test_reviewed_writers_and_acronyms_are_in_the_current_manifest_only(tmp_path):
+    path = tmp_path / MANIFEST_FILE
+    old = tmp_path / "manifest-2.json"
+    old.write_text("stale")
+    slugs = ("agency", "ecfr-agency", "cfr")
+    path.write_text(json.dumps({"version": "v", "firsts": [0], "lists": [{"slug": name} for name in slugs]}))
+    epa = "environmental-protection-agency"
+    office = "office-of-secretary-of-labor"
+    name = "Environmental Protection Agency"
+    rows = [
+        {"l": 0, "k": epa, "n": name, "c": "EPA"},
+        {"l": 1, "k": epa, "n": name},
+        {"l": 0, "k": "labor-department", "n": "Labor Department", "c": "DOL"},
+        {
+            "l": 1,
+            "k": office,
+            "n": "Office of Secretary of Labor",
+            "e": [
+                ["parent", [0], [[1, "department-of-labor", "Department of Labor"]]],
+            ],
+        },
+        {"l": 1, "k": "federal-aviation-administration", "n": "Federal Aviation Administration"},
+        {"l": 2, "k": "40-112", "n": "Oil pollution prevention", "e": [["writtenby", [0], [[1, epa, name]]]]},
+    ]
+    pack(tmp_path / "v/d/0.bin", json.dumps(rows).encode())
+    add_ties(tmp_path)
+    data = json.loads(gzip.decompress((tmp_path / "v" / (json.loads(path.read_text())["ties"] + ".bin")).read_bytes()))
+    things = data["things"]
+    assert old.read_text() == "stale"
+    assert {(things[a][0], things[b][0]) for a, b in data["up"]} == {
+        (f"ecfr-agency/{epa}", f"agency/{epa}"),
+        (f"ecfr-agency/{office}", "agency/labor-department"),
+        (f"ecfr-agency/{office}", "ecfr-agency/department-of-labor"),
+    }
+    assert [f"agency/{epa}", "Environmental Protection Agency", "EPA"] in things
+    assert ["agency/labor-department", "Labor Department", "DOL"] in things
+    assert things[data["parts"][0][2][0]] == [f"ecfr-agency/{epa}", "Environmental Protection Agency"]
+    assert not any("aviation" in key for key, *_ in things)  # No invented endpoint for a list omitted at build time.

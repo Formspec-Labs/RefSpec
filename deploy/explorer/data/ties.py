@@ -6,10 +6,10 @@ build.py runs this last. Like ideas.py, it can also run on a folder that is alre
 
 The site finds how two records connect by looking for a regulation that both lead to, so it needs
 every part at once. Asking for the records one at a time would take hundreds of requests. The file holds:
-  things  [address, name] of each agency, law, Code section, order and subject that a part names
+  things  [address, name, optional agency code] of agencies, laws, Code sections, orders and subjects
   parts   [number, name, positions of its things, positions of Code sections inside a range it cites], without
           the parts that are no longer in the CFR
-  up      [agency, the agency it is part of], by position
+  up      [agency, parent or reviewed Federal Register writer], by position
   wide    positions of the things that are too common to say much when two records share them, such as
           the Freedom of Information Act and the subject "Penalties"
 """
@@ -43,13 +43,17 @@ def top(agency, up):
     return agency
 
 
-def wide(parts, up):
-    """Count both lists' versions of an office under its department, without changing the published parents."""
-    up = up | {
+def reviewed_parents():
+    return {
         f"ecfr-agency/{slug}": f"agency/{home}"
         for slug, entry in read_review().items()
         if (home := entry["writer"] or entry["same"])
     }
+
+
+def wide(parts, up, reviewed=None):
+    """Count both lists' versions of an office under its department."""
+    up = up | (reviewed_parents() if reviewed is None else reviewed)
     users, uses = defaultdict(set), Counter()
     for named in parts:
         writers = {top(thing, up) for thing in named if thing.split("/")[0] in AGENCIES}
@@ -68,11 +72,15 @@ def wide(parts, up):
     return {thing for thing in users if common(thing)}
 
 
-def add_ties(out):
-    manifest = orjson.loads((out / "manifest-2.json").read_bytes())
+def add_ties(out, manifest_file=None):
+    # build.py passes MANIFEST_FILE. Standalone runs also support older folders.
+    path = out / (manifest_file or "manifest-3.json")
+    if not manifest_file and not path.exists():
+        path = out / "manifest-2.json"
+    manifest = orjson.loads(path.read_bytes())
     folder = out / manifest["version"]
     slugs = [entry["slug"] for entry in manifest["lists"]]
-    names, parts, up = {}, [], {}
+    names, parts, up, agencies, codes = {}, [], {}, {}, {}
     for n in range(len(manifest["firsts"])):
         for row in orjson.loads(gzip.decompress((folder / f"d/{n}.bin").read_bytes())):
             slug = slugs[row["l"]]
@@ -84,23 +92,35 @@ def add_ties(out):
                 inside = {key: name for group, key, name in links if group == "spans"}
                 names |= named | inside
                 parts.append((row["k"], row["n"], sorted(named), sorted(inside)))
-            for group, key, name in links if slug in AGENCIES else ():
+                continue
+            agency = f"{slug}/{row['k']}"
+            agencies[agency] = row["n"]
+            if row.get("c"):
+                codes[agency] = row["c"]
+            for group, key, name in links:
                 if group == "parent" and key.split("/")[0] in AGENCIES:
-                    names |= {f"{slug}/{row['k']}": row["n"], key: name}
-                    up[f"{slug}/{row['k']}"] = key
+                    names |= {agency: row["n"], key: name}
+                    up[agency] = key
+    # An eCFR office can have both an eCFR parent and a reviewed registry writer.
+    reviewed = reviewed_parents()
+    parents = set(up.items())
+    for agency, home in reviewed.items():
+        if agency in agencies and home in agencies:
+            names |= {agency: agencies[agency], home: agencies[home]}
+            parents.add((agency, home))
     things = sorted(names)
     at = {key: n for n, key in enumerate(things)}
     data = orjson.dumps({
-        "things": [[key, names[key]] for key in things],
+        "things": [[key, names[key], codes[key]] if key in codes else [key, names[key]] for key in things],
         "parts": [[local, name, *([at[key] for key in some] for some in links)] for local, name, *links in sorted(parts)],
-        "up": sorted([at[key], at[parent]] for key, parent in up.items()),
-        "wide": sorted(at[key] for key in wide((set(named).union(inside) for _, _, named, inside in parts), up)),
+        "up": sorted([at[key], at[parent]] for key, parent in parents),
+        "wide": sorted(at[key] for key in wide((set(named).union(inside) for _, _, named, inside in parts), up, reviewed)),
     })  # fmt: skip
     for old in folder.glob("ties-*.bin"):
         old.unlink()
     manifest["ties"] = f"ties-{sha256(data).hexdigest()[:8]}"
     pack(folder / f"{manifest['ties']}.bin", data)
-    (out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
+    path.write_bytes(orjson.dumps(manifest))
     size = (folder / f"{manifest['ties']}.bin").stat().st_size
     print(f"{len(parts):,} parts tied to {len(things):,} things, {size / 1e3:.0f} KB, in {manifest['ties']}")
 

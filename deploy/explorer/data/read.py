@@ -520,7 +520,12 @@ def read_registry(db, folder, records, sources):
         cite = [[r["citation"], r["url"]] for r in item["records"] or []]
         row = rows[item["fr_resource"]]
         row["x"]["names"].append([item["name_key"], item["fr_relation"], item["reasoning"], cite])
-        row["also"] += [item["name_key"], name.replace("-", " ")]
+        # A component's name can help find its parent, but never identifies it.
+        aliases = [item["name_key"], name.replace("-", " ")]
+        if item["fr_relation"] == "partOf":
+            row.setdefault("partof", []).extend(aliases)
+        else:
+            row["also"].extend(aliases)
     for row in rows.values():
         row["x"]["events"].sort(key=lambda e: e["date"])
         successors = [

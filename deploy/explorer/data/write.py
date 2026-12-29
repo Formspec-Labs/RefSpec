@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import orjson
+from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from read import official
 from text import place, tokens
 
@@ -131,9 +132,14 @@ def write(records, lists, sources, out, meta):
     list_number = {s: i for i, s in enumerate(slugs)}
 
     # A name that repeats within a list needs its parent beside it to make sense.
-    repeats = Counter((r["list"], r["label"]) for r in rows)
+    subdivisions = {
+        i for i, r in enumerate(rows) if r["list"] == "lcsh" and is_lcsh_subdivision_or_untraced(r["local"])
+    }
+    repeats = Counter((r["list"], r["label"]) for i, r in enumerate(rows) if i not in subdivisions)
     for i, row in enumerate(rows):
-        if repeats[row["list"], row["label"]] > 1 and not row.get("part"):
+        if i in subdivisions:
+            row["part"] = row.get("part") or "LCSH subdivision"
+        elif repeats[row["list"], row["label"]] > 1 and not row.get("part"):
             above = [
                 (group != "broader", rows[other]["label"])
                 for (other, _), (group, _) in (links[i] or {}).items()
@@ -146,7 +152,8 @@ def write(records, lists, sources, out, meta):
         base = WEIGHT.get(row["list"], COLLECTION_WEIGHT[lists[row["list"]]["collection"]])
         size = len(links[i] or ()) + len(row["x"].get("laws", ())) + min(len(row["x"].get("sections", ())), 300) // 4
         words = row["label"].count(" ") + 2 * row["label"].count("--")
-        return base + np.log2(1 + size) - 0.4 * words - (4 if row.get("status") else 0)
+        penalty = (4 if row.get("status") else 0) + (8 if i in subdivisions else 0)
+        return base + np.log2(1 + min(size, 512)) - 0.4 * words - penalty
 
     scores = [score(i) for i in range(len(rows))]
     order = sorted(range(len(rows)), key=lambda i: (-scores[i], rows[i]["list"], rows[i]["local"]))
@@ -214,26 +221,36 @@ def write(records, lists, sources, out, meta):
     emit("ids.bin", orjson.dumps(sorted(tests, key=lambda t: t[1].casefold())))
 
     print("  words and keys")
-    postings, hashes = defaultdict(list), []
+    postings, hashes = defaultdict(lambda: ([], [])), []
+    lengths = bytearray((len(order) + 1) // 2)
+    total_length = 0
     for n, i in enumerate(order):
         row = rows[i]
         primary = {row["label"], row["code"] or "", *row["also"]}
-        riders = law_riders(row) - primary if row["list"] == "law" and row["alts"] else ()
-        words = set()
-        for text in primary.union(a[0] for a in row["alts"]):
-            split = tokens(text)
-            if split:
-                hashes.append((*place("=" + " ".join(split)), n))
-            # Keep exact lookups for every code and rider, without filling the
-            # prefix index with half a million sh numbers or unrelated laws.
-            if row["list"] == "lcsh":
-                if text != row["code"]:
-                    words.update(word for word in split if not LCSH_CODE.fullmatch(word))
-            elif text not in riders:
-                words.update(split)
+        secondary = {a[0] for a in row["alts"]}.union(row.get("partof", ())) - primary
+        riders = law_riders(row) - primary if row["list"] == "law" and secondary else ()
+        preferred, other = set(), set(tokens(row["part"])) if row.get("part") else set()
+        for marker, names, words in (("=", primary, preferred), ("~", secondary, other)):
+            for text in names:
+                split = tokens(text)
+                if text == row["label"]:
+                    length = min(15, max(1, len(split)))
+                    lengths[n // 2] |= length << (4 * (n % 2))
+                    total_length += length
+                if split:
+                    hashes.append((*place(marker + " ".join(split)), n))
+                # Authority numbers and unrelated riders remain exact-only.
+                if row["list"] == "lcsh":
+                    if text != row["code"]:
+                        words.update(word for word in split if not LCSH_CODE.fullmatch(word))
+                elif text not in riders:
+                    words.update(split)
         hashes.append((*place(f"{row['list']}/{row['local']}"), n))
-        for word in words:
-            postings[word].append(n)
+        for word in preferred:
+            postings[word][0].append(n)
+        for word in other - preferred:
+            postings[word][1].append(n)
+    emit("len.bin", bytes(lengths))
     table = np.unique(np.array(hashes, dtype=np.uint32), axis=0)
     table = table[np.argsort(table[:, 0] % KEY_FILES, kind="stable")]
     cuts = np.searchsorted(table[:, 0] % KEY_FILES, np.arange(1, KEY_FILES))
@@ -247,14 +264,19 @@ def write(records, lists, sources, out, meta):
             emit(f"w/{len(starts) - 1}.bin", len(top).to_bytes(4, "little") + top + b"".join(body))
 
     for word in sorted(postings):
-        data = varints(np.array(postings[word], dtype=np.int64))
+        primary, secondary = postings[word]
+        first = varints(primary) if primary else b""
+        second = varints(secondary) if secondary else b""
         if not head or size > WORD_BYTES:
             flush()
             starts.append(word)
             head, body, size = [], [], 0
-        head.append([word, len(postings[word]), len(data)])
-        body.append(data)
-        size += len(data) + len(word) + 8
+        entry = [word, len(primary) + len(secondary), len(first)]
+        if second:
+            entry.append(len(second))
+        head.append(entry)
+        body.extend((first, second))
+        size += len(first) + len(second) + len(word) + 8
     flush()
 
     print("  lists")
@@ -318,6 +340,7 @@ def write(records, lists, sources, out, meta):
     return {
         **meta,
         "count": len(rows),
+        "avgLength": total_length / len(rows) if rows else 1,
         "links": sum(len(found or ()) for found in links) // 2,
         "names": sum(1 + len(r["alts"]) for r in rows),
         "firsts": firsts,
