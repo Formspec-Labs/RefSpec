@@ -2,7 +2,7 @@ import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync } from 'no
 import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, normalizePath } from 'vite';
-import { isExternalDataBase, resolveDataBase } from './src/config.ts';
+import { isExternalDataBase } from './src/config.ts';
 
 const root = fileURLToPath(new URL('./', import.meta.url));
 
@@ -40,9 +40,9 @@ export default defineConfig({
           cpSync(join(dir!, 'index.html'), join(dir!, route, 'index.html'));
         }
         cpSync(join(dir!, 'index.html'), join(dir!, '404.html'));
-        if (isExternalDataBase(resolveDataBase(this.environment.config.env.VITE_DATA_BASE))) return;
+        if (isExternalDataBase(this.environment.config.env.VITE_DATA_BASE)) return;
         const built = existsSync(data) && readdirSync(data, { withFileTypes: true })
-          .some((file) => file.isFile() && /^manifest-.*\.json$/.test(file.name));
+          .some((file) => file.isFile() && /^manifest-(0|[1-9][0-9]*)\.json$/.test(file.name));
         if (built) cpSync(data, join(dir!, 'data'), { recursive: true });
         else this.warn(`No data at ${data}. Build it first, or set EXPLORER_DATA.`);
       },

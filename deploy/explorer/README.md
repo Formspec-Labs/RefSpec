@@ -45,6 +45,9 @@ the site. ICPSR and UMTHES are CC BY-NC.
 
 From the repository root, point `--data-dir` at the finished build. It must
 contain one `manifest-<N>.json` and the version directory that manifest names.
+Use a decimal number without leading zeros. If the manifest includes `format`,
+it must be an integer matching the filename. Ties and graph names can include
+the `.bin` suffix or omit it.
 The dry run checks paths, headers, gzip files and the readback plan offline.
 
 ```sh
@@ -52,8 +55,7 @@ uv run --frozen python deploy/explorer/publish_r2.py --data-dir SITE_DATA --dry-
 ```
 
 Check the destination and version. Set `R2_ENDPOINT`, `R2_ACCESS_KEY_ID` and
-`R2_SECRET_ACCESS_KEY` in the publisher's environment. Run one publisher at
-a time against the same manifest.
+`R2_SECRET_ACCESS_KEY` in the publisher's environment.
 
 ```sh
 uv run --frozen python deploy/explorer/publish_r2.py --data-dir SITE_DATA --publish
@@ -61,21 +63,34 @@ uv run --frozen python deploy/explorer/publish_r2.py --data-dir SITE_DATA --publ
 
 The defaults are `--bucket spicy-regs`, `--prefix refspec-explorer`,
 `--public-base https://data.spicygov.ai/refspec-explorer/` and `--workers 8`.
-When changing the destination, set the matching public URL too.
+In `spicy-regs`, the publisher can write only under `refspec-explorer`.
+Changing the bucket or prefix requires an explicit `--public-base` that
+points to the new HTTPS directory. The production URL is refused in that case.
 
 1. The publisher creates versioned files with a one-year immutable cache lifetime.
-   On HTTP 412 it reads back the existing file and continues only if its SHA-256 matches.
-2. It verifies `lists.bin`, the referenced ties, graph and paths files, and up to
-   eight other files by SHA-256. Only then does it replace the manifest with
-   `Cache-Control: no-cache`.
-3. It fetches the public manifest and `lists.bin` over HTTPS and checks their
-   bytes and cross-origin access from `https://ref.formspec.org`. Serve `.bin`
-   as `application/octet-stream` without `Content-Encoding`. The app decompresses
-   each file itself, so browser decompression would make the second pass fail.
+   If a file exists, its SHA-256 and serving headers must match.
+2. Before changing the manifest, the publisher reads the same files from R2
+   and over public HTTPS. It checks `lists.bin`, `len.bin` when present, ties,
+   graph and paths files, and up to eight other files. It verifies the bytes,
+   content type and cache policy. Public responses must allow cross-origin
+   access from `https://ref.formspec.org`. Serve `.bin` as `application/octet-stream`
+   with `Cache-Control: public, max-age=31536000, immutable` and no
+   `Content-Encoding`, even when the browser accepts compression. The app
+   decompresses each file itself.
+3. The publisher reads the current manifest's ETag immediately before the
+   switch. It replaces only that revision, or creates the manifest if absent.
+   To pin a revision before the upload starts, pass `--expect-prior-etag`
+   with the exact ETag, including its quotes. Use `--create-only` for a first
+   release. A manifest write that returns HTTP 412 stops the run. Check which
+   release is current before trying again.
+4. After the switch, the publisher fetches the public manifest over HTTPS
+   and verifies its SHA-256, cross-origin access, `Content-Type: application/json`
+   and `Cache-Control: no-cache`.
 
-If the public check fails, the manifest has already changed. Hold the app
-deploy, inspect the two public responses and correct the problem. To restore
-the previous version, rerun the publisher with its saved build.
+If a shard check fails, the publisher leaves the manifest alone. If the final
+manifest check fails, the switch has already happened. Hold the app deploy
+and inspect the public response. To restore the previous version, rerun the
+publisher with its saved build and the ETag of the release you intend to replace.
 
 ## Deploy the static app to GitHub Pages
 
@@ -99,7 +114,9 @@ so the branch cannot accumulate old bundles. Keep all versioned data in R2.
 
 With `VITE_DATA_BASE` unset, local development serves `EXPLORER_DATA` at
 `/data/` and a build copies that folder into `dist/data/` when it contains
-a `manifest-*.json` file.
+a numbered `manifest-<N>.json` file. Use a root-relative path for local data
+or an absolute HTTP(S) directory URL for external data. Omit credentials,
+query strings, fragments and parent segments. External builds need no local data.
 
 ## The same data as tables
 

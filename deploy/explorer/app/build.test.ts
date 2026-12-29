@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { build, createServer } from 'vite';
+import { build, createLogger, createServer } from 'vite';
 import { DATA_BASE, isExternalDataBase, resolveDataBase } from './src/config.ts';
 import type { Near, Ties } from './src/connect.ts';
 import { CITING, said } from './src/words.ts';
@@ -16,14 +16,30 @@ const configFile = fileURLToPath(new URL('./vite.config.ts', import.meta.url));
 test('the data base defaults safely in Node and keeps one separator after a configured URL', () => {
   assert.equal(DATA_BASE, '/data/');
   assert.equal(resolveDataBase(), '/data/');
+  assert.equal(resolveDataBase(''), '/data/');
   assert.equal(resolveDataBase('  '), '/data/');
+  assert.equal(resolveDataBase('/'), '/');
   assert.equal(resolveDataBase(' /local '), '/local/');
+  assert.equal(resolveDataBase('HTTP://localhost:3030'), 'http://localhost:3030/');
   assert.equal(resolveDataBase('  https://data.spicygov.ai/refspec-explorer  '), external);
   assert.equal(resolveDataBase(external), external);
   assert.ok(isExternalDataBase(external));
   assert.ok(isExternalDataBase('HTTP://localhost:3030/'));
   assert.ok(!isExternalDataBase('/data/'));
-  assert.ok(!isExternalDataBase('file:///tmp/data/'));
+});
+
+test('unsafe data bases fail before Vite can classify them as embedded or external', () => {
+  for (const base of [
+    'data', './data', '../data', '//host/path', ' ///host ', '/a//b', '/\\host', '/x?y', '/x#y', '/a/../b', '/..',
+    '/%2e%2E/data', 'javascript:alert(1)', 'data:text/plain,x', 'file:///tmp/data/', 'ftp://host/',
+    'http:host', 'https:/host', 'https://', 'https:///path', 'http://bad host', 'https://host:bad',
+    'https://@host', 'https://user@host', 'https://:pass@host', 'https://user:pass@host', 'https://host?x=1',
+    'https://host?', 'https://host#', 'https://host/#frag', 'https://host/a/../b', 'https://host/..',
+    'https://host/a/.%2e/b', 'https://host/..\\b', 'https://host/.\t./b',
+  ]) {
+    assert.throws(() => resolveDataBase(base), /VITE_DATA_BASE/, base);
+    assert.throws(() => isExternalDataBase(base), /VITE_DATA_BASE/, base);
+  }
 });
 
 test('Vite embeds numbered manifests locally and leaves all data out of the external build', async (t) => {
@@ -42,17 +58,22 @@ test('Vite embeds numbered manifests locally and leaves all data out of the exte
   writeFileSync(join(data, 'v3/lists.bin'), 'local shard');
   process.env.EXPLORER_DATA = data;
   delete process.env.VITE_DATA_BASE;
-  const bundle = () => build({ configFile, envDir: root, build: { outDir, emptyOutDir: true }, logLevel: 'silent' });
+  const logger = createLogger('silent');
+  const bundle = () => build({
+    configFile, envDir: root, build: { outDir, emptyOutDir: true }, logLevel: 'warn', customLogger: logger,
+  });
   const differences = [];
-  for (const name of ['manifest.json', 'manifest-2.json', 'manifest-3.json']) {
+  for (const name of ['manifest.json', 'manifest-.json', 'manifest-x.json', 'manifest-03.json',
+    'manifest-0.json', 'manifest-10.json', 'manifest-2.json', 'manifest-3.json']) {
     const path = join(data, name);
     writeFileSync(path, JSON.stringify({ version: 'v3' }));
-    const copiedBefore = existsSync(join(data, 'manifest-2.json'));
+    const copiedBefore = /^manifest-.*\.json$/.test(name);
     await bundle();
     if (existsSync(join(outDir, 'data')) !== copiedBefore) differences.push(name);
     rmSync(path);
   }
-  assert.deepEqual(differences, ['manifest-3.json']);
+  assert.deepEqual(differences, ['manifest-.json', 'manifest-x.json', 'manifest-03.json']);
+  assert.ok(logger.hasWarned, 'Missing local data must trigger the warning checked below');
   assert.equal(readFileSync(join(outDir, 'data/v3/lists.bin'), 'utf8'), 'local shard');
 
   writeFileSync(join(data, 'manifest-3.json'), JSON.stringify({ version: 'v3' }));
@@ -61,12 +82,19 @@ test('Vite embeds numbered manifests locally and leaves all data out of the exte
   assert.equal((await server.ssrLoadModule('/src/config.ts')).DATA_BASE, external);
   await bundle();
   assert.ok(!existsSync(join(outDir, 'data')));
+  process.env.EXPLORER_DATA = join(root, 'missing');
+  logger.hasWarned = false;
+  await bundle();
+  assert.equal(logger.hasWarned, false);
+  assert.ok(!existsSync(join(outDir, 'data')));
   for (const page of ['index.html', 'search/index.html', '404.html']) assert.ok(existsSync(join(outDir, page)));
   const bytes = readdirSync(outDir, { recursive: true, withFileTypes: true })
     .filter((file) => file.isFile())
     .reduce((size, file) => size + statSync(join(file.parentPath, file.name)).size, 0);
   t.diagnostic(`External build size: ${bytes} bytes`);
   assert.ok(bytes < 1_500_000);
+  process.env.VITE_DATA_BASE = '//host/path';
+  await assert.rejects(bundle, /VITE_DATA_BASE/);
 });
 
 // Freeze both the dated source and the complete first-page lookup made by c7db82ca5.
