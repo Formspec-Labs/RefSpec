@@ -55,7 +55,7 @@ from read import (
     read_references,
     read_registry,
 )
-from subjects import MATCHES, VERIFIED, read_subjects
+from subjects import AGENCY_MATCHES, MATCHES, PLACE_MATCHES, VERIFIED, read_subjects
 from ties import add_ties
 from write import write
 from writers import EVIDENCE, read_writers
@@ -223,6 +223,8 @@ def build_version(pins, without):
         HERE / "usc-titles.json",
         MATCHES,
         VERIFIED,
+        AGENCY_MATCHES,
+        PLACE_MATCHES,
         *sorted(DEFINITIONS.glob("*.json")),
         AGENCIES,
         PARTS,

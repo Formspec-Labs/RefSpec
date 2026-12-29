@@ -5,8 +5,12 @@ import subjects
 from cfr import read_rows
 from read import Records
 from subjects import read_matches, read_subjects
+from write import join_links
 
 MATCHES = read_matches()
+AGENCIES = read_rows(subjects.AGENCY_MATCHES)
+PLACES = read_rows(subjects.PLACE_MATCHES)
+SOURCES = {("review", "RefSpec, blind", "2026-12-26"): 0, subjects.FOLLOWUP: 1}
 
 
 def held(rename=None):
@@ -18,6 +22,17 @@ def held(rename=None):
     return records
 
 
+def add_entities(records):
+    for family, matches in (("agency", AGENCIES), ("place", PLACES)):
+        for match in matches:
+            if f"fr-topic/{match['topic']}" not in records.keys:
+                records.add("fr-topic", match["topic"], match["topic_name"])
+            iri = match["target_iri"]
+            if iri not in records.ids:
+                list_ = family if family == "agency" else ("mesh" if "nlm.nih.gov" in iri else "eurovoc")
+                records.add(list_, iri.rsplit("/" if family == "place" else ":", 1)[1], match["target_name"], ids=[iri])
+
+
 def test_a_topic_links_to_each_heading_once_and_as_one_kind_of_match():
     pairs = [(m["topic"], m["heading"]) for m in MATCHES]
     assert len(set(pairs)) == len(pairs)
@@ -26,21 +41,46 @@ def test_a_topic_links_to_each_heading_once_and_as_one_kind_of_match():
 
 def test_every_match_becomes_a_link_seen_from_both_ends():
     records = held()
-    read_subjects(records, {("review", "RefSpec, blind", "2026-12-26"): 0})
-    assert len(records.edges) == len(MATCHES)
+    add_entities(records)
+    read_subjects(records, SOURCES)
+    assert len(records.edges) == len(MATCHES) + len(AGENCIES) + len(PLACES)
     slides = records.keys["fr-topic/" + next(m["topic"] for m in MATCHES if m["topic_name"] == "Swimming pool slides")]
     assert [(out, back) for here, _, out, back, _ in records.edges if here == slides] == [("wider", "tighter")]
+    links = join_links(records)
+    for match in AGENCIES + PLACES:
+        here = records.keys[f"fr-topic/{match['topic']}"]
+        there = records.ids[match["target_iri"]]
+        group = {"exactMatch": "same", "closeMatch": "close"}[match["relation"]]
+        assert links[here][there, "x"] == links[there][here, "x"] == (group, (1,))
 
 
 def test_a_renamed_record_stops_the_build():
     with pytest.raises(SystemExit, match="Review the match again"):
-        read_subjects(held(rename="Something else"), {("review", "RefSpec, blind", "2026-12-26"): 0})
+        read_subjects(held(rename="Something else"), SOURCES)
 
 
 def test_a_site_without_the_headings_still_builds():
     records = Records()
-    read_subjects(records, {})
-    assert records.edges == []
+    add_entities(records)
+    read_subjects(records, SOURCES)
+    assert len(records.edges) == len(AGENCIES) + len(PLACES)
+
+
+@pytest.mark.parametrize("evidence", ["AGENCY_MATCHES", "PLACE_MATCHES"])
+@pytest.mark.parametrize("field", ["target_name", "target_iri"])
+def test_a_tampered_entity_link_stops_the_build(tmp_path, monkeypatch, evidence, field):
+    original = getattr(subjects, evidence)
+    header, first, *rest = original.read_text().splitlines()
+    columns = first.split("\t")
+    columns[header.split("\t").index(field)] += "-changed"
+    tampered = tmp_path / original.name
+    tampered.write_text("\n".join([header, "\t".join(columns), *rest]) + "\n")
+    monkeypatch.setattr(subjects, evidence, tampered)
+    records = Records()
+    add_entities(records)
+    with pytest.raises(SystemExit, match="-changed.*Review the match again"):
+        read_subjects(records, SOURCES)
+    assert not records.edges
 
 
 @pytest.mark.parametrize(
@@ -71,19 +111,34 @@ def test_a_non_heading_stops_the_build_even_when_its_name_matches(tmp_path, monk
     records.add("fr-topic", "topic", label)
     records.add("lcsh", code, label)
     with pytest.raises(SystemExit, match=f"Unverified LCSH heading {code}"):
-        read_subjects(records, {("review", "RefSpec, blind", "2026-12-26"): 0})
+        read_subjects(records, SOURCES)
     assert not records.edges
+
+
+def test_a_receipt_for_a_marc_180_record_does_not_authorize_it(tmp_path, monkeypatch):
+    receipt = tmp_path / "verified-headings.tsv"
+    receipt.write_text("heading\tmarc\tline\nsh99005236\t180\t517795\n")
+    monkeypatch.setattr(subjects, "VERIFIED", receipt)
+    matches = tmp_path / "matches.tsv"
+    matches.write_text(
+        "topic\ttopic_name\trelation\theading\theading_name\tagreed\n"
+        "topic\tEmployment\texactMatch\tsh99005236\tEmployment\tboth\n"
+    )
+    with pytest.raises(SystemExit, match="Unverified LCSH heading sh99005236"):
+        read_matches(matches)
 
 
 def test_every_real_topic_is_accounted_for_once():
     root = subjects.MATCHES.parent
     topics = json.loads((root / "key.json").read_bytes())["topics"]
     real = {v["topic"] for v in topics.values() if v["kind"] == "real"}
-    matched = {r["topic"] for r in MATCHES}
-    unmatched = [r["topic"] for r in read_rows(root / "unmatched.tsv")]
-    assert (len(MATCHES), len(matched), len(unmatched)) == (1002, 898, 146)
-    assert real - matched == set(unmatched)
-    assert matched <= real and len(real) == len(matched) + len(unmatched) == 1044
+    headings = {r["topic"] for r in MATCHES}
+    unmatched = read_rows(root / "unmatched.tsv")
+    rest = [r["topic"] for r in AGENCIES + PLACES + unmatched]
+    assert (len(MATCHES), len(headings), len(AGENCIES), len(PLACES), len(unmatched)) == (1006, 902, 22, 54, 66)
+    assert headings.isdisjoint(rest)
+    assert len(rest) == len(set(rest))
+    assert headings | set(rest) == real
 
 
 def test_weaker_matches_follow_both_rounds_and_never_reverse_direction():
