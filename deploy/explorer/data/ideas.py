@@ -15,26 +15,34 @@ are filed under it.
 Under the version folder, in a folder of its own so that a new grouping never meets an old cache:
   <n>    ideas, 64 a file, those in the most lists first
   k/<n>  hash -> idea number, for each address ("lcsh/sh85027699"), English name
-         ("=coffee") and name in another language ("~kahvi")
+         ("=coffee") and name in another language ("~kahvi", in kf/ if split)
   paths  puzzles, each a shortest walk from one idea to another
 """
 
 import gzip
 import random
 import re
+import shutil
 import sys
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import orjson
+from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
 from text import fold, place
 from write import pack
 
+from refspec.atlas.vocabulary_pack_build import _iterative_tarjan_sccs
+
 IDEAS_PER_FILE = 64
 KEY_FILES = 64
+SPLIT_KEYS_AT = 2_300_000
 LISTS_NEEDED = 4
+HIERARCHY_BRIDGE_MODE = "derived_ancestors"  # or "bridge_promote", "direct_only"
 
 CENTER = "lcsh"
 TOPIC = "fr-topic"
@@ -44,7 +52,8 @@ ENGLISH = [CENTER, "mesh", "eurovoc", "gemet", "nasa", "osti", "icpsr", "elsst",
            "nalt", "agrovoc", "homosaurus", "gcmd", "aat", "wikidata"]  # fmt: skip
 FOREIGN = ["ndl", "gnd", "rameau", "bne", "bncf", "yso"]
 SHELVES = [CENTER, "mesh", "eurovoc", "gemet", "nasa", "osti", "icpsr", "elsst"]
-NEAR = [("w", "broader", 12), ("v", "narrower", 36), ("s", "related", 24)]
+AUTHORITY = {slug: rank for rank, slug in enumerate((CENTER, "mesh", "eurovoc", "gemet", TOPIC))}
+QUALIFIED = re.compile(r"([^()]+) \(([^()]+)\)")
 
 # Ideas most people know, to start and end a puzzle.
 FAMOUS = """Coffee|Volcanoes|Jazz|Bees|Bankruptcy|Pirates|Sleep|Moon|Chocolate|Democracy|Honey|Penguins|Happiness|Tea
@@ -64,13 +73,22 @@ class Held:
     def __init__(self, folder, manifest):
         self.slugs = [entry["slug"] for entry in manifest["lists"]]
         self.number = {slug: n for n, slug in enumerate(self.slugs)}
-        wanted = {self.number[s] for s in (*ENGLISH, *FOREIGN) if s in self.number}
+        wanted = {self.number[s] for s in (*ENGLISH, *FOREIGN, "eurovoc-group", "fr-thesaurus") if s in self.number}
+        redirects = defaultdict(list)
         self.rows, self.at = [], {}
         for n in range(len(manifest["firsts"])):
             for row in orjson.loads(gzip.decompress((folder / f"d/{n}.bin").read_bytes())):
                 if row["l"] in wanted:
                     self.at[row["l"], row["k"]] = len(self.rows)
-                    self.rows.append({k: row[k] for k in "lkncpdae" if k in row})
+                    self.rows.append({k: row[k] for k in "lkndae" if k in row})
+                    slug = self.slugs[row["l"]]
+                    if slug in (TOPIC, "fr-thesaurus"):
+                        redirects[slug, fold(row["n"])].append(self.rows[-1])
+        # "See" names transfer only when both lists have one record for the label.
+        for (slug, words), rows in redirects.items():
+            topics = redirects.get((TOPIC, words), ())
+            if slug == "fr-thesaurus" and words and len(rows) == len(topics) == 1 and "a" in rows[0]:
+                topics[0].setdefault("a", []).extend(rows[0]["a"])
 
     def name(self, i):
         """What to call an idea: "Air pollution", where the heading is "Air--Pollution"."""
@@ -88,12 +106,15 @@ class Held:
 
     def reviewed(self, i, link):
         """Broader and narrower matches between topics and headings. Publishers' own can run the wrong way round."""
-        group = {"broader": "wider", "narrower": "tighter"}.get(link)
-        ends = {CENTER, TOPIC}
-        return [j for j in self.links(i, group) if {self.slug(i), self.slug(j)} == ends] if group else []
+        slug = self.slug(i)
+        if slug not in (CENTER, TOPIC):
+            return []
+        group = {"broader": "wider", "narrower": "tighter"}[link]
+        target = TOPIC if slug == CENTER else CENTER
+        return [j for j in self.links(i, group) if self.slug(j) == target]
 
     def regulations(self, i):
-        return sum(len(near) for g, _, near in self.rows[i].get("e", ()) if g == "regulations")
+        return {part[1] for g, _, near in self.rows[i].get("e", ()) if g == "regulations" for part in near}
 
     def others(self, i):
         return [a[0] for a in self.rows[i].get("a", ()) if "," not in a[0] and "--" not in a[0]]
@@ -109,39 +130,56 @@ def plain(heading, names):
 
 def group(held):
     """Each idea as its records: (record, how it matched), the heading first."""
-    named = defaultdict(list)
+    if HIERARCHY_BRIDGE_MODE not in ("derived_ancestors", "bridge_promote", "direct_only"):
+        raise ValueError(f"Unknown hierarchy bridge mode: {HIERARCHY_BRIDGE_MODE}")
+    named = {}
     for i, row in enumerate(held.rows):
         if held.slug(i) in BY_WORDS:
-            named[held.slug(i), fold(row["n"])].append(i)
+            named.setdefault((held.slug(i), fold(row["n"])), i)
 
-    ideas, taken = {}, set()
-    for i, row in enumerate(held.rows):
-        if held.slug(i) != CENTER or "e" not in row:
-            continue
+    def matches(i, *, promote=False):
+        row = held.rows[i]
         found = defaultdict(list)
         for how in ("same", "close"):
             for other in held.links(i, how):
                 if held.slug(other) in ENGLISH or held.slug(other) in FOREIGN:
                     found[held.slug(other)].append((other, how))
-        # One of several headings with the same name is not one plain idea, unless a reviewer chose it.
-        if "p" in row and TOPIC not in found:
-            continue
+        # Only exact matches compose. Keep the provenance even if GEMET uses the same words.
+        for eurovoc, how in found.get("eurovoc", ()):
+            if how == "same":
+                for j in held.links(eurovoc, "same"):
+                    if held.slug(j) == "gemet":
+                        found["gemet"].append((j, "derived_2hop"))
         if "--" in row["n"]:
             row["plain"] = plain(
                 row["n"], (held.rows[m]["n"] for s in ENGLISH for m, how in found.get(s, ()) if how == "same")
             )
             if not row["plain"] and TOPIC in found:
                 row["plain"] = held.rows[found[TOPIC][0][0]]["n"]
-            if not row["plain"]:
-                continue
+            if not row["plain"] and not promote:
+                return {}
         words = fold(held.name(i))
         for slug in BY_WORDS:
             if slug not in found and (slug, words) in named:
-                found[slug] = [(named[slug, words][0], "words")]
+                found[slug] = [(named[slug, words], "words")]
+        return found
+
+    ideas = {}
+    for i, row in enumerate(held.rows):
+        if held.slug(i) != CENTER or "e" not in row or is_lcsh_subdivision_or_untraced(row["k"]):
+            continue
+        found = matches(i)
         if len(found) >= LISTS_NEEDED or TOPIC in found:
             ideas[i] = found
-            taken.update(t for t, _ in found.get(TOPIC, ()))
+    if HIERARCHY_BRIDGE_MODE == "bridge_promote":
+        children = Counter(parent for i in ideas for parent in set(held.links(i, "broader")))
+        for i, count in children.items():
+            if count < 2 or i in ideas or held.slug(i) != CENTER:
+                continue
+            if not is_lcsh_subdivision_or_untraced(held.rows[i]["k"]):
+                ideas[i] = matches(i, promote=True)
     # A topic with no heading that means the same is an idea of its own.
+    taken = {t for found in ideas.values() for t, _ in found.get(TOPIC, ())}
     for t in range(len(held.rows)):
         if held.slug(t) == TOPIC and t not in taken and held.regulations(t):
             ideas[t] = {}
@@ -155,43 +193,143 @@ def group(held):
         name = held.rows[i]["n"]
         if held.slug(i) in FOREIGN:
             return how != "same", -len(held.links(i, "same")), len(name)
-        return fold(name) != words, 0, len(name)
+        return fold(name) != words, len(name)
 
     result = []
     for i in sorted(ideas, key=size):
         words, members = fold(held.name(i)), [(i, "")]
         for slug in (*ENGLISH, *FOREIGN):
             best = sorted(ideas[i].get(slug, ()), key=lambda member: fit(words, member))
-            members += best[: 3 if slug == TOPIC or slug in FOREIGN else 1]
+            # Retain both ends of every exact EuroVoc -> GEMET path, even when two paths meet.
+            if slug in ("eurovoc", "gemet"):
+                exact = {}
+                for j, how in best:
+                    if how in ("same", "derived_2hop"):
+                        exact.setdefault(j, how)
+                members.extend(exact.items() if exact else best[:1])
+            else:
+                members += best[: 3 if slug == TOPIC or slug in FOREIGN else 1]
         result.append(members)
     return result
 
 
-def neighbors(held, ideas):
-    """The ideas one step away from each, by the links inside any of its lists that a publisher or a reviewer matched."""
-    ideas = [[(i, how) for i, how in members if how != "words"] for members in ideas]
+def owners(held, ideas):
+    """Prefer a member's own wording, then an exact match. A unique reviewed topic can also be close."""
     owner = {members[0][0]: n for n, members in enumerate(ideas)}
-    # A record that several ideas share belongs to the one that uses its own words.
-    for exact in (True, False):
-        for n, members in enumerate(ideas):
-            words = fold(held.name(members[0][0]))
-            for i, how in members[1:]:
-                if held.slug(i) not in FOREIGN and (fold(held.rows[i]["n"]) == words if exact else how == "same"):
-                    owner.setdefault(i, n)
-    result = []
+    topics = defaultdict(set)
+    exact = {}
     for n, members in enumerate(ideas):
-        near, seen = {}, {n, None}
-        for letter, link, most in NEAR:
-            # A topic comes first, because it leads to regulations.
-            for steps in (held.reviewed, held.links):
-                found = {owner.get(j) for i, _ in members for j in steps(i, link)} - seen
-                near[letter] = (near.get(letter, []) + sorted(found))[:most]
-                seen |= found
-        result.append(near)
+        words = fold(held.name(members[0][0]))
+        for i, how in members[1:]:
+            slug = held.slug(i)
+            if slug in FOREIGN:
+                continue
+            if slug == TOPIC:
+                topics[i].add(n)
+            if fold(held.name(i)) == words and (slug != TOPIC or how != "close"):
+                owner.setdefault(i, n)
+            if how in ("same", "derived_2hop"):
+                exact.setdefault(i, n)
+    for i, n in exact.items():
+        owner.setdefault(i, n)
+    for i, choices in topics.items():
+        if len(choices) == 1:
+            owner.setdefault(i, next(iter(choices)))
+    return owner
+
+
+def repair_cycles(parents):
+    """Keep the strongest directions first, testing reachability only inside cyclic components."""
+    graph = {n: list(above) for n, above in enumerate(parents)}
+    for component in _iterative_tarjan_sccs(graph):
+        inside = set(component)
+        edges = sorted(
+            (rank, via is not None, child, parent)
+            for child in component
+            for parent, (rank, via) in parents[child].items()
+            if parent in inside
+        )
+        kept = defaultdict(list)
+        for _, _, child, parent in edges:
+            # Reject exactly those edges that would close a loop of stronger links.
+            seen, stack = set(), [parent]
+            while stack and child not in seen:
+                here = stack.pop()
+                if here not in seen:
+                    seen.add(here)
+                    stack.extend(kept[here])
+            if child in seen:
+                del parents[child][parent]
+            else:
+                kept[child].append(parent)
+
+
+def neighbors(held, ideas):
+    """Merge verified links first, then emit both directions from the same surviving edge."""
+    ideas = [[(i, how) for i, how in members if how != "words"] for members in ideas]
+    owner = owners(held, ideas)
+    parents = [{} for _ in ideas]
+    related = [set() for _ in ideas]
+
+    @cache
+    def nearest(start):
+        """Breadth first within one vocabulary. Stop at the first level containing kept ideas."""
+        slug = held.slug(start)
+        seen, level = {start}, {start}
+        while level:
+            level = {j for i in level for j in held.links(i, "broader") if held.slug(j) == slug} - seen
+            if found := {owner[j] for j in level if j in owner}:
+                return found
+            seen.update(level)
+        return set()
+
+    def add(child, parent, slug, via=None):
+        if child == parent:
+            return
+        rank = AUTHORITY.get(slug, len(AUTHORITY))
+        prior = parents[child].get(parent)
+        if prior is not None:
+            # A direct witness removes the display qualifier, never the stronger source's vote.
+            if prior[1] is None or (via is not None and prior < (rank, via)):
+                via = prior[1]
+            rank = min(rank, prior[0])
+        parents[child][parent] = rank, via
+
+    for n, members in enumerate(ideas):
+        for i, _ in members:
+            slug = held.slug(i)
+            if slug == TOPIC and owner.get(i) != n:
+                continue
+            for link in ("broader", "narrower"):
+                for j in held.reviewed(i, link) + held.links(i, link):
+                    if j in owner:
+                        child, parent = (n, owner[j]) if link == "broader" else (owner[j], n)
+                        add(child, parent, TOPIC if held.slug(j) != slug else slug)
+                    elif (
+                        HIERARCHY_BRIDGE_MODE == "derived_ancestors"
+                        and link == "broader"
+                        and slug in (CENTER, "mesh")
+                        and held.slug(j) == slug
+                    ):
+                        for parent in nearest(j):
+                            add(n, parent, slug, held.name(j))
+            for j in held.links(i, "related"):
+                if j in owner and owner[j] != n:
+                    related[n].add(owner[j])
+                    related[owner[j]].add(n)
+
+    repair_cycles(parents)
+    result = [{"w": {}, "v": {}, "s": {}} for _ in ideas]
+    for child, above in enumerate(parents):
+        for parent in sorted(above):
+            via = above[parent][1]
+            result[child]["w"][parent] = result[parent]["v"][child] = via
+    for n, others in enumerate(related):
+        result[n]["s"] = dict.fromkeys(sorted(others - result[n]["w"].keys() - result[n]["v"].keys()))
     return result
 
 
-def walk(near, start, end, most):
+def walk(near, start, end, most, *, both=False):
     """A shortest walk, or None when it takes more than `most` steps."""
     before, queue = {start: None}, deque([(start, 0)])
     while queue:
@@ -202,8 +340,8 @@ def walk(near, start, end, most):
                 path.append(before[path[-1]])
             return path[::-1]
         if steps < most:
-            for there in (n for letter, _, _ in NEAR for n in near[here][letter]):
-                if there not in before:
+            for there in (n for group in near[here].values() for n in group):
+                if there not in before and (not both or any(here in group for group in near[there].values())):
                     before[there] = here
                     queue.append((there, steps + 1))
     return None
@@ -217,7 +355,7 @@ def puzzles(near, numbers):
         for end in dice.sample(known, len(known)):
             if start == end or used[end] > 2 or used[start] > 2:
                 continue
-            path = walk(near, start, end, 5)
+            path = walk(near, start, end, 5, both=True)
             if path and len(path) > 3:
                 used[start] += 1
                 used[end] += 1
@@ -226,22 +364,90 @@ def puzzles(near, numbers):
     return sorted(found, key=len)
 
 
+def qualified_heads(held, ideas):
+    """Find a single general sense, checking even LCSH headings that didn't become ideas."""
+
+    def within(specific, general):
+        return specific == general or specific.endswith(" " + general)
+
+    candidates, contested = {}, set()
+    for n, members in enumerate(ideas):
+        root = members[0][0]
+        if held.slug(root) == CENTER and (match := QUALIFIED.fullmatch(held.name(root))):
+            head = fold(match[1])
+            if head in candidates:
+                contested.add(head)
+            candidates[head] = n, fold(match[2])
+
+    # A more specific field (Roman law) supports the general one (Law). An
+    # independent sense or a bare heading elsewhere in the catalog rules it out.
+    for i, row in enumerate(held.rows):
+        if held.slug(i) != CENTER or "--" in row["n"]:
+            continue
+        base, _, field = row["n"].partition(" (")
+        head = fold(base)
+        if head not in candidates or is_lcsh_subdivision_or_untraced(row["k"]):
+            continue
+        # Additional qualifiers narrow the first one, as in Fines (Penalties) (Roman law).
+        sense = fold(field.partition(")")[0])
+        if not within(sense, candidates[head][1]):
+            contested.add(head)
+
+    for head, (n, field) in candidates.items():
+        if head in contested:
+            continue
+        members = ideas[n]
+        # Exact English labels already qualify in names(). For an otherwise
+        # unsupported single word require a filing topic (Search warrants)
+        # or the field in a broader heading (Commercial law).
+        topics = [fold(held.name(i)) for i, _ in members if held.slug(i) == TOPIC]
+        broader = [fold(held.name(i)) for i in held.links(members[0][0], "broader") if held.slug(i) == CENTER]
+        if (
+            " " in head
+            or any(topic == field or within(topic, head) for topic in topics)
+            or any(within(parent, field) for parent in broader)
+        ):
+            yield head, n
+
+
 def names(held, ideas):
-    """Name -> idea. An idea's own name comes first, then its records' names, then their other names."""
+    """Primary English headings win over all aliases. Foreign labels have a separate fallback index."""
     english, foreign = {}, {}
+    fallback = defaultdict(set)
     for n, members in enumerate(ideas):
         english.setdefault(fold(held.name(members[0][0])), n)
+
+    def trusted(i, how):
+        return how not in ("close", "words") and held.slug(i) != "wikidata"
+
+    bare = dict(qualified_heads(held, ideas))
     for n, members in enumerate(ideas):
-        for i, _ in members[1:]:
-            into = foreign if held.slug(i) in FOREIGN else english
-            into.setdefault(fold(clean(held.rows[i]["n"])), n)
+        root = held.name(members[0][0])
+        head = fold(match[1]) if (match := QUALIFIED.fullmatch(root)) else None
+        for i, how in members[1:]:
+            if held.slug(i) in FOREIGN:
+                # The foreign libraries publish even translations such as Kaffee as close matches.
+                words = fold(clean(held.name(i)))
+                # Don't let the foreign fallback silently undo the bare-name check.
+                if words != head or bare.get(words) == n:
+                    foreign.setdefault(words, n)
+            elif trusted(i, how):
+                english.setdefault(fold(clean(held.name(i))), n)
+            elif held.slug(i) == TOPIC and how == "close" and held.regulations(i):
+                # The House uses reviewed filing terms such as "Eggs and egg products" to reach Eggs.
+                fallback[fold(held.name(i))].add(n)
+    for words, n in bare.items():
+        english.setdefault(words, n)
     # The heading's own other names are the most exact: MeSH files "Bigfoot" under mythical animals, too.
     for exact in (True, False):
         for n, members in enumerate(ideas):
             for i, how in members[:1] if exact else members[1:]:
-                if held.slug(i) not in FOREIGN and held.slug(i) != "wikidata" and how not in ("close", "words"):
+                if held.slug(i) not in FOREIGN and trusted(i, how):
                     for name in held.others(i):
                         english.setdefault(fold(name), n)
+    for words, choices in fallback.items():
+        if len(choices) == 1:
+            english.setdefault(words, next(iter(choices)))
     english.pop("", None)
     foreign.pop("", None)
     return english, foreign
@@ -256,8 +462,10 @@ def describe(held, members, near, label):
         row = held.rows[i]
         if how == "words" or held.slug(i) == "wikidata":
             continue
-        if len(row.get("d", "")) > 20 and (how == "same" or fold(row["n"]) == words):
+        if len(row.get("d", "")) > 20 and (how in ("same", "derived_2hop") or fold(row["n"]) == words):
             idea["d"] = [row["d"], row["l"]]
+            if fold(row["n"]) != words:
+                idea["d"].append(row["n"])
             break
     shelves = []
     for i, how in members:
@@ -267,9 +475,22 @@ def describe(held, members, near, label):
             if above:
                 shelves.append([held.rows[i]["l"], above[:4], *(["words"] if how == "words" else [])])
     idea["f"] = shelves
-    idea["r"] = sum(held.regulations(i) for i, _ in members if held.slug(i) == TOPIC)
-    idea |= {letter: [label(n) for n in found] for letter, found in near.items()}
+    idea["r"] = len({part for i, _ in members if held.slug(i) == TOPIC for part in held.regulations(i)})
+    for letter, links in near.items():
+        idea[letter] = [label(n) + ([via] if via else []) for n, via in links.items()]
     return {k: v for k, v in idea.items() if v}
+
+
+def key_files(texts, directory="k"):
+    shards = [[] for _ in range(KEY_FILES)]
+    for text, n in texts.items():
+        first, second = place(text)
+        shards[first % KEY_FILES].append((first, second, n))
+    return {f"{directory}/{i}": np.asarray(sorted(rows), dtype="<u4").tobytes() for i, rows in enumerate(shards)}
+
+
+def compressed_size(files):
+    return sum(len(gzip.compress(data, 9, mtime=0)) for data in files.values())
 
 
 def add_ideas(out):
@@ -292,20 +513,39 @@ def add_ideas(out):
     }
     files["paths"] = orjson.dumps([[label(n) for n in path] for path in puzzles(near, english)])
     texts = {held.key(members[0][0]): n for n, members in enumerate(ideas)}
-    texts |= {f"={name}": n for name, n in english.items()} | {f"~{name}": n for name, n in foreign.items()}
-    table = np.array(sorted((*place(text), n) for text, n in texts.items()), dtype="<u4")
-    for shard in range(KEY_FILES):
-        files[f"k/{shard}"] = table[table[:, 0] % KEY_FILES == shard].tobytes()
+    texts.update((f"={name}", n) for name, n in english.items())
+    translations = {f"~{name}": n for name, n in foreign.items()}
+    info = {"count": len(ideas), "perFile": IDEAS_PER_FILE, "keyFiles": KEY_FILES}
+    keys = key_files(texts | translations)
+    if compressed_size(keys) > SPLIT_KEYS_AT:
+        keys = key_files(texts)
+        if compressed_size(keys) >= 2_500_000:
+            raise ValueError("English Idea keys exceed the /read download budget")
+        files |= key_files(translations, "kf")
+        info["foreignKeyFiles"] = KEY_FILES
+    files |= keys
 
     stamp = sha256()
     for name in sorted(files):
         stamp.update(name.encode() + files[name])
     at = f"ideas-{stamp.hexdigest()[:8]}"
-    for name, data in files.items():
-        pack(folder / at / f"{name}.bin", data)
-    manifest["ideas"] = {"at": at, "count": len(ideas), "perFile": IDEAS_PER_FILE, "keyFiles": KEY_FILES}
-    (out / "manifest-2.json").write_bytes(orjson.dumps(manifest))
-    print(f"{len(ideas):,} ideas with {len(texts):,} names and addresses, in {at}")
+    # Replace even same-hash shards atomically. A failed rebuild must leave
+    # the currently published manifest and every file it names readable.
+    with TemporaryDirectory(dir=out) as staging:
+        temp = Path(staging) / "shard.bin"
+        for name, data in files.items():
+            target = folder / at / f"{name}.bin"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            pack(temp, data)
+            temp.replace(target)
+        manifest["ideas"] = {"at": at, **info}
+        pending = Path(staging) / "manifest-2.json"
+        pending.write_bytes(orjson.dumps(manifest))
+        pending.replace(out / pending.name)
+    for old in folder.glob("ideas-*"):
+        if old.name != at and old.is_dir() and not old.is_symlink():
+            shutil.rmtree(old)
+    print(f"{len(ideas):,} ideas with {len(texts) + len(translations):,} names and addresses, in {at}")
 
 
 if __name__ == "__main__":

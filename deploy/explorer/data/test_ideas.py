@@ -1,5 +1,20 @@
+import gzip
+import os
+import struct
+from collections import defaultdict
+from hashlib import sha256
+from itertools import pairwise
+from pathlib import Path
+
+import ideas
+import orjson
 import pytest
-from ideas import plain, walk
+from ideas import Held, add_ideas, describe, group, names, neighbors, plain, puzzles, walk
+from lcsh_subdivisions import is_lcsh_subdivision_or_untraced
+from text import fold, place
+from write import pack
+
+from refspec.atlas.vocabulary_pack_build import _iterative_tarjan_sccs
 
 HEADINGS = [
     ("Kidneys--Diseases", ["renal disorder", "Kidney Diseases"], "Kidney diseases"),
@@ -20,3 +35,379 @@ def test_walks_are_shortest_and_give_up_after_the_most_steps():
     assert walk(near, 0, 4, 5) == [0, 2, 4]
     assert walk(near, 0, 4, 1) is None
     assert walk(near, 4, 0, 5) is None
+
+
+def sample(tmp_path, records):
+    """Make a one-shard site with real wire rows. Links refer to records by address."""
+    slugs = list(dict.fromkeys(k.split("/")[0] for k in records))
+    manifest = {"version": "v", "format": 2, "lists": [{"slug": s} for s in slugs], "firsts": [0]}
+    rows = []
+    for key, (name, links, *fields) in records.items():
+        slug, local = key.split("/")
+        row = {"l": slugs.index(slug), "k": local, "n": name, **(fields[0] if fields else {})}
+        for kind, targets in links.items():
+            near = []
+            for target in targets.split():
+                other, address = target.split("/")
+                near.append([slugs.index(other), address, records[target][0], 0])
+            row.setdefault("e", []).append([kind, [0], near])
+        rows.append(row)
+    (tmp_path / "manifest-2.json").write_bytes(orjson.dumps(manifest))
+    pack(tmp_path / "v/d/0.bin", orjson.dumps(rows))
+    return Held(tmp_path / "v", manifest)
+
+
+def described(held):
+    groups = group(held)
+    near = neighbors(held, groups)
+
+    def label(n):
+        i = groups[n][0][0]
+        return [held.key(i), held.name(i)]
+
+    return {held.key(m[0][0]): describe(held, m, near[n], label) for n, m in enumerate(groups)}
+
+
+def old_exclusion(row, found):
+    return "p" in row and "fr-topic" not in found
+
+
+def test_heading_and_subdivision_are_not_decided_by_display_parent_or_review(tmp_path):
+    # Raw MADS 150 versus 180: sh00006614 says "Use as a topical subdivision under ethnic groups."
+    pairs = [
+        ("Philosophy", "sh85100849", "sh99005065"),
+        ("Medicine", "sh85083064", "sh00006614"),
+        ("Art", "sh85007461", "sh99001934"),
+    ]
+    records = {key: (key, {}) for key in ("mesh/a", "eurovoc/a", "nalt/a", "agrovoc/a", "fr-topic/a")}
+    for name, heading, subdivision in pairs:
+        for key in (heading, subdivision):
+            records["lcsh/" + key] = name, {"same": "mesh/a eurovoc/a nalt/a agrovoc/a"}
+    for key in ("sh00003124", "sh00002512", "sh00000015-781"):
+        records["lcsh/" + key] = key, {"close": "fr-topic/a"}
+    for display in (False, True):
+        for _, heading, subdivision in pairs:
+            for key in (heading, subdivision):
+                label, links = records["lcsh/" + key][:2]
+                fields = {"p": "under Humanities"} if display == (key == heading) else {}
+                assert old_exclusion(fields, links) == (display == (key == heading))
+                records["lcsh/" + key] = label, links, fields
+        assert set(described(sample(tmp_path, records))) == {"lcsh/" + key for _, key, _ in pairs}
+    assert not old_exclusion({"p": "under Humanities"}, {"fr-topic"})
+    assert not is_lcsh_subdivision_or_untraced("sh00002850-781")  # deprecated, no collection
+
+
+def test_old_filter_differences_on_published_records():
+    """Point EXPLORER_DATA at origin/gh-pages:data (a15dbb4ed). Freeze both sets of changed verdicts."""
+    if not (data := os.getenv("EXPLORER_DATA")):
+        pytest.skip("Needs the published d/ shards")
+    folder = Path(data) / "c5812b938ab7"
+    if not folder.is_dir():
+        pytest.skip("Needs the 2026-12-28 publication")
+    manifest = orjson.loads((Path(data) / "manifest-2.json").read_bytes())
+    slugs = [entry["slug"] for entry in manifest["lists"]]
+    differences = defaultdict(list)
+    for path in (folder / "d").glob("*.bin"):
+        for row in orjson.loads(gzip.decompress(path.read_bytes())):
+            if slugs[row["l"]] != "lcsh" or "e" not in row:
+                continue
+            found = {slugs[j] for how, _, ends in row["e"] if how in ("same", "close") for j, *_ in ends}
+            old = old_exclusion(row, found)
+            if old != is_lcsh_subdivision_or_untraced(row["k"]):
+                differences[old].append(row["k"])
+    assert {
+        old: (len(keys), sha256("\n".join(sorted(keys)).encode()).hexdigest()) for old, keys in differences.items()
+    } == {
+        True: (4453, "5bf0e97f87f80a41969cf887d86db3005317e33f10a08ee908cf5f25f75c30aa"),
+        False: (2853, "ba05613fadec028baccf6ba428cca967cdc21ad44aac0e8e1affdb5e8ac27e4d"),
+    }
+
+
+def test_primary_names_beat_member_names_and_untrusted_aliases(tmp_path):
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/a": ("Inflationary universe", {"same": "wikidata/a mesh/a fr-topic/a", "close": "eurovoc/b"}),
+            "wikidata/a": ("Inflation", {}, {"a": [["Dubious"]]}),
+            "mesh/a": ("Arts", {}, {"a": [["Inflation"], ["Agency"]]}),
+            "eurovoc/b": ("Agency", {}, {"a": [["Unverified"]]}),
+            "fr-topic/a": ("Cosmology", {}),
+            "lcsh/b": ("Inflation (Finance)", {"same": "fr-topic/b", "broader": "lcsh/finance"}),
+            "lcsh/finance": ("Finance", {}),
+            "fr-topic/b": ("Economics", {}),
+            "lcsh/c": ("Agency (Law)", {"same": "fr-topic/c", "broader": "lcsh/law"}),
+            "lcsh/law": ("Commercial law", {}),
+            "lcsh/roman": ("Agency (Roman law)", {}),
+            "fr-topic/c": ("Contracts", {}),
+            "lcsh/d": ("Art", {"same": "fr-topic/d nalt/d"}),
+            "nalt/d": ("Art", {}),
+            "fr-topic/d": ("Fine art", {}),
+            "lcsh/e": ("Pointer (Dog breed)", {"same": "fr-topic/e", "close": "gnd/e wikidata/e"}),
+            "gnd/e": ("Pointer", {}),
+            "wikidata/e": ("Pointer", {}),
+            "fr-topic/e": ("Dogs", {}),
+            "lcsh/f": ("Arts", {"same": "fr-topic/f"}),
+            "fr-topic/f": ("Humanities", {}),
+        },
+    )
+    groups = group(held)
+    english, foreign = names(held, groups)
+    assert [held.key(groups[english[name]][0][0]) for name in ("inflation", "agency", "art")] == [
+        "lcsh/b",
+        "lcsh/c",
+        "lcsh/d",
+    ]
+    assert not {"dubious", "unverified", "pointer"} & english.keys()
+    assert "pointer" not in foreign
+
+
+def test_bare_headings_beat_aliases_only_for_a_single_supported_sense(tmp_path):
+    targets = {
+        "Fines": ("Fines (Penalties)", "Penalties"),
+        "Warrants": ("Warrants (Law)", "Search warrants"),
+        "Black holes": ("Black holes (Astronomy)", "Gravity"),
+        "Operating systems": ("Operating systems (Computers)", "Software"),
+        "Deep space": ("Deep space (Astronomy)", "Space travel"),
+    }
+    records = {
+        "lcsh/other": ("Other", {"same": "mesh/other fr-topic/other"}),
+        "mesh/other": ("Something else", {}, {"a": [[name] for name in targets]}),
+        "fr-topic/other": ("Miscellany", {}),
+        "lcsh/roman": ("Fines (Penalties) (Roman law)", {}),
+        "lcsh/a": ("Hot springs (Geology)", {"close": "fr-topic/a"}),
+        "lcsh/b": ("Hot spring (Resorts)", {"close": "fr-topic/b"}),
+        "lcsh/c": ("Gas giants (Astronomy)", {"close": "fr-topic/c"}),
+        "lcsh/filtered": ("Gas giant (Fiction)", {}),
+        "lcsh/d": ("White papers (Government)", {"close": "fr-topic/d"}),
+        "lcsh/bare": ("White paper", {}),
+        "lcsh/e": ("Green lights (Signals)", {"close": "fr-topic/e"}),
+        "lcsh/primary": ("Green light", {"close": "fr-topic/f"}),
+        **{f"fr-topic/{k}": (k, {}) for k in "abcdef"},
+    }
+    for i, (name, topic) in enumerate(targets.values()):
+        records[f"lcsh/{i}"] = name, {"close": f"fr-topic/{i}"}
+        records[f"fr-topic/{i}"] = topic, {}
+    held = sample(tmp_path, records)
+    groups = group(held)
+    english, _ = names(held, groups)
+    for bare, (name, _) in targets.items():
+        assert english[fold(bare)] == english[fold(name)]
+    assert not {"hot spring", "gas giant", "white paper"} & english.keys()
+    assert held.key(groups[english["green light"]][0][0]) == "lcsh/primary"
+
+
+@pytest.mark.parametrize(("first", "second"), [("same", "same"), ("same", "close"), ("close", "same")])
+def test_only_two_exact_matches_can_supply_gemet_links_and_definition(tmp_path, first, second):
+    definition = "The science and practice of caring for patients."
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/a": ("Medicine", {first: "eurovoc/e", "close" if first == "same" else "same": "fr-topic/a"}),
+            "fr-topic/a": ("Medicine", {}),
+            "eurovoc/e": ("Medicine", {second: "gemet/g", "group": "eurovoc-group/h"}),
+            "eurovoc-group/h": ("2841 health", {}),
+            "gemet/g": ("Medicine (practice)", {"broader": "gemet/b"}, {"d": definition}),
+            "lcsh/b": ("Health", {"same": "gemet/b fr-topic/b"}),
+            "gemet/b": ("Health", {}),
+            "fr-topic/b": ("Health", {}),
+            "nasa/n": ("Medicine", {"related": "lcsh/b"}, {"d": "Word match only, never use this.", "a": [["Wrong"]]}),
+        },
+    )
+    result = described(held)
+    assert set(result) == {"lcsh/a", "lcsh/b"}
+    row = result["lcsh/a"]
+    assert [held.number["eurovoc"], ["2841 health"]] in row["f"]
+    assert "wrong" not in names(held, group(held))[0]
+    assert "s" not in row
+    if first == second == "same":
+        assert [held.number["gemet"], "g", "Medicine (practice)", "derived_2hop"] in row["m"]
+        assert row["d"] == [definition, held.number["gemet"], "Medicine (practice)"]
+        assert row["w"] == [["lcsh/b", "Health"]]
+    else:
+        assert "w" not in row and "d" not in row
+        assert all(m[3] != "derived_2hop" for m in row["m"])
+
+
+def test_reviewed_topics_keep_unique_redirects_neighbors_and_distinct_parts(tmp_path):
+    records = {
+        "lcsh/a": ("Eggs", {"close": "fr-topic/eggs", "same": "fr-topic/shell"}),
+        "lcsh/b": ("Poultry", {"same": "fr-topic/b"}),
+        "fr-topic/eggs": ("Eggs and egg products", {"related": "fr-topic/b", "regulations": "cfr/1 cfr/2"}),
+        "fr-topic/shell": ("Shell eggs", {"regulations": "cfr/2 cfr/3"}),
+        "fr-topic/b": ("Poultry", {"related": "fr-topic/eggs"}),
+        "fr-thesaurus/1": ("Shell egg", {}, {"a": [["Table eggs"]]}),
+        "cfr/1": ("One", {}),
+        "cfr/2": ("Two", {}),
+        "cfr/3": ("Three", {}),
+    }
+    held = sample(tmp_path, records)
+    result = described(held)
+    assert result["lcsh/a"]["r"] == 3
+    assert result["lcsh/a"]["s"] == [["lcsh/b", "Poultry"]]
+    assert result["lcsh/b"]["s"] == [["lcsh/a", "Eggs"]]
+    english, _ = names(held, group(held))
+    assert english["egg and egg product"] == english["table egg"] == english["egg"]
+    records["lcsh/c"] = "Food", {"close": "fr-topic/eggs"}
+    for other in ("fr-topic/other", "fr-thesaurus/other"):
+        held = sample(tmp_path, records | {other: ("Shell Eggs", {})})
+        english, _ = names(held, group(held))
+        assert "egg and egg product" not in english and "table egg" not in english
+        assert "s" not in described(held)["lcsh/b"]
+
+
+@pytest.mark.parametrize("mode", ["derived_ancestors", "bridge_promote", "direct_only"])
+def test_filtered_parent_policy_preserves_direct_edges_and_reverses(tmp_path, monkeypatch, mode):
+    monkeypatch.setattr(ideas, "HIERARCHY_BRIDGE_MODE", mode)
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/a": ("Chocolate", {"same": "fr-topic/a", "broader": "lcsh/m lcsh/sh00006614"}),
+            "lcsh/b": ("Cocoa butter", {"same": "fr-topic/b", "broader": "lcsh/m lcsh/p lcsh/sh00006614"}),
+            "lcsh/m": ("Cocoa products", {"broader": "lcsh/m2"}),
+            "lcsh/m2": ("Plant foods", {"broader": "lcsh/p lcsh/m"}),
+            "lcsh/p": ("Plant products", {"same": "fr-topic/p", "broader": "lcsh/r"}),
+            "lcsh/r": ("Products", {"same": "fr-topic/r"}),
+            "lcsh/sh00006614": ("Medicine", {}),
+            **{f"fr-topic/{i}": (i, {}) for i in "abpr"},
+        },
+    )
+    result = described(held)
+    assert "lcsh/sh00006614" not in result and "lcsh/m2" not in result
+    assert ["lcsh/p", "Plant products"] in result["lcsh/b"]["w"]
+    assert ["lcsh/b", "Cocoa butter"] in result["lcsh/p"]["v"]
+    if mode == "derived_ancestors":
+        assert result["lcsh/a"]["w"] == [["lcsh/p", "Plant products", "Cocoa products"]]
+        assert ["lcsh/a", "Chocolate", "Cocoa products"] in result["lcsh/p"]["v"]
+    elif mode == "bridge_promote":
+        assert result["lcsh/a"]["w"] == [["lcsh/m", "Cocoa products"]]
+        assert len(result["lcsh/m"]["v"]) == 2
+    else:
+        assert "lcsh/m" not in result and "w" not in result["lcsh/a"]
+
+
+def test_mesh_bridge_and_lower_authority_cycle_repair(tmp_path):
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/a": ("A", {"same": "fr-topic/a mesh/a", "broader": "lcsh/b"}),
+            "lcsh/b": ("B", {"same": "fr-topic/b mesh/b"}),
+            "lcsh/c": ("C", {"same": "fr-topic/c mesh/c"}),
+            "mesh/a": ("A", {}),
+            "mesh/b": ("B", {"broader": "mesh/a mesh/m"}),
+            "mesh/m": ("Missing", {"broader": "mesh/c"}),
+            "mesh/c": ("C", {}),
+            "fr-topic/a": ("A", {}),
+            "fr-topic/b": ("B", {}),
+            "fr-topic/c": ("C", {"broader": "fr-topic/a"}),
+        },
+    )
+    result = described(held)
+    assert result["lcsh/a"]["w"] == [["lcsh/b", "B"]]
+    assert result["lcsh/b"]["w"] == [["lcsh/c", "C", "Missing"]]
+    assert result["lcsh/c"]["v"] == [["lcsh/b", "B", "Missing"]]
+    assert "w" not in result["lcsh/c"] and "v" not in result["lcsh/a"]
+    near = neighbors(held, group(held))
+    assert not _iterative_tarjan_sccs({n: list(row["w"]) for n, row in enumerate(near)})
+
+
+def test_direct_mesh_witness_keeps_the_derived_lcsh_direction_without_a_via(tmp_path):
+    # If both directions were ranked as MeSH, the earlier A -> B would win.
+    held = sample(
+        tmp_path,
+        {
+            "lcsh/a": ("A", {"same": "fr-topic/a mesh/a"}),
+            "lcsh/b": ("B", {"same": "fr-topic/b mesh/b", "broader": "lcsh/m"}),
+            "lcsh/m": ("Missing", {"broader": "lcsh/a"}),
+            "mesh/a": ("A", {"broader": "mesh/b"}),
+            "mesh/b": ("B", {"broader": "mesh/a"}),
+            "fr-topic/a": ("A", {}),
+            "fr-topic/b": ("B", {}),
+        },
+    )
+    result = described(held)
+    assert result["lcsh/b"]["w"] == [["lcsh/a", "A"]]
+    assert result["lcsh/a"]["v"] == [["lcsh/b", "B"]]
+    assert "w" not in result["lcsh/a"] and "v" not in result["lcsh/b"]
+
+
+def test_every_kept_child_has_a_way_back_even_at_large_hubs(tmp_path):
+    records = {"lcsh/h": ("Hub", {"same": "fr-topic/h"}), "fr-topic/h": ("Hub", {})}
+    for i in range(130):
+        records[f"lcsh/{i}"] = str(i), {"broader": "lcsh/h", "same": f"fr-topic/{i}"}
+        records[f"fr-topic/{i}"] = str(i), {}
+    result = described(sample(tmp_path, records))
+    assert len(result["lcsh/h"]["v"]) == 130
+    assert all(result[k]["w"] == [["lcsh/h", "Hub"]] for k, _ in result["lcsh/h"]["v"])
+
+
+def test_puzzles_ignore_one_way_shortcuts_and_never_revisit_an_idea():
+    near = [{"w": links} for links in ([1, 3], [0, 2], [1, 3], [2])]
+    paths = puzzles(near, {"coffee": 0, "jazz": 3})
+    assert paths
+    for path in paths:
+        assert len(path) == len(set(path)) == 4
+        assert all(j in near[i]["w"] and i in near[j]["w"] for i, j in pairwise(path))
+
+
+def test_key_budget_splits_only_foreign_names_and_removes_stale_folders(tmp_path, monkeypatch):
+    sample(
+        tmp_path,
+        {
+            "lcsh/a": ("Coffee", {"same": "fr-topic/a gnd/a"}),
+            "fr-topic/a": ("Coffee", {}),
+            "gnd/a": ("Kaffee", {}),
+        },
+    )
+    monkeypatch.setattr(ideas, "KEY_FILES", 2)
+    folder = tmp_path / "v"
+    (folder / "ideas-old").mkdir()
+    (folder / "ideas-not-a-directory").touch()
+    monkeypatch.setattr(ideas, "SPLIT_KEYS_AT", 1)
+    add_ideas(tmp_path)
+    info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
+    assert info["foreignKeyFiles"] == info["keyFiles"] == 2
+    assert not (folder / "ideas-old").exists() and (folder / "ideas-not-a-directory").is_file()
+
+    def hashes(directory):
+        return {
+            (a, b)
+            for shard in (folder / info["at"] / directory).glob("*.bin")
+            for a, b, _ in struct.iter_unpack("<III", gzip.decompress(shard.read_bytes()))
+        }
+
+    assert hashes("k") == {place("lcsh/a"), place("=coffee")}
+    assert hashes("kf") == {place("~kaffee")}
+    old = folder / info["at"]
+    monkeypatch.setattr(ideas, "SPLIT_KEYS_AT", 2_300_000)
+    add_ideas(tmp_path)
+    info = orjson.loads((tmp_path / "manifest-2.json").read_bytes())["ideas"]
+    assert "foreignKeyFiles" not in info and not old.exists()
+    assert place("~kaffee") in hashes("k") and not hashes("kf")
+
+
+@pytest.mark.parametrize("failure", ["shard", "manifest"])
+def test_failed_rebuild_keeps_the_published_manifest_and_shards(tmp_path, monkeypatch, failure):
+    sample(tmp_path, {"lcsh/a": ("Coffee", {"same": "fr-topic/a"}), "fr-topic/a": ("Coffee", {})})
+    monkeypatch.setattr(ideas, "KEY_FILES", 2)
+    add_ideas(tmp_path)
+    manifest = tmp_path / "manifest-2.json"
+    before = manifest.read_bytes()
+    old = tmp_path / "v" / orjson.loads(before)["ideas"]["at"]
+    published = {p: p.read_bytes() for p in old.rglob("*.bin")}
+    monkeypatch.setattr(ideas, "KEY_FILES", 3)  # new content hash
+    replace = Path.replace
+
+    def interrupt(path, target):
+        if (failure == "manifest" and target == manifest) or (failure == "shard" and target.name == "paths.bin"):
+            raise OSError("interrupted")
+        return replace(path, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "replace", interrupt)
+        with pytest.raises(OSError, match="interrupted"):
+            add_ideas(tmp_path)
+    assert manifest.read_bytes() == before
+    assert all(p.read_bytes() == data for p, data in published.items())
+    add_ideas(tmp_path)
+    new = tmp_path / "v" / orjson.loads(manifest.read_bytes())["ideas"]["at"]
+    assert not old.exists() and (new / "k/2.bin").is_file()
