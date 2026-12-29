@@ -1,9 +1,13 @@
 import gzip
 import json
+import os
 from collections import Counter, defaultdict
+from pathlib import Path
 
+import pytest
 from ties import DEPARTMENTS, SUBJECT_DEPARTMENTS, SUBJECT_PARTS, add_ties, top, wide
-from write import pack
+from write import MANIFEST_FILE, pack
+from writers import read_review
 
 
 def test_the_top_of_a_line_is_its_department_even_when_the_line_loops():
@@ -76,9 +80,14 @@ def test_the_same_writers_count_once_for_landmark_authorities():
         ]
     ]
     up = {"agency/forest-service": "agency/agriculture-department"}
-    assert old_wide(parts, up) - wide(parts, up) == {"eo/13559", "law/89-665"}
-    assert wide(parts, up) == {"usc/5-552"}
-    assert "law/89-665" in wide([*parts, ["agency/another", "law/89-665"]], up)
+    assert wide(parts, up) == old_wide(parts, up) == {"eo/13559", "law/89-665", "usc/5-552"}
+    homes = up | {
+        f"ecfr-agency/{slug}": f"agency/{home}"
+        for slug, row in read_review().items()
+        if (home := row["same"] or row["writer"])
+    }
+    assert wide(parts, homes) == {"usc/5-552"}
+    assert "law/89-665" in wide([*parts, ["agency/another", "law/89-665"]], homes)
 
 
 def test_subjects_must_exceed_both_cutoffs():
@@ -113,3 +122,97 @@ def test_the_binary_counts_range_members_but_keeps_them_out_of_named_links(tmp_p
     [index] = data["wide"]
     assert data["things"][index][0] == "usc/31-3802"
     assert all(index not in named and inside == [index] for _, _, named, inside in data["parts"])
+
+
+def test_reviewed_writers_and_acronyms_are_in_the_current_manifest_only(tmp_path):
+    path = tmp_path / MANIFEST_FILE
+    old = tmp_path / "manifest-2.json"
+    old.write_text("stale")
+    slugs = ("agency", "ecfr-agency", "cfr")
+    path.write_text(json.dumps({"version": "v", "firsts": [0], "lists": [{"slug": name} for name in slugs]}))
+    epa = "environmental-protection-agency"
+    office = "office-of-secretary-of-labor"
+    name = "Environmental Protection Agency"
+    rows = [
+        {"l": 0, "k": epa, "n": name, "c": "EPA"},
+        {
+            "l": 1,
+            "k": epa,
+            "n": name,
+            "e": [["parent", [0], [[1, "other", "Old parent"]]], ["same", [1], [[0, epa, name]]]],
+        },
+        {"l": 0, "k": "labor-department", "n": "Labor Department", "c": "DOL"},
+        {
+            "l": 1,
+            "k": office,
+            "n": "Office of Secretary of Labor",
+            "e": [
+                ["parent", [0], [[1, "labor-department", "Department of Labor"]]],
+            ],
+        },
+        {"l": 1, "k": "federal-aviation-administration", "n": "Federal Aviation Administration"},
+        {"l": 2, "k": "40-112", "n": "Oil pollution prevention", "e": [["writtenby", [0], [[1, epa, name]]]]},
+    ]
+    pack(tmp_path / "v/d/0.bin", json.dumps(rows).encode())
+    add_ties(tmp_path)
+    data = json.loads(gzip.decompress((tmp_path / "v" / (json.loads(path.read_text())["ties"] + ".bin")).read_bytes()))
+    things = data["things"]
+    assert old.read_text() == "stale"
+    assert len(data["up"]) == len(dict(data["up"])) == 2
+    assert {(things[a][0], things[b][0]) for a, b in data["up"]} == {
+        (f"ecfr-agency/{epa}", f"agency/{epa}"),
+        (f"ecfr-agency/{office}", "ecfr-agency/labor-department"),
+    }
+    assert [(things[a][0], things[b][0]) for a, b in data["writers"]] == [
+        (f"ecfr-agency/{office}", "agency/labor-department")
+    ]
+    assert [f"agency/{epa}", "Environmental Protection Agency", "EPA"] in things
+    assert ["agency/labor-department", "Labor Department", "DOL"] in things
+    assert things[data["parts"][0][2][0]] == [f"ecfr-agency/{epa}", "Environmental Protection Agency"]
+    assert not any("aviation" in key for key, *_ in things)  # No invented endpoint for a list omitted at build time.
+
+
+@pytest.mark.skipif(not os.getenv("EXPLORER_DATA"), reason="Set EXPLORER_DATA to the full index")
+def test_every_published_parent_is_a_record_edge():
+    out = Path(os.environ["EXPLORER_DATA"])
+    manifest = json.loads((out / MANIFEST_FILE).read_bytes())
+    folder = out / manifest["version"]
+
+    def read(name):
+        return gzip.decompress((folder / f"{name}.bin").read_bytes())
+
+    slugs = [entry["slug"] for entry in manifest["lists"]]
+    agencies = {slugs.index(slug) for slug in ("agency", "ecfr-agency")}
+    lists = read("lists")
+    starts = [*manifest["firsts"], len(lists)]
+    parents, identities = {}, set()
+    for i, start in enumerate(starts[:-1]):
+        if agencies.isdisjoint(lists[start : starts[i + 1]]):
+            continue
+        for row in json.loads(read(f"d/{i}")):
+            if row["l"] not in agencies:
+                continue
+            key = f"{slugs[row['l']]}/{row['k']}"
+            for group, _, links in row.get("e", []):
+                for number, local, *_ in links:
+                    if number not in agencies:
+                        continue
+                    target = f"{slugs[number]}/{local}"
+                    if group == "parent":
+                        assert key not in parents
+                        parents[key] = target
+                    elif group == "same":
+                        identities.add((key, target))
+
+    data = json.loads(read(manifest["ties"]))
+    keys = [key for key, *_ in data["things"]]
+    review = read_review()
+    same, writers = (
+        {f"ecfr-agency/{k}": f"agency/{row[field]}" for k, row in review.items() if row[field]}
+        for field in ("same", "writer")
+    )
+    assert len(parents) == 389 and len(parents.keys() - same.keys()) == 264
+    assert len(same) == 261 and same.items() <= identities
+    assert len(data["up"]) == 525 and len(data["writers"]) == len(writers) == 42
+    assert {keys[a]: keys[b] for a, b in data["up"]} == parents | same
+    assert {keys[a]: keys[b] for a, b in data["writers"]} == writers

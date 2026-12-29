@@ -75,6 +75,26 @@ export function citation(text: string): string[] {
   return [];
 }
 
+/** Sørensen-Dice similarity of adjacent letter pairs, counting repeated pairs only once per occurrence. */
+export function dice(a: string, b: string): number {
+  if (a.length < 2 || b.length < 2) return 0;
+  const pairs = new Map<string, number>();
+  for (let i = 1; i < a.length; i++) {
+    const pair = a.slice(i - 1, i + 1);
+    pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
+  }
+  let shared = 0;
+  for (let i = 1; i < b.length; i++) {
+    const pair = b.slice(i - 1, i + 1);
+    const count = pairs.get(pair);
+    if (count) {
+      shared++;
+      pairs.set(pair, count - 1);
+    }
+  }
+  return 2 * shared / (a.length + b.length - 2);
+}
+
 const singular = (word: string) =>
   word.length > 4 && word.endsWith('ies') ? `${word.slice(0, -3)}y`
   : word.length > 3 && word.endsWith('s') && !/(ss|us|is)$/.test(word) ? word.slice(0, -1)
