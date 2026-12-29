@@ -92,3 +92,18 @@ export function forms(word: string): string[] {
   const plural = /[^aeiou]y$/.test(word) ? word.slice(0, -1) + 'ies' : word + 's';
   return [word, plural, ...(word.endsWith('o') ? [word + 'es'] : [])];
 }
+
+/** What is left of a word without its ending, so that "evict" and "evicted" meet "evictions". Not "ing",
+ * because molding is not mold. Null for a word too short to cut. */
+export function stem(word: string): string | null {
+  const cut = fold(word).replace(/(?:ion|ed)$/, '');
+  return cut.length > 3 ? cut : null;
+}
+
+/** Whether a title has every word of the text, in one spelling or another. */
+export function titled(text: string, title: string): boolean {
+  const said = tokens(title);
+  const words = new Set(said);
+  const stems = new Set(said.map(stem));
+  return tokens(text).every((word) => forms(word).some((form) => words.has(form)) || (stem(word) !== null && stems.has(stem(word))));
+}

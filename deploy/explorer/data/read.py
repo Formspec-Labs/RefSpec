@@ -5,6 +5,7 @@ import json
 import lzma
 import re
 import sqlite3
+import sys
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from contextlib import closing
@@ -16,11 +17,15 @@ from text import tokens
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+from refspec.section_laws import section_laws
+
 USC = ROOT / "research/evidence/usc-section-oracle-2026-08-24"
 ACTS = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
 DISPOSITIONS = ROOT / "research/evidence"
 NAMES = ROOT / "research/evidence/usc-names-and-rewrites-2026-12-26"
 LAWS = ROOT / "research/evidence/public-laws-2026-12-27"
+ACT_NAMES = ROOT / "research/evidence/law-names-and-house-rules-2026-12-29/names.tsv"
 REFERENCES = ROOT / "research/evidence/usc-section-references-2026-12-27/references.parquet"
 # The day of the House's files, which run through Public Law 119-102.
 CODE_DATE = "2026-08-24"
@@ -647,6 +652,12 @@ def clean_popular_section(section):
     return section
 
 
+def read_act_names():
+    """Names of acts that a reader checked. Each row covers a whole law, one of its titles, or some of its sections."""
+    with ACT_NAMES.open(encoding="utf8") as file:
+        return list(csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
 def read_laws(db, records):
     """Every public law since 1957, older laws from the popular names index and Table III, and the U.S. Code they fill.
 
@@ -685,6 +696,7 @@ def read_laws(db, records):
         newest[key].append(place)
     sections |= {key: places for key, places in newest.items() if key not in sections}
     enacted = read_enacted()
+    checked = {row["law"]: row["name"] for row in read_act_names() if row["name"] and not row["part"]}
     row_of = {}
     for key in sorted(set(sections) | set(called) | set(enacted)):
         first = {(t, base) for act, t, s, _ in sections.get(key, []) if act in ("1", "1(a)") for base in bases(s)}
@@ -701,7 +713,7 @@ def read_laws(db, records):
         # A name from a later volume says nothing of a chapter that the table does not list, and little beside others.
         dated = [one for one in known if ":" not in key or one[0] <= LAST_CHAPTERS or one[0] == UNPRINTED]
         named = [(*one[:4], where[one[4]]) for one in dated or (known if key in sections else ())]
-        title = None if twice else own_name(named, start, own, first)
+        title = checked.get(key) or (None if twice else own_name(named, start, own, first))
         # One short title is printed whole, as 'Guiding … Act" or the "GENIUS Act'.
         title = title or (law and law["short_title"].partition('"')[0]) or law_name(key)
         # For some laws GovInfo gives the title of an inner part.
@@ -1081,6 +1093,11 @@ def read_code_sections(db, records, laws):
             return [place.lower()]
         first, last = map(section_order, ends)
         return [section for at, section in renamed[title] if first <= at <= last]
+
+    for (title, section), found in section_laws().items():
+        row, law = records.at(f"usc/{title}-{section.replace(' ', '_')}"), laws.get(found.law)
+        if row and law:
+            row["x"]["of"] = [f"law/{law['local']}", found.name or law_name(found.law), found.also, found.act_section]
 
     acts = read_title5_acts()
     for key, row in laws.items():

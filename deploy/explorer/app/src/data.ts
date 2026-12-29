@@ -1,4 +1,4 @@
-import { citation, fold, forms, place as filed, tokens, yearOnly } from './text.ts';
+import { citation, fold, forms, place as filed, stem, tokens, yearOnly } from './text.ts';
 
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
@@ -46,6 +46,10 @@ export interface Extra {
   /** The last edition with a CFR part that is not in force, or the date of the index that alone names it. */
   gone?: string; indexed?: boolean;
   authority?: [text: string, scope: string | null, origin: string | null, date: string];
+  /** The act that a Code section is part of. The name falls back on the law's number. */
+  of?: [key: string, name: string, also: string, act: string];
+  /** The acts that a CFR part's cited Code sections are part of, the most cited first. */
+  acts?: [key: string, name: string, also: string, sections: string[]][];
   signed?: string; president?: string; cite?: string; closed?: [date: string, scope: string, url: string];
   /** The laws that an agency's rules cite most, each with the number of its parts that cite it. */
   behind?: [key: string, label: string, parts: number][];
@@ -261,15 +265,17 @@ export function pickWordFiles(wordStarts: string[], word: string, cap = 12): num
 }
 
 /** The most used word that is spelled almost like this one and starts the same way. */
-async function nearest(word: string): Promise<string | null> {
+export async function nearest(word: string): Promise<string | null> {
   if (word.length < 4 || /\d/.test(word)) return null;
+  // Two letters off is another word when the word is short: "evict" is not "event".
+  const most = word.length > 6 ? 2 : 1;
   let best: [number, number, string] | null = null;
   const files = await Promise.all(pickWordFiles(manifest.words, word).map((i) => words(i)));
   for (const { head } of files) {
     for (const [other, uses] of head) {
       if (/\d/.test(other)) continue;
-      const far = distance(word, other, 2);
-      if (far && far <= 2 && uses > 2) {
+      const far = distance(word, other, most);
+      if (far && far <= most && uses > 2) {
         const score = far * 4 - Math.log2(uses);
         if (!best || score < best[0]) best = [score, uses, other];
       }
@@ -283,7 +289,6 @@ export interface Results {
   exact: number[];
   all: number[];
   missing: string[];
-  suggestion: string | null;
 }
 
 /** Resolve only citations that exist in this release. A shared first page can name several laws. */
@@ -323,7 +328,7 @@ export async function additionalHits<T extends { key: string }>(live: T[], numbe
 
 export async function search(text: string): Promise<Results> {
   const split = tokens(text);
-  if (!split.length || yearOnly(text)) return { exact: [], all: [], missing: [], suggestion: null };
+  if (!split.length || yearOnly(text)) return { exact: [], all: [], missing: [] };
   const [cited, exact, sets] = await Promise.all([
     citedRecords(text), exactNames(split),
     Promise.all(split.map((word, i) => holding(word, i === split.length - 1))),
@@ -338,12 +343,27 @@ export async function search(text: string): Promise<Results> {
   }
   const all = [...first, ...tiers.flatMap((tier) => tier.sort((a, b) => a - b))];
   const missing = split.filter((_, i) => !sets[i].all.size);
-  let suggestion = null;
-  if (missing.length) {
-    const fixed = await Promise.all(split.map(async (word) => (missing.includes(word) ? nearest(word) : word)));
-    if (fixed.every(Boolean)) suggestion = fixed.join(' ');
+  return { exact: [...first], all, missing };
+}
+
+/** Whether any record in English says this word. A longer word that starts with it does not count. */
+export async function known(word: string) {
+  const [{ all }, lists] = await Promise.all([holding(word, false), listsOfAll()]);
+  return [...all].some((n) => !abroad(lists[n]));
+}
+const FOREIGN = new Set(['ndl', 'ndl-name', 'gnd', 'rameau', 'bne', 'bncf', 'yso', 'umthes']);
+export const abroad = (list: number) => FOREIGN.has(manifest.lists[list].slug);
+
+/** The most used word with the same stem: "eviction" for "evicted". */
+export async function related(word: string): Promise<string | null> {
+  const root = stem(word);
+  if (!root) return null;
+  let best: [string, number] | null = null;
+  const first = Math.max(0, place(manifest.words, root));
+  for (let f = first; f < Math.min(first + PREFIX_FILES, manifest.words.length); f++) {
+    for (const [other, uses] of (await words(f)).head) if (other !== word && stem(other) === root && (!best || uses > best[1])) best = [other, uses];
   }
-  return { exact: [...first], all, missing, suggestion };
+  return best?.[0] ?? null;
 }
 
 /** The list that each record is in, by record number. */

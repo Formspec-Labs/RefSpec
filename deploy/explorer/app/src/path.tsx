@@ -5,7 +5,7 @@ import { StepName, Tags } from './idea.tsx';
 import { url, useLoad, useTitle, Wait } from './ui.tsx';
 import { many } from './words.ts';
 
-export const Goal = ({ from, to }: { from: string; to: string }) => (
+const Goal = ({ from, to }: { from: string; to: string }) => (
   <p class="goal"><b>{from}</b><svg viewBox="0 0 90 24" role="img" aria-label="to"><path d="M2 12h84M76 3l10 9-10 9" /></svg><b>{to}</b></p>
 );
 
@@ -185,7 +185,7 @@ function Game({ best, next, custom }: { best: Near[]; next: () => void; custom?:
         {won || shown ? (
           <h2>{shown ? `The short way takes ${many(least, 'step')}.` : steps <= least ? `${many(steps, 'step')}. Nobody can beat that.` : `You made it in ${many(steps, 'step')}. The shortest way takes ${least}.`}</h2>
         ) : (
-          <p class="quiet">{steps > 0 && `${many(steps, 'step')} so far. `}It can be done in {least}.</p>
+          <p class="quiet">{steps > 0 && `${many(steps, 'step')} so far. `}Shortest: {many(least, 'step')}.</p>
         )}
       </div>
       {won || shown ? (

@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { cites, connect, linkOf, namedAuthorities, offers, openers, suggest, type Answer } from './src/connect.ts';
 import { manifest, record, start } from './src/data.ts';
+import type { Topic } from './src/ideas.ts';
+import { meanings, tries } from './src/tries.ts';
 import { TIES } from './src/words.ts';
 
 const data = process.env.EXPLORER_DATA ?? 'site-data';
@@ -217,4 +219,54 @@ test('shared authorities require named links, even when a range also overlaps', 
   assert.equal(range.found.kind, 'range');
   assert.ok(middles(range.found).includes('usc/20-1684'));
   assert.equal(namedAuthorities(range).size, 0);
+});
+
+test('the front page and the connection page state the ties between the EPA and the Clean Water Act', { skip }, async () => {
+  const found = await ask(EPA, WATER);
+  assert.ok(found.kind === 'regulations');
+  // These numbers are printed in ui.tsx and connected.tsx.
+  assert.deepEqual([found.ways.length, found.cited], [106, 30]);
+});
+
+test('everyday words lead to subjects and to regulations that use another word', { skip }, async () => {
+  const names = (topics: Topic[] = []) => topics.map(([, name]) => name);
+  const found = async (text: string) => {
+    const { idea, second } = await meanings(text);
+    return [names(idea?.t), names(second?.t), names(idea?.o), (idea?.p ?? []).map(([part]) => part)];
+  };
+  assert.deepEqual(await found('dogs'), [[], [], ['Pets', 'Animals'], []]);
+  assert.deepEqual((await found('vaccines')).slice(0, 3), [['Immunization'], [], []]);
+  assert.deepEqual((await found('salt'))[2], ['Chemicals']);
+  assert.deepEqual((await found('hearing aids'))[2], ['Medical devices']);
+  assert.deepEqual((await found('chicken'))[2], ['Poultry and poultry products']);
+  assert.deepEqual((await found('allergies'))[2], ['Diseases']);
+  assert.ok((await found('drones'))[3].includes('14-107'));
+  assert.deepEqual((await found('baby formula'))[3].sort(), ['21-106', '21-107']);
+  assert.deepEqual((await found('food stamps'))[0], ['Supplemental Nutrition Assistance Program']);
+  assert.deepEqual((await found('kids'))[0], ['Infants and children']);
+  // Medicine is a field first, and it has no regulations. It is also another name for drugs.
+  assert.deepEqual((await found('medicine')).slice(0, 3), [[], ['Drugs'], []]);
+  assert.deepEqual((await found('electricity'))[2], []);
+  // Not the German for day.
+  assert.deepEqual((await found('tag')).flat(), []);
+  assert.deepEqual((await found('zzzz')).flat(), []);
+});
+
+test('a question that finds nothing offers only words that do', { skip }, async () => {
+  assert.deepEqual(await tries('is it illegal to rip the tag off my mattress', true), ['mattress']);
+  assert.deepEqual(await tries('can my landlord evict me', true), ['evict']);
+  assert.deepEqual(await tries('evicted', true), ['eviction']);
+  assert.deepEqual(await tries('do food stamps cover pizza', true), ['food stamps']);
+  assert.deepEqual(await tries('how much sugar can be in cereal', true), ['sugar', 'cereal']);
+  assert.ok(!(await tries('why is gas so expensive', true)).includes('extensive'));
+  assert.deepEqual(await tries('expensive', true), []);
+  assert.deepEqual(await tries('salt', true), []);
+  assert.deepEqual(await tries('matress', true), ['mattress']);
+  // Half of a name means something else, and so does a word for what someone does.
+  assert.deepEqual(await tries('hearing aids', true), []);
+  assert.deepEqual(await tries('hot dog', true), []);
+  assert.deepEqual(await tries('can my boss fire me', true), []);
+  assert.deepEqual(await tries('who checks my elevator', true), []);
+  assert.deepEqual(await tries('can I bring my dog on a plane', true), ['dog', 'plane']);
+  assert.deepEqual(await tries('zzqx', false), []);
 });

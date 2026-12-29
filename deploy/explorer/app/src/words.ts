@@ -3,15 +3,15 @@ import type { Group, Source } from './data.ts';
 
 export interface Question { path: string; icon: string; ask: string; hint: string; box: string; go?: string; lists: string[]; none: string; try: [key: string, label: string][] }
 export const QUESTIONS: Question[] = [
-  { path: '/agency/', icon: 'agencies', ask: 'What happened to an agency?', hint: 'See renames, splits and mergers, with dates', box: 'Agency name or initials', lists: ['agency', 'court'], none: 'No agency or court has that name.',
-    try: [['agency/minerals-management-service', 'Minerals Management Service'], ['agency/immigration-and-naturalization-service', 'Immigration and Naturalization Service'], ['agency/thrift-supervision-office', 'Thrift Supervision Office'], ['agency/environmental-protection-agency', 'Environmental Protection Agency']] },
+  { path: '/rules/', icon: 'regulations', ask: 'Which regulations cover a subject?', hint: 'Such as oil pollution, food labeling or student aid', box: 'Subject, such as oil pollution', lists: ['fr-topic'], none: 'The Federal Register has no subject with that name.',
+    try: [['fr-topic/019fc4eb-9000-7eaf-aab4-a008922ac327', 'Oil pollution'], ['fr-topic/019fc4eb-9000-7ba4-befc-672a360c3815', 'Water supply'], ['fr-topic/019fc4eb-9000-7a64-bca1-d6de76bfc007', 'Food labeling'], ['fr-topic/019fc4eb-9000-7396-93ca-4c9595ee7c43', 'Student aid']] },
   { path: '/writes/', icon: 'regulations', ask: 'Which regulations does an agency write?', hint: 'Pick an agency and get its rules and the laws behind them', box: 'Agency name or initials', lists: ['agency', 'ecfr-agency'], none: 'No agency has that name.',
     try: [['agency/environmental-protection-agency', 'Environmental Protection Agency'], ['agency/food-and-drug-administration', 'Food and Drug Administration'], ['agency/federal-aviation-administration', 'Federal Aviation Administration'], ['agency/national-park-service', 'National Park Service']] },
-  { path: '/rules/', icon: 'regulations', ask: 'Which regulations cover a subject?', hint: 'Pick a subject and get the parts of the CFR', box: 'Subject, such as oil pollution', lists: ['fr-topic'], none: 'The Federal Register has no subject with that name.',
-    try: [['fr-topic/019fc4eb-9000-7eaf-aab4-a008922ac327', 'Oil pollution'], ['fr-topic/019fc4eb-9000-7ba4-befc-672a360c3815', 'Water supply'], ['fr-topic/019fc4eb-9000-7a64-bca1-d6de76bfc007', 'Food labeling'], ['fr-topic/019fc4eb-9000-7396-93ca-4c9595ee7c43', 'Student aid']] },
-  { path: '/why/', icon: 'laws', ask: 'What law allows this regulation?', hint: 'See the authority that each CFR part cites', box: 'Name or number, such as 40 CFR 112', lists: ['cfr'], none: 'No CFR part here has that name or number.',
+  { path: '/agency/', icon: 'agencies', ask: 'What happened to an agency?', hint: 'See renames, splits and mergers, with dates', box: 'Agency name or initials', lists: ['agency', 'court'], none: 'RefSpec has no agency or court by that name.',
+    try: [['agency/minerals-management-service', 'Minerals Management Service'], ['agency/immigration-and-naturalization-service', 'Immigration and Naturalization Service'], ['agency/thrift-supervision-office', 'Thrift Supervision Office'], ['agency/customs-service', 'Customs Service']] },
+  { path: '/why/', icon: 'laws', ask: 'What law allows this regulation?', hint: 'See the laws that each regulation cites', box: 'Name or number, such as 40 CFR 112', lists: ['cfr'], none: 'No CFR part here has that name or number.',
     try: [['cfr/40-112', '40 CFR 112, oil pollution prevention'], ['cfr/21-101', '21 CFR 101, food labeling'], ['cfr/29-1910', '29 CFR 1910, workplace safety'], ['cfr/14-107', '14 CFR 107, small drones']] },
-  { path: '/code/', icon: 'ids', ask: 'What is this code or number?', hint: 'Paste it and see what it could be', box: 'Paste a code or number', go: 'Check', lists: [], none: 'No record or ID format here fits that.', try: [] },
+  { path: '/code/', icon: 'ids', ask: 'What is this code or number?', hint: 'Such as 01001 or 0970-AD30', box: 'Paste a code or number', go: 'Check', lists: [], none: 'No record or ID format here fits that.', try: [] },
   { path: '/law/', icon: 'laws', ask: 'Where did a law end up in the U.S. Code?', hint: 'Use its popular name, such as Obamacare', box: 'Popular name or public law number', lists: ['law'], none: 'No law here has that name.',
     try: [['law/111-148', 'Patient Protection and Affordable Care Act'], ['law/116-136', 'CARES Act'], ['law/107-56', 'USA PATRIOT Act'], ['law/104-191', 'HIPAA']] },
 ];
@@ -22,7 +22,7 @@ export const COLLECTIONS: [id: string, name: string, about: string][] = [
   ['subjects', 'Subjects', 'Library, health and science lists'],
   ['codes', 'Codes and categories', 'Industries, budgets, grants, elections'],
   ['ids', 'ID numbers', 'What each kind looks like'],
-  ['world', 'Other countries’ lists', 'Terms that match a US subject'],
+  ['world', 'More subject lists', 'In other languages, and more from the US'],
 ];
 
 export const GROUPS: Record<Group, string> = {

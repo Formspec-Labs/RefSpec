@@ -7203,7 +7203,8 @@ build, so a new edition is reviewed instead of guessed.
 
 All reviewers were Claude models, so these matches do not meet the gate's rule
 of two model families. They stay in the explorer. No Atlas mapping release,
-pack or bundle carries them.
+pack or bundle carries them. REF-105 added them to the DDK catalog as a table
+that says a model made them.
 
 <a id="ref-093"></a>
 ## REF-093 — Two records connect through one regulation, not through the shortest chain
@@ -7466,3 +7467,51 @@ The tests hold the examples it found.
   is one: the later order's note says "in part", but its own note says both "revoked in part" and "superseded" (Mike,
   2026-12-27). Orders 7543, 7729, 7826, 8016 and 11182 stay `changed`, because the later order's note says "in part".
 - Text that moved between Code sections says at both ends whether it was the section or a note under it.
+
+<a id="ref-105"></a>
+## REF-105 — RefSpec, not the website, says which subjects are near each other
+
+On 2026-12-29 Mike asked that new work on the explorer go into RefSpec itself and not only into the website. That is the
+split of REF-100. Two facts behind the subject question lived only in the site.
+
+- The catalog gets `subject-headings`: the 1,002 reviewed matches of REF-092 between Federal Register topics and Library
+  of Congress headings. It follows `ecfr-agencies`, which also holds matches by Claude models: a table of its own, marked
+  as made by a model, with the way each match was agreed in `match_basis`. REF-092's reason still keeps the matches out
+  of every Atlas mapping release.
+- `deploy/explorer/data/ideas.py` now works out, for each thing, which topics its regulations are filed under, which others
+  to try, and which regulations use another name for it. The page only shows them.
+  - The Federal Register's thesaurus counts: it sends "Vaccines" to Immunization, so vaccines lead to its 10 regulations.
+  - Others come from one step up the hierarchy. The first version also took everything beside a thing and put the shortest
+    lists first, so vaccines led to Coffee. Two steps up led medicine to Scientists, so that far counts only when two routes
+    meet, as at Medical devices for hearing aids, or when the step between shares a word with either end. A neighbor stays
+    only when a publisher gives it a name that holds the thing's own, as "Companion dogs" is a name for Pets.
+  - A name can have a second meaning with regulations: medicine is a field with none, and also another name for Drugs. These
+    names are kept apart, so /read/ never marks a word in a text by them.
+  - "Drones" reaches 14 CFR 107 because EuroVoc also calls them "unmanned aircraft", which is in its title. A name of one word
+    counts only when it is the heading, because "Regulation" is another name for Social control.
+  - All of this needs the libraries' lists, which the checkout does not hold, so the catalog has no table of it.
+
+"Mattresses" finds its three regulations by the words of their headings, which are in `cfr-parts`. That is a search and not
+a link: the Federal Register files no regulation under its topic "Mattresses and mattress pads", and RefSpec does not say
+that it does.
+
+<a id="ref-106"></a>
+## REF-106 — A Code section names the act it is part of
+
+On 2026-12-29 Mike asked that the explorer name the law behind a regulation, and that the answer be in RefSpec itself.
+40 CFR 112 printed "33 U.S.C. § 1251" and never said Clean Water Act.
+
+- The act is the first law in the section's source credit. Laws after it only added or amended the section. `section_laws()`
+  in `src/refspec/section_laws.py` gives it for 33,221 sections, and the catalog publishes it as `usc-section-laws`. The
+  explorer reads the same data.
+- A name of a whole law is the one that REF-095's reader finds. It is wrong for a law whose titles are acts of their own:
+  Pub. L. 90-321 holds the Truth in Lending Act and the Fair Credit Reporting Act. `names.tsv` beside the credits has the
+  names a Claude model checked for these, each with its source. The checked names of whole laws also correct the law's own
+  record, so chapter 890 of 1956 is now the Refrigerator Safety Act.
+- Where no source gives a name, the data says nothing and a page shows the law's number. A title that Congress enacted as
+  law is left out, because its credits name the law that rewrote the title.
+- A page says that a section is part of an act, or that a regulation rests on it. It never says that a law led to a
+  regulation.
+- The house's lines are page wording and stay in the site. Each must have a quote of its rule in `house.tsv`.
+
+The module sits outside `refspec.registry`, because a new registry module moves the pinned Federal Register release.

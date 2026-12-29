@@ -83,6 +83,17 @@ def test_tables_matched_by_models_say_so(tmp_path):
     assert found == {"cfr-part-agencies": ("model", True), "cfr-part-authorities": ("rule", False)}
 
 
+def test_section_laws_and_laws_carry_model_check_cautions(tmp_path):
+    path = tmp_path / "table.parquet"
+    records = {}
+    for name in ("usc-section-laws", "laws"):
+        pq.write_table(pa.table({column: ["a"] for column in TABLES[name].keys.split()}), path)
+        records[name] = discovery_record(table_spec(name, path, path.name))
+    assert "79" in records["usc-section-laws"]["cautions"][0]["details"]
+    assert "50" in records["usc-section-laws"]["cautions"][0]["details"]
+    assert "13" in records["laws"]["cautions"][0]["summary"]
+
+
 def test_reject_writes_outside_prefix_or_without_precondition(tmp_path):
     store = object.__new__(R2)
     for key in ("refspec/latest.json", f"{PREFIX}/../current.json", f"{PREFIX}/current.json"):

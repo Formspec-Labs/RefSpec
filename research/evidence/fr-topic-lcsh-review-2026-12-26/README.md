@@ -33,8 +33,9 @@ still have neither a heading nor a reviewed [agency or place link](../fr-topic-e
 
 753 topics have an exact or close match. The `agreed` column distinguishes 855 first-round
 agreements (`both`), 123 agreements after settling (`settled`), 24 directional matches
-(`weaker`), and four narrower headings from the follow-up (`followup`). These links appear
-in Explorer under REF-092.
+(`weaker`), and four narrower headings from the follow-up (`followup`). The explorer reads
+all of them (REF-092), and the release carries them as `subject-headings` (REF-105). No
+Atlas mapping release does.
 
 ## Recheck on 2026-12-28
 

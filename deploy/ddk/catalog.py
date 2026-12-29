@@ -45,6 +45,7 @@ LINKING_TABLES = {
     "cfr-subjects",
     "executive-order-changes",
     "law-code-sections",
+    "subject-headings",
     "usc-section-moves",
     "usc-section-references",
 }
@@ -349,6 +350,22 @@ TABLES = {
         ),
         keys="",
     ),
+    "usc-section-laws": Table(
+        title="The act that each U.S. Code section is part of",
+        description=(
+            "Names the act of Congress behind a section of the U.S. Code, so 33 U.S.C. 1251 leads to the Federal Water "
+            "Pollution Control Act, also called the Clean Water Act. Laws that only amended the section are left out."
+        ),
+        row="One section and the act it is part of.",
+        technical_notes=(
+            "The first law in the section's source credit, from the Code of release point 119-102. `act_section` is the "
+            "section's number in that act. `name` is the act's name in the House's index of popular names, or a "
+            "name that a Claude model checked against the Code's short title notes, where an act is one title of a "
+            "larger law. It is empty where neither gives one. Titles that Congress enacted as law, such as title 49, "
+            "and sections from the Revised Statutes are left out."
+        ),
+        keys="title section",
+    ),
     "usc-section-names": Table(
         title="Names of U.S. Code sections",
         description=(
@@ -443,6 +460,21 @@ TABLES = {
             "links to the Federal Register vocabulary in atlas-concepts. Indexed parts use atlas-relations."
         ),
         keys="cfr_title cfr_part topic_resource",
+    ),
+    "subject-headings": Table(
+        title="Library headings for the subjects of regulations",
+        description=(
+            "Go from a Library of Congress subject heading, such as Pets, to the Federal Register topic that regulations "
+            "are filed under, or back. AI reviewers made the matches, and no person has checked each one."
+        ),
+        row="One Federal Register topic and one heading that reviewers matched to it.",
+        technical_notes=(
+            "`relation` is a SKOS mapping property read from the topic: with `narrowMatch` the heading is one part of the "
+            "topic, and with `broadMatch` it contains the topic. `match_basis` says how the reviewers agreed (REF-092). "
+            "Neither the Office of the Federal Register nor the Library of Congress states these matches, and 146 of "
+            "1,044 topics have none."
+        ),
+        keys="topic_resource heading",
     ),
     "county-succession": Table(
         title="Retired county codes and their replacements",
@@ -548,7 +580,7 @@ TABLES = {
     ),
 }
 # Tables whose matches were made by models, not by a rule or a publisher.
-MODEL_TABLES = {"ecfr-agencies", "cfr-part-agencies", "omb-agency-codes"}
+MODEL_TABLES = {"ecfr-agencies", "cfr-part-agencies", "omb-agency-codes", "subject-headings"}
 # Everything RefSpec works out from the sources. The rest are records as their source has them.
 DERIVED_TABLES = {
     name for name in TABLES if name.startswith("atlas-") or name in {"agency-anchors", "identifier-definitions", *SCHEMAS}
@@ -611,6 +643,8 @@ LOOKUPS = [
         ("laws", "table3_key"),
         ("law-code-sections", "law"),
         ("law-code-sections", "title section"),
+        ("usc-section-laws", "law"),
+        ("usc-section-laws", "title section"),
         ("usc-section-names", "title section"),
         ("usc-section-moves", "former_title former_section"),
         ("usc-section-references", "title section"),
@@ -625,6 +659,9 @@ LOOKUPS = [
         ("cfr-subjects", "cfr_title cfr_part"),
         ("cfr-subjects", "topic_resource"),
         ("cfr-subjects", "topic"),
+        ("subject-headings", "topic_resource"),
+        ("subject-headings", "heading"),
+        ("subject-headings", "heading_name"),
         ("county-succession", "county_fips"),
         ("ecfr-agencies", "ecfr_agency"),
         ("cfr-part-agencies", "cfr_title cfr_part"),
@@ -664,6 +701,7 @@ CONCEPT = {
     ("laws", "law"): "urn:ddk:legislative:concept:public-law",
     ("laws", "enacted_on"): "urn:ddk:common:concept:publisher-date-text",
     ("law-code-sections", "law"): "urn:ddk:legislative:concept:public-law",
+    ("usc-section-laws", "law"): "urn:ddk:legislative:concept:public-law",
     ("usc-oracle-chapters", "chapter"): "urn:refspec:concept:usc-chapter",
     ("usc-oracle-sections", "section"): "urn:refspec:concept:usc-section",
     ("usc-oracle-annual-sections", "section"): "urn:refspec:concept:usc-section",
@@ -684,6 +722,7 @@ CONCEPT = {
     ("cfr-part-citations", "cited_title"): CFR_TITLE,
     ("cfr-part-citations", "cited_part"): CFR_PART,
     ("cfr-subjects", "topic_resource"): ATLAS_RESOURCE,
+    ("subject-headings", "topic_resource"): ATLAS_RESOURCE,
     ("cfr-subjects", "date"): "urn:ddk:common:concept:publisher-date-text",
     # Both vintages occur here. Never treat every row as a current county.
     ("county-succession", "county_fips"): "urn:refspec:concept:county-succession-code",
@@ -878,6 +917,8 @@ def relationships(peer_catalogs=None):
     for source, field, target, key, meaning in [
         ("law-code-sections", "law", "laws", "law", "Open the law."),
         ("law-code-sections", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
+        ("usc-section-laws", "law", "laws", "law", "Open the act that the section is part of."),
+        ("usc-section-laws", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
         ("usc-section-moves", "title section", "usc-section-names", "title section", "Open the section that holds the text now."),
         ("usc-section-references", "title section", "usc-section-names", "title section", "Open the section that cites."),
         ("usc-section-references", "cited_title cited_section", "usc-section-names", "title section", "Open the cited section."),
@@ -893,6 +934,7 @@ def relationships(peer_catalogs=None):
         ("cfr-part-citations", "cited_title cited_part", "cfr-parts", "cfr_title cfr_part", "Open the cited part."),
         ("cfr-subjects", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part named in the rule."),
         ("cfr-subjects", "topic_resource", CONCEPTS, "resource", "Open the Federal Register topic listed in the rule."),
+        ("subject-headings", "topic_resource", CONCEPTS, "resource", "Open the Federal Register topic."),
         ("cfr-part-agencies", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
         ("cfr-part-agencies", "ecfr_agency", "ecfr-agencies", "ecfr_agency", "Open the agency as the eCFR lists it."),
         ("cfr-part-agencies", "agency", ORG, "slug", "Open the Federal Register agency that the reviewers matched."),
@@ -1036,6 +1078,10 @@ ORDERS = [
 ]
 FORMS = [{"name": "Office of Information and Regulatory Affairs", "url": "https://www.reginfo.gov/public/do/PRAXML"}]
 PUBLISHERS = {
+    "subject": [
+        {"name": "Office of the Federal Register (topics)", "url": "https://www.federalregister.gov/topics"},
+        {"name": "Library of Congress (Subject Headings)", "url": "https://id.loc.gov/authorities/subjects.html"},
+    ],
     "cfr": REGULATIONS, "ecfr": REGULATIONS, "executive": ORDERS, "omb": FORMS, "law": LAWS, "laws": LAWS, "usc": LAWS,
     "county": [
         {"name": "U.S. Census Bureau", "url": "https://www.census.gov/programs-surveys/geography/technical-documentation/county-changes.html"},
@@ -1100,6 +1146,32 @@ MATCHED_BY_ONE = {
     "details": "One Claude model matched them by name and read each match against both lists. No person approved each match.",
 }
 
+MATCHED_HEADINGS = {
+    "summary": "AI reviewers matched the Federal Register's topics to the Library's headings.",
+    "details": "Claude Opus and Claude Sonnet answered independently, and fresh Claude Opus sessions settled the pairs they differed on. No person approved each match. See match_basis.",
+}
+CAUTIONS = {
+    "omb-agency-codes": MATCHED_BY_ONE,
+    "subject-headings": MATCHED_HEADINGS,
+    "usc-section-laws": {
+        "summary": "Some act names in this table were checked or dropped by a Claude model, not verified one by one by a person.",
+        "details": (
+            "79 act names in research/evidence/law-names-and-house-rules-2026-12-29/names.tsv "
+            "(13 whole-law names and 66 part- or section-range names) were checked by a Claude model against "
+            "short-title notes, and 50 whole-law index names that appear to name only one title were dropped "
+            "without individual verification. All other names come from the House's index of popular names."
+        ),
+    },
+    "laws": {
+        "summary": "13 whole-law names in this table use Claude-checked overrides from names.tsv.",
+        "details": (
+            "For 13 laws (whole-law rows without a part filter in "
+            "research/evidence/law-names-and-house-rules-2026-12-29/names.tsv), read_laws() uses the "
+            "Claude-checked name instead of the House popular-names heuristic. No person approved each override."
+        ),
+    },
+}
+
 
 def discovery_record(spec: dp.ExternalTableSpec) -> dict:
     """Build one urn:ddk:publisher:discovery v1 record with honest per-table terms."""
@@ -1136,7 +1208,7 @@ def discovery_record(spec: dp.ExternalTableSpec) -> dict:
                     "url": "https://creativecommons.org/licenses/by/4.0/",
                 },
             ],
-            **({"cautions": [MATCHED_BY_ONE if name == "omb-agency-codes" else MATCHED_BY_MODELS]} if name in MODEL_TABLES else {}),
+            **({"cautions": [CAUTIONS.get(name, MATCHED_BY_MODELS)]} if name in MODEL_TABLES or name in CAUTIONS else {}),
         }
     if name.startswith("usc-"):
         return {

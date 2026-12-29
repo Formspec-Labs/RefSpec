@@ -1,4 +1,7 @@
-import { fits, listNumber, listsOfAll, manifest, search, titles, type Title } from './data.ts';
+import { fits, listNumber, listsOfAll, manifest, nearest, record, search, titles, type Title } from './data.ts';
+import { ideaOf, ideaSuggest, type Idea, type Topic } from './ideas.ts';
+import { fold, titled, tokens } from './text.ts';
+import { meanings, titleRules, tries } from './tries.ts';
 import { Kind, Rows, SearchBox, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { many, type Question } from './words.ts';
 
@@ -44,28 +47,114 @@ export function Fits({ value }: { value: string }) {
 const MOST = 60;
 
 async function answers(question: Question, text: string) {
-  const { exact, all, suggestion } = await search(text);
+  const { exact, all, missing } = await search(text);
   const wanted = new Set(question.lists.map(listNumber));
-  if (!wanted.size) return { rows: await titles(exact.slice(0, 200)), suggestion: null };
+  if (!wanted.size) return { rows: await titles(exact.slice(0, 200)), tries: [] };
   const lists = await listsOfAll();
-  const rows = await titles(all.filter((n) => wanted.has(lists[n])).slice(0, MOST));
-  return { rows, suggestion };
+  const here = (found: number[]) => found.filter((n) => wanted.has(lists[n]));
+  const rows = await titles(here(all).slice(0, MOST));
+  // Offer another spelling only when this page can answer it.
+  const words = missing.length ? await Promise.all(tokens(text).map((word) => (missing.includes(word) ? nearest(word) : word))) : [];
+  const other = words.join(' ');
+  return { rows, tries: words.length && words.every(Boolean) && here((await search(other)).all).length ? [other] : [] };
+}
+
+/** Other words to search for, when these find nothing. */
+export const Tries = ({ tries, path = '/search/' }: { tries: string[]; path?: string }) => tries.length > 0 && (
+  <>Try {tries.map((word, i) => <>{i > 0 && ' or '}<a href={`${path}?q=${encodeURIComponent(word)}`}>{word}</a></>)}.</>
+);
+
+/** The regulations whose title has the words, then those whose title has another name for the same thing. */
+export async function titledRules(text: string, all: number[], lists: Uint8Array, ...ideas: (Idea | null)[]) {
+  const said = await titleRules(text, all, lists);
+  const known = new Set(said.map(({ local }) => local));
+  return { said, renamed: ideas.flatMap((idea) => idea?.p ?? []).filter(([part]) => !known.has(part) && known.add(part)) };
+}
+
+export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<typeof titledRules>> & { q: string; start?: number }) => (
+  <>
+    {said.length > 0 && <><h2>Regulations with “{q}” in the title</h2><Rows rows={said.map((t) => lineOf(t, false))} start={start} /></>}
+    {renamed.length > 0 && (
+      <>
+        <h2>Regulations that use another name for it</h2>
+        <Rows rows={renamed.map(([part, label, code, name]) => ({ key: `cfr/${part}`, label, code, note: <small>Matches “{name}”</small> }))} start={start} />
+      </>
+    )}
+  </>
+);
+
+/** Whether another name of a heading starts with the words, as "Daycare centers" does for "Day care centers". */
+async function alsoCalled(text: string, key: string) {
+  const start = `${fold(text)} `;
+  return ((await record(key))?.a ?? []).some(([name]) => `${fold(name)} `.startsWith(start));
+}
+
+/** `by` is the thing whose name led here, and `also` marks a second meaning of the words. */
+interface Subject { topic: Topic; by?: string; also?: boolean }
+
+/** A subject can have no regulations, and a regulation can name a thing that its subjects do not. So this answers with
+ * the subjects, the regulations that name it in their titles, and, when no subject has any, others to try. */
+async function covering(text: string) {
+  const [{ all }, lists, { idea, second }] = await Promise.all([search(text), listsOfAll(), meanings(text)]);
+  const topic = listNumber('fr-topic');
+  const [found, rules] = await Promise.all([titles(all.filter((n) => lists[n] === topic).slice(0, MOST)), titledRules(text, all, lists, idea, second)]);
+  const subjects = new Map<string, Topic>();
+  await Promise.all(found.map(async ({ local, label }) => {
+    const item = await record(`fr-topic/${local}`);
+    const sum = (item?.e ?? []).filter(([group]) => group === 'regulations').reduce((total, [, , rows]) => total + rows.length, 0);
+    subjects.set(local, [local, label, sum]);
+  }));
+  const filed = found.filter(({ label }) => titled(text, label)).map(({ local }): Subject => ({ topic: subjects.get(local)! })).filter(({ topic: [, , sum] }) => sum);
+  for (const [by, also] of [[idea, false], [second, true]] as const) {
+    for (const topic of by?.t ?? []) if (!filed.some((f) => f.topic[0] === topic[0])) filed.push({ topic, by: by!.n, also });
+  }
+  let others = idea?.o ?? [];
+  if (!idea && !filed.length) {
+    // An everyday word can be part of a longer name, as "phones" is of "Cell phones".
+    const near = await Promise.all((await ideaSuggest(text)).map(async ([key, name]) => (titled(text, name) || await alsoCalled(text, key) ? ideaOf(key) : null)));
+    const every = near.flatMap((other) => [...(other?.t ?? []), ...(other?.o ?? [])]);
+    others = [...new Map(every.map((t) => [t[0], t])).values()].slice(0, 5);
+  }
+  const none = !filed.length && !rules.said.length && !rules.renamed.length;
+  return { subjects: filed, ...rules, others: filed.length ? [] : others, words: none ? await tries(text, true) : [] };
+}
+
+function Covering({ question, q }: { question: Question; q: string }) {
+  const found = useLoad(() => covering(q), [q]);
+  const lines = (subjects: Subject[]) => subjects.map(({ topic: [key, label, rules, see], by, also }): Line => ({
+    key: `fr-topic/${key}`, label, note: <small>{many(rules, 'regulation')}{also && `. One list puts “${q}” under ${by}`}{see && by && `. The Federal Register puts “${by}” under this subject`}</small>,
+  }));
+  return (
+    <Wait on={found}>
+      {({ subjects, said, renamed, others, words }) => (
+        <>
+          {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={lines(subjects)} /></>}
+          {!subjects.length && !said.length && !renamed.length && (
+            <p class="note stop">No regulation here matches “{q}”. The rules may use another word. <Tries tries={words} path={question.path} /> {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
+          )}
+          <Titled q={q} said={said} renamed={renamed} />
+          {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={lines(others.map((topic) => ({ topic })))} /></>}
+        </>
+      )}
+    </Wait>
+  );
 }
 
 export function Ask({ question, q }: { question: Question; q: string }) {
   useTitle(q ? `${q}: ${question.ask}` : question.ask);
-  const found = useLoad(async () => (q ? answers(question, q) : null), [question, q]);
+  const covers = question.path === '/rules/';
+  const found = useLoad(async () => (q && !covers ? answers(question, q) : null), [question, q]);
   const guess = question.path === '/code/';
   return (
     <>
       <h1>{question.ask}</h1>
       <SearchBox value={q} label={question.box} action={question.path} go={question.go} />
-      <Wait on={found}>
+      {covers && q ? <Covering question={question} q={q} /> : <Wait on={found}>
         {(result) =>
           result ? (
             <>
               {result.rows.length > 0 && <><h2>{guess ? 'Records with exactly this name or code' : `Matches for “${q}”`}</h2><Rows rows={result.rows.map((t) => lineOf(t, question.lists.length !== 1))} start={guess ? 8 : 12} /></>}
-              {!result.rows.length && !guess && <p class="note stop">{question.none} {result.suggestion && <a href={`${question.path}?q=${encodeURIComponent(result.suggestion)}`}>Search for {result.suggestion}</a>}</p>}
+              {!result.rows.length && !guess && <p class="note stop">{question.none} <Tries tries={result.tries} path={question.path} /></p>}
               {guess && <Fits value={q} />}
             </>
           ) : guess ? (
@@ -77,7 +166,7 @@ export function Ask({ question, q }: { question: Question; q: string }) {
             <><h2>Try one of these</h2><Rows rows={question.try.map(([key, label]) => ({ key, label }))} /></>
           )
         }
-      </Wait>
+      </Wait>}
     </>
   );
 }

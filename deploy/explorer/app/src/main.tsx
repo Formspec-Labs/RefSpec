@@ -17,9 +17,9 @@ import { QUESTIONS } from './words.ts';
 
 const NAV = [
   ['/', 'Home'],
-  ['/read/', 'Read'],
-  ['/path/', 'Path'],
-  ['/lists/', 'Sections'],
+  ['/lists/', 'Browse all'],
+  ['/read/', 'Paste text'],
+  ['/path/', 'Play'],
 ];
 
 /** Two lists with one entry matched across them. public/icon.svg holds the same drawing. */
@@ -34,7 +34,7 @@ function Missing() {
   return (
     <>
       <h1>There is no page here</h1>
-      <p>Search for what you need, or <a href="/lists/">look through the lists</a>.</p>
+      <p>Search for what you need, or <a href="/lists/">browse all</a>.</p>
     </>
   );
 }

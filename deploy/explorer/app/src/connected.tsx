@@ -11,7 +11,7 @@ const TRY: [a: string, b: string, name: string, why: string][] = [
   ['agency/national-aeronautics-and-space-administration', 'fr-topic/019fc4eb-9000-7cae-bbe0-06f1e190bee5', 'NASA and animal welfare', 'Not only people have flown'],
   ['agency/food-and-drug-administration', 'fr-topic/019fc4eb-9000-7ef8-9928-1063404b7ccf', 'The FDA and airlines', 'Someone has to check the water on board'],
   ['law/111-148', 'fr-topic/019fc4eb-9000-78b8-ab06-2462919a72c4', 'Obamacare and health insurance', 'The close tie you would expect'],
-  ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act', 'More than a hundred regulations'],
+  ['agency/environmental-protection-agency', 'law/95-217', 'The EPA and the Clean Water Act', '106 regulations; 30 cite it directly'],
   ['agency/minerals-management-service', 'agency/marine-minerals-administration', 'An agency that closed and one open today', 'Three changes apart'],
 ];
 
@@ -25,7 +25,7 @@ function Ideas({ other, to }: { other: string; to: (key: string) => string }) {
   const list = (title: string, some: Offer[], note: (offer: Offer) => string) => some.length > 0 && (
     <>
       <h3 class="sub">{title}</h3>
-      <ul class="rows">{some.map((offer) => <li><a class="row" href={to(offer.key)}><b>{lined(offer.name)}</b><small>{kindOf(offer.key)}. {note(offer)}</small></a></li>)}</ul>
+      <ul class="rows">{some.map((offer) => <li><a class="row" href={to(offer.key)}><b>{lined(offer.name, offer.key)}</b><small>{kindOf(offer.key)}. {note(offer)}</small></a></li>)}</ul>
     </>
   );
   return (
@@ -68,7 +68,7 @@ function Finder({ name, to, other }: { name: string; to: (key: string) => string
             {(all) => all && (all.length ? (
               <ul class="rows">
                 {all.map((t) => (
-                  <li><a class="row" href={to(`${manifest.lists[t.list].slug}/${t.local}`)}><b>{lined(t.label)}</b><Kind list={manifest.lists[t.list]} more={t.status} />{t.ties !== undefined && <small>{inCommon(t.ties)}</small>}</a></li>
+                  <li><a class="row" href={to(`${manifest.lists[t.list].slug}/${t.local}`)}><b>{lined(t.label, `${manifest.lists[t.list].slug}/${t.local}`)}</b><Kind list={manifest.lists[t.list]} more={t.status} />{t.ties !== undefined && <small>{inCommon(t.ties)}</small>}</a></li>
                 ))}
               </ul>
             ) : <p class="note stop">Nothing here matches “{asked}”.</p>)}
@@ -84,14 +84,14 @@ function Picked({ id, change }: { id: string; change: string }) {
   return (
     <div class="pick got">
       <small>{listOf(id) ? kindOf(id) : ''}</small>
-      <b>{found.state === 'ready' ? (found.value ? lined(found.value.n) : 'No record at this address') : 'Loading'}</b>
+      <b>{found.state === 'ready' ? (found.value ? lined(found.value.n, id) : 'No record at this address') : 'Loading'}</b>
       <a href={change}>Change<span class="sr"> this one</span></a>
     </div>
   );
 }
 
 function ChainNode({ id, label, end }: { id: string; label: string; end: boolean }) {
-  return <li class={end ? 'node here' : 'node'}><small>{kindOf(id)}</small><a href={url.record(id)}>{lined(label)}</a></li>;
+  return <li class={end ? 'node here' : 'node'}><small>{kindOf(id)}</small><a href={url.record(id)}>{lined(label, id)}</a></li>;
 }
 
 /** The chain itself, each link with the words of whoever states it. */
@@ -116,7 +116,7 @@ function source({ sources, event, act, old, parts }: Near) {
 
 /** A name as it stands in a sentence: "the Clean Water Act of 1977", but "Public Law 103-272". */
 const nameOf = ({ key, item }: End) => {
-  const name = lined(item.n);
+  const name = lined(item.n, key);
   const the = slugOf(key) === 'agency' ? !/^(The|U\.S\. Codification)/.test(name) : slugOf(key) === 'law' && /\b(Act|Amendments|Code|Reform)\b/.test(name) && !/^(The|An) |’s |'s /.test(name);
   return the ? `the ${name}` : name;
 };
@@ -154,8 +154,11 @@ function told(answer: Answer, named: Set<string>): string {
       const steps = found.ways[0].chain.length - 1 - Number(Boolean(a.alias)) - Number(Boolean(b.alias));
       return steps === 1 ? 'One came from the other.' : `One led to the other in ${steps} steps.`;
     }
-    case 'inside': return `${lined(names.get(found.inner)!)} is part of ${lined(names.get(found.outer)!)}.`;
-    case 'shared': return found.ways.length === 1 ? `They share one thing: ${lined(names.get(between(found.ways[0], answer)[0])!)}.` : `They share ${count(found.ways.length)} things.`;
+    case 'inside': return `${lined(names.get(found.inner)!, found.inner)} is part of ${lined(names.get(found.outer)!, found.outer)}.`;
+    case 'shared': {
+      const mid = between(found.ways[0], answer)[0];
+      return found.ways.length === 1 ? `They share one thing: ${lined(names.get(mid)!, mid)}.` : `They share ${count(found.ways.length)} things.`;
+    }
     case 'range': return 'Only loosely.';
     case 'none': return 'No link found in the lists.';
   }

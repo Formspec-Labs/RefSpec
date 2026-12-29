@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { manifest, type List } from './data.ts';
-import { COLLECTIONS, count, many, QUESTIONS } from './words.ts';
+import { listNumber, manifest, type List } from './data.ts';
+import { COLLECTIONS, count, many, QUESTIONS, type Question as Asked } from './words.ts';
 
 export const url = {
   search: (q: string, list = '') => `/search/?q=${encodeURIComponent(q)}${list && `&in=${list}`}`,
@@ -64,6 +64,12 @@ const ICONS: Record<string, string> = {
   ok: 'm4 12 5 5L20 6',
 };
 export const Icon = ({ name }: { name: string }) => <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
+/** Some names take no article, such as "Public Law 115-232", "Billy's Law", and "Kristen's Act". */
+export const actArticle = (name: string) => (/^Public Law|['’]s (?:Act|Law)\b/.test(name) ? '' : 'the ');
+export const Act = ({ act: [key, name, also] }: { act: [string, string, string, ...unknown[]] }) => (
+  <>{actArticle(name)}<a href={url.record(key)}>{name}</a>{also && <>, also called {/^Title |^[A-Z]+$|['’]s (?:Act|Law)\b/.test(also) ? '' : 'the '}{also}</>}</>
+);
+
 export const Says = ({ children }: { children: ComponentChildren }) => <span class="ok"><Icon name="ok" /><span>{children}</span></span>;
 
 export function SearchBox({ value = '', label, action = '/search/', go = 'Search', list = '' }: { value?: string; label: string; action?: string; go?: string; list?: string }) {
@@ -100,13 +106,23 @@ export function Preview<T>({ items, label = '', children }: {
   );
 }
 
-export interface Line { key: string; label: string; code?: string | 0 | null; part?: string | null; note?: ComponentChildren }
+export interface Line { key: string; id?: string; label: string; code?: string | 0 | null; part?: string | null; note?: ComponentChildren }
 
 /** Codes that only repeat the address of a library record are noise beside its name. */
 const PLAIN = new Set(['lcsh', 'mesh', 'law', 'usc', 'fast', 'eurovoc']);
 /** Library headings write their subdivisions with two hyphens. */
-export const lined = (label: string) => label.replaceAll('--', ' › ');
+export const lined = (label: string, key?: string) => (key?.startsWith('law/') ? label : label.replaceAll('--', ' › '));
 const said = (row: Line) => Boolean(row.code) && !PLAIN.has(row.key.split('/')[0]) && row.code !== row.label;
+
+export const rowItem = (row: Line) => (
+  <li key={row.id ?? `${row.key}\0${row.label}`}>
+    <a class="row" href={url.record(row.key)}>
+      <b>{lined(row.label, row.key)}</b>{said(row) && <>{' '}<code>{row.code}</code></>}
+      {row.part && <small>{row.part}</small>}
+      {row.note}
+    </a>
+  </li>
+);
 
 /** Ruled rows. Shows a few, then the rest in steps, so that a list of thousands stays quick. */
 export function Rows({ rows, start = 8 }: { rows: Line[]; start?: number }) {
@@ -115,15 +131,7 @@ export function Rows({ rows, start = 8 }: { rows: Line[]; start?: number }) {
   return (
     <>
       <ul class="rows">
-        {rows.slice(0, shown).map((row) => (
-          <li key={row.key}>
-            <a class="row" href={url.record(row.key)}>
-              <b>{lined(row.label)}</b>{said(row) && <>{' '}<code>{row.code}</code></>}
-              {row.part && <small>{row.part}</small>}
-              {row.note}
-            </a>
-          </li>
-        ))}
+        {rows.slice(0, shown).map(rowItem)}
       </ul>
       {left > 0 && (
         <button type="button" class="more" onClick={() => setShown(shown + 200)}>
@@ -138,27 +146,28 @@ export const Kind = ({ list, more }: { list: List; more?: string | null }) => (
   <small class="kind"><Icon name={list.collection} /><span>{[list.name, more].filter(Boolean).join('. ')}</span></small>
 );
 
-/** Asks a question of one group of lists. */
+const Question = ({ path, icon, ask, hint }: Asked) => <a class="q" href={path}><Icon name={icon} /><b>{ask}</b><small>{hint}</small></a>;
+
+/** Asks a question of one group of lists. The first ones are about everyday things, for someone new here. */
 export const Questions = () => (
   <div class="qs">
-    {QUESTIONS.map((q) => (
-      <a class="q" href={q.path}><Icon name={q.icon} /><b>{q.ask}</b><small>{q.hint}</small></a>
-    ))}
-    <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Pick any two things, such as an agency and a law, and see what ties them</small></a>
-    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text, then read it in medical, EU or foreign words</small></a>
+    {QUESTIONS.slice(0, 2).map((q) => <Question {...q} />)}
+    <a class="q" href="/connect/"><Icon name="link" /><b>How are these two connected?</b><small>Such as the EPA and the Clean Water Act: 106 regulations</small></a>
+    {QUESTIONS.slice(2).map((q) => <Question {...q} />)}
+    <a class="q" href="/read/"><Icon name="subjects" /><b>What is this text about?</b><small>Paste any text to find its subjects, agencies and laws</small></a>
   </div>
 );
 
 export function Collections() {
   const sizes = COLLECTIONS.map(([id]) => manifest.lists.filter((l) => l.collection === id).reduce((sum, l) => sum + l.count, 0));
-  const most = Math.max(...sizes);
+  const size = (slug: string) => count(manifest.lists[listNumber(slug)]?.count ?? 0);
+  const regulations = `${size('cfr')} CFR parts, ${size('omb-form')} government forms, and a few code lists`;
   return (
     <ul class="rows">
       {COLLECTIONS.map(([id, name, about], i) => (
         <li>
           <a class="thing" href={`/lists/?in=${id}`}>
-            <span><b>{name}</b><small>{about}</small></span>
-            <i hidden={id === 'ids'} style={{ width: `${(sizes[i] / most) * 100}%` }} />
+            <span><b>{name}</b><small>{id === 'regulations' ? regulations : about}</small></span>
             <span>{id === 'ids' ? many(sizes[i], 'kind') : many(sizes[i], 'record')}</span>
           </a>
         </li>
