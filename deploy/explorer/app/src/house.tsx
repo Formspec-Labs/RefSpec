@@ -8,7 +8,7 @@ interface Thing { name: string; topic: string; lead: string; says: string; box: 
 
 const THINGS: Thing[] = [
   {
-    name: 'Christmas tree', topic: '019fc4eb-9000-7ce0-8cdd-0b61ebdc97e1', lead: '7-1214', says: 'Christmas tree growers pay a small fee per tree to promote real Christmas trees.', box: [170, 56, 60, 78],
+    name: 'Christmas tree', topic: '019fc4eb-9000-7ce0-8cdd-0b61ebdc97e1', lead: '7-1214', says: 'Growers of 500 or more Christmas trees a year pay a small fee per tree to promote them.', box: [170, 56, 60, 78],
     art: <><path class="o r" d="M194 120h12v12h-12z" /><path class="o s" d="M200 66l14 18h-7l13 17h-8l14 19h-52l14-19h-8l13-17h-7z" /><circle class="y" cx="200" cy="66" r="4.5" /><circle class="r" cx="194" cy="95" r="3" /><circle class="y" cx="209" cy="108" r="3.5" /><circle class="y" cx="190" cy="112" r="3" /></>,
   },
   {
