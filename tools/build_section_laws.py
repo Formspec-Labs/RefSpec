@@ -5,7 +5,7 @@
 ``credits.tsv.xz`` holds the first law of every source credit, and ``names.tsv`` the names that a reader checked, for
 acts that go by a name for one title of a law or that the House's index files under another. A row with no name there
 drops one that the index gives for a whole law and that names only a title of it. Every other name is the one that the
-explorer's reader finds for the whole law (REF-104).
+explorer's reader finds for the whole law (REF-095).
 """
 
 import argparse

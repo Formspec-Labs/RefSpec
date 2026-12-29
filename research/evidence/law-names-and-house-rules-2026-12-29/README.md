@@ -13,7 +13,7 @@ Fetched on 2026-12-29 with `scripts/fetch.py`.
 `deploy/explorer/data/test_house.py` checks that every quote is in its rule and every line is the one on the page.
 
 The short title notes were read on Cornell's copy of the Code (law.cornell.edu/uscode/text) on 2026-12-29, because the
-House's site can't be reached from the cloud. Three names rest on the House's index alone, and their rows say so.
+House's site can't be reached from the cloud. Four names rest on the House's index alone, and their rows say so.
 
 **Not checked:** the names that the House's index gives a whole law were compared with the credits but not read one by
 one. 5,700 or so of the 33,221 sections belong to a law with no name here, and those keep the law's number.

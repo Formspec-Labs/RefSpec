@@ -69,7 +69,8 @@ export const answerFor = ({ item, list, edges, past }: { item: Item; list: List;
     // An office that the Federal Register does not list comes with the agency it belongs to, which is the better known.
     const known = agencies.filter(([n]) => manifest.lists[n].slug === 'agency');
     const writer = agencies.length > 0 && <><Links refs={(known.length ? known : agencies).map((n) => [keyOf(n), n[2]])} /> {(known.length || agencies.length) === 1 ? 'writes' : 'write'} it. </>;
-    const acts = x.acts ?? [];
+    // An act that the note also cites by its own number is in the list of links already.
+    const acts = (x.acts ?? []).filter(([key]) => laws.length > 3 || !laws.some((n) => keyOf(n) === key));
     const parts = acts.length > 0 && <> {laws.length === 1 ? 'That section is part of ' : acts.length > 3 ? 'The acts it cites most are ' : acts.length > 1 ? 'The acts it cites are ' : 'The act it cites is '}{acts.slice(0, 3).map((act, i, { length }) => <>{i > 0 && (i === length - 1 ? '; and ' : '; ')}<Act act={act} /></>)}.</>;
     if (laws.length && laws.length < 4) return plain(<>{writer}It rests on <Links refs={laws.map((n) => [keyOf(n), lined(n[2])])} />.{parts}</>);
     if (x.authority) return plain(laws.length ? <>{writer}It cites {count(laws.length)} laws, orders and Code sections as its authority.{parts}</> : <>{writer}Its authority note is below.</>);
@@ -280,7 +281,7 @@ function Details({ item, list, edges, past }: { item: Item; list: List; edges: E
           {Boolean(x.acts?.length) && <>
             <h3 class="sub">The laws behind those numbers</h3>
             <Rows start={6} rows={x.acts!.map(([key, name, also, sections]) => ({ key, label: also ? `${name} (${also})` : name, note: <small>It includes {sections.slice(0, 4).map((one) => one.replace('-', ' U.S.C. § ').replaceAll('_', ' ')).join(', ')}{sections.length > 4 && ` and ${count(sections.length - 4)} more of the sections cited`}</small> }))} />
-            <Says>The U.S. Code says which law each section is part of</Says>
+            <Says>The U.S. Code says which law each section is part of. The names come from the House’s index or a RefSpec AI reader</Says>
           </>}
           {x.authority[2] && <p class="below">Published at {x.authority[2]}</p>}
         </Section>
