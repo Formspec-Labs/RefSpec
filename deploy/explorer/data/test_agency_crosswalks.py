@@ -750,8 +750,19 @@ def test_unclosed_quote_in_crosswalk_tsv_fails_closed(tmp_path):
 
 def test_alias_key_inversion_handles_trailing_of():
     from agency_crosswalks import _alias_keys
+    from agency_crosswalks import name_key as local_name_key
+
+    from refspec.atlas.agency_projection import name_key as atlas_name_key
 
     assert "federal reserve bank of new york" in set(_alias_keys("NEW YORK, FEDERAL RESERVE BANK OF"))
     assert "board of governors of federal reserve system" in set(
         _alias_keys("FEDERAL RESERVE SYSTEM, BOARD OF GOVERNORS")
     )
+    for sample in (
+        "U. S. Fish and Wildlife Service",
+        "Board of Governors of the Federal Reserve System",
+        "Office of the United States Trade Representative (USTR)",
+        "Federal Reserve Bank of New York",
+        "Food & Drug Administration of America",
+    ):
+        assert local_name_key(sample) == atlas_name_key(sample)

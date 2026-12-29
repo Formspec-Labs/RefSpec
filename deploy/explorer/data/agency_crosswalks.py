@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import csv
+import re
+import unicodedata
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-
-from refspec.atlas.agency_projection import name_key
 
 __all__ = [
     "BASIS_SOURCES",
@@ -194,6 +194,13 @@ def opm_parent(records, code):
         return None
     prefix = f"opm-agency/{code[:2]}"
     return records.keys.get(prefix + "00", records.keys.get(prefix))
+
+
+def name_key(text: str) -> str:
+    """Keep parity with refspec.atlas.agency_projection.name_key without importing pymarc."""
+    folded = unicodedata.normalize("NFKC", text).casefold().replace("&", " and ")
+    folded = " ".join(re.sub(r"[^a-z0-9]+", " ", re.sub(r"\([^)]*\)", " ", folded)).split())
+    return " ".join(re.sub(r"\b(the|u s|us|united states|of america)\b", " ", folded).split())
 
 
 def _alias_keys(label):
