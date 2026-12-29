@@ -600,6 +600,7 @@ class AtlasVocabularyPack:
         self.policy_version: str = meta["policy_version"]
         self.include_mappings: bool = meta.get("include_mappings") == "1"
         self.include_derived: bool = meta.get("include_derived") == "1"
+        self.exclude_lcsh_subdivisions: bool = meta.get("exclude_lcsh_subdivisions") == "1"
         self._civic = meta.get("pack_profile") == US_CIVIC_CORE_PROFILE
         self._has_standalone_agencies = "agencyRegistryView" in json.loads(meta.get("supplemental_sha256_json", "{}"))
 
@@ -873,11 +874,14 @@ class AtlasVocabularyPack:
             "languages": list(self.languages),
             "includeMappings": self.include_mappings,
             "includeDerived": self.include_derived,
+            "excludeLcshSubdivisions": self.exclude_lcsh_subdivisions,
             "hasSemanticIndex": self.has_semantic_index,
             "canEncodeQueries": self.can_encode_queries,
             "hasCandidateReranker": self._candidate_reranker is not None,
             "counts": {
                 "resources": int(self._meta.get("resource_count", "0")),
+                "excludeLcshSubdivisions": self.exclude_lcsh_subdivisions,
+                "excludedLcshSubdivisions": int(self._meta.get("excluded_lcsh_subdivision_count", "0")),
                 "labeledResources": int(self._meta.get("labeled_resource_count", "0")),
                 "labels": int(self._meta.get("label_count", "0")),
                 "nativeEdges": int(self._meta.get("native_edge_count", "0")),

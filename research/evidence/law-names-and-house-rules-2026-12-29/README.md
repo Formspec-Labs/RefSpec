@@ -10,7 +10,7 @@ Fetched on 2026-12-29 with `scripts/fetch.py`.
 | `rules.json.xz` | The text of 20 CFR parts from the eCFR of 2026-12-21, as lines. |
 | `house.tsv` | Each line that the front page's house shows, with the rule it describes and words of that rule. |
 
-`tools/build_section_laws.py` makes `src/refspec/resources/section_laws` from the first three. `deploy/explorer/data/short_titles.py` reads
+`tools/build_section_laws.py` makes `src/refspec/resources/section_laws` from the first three. `refspec.civic.laws` reads
 how much of its law each short title covers.
 `deploy/explorer/data/test_house.py` checks that every quote is in its rule and every line is the one on the page.
 

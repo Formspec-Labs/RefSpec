@@ -2,9 +2,10 @@ import json
 from collections import defaultdict
 
 import pytest
-import writers
 from read import Records
 from writers import EVIDENCE, chapter_agency, covers, load, normalize_review, read_agencies
+
+from refspec.civic import writers
 
 PART = {"title": "7", "part": "210", "subtitle": "B", "chapter": "II", "subchapter": "A"}
 

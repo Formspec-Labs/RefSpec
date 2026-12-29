@@ -2,8 +2,12 @@
 
 import json
 import os
+import subprocess
+import sys
+from hashlib import sha256
 from pathlib import Path
 
+import civic_lists
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -15,15 +19,54 @@ from catalog import (
     LOOKUPS,
     ORG,
     PREFIX,
+    PUBLISHERS,
     TABLES,
     build,
     discovery_record,
     relationships,
     table_spec,
 )
+from civic_lists import FR_TOPIC_PREFIX, PSC_WORKBOOK, committed_civic_tables, source_directory, write_civic_tables
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
 from sources import PEERS, ROOT, digest, pinned
+
+from refspec.registry.naics_psc_codes import NAICS_CODES_2022_XLSX, NaicsPscSourceDriftError
+
+CIVIC_ROWS = {
+    "naics": 2_125,
+    "naics-hierarchy": 2_125,
+    "psc": 2_344,
+    "fec-codes": 129,
+    "usc-titles": 53,
+    "agency-crosswalks": 467,
+    "fr-topic-entity-links": 76,
+}
+ROSTER_SCHEMES = {
+    "sam-org": "urn:ref:atlas-resource-scheme:federal-hierarchy",
+    "opm-agency": "urn:ref:atlas-resource-scheme:opm-ehri-workforce-codes:agency-subelement",
+    "treasury-account": "urn:ref:atlas-resource-scheme:treasury-account-symbol-structure",
+}
+
+
+def test_publisher_imports_shared_civic_tables_in_a_clean_process():
+    subprocess.run(
+        [
+            sys.executable, "-E", "-c",
+            """
+import sys
+import publish, catalog, sources
+from refspec.civic import tables
+
+assert not any("explorer/data" in path for path in sys.path)
+assert publish.build is catalog.build
+assert catalog.SCHEMAS is tables.SCHEMAS
+assert sources.read_tables is tables.read_tables
+""",
+        ],
+        cwd=Path(__file__).resolve().parent,
+        check=True,
+    )
 
 
 def test_cached_bytes_and_traversal_are_refused(tmp_path):
@@ -40,6 +83,139 @@ def test_agency_identity_requires_unique_nonnull_keys(tmp_path, keys):
     pq.write_table(pa.table({"resource_iri": keys}), path)
     with pytest.raises(ValueError, match="key"):
         table_spec(ORG, path, path.name)
+
+
+def test_agency_slug_must_be_a_unique_join_target(tmp_path):
+    path = tmp_path / "orgs.parquet"
+    pq.write_table(pa.table({"resource_iri": ["urn:example:a", "urn:example:b"], "slug": ["a", "a"]}), path)
+    with pytest.raises(ValueError, match="key.*slug"):
+        table_spec(ORG, path, path.name)
+
+
+def test_civic_workbook_digest_drift_is_refused_before_writing_tables(tmp_path):
+    path = tmp_path / NAICS_CODES_2022_XLSX.source.filename
+    path.write_bytes(b"x" * NAICS_CODES_2022_XLSX.expected_byte_length)
+    out = tmp_path / "out"
+    with pytest.raises(NaicsPscSourceDriftError, match="digest drift"):
+        list(write_civic_tables(out, tmp_path))
+    assert not out.exists()
+
+
+def check_civic_tables(files):
+    for name, path in files.items():
+        spec = table_spec(name, path, path.name)
+        assert spec.members[0].rows == CIVIC_ROWS[name]
+        properties = spec.contract["schema"][0]["properties"]
+        assert {p["name"]: p.get("description") for p in properties} == COLUMNS[name]
+        key = sorted((p for p in properties if p.get("primaryKey")), key=lambda p: p["primaryKeyPosition"])
+        assert [p["name"] for p in key] == TABLES[name].keys.split()
+        schema = pq.read_schema(path)
+        assert {field.name for field in schema if field.nullable} == ({"parent_code"} if name == "naics-hierarchy" else set())
+        discovery = discovery_record(spec)
+        assert discovery["publishers"] == PUBLISHERS[name]
+        if name in {"agency-crosswalks", "fr-topic-entity-links"}:
+            assert (spec.role, spec.origin) == ("derived", "model")
+            assert "AI reviewers" in discovery["cautions"][0]["summary"]
+        elif name == "naics-hierarchy":
+            assert (spec.role, spec.origin) == ("derived", "rule")
+        else:
+            assert (spec.role, spec.origin) == ("source_record", "publisher")
+        assert ("kind:linking" in spec.contract.get("tags", [])) == (name in {
+            "naics-hierarchy", "agency-crosswalks", "fr-topic-entity-links"
+        })
+
+
+def test_committed_civic_tables_have_pinned_rows_and_column_descriptions(tmp_path, monkeypatch):
+    monkeypatch.setenv("REFSPEC_REGISTRY_SOURCES", str(tmp_path))
+    tables = committed_civic_tables()
+    assert tables.keys() == {"fec-codes", "usc-titles", "agency-crosswalks", "fr-topic-entity-links"}
+    assert ROSTER_SCHEMES.keys().isdisjoint(TABLES)
+    files = {}
+    for name, table in tables.items():
+        path = tmp_path / f"{name}.parquet"
+        pq.write_table(table, path)
+        files[name] = path
+    check_civic_tables(files)
+    titles = tables["usc-titles"]
+    assert titles.schema.field("title").type == pa.int32()
+    assert titles["title"].to_pylist() == [*range(1, 53), 54]
+    assert titles["label"][0].as_py() == "General Provisions"
+    fec = table_spec("fec-codes", files["fec-codes"], "fec-codes.parquet")
+    code = next(p for p in fec.contract["schema"][0]["properties"] if p["name"] == "code")
+    assert next(p["value"] for p in code["customProperties"] if p["property"] == "conceptKind") == "attribute"
+
+
+def test_blank_registry_source_directory_uses_default(monkeypatch):
+    monkeypatch.setenv("REFSPEC_REGISTRY_SOURCES", "")
+    assert source_directory() == civic_lists.DEFAULT_SOURCES
+
+
+@pytest.mark.parametrize(
+    ("group", "filename", "change", "error"),
+    [
+        ("agency-crosswalks", "sam-org", lambda h, a, b: (h, a.rsplit("\t", 1)[0] + "\t ", b), "evidence_note"),
+        ("agency-crosswalks", "sam-org", lambda h, a, b: (h, a + "\textra", b), "surplus columns"),
+        ("agency-crosswalks", "opm-agency", lambda h, a, b: (h, a.rsplit("\t", 1)[0], b), "truncated columns"),
+        ("agency-crosswalks", "opm-agency", lambda h, a, b: (h, a.replace("exact_official_name", "unreviewed"), b),
+         "Unknown crosswalk basis"),
+        ("agency-crosswalks", "sam-org", lambda h, a, b: (h, a, a), "Duplicate source key"),
+        ("fr-topic-entity-links", "agency", lambda h, a, b: (h, a.replace("exactMatch", "broadMatch"), b),
+         "Invalid relation.*broadMatch"),
+        ("fr-topic-entity-links", "place", lambda h, a, b: (h.replace("provenance", "notes"), a, b), "TSV header"),
+        ("fr-topic-entity-links", "place", lambda h, a, b: (h, a, a), "Duplicate Federal Register topic"),
+    ],
+)
+def test_review_file_rejects_same_count_mutations(tmp_path, monkeypatch, group, filename, change, error):
+    relative = Path(f"{group}-2026-12-28", f"{filename}-matches.tsv")
+    evidence = civic_lists.EVIDENCE
+    for path in evidence.glob("*-2026-12-28/*-matches.tsv"):
+        if path.name in civic_lists.CIVIC_INPUT_DIGESTS:
+            copy = tmp_path / path.relative_to(evidence)
+            copy.parent.mkdir(exist_ok=True)
+            copy.write_bytes(path.read_bytes())
+    monkeypatch.setattr(civic_lists, "EVIDENCE", tmp_path)
+    path = tmp_path / relative
+    original = path.read_text(encoding="utf-8").splitlines()
+    mutated = "\n".join([*change(*original[:3]), *original[3:], ""]).encode()
+    assert len(mutated.splitlines()) == len(original)
+    path.write_bytes(mutated)
+    with pytest.raises(ValueError, match="digest mismatch"):
+        committed_civic_tables()
+    monkeypatch.setitem(civic_lists.CIVIC_INPUT_DIGESTS, path.name, sha256(mutated).hexdigest())
+    with pytest.raises(ValueError, match=error):
+        committed_civic_tables()
+
+
+def test_usc_titles_rejects_duplicate_json_keys(tmp_path, monkeypatch):
+    path = tmp_path / "usc-titles.json"
+    raw = civic_lists.USC_TITLES.read_bytes().replace(b' "2":', b' "1":')
+    path.write_bytes(raw)
+    monkeypatch.setattr(civic_lists, "USC_TITLES", path)
+    with pytest.raises(ValueError, match="digest mismatch"):
+        committed_civic_tables()
+    monkeypatch.setitem(civic_lists.CIVIC_INPUT_DIGESTS, path.name, sha256(raw).hexdigest())
+    with pytest.raises(ValueError, match="Duplicate key"):
+        committed_civic_tables()
+
+
+def test_civic_workbooks_have_pinned_rows_and_column_descriptions(tmp_path):
+    directory = source_directory()
+    if not all((directory / filename).is_file() for filename in (NAICS_CODES_2022_XLSX.source.filename, PSC_WORKBOOK)):
+        pytest.skip("Set REFSPEC_REGISTRY_SOURCES to the pinned NAICS and PSC workbooks")
+    files = dict(write_civic_tables(tmp_path, directory))
+    assert set(files) == CIVIC_ROWS.keys()
+    check_civic_tables({name: files[name] for name in ("naics", "naics-hierarchy", "psc")})
+    psc = table_spec("psc", files["psc"], "psc.parquet")
+    category = next(p["description"] for p in psc.contract["schema"][0]["properties"] if p["name"] == "category")
+    assert category == (
+        "Level 1 procurement category (or parent category code where Level 1 is absent) "
+        "as recorded in the April 2025 PSC manual."
+    )
+    naics = set(pq.read_table(files["naics"])["code"].to_pylist())
+    hierarchy = pq.read_table(files["naics-hierarchy"])
+    assert set(hierarchy["code"].to_pylist()) == naics
+    assert {None} < set(hierarchy["parent_code"].to_pylist()) <= naics | {None}
+    assert set(hierarchy["sector_code"].to_pylist()) <= naics
 
 
 def test_only_linking_tables_are_marked(tmp_path):
@@ -86,10 +262,10 @@ def test_tables_matched_by_models_say_so(tmp_path):
 
 def test_every_column_of_the_two_laws_tables_is_described():
     index = ROOT / "portfolio/distributions/usc-act-index-2026-08-22"
-    for name, texts in COLUMNS.items():
+    for name in ("usc-popular-names", "usc-act-sections"):
         path = index / f"{name}.parquet"
         (table,) = table_spec(name, path, path.name).contract["schema"]
-        assert {column["name"]: column.get("description") for column in table["properties"]} == texts
+        assert {column["name"]: column.get("description") for column in table["properties"]} == COLUMNS[name]
 
 
 def test_section_laws_and_laws_carry_model_check_cautions(tmp_path):
@@ -137,8 +313,15 @@ def test_release(tmp_path):
         assert digest(files[reference["remoteKey"]]) == reference["sha256"]
     rows = pq.read_table(tmp_path / "data/agency-anchors.parquet").to_pylist()
     assert {"resource_iri": "urn:ref:federal-register-agency:145", "fr_id": 145, "anchor": "fr_agency:145"} in rows
-    atlas = pq.read_table(tmp_path / "data/atlas-concepts.parquet", columns=["resource", "pref_label"])
+    atlas = pq.read_table(tmp_path / "data/atlas-concepts.parquet", columns=["resource", "pref_label", "scheme"])
     concepts = set(atlas["resource"].to_pylist())
+    # The selected civic pack omits the roster schemes except Treasury accounts.
+    # Two SAM entities appear only as retained agency endpoints.
+    schemes = atlas["scheme"].to_pylist()
+    assert {slug: schemes.count(scheme) for slug, scheme in ROSTER_SCHEMES.items()} == {
+        "sam-org": 0, "opm-agency": 0, "treasury-account": 3_581,
+    }
+    assert sum(resource.startswith("urn:ref:federal-hierarchy-org:") for resource in concepts) == 2
     edges = pq.read_table(tmp_path / "data/atlas-relations.parquet")
     assert set(edges["assertion_kind"].to_pylist()) == {
         "NativeRelationAssertion",
@@ -165,6 +348,15 @@ def test_release(tmp_path):
     assert (events["logicalType"], events["items"]["logicalType"]) == ("array", "object")
     assert "nested JSON" in events["description"] and "county_fips" in events["description"]
     slugs = set(pq.read_table(files_named(files, ORG), columns=["slug"])["slug"].to_pylist())
+    assert set(pq.read_table(files_named(files, "agency-crosswalks"))["agency_slug"].to_pylist()) <= slugs
+    titles = set(pq.read_table(files_named(files, "usc-titles"))["title"].to_pylist())
+    assert set(pq.read_table(files_named(files, "usc-section-names"), columns=["title"])["title"].to_pylist()) <= titles
+    entity_links = pq.read_table(files_named(files, "fr-topic-entity-links")).to_pylist()
+    assert all(row["topic_resource"] == FR_TOPIC_PREFIX + row["topic"] for row in entity_links)
+    assert {row["topic_resource"] for row in entity_links} <= concepts
+    assert sum(row["target_iri"] in concepts for row in entity_links) == 22
+    assert all(row["target_iri"].startswith(("http://eurovoc.europa.eu/", "https://id.nlm.nih.gov/mesh/"))
+               for row in entity_links if row["target_iri"] not in concepts)
     for name, columns in {"ecfr-agencies": ("same_agency", "belongs_to"), "cfr-part-agencies": ("agency",)}.items():
         table = pq.read_table(tmp_path / f"data/{name}.parquet")
         for column in columns:
@@ -250,7 +442,7 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
 def test_every_agency_and_atlas_table_names_its_own_sources_with_addresses():
     from catalog import AGENCY_SOURCES, VOCABULARY_SOURCES
 
-    assert set(AGENCY_SOURCES) == {name for name in TABLES if name.startswith("agency-")}
+    assert set(AGENCY_SOURCES) == {name for name in TABLES if name.startswith("agency-") and name not in PUBLISHERS}
     for sources in [*AGENCY_SOURCES.values(), VOCABULARY_SOURCES]:
         assert all(source["name"] and source["url"].startswith("https://") for source in sources)
         assert len({source["name"] for source in sources}) == len(sources)

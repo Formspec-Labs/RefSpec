@@ -18,14 +18,24 @@ from pathlib import Path
 
 import duckdb
 
+from refspec.civic.laws import (
+    ADDED,
+    CREDITS,
+    law_name,
+    number_of,
+    quoted,
+    read_act_names,
+    read_credit,
+    read_laws,
+    read_short_titles,
+    reused_titles,
+    rows,
+)
+from refspec.civic.records import Records
 from refspec.section_laws import RESOURCE
 
 ROOT = Path(__file__).resolve().parents[1]
-EVIDENCE = ROOT / "research/evidence/law-names-and-house-rules-2026-12-29"
 INDEX = ROOT / "portfolio/distributions/usc-act-index-2026-08-22/usc-popular-names.parquet"
-sys.path.insert(0, str(ROOT / "deploy/explorer/data"))
-from read import Records, law_name, quoted, read_act_names, read_laws
-from short_titles import ADDED, CREDITS, number_of, read_credit, read_short_titles, reused_titles, rows
 
 # Titles that Congress enacted as law. Their first credit is the law that rewrote the title, which nobody cites.
 ENACTED = {1, 3, 4, 5, 9, 10, 11, 13, 14, 17, 18, 23, 26, 28, 31, 32, 35, 36, 37, 38, 39, 40, 41, 44, 46, 49, 51, 54}

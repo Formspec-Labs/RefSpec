@@ -4,6 +4,7 @@ import re
 
 import pytest
 
+from refspec.civic.laws import reach
 from refspec.section_laws import RESOURCE, section_laws
 from tools import build_section_laws as builder
 
@@ -177,6 +178,4 @@ def test_a_name_for_one_title_keeps_the_name_of_the_whole_law():
     ],
 )
 def test_a_short_title_covers_what_its_words_say(unit, aside, part, section, covers):
-    from short_titles import reach  # The builder puts the explorer's readers on the path.
-
     assert reach(unit, aside, part, section) == covers
