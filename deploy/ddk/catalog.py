@@ -1631,7 +1631,7 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
         bundle_dir=out / "bundle",
         expected_prior_release_id=prior,
         expected_pointer=expected,
-        observed_at="2026-12-29T21:30:00Z",
+        observed_at="2026-12-30T13:00:00Z",
         user_agent=AGENT,
         local_parquet_paths=paths,
         imports=imports,

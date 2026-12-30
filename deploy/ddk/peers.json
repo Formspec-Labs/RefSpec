@@ -11,12 +11,12 @@
   },
   "spicygov": {
     "id": "urn:spicy-regs:catalog:public",
-    "lockSha256": "637d65993ce2bce1cc7b644612e02ff36149ee6003f419827b9a13425451382d",
-    "url": "https://data.spicygov.ai/ddk-catalogs/spicy-regs/releases/ff9165190032139925d171323053e27c6c1d9551c3e117fc2215287dec7b345e/catalog"
+    "lockSha256": "bd9ef25c27ea616f49462e11a9354fdfa096646d13e8c9c4c0d29d4f71f053bc",
+    "url": "https://data.spicygov.ai/ddk-catalogs/spicy-regs/releases/63cfe7d0fd209f38251b0e865bdb3d90ff8375119ea2f7bd0d42154b10db20ad/catalog"
   },
   "spicyregs": {
     "id": "urn:ddk:catalog:civictechdc-spicy-regs",
-    "lockSha256": "77dd2c69da712e86192596aebfe76d050ba6084c4cbf7bad0c0d52df4c8f829b",
-    "url": "https://civictechdc-data.spicygov.ai/ddk-catalogs/civictechdc-spicy-regs/releases/e0b8017fbb689c7ace29ceae21975f99d7d08696db74f8e4cbac4fd1f4711c1e/catalog"
+    "lockSha256": "8631527ecc5f37193c111c1ed639838015fac32ffef46340ca00ca2e75324eef",
+    "url": "https://civictechdc-data.spicygov.ai/ddk-catalogs/civictechdc-spicy-regs/releases/f5ee6ccc47e27dd137860b7e8b5c30a974d9ba15053239b6c6ad2a412d433f28/catalog"
   }
 }
