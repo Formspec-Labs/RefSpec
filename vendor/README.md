@@ -1,21 +1,23 @@
 # Vendored dependencies
 
-SpicyDocs commit `f2b3264ab4bb21dd9df6cb863e9aef1d0eb8b71a` supplies all three wheels.
+SpicyDocs commit `589d324358ca158334eb87df97159f9c8e574c3c` supplies all three
+wheels, built with `SOURCE_DATE_EPOCH=1700000000`.
 
-- `spicy_docs-0.85.0+readers.20261231.2-py3-none-any.whl`
-  SHA-256: `53634467ec2c7a7e7447061516c819e2274ef488394e1035b2aa628e93bcee3c`.
-- `spicy_docs_citations-1.2.3+ss.kew8.20261231.2-py3-none-any.whl`
-  SHA-256: `514aea9639b3ad24f50fb9ac005ebf75586aebd545a8600ae504191687e03d10`.
-- `spicy_docs_persons-0.1.5-py3-none-any.whl`
-  SHA-256: `b1b96cde7a8ff08922b7b8512bbe58e64ac1b4c7a8ae06c09b460b4d6b1fbe00`.
+- `spicy_docs-0.85.0+readers.20261231.4-py3-none-any.whl`
+  SHA-256: `57e3994d1c0c5e28ea0b64d526924f843dd77332a4c4754587425f4af17421b0`.
+- `spicy_docs_citations-1.2.3+ss.kew8.20261231.4-py3-none-any.whl`
+  SHA-256: `4d105405c875c6bba585388c2c314a09947ccbbec4441f63b230a67a3baa09f8`.
+- `spicy_docs_persons-0.1.7-py3-none-any.whl`
+  SHA-256: `d6fe74e68b5ebabcaeb3ee06e3a1fb92421e25754bc9e2dfde4c78e6906faf8d`.
 
-RefSpec uses the shared source readers and citation grammar. This release
-preserves parenthetical U.S. Code names and removes paired TeX quotes.
-The reader adds optional `workbooks` and `xlsx` extras. RefSpec still selects
-only `acquisition` and `pdf-pypdf`. The uv overrides select Rulespec Artifacts
-1.1.4 and the citation wheel above. SpicyEntities uses the standalone Persons
-wheel for name normalization and matching. RefSpec vendors it without adding
-a runtime dependency.
+The citation reader checks executive order dates and recognizes labeled
+Federal Register document numbers. Unified Agenda receipts now include
+`register_documents`, which supplies the month names for those date checks.
+
+RefSpec selects the `acquisition` and `pdf-pypdf` extras. The uv overrides
+select Rulespec Artifacts 1.1.4 and the citation wheel above. SpicyEntities
+uses the standalone Persons wheel. RefSpec vendors it without adding a
+runtime dependency.
 
 Superseded SpicyDocs `0.85.0+readers.20261203.5` (SHA-256
 `f8521e9bd57b89fcc086eac779483d818cabc141eba7ee709c9cf9098b5f6f43`, SpicyDocs
@@ -156,7 +158,7 @@ Prior U.S. Code structure corrections remain unadopted candidates. CFR authority
 observations retain actual scope; the existing authority cache is unchanged.
 
 `rulespec_conformance-0.2.0rc20-py3-none-any.whl` is vendored into this repo
-because CI runners have no `~/Work/rulespec` checkout and `ci.yml` runs
+because CI runners have no local RuleSpec checkout and `ci.yml` runs
 `uv sync --frozen`: a path source outside the repository cannot resolve
 there. Vendoring the wheel keeps `uv lock`/`uv sync` hermetic and lets
 `[tool.uv.sources]` point at a file that is always present.
@@ -268,9 +270,8 @@ bound. Zyte records unencoded Content-Length and rejects ambiguous lengths;
 provider read failures become the provider's own error without raw exception
 chaining. These modules change their source hashes, so new capture receipts
 record the new implementation. Existing sealed data and binding versions stay
-unchanged. Qualification evidence is retained in
-`~/Work/corpora/claude-recovery-20260930/refspec-provider-comparison.json` and
-`refspec-provider.diff` beside it.
+unchanged. The `claude-recovery-20260930` archive holds the qualification evidence
+in `refspec-provider-comparison.json` and `refspec-provider.diff`.
 
 **What 0.54.0 changes for RefSpec.** The SpicyDocs modules RefSpec calls are
 byte-identical to 0.53.0's: the U.S. Code readers, the CFR agency roster and

@@ -1314,6 +1314,7 @@ def test_the_receipt_names_the_code_that_wrote_it() -> None:
         "spicy_docs_citations.grammars.federal_register",
         "spicy_docs_citations.grammars.proposed_usc",
         "spicy_docs_citations.keys",
+        "spicy_docs_citations.register_documents",
         "spicy_docs_citations.repair.rin",
         "spicy_docs_citations.repair.timetable",
         "spicy_docs.interpretation.identifier_shapes",
@@ -10811,10 +10812,15 @@ def test_october_2025_edition_replays_its_actions_from_publisher_xml(tmp_path):
 
 
 @pytest.mark.no_artifact
-def test_authority_field_distinguishes_the_reporting_year_from_an_order_list():
+def test_agenda_distinguishes_order_dates_from_reporting_years_and_lists():
     from refspec.registry.unified_agenda_parquet import _agenda_authorities
 
+    # The October 2023 Agenda names both orders for 1901-AB47. An impossible
+    # date on the first order must leave the amending order intact.
+    amended = "E.O. 10485 (Sept. 3, 1953), as amended by E.O. 12038 (Feb. 3, 1978)"
     for text, expected in (
+        (amended, ["10485", "12038"]),
+        (amended.replace("1953", "1933"), ["12038"]),
         ("Executive Order 13747, 2016 was the reporting year", ["13747"]),
         ("EO 10577, 11222, 11478, and 12106", ["10577", "11222", "11478", "12106"]),
     ):

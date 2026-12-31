@@ -1776,6 +1776,7 @@ _PRODUCER_MODULES: tuple[str, ...] = (
     "spicy_docs_citations.grammars.federal_register",
     "spicy_docs_citations.grammars.proposed_usc",
     "spicy_docs_citations.keys",
+    "spicy_docs_citations.register_documents",  # Month names for executive order dates.
     "spicy_docs_citations.repair.rin",
     "spicy_docs_citations.repair.timetable",
     "spicy_docs.interpretation.identifier_shapes",

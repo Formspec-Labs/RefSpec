@@ -5,7 +5,7 @@ requires-python = "==3.12.*"
 [manifest]
 overrides = [
     { name = "rulespec-artifacts", path = "vendor/rulespec_artifacts-1.1.4-py3-none-any.whl" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261231.2-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261231.4-py3-none-any.whl" },
 ]
 
 [[package]]
@@ -581,7 +581,7 @@ requires-dist = [
     { name = "referencing", specifier = ">=0.37,<1" },
     { name = "rulespec-artifacts", path = "vendor/rulespec_artifacts-1.1.4-py3-none-any.whl" },
     { name = "rulespec-conformance", path = "vendor/rulespec_conformance-0.2.0rc20-py3-none-any.whl" },
-    { name = "spicy-docs", extras = ["acquisition", "pdf-pypdf"], path = "vendor/spicy_docs-0.85.0+readers.20261231.2-py3-none-any.whl" },
+    { name = "spicy-docs", extras = ["acquisition", "pdf-pypdf"], path = "vendor/spicy_docs-0.85.0+readers.20261231.4-py3-none-any.whl" },
     { name = "typing-extensions", specifier = ">=4.12,<5" },
 ]
 provides-extras = ["vectors"]
@@ -709,8 +709,8 @@ wheels = [
 
 [[package]]
 name = "spicy-docs"
-version = "0.85.0+readers.20261231.2"
-source = { path = "vendor/spicy_docs-0.85.0+readers.20261231.2-py3-none-any.whl" }
+version = "0.85.0+readers.20261231.4"
+source = { path = "vendor/spicy_docs-0.85.0+readers.20261231.4-py3-none-any.whl" }
 dependencies = [
     { name = "inflate64" },
     { name = "jsonschema" },
@@ -718,7 +718,7 @@ dependencies = [
     { name = "spicy-docs-citations" },
 ]
 wheels = [
-    { filename = "spicy_docs-0.85.0+readers.20261231.2-py3-none-any.whl", hash = "sha256:53634467ec2c7a7e7447061516c819e2274ef488394e1035b2aa628e93bcee3c" },
+    { filename = "spicy_docs-0.85.0+readers.20261231.4-py3-none-any.whl", hash = "sha256:57e3994d1c0c5e28ea0b64d526924f843dd77332a4c4754587425f4af17421b0" },
 ]
 
 [package.optional-dependencies]
@@ -777,10 +777,10 @@ provides-extras = ["acquisition", "bill-diff", "courtlistener-local", "html", "p
 
 [[package]]
 name = "spicy-docs-citations"
-version = "1.2.3+ss.kew8.20261231.2"
-source = { path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261231.2-py3-none-any.whl" }
+version = "1.2.3+ss.kew8.20261231.4"
+source = { path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261231.4-py3-none-any.whl" }
 wheels = [
-    { filename = "spicy_docs_citations-1.2.3+ss.kew8.20261231.2-py3-none-any.whl", hash = "sha256:514aea9639b3ad24f50fb9ac005ebf75586aebd545a8600ae504191687e03d10" },
+    { filename = "spicy_docs_citations-1.2.3+ss.kew8.20261231.4-py3-none-any.whl", hash = "sha256:4d105405c875c6bba585388c2c314a09947ccbbec4441f63b230a67a3baa09f8" },
 ]
 
 [[package]]
