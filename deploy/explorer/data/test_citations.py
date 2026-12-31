@@ -346,10 +346,19 @@ def test_glued_note_is_not_a_section_but_a_second_explicit_citation_is(links):
 
 
 def test_chapters_and_appendices_do_not_borrow_main_text_section_numbers(links):
-    for part, title, wrong in [("14-200", "49", "401"), ("45-507", "50", "2001"), ("5-1900", "40", "106")]:
+    for part, title, wrong in [
+        ("14-200", "49", "401"),
+        ("45-507", "50", "2001"),
+        ("5-1900", "40", "106"),
+        ("32-243", "10", "931"),
+        ("32-635", "10", "47"),
+        ("5-251", "5", "7"),
+    ]:
         found = links["cfr/" + part]
         assert "usc-title/" + title in found["cites"]
         assert f"usc/{title}-{wrong}" not in found.get("authority", {})
+    assert "law/112-81" in links["cfr/32-243"]["authority"]
+    assert "law/113-291" in links["cfr/32-114"]["authority"]
     assert "usc/49-51" not in links["cfr/49-386"]["authority"]
 
 

@@ -13,6 +13,7 @@ from extra import (
     normalize_authority_text,
     note_only_usc,
     read_reused,
+    title_citations,
     what_is_linked,
 )
 from pages import Pages
@@ -23,6 +24,7 @@ from read import (
     law_address,
     moved,
     passed_before,
+    quoted,
     read_act_names,
     read_code_sections,
     read_enacted,
@@ -234,6 +236,33 @@ def test_govinfo_quotes_survive_once_in_the_title_and_label(records):
     for field in ("about", "label"):
         assert 'entitled "Coast Guard," with respect' in coast_guard[field]
     assert not [row["local"] for row in records.rows if row["list"] == "law" and '""' in row["label"]]
+
+
+def test_index_quotes_are_clean_in_search_names_browse_labels_and_cfr_law_links(records):
+    for row in records.rows:
+        if row["list"] == "law":
+            for name in (row["label"], *row["also"], *(a[0] for a in row["alts"]), *(n[0] for n in row["x"]["names"])):
+                assert "``" not in name and "''" not in name
+    assert '"Buck"' in records.at("law/113-291")["label"]  # 32 CFR 114
+    assert quoted('A "quoted" act and a reader’s guide') == 'A "quoted" act and a reader’s guide'
+
+
+def test_section_credit_limits_names_of_acts_inside_appropriations(records):
+    for section, expected in [
+        ("7-2219", "Act of 1907, chapter 2907"),
+        ("7-2247", "Act of 1915, chapter 144"),
+        ("21-601", "Federal Meat Inspection Act"),
+        ("7-7760", "Terminal Inspection Act"),
+    ]:
+        x = records.at(f"usc/{section}")["x"]
+        assert x["of"][1] == expected
+        assert [row[1] for row in x["laws"] if row[0] == x["of"][0]] == [expected]
+
+
+def test_an_unlisted_chapter_needs_independent_confirmation_of_the_title(records):
+    for suffix, valid in [("", False), (", Section 9999999", False), (", Section 9511a.", True)]:
+        targets = [key for key, _ in title_citations("10 U.S.C. Chap 931" + suffix, records)]
+        assert targets == ([records.keys["usc-title/10"]] if valid else [])
 
 
 def test_a_section_names_the_act_that_it_is_part_of(records):

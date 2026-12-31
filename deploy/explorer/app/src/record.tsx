@@ -123,7 +123,8 @@ export const answerFor = ({ item, list, edges, past, ended }: { item: Item; list
     // The Treasury's rules name both the bureau and the Fiscal Service it is part of, which sounds like one agency twice.
     const bureau = known.some(([, local]) => local === 'bureau-of-the-fiscal-service');
     const who = known.length ? known.filter(([, local]) => !bureau || local !== 'fiscal-service') : agencies;
-    const writer = who.length > 0 && <>{/^(U\.S\. Customs|Federal Prison Industries)/.test(who[0][2]) ? '' : 'The '}<Links refs={who.map((n) => [keyOf(n), n[2]])} /> {ended ? 'wrote' : who.length === 1 ? 'writes' : 'write'} it. </>;
+    const plural = who.length > 1 || who[0]?.[1] === 'monetary-offices';
+    const writer = who.length > 0 && <>{/^(U\.S\. Customs|Federal Prison Industries)/.test(who[0][2]) ? '' : 'The '}<Links refs={who.map((n) => [keyOf(n), n[2]])} /> {ended ? 'wrote' : plural ? 'write' : 'writes'} it. </>;
     const acts = x.acts ?? [];
     const ranges = x.ranges ?? [];
     const note = x.authority?.[0];
@@ -133,7 +134,7 @@ export const answerFor = ({ item, list, edges, past, ended }: { item: Item; list
     const plainRanges = whole || (x.ranges && ranges.every(([first, last]) => acts.some(([, , , sections]) => sections.includes(first) && sections.includes(last))));
     const titled = inGroup(edges, 'cites').flatMap(([, , all]) => all).filter(([n]) => manifest.lists[n].slug === 'usc-title').map(([, title]) => title);
     // A note can cite whole chapters, as in "47 U.S.C. chs. 1, 2". The other titles here are cited for their appendix.
-    const chapters = titled.filter((title) => new RegExp(`\\b${title} U\\.? ?S\\.? ?C\\.?,? (Subtitle [IVX]+ and )?(chapters?|chs?\\.)`, 'i').test(note ?? '')).map((title) => <>parts of <CodeTitleName title={title} /></>);
+    const chapters = titled.filter((title) => new RegExp(`\\b${title} U\\.? ?S\\.? ?C\\.?,? (Subtitle [IVX]+ and )?(chapters?\\b|chap\\b\\.?|chs?\\.)`, 'i').test(note ?? '')).map((title) => <>parts of <CodeTitleName title={title} /></>);
     // Each section comes with its act. What is left is a law cited by its number, an order, or a title that is itself a law.
     const loose = inCode.filter((one) => !acts.some(([, , , sections]) => sections.includes(one)));
     const rest = laws.filter(([n, local]) => manifest.lists[n].slug !== 'usc' && !acts.some(([act]) => act === `${manifest.lists[n].slug}/${local}`));
@@ -275,13 +276,18 @@ function Parts({ edges }: { edges: Edge[] }) {
   );
 }
 
+/** Several rows can point to one place. Rank bars by distinct places, then by title number. */
+export const lawBars = (sections: NonNullable<Extra['sections']>) => byTitle(sections, ([, title]) => String(title))
+  .map(([title, moves]) => ({ title, moves, size: places(moves) }))
+  .sort((a, b) => b.size - a.size || a.title.localeCompare(b.title, 'en', { numeric: true }));
+
 function LawPlaces({ sections, moved = [], unheld = [] }: { sections: NonNullable<Extra['sections']>; moved?: Extra['moved']; unheld?: string[] }) {
   const now = new Map(byTitle(moved, ([, , old]) => old));
   const none = new Set(unheld);
   /** Where text is now that the House's table puts at these old sections. */
   const today = (title: string, places: string) => [...new Set(places.split(', ').flatMap((one) => now.get(`${title} U.S.C. § ${one.toLowerCase()}`) ?? []).map(([local]) => local))];
-  const groups = byTitle(sections, ([, title]) => String(title)).map(([title, moves]) => ({ title, moves, size: places(moves) }));
-  const most = Math.max(...groups.map((g) => g.size));
+  const groups = lawBars(sections);
+  const most = groups[0].size;
   return (
     <ul class="bars">
       {groups.map(({ title, moves, size }) => (

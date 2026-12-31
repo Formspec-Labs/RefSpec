@@ -672,7 +672,11 @@ def read_code_sections(db, records, laws):
                 for target in filled(title, place):
                     if not could_write(row["local"], (row["x"].get("act") or [""])[0], target, not state and not find(title, place)):
                         continue
-                    target["x"]["laws"].append([*ref, act, note, state])
+                    # An appropriation can contain a named act that covers only some sections.
+                    # Respect the section credit when it withholds that name (e.g. 7 U.S.C. 2219).
+                    credit = target["x"].get("of")
+                    label = ref[2] if ":" in key and credit and credit[:2] == [ref[0], ref[2]] else ref[1]
+                    target["x"]["laws"].append([ref[0], label, ref[2], act, note, state])
                     # A note is not the section. A row with a state is text since repealed or left out, or a number
                     # from before its title was rewritten.
                     if not note and not state:

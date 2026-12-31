@@ -70,7 +70,8 @@ def read_orders(records, sources):
 # The eCFR sets the letters l, o and i of a section number in italics, which leaves "78 o -4" for 78o-4.
 APART = re.compile(r"(?<=\d) ?((?:[ilo]{1,2}|[ax](?=-\d)))(?![a-z])(?: ?- ?(?=\d))?(?: (?=\())?", re.IGNORECASE)
 CODE = re.compile(r"\b(\d+)\s*(App\.?\s*)?U\.?\s?S\.?\s?C\b(\.?\s+App\b\.?)?", re.IGNORECASE)
-CHAPTER = re.compile(r"\.?\s*(?:Subtitle [IVX]+ and )?(?:chapters?\b|chs?\.)\s*(\d+[a-z]*)", re.IGNORECASE)
+CHAPTER = re.compile(r"\.?\s*(?:Subtitle [IVX]+ and )?(?:chapters?\b|chap\b\.?|chs?\.)\s*(\d+[a-z]*)", re.IGNORECASE)
+CHAPTER_SECTION = re.compile(r",\s*Section (\d+[a-z]*)\b", re.IGNORECASE)
 WHOLE_CHAPTERS = re.compile(rf"{CODE.pattern}{CHAPTER.pattern}(?:(?:,? and |, )\d+[a-z]*\b(?! U))*", re.IGNORECASE)
 ASIDE = re.compile(r"\((?![^()]*U\.?\s?S\.?\s?C)[^()]*\)", re.IGNORECASE)
 ELSEWHERE = re.compile(
@@ -204,10 +205,15 @@ def title_citations(text, records):
             continue
         if head[2] or head[3]:
             yield title, "The note cites the appendix to this title."
-        elif (chapter := CHAPTER.match(text, head.end())) and (
-            chapter[1].lower() in records.rows[title]["x"]["chapters"]
-        ):
-            yield title, "The note cites a chapter of this title."
+        elif chapter := CHAPTER.match(text, head.end()):
+            if chapter[1].lower() in records.rows[title]["x"]["chapters"]:
+                yield title, "The note cites a chapter of this title."
+            # 32 CFR 243 names an old chapter and a renumbered section (9511a).
+            # The separate section confirms the title even when the chapter is gone.
+            elif (section := CHAPTER_SECTION.match(text, chapter.end())) and records.at(
+                f"usc/{head[1]}-{section[1].lower()}"
+            ):
+                yield title, "The note cites this title. Its chapter number is absent from the current list."
 
 
 # How a law came to be linked when its number is not in the note, or not right there.

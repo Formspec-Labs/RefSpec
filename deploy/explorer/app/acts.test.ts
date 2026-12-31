@@ -444,3 +444,39 @@ test('FromHouse links directly to the Federal Register topic without looping thr
   }
   assert.equal(FromHouse({ q: 'petting zoo rules' }), null);
 });
+
+test('the chapter of Title 10 and the Monetary Offices appear in CFR openings', async (t) => {
+  const server = await uiServer(t);
+  const { answerFor } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const { start } = await server.ssrLoadModule('/src/data.ts') as typeof import('./src/data.ts');
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    format: 3, avgLength: 1, version: 'fixture', lists: [{ slug: 'law' }, { slug: 'usc-title' }, { slug: 'agency' }], sources: [],
+  }));
+  await start();
+  const list = { slug: 'cfr' } as List;
+  for (const word of ['Chap', 'Chap.', 'Chapter', 'Ch.']) {
+    const item: Item = { l: 3, k: '32-243', n: 'Ratemaking', x: {
+      authority: [`Pub. L. 112-81, 10 U.S.C. ${word} 931, Section 9511a.`, null, null, '2026-12-17'],
+    } };
+    const answer = answerFor({ item, list, past: null, edges: [
+      ['cites', [], [[1, '10', 'Armed Forces', 0]]],
+      ['authority', [], [[0, '112-81', 'Public Law 112-81', 0]]],
+    ] });
+    assert.match(textOf(answer.content), /parts of Title 10 of the U\.S\. Code;? and Public Law 112-81/);
+  }
+  const writer = (slug: string, name: string) => textOf(answerFor({
+    item: { l: 3, k: '31-100', n: 'Exchange of Paper Currency and Coin' },
+    list, past: null, edges: [['writtenby', [], [[2, slug, name, 0]]]],
+  }).content).trim();
+  assert.equal(writer('monetary-offices', 'Monetary Offices'), 'The Monetary Offices write it.');
+  assert.equal(writer('treasury-department', 'Treasury Department'), 'The Treasury Department writes it.');
+});
+
+test('Public Law 91-375 ranks 21 distinct places above 17 even when both titles have 21 rows', async (t) => {
+  const server = await uiServer(t);
+  const { lawBars } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const rows = (title: string, places: number) => Array.from({ length: 21 }, (_, i) => [i, title, String(i % places)]);
+  const bars = lawBars([...rows('39', 17), ...rows('5', 21), ...rows('12', 2), ...rows('2', 2)]);
+  assert.deepEqual(bars.map(({ title, size }) => [title, size]), [['5', 21], ['39', 17], ['2', 2], ['12', 2]]);
+  assert.equal(bars[1].moves.length, 21);
+});
