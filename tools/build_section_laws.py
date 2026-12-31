@@ -66,7 +66,7 @@ def whole_names(db):
         ).fetchall()
     }
     names = {}
-    for key, row in read_laws(db, Records()).items():
+    for key, row in read_laws(db, Records(), index_only=True).items():
         if not row["code"] or row["label"].startswith(law_name(key)):
             continue
         name, also, *_ = *re.sub(MARK, "", row["label"]).split(" / "), ""

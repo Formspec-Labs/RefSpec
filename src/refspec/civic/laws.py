@@ -142,7 +142,25 @@ def read_act_names():
         return list(csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
-def read_laws(db, records):
+def code_law_names():
+    """Keep a unique Code name for the whole act, and note whether section pages use it."""
+    used = {(s.law, s.within or s.name) for s in section_laws().values()}
+    names = {}
+    for key, titles in read_short_titles().items():
+        whole = {name: words for part, span, name, _, words in titles if not part and not span}
+        if len(whole) != 1:
+            continue
+        name, words = whole.popitem()
+        # A note can name the earlier act being amended, or only a range of sections of this act.
+        if "amended by this Act" in words:
+            name = f"Amendments to the {name}"
+        elif span := re.search(r"Sections (\d+) to (\d+) of this Act", words):
+            name = f"{name} (sections {span[1]}–{span[2]})"
+        names[key] = name, (key, name) in used
+    return names
+
+
+def read_laws(db, records, *, index_only=False):
     """Every public law since 1957, older laws from the popular names index and Table III, and the U.S. Code they fill.
 
     The index files names given by later laws, and names of one part, under the same law. own_name() finds the law's own.
@@ -181,7 +199,9 @@ def read_laws(db, records):
         newest[key].append(place)
     sections |= {key: places for key, places in newest.items() if key not in sections}
     enacted = read_enacted()
-    checked = {row["law"]: row for row in read_act_names() if row["name"] and not row["part"]}
+    # The section table builder needs the index candidates before it applies the Code and the reviews itself.
+    checked = {row["law"]: row for row in read_act_names() if not row["part"] and not row["first"]}
+    code_names = {} if index_only else code_law_names()
     row_of = {}
     for key in sorted(set(sections) | set(called) | set(enacted)):
         first = {(t, base) for act, t, s, _ in sections.get(key, []) if act in ("1", "1(a)") for base in bases(s)}
@@ -198,11 +218,19 @@ def read_laws(db, records):
         # A name from a later volume says nothing of a chapter that the table does not list, and little beside others.
         dated = [one for one in known if ":" not in key or one[0] <= LAST_CHAPTERS or one[0] == UNPRINTED]
         named = [(*one[:4], where[one[4]]) for one in dated or (known if key in sections else ())]
-        title = checked[key]["name"] if key in checked else (None if twice else own_name(named, start, own, first))
-        # One short title is printed whole, as 'Guiding … Act" or the "GENIUS Act'.
-        title = title or (law and law["short_title"].partition('"')[0]) or law_name(key)
+        review = checked.get(key)
+        code, used = code_names.get(key, (None, False))
+        if review and (review["name"] or not index_only):
+            # A blank review rejects the index name even when GovInfo repeats it as the official title.
+            title = review["name"] or code or law_name(key)
+        else:
+            title = None if twice else own_name(named, start, own, first)
+            if used and (not title or code not in title):
+                title = code
+            # One short title is printed whole, as 'Guiding … Act" or the "GENIUS Act'.
+            title = title or code or (law and law["short_title"].partition('"')[0]) or law_name(key)
         # For some laws GovInfo gives the title of an inner part.
-        if law and title == law_name(key) and law["title"] not in {one[3] for one in known}:
+        if law and not review and title == law_name(key) and law["title"] not in {one[3] for one in known}:
             title += f": {shorter(law['title'])}"
         local = law_address(key)
         row = records.add("law", local, title, code=law_name(key))
@@ -216,8 +244,8 @@ def read_laws(db, records):
             row["uri"] = f"https://www.govinfo.gov/app/details/{law['govinfo'].partition('-Pg')[0]}/{law['govinfo']}"
         row["alts"] = [[n] for n in dict.fromkeys(one[3] for one in known) if n != row["label"]]
         row["also"] = [f"Pub. L. {key}", f"P.L. {key}", f"PL {key}"] if number else []
-        if key in checked and checked[key]["also"]:
-            row["also"].append(checked[key]["also"])
+        if review and review["also"]:
+            row["also"].append(review["also"])
         row["x"] = {
             "names": [[n, where[k], [v, p] if max(v, p) < UNPRINTED else None] for v, p, _, n, k in known],
             "sections": sections.get(key, []),
@@ -846,6 +874,9 @@ def read_short_titles():
             if covers and not covers[0] and INSIDE.match(words):
                 covers = None
             law, place = credit[0], f"{place}, {row['place'].lower()} note"
+            # 16 U.S.C. 558a prints both the new name and the one that applied before the 2025 rewrite.
+            if f"prior to the general amendment of Pub. L. {law} by" in words:
+                continue
         else:
             continue
         if covers:

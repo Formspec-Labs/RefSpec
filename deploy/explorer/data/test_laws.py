@@ -130,8 +130,17 @@ def moves():
         # The index puts the short form, GREAT Act, first.
         ("116-103", "Grant Reporting Efficiency and Agreements Transparency Act of 2019"),
         ("1936-ch638", "Randolph-Sheppard Act / Randolph-Sheppard Vending Stand Act"),
-        # GovInfo's title is a rider printed 9 pages in. Then one 139 pages in, where the first page names six bills.
-        ("106-313", "American Competitiveness in the Twenty-first Century Act of 2000"),
+        # The Code names titles I and II separately. GovInfo lists a rider from nine pages in.
+        ("106-313", "Public Law 106-313"),
+        ("107-372", "Public Law 107-372"),
+        # A blank review rejects an index guess. The Code can still supply a name for the whole law.
+        ("114-11", "Energy Efficiency Improvement Act of 2015"),
+        ("88-210", "Carl D. Perkins Career and Technical Education Act of 2006"),
+        ("90-482", "Amendments to the Fishermen's Protective Act of 1967"),
+        ("96-611", "Parental Kidnaping Prevention Act of 1980 (sections 6–10)"),
+        ("106-580", "National Institute of Biomedical Imaging and Bioengineering Establishment Act"),
+        ("1949-ch288", "Federal Property and Administrative Services Act of 1949"),
+        # The first page names six bills, and GovInfo lists a rider printed 139 pages in.
         ("99-190", "Public Law 99-190"),
         # Its table of contents fills six pages, and every other name is a division's.
         ("117-167", "CHIPS and Science Act of 2022"),
@@ -150,6 +159,33 @@ def moves():
 )
 def test_a_law_goes_by_the_name_of_the_whole_law(records, law, name):
     assert records.at(f"law/{law}")["label"] == name
+
+
+def test_a_title_stays_searchable_without_naming_the_law(records):
+    law = records.at("law/107-372")
+    assert ["Hydrographic Services Improvement Act Amendments of 2002"] in law["alts"]
+    section = records.at("usc/33-3001")["x"]["of"]
+    assert section[:2] == [
+        "law/107-372",
+        "National Oceanic and Atmospheric Administration Commissioned Officer Corps Act of 2002",
+    ]
+    assert not section[4]
+
+
+def test_sections_and_laws_agree_on_the_whole_law(records):
+    assert records.at("usc/20-2301")["x"]["of"][1] == records.at("law/88-210")["label"]
+    current = "Volunteers in the National Forests and Public Lands Act"
+    assert records.at("usc/16-558a")["x"]["of"][1] == records.at("law/92-300")["label"] == current
+    for row in records.rows:
+        if (act := row["x"].get("of")) and act[4]:
+            assert act[4] in records.at(act[0])["label"], act
+
+
+def test_govinfo_quotes_survive_once_in_the_title_and_label(records):
+    coast_guard = records.at("law/85-144")
+    for field in ("about", "label"):
+        assert 'entitled "Coast Guard," with respect' in coast_guard[field]
+    assert not [row["local"] for row in records.rows if row["list"] == "law" and '""' in row["label"]]
 
 
 def test_a_section_names_the_act_that_it_is_part_of(records):
