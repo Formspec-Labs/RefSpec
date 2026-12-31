@@ -3,9 +3,8 @@
 LC publishes one rolling N-Triples ZIP of links from its authority records to
 external vocabularies; this reader keeps only assertions whose subject is an
 LCSH authority, preserves the publisher's MADS/RDF predicate and direction,
-and captures target labels. LC omits every target-label language tag, so that
-absence is retained and a language is assigned through the frozen authority
-and script rules below. The download URL is not versioned, so the exact
+and captures target labels. LC omits RDF language tags but embeds regional English tags
+in some Getty labels. Other labels use the authority and script rules below. The download URL is not versioned, so the exact
 retrieved bytes are the release identity -- URL, retrieval timestamp, SHA-256
 digest, and byte length are all pinned -- and importing never opens a network
 connection.
@@ -18,7 +17,7 @@ import re
 import zipfile
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
 
@@ -135,7 +134,9 @@ EXPECTED_UNIQUE_LCSH_SUBJECT_COUNT = 362_148
 EXPECTED_DETERMINED_LANGUAGE_LABEL_COUNTS = MappingProxyType(
     {
         "de": 42_725,
-        "en": 577_287,
+        "en": 577_245,
+        "en-gb": 1,
+        "en-us": 20,
         "es": 42_609,
         "fi": 14_626,
         "fr": 83_379,
@@ -146,7 +147,9 @@ EXPECTED_DETERMINED_LANGUAGE_LABEL_COUNTS = MappingProxyType(
 EXPECTED_DETERMINED_LANGUAGE_TARGET_COUNTS = MappingProxyType(
     {
         "de": 42_725,
-        "en": 577_255,
+        "en": 577_234,
+        "en-gb": 1,
+        "en-us": 20,
         "es": 42_609,
         "fi": 14_626,
         "fr": 83_379,
@@ -197,6 +200,8 @@ class LcExternalEndpointLabel:
     statement_sha256: str
     determined_language: str | None
     language_determined_by: str | None
+    # A single display label can be supported by two distinct LC statements.
+    source_pair: tuple[LcExternalEndpointLabel, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,7 +245,10 @@ class LcExternalLinksCapture:
 
     @property
     def explicitly_english_target_count(self) -> int:
-        return sum(any(label.language == "en" for label in labels) for labels in self.endpoint_labels.values())
+        return sum(
+            any(label.language in {"en", "en-us", "en-gb"} for label in labels)
+            for labels in self.endpoint_labels.values()
+        )
 
     @property
     def determined_language_label_counts(self) -> dict[str, int]:
@@ -266,11 +274,7 @@ class LcExternalLinksCapture:
 
     @property
     def indeterminate_label_count(self) -> int:
-        return sum(
-            label.determined_language is None
-            for labels in self.endpoint_labels.values()
-            for label in labels
-        )
+        return sum(label.determined_language is None for labels in self.endpoint_labels.values() for label in labels)
 
 
 def _sha256(payload: bytes) -> str:
@@ -392,6 +396,42 @@ def _scan_assertions(lines: Iterable[bytes]) -> tuple[LcExternalLinkAssertion, .
     return tuple(assertions)
 
 
+def getty_aat_labels(iri: str, values: Mapping[int, str]) -> dict[int, tuple[str, str, int | None]]:
+    """Index embedded language tags and their matching plain rows in LC or a pinned Atlas view."""
+    plain = {value: i for i, value in values.items() if not value.endswith(("@en-us", "@en-gb"))}
+    tagged = {}
+    for i, value in values.items():
+        if value in plain:
+            continue
+        spelling, _, language = value.rpartition("@")
+        # Prefer LC's dotted spelling when it also appears on this exact endpoint.
+        match = (
+            "IEEE 802.11" if iri == "http://vocab.getty.edu/aat/300312159" and spelling == "IEEE 80211" else spelling
+        )
+        tagged[i] = (spelling, language, plain.get(match))
+    return tagged
+
+
+def _getty_labels(iri: str, rows: list[LcExternalEndpointLabel]) -> list[LcExternalEndpointLabel]:
+    values = {i: r.value for i, r in enumerate(rows) if r.language is None and r.datatype_iri is None}
+    paired = set()
+    for i, (value, language, other) in getty_aat_labels(iri, values).items():
+        tagged = replace(
+            rows[i],
+            value=value,
+            language=language,
+            determined_language=language,
+            language_determined_by="publisherLanguageTag",
+        )
+        if other is not None:
+            paired.add(other)
+            # Keep both claims in file order, including the undotted IEEE spelling in the raw statement.
+            pair = (tagged, rows[other]) if i < other else (rows[other], tagged)
+            tagged = replace(tagged, value=rows[other].value, source_pair=pair)
+        rows[i] = tagged
+    return [row for i, row in enumerate(rows) if i not in paired]
+
+
 def _scan_endpoint_labels(
     lines: Iterable[bytes],
     *,
@@ -441,7 +481,10 @@ def _scan_endpoint_labels(
         )
         labels.setdefault(endpoint_iri, []).append(label)
     return MappingProxyType(
-        {iri: tuple(sorted(values, key=lambda item: item.line_number)) for iri, values in sorted(labels.items())}
+        {
+            iri: tuple(_getty_labels(iri, rows) if target_vocabularies[iri] == "getty-aat" else rows)
+            for iri, rows in sorted(labels.items())
+        }
     )
 
 
@@ -585,6 +628,7 @@ __all__ = [
     "LcExternalLinksCapture",
     "LcExternalLinksError",
     "determine_endpoint_label_language",
+    "getty_aat_labels",
     "load_lc_external_links_capture",
     "parse_lc_external_links_statements",
 ]

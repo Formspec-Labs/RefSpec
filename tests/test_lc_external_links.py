@@ -65,11 +65,60 @@ def test_reader_retains_absent_publisher_tag_and_records_language_rule() -> None
     assert rameau[0].language is None
     assert rameau[0].datatype_iri is None
     assert rameau[0].determined_language == "fr"
-    assert rameau[0].language_determined_by == (
-        "authorityConvention:bnf-rameau-authoritative-labels-are-French"
-    )
+    assert rameau[0].language_determined_by == ("authorityConvention:bnf-rameau-authoritative-labels-are-French")
     assert capture.determined_language_label_counts == {"en": 2, "fi": 1, "fr": 1}
     assert capture.indeterminate_label_count == 0
+
+
+@pytest.mark.parametrize(
+    ("number", "tagged", "plain", "language"),
+    [
+        ("300014024", "fiber@en-us", "fiber", "en-us"),
+        ("300211106", "hand puppets@en-gb", "hand puppets", "en-gb"),
+        ("300312159", "IEEE 80211@en-us", "IEEE 802.11", "en-us"),
+    ],
+)
+def test_getty_pairs_keep_both_statements_in_either_order(number, tagged, plain, language):
+    iri = f"http://vocab.getty.edu/aat/{number}"
+    link = f"<{lc.LCSH_SUBJECT_PREFIX}sh1> <{lc.MADS_CLOSE_EXTERNAL_AUTHORITY}> <{iri}> .".encode()
+    lines = [f'<{iri}> <{lc.MADS_AUTHORITATIVE_LABEL}> "{text}" .'.encode() for text in (plain, tagged)]
+    for pair in (lines, lines[::-1]):
+        (label,) = lc.parse_lc_external_links_statements([link, *pair]).endpoint_labels[iri]
+        assert (label.value, label.language, label.determined_language) == (plain, language, language)
+        assert label.language_determined_by == "publisherLanguageTag"
+        assert label.native_statement == lines[1].decode()
+        assert [row.native_statement.encode() for row in label.source_pair] == pair
+        assert [row.statement_sha256 for row in label.source_pair] == [
+            "sha256:" + hashlib.sha256(line).hexdigest() for line in pair
+        ]
+    with pytest.raises(lc.LcExternalLinksError, match="repeats a target label"):
+        lc.parse_lc_external_links_statements([link, *lines, lines[1]])
+
+
+def test_only_untyped_getty_aat_labels_with_trailing_regional_tags_change():
+    aat, ulan = "http://vocab.getty.edu/aat/1", "http://vocab.getty.edu/ulan/1"
+    rows = lc._scan_endpoint_labels(
+        [
+            f"<{iri}> <{lc.MADS_AUTHORITATIVE_LABEL}> {literal} .".encode()
+            for iri, literal in [
+                (aat, '"fiber@en-us"'),
+                (aat, '"fiber@en-us"@de'),
+                (aat, '"fiber@en-us"^^<http://www.w3.org/2001/XMLSchema#string>'),
+                (aat, '"fiber@en-us here"'),
+                (aat, '"fiber@fr"'),
+                (ulan, '"fiber@en-us"'),
+            ]
+        ],
+        target_vocabularies={aat: "getty-aat", ulan: "getty-ulan"},
+    )
+    assert [(r.value, r.language) for r in rows[aat]] == [
+        ("fiber", "en-us"),
+        ("fiber@en-us", "de"),
+        ("fiber@en-us", None),
+        ("fiber@en-us here", None),
+        ("fiber@fr", None),
+    ]
+    assert rows[ulan][0].value == "fiber@en-us"
 
 
 def test_language_fallback_is_script_based_and_refuses_ambiguous_text() -> None:
@@ -184,16 +233,12 @@ def test_real_archive_captures_and_deterministically_tags_every_external_label(
 ) -> None:
     assert len(real_capture.target_iris) == 792_134
     assert len(real_capture.endpoint_labels) == 792_134
-    assert sum(len(labels) for labels in real_capture.endpoint_labels.values()) == 792_166
-    assert sum(len(labels) > 1 for labels in real_capture.endpoint_labels.values()) == 32
+    assert sum(len(labels) for labels in real_capture.endpoint_labels.values()) == 792_145
+    assert sum(len(labels) > 1 for labels in real_capture.endpoint_labels.values()) == 11
     assert real_capture.unlabeled_target_count == 0
-    assert real_capture.explicitly_english_target_count == 0
-    assert real_capture.determined_language_label_counts == dict(
-        lc.EXPECTED_DETERMINED_LANGUAGE_LABEL_COUNTS
-    )
-    assert real_capture.determined_language_target_counts == dict(
-        lc.EXPECTED_DETERMINED_LANGUAGE_TARGET_COUNTS
-    )
+    assert real_capture.explicitly_english_target_count == 21
+    assert real_capture.determined_language_label_counts == dict(lc.EXPECTED_DETERMINED_LANGUAGE_LABEL_COUNTS)
+    assert real_capture.determined_language_target_counts == dict(lc.EXPECTED_DETERMINED_LANGUAGE_TARGET_COUNTS)
     assert real_capture.indeterminate_label_count == 0
 
 

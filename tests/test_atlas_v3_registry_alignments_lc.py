@@ -132,12 +132,12 @@ def test_release_accounts_for_held_absent_and_external_endpoints(mapping_release
         "capturedNonFastAssertionCount": 267_220,
         "classifiedTargetCount": 792_134,
         "emittedNonFastAssertionCount": 267_024,
-        "explicitEnglishLabelCount": 0,
+        "explicitEnglishLabelCount": 21,
         "missingNonFastSubjectAssertionCount": 196,
         "recoveredEndpointCount": 365_293,
         "reusedCurrentFastEndpointCount": 426_841,
         "reason": (
-            "target labels use deterministic authority or source conventions; "
+            "target labels use publisher tags or deterministic authority or source conventions; "
             "rows are omitted only when the pinned LCSH source has no subject record"
         ),
         "status": "emittedWithDeterminedLanguage",
@@ -207,14 +207,22 @@ def test_language_determined_external_endpoints_are_contentful(external_target_r
         for label in resource.labels
     ) == dict(alignments.LC_EXTERNAL_RECOVERED_LABEL_COUNTS_BY_LANGUAGE)
     for release in external_target_releases:
-        assert release.metadata["publisherLanguageTagPresent"] is False
+        getty = release.metadata["targetVocabulary"] == "getty-aat"
+        assert release.metadata["publisherLanguageTagPresent"] is getty
+        if getty:
+            by_id = {r.iri.rsplit("/", 1)[1]: r for r in release.resources}
+            for number, value in [("300014024", "fiber"), ("300312159", "IEEE 802.11")]:
+                (label,) = by_id[number].labels
+                assert (label.value, label.language, label.role) == (value, "en-us", "preferred")
+                assert len(by_id[number].native_payload["publisherLabels"]) == 2
         assert release.metadata["sourceIdentifierCount"] == 0
         for resource in release.resources:
             assert resource.labels
-            assert resource.native_payload["publisherLanguageTagPresent"] is False
+            tagged = getty and resource.labels[0].language in {"en-us", "en-gb"}
+            assert resource.native_payload["publisherLanguageTagPresent"] is tagged
             assert resource.native_payload["languageDeterminedBy"]
             assert all(
-                label["publisherLanguageTagPresent"] is False
+                label["publisherLanguageTagPresent"] == (label["languageDeterminedBy"] == "publisherLanguageTag")
                 and label["languageDeterminedBy"]
                 and label["nativeStatement"]
                 for label in resource.native_payload["publisherLabels"]

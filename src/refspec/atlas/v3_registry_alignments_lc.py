@@ -134,24 +134,25 @@ LC_EXTERNAL_TARGET_ASSERTION_COUNT = 267_220
 LC_EXTERNAL_EMITTED_ASSERTION_COUNT = 267_024
 LC_EXTERNAL_MISSING_SUBJECT_ASSERTION_COUNT = 196
 LC_UNEMITTED_ASSERTION_COUNT = 600
-LC_EXTERNAL_TARGET_LABEL_COUNT = 792_166
+LC_EXTERNAL_TARGET_LABEL_COUNT = 792_145
 LC_EXTERNAL_TARGET_COUNT = 792_134
 LC_EXTERNAL_NON_FAST_TARGET_COUNT = 256_762
 LC_EXTERNAL_RECOVERED_TARGET_COUNT = 365_293
+# Only unqualified English has alternate labels or FAST endpoints.
 LC_EXTERNAL_NON_FAST_LABEL_COUNTS_BY_LANGUAGE = MappingProxyType(
-    {"de": 42_725, "en": 41_911, "es": 42_609, "fi": 14_626, "fr": 83_379, "it": 17_490, "ja": 14_050}
+    {**external.EXPECTED_DETERMINED_LANGUAGE_LABEL_COUNTS, "en": 41_869}
 )
 LC_EXTERNAL_NON_FAST_TARGET_COUNTS_BY_LANGUAGE = MappingProxyType(
-    {"de": 42_725, "en": 41_883, "es": 42_609, "fi": 14_626, "fr": 83_379, "it": 17_490, "ja": 14_050}
+    {**external.EXPECTED_DETERMINED_LANGUAGE_TARGET_COUNTS, "en": 41_862}
 )
 LC_EXTERNAL_RECOVERED_LABEL_COUNTS_BY_LANGUAGE = MappingProxyType(
-    {"de": 42_725, "en": 150_446, "es": 42_609, "fi": 14_626, "fr": 83_379, "it": 17_490, "ja": 14_050}
+    {**LC_EXTERNAL_NON_FAST_LABEL_COUNTS_BY_LANGUAGE, "en": 150_404}
 )
 LC_EXTERNAL_RECOVERED_TARGET_COUNTS_BY_LANGUAGE = MappingProxyType(
-    {"de": 42_725, "en": 150_414, "es": 42_609, "fi": 14_626, "fr": 83_379, "it": 17_490, "ja": 14_050}
+    {**LC_EXTERNAL_NON_FAST_TARGET_COUNTS_BY_LANGUAGE, "en": 150_393}
 )
-LC_EXTERNAL_TARGET_MULTI_LABEL_COUNT = 32
-LC_EXTERNAL_EXPLICIT_ENGLISH_LABEL_COUNT = 0
+LC_EXTERNAL_TARGET_MULTI_LABEL_COUNT = 11
+LC_EXTERNAL_EXPLICIT_ENGLISH_LABEL_COUNT = 21
 LC_EXTERNAL_TARGET_COUNTS_BY_VOCABULARY = MappingProxyType(
     {
         "agrovoc": 1_105,
@@ -355,15 +356,21 @@ def _external_target_endpoint_releases(
         resources: list[RegistryResource] = []
         language_counts: Counter[str] = Counter()
         publisher_label_count = 0
+        tagged = False
         for endpoint_iri, publisher_labels in sorted(labels_by_vocabulary[vocabulary]):
             if any(
                 label.determined_language is None or label.language_determined_by is None for label in publisher_labels
             ):
                 raise ValueError(f"LC external endpoint has an indeterminate label: {endpoint_iri}")
-            ordered_labels = tuple(sorted(publisher_labels, key=lambda item: item.line_number))
+            ordered_labels = publisher_labels
+            if vocabulary == "getty-aat":
+                ordered_labels = sorted(
+                    (source for label in publisher_labels for source in label.source_pair or (label,)),
+                    key=lambda row: row.line_number,
+                )
             normalized_sources: list[external.LcExternalEndpointLabel] = []
             seen_normalized_labels: set[tuple[str, str]] = set()
-            for label in ordered_labels:
+            for label in publisher_labels:
                 normalized_value = label.value.strip()
                 if not normalized_value:
                     raise ValueError(f"LC external endpoint has an empty normalized label: {endpoint_iri}")
@@ -384,7 +391,9 @@ def _external_target_endpoint_releases(
             publisher_label_count += len(ordered_labels)
             language_counts.update(label.language for label in normalized_labels)
             statement_digests = [label.statement_sha256 for label in ordered_labels]
-            language_rules = {str(label.language_determined_by) for label in ordered_labels}
+            language_rules = {str(label.language_determined_by) for label in publisher_labels}
+            has_tag = "publisherLanguageTag" in language_rules
+            tagged |= has_tag
             if len(language_rules) != 1:
                 raise ValueError(f"LC external endpoint uses more than one language rule: {endpoint_iri}")
             resources.append(
@@ -399,14 +408,14 @@ def _external_target_endpoint_releases(
                                 "languageDeterminedBy": label.language_determined_by,
                                 "lineNumber": label.line_number,
                                 "nativeStatement": label.native_statement,
-                                "publisherLanguageTagPresent": False,
+                                "publisherLanguageTagPresent": label.language is not None,
                                 "publisherPredicateIri": external.MADS_AUTHORITATIVE_LABEL,
                                 "sourceRecordDigest": label.statement_sha256,
                                 "value": label.value,
                             }
                             for label in ordered_labels
                         ],
-                        "publisherLanguageTagPresent": False,
+                        "publisherLanguageTagPresent": has_tag,
                         "targetVocabulary": vocabulary,
                     },
                     source_locator=(
@@ -444,15 +453,19 @@ def _external_target_endpoint_releases(
                     "existingEndpointExclusionCount": (
                         LC_FAST_HELD_TARGET_ASSERTION_COUNT if vocabulary == "fast" else 0
                     ),
-                    "languageDeterminationRule": external.TARGET_LABEL_LANGUAGE_RULES[vocabulary][1],
+                    "languageDeterminationRule": ("publisherLanguageTag or " if tagged else "")
+                    + external.TARGET_LABEL_LANGUAGE_RULES[vocabulary][1],
                     "languageDistribution": dict(sorted(language_counts.items())),
                     "mappingEndpointSubset": True,
                     "preferredLabelSelectionRule": (
-                        "first authoritativeLabel statement by source line is preferred; "
+                        "Use the embedded regional language and the plain spelling of paired Getty labels. "
+                        "Otherwise prefer the first authoritativeLabel and keep distinct alternatives."
+                        if tagged
+                        else "first authoritativeLabel statement by source line is preferred; "
                         "additional publisher authoritativeLabel statements are retained as alternate labels"
                     ),
                     "publisherLabelCount": publisher_label_count,
-                    "publisherLanguageTagPresent": False,
+                    "publisherLanguageTagPresent": tagged,
                     "resourceCount": len(resources),
                     "sourceArtifact": _source_artifact_metadata(),
                     "sourceIdentifierCount": 0,
@@ -662,7 +675,7 @@ def load_lc_external_links_mapping_release(
                 "recoveredEndpointCount": LC_EXTERNAL_RECOVERED_TARGET_COUNT,
                 "reusedCurrentFastEndpointCount": LC_FAST_HELD_TARGET_ASSERTION_COUNT,
                 "reason": (
-                    "target labels use deterministic authority or source conventions; "
+                    "target labels use publisher tags or deterministic authority or source conventions; "
                     "rows are omitted only when the pinned LCSH source has no subject record"
                 ),
                 "status": "emittedWithDeterminedLanguage",

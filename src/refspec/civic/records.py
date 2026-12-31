@@ -11,6 +11,7 @@ from urllib.parse import unquote
 from refspec.civic.agency_history import CONFLICTING_CODE, public_event
 from refspec.civic.cfr import REPO_ROOT
 from refspec.civic.crosswalks import SHARED_CGAC, account_matches, account_symbol, opm_parent, read_agency_crosswalks
+from refspec.registry.lc_external_links import getty_aat_labels
 from refspec.subdivided_headings import narrower_heading
 
 DEFINITIONS = REPO_ROOT / "src/refspec/resources/spicyentities/definitions"
@@ -184,6 +185,20 @@ def read_local(list_, id_):
     return ".".join(pieces[-2:]) if list_ == "gemet" and pieces[-2] != "concept" else pieces[-1]
 
 
+def _getty_names(iri, names):
+    """Older pinned views still carry the regional tags inside the Getty names."""
+    values = {i: n["v"] for i, n in enumerate(names) if n["g"] == "en" and n["r"] != "hidden"}
+    paired = set()
+    for i, (spelling, language, other) in getty_aat_labels(iri, values).items():
+        if other is not None:
+            spelling = values[other]
+            paired.add(other)
+            if names[other]["r"] == "preferred":
+                names[i]["r"] = "preferred"
+        names[i].update(v=spelling, g=language)
+    return [name for i, name in enumerate(names) if i not in paired]
+
+
 def read_atlas(db, records, lists):
     """Atlas resources, except the agencies that the newer registry replaces."""
     counts = Counter()
@@ -211,6 +226,8 @@ def read_atlas(db, records, lists):
             entry = by_scheme[scheme]
             list_ = entry["slug"]
             names = names or []
+            if list_ == "aat":
+                names = _getty_names(id_, names)
             preferred = next((n for n in names if n["r"] == "preferred"), names[0] if names else None)
             code, part, spare = read_code(list_, id_, notations)
             local = read_local(list_, id_)
