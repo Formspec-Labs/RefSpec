@@ -238,6 +238,16 @@ def test_govinfo_quotes_survive_once_in_the_title_and_label(records):
     assert not [row["local"] for row in records.rows if row["list"] == "law" and '""' in row["label"]]
 
 
+def test_govinfo_superscripts_and_subscripts_keep_their_text(records):
+    law = records.at("law/113-111")
+    for field in ("label", "about"):
+        assert "9th Street" in law[field]
+    assert quoted("10<SUP>th</SUP> and H<sub>2</sub>O") == "10th and H2O"
+    laws = [row for row in records.rows if row["list"] == "law"]
+    assert len(laws) == 30_180
+    assert not any(re.search(r"</?su[bp]\b", row["label"], re.IGNORECASE) for row in laws)
+
+
 def test_index_quotes_are_clean_in_search_names_browse_labels_and_cfr_law_links(records):
     for row in records.rows:
         if row["list"] == "law":

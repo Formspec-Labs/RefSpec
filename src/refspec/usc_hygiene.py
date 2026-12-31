@@ -273,38 +273,23 @@ def normalize_popular_name_balanced(name: object) -> str:
 
 
 def clean_popular_names_table(table: pa.Table) -> tuple[pa.Table, dict[str, int]]:
-    """Recompute ``name_key`` and ``see_also_key`` from raw names preserving balanced parens."""
+    """Repair both lookup keys, then publish each distinct full row once in a stable order."""
     normalizer = _select_popular_name_normalizer()
-    names = table.column("name").to_pylist()
-    old_name_keys = table.column("name_key").to_pylist()
-    see_alsos = table.column("see_also").to_pylist()
-    old_see_also_keys = table.column("see_also_key").to_pylist()
+    stats = {}
+    for column in ("name", "see_also"):
+        key = f"{column}_key"
+        values = [normalizer(value) if value is not None else None for value in table[column].to_pylist()]
+        changed = sum(old != new for old, new in zip(table[key].to_pylist(), values, strict=True))
+        stats[f"{key}s_fixed"] = changed
+        if changed:
+            field = table.schema.field(key)
+            table = table.set_column(table.schema.get_field_index(key), field, pa.array(values, type=field.type))
 
-    new_name_keys = [normalizer(name) if name is not None else None for name in names]
-    new_see_also_keys = [normalizer(val) if val is not None else None for val in see_alsos]
-
-    name_keys_fixed = sum(1 for old, new in zip(old_name_keys, new_name_keys, strict=True) if old != new)
-    see_also_keys_fixed = sum(1 for old, new in zip(old_see_also_keys, new_see_also_keys, strict=True) if old != new)
-
-    updated = table
-    if name_keys_fixed:
-        idx = updated.schema.get_field_index("name_key")
-        updated = updated.set_column(
-            idx,
-            updated.schema.field(idx),
-            pa.array(new_name_keys, type=updated.schema.field(idx).type),
-        )
-    if see_also_keys_fixed:
-        idx = updated.schema.get_field_index("see_also_key")
-        updated = updated.set_column(
-            idx,
-            updated.schema.field(idx),
-            pa.array(new_see_also_keys, type=updated.schema.field(idx).type),
-        )
-    return updated, {
-        "name_keys_fixed": name_keys_fixed,
-        "see_also_keys_fixed": see_also_keys_fixed,
-    }
+    # PACT and READ each name two laws. Only their exported also-known-as rows coincide.
+    distinct = table.group_by(table.column_names).aggregate([])
+    stats["exact_duplicate_rows_dropped"] = table.num_rows - distinct.num_rows
+    ordered = distinct.sort_by([(column, "ascending") for column in table.column_names])
+    return ordered.replace_schema_metadata(table.schema.metadata), stats
 
 
 __all__ = [

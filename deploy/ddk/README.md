@@ -25,8 +25,10 @@ connected datasets. A DDK client can also follow a key to matching records with
   covers release point 119-102 and the annual editions for 1994–2024.
   In [the Act index](../../portfolio/distributions/usc-act-index-2026-08-22/receipt.json),
   the Act classifications use release point 119-73 and the popular names use
-  119-102. A section number can recur. The reader preserves
-  all matching records and keeps the release points separate.
+  119-102. Follow `table3_key` from a popular name or classification to `laws`.
+  A law can have several names and many sections. Links to `usc-oracle-sections`
+  select the current entry for a number. The table retains other statuses,
+  including repealed entries for numbers that Congress reused.
 - The [shared RefSpec readers](../../src/refspec/civic/tables.py) supply nineteen tables built from the checkout.
   They cover laws, U.S. Code sections, CFR parts, executive orders, form control numbers and county changes.
   AI models matched agencies in `ecfr-agencies`, `cfr-part-agencies` and `omb-agency-codes`,

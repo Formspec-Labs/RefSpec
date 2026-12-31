@@ -269,7 +269,7 @@ def test_links_have_their_own_ids_and_start_from_a_published_table():
         assert len(link["source"]["paths"]) == len(link["target"]["paths"])
 
 
-def test_only_relations_require_concepts_and_annual_appendices_do_not_join():
+def test_only_relations_require_concepts_and_cfr_sections_describe_ranges():
     links = list(relationships())
     assert not any(
         r["source"]["dataset"] == "atlas-concepts" and r["target"]["dataset"] == "atlas-relations" for r in links
@@ -279,12 +279,6 @@ def test_only_relations_require_concepts_and_annual_appendices_do_not_join():
     for edge in edges:
         assert edge["target"] == {"dataset": "atlas-concepts", "paths": [[{"field": "resource"}]]}
         assert (edge["cardinality"], edge["resolution"]) == ("many_to_one", "required")
-    (annual,) = (r for r in links if r["source"]["dataset"] == "usc-oracle-annual-sections")
-    assert annual["target"]["dataset"] == "usc-oracle-sections"
-    assert annual["source"]["paths"] == annual["target"]["paths"] == [[{"field": "title"}], [{"field": "section"}]]
-    assert endpoint_matches_row(annual["source"], {"appendix": False})
-    assert not endpoint_matches_row(annual["source"], {"appendix": True})
-    assert "have no match" not in annual["meaning"]
     (sections,) = (
         r
         for r in links
@@ -294,10 +288,59 @@ def test_only_relations_require_concepts_and_annual_appendices_do_not_join():
     assert "removed by this law" in TABLES["law-code-sections"].technical_notes
 
 
+def test_oracle_links_select_one_current_entry_and_exclude_annual_appendices():
+    path = ROOT / "research/evidence/usc-section-oracle-2026-08-24/usc-oracle-sections.parquet"
+    rows = pq.read_table(path, filters=[("title", "=", 10), ("section", "in", ["2891", "2892"])]).to_pylist()
+    assert sorted((r["section"], r["status"]) for r in rows) == [
+        ("2891", "current"),
+        ("2891", "repealed"),
+        ("2892", "current"),
+        ("2892", "repealed"),
+    ]
+    links = [r for r in relationships() if r["target"]["dataset"] == "usc-oracle-sections"]
+    assert sorted(r["source"]["dataset"] for r in links) == [
+        "law-code-sections",
+        "usc-oracle-annual-sections",
+        "usc-oracle-subsections",
+    ]
+    for link in links:
+        source, target = link["source"], link["target"]
+        assert link["cardinality"] == "many_to_one"
+        assert source["paths"] == target["paths"] == [[{"field": "title"}], [{"field": "section"}]]
+        assert target["when"] == {"field": "status", "equals": "current"}
+        assert sorted(r["section"] for r in rows if endpoint_matches_row(target, r)) == ["2891", "2892"]
+        if source["dataset"] == "usc-oracle-annual-sections":
+            assert endpoint_matches_row(source, {"appendix": False})
+            assert not endpoint_matches_row(source, {"appendix": True})
+            assert "have no match" not in link["meaning"]
+
+
+def test_popular_names_and_classifications_each_resolve_to_one_law():
+    links = [r for r in relationships() if r["source"]["dataset"] in {"usc-popular-names", "usc-act-sections"}]
+    assert sorted(r["source"]["dataset"] for r in links) == ["usc-act-sections", "usc-popular-names"]
+    for link in links:
+        assert link["source"]["paths"] == [[{"field": "table3_key"}]]
+        assert link["target"] == {"dataset": "laws", "paths": [[{"field": "table3_key"}]]}
+        assert (link["cardinality"], link["nulls"]) == ("many_to_one", "skip")
+
+
+def test_laws_allow_missing_table3_keys_but_reject_repeated_values(tmp_path):
+    path = tmp_path / "laws.parquet"
+    laws = ["111-154", "b", "c"]
+    pq.write_table(pa.table({"law": laws, "table3_key": ["111-154", None, None]}), path)
+    table_spec("laws", path, path.name)
+    pq.write_table(pa.table({"law": laws, "table3_key": ["111-154", None, "111-154"]}), path)
+    with pytest.raises(ValueError, match="key.*table3_key"):
+        table_spec("laws", path, path.name)
+
+
 def test_agency_join_uses_only_unique_reviewed_identities():
     same = "https://refspec.org/ns/atlas/v3#sameEntityAs"
-    projection = pa.table({"source_value": ["A", "B", "C", "D", "E"], "org": ["fr1", "b", "c", "d", "e"]})
-    orgs = pa.table({"resource_iri": ["fr1", "fr2"]})
+    shipping = "urn:ref:federal-register-agency:369"
+    projection = pa.table(
+        {"source_value": ["A", "B", "C", "D", "E", "NSA"], "org": ["fr1", "b", "c", "d", "e", shipping]}
+    )
+    orgs = pa.table({"resource_iri": ["fr1", "fr2", shipping]})
     bridges = pa.table(
         {
             "subject": ["fr2", "fr1", "fr2", "fr2", "unknown"],
@@ -307,7 +350,7 @@ def test_agency_join_uses_only_unique_reviewed_identities():
     )
     result = with_fr_resource(projection, orgs, bridges)
     assert result["org"] == projection["org"]
-    assert result["fr_resource"].to_pylist() == ["fr1", "fr2", None, None, None]
+    assert result["fr_resource"].to_pylist() == ["fr1", "fr2", None, None, None, None]
     (link,) = (
         r for r in relationships() if r["source"]["dataset"] == "agency-projection" and r["target"]["dataset"] == ORG
     )
@@ -406,7 +449,7 @@ def test_section_laws_and_laws_carry_model_check_cautions(tmp_path):
     path = tmp_path / "table.parquet"
     records = {}
     for name in ("usc-section-laws", "laws"):
-        pq.write_table(pa.table({column: ["a"] for column in TABLES[name].keys.split()}), path)
+        pq.write_table(pa.schema(refspec_catalog.SCHEMAS[name]).empty_table(), path)
         records[name] = discovery_record(table_spec(name, path, path.name))
     assert "82" in records["usc-section-laws"]["cautions"][0]["details"]
     assert "51" in records["usc-section-laws"]["cautions"][0]["details"]
@@ -494,6 +537,8 @@ def test_release(tmp_path, monkeypatch, caplog):
     ]
     assert datetime.fromisoformat(observed_at) >= max(map(datetime.fromisoformat, attested_at))
     assert {row["alias"] for row in catalog["datasets"]} == TABLES.keys()
+    law_keys = [key["fields"][0]["path"] for key in catalog["identities"] if key["dataset"] == "laws"]
+    assert law_keys == [[{"field": "law"}], [{"field": "table3_key"}]]
     projects = catalog["extensions"]["urn:ddk:catalog:assembly"]["projectExtensions"]
     (discovery,) = [
         row["extensions"][PUBLISHER_DISCOVERY_EXT] for row in projects if PUBLISHER_DISCOVERY_EXT in row["extensions"]
@@ -512,6 +557,8 @@ def test_release(tmp_path, monkeypatch, caplog):
     assert court["unknowns"] == COURTS_NOS_UNKNOWNS["courtlistener-courts"]
     assert "rightsStatus='notStated'" in court["unknowns"][0]["reason"]
     for name, count in {
+        "usc-popular-names": 20_863,
+        "laws": 30_180,
         "us-states": 60,
         "us-counties": 3235,
         "courtlistener-courts": 3359,
@@ -641,7 +688,7 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
 
     usc_path = tmp_path / "usc.parquet"
     atlas_path = tmp_path / "atlas.parquet"
-    pq.write_table(pa.table({"title": ["17"], "section": ["105"]}), usc_path)
+    pq.write_table(pa.table({"title": [17], "section": ["105"], "status": ["current"]}), usc_path)
     pq.write_table(pa.table({"resource": ["urn:test:c1"], "scheme": ["urn:test:s1"]}), atlas_path)
     specs = [
         table_spec("usc-oracle-sections", usc_path, "refspec/usc.parquet"),
@@ -992,8 +1039,9 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
     assert apply_review(records, require_all=True) == expected
     path = tmp_path / "empty.parquet"
     specs = []
+    extras = {ORG: ["slug"], "laws": ["table3_key"]}
     for name, table in TABLES.items():
-        cols = list(dict.fromkeys([*(table.keys.split() or ["id"]), *(["slug"] if name == ORG else [])]))
+        cols = (table.keys.split() or ["id"]) + extras.get(name, [])
         pq.write_table(pa.table({key: pa.array([], type=pa.string()) for key in cols}), path)
         specs.append(table_spec(name, path, name + ".parquet"))
     staged = discovery_extension(specs, require_all=True)
