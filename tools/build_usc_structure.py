@@ -37,6 +37,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from refspec.parquet_layout import write_parquet_table
 from refspec.registry.citation_grammar import _normalize_dashes
 from refspec.registry.infrastructure.artifact_serialization import file_sha256, sha256_digest
 from refspec.registry.usc_section_oracle import normalize_section
@@ -155,8 +156,9 @@ class _Tables:
             self.flush(name)
             path = output / filename
             query = f"SELECT DISTINCT * FROM {name} ORDER BY ALL"
-            count = self.connection.execute(f"SELECT count(*) FROM ({query})").fetchone()[0]
-            self.connection.execute(f"COPY ({query}) TO {_literal(str(path))} (FORMAT PARQUET)")
+            arrow_table = self.connection.execute(query).to_arrow_table()
+            count = arrow_table.num_rows
+            write_parquet_table(arrow_table, path)
             files[filename] = {"rows": count, "sha256": file_sha256(path), "bytes": path.stat().st_size}
         return files
 

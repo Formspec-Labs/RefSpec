@@ -268,9 +268,27 @@ def _parquet_bytes(
         }
         for row in rows
     ]
+    from refspec.parquet_layout import (
+        DEFAULT_DICTIONARY_PAGE_SIZE_LIMIT,
+        DEFAULT_PARQUET_COMPRESSION,
+        DEFAULT_PARQUET_COMPRESSION_LEVEL,
+        DEFAULT_ROW_GROUP_SIZE,
+        parquet_dictionary_columns,
+    )
+
     table = pa.Table.from_pylist(normalized, schema=schema) if normalized else schema.empty_table()
     sink = pa.BufferOutputStream()
-    pq.write_table(table, sink, compression="zstd")
+    pq.write_table(
+        table,
+        sink,
+        compression=DEFAULT_PARQUET_COMPRESSION,
+        compression_level=DEFAULT_PARQUET_COMPRESSION_LEVEL,
+        write_page_index=True,
+        write_statistics=True,
+        dictionary_pagesize_limit=DEFAULT_DICTIONARY_PAGE_SIZE_LIMIT,
+        use_dictionary=parquet_dictionary_columns(table),
+        row_group_size=DEFAULT_ROW_GROUP_SIZE,
+    )
     return sink.getvalue().to_pybytes()
 
 

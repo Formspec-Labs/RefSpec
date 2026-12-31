@@ -31,7 +31,13 @@ from courts_nos_tables import (
 from ddk import publication as dp
 from ddk.docspec_recipe_gate import pyarrow_schema_to_odcs
 from publisher_discovery import DISCOVERY as PUBLISHER_DISCOVERY_EXT
-from publisher_discovery import PROJECT, ROOT, apply_review, check_disclosure, dataset_target
+from publisher_discovery import (
+    PROJECT,
+    ROOT,
+    apply_review,
+    check_disclosure,
+    dataset_target,
+)
 from sources import AGENT, BASE, PEERS, digest, inputs, peers
 
 from refspec.civic.tables import SCHEMAS
@@ -218,12 +224,9 @@ TABLES = {
     ),
     "atlas-schemes": Table(
         title="Subject lists and vocabularies",
-        description=(
-            "The official lists of subjects, agencies and codes that this catalog brings together. Some have no "
-            "name because their publisher didn't supply one."
-        ),
+        description="The official lists of subjects, agencies and codes that this catalog brings together.",
         row="One subject list or vocabulary.",
-        technical_notes="One vocabulary in the US civic core pack. A name is shown when supplied.",
+        technical_notes="One vocabulary in the US civic core pack with its human label.",
         keys="scheme",
     ),
     CONCEPTS: Table(

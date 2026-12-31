@@ -14,9 +14,9 @@ from tempfile import TemporaryDirectory
 from uuid import UUID
 
 import pyarrow as pa
-import pyarrow.parquet as pq
 
 from refspec.civic.naics_hierarchy import derive_naics_hierarchy
+from refspec.parquet_layout import write_parquet_table
 from refspec.registry import fec_committee_codes as fec
 from refspec.registry import naics_psc_codes as industry
 
@@ -257,7 +257,7 @@ def write_civic_tables(out: Path, civic_sources_dir: Path | None = None) -> Iter
     out.mkdir(parents=True, exist_ok=True)
     for name, table in tables.items():
         path = out / f"{name}.parquet"
-        pq.write_table(table, path, compression="snappy")
+        write_parquet_table(table, path)
         yield name, path
 
 
