@@ -737,7 +737,11 @@ def main() -> int:
         index_table,
         out / "tables" / "resource-detail-index.parquet",
         compression="zstd",
-        compression_level=19,
+        compression_level=3,
+        write_page_index=True,
+        write_statistics=True,
+        dictionary_pagesize_limit=48 * 1024,
+        use_dictionary=False,
         row_group_size=50_000,
     )
     print(f"  resource-detail total: {time.time() - t_detail:.1f}s")

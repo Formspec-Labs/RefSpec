@@ -169,10 +169,53 @@ def _usaspending_rows(root: Path) -> list[dict[str, str]]:
     return rows
 
 
+def canonical_usaspending_row_locator(index: int) -> str:
+    """Return the canonical public USAspending row locator without repo fixture paths."""
+    if isinstance(index, bool) or not isinstance(index, int) or index < 1:
+        raise ValueError(f"USAspending row index must be a positive integer, got {index!r}")
+    return f"{USASPENDING_AGENCY_CODES_URL}#row={index}"
+
+
+def sanitize_fiscal_row_locator(locator: str) -> str:
+    """Rewrite the legacy fixture-path USAspending locator to its public URL and fail closed on other leaks."""
+    if not isinstance(locator, str) or not locator.strip():
+        raise ValueError(f"fiscal row_locator must be a non-empty string, got {locator!r}")
+    legacy_prefix = f"{USASPENDING_AGENCY_CODES_PATH}#row="
+    if locator.startswith(legacy_prefix):
+        row_text = locator.removeprefix(legacy_prefix)
+        if not row_text.isdigit() or int(row_text) < 1:
+            raise ValueError(f"fiscal row_locator has invalid row number: {locator!r}")
+        return canonical_usaspending_row_locator(int(row_text))
+    if "tests/fixtures" in locator:
+        raise ValueError(f"production row_locator leaks test fixture path: {locator!r}")
+    return locator
+
+
+def assert_no_test_fixture_row_locators(
+    rows: Sequence[Mapping[str, Any]], *, table_name: str = "fiscal",
+) -> None:
+    """Fail closed if any production row_locator references tests/fixtures or a local host path."""
+    for row in rows:
+        locator = row.get("row_locator")
+        if not isinstance(locator, str) or not locator.strip():
+            raise ValueError(f"{table_name} has empty/non-string row_locator: {locator!r}")
+        if "tests/fixtures" in locator or ("/" + "Users/") in locator or ("/" + "home/") in locator:
+            raise ValueError(f"{table_name} row_locator leaks non-public path: {locator!r}")
+
+
 def fiscal_code_tables(
-    fh_roster: RegistryRelease, *, root: Path = _ROOT,
+    fh_roster: RegistryRelease,
+    *,
+    root: Path = _ROOT,
+    use_public_row_locator: bool = False,
 ) -> tuple[tuple[dict[str, Any], ...], tuple[dict[str, Any], ...]]:
-    """Attach USAspending's codes to pinned FH records by exact code; return (codes, residue) with exact parity."""
+    """Attach USAspending's codes to pinned FH records by exact code; return (codes, residue) with exact parity.
+
+    ``use_public_row_locator`` defaults to ``False`` solely so historical sealed Agency
+    Registry Views (1.6-1.9) keep reproducing their frozen manifest SHA-256 pins;
+    DDK catalog export and new releases emit the public URL locator and reject any
+    ``tests/fixtures/`` leak.
+    """
 
     if fh_roster.key != FH_RELEASE_KEY:
         raise ValueError("fiscal codes attach to the pinned Federal Hierarchy roster")
@@ -184,7 +227,11 @@ def fiscal_code_tables(
     codes: list[dict[str, Any]] = []
     residue: list[dict[str, Any]] = []
     for index, row in enumerate(_usaspending_rows(root), start=1):
-        locator = f"{USASPENDING_AGENCY_CODES_PATH}#row={index}"
+        locator = (
+            canonical_usaspending_row_locator(index)
+            if use_public_row_locator
+            else f"{USASPENDING_AGENCY_CODES_PATH}#row={index}"
+        )
         common = {"source_release": USASPENDING_AGENCY_CODES_RELEASE, "row_locator": locator}
         code = row["SUBTIER CODE"]
         if not code:
@@ -220,6 +267,9 @@ def fiscal_code_tables(
     if len(identifiers) + len(residue) != EXPECTED_USASPENDING_ROWS:
         raise ValueError("fiscal code parity differs: every source row is one identifier or one residue row")
     check_fiscal_rows(codes, residue)
+    if use_public_row_locator:
+        assert_no_test_fixture_row_locators(codes, table_name="agency-registry-fiscal-codes")
+        assert_no_test_fixture_row_locators(residue, table_name="agency-registry-fiscal-code-residue")
     codes.sort(key=lambda row: (row["holder"], row["namespace"], row["value"], row["row_locator"]))
     return tuple(codes), tuple(residue)
 
@@ -251,11 +301,15 @@ __all__ = [
     "LCNAF_DECISIONS_PATH",
     "USASPENDING_AGENCY_CODES_PATH",
     "USASPENDING_AGENCY_CODES_RELEASE",
+    "USASPENDING_AGENCY_CODES_URL",
+    "assert_no_test_fixture_row_locators",
+    "canonical_usaspending_row_locator",
     "check_fiscal_rows",
     "fiscal_code_tables",
     "input_pins",
     "lcnaf_link_rows",
     "namespaced",
+    "sanitize_fiscal_row_locator",
 ]
 
 

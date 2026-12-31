@@ -24,7 +24,10 @@ from refspec.atlas.vocabulary_protocols import VocabularyPackError, normalize_te
 from refspec.input_pin import read_verified_file_pin
 from refspec.registry.act_resolution import _pinned_digests
 from refspec.registry.citation_grammar import normalize_popular_name
-from refspec.registry.congress_legislative_glossary import GLOSSARY_2026_11_14, parse_legislative_glossary
+from refspec.registry.congress_legislative_glossary import (
+    GLOSSARY_2026_11_14,
+    parse_legislative_glossary,
+)
 
 SCHEME_PREFIX = "urn:ref:atlas-resource-scheme:"
 GLOSSARY = SCHEME_PREFIX + "congress-legislative-glossary"
@@ -34,6 +37,37 @@ GAO_BUDGET_GLOSSARY = "https://www.govinfo.gov/content/pkg/GAOREPORTS-GAO-05-734
 GAO_BUDGET_GLOSSARY_SHA256 = "sha256:94d64940f46e008783394046a182d9eb363746727c2bbd03642b2faa8d70c8f3"
 AGENCIES = SCHEME_PREFIX + "us-civic-agencies"
 SCHEME_LABELS = {GLOSSARY: "Congress.gov Legislative Glossary", ACTS: "U.S. Code Popular Names", BUDGET: "Congressional Budget Procedures", AGENCIES: "U.S. Federal Agencies"}
+# Authoritative human labels for the 26 Atlas schemes selected by US_CIVIC_CORE_SCHEMES,
+# matching deploy/explorer/data/lists.tsv.
+CORE_SCHEME_LABELS: dict[str, str] = {
+    SCHEME_PREFIX + "cfr-subject-index": "CFR parts",
+    SCHEME_PREFIX + "congress-billstatus-native-controls": "Bill types, actions and summary versions",
+    SCHEME_PREFIX + "courtlistener-jurisdictions": "Courts",
+    SCHEME_PREFIX + "crs-legislative-subject-terms": "Legislative subject terms",
+    SCHEME_PREFIX + "crs-policy-areas": "Congress.gov policy areas",
+    SCHEME_PREFIX + "ecfr-cfr-structure": "CFR titles",
+    SCHEME_PREFIX + "federal-register-api-topics": "Federal Register topics",
+    SCHEME_PREFIX + "federal-register-thesaurus-2025": "Federal Register Thesaurus",
+    SCHEME_PREFIX + "ferc-elibrary-identifiers": "FERC docket prefixes",
+    SCHEME_PREFIX + "ferc-elibrary-native-controls": "FERC document classes",
+    SCHEME_PREFIX + "gao-cra-submission-form-controls": "Rule types reported to Congress",
+    SCHEME_PREFIX + "gao-topics": "GAO topics",
+    SCHEME_PREFIX + "governmentwide-spending-data-model": "Federal spending data fields",
+    SCHEME_PREFIX + "governmentwide-spending-data-model:domain-values": "Federal spending data codes",
+    SCHEME_PREFIX + "govinfo-collections": "GovInfo collections",
+    SCHEME_PREFIX + "lda-filing-types": "Lobbying filing types",
+    SCHEME_PREFIX + "lda-general-issue-codes": "Lobbying issue codes",
+    SCHEME_PREFIX + "nature-of-suit": "Nature of suit codes",
+    SCHEME_PREFIX + "omb-a11-budget-codes": "Budget codes (Circular A-11)",
+    SCHEME_PREFIX + "oversight-report-types": "Inspector general report types",
+    SCHEME_PREFIX + "sam-assistance-listing-controls": "Federal assistance listing codes",
+    SCHEME_PREFIX + "treasury-account-symbol-structure": "Treasury accounts",
+    SCHEME_PREFIX + "treasury-fast-book:fund-groups": "Treasury fund groups",
+    SCHEME_PREFIX + "unified-agenda-legal-authority-citations": "Unified Agenda legal authority types",
+    SCHEME_PREFIX + "unified-agenda-native-controls": "Unified Agenda fields",
+    SCHEME_PREFIX + "usaspending-award-type-codes": "Award types",
+}
+ALL_SCHEME_LABELS: dict[str, str] = {**CORE_SCHEME_LABELS, **SCHEME_LABELS}
 OLRC = POPULAR_NAMES_CAPTURE
 # The one view version the civic pack and its release bundle accept (REF-090).
 US_CIVIC_AGENCY_VIEW_VERSION = "1.9"

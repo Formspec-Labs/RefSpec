@@ -271,11 +271,19 @@ def main() -> None:
 
     con.execute('CREATE TABLE idx (id VARCHAR, shard BIGINT, "offset" BIGINT, length BIGINT)')
     con.executemany("INSERT INTO idx VALUES (?, ?, ?, ?)", new_index)
-    con.execute(
-        f"""
-        COPY (SELECT * FROM idx ORDER BY id)
-        TO '{STAGING_INDEX.as_posix()}' (FORMAT PARQUET)
-        """
+    import pyarrow.parquet as pq
+
+    index_table = con.execute("SELECT * FROM idx ORDER BY id").to_arrow_table()
+    pq.write_table(
+        index_table,
+        STAGING_INDEX,
+        compression="zstd",
+        compression_level=3,
+        write_page_index=True,
+        write_statistics=True,
+        dictionary_pagesize_limit=48 * 1024,
+        use_dictionary=False,
+        row_group_size=50_000,
     )
     print(f"wrote index to {STAGING_INDEX}")
 

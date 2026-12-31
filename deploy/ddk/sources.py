@@ -14,7 +14,13 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from refspec.atlas.agency_registry_codes import (
+    assert_no_test_fixture_row_locators,
+    sanitize_fiscal_row_locator,
+)
+from refspec.atlas.us_civic_pack import ALL_SCHEME_LABELS
 from refspec.civic.tables import read_tables
+from refspec.storage import write_parquet_table
 from refspec.text_norm import iterative_tarjan_sccs
 
 if __package__:
@@ -231,17 +237,43 @@ def validate_agency_registry_events(rows):
         raise ValueError(f"agency-registry-events contains cycle(s): {cycles}")
 
 
+def _scheme_rows(db):
+    raw_names = json.loads(db.execute("SELECT value FROM pack_meta WHERE key='scheme_labels_json'").fetchone()[0])
+    names = {
+        **ALL_SCHEME_LABELS,
+        **{uri: label for uri, label in raw_names.items() if isinstance(label, str) and label.strip()},
+    }
+    rows = []
+    missing = []
+    for (uri,) in db.execute("SELECT uri FROM schemes ORDER BY uri"):
+        label = names.get(uri)
+        if not isinstance(label, str) or not label.strip():
+            missing.append(uri)
+        rows.append({"scheme": uri, "name": label})
+    if missing:
+        raise ValueError(f"atlas-schemes missing label(s) for: {missing}")
+    return rows
+
+
+def sanitize_fiscal_code_table(table: pa.Table, table_name: str) -> pa.Table:
+    """Rewrite legacy fixture-path row_locator values and fail closed on any non-public leak."""
+    if "row_locator" not in table.column_names:
+        raise ValueError(f"{table_name} is missing row_locator column")
+    idx = table.schema.get_field_index("row_locator")
+    field = table.schema.field(idx)
+    sanitized = [sanitize_fiscal_row_locator(value) for value in table["row_locator"].to_pylist()]
+    assert_no_test_fixture_row_locators(
+        [{"row_locator": value} for value in sanitized],
+        table_name=table_name,
+    )
+    return table.set_column(idx, field, pa.array(sanitized, type=field.type))
+
+
 def vocabulary(pack):
     with closing(sqlite3.connect(pack.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
-        names = json.loads(db.execute("SELECT value FROM pack_meta WHERE key='scheme_labels_json'").fetchone()[0])
         yield (
             "atlas-schemes",
-            pa.Table.from_pylist(
-                [
-                    {"scheme": uri, "name": names.get(uri)}
-                    for (uri,) in db.execute("SELECT uri FROM schemes ORDER BY uri")
-                ]
-            ),
+            pa.Table.from_pylist(_scheme_rows(db)),
         )
         for name, (source, sql) in QUERIES.items():
             cursor = db.execute(sql)
@@ -280,21 +312,31 @@ def identifiers():
 def inputs(cache, out, *, civic_sources_dir=None):
     files = registry(cache)
     pack = files.pop("vocabulary-pack")
+    out.mkdir(parents=True, exist_ok=True)
     for name, path in files.items():
         if name == "agency-registry-events":
             validate_agency_registry_events(pq.read_table(path).to_pylist())
+        if name in {"agency-registry-fiscal-codes", "agency-registry-fiscal-code-residue"}:
+            sanitized = sanitize_fiscal_code_table(pq.read_table(path), name)
+            target = out / f"{name}.parquet"
+            write_parquet_table(sanitized, target)
+            yield name, target, f"ddk-catalogs/refspec/data/{digest(target)}/{target.name}"
+            continue
         yield name, path, f"{RELEASE_KEY}/{path.relative_to(cache)}"
     # Publish the reviewed distributions only. Quarantine rows and native inputs stay out.
+    # Re-encode into out/ so published files carry ZSTD, page indexes, and bounded dicts
+    # without altering the pinned source evidence files in Git.
     for folder, pattern in (
         ("research/evidence/usc-section-oracle-2026-08-24", "usc-oracle-*.parquet"),
         ("portfolio/distributions/usc-act-index-2026-08-22", "usc-*.parquet"),
     ):
         for path in sorted((ROOT / folder).glob(pattern)):
-            yield path.stem, path, f"ddk-catalogs/refspec/data/{digest(path)}/{path.name}"
+            target = out / path.name
+            write_parquet_table(pq.read_table(path), target)
+            yield path.stem, target, f"ddk-catalogs/refspec/data/{digest(target)}/{target.name}"
 
     orgs = pq.read_table(files["agency-registry-organizations"], columns=["resource_iri", "fr_id"])
     anchors = orgs.append_column("anchor", pa.array([f"fr_agency:{i}" for i in orgs["fr_id"].to_pylist()]))
-    out.mkdir(parents=True, exist_ok=True)
     for name, table in (
         ("agency-anchors", anchors),
         ("identifier-definitions", pa.Table.from_pylist(list(identifiers()))),
@@ -305,5 +347,5 @@ def inputs(cache, out, *, civic_sources_dir=None):
         *courts_nos_tables(sources_dir=civic_sources_dir).items(),
     ):
         path = out / f"{name}.parquet"
-        pq.write_table(table, path, compression="snappy")
+        write_parquet_table(table, path)
         yield name, path, f"ddk-catalogs/refspec/data/{digest(path)}/{path.name}"

@@ -24,7 +24,10 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from refspec.atlas.effective_period import EffectivePeriodError, validate_effective_period_bounds
+from refspec.atlas.effective_period import (
+    EffectivePeriodError,
+    validate_effective_period_bounds,
+)
 from refspec.atlas.vocabulary_protocols import (
     VocabularyInputError,
     VocabularyPackError,
@@ -615,6 +618,7 @@ def _with_civic_inputs(
     import pyarrow as pa
 
     from refspec.atlas.us_civic_pack import (
+        CORE_SCHEME_LABELS,
         GAO_BUDGET_GLOSSARY_SHA256,
         SCHEME_LABELS,
         agency_cards,
@@ -653,7 +657,7 @@ def _with_civic_inputs(
 
     resource_rows = []
     label_rows = []
-    scheme_labels = {}
+    scheme_labels = {uri: CORE_SCHEME_LABELS[uri] for uri in US_CIVIC_CORE_SCHEMES}
     for card in cards:
         scheme_labels[card.scheme] = SCHEME_LABELS[card.scheme]
         release = card.scheme + ":retained"
@@ -891,7 +895,7 @@ def build_vocabulary_pack(
                 glossary=congress_glossary_html, popular_names=usc_popular_names_parquet,
                 agency_view=agency_registry_view, agency_digest=agency_digest,
             )
-            schemes_sql = ", ".join(map(_sql_quote, (*US_CIVIC_CORE_SCHEMES, *scheme_labels)))
+            schemes_sql = ", ".join(map(_sql_quote, dict.fromkeys((*US_CIVIC_CORE_SCHEMES, *scheme_labels))))
         con_sql = sqlite3.connect(str(tmp_path))
         _ensure_fts5(con_sql)
         con_sql.execute("PRAGMA page_size = 8192")
