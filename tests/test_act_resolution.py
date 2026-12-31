@@ -86,8 +86,7 @@ def every_name() -> tuple[str, ...]:
     """Every name the tool writes anywhere — as an entry or as a target."""
 
     rows = _read_pinned_parquet(ACT_DIR, "usc-popular-names.parquet")
-    names = {row["name_key"] for row in rows if row["name_key"]}
-    names |= {row["see_also_key"] for row in rows if row["see_also_key"]}
+    names = {normalize_popular_name(row[field]) for row in rows for field in ("name", "see_also") if row[field]}
     return tuple(sorted(names))
 
 
@@ -186,7 +185,7 @@ def test_what_the_tool_states_outranks_what_this_module_derives() -> None:
     # the rule is a precedence, not a removal.
     dangling = ActIndex(
         table3_key_by_name={"x act of 1999": "106-1"},
-        alias_by_name={"x act": "title 10, chapter 13 (sec. 251 et seq"},
+        alias_by_name={"x act": "title 10, chapter 13 (sec. 251 et seq.)"},
     )
     assert resolve_act_name("X Act", dangling) == "x act of 1999"
 
@@ -949,7 +948,7 @@ def test_the_refusals_are_mostly_names_the_tool_does_list(index, every_name) -> 
     """
 
     rows = _read_pinned_parquet(ACT_DIR, "usc-popular-names.parquet")
-    cited = {row["name_key"] for row in rows if row["content_type"] == "cite"}
+    cited = {normalize_popular_name(row["name"]) for row in rows if row["content_type"] == "cite"}
     refused = {name for name in every_name if resolve_act_name(name, index) is None}
     assert len(refused) == 107
 
@@ -975,21 +974,14 @@ def test_the_refusals_are_mostly_names_the_tool_does_list(index, every_name) -> 
 def test_every_name_the_index_keys_is_a_name_a_query_can_spell(index) -> None:
     """A join key must be a fixed point of the function that builds queries.
 
-    Until 2026-08-22 four were not. ``normalize_popular_name`` stripped edge
-    punctuation *before* straightening quotes, and OLRC writes four names with
-    TeX quotes — ```` ``SPARS'' Act ```` — whose opening pair is two backticks
-    that the edge-strip does not recognize. Straightening ran second and turned
-    them into a leading ``''`` the same function would have stripped, so the
-    key was ``''spars'' act`` and every query spelled ``spars'' act``. Three of
-    the four carried a Table III key: acts the index could classify and no
-    caller could ask for.
-
-    Both halves of the repair are pinned here, because either alone is inert.
-    The grammar now straightens first, and ``from_artifact`` normalizes the
-    stored key on the way in rather than trusting the builder's copy of the
-    normalizer.
+    The sealed keys lost punctuation. Both ends of a cross-reference and
+    each cited act must be indexed from their original spellings.
     """
 
+    assert resolve_act_name("American Antiquities Preservation Act", index) == (
+        "national monument act (preservation of antiquities)"
+    )
+    assert index.table3_key_by_name["abolition of slavery act (territories)"] == "1862:111"
     assert [name for name in index.table3_key_by_name if normalize_popular_name(name) != name] == []
     assert [name for name in index.alias_by_name if normalize_popular_name(name) != name] == []
 
@@ -1453,7 +1445,7 @@ def test_the_four_names_where_a_stated_reference_and_a_year_both_offer_an_answer
 
     # The cross-reference names a location in the Code, not an act, so it
     # leads nowhere and the year is supplied.
-    assert index.alias_by_name["insurrection act"] == "title 10, chapter 13 (sec. 251 et seq"
+    assert index.alias_by_name["insurrection act"] == "title 10, chapter 13 (sec. 251 et seq.)"
     assert resolve_act_name("Insurrection Act", index) == "insurrection act of 1807"
 
     both = [

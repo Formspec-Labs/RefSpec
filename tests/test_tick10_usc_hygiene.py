@@ -362,12 +362,12 @@ def test_normalize_popular_name_balanced_probes_delegation_and_table_cleanup(
         assert got == expected, (raw_name, got, expected)
         assert normalize_popular_name_balanced(got) == got, raw_name
 
-    # Delegate directly to upstream when upstream already satisfies both probes.
+    # Delegate directly to upstream when upstream already satisfies all probes.
     called_with: list[object] = []
 
     def _fixed_upstream(value: object) -> str:
         called_with.append(value)
-        if value == "Foo Act (1990)":
+        if value in ("Foo Act (1990)", ")Foo Act (1990)"):
             return "foo act (1990)"
         if value == "``SPARS'' Act":
             return "spars act"
@@ -393,8 +393,8 @@ def test_normalize_popular_name_balanced_probes_delegation_and_table_cleanup(
     assert cleaned.num_rows == 20_863
     assert stats["exact_duplicate_rows_dropped"] == 2
     assert cleaned.schema == raw.schema
-    # 386 balanced trailing-parenthetical names + 9 TeX-quoted names + 3 subtitle rows.
-    assert stats["name_keys_fixed"] >= 395
+    # 386 balanced trailing-parenthetical names + 12 TeX-quoted rows + 3 subtitle rows.
+    assert stats["name_keys_fixed"] == 401
     assert stats["see_also_keys_fixed"] == 27
 
     rows = cleaned.to_pylist()

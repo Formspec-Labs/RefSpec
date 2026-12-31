@@ -44,9 +44,11 @@ from refspec.registry.citation_grammar import (
     FR_PAGE_HIGHEST_KNOWN,
     FR_VOLUME_HIGHEST_KNOWN,
     USC_SPAN_ABBREVIATED,
+    USC_SPAN_STATED,
     Any,
     AuthorityCitation,
     Callable,
+    _abbreviated_span,
     _cfr_title_is_possible,
     _congress_beside,
     _lies_inside,
@@ -58,7 +60,7 @@ from refspec.registry.citation_grammar import (
     _statute_lettered_page,
     _usc_leading_section_is_untruncated,
     _usc_section,
-    _usc_section_fields,
+    _usc_section_order,
     parse_cfr_citations,
     parse_eo_compilation_locators,
     parse_federal_register_citations,
@@ -79,6 +81,35 @@ _EXECUTIVE_ORDER_SPELLED = re.compile(
     re.IGNORECASE,
 )
 _EXECUTIVE_ORDER_LIST_TAIL = re.compile(r"\s*(?:,\s*(?:and\s+)?|\s+and\s+)(?P<number>1?\d{4,5})\b")
+
+
+# Copied from the prior Citations wheel (SHA-256 d60fb0c0760a…). Its matcher supplies
+# the title itself. The new helper returns the title and uses it to protect
+# six compound Title 42 sections from expansion into abbreviated spans.
+def _usc_section_range(section: str | None, range_end: str | None = None) -> tuple[str | None, str | None, str | None]:
+    if not section:
+        return (section, None, None)
+    if range_end is not None:
+        start, end = section, range_end
+    elif section.count("-") == 1:
+        start, end = section.split("-")
+        # Hyphenated compound U.S.C. sections with a lettered stem and small
+        # numeric suffix (e.g., 16 U.S.C. 1a-5, 1a-14, 15 U.S.C. 80a-2) are
+        # single section identifiers, not ascending ranges.
+        if start and start[-1].isalpha() and end.isdecimal() and int(end) < 100:
+            return (section, None, None)
+    else:
+        return (section, None, None)
+    low, high = _usc_section_order(start), _usc_section_order(end)
+    if low is not None and high is not None and low < high:
+        return (start, end, USC_SPAN_STATED)
+    expanded = _abbreviated_span(section if range_end is None else f"{start}-{end}")
+    return (*expanded, USC_SPAN_ABBREVIATED) if expanded else (section, None, None)
+
+
+def _usc_section_fields(section: str | None, range_end: str | None = None) -> dict[str, str | None]:
+    start, end, rule = _usc_section_range(_usc_section(section), _usc_section(range_end))
+    return {"usc_section": start, "usc_section_end": end, "usc_section_span_rule": rule}
 
 
 def parse_authority_citation(text: str) -> tuple[AuthorityCitation, ...]:

@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 import pytest
+from usc_authority_oracle import parse_authority_citation as prior_field_reader
 
 from refspec.registry import citation_grammar
 from refspec.registry.citation_grammar import (
@@ -1705,18 +1706,15 @@ def test_a_stated_name_is_never_a_different_acts_index_entry() -> None:
 def test_a_normalized_name_is_a_fixed_point() -> None:
     """A join key must survive being normalized again, or nothing can ask for it.
 
-    Until 2026-08-22 the edge-strip ran before the quote-straightening, and the
-    four names OLRC writes with TeX quotes came out with a leading ``''`` this
-    very function would have stripped — so the key the artifact stored was one
-    no query could ever spell. Straightening first fixes all four; the order is
-    the whole fix.
+    The source wraps names in paired TeX quotes. Both marks must disappear
+    even when the quoted words begin the name.
     """
 
     for written, key in (
-        ("``SPARS'' Act", "spars'' act"),
-        ("``Kick-Back'' Racket Act", "kick-back'' racket act"),
-        ("``Seeing-Eye'' Dogs on Railroads Act", "seeing-eye'' dogs on railroads act"),
-        ("``Six Triple Eight'' Congressional Gold Medal Act of 2021", "six triple eight'' congressional gold medal act of 2021"),
+        ("``SPARS'' Act", "spars act"),
+        ("``Kick-Back'' Racket Act", "kick-back racket act"),
+        ("``Seeing-Eye'' Dogs on Railroads Act", "seeing-eye dogs on railroads act"),
+        ("``Six Triple Eight'' Congressional Gold Medal Act of 2021", "six triple eight congressional gold medal act of 2021"),
     ):
         assert normalize_popular_name(written) == key, written
         assert normalize_popular_name(key) == key, written
@@ -1731,13 +1729,8 @@ def test_a_normalized_name_is_a_fixed_point() -> None:
     assert moved == []
 
 
-def test_straightening_before_stripping_changes_only_those_four() -> None:
-    """The blast radius, against the pre-fix order copied in as an oracle.
-
-    In addition to the four TeX-quoted names whose straightening order changed,
-    SpicyDocs 2026-12-28.3 (`ss-kew8`, commit `168d8eec`) intentionally
-    normalizes the `Act: ` subtitle separator to `Act, `, adding SAFETEA-LU.
-    """
+def test_only_paired_quotes_and_the_subtitle_change_after_edge_stripping() -> None:
+    """Compare all names and cross-references against the strip-first oracle."""
 
     import re
 
@@ -1755,13 +1748,13 @@ def test_straightening_before_stripping_changes_only_those_four() -> None:
     table = pq.read_table(POPULAR_NAMES_PARQUET, columns=["name", "see_also"])
     values = [v for column in ("name", "see_also") for v in table[column].to_pylist() if v]
     changed = sorted({v for v in values if strip_then_straighten(v) != normalize_popular_name(v)})
-    assert changed == [
-        "Safe, Accountable, Flexible, Efficient Transportation Equity Act: A Legacy for Users",
-        "``Kick-Back'' Racket Act",
-        "``SPARS'' Act",
-        "``Seeing-Eye'' Dogs on Railroads Act",
-        "``Six Triple Eight'' Congressional Gold Medal Act of 2021",
-    ]
+    subtitle = "Safe, Accountable, Flexible, Efficient Transportation Equity Act: A Legacy for Users"
+    quoted = {v for v in values if "``" in v}
+    assert len(quoted) == 9
+    assert changed == sorted(quoted | {subtitle})
+    for name in quoted:
+        assert normalize_popular_name(name) == name.replace("``", "").replace("''", "").lower()
+    assert normalize_popular_name(subtitle) == subtitle.lower().replace("act: ", "act, ")
 
 
 def test_an_unresolvable_value_still_states_what_it_states() -> None:
@@ -3618,10 +3611,9 @@ def test_the_span_guards_are_three_and_each_refuses_something_real() -> None:
       keeps the last two digits, so a real abbreviation cannot reach 100.
 
     And the hazard the guards do NOT cover, named rather than hidden: six real
-    sections survive all three. Nothing in the characters tells 42 U.S.C.
-    5714-21 from 28 U.S.C. 2671-80, and this module holds no section-existence
-    oracle to ask. They are measured inert on this corpus; a reader who
-    acquires such an oracle should fence them there.
+    sections survive all three. SpicyDocs now checks those exact title and
+    section pairs before expanding a span. The character rule alone would
+    treat 42 U.S.C. 5714-21 like 28 U.S.C. 2671-80.
     """
 
     for text in (
@@ -3632,11 +3624,12 @@ def test_the_span_guards_are_three_and_each_refuses_something_real() -> None:
         row = parse_authority_citation(text)[0]
         assert row.usc_section_end is None, text
         assert "-" in row.usc_section, f"{text}: the token keeps its own hyphen"
-    # The stated hazard, asserted so it cannot be forgotten: these six DO read
-    # as spans, and the claim about them is only that the corpus never says
-    # them.
     for title, section in SPANS_THAT_ARE_REALLY_SECTIONS:
-        assert parse_authority_citation(f"{title} U.S.C. {section}")[0].usc_section_end is not None
+        text = f"{title} U.S.C. {section}"
+        (prior,) = prior_field_reader(text)
+        assert prior.usc_section_end is not None
+        (row,) = parse_authority_citation(text)
+        assert (row.usc_title, row.usc_section, row.usc_section_end) == (title, section, None)
 
 
 @pytest.mark.pinned_input(not USC_SECTION_ORACLE.is_dir(), reason="the pinned U.S.C. oracle is not present")
@@ -3797,21 +3790,7 @@ def test_a_cfr_authority_carries_the_section_it_names() -> None:
 
 @pytest.mark.pinned_input(not AGENDA_AUTHORITIES.is_file(), reason="the pinned Agenda table is not present")
 def test_the_cfr_section_population_is_one_number_recomputed() -> None:
-    """One fact was carried by three numbers, so it is counted here instead.
-
-    The section recovery was quoted as 4,126 rows in the test above, 4,186 in
-    the grammar's own field comment and in the builder's schema comment, and
-    neither said what it was counting. On the pinned snapshot with this
-    grammar the answer is 4,126, and the basis is the one that makes the
-    sentence true: each value's SOURCE ROWS times the CFR citations in it that
-    name a section — the authority rows that arrive one unit coarser and that
-    a rebuild will publish carrying ``cfr_section``.
-
-    Two neighbouring numbers, stated so they are not mistaken for this one
-    later: 4,363 is every row of the table those 309 values produce, U.S.C.
-    and Public Law rows included, which lose nothing; 4,085 is the distinct
-    source rows, which undercounts a value naming two sectioned parts.
-    """
+    """Count each section citation once per distinct Agenda source row."""
 
     import pyarrow.parquet as pyarrow_parquet
     table = pinned_agenda_authorities(
@@ -3847,9 +3826,14 @@ def test_the_cfr_section_population_is_one_number_recomputed() -> None:
     # "7 CFR 2.7, 2.18, 2.53", "28 CFR 0.95 to 0.99, 0.172, 14.1-11"), separates
     # 26 CFR 1.163(j)-{1,2,3,7,8} (lifting collapsed parts 22 -> 23), and
     # cleans bogus range tokens such as 48 CFR 1.301-1.304 -> 301 (4 -> 3).
-    assert (values, citations, rows) == (310, 335, 4_218)
+    # The October 2006 CMS entry separately lists 45 CFR 5b. The period
+    # after 552a separates the statute from the rule, which names section 11.
+    joined = "5 USC 552a.45 CFR s 5b.11(b) (2)(ii)(H)"
+    assert source_rows[joined] == {("0938-AO69", "200610", 1)}
+    assert sections_under[45, "5b"] == {"11"}
+    assert (values, citations, rows) == (311, 336, 4_219)
     assert source_rows['41 CFR 101-5.2'] == {('3090-AH37', '200204', 0), ('3090-AH37', '200210', 0)}
-    assert len(sections_under) == 91, "(title, part) pairs that name a section at all"
+    assert len(sections_under) == 92, "(title, part) pairs that name a section at all"
     collapsed = {part: sections for part, sections in sections_under.items() if len(sections) > 1}
     assert len(collapsed) == 23, "parts that collapsed more than one section into one citation"
     assert len(collapsed[(49, "1")]) == 23, "the DOT delegation sections under 49 CFR part 1"
