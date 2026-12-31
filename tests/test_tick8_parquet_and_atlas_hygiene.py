@@ -22,17 +22,14 @@ from refspec.atlas.agency_registry_codes import (
     canonical_usaspending_row_locator,
     sanitize_fiscal_row_locator,
 )
-from refspec.atlas.us_civic_pack import (
-    ALL_SCHEME_LABELS,
-    CORE_SCHEME_LABELS,
-    SCHEME_LABELS,
-)
+from refspec.atlas.us_civic_pack import ALL_SCHEME_LABELS, CORE_SCHEME_LABELS, SCHEME_LABELS
 from refspec.atlas.vocabulary_pack_build import US_CIVIC_CORE_SCHEMES
-from refspec.storage import (
+from refspec.parquet_layout import (
     DEFAULT_DICTIONARY_PAGE_SIZE_LIMIT,
-    write_parquet_rows,
+    parquet_dictionary_columns,
     write_parquet_table,
 )
+from refspec.registry.infrastructure.managed_vocabulary_bundle import _parquet_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -106,25 +103,43 @@ def test_write_parquet_table_uses_zstd_page_indexes_and_selective_bounded_dicts(
     assert pq.read_table(path).to_pydict() == table.to_pydict()
 
 
-def test_write_parquet_rows_and_empty_table_preserve_layout_invariants(tmp_path: Path) -> None:
-    streamed = tmp_path / "streamed.parquet"
-    write_parquet_rows(
-        streamed,
+def test_empty_table_string_view_and_managed_bundle_parquet_invariants(tmp_path: Path) -> None:
+    empty = tmp_path / "empty.parquet"
+    empty_schema = pa.schema([pa.field("id", pa.string(), nullable=False), pa.field("kind", pa.string())])
+    write_parquet_table(empty_schema.empty_table(), empty)
+    assert pq.ParquetFile(empty).metadata.num_rows == 0
+    assert pq.read_schema(empty) == empty_schema
+
+    sv_table = pa.table(
+        {
+            "low_view": pa.array([f"cat-{i % 3}" for i in range(40)], type=pa.string_view()),
+            "high_view": pa.array([f"unique-{i}" for i in range(40)], type=pa.string_view()),
+        }
+    )
+    assert parquet_dictionary_columns(sv_table) == ["low_view"]
+    assert parquet_dictionary_columns(sv_table.schema) == ["low_view", "high_view"]
+    sv_path = tmp_path / "string_view.parquet"
+    write_parquet_table(sv_table, sv_path)
+    sv_rg = pq.ParquetFile(sv_path).metadata.row_group(0)
+    assert sv_rg.column(0).dictionary_page_offset is not None
+    assert sv_rg.column(1).dictionary_page_offset is None
+
+    bundle_bytes = _parquet_bytes(
         columns=("id", "url", "kind"),
         rows=[{"id": f"id-{i}", "url": f"https://example.gov/{i}", "kind": f"k-{i % 3}"} for i in range(100)],
     )
-    rg = pq.ParquetFile(streamed).metadata.row_group(0)
+    pf = pq.ParquetFile(pa.BufferReader(bundle_bytes))
+    rg = pf.metadata.row_group(0)
     by_name = {rg.column(i).path_in_schema: rg.column(i) for i in range(rg.num_columns)}
     assert all(col.compression == "ZSTD" and col.has_column_index and col.has_offset_index for col in by_name.values())
     assert by_name["id"].dictionary_page_offset is None
     assert by_name["url"].dictionary_page_offset is None
     assert by_name["kind"].dictionary_page_offset is not None
 
-    empty = tmp_path / "empty.parquet"
-    empty_schema = pa.schema([pa.field("id", pa.string(), nullable=False), pa.field("kind", pa.string())])
-    write_parquet_table(empty_schema.empty_table(), empty)
-    assert pq.ParquetFile(empty).metadata.num_rows == 0
-    assert pq.read_schema(empty) == empty_schema
+
+def test_storage_module_stays_decoupled_from_parquet_layout() -> None:
+    storage_source = (ROOT / "src/refspec/storage.py").read_text(encoding="utf-8")
+    assert "parquet_layout" not in storage_source
 
 
 def test_core_scheme_labels_match_lists_tsv_and_cover_all_30_schemes() -> None:
@@ -196,24 +211,35 @@ def test_fiscal_row_locator_sanitization_and_negative_controls() -> None:
     assert sanitized.schema == table.schema
     assert sanitized["row_locator"].to_pylist() == [expected, f"{USASPENDING_AGENCY_CODES_URL}#row=43"]
 
-    for bad in (
+    unsafe_locators = (
         "tests/fixtures/other_source/file.csv#row=1",
+        "TESTS/FIXTURES/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1",
+        r"tests\fixtures\usaspending_agency_codes\agency-codes-2026-09-17.csv#row=1",
         f"{USASPENDING_AGENCY_CODES_PATH}#row=0",
+        f"{USASPENDING_AGENCY_CODES_PATH}#row=01",
+        f"{USASPENDING_AGENCY_CODES_PATH}#row=\u0661",
         f"{USASPENDING_AGENCY_CODES_PATH}#row=abc",
-        "",
-        "   ",
-    ):
-        with pytest.raises(ValueError):
-            sanitize_fiscal_row_locator(bad)
-
-    for leaked in (
-        "tests/fixtures/usaspending_agency_codes/agency-codes-2026-09-17.csv#row=1",
+        f"{USASPENDING_AGENCY_CODES_URL}#row=01",
+        f"{USASPENDING_AGENCY_CODES_URL}#row=\u0661",
         "/" + "Users/example/data.csv#row=1",
         "/" + "home/example/data.csv#row=1",
+        "~/data.csv#row=1",
+        "file:///tmp/data.csv#row=1",
+        "/private/tmp/data.csv#row=1",
+        "/tmp/data.csv#row=1",
+        r"C:\data\agency_codes.csv#row=1",
+        r"\\server\share\agency_codes.csv#row=1",
+        "http://files.usaspending.gov/reference_data/agency_codes.csv#row=1",
+        "https://user:pass@files.usaspending.gov/reference_data/agency_codes.csv#row=1",
+        " https://files.usaspending.gov/reference_data/agency_codes.csv#row=1",
         "",
-    ):
+        "   ",
+    )
+    for bad in unsafe_locators:
         with pytest.raises(ValueError):
-            assert_no_test_fixture_row_locators([{"row_locator": leaked}], table_name="test")
+            sanitize_fiscal_row_locator(bad)
+        with pytest.raises(ValueError):
+            assert_no_test_fixture_row_locators([{"row_locator": bad}], table_name="test")
 
     with pytest.raises(ValueError, match="leaks test fixture path"):
         sources.sanitize_fiscal_code_table(
@@ -245,6 +271,5 @@ def test_cfr_parts_and_fr_topic_links_fk_gaps_match_documented_scope_boundaries(
     assert len(places) == 54
     assert all(row["target_iri"].startswith("urn:ref:federal-register-agency:") for row in agencies)
     assert all(
-        row["target_iri"].startswith(("http://eurovoc.europa.eu/", "https://id.nlm.nih.gov/mesh/"))
-        for row in places
+        row["target_iri"].startswith(("http://eurovoc.europa.eu/", "https://id.nlm.nih.gov/mesh/")) for row in places
     )

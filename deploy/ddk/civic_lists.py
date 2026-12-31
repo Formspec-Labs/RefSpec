@@ -16,9 +16,9 @@ from uuid import UUID
 import pyarrow as pa
 
 from refspec.civic.naics_hierarchy import derive_naics_hierarchy
+from refspec.parquet_layout import write_parquet_table
 from refspec.registry import fec_committee_codes as fec
 from refspec.registry import naics_psc_codes as industry
-from refspec.storage import write_parquet_table
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SOURCES = ROOT / "output/registry-real-data-sources"

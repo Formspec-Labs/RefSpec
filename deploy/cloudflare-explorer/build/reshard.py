@@ -235,6 +235,7 @@ def main() -> None:
     in_f = None
     total_bytes = 0
 
+    row_count = len(rows)
     try:
         for i, (rid, old_shard, old_offset, length) in enumerate(rows):
             if old_shard != cur_old_shard:
@@ -261,19 +262,29 @@ def main() -> None:
             total_bytes += length
 
             if (i + 1) % 300_000 == 0:
-                print(f"  {i + 1:,}/{len(rows):,}")
+                print(f"  {i + 1:,}/{row_count:,}")
     finally:
         out_f.close()
         if in_f is not None:
             in_f.close()
 
+    del rows
+    con.close()
     print(f"wrote {shard_index + 1} shards, {total_bytes / 1e6:.1f} MB into {STAGING_DIR}")
 
-    con.execute('CREATE TABLE idx (id VARCHAR, shard BIGINT, "offset" BIGINT, length BIGINT)')
-    con.executemany("INSERT INTO idx VALUES (?, ?, ?, ?)", new_index)
+    import pyarrow as pa
     import pyarrow.parquet as pq
 
-    index_table = con.execute("SELECT * FROM idx ORDER BY id").to_arrow_table()
+    index_table = pa.table(
+        {
+            "id": pa.array([row[0] for row in new_index], type=pa.string()),
+            "shard": pa.array([row[1] for row in new_index], type=pa.int64()),
+            "offset": pa.array([row[2] for row in new_index], type=pa.int64()),
+            "length": pa.array([row[3] for row in new_index], type=pa.int64()),
+        }
+    )
+    del new_index
+    index_table = index_table.sort_by("id")
     pq.write_table(
         index_table,
         STAGING_INDEX,

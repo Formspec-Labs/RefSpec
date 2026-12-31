@@ -268,10 +268,11 @@ def _parquet_bytes(
         }
         for row in rows
     ]
-    from refspec.storage import (
+    from refspec.parquet_layout import (
         DEFAULT_DICTIONARY_PAGE_SIZE_LIMIT,
         DEFAULT_PARQUET_COMPRESSION,
         DEFAULT_PARQUET_COMPRESSION_LEVEL,
+        DEFAULT_ROW_GROUP_SIZE,
         parquet_dictionary_columns,
     )
 
@@ -286,6 +287,7 @@ def _parquet_bytes(
         write_statistics=True,
         dictionary_pagesize_limit=DEFAULT_DICTIONARY_PAGE_SIZE_LIMIT,
         use_dictionary=parquet_dictionary_columns(table),
+        row_group_size=DEFAULT_ROW_GROUP_SIZE,
     )
     return sink.getvalue().to_pybytes()
 

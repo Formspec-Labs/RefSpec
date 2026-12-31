@@ -37,10 +37,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
+from refspec.parquet_layout import write_parquet_table
 from refspec.registry.citation_grammar import _normalize_dashes
 from refspec.registry.infrastructure.artifact_serialization import file_sha256, sha256_digest
 from refspec.registry.usc_section_oracle import normalize_section
-from refspec.storage import canonical_json, write_parquet_table
+from refspec.storage import canonical_json
 
 TABLES = {
     "sections": ("usc-oracle-sections.parquet", "title INTEGER, section VARCHAR, status VARCHAR"),

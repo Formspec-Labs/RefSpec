@@ -20,7 +20,7 @@ from refspec.atlas.agency_registry_codes import (
 )
 from refspec.atlas.us_civic_pack import ALL_SCHEME_LABELS
 from refspec.civic.tables import read_tables
-from refspec.storage import write_parquet_table
+from refspec.parquet_layout import write_parquet_table
 from refspec.text_norm import iterative_tarjan_sccs
 
 if __package__:
