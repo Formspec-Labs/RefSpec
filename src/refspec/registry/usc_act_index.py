@@ -45,6 +45,7 @@ from spicy_docs.sources.uscode.table3 import (
     parse_act_fragment as _sd_parse_act_fragment,
 )
 
+from refspec.parquet_layout import write_parquet_table
 from refspec.registry.act_resolution import (
     GENERIC_ACT_STEM_STOPLIST as GENERIC_ACT_STEM_STOPLIST,
 )
@@ -67,6 +68,7 @@ from refspec.registry.infrastructure.artifact_serialization import (
     scan_text_for_secrets,
 )
 from refspec.storage import canonical_json
+from refspec.usc_hygiene import deduplicate_act_section_rows, normalize_usc_title, row_sort_key
 
 
 def scan_text(
@@ -297,16 +299,15 @@ def iter_bulk_acts(zip_path: Path, *, member: str = BULK_MEMBER) -> Iterator[Bul
 
 
 def _write_parquet(path: Path, columns: tuple[str, ...], rows: list[dict[str, Any]]) -> None:
-    """Write VARCHAR columns in a fixed order, sorted, so bytes are stable."""
+    """Write VARCHAR columns in a fixed order, sorted, with ZSTD, page indexes, and bounded dicts."""
 
     import pyarrow as pa
-    import pyarrow.parquet as pq
 
-    ordered = sorted(rows, key=lambda row: tuple("" if row.get(c) is None else str(row[c]) for c in columns))
+    ordered = sorted(rows, key=lambda row: row_sort_key(row, columns))
     table = pa.table(
         {c: pa.array([None if r.get(c) is None else str(r[c]) for r in ordered], pa.string()) for c in columns}
     )
-    pq.write_table(table, path, compression="zstd", sorting_columns=None)
+    write_parquet_table(table, path)
 
 
 def verify_source(zip_path: Path) -> list[str]:
@@ -404,6 +405,7 @@ def build(
     status_values: set[str] = set()
     not_carried: Counter[str] = Counter()
     narrowed = unreadable_page = without_act_section = page_spans_stated = 0
+    appendix_titles_normalized = title_placeholders_quarantined = 0
 
     for act in iter_bulk_acts(zip_path):
         acts += 1
@@ -446,6 +448,38 @@ def build(
                     }
                 )
                 continue
+            normalized_title, title_issue = normalize_usc_title(record.usc_title)
+            if title_issue == "usc_title_appendix_normalized":
+                appendix_titles_normalized += 1
+                quarantine.append(
+                    {
+                        "source": "table3_bulk_xml",
+                        "reason": title_issue,
+                        "table3_key": act.table3_key,
+                        "raw_value": f"{record.act_section} -> {record.usc_title} -> {normalized_title}",
+                    }
+                )
+            elif title_issue is not None:
+                title_placeholders_quarantined += 1
+                if record.statutes_at_large_page is not None and _is_stated_span(record.statutes_at_large_page):
+                    page_spans_stated += 1
+                quarantine.append(
+                    {
+                        "source": "table3_bulk_xml",
+                        "reason": title_issue,
+                        "table3_key": act.table3_key,
+                        "raw_value": canonical_json(
+                            {
+                                "act_section": record.act_section,
+                                "statutes_at_large_page": record.statutes_at_large_page,
+                                "usc_title": record.usc_title,
+                                "usc_section": record.usc_section,
+                                "status": record.status,
+                            }
+                        ),
+                    }
+                )
+                continue
             page = record.statutes_at_large_page
             if page is not None:
                 first = _FIRST_PAGE.match(page)
@@ -478,13 +512,24 @@ def build(
                 {
                     "table3_key": act.table3_key,
                     "act_section": record.act_section,
-                    "usc_title": record.usc_title,
+                    "usc_title": normalized_title,
                     "usc_section": record.usc_section,
                     "status": record.status,
                     "statutes_at_large_volume": act.statutes_at_large_volume,
                     "statutes_at_large_page": page,
                 }
             )
+
+    section_rows, dropped_duplicates = deduplicate_act_section_rows(section_rows, ACT_SECTION_COLUMNS)
+    for dup in dropped_duplicates:
+        quarantine.append(
+            {
+                "source": "table3_bulk_xml",
+                "reason": "exact_duplicate_row",
+                "table3_key": dup["table3_key"],
+                "raw_value": canonical_json(dup),
+            }
+        )
 
     name_rows = _read_rows(popular_names_from / "usc-popular-names.parquet")
     # Every table3_key any "cite" row states, as a SET -- order-free by
@@ -567,6 +612,9 @@ def build(
             "page_spans_stated": page_spans_stated,
             "page_spans_narrowed_to_first_page": narrowed,
             "pages_unreadable": unreadable_page,
+            "appendix_titles_normalized": appendix_titles_normalized,
+            "usc_title_placeholders_quarantined": title_placeholders_quarantined,
+            "exact_duplicate_rows_dropped": len(dropped_duplicates),
             # OLRC states 210 Public Resolution keys the Table III URL grammar
             # cannot spell. They are CARRIED, not refused -- they are real
             # classifications -- and counted here because no popular name
@@ -707,6 +755,8 @@ BULK_SOURCE_RETAINED_AT = "corpora/supply-2026-09-02/blobs/sha256/<bulk_source_d
 PRODUCER_MODULES: tuple[str, ...] = (
     "usc_act_index",
     "act_resolution",
+    "refspec.usc_hygiene",
+    "refspec.parquet_layout",
     "spicy_docs.sources.uscode.table3",
     "spicy_docs.reading.xml",
 )
@@ -722,7 +772,7 @@ def _producer_module_path(name: str) -> Path:
     refusal.
     """
 
-    if name.startswith("spicy_docs."):
+    if name.startswith(("spicy_docs.", "refspec.")):
         try:
             return producer_module_source(name)
         except ValueError as error:

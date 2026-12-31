@@ -215,14 +215,21 @@ def test_producer_modules_track_installed_spicy_docs_table3_and_xml_readers(
     from refspec.registry import usc_act_index as mod
     from refspec.registry.infrastructure.artifact_serialization import file_sha256
 
-    expected = {"usc_act_index", "act_resolution", "spicy_docs.sources.uscode.table3", "spicy_docs.reading.xml"}
+    expected = {
+        "usc_act_index",
+        "act_resolution",
+        "refspec.usc_hygiene",
+        "refspec.parquet_layout",
+        "spicy_docs.sources.uscode.table3",
+        "spicy_docs.reading.xml",
+    }
     assert set(mod.PRODUCER_MODULES) == expected
 
     producers: dict[str, str] = {}
     for name in mod.PRODUCER_MODULES:
         path = mod._producer_module_path(name)
         assert path.is_file(), name
-        if name.startswith("spicy_docs."):
+        if name.startswith(("spicy_docs.", "refspec.")):
             assert path == Path(import_module(name).__file__).resolve()
         producers[name] = file_sha256(path)
 

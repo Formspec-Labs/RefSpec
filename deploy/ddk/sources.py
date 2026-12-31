@@ -22,6 +22,11 @@ from refspec.atlas.us_civic_pack import ALL_SCHEME_LABELS
 from refspec.civic.tables import read_tables
 from refspec.parquet_layout import write_parquet_table
 from refspec.text_norm import iterative_tarjan_sccs
+from refspec.usc_hygiene import (
+    clean_act_sections_table,
+    clean_popular_names_table,
+    filter_subsection_oracle_table,
+)
 
 if __package__:
     from .civic_lists import civic_tables
@@ -309,6 +314,20 @@ def identifiers():
         }
 
 
+def prepare_published_usc_table(name: str, table: pa.Table) -> pa.Table:
+    """Apply USC data-hygiene fixes when publishing DDK tables from pinned Git evidence."""
+    if name == "usc-oracle-subsections":
+        cleaned, _ = filter_subsection_oracle_table(table)
+        return cleaned
+    if name == "usc-act-sections":
+        cleaned, _ = clean_act_sections_table(table)
+        return cleaned
+    if name == "usc-popular-names":
+        cleaned, _ = clean_popular_names_table(table)
+        return cleaned
+    return table
+
+
 def inputs(cache, out, *, civic_sources_dir=None):
     files = registry(cache)
     pack = files.pop("vocabulary-pack")
@@ -332,7 +351,7 @@ def inputs(cache, out, *, civic_sources_dir=None):
     ):
         for path in sorted((ROOT / folder).glob(pattern)):
             target = out / path.name
-            write_parquet_table(pq.read_table(path), target)
+            write_parquet_table(prepare_published_usc_table(path.stem, pq.read_table(path)), target)
             yield path.stem, target, f"ddk-catalogs/refspec/data/{digest(target)}/{target.name}"
 
     orgs = pq.read_table(files["agency-registry-organizations"], columns=["resource_iri", "fr_id"])
