@@ -110,6 +110,9 @@ export interface Line { key: string; id?: string; label: string; code?: string |
 
 /** Codes that only repeat the address of a library record are noise beside its name. */
 const PLAIN = new Set(['lcsh', 'mesh', 'law', 'usc', 'fast', 'eurovoc']);
+/** Wide capitals need more room than the same number of lowercase letters on a phone. */
+export const wideHeading = (name: string) => /\p{Lu}{11,}/u.test(name) || /\p{L}{17,}/u.test(name);
+
 /** Library headings write their subdivisions with two hyphens. */
 export const lined = (label: string, key?: string) => (key?.startsWith('law/') ? label : label.replaceAll('--', ' › '));
 const said = (row: Line) => Boolean(row.code) && !PLAIN.has(row.key.split('/')[0]) && row.code !== row.label;

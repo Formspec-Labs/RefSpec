@@ -3,7 +3,7 @@ import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { VNode } from 'preact';
 import { createServer } from 'vite';
-import type { Item, List, Neighbor } from './src/data.ts';
+import type { Extra, Item, List, Neighbor } from './src/data.ts';
 import { MANIFEST_FILE } from './src/data.ts';
 import { DATA_BASE } from './src/config.ts';
 
@@ -379,6 +379,17 @@ test('connect does not report an included common section as left out, and onlyCo
   if (lawVsLaw?.found.kind === 'none') {
     assert.deepEqual(lawVsLaw.found.common, [['usc/5-552a'], ['usc/5-552a']]);
   }
+});
+
+test('a form in both inventories keeps its approval and distinguishes a past expiration', async (t) => {
+  const server = await uiServer(t);
+  const { formStatus } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const form: Extra = { in2001: true, requests: [['202408-0938-001', 'Active', '2024-09-04', '2027-09-30']] };
+  const status = (date: string) => formStatus(form, date);
+  assert.deepEqual(status('2026-12-27'), { over: false, inventory: 'Active · Also listed in 2001', past: false });
+  assert.equal(status('2027-09-30').past, false);
+  assert.deepEqual(status('2027-10-01'), { over: true, inventory: 'Also listed in the 2001 inventory', past: true });
+  assert.ok(!formStatus({ in2001: true }, '2026-12-27').inventory);
 });
 
 test('a closed agency gives its end date once and keeps the explanation and source', async (t) => {

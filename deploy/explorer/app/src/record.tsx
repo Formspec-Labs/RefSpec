@@ -6,7 +6,7 @@ import { ListFacts } from './lists.tsx';
 import { lineOn } from './house.tsx';
 import { LinkMap } from './map.tsx';
 import { Fits } from './question.tsx';
-import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait } from './ui.tsx';
+import { Act, actArticle, Icon, lined, Preview, Rows, Says, SearchBox, Section, url, useLoad, useTitle, Wait, wideHeading } from './ui.tsx';
 import { cites, citesName, isAct, nearOf } from './connect.ts';
 import { purpose } from './text.ts';
 import { attested, CITING, count, CROSS, day, GRADE, GROUPS, language, LIMIT, many, matchDirection, namedLawLinks, nth, placeState, said, sectionsOf, uscStateText, WORDS_ONLY, WROTE } from './words.ts';
@@ -176,7 +176,7 @@ export const answerFor = ({ item, list, edges, past, ended }: { item: Item; list
     const now = x.requests?.[0];
     const agency = inGroup(edges, 'runby').flatMap(([, , all]) => all).map((n): Ref => [keyOf(n), n[2]]);
     const whose = x.office ? <>{x.office}{agency.length > 0 && <>, part of <Links refs={agency} /></>}</> : agency.length > 0 && <Links refs={agency} />;
-    const over = Boolean(x.pastApprovalDate || (now?.[3] && now[3] < list.date));
+    const { over } = formStatus(x, list.date);
     return plain(now ? <>{whose && (now[1] ? <>Agency: {whose}. </> : <>Its number starts with the code of {agency.length > 0 && !x.office && 'the '}{whose}. </>)}{now[1] ? (now[3] ? <>{over ? 'Its approval ran' : 'Approved'} through {day(now[3])}.</> : <>The latest request is listed as {now[1].toLowerCase()}.</>) : <>RefSpec holds only other agencies’ requests to use it{now[3] ? <>, the latest approved through {day(now[3])}</> : ''}.</>}</> : <>It appears only in the government’s 2001 inventory, with no title.{whose && <> Its number starts with the code of {agency.length > 0 && !x.office && 'the '}{whose}.</>}</>);
   }
   if (list.slug === 'eo') {
@@ -621,14 +621,21 @@ function IdeaLinks({ item }: { item: Item }) {
   })}</Wait>;
 }
 
-function FormHistory({ x, date, edges }: { x: Extra; date: string; edges: Edge[] }) {
+export function formStatus(x: Extra, date: string) {
   const request = x.requests?.[0];
   const expires = request?.[3];
-  const past = request?.[1] === 'Active' && (x.pastApprovalDate || (expires && expires < date));
+  const over = Boolean(x.pastApprovalDate || (expires && expires < date));
+  const active = request?.[1] === 'Active';
+  const inventory = x.in2001 && request && (active && !over ? 'Active · Also listed in 2001' : 'Also listed in the 2001 inventory');
+  return { over, inventory, past: active && over };
+}
+
+function FormHistory({ x, date, edges }: { x: Extra; date: string; edges: Edge[] }) {
+  const { inventory, past } = formStatus(x, date);
   const agency = inGroup(edges, 'runby')[0]?.[2][0];
   const status = useLoad(async () => agency && (await record(keyOf(agency)))?.s, [agency]);
   return <div class="try">
-    {x.in2001 && request && <span class="badge">In the 2001 inventory</span>}
+    {inventory && <span class="badge">{inventory}</span>}
     {past && <span class="badge">Listed as active after the approval date passed</span>}
     {status.state === 'ready' && status.value && <span class="badge">Historical agency · {status.value}</span>}
   </div>;
@@ -667,7 +674,7 @@ export function Record({ id }: { id: string }) {
           <>
             <div class="rec">
               <p class="kind"><Icon name={list.collection} /><a href={url.list(list.slug)}>{list.name}</a></p>
-              <h1 class={name.length > 60 ? 'long' : ''} lang={item.g}>{name}</h1>
+              <h1 class={wideHeading(name) ? 'wide' : name.length > 60 ? 'long' : ''} lang={item.g}>{name}</h1>
               {((item.c && item.c !== item.n) || item.p || item.s) && (
                 <p class="try">{item.c && item.c !== item.n && <code>{item.c}</code>}{item.p && <span>{item.p}</span>}{item.s && <span>{item.s}</span>}</p>
               )}

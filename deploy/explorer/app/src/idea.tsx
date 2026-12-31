@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { listOf, manifest, record, type List, type Source } from './data.ts';
 import { connectStart, ideaOf, inList, listOfMember, memberKey, otherTopics, REVIEWED_LISTS, shares, tierOf, topicMembers, type Idea, type Member, type Near } from './ideas.ts';
-import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait, type Line, type Loaded } from './ui.tsx';
+import { lined, Preview, Rows, Section, url, useLoad, useTitle, Wait, wideHeading, type Line, type Loaded } from './ui.tsx';
 import { fold } from './text.ts';
 import { attested, capital, GRADE, many, NEAR, WORDS_ONLY } from './words.ts';
 
@@ -206,7 +206,7 @@ export function IdeaView({ idea, title: Title = 'h2', q = '' }: { idea: Idea; ti
   return (
     <>
       <div class="field">
-        <Title class="name">{idea.n}</Title>
+        <Title class={wideHeading(idea.n) ? 'name wide' : 'name'}>{idea.n}</Title>
         {q && fold(q) !== fold(idea.n) && <p class="quiet">“{q}” leads here</p>}
         {page && manifest.ideas.graph && <p class="crumb"><a href={url.path(idea.k)}>Play a path from here</a></p>}
         {idea.st && <p class="badge">{idea.st}</p>}

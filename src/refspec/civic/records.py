@@ -243,6 +243,7 @@ def read_atlas(db, records, lists):
                     .removeprefix(entry["scheme"].split("-native")[0] + "-")
                     .replace("-", " ")
                     .capitalize()
+                    .replace("Crs ", "CRS ", 1)
                 )
             row = records.add(
                 list_,

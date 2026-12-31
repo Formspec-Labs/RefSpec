@@ -369,6 +369,8 @@ test('FromHouse never emits an empty stop box or nests inside a scoped single-li
   const [stop] = findNodes(miss, isStop);
   assert.match(textOf(stop), /Nothing here says “zzqx”\.Check the spelling or try another word\./);
 
+  assert.equal(findNodes(stop, (v) => typeof v.type === 'function' && v.type.name === 'OneThing').length, 1);
+
   // Unscoped question matching a house object: renders FromHouse, zero stop boxes, zero empty paragraphs.
   const asked = load.SearchContents({ ...base, q: 'is popcorn regulated', found: emptyFound('') });
   assert.equal(findNodes(asked, isFromHouse).length, 1);
