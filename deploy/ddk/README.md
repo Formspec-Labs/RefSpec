@@ -52,7 +52,7 @@ connected datasets. A DDK client can also follow a key to matching records with
 | `naics` | 2,125 codes from the Census Bureau's 2022 North American Industry Classification System workbook. |
 | `naics-hierarchy` | The immediate parent and sector for each code. The workbook puts Manufacturing sector `31-33` directly before Food Manufacturing subsector `311` and industry group `3111`. RefSpec links `311` to the printed sector range and `3111` to `311`. |
 | `psc` | 2,344 active Product and Service Codes from the April 2025 workbook. |
-| `fec-codes` | 129 Federal Election Commission codes. Use both `kind` and `code` to identify a record. |
+| `fec-codes` | 129 Federal Election Commission codes. Use both `kind` and `code` to identify a record. Version 2 uses null for a missing `description`. Version 1 uses an empty string. |
 | `usc-titles` | 53 United States Code titles, numbered 1 through 52 and 54. Each `usc-section-names` record links to its title. |
 | `agency-crosswalks` | 467 AI-reviewed matches from SAM.gov and Office of Personnel Management entries to Federal Register agencies. Each row carries the basis and evidence for the match. |
 | `fr-topic-entity-links` | 76 AI-reviewed matches from Federal Register topics to agencies and places. All 76 topics and 22 agency targets are in the pinned civic pack. The 54 EuroVoc and Medical Subject Headings place targets resolve in the full Atlas. |

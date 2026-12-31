@@ -66,7 +66,11 @@ CIVIC_SCHEMAS = {
         *_strings("edition", "derivation_rule", "source_sha256"),
     ]),
     "psc": pa.schema(_strings("code", "label", "category", "edition", "source_url", "source_sha256")),
-    "fec-codes": pa.schema(_strings("kind", "code", "label", "description", "source_url", "source_sha256")),
+    "fec-codes": pa.schema([
+        *_strings("kind", "code", "label"),
+        pa.field("description", pa.string()),
+        *_strings("source_url", "source_sha256"),
+    ]),
     "usc-titles": pa.schema([pa.field("title", pa.int32(), nullable=False), *_strings("label")]),
     "agency-crosswalks": pa.schema(_strings(
         "source_key", "source_name", "agency_name", "basis", "evidence_note", "agency_slug",
@@ -114,7 +118,7 @@ def _fec_rows(store: Path) -> list[dict]:
             "kind": resource.resource_name,
             "code": code,
             "label": row.publisher_label,
-            "description": row.description,
+            "description": row.description if row.description.strip() else None,
             "source_url": row.source_url,
             "source_sha256": resource.source_sha256,
         }

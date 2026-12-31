@@ -131,9 +131,9 @@ def check_civic_tables(files):
         key = sorted((p for p in properties if p.get("primaryKey")), key=lambda p: p["primaryKeyPosition"])
         assert [p["name"] for p in key] == TABLES[name].keys.split()
         schema = pq.read_schema(path)
-        assert {field.name for field in schema if field.nullable} == (
-            {"parent_code"} if name == "naics-hierarchy" else set()
-        )
+        optional = {"naics-hierarchy": {"parent_code"}, "fec-codes": {"description"}}.get(name, set())
+        assert {field.name for field in schema if field.nullable} == optional
+        assert {p["name"] for p in properties if not p["required"]} == optional
         discovery = discovery_record(spec)
         assert discovery["publishers"] == PUBLISHERS[name]
         if name in {"agency-crosswalks", "fr-topic-entity-links"}:
@@ -164,8 +164,23 @@ def test_committed_civic_tables_have_pinned_rows_and_column_descriptions(tmp_pat
     assert titles["title"].to_pylist() == [*range(1, 53), 54]
     assert titles["label"][0].as_py() == "General Provisions"
     fec = table_spec("fec-codes", files["fec-codes"], "fec-codes.parquet")
+    assert fec.contract["version"] == "2.0.0"
+    descriptions = {(r["kind"], r["code"]): r["description"] for r in pq.read_table(files["fec-codes"]).to_pylist()}
+    assert sum(value is None for value in descriptions.values()) == 107
+    assert all(value is None or value.strip() for value in descriptions.values())
+    assert descriptions["party", "ACE"] is None
+    assert descriptions["party", "LRU"] == "Also see RUP"
     code = next(p for p in fec.contract["schema"][0]["properties"] if p["name"] == "code")
     assert next(p["value"] for p in code["customProperties"] if p["property"] == "conceptKind") == "attribute"
+
+
+def test_fec_v1_files_keep_their_required_description(tmp_path):
+    path = tmp_path / "fec-codes.parquet"
+    schema = pa.schema([field.with_nullable(False) for field in civic_lists.CIVIC_SCHEMAS["fec-codes"]])
+    pq.write_table(schema.empty_table(), path)
+    contract = table_spec("fec-codes", path, path.name).contract
+    assert contract["version"] == "1.0.0"
+    assert all(p["required"] for p in contract["schema"][0]["properties"])
 
 
 def test_blank_registry_source_directory_uses_default(monkeypatch):
@@ -1039,7 +1054,7 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
     assert apply_review(records, require_all=True) == expected
     path = tmp_path / "empty.parquet"
     specs = []
-    extras = {ORG: ["slug"], "laws": ["table3_key"]}
+    extras = {ORG: ["slug"], "laws": ["table3_key"], "fec-codes": ["description"]}
     for name, table in TABLES.items():
         cols = (table.keys.split() or ["id"]) + extras.get(name, [])
         pq.write_table(pa.table({key: pa.array([], type=pa.string()) for key in cols}), path)

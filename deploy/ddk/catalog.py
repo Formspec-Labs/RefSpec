@@ -1336,7 +1336,8 @@ def table_spec(name, path, key):
         "kind": "DataContract",
         "id": f"urn:refspec:odcs:{name}",
         "name": wording.title,
-        "version": "1.0.0",
+        # FEC v1 requires strings even when the publisher gives no explanation.
+        "version": "2.0.0" if name == "fec-codes" and schema.field("description").nullable else "1.0.0",
         "status": "active",
         "domain": "RefSpec",
         "description": {"purpose": wording.description},
