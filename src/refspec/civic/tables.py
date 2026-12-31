@@ -103,7 +103,7 @@ SCHEMAS = {
         *needed("control_number"), *text("title", "latest_request", "request_status", "approved_through"),
         *needed("agency_code"), pa.field("in_2001_inventory", pa.bool_(), nullable=False), *needed("url"),
     ],
-    "omb-agency-codes": [*needed("agency_code", "name"), *text("short_name", "agency", "agency_is")],
+    "omb-agency-codes": [*needed("agency_code", "name"), *text("short_name", "agency", "agency_is", "match_basis")],
 }  # fmt: skip
 
 
@@ -327,8 +327,26 @@ def control_number_rows():
 
 def agency_code_rows():
     said = {"same": "the same agency", "part": "the agency it belongs to"}
+    # The OMB evidence README distinguishes these corrections from the original name matching.
+    corrections = {
+        "0584": "RefSpec followed the Food and Nutrition Service rename for current forms.",
+        "0608": "RefSpec matched the economic analysis office within Commerce.",
+        "0712": "RefSpec matched the Marine Corps to its parent, the Department of the Navy.",
+        "0750": "RefSpec checked the active requests for the Defense acquisition regulation supplement.",
+        "0915": "RefSpec matched the health services office within Health and Human Services.",
+        "1293": "RefSpec matched the veterans’ employment and training office within Labor.",
+        "1515": "RefSpec used the Customs Service for forms from the 2001 inventory.",
+    }
     for row in agency_codes().values():
-        yield row.code, row.name, row.acronym or None, row.agency or None, said.get(row.match)
+        basis = corrections.get(row.code, "One Claude model matched the name against the Federal Register list.")
+        yield (
+            row.code,
+            row.name,
+            row.acronym or None,
+            row.agency or None,
+            said.get(row.match),
+            basis if row.agency else None,
+        )
 
 
 def read_tables():

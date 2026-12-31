@@ -3,6 +3,7 @@
 import csv
 import json
 import re
+import shutil
 from collections import Counter, defaultdict
 from functools import cache
 from hashlib import sha256
@@ -713,6 +714,57 @@ def test_account_gate_independent_of_edge_order(fault, keep):
         assert len(_agency_accounts(r)) == int(keep or fault in {"already direct", "parent direct"})
 
 
+def _atlas_tables(db):
+    db.execute("CREATE TABLE resources(id VARCHAR, scheme VARCHAR)")
+    db.execute(
+        "CREATE TABLE statements(subject VARCHAR, object VARCHAR, predicate VARCHAR, statement_type VARCHAR, asserted_at VARCHAR)"
+    )
+    db.execute(
+        "CREATE TABLE derived(subject VARCHAR, object VARCHAR, predicate VARCHAR, generated_at VARCHAR, derivation_rule VARCHAR)"
+    )
+
+
+def test_registry_keeps_shipping_and_security_separate_and_explains_transfers(registry, tmp_path):
+    folder = shutil.copytree(registry, tmp_path / "registry")
+    shipping = FR_IRI + "369"
+    nsa = "urn:ref:regulations-gov-agency:NSA"
+    pq.write_table(pa.table({"source_value": ["NSA"], "org": [shipping]}), folder / "agency-projection.parquet")
+    transfer = {
+        "event_id": "event:fr510",
+        "effective_date": "1999-10-01",
+        "originals": [FR_IRI + "510"],
+        "result": FR_IRI + "476",
+        "functions_taken": None,
+        "date_basis": "internal deadline review",
+        "reasoning": "internal transfer review",
+        "public_records": [{"citation": "Section 1301", "url": None}],
+    }
+    pq.write_table(pa.Table.from_pylist([transfer]), folder / "agency-registry-events.parquet")
+    records, sources = Records(), _sources()
+    records.add("agency", "369", "National Shipping Authority", ids=[shipping])
+    records.add("regsgov", "NSA", "National Security Agency/central Security Service", ids=[nsa], code="NSA")
+    lists = {slug: {"scheme": slug, "slug": slug} for slug in ("agency", "regsgov")}
+    with duckdb.connect() as db:
+        read_registry(db, folder, records, sources)
+        _atlas_tables(db)
+        for iri, slug in [(shipping, "agency"), (nsa, "regsgov")]:
+            db.execute("INSERT INTO resources VALUES (?, ?)", [iri, "urn:ref:atlas-resource-scheme:" + slug])
+        for here, there in [(shipping, nsa), (nsa, shipping)]:
+            db.execute(
+                "INSERT INTO statements VALUES (?, ?, 'https://refspec.org/ns/atlas/v3#sameEntityAs', 'MappingAssertion', '2026-12-05')",
+                [here, there],
+            )
+        read_atlas_links(db, records, lists, sources)
+    assert ("agency/national-shipping-authority", "regsgov/NSA") in records.blocked_pairs
+    assert "different agency" in records.at("regsgov/NSA")["x"]["unmatched"]
+    assert not any(group == "same" for _, _, group, *_ in records.edges)
+    assert not records.at("agency/national-shipping-authority")["x"]["codes"]
+    (story,) = records.rows[records.ids[FR_IRI + "510"]]["x"]["events"]
+    assert story["date"] == "1999-10-01" and "deadline" in story["basis"]
+    assert "Secretary of State" in story["why"][0]
+    assert story["records"] == [["Section 1301", None]]
+
+
 def test_atlas_loads_matches_before_account_and_regulations_links(monkeypatch, tmp_path):
     r, sources = Records(), _sources()
     r.add("sam-org", "100006809", "AGRICULTURE, DEPARTMENT OF")
@@ -723,13 +775,7 @@ def test_atlas_loads_matches_before_account_and_regulations_links(monkeypatch, t
     _edge(r, "regsgov/USDA", SAM_USDA)
     monkeypatch.setattr("refspec.civic.crosswalks.SAM_ORG_MATCHES", _write(tmp_path / "sam.tsv", _row()))
     with duckdb.connect() as db:
-        db.execute("CREATE TABLE resources(id VARCHAR, scheme VARCHAR)")
-        db.execute(
-            "CREATE TABLE statements(subject VARCHAR, object VARCHAR, predicate VARCHAR, statement_type VARCHAR, asserted_at VARCHAR)"
-        )
-        db.execute(
-            "CREATE TABLE derived(subject VARCHAR, object VARCHAR, predicate VARCHAR, generated_at VARCHAR, derivation_rule VARCHAR)"
-        )
+        _atlas_tables(db)
         read_atlas_links(
             db, r, {"sam-org": dict(LISTS["sam-org"], scheme="federal-hierarchy", slug="sam-org")}, sources
         )

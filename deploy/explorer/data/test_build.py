@@ -16,6 +16,7 @@ GRADUATED_SOURCES = (
     "src/refspec/section_laws.py",
     "src/refspec/subdivided_headings.py",
     "src/refspec/civic/__init__.py",
+    "src/refspec/civic/agency_history.py",
     "src/refspec/civic/cfr.py",
     "src/refspec/civic/counties.py",
     "src/refspec/civic/counties_roster.py",

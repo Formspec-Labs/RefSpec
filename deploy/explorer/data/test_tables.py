@@ -108,6 +108,16 @@ def test_each_authority_names_one_source_and_how_it_is_known(tables):
     assert not any(r["usc_title"] == 49 and r["usc_section"] == "44703" for r in part_rows(14, "91"))
 
 
+def test_omb_matches_distinguish_name_matching_from_specific_office_corrections(tables):
+    codes = {row["agency_code"]: row for row in tables["omb-agency-codes"]}
+    assert all(bool(r["match_basis"]) == bool(r["agency"]) for r in codes.values())
+    assert "One Claude model" in codes["1615"]["match_basis"]
+    assert "2001" in codes["1515"]["match_basis"]
+    assert "rename" in codes["0584"]["match_basis"]
+    assert "Navy" in codes["0712"]["match_basis"]
+    assert codes["3100"]["match_basis"] is None
+
+
 def test_a_law_from_before_a_rewrite_leads_to_the_section_of_today(tables):
     rows = [r for r in tables["law-code-sections"] if (r["law"], r["title"], r["section"]) == ("89-487", 5, "552")]
     assert [(r["link"], r["former_citation"]) for r in rows] == [("moved", "5 U.S.C. § 1002")]

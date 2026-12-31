@@ -19,6 +19,7 @@ from refspec.atlas.agency_registry_codes import (
     sanitize_fiscal_row_locator,
 )
 from refspec.atlas.us_civic_pack import ALL_SCHEME_LABELS
+from refspec.civic.agency_history import CONFLICTING_CODE, public_event
 from refspec.civic.tables import read_tables
 from refspec.parquet_layout import write_parquet_table
 from refspec.text_norm import iterative_tarjan_sccs
@@ -328,43 +329,69 @@ def prepare_published_usc_table(name: str, table: pa.Table) -> pa.Table:
     return table
 
 
-def inputs(cache, out, *, civic_sources_dir=None):
+def with_fr_resource(projection, organizations, bridges):
+    """Keep the reviewed org. Only follow a unique identity link to a listed Federal Register agency."""
+    listed = set(organizations["resource_iri"].to_pylist())
+    matches = defaultdict(set)
+    for row in bridges.select(["subject", "object", "relation"]).to_pylist():
+        if row["relation"] == "https://refspec.org/ns/atlas/v3#sameEntityAs" and row["subject"] in listed:
+            matches[row["object"]].add(row["subject"])
+
+    def resolve(code, org):
+        # View 1.9 equates two different agencies on initials alone (issue 44).
+        if (code, org) == CONFLICTING_CODE:
+            return None
+        if org in listed:
+            return org
+        candidates = matches.get(org, ())
+        return next(iter(candidates)) if len(candidates) == 1 else None
+
+    values = [
+        resolve(row["source_value"], row["org"]) for row in projection.select(["source_value", "org"]).to_pylist()
+    ]
+    return projection.append_column("fr_resource", pa.array(values, type=pa.string()))
+
+
+def registry_tables(files):
+    """Read each sealed table once. Only derived DDK copies receive public locators and wording."""
+    tables = {name: pq.read_table(path) for name, path in files.items()}
+    for name, table in tables.items():
+        if name == "agency-projection":
+            table = with_fr_resource(table, tables["agency-registry-organizations"], tables["agency-registry-bridges"])
+        elif name == "agency-registry-events":
+            rows = table.to_pylist()
+            validate_agency_registry_events(rows)
+            table = pa.Table.from_pylist([public_event(row) for row in rows], schema=table.schema)
+        elif name in {"agency-registry-fiscal-codes", "agency-registry-fiscal-code-residue"}:
+            table = sanitize_fiscal_code_table(table, name)
+        yield name, table
+    orgs = tables["agency-registry-organizations"].select(["resource_iri", "fr_id"])
+    yield (
+        "agency-anchors",
+        orgs.append_column("anchor", pa.array([f"fr_agency:{i}" for i in orgs["fr_id"].to_pylist()])),
+    )
+
+
+def public_tables(cache, civic_sources_dir):
     files = registry(cache)
     pack = files.pop("vocabulary-pack")
-    out.mkdir(parents=True, exist_ok=True)
-    for name, path in files.items():
-        if name == "agency-registry-events":
-            validate_agency_registry_events(pq.read_table(path).to_pylist())
-        if name in {"agency-registry-fiscal-codes", "agency-registry-fiscal-code-residue"}:
-            sanitized = sanitize_fiscal_code_table(pq.read_table(path), name)
-            target = out / f"{name}.parquet"
-            write_parquet_table(sanitized, target)
-            yield name, target, f"ddk-catalogs/refspec/data/{digest(target)}/{target.name}"
-            continue
-        yield name, path, f"{RELEASE_KEY}/{path.relative_to(cache)}"
-    # Publish the reviewed distributions only. Quarantine rows and native inputs stay out.
-    # Re-encode into out/ so published files carry ZSTD, page indexes, and bounded dicts
-    # without altering the pinned source evidence files in Git.
+    yield from registry_tables(files)
+    # Only reviewed distributions. Quarantine rows and native inputs stay out.
     for folder, pattern in (
         ("research/evidence/usc-section-oracle-2026-08-24", "usc-oracle-*.parquet"),
         ("portfolio/distributions/usc-act-index-2026-08-22", "usc-*.parquet"),
     ):
         for path in sorted((ROOT / folder).glob(pattern)):
-            target = out / path.name
-            write_parquet_table(prepare_published_usc_table(path.stem, pq.read_table(path)), target)
-            yield path.stem, target, f"ddk-catalogs/refspec/data/{digest(target)}/{target.name}"
+            yield path.stem, prepare_published_usc_table(path.stem, pq.read_table(path))
+    yield "identifier-definitions", pa.Table.from_pylist(list(identifiers()))
+    yield from vocabulary(pack)
+    yield from read_tables().items()
+    yield from civic_tables(civic_sources_dir).items()
+    yield from county_roster_tables().items()
+    yield from courts_nos_tables(sources_dir=civic_sources_dir).items()
 
-    orgs = pq.read_table(files["agency-registry-organizations"], columns=["resource_iri", "fr_id"])
-    anchors = orgs.append_column("anchor", pa.array([f"fr_agency:{i}" for i in orgs["fr_id"].to_pylist()]))
-    for name, table in (
-        ("agency-anchors", anchors),
-        ("identifier-definitions", pa.Table.from_pylist(list(identifiers()))),
-        *vocabulary(pack),
-        *read_tables().items(),
-        *civic_tables(civic_sources_dir).items(),
-        *county_roster_tables().items(),
-        *courts_nos_tables(sources_dir=civic_sources_dir).items(),
-    ):
-        path = out / f"{name}.parquet"
-        write_parquet_table(table, path)
+
+def inputs(cache, out, *, civic_sources_dir=None):
+    for name, table in public_tables(cache, civic_sources_dir):
+        path = write_parquet_table(table, out / f"{name}.parquet")
         yield name, path, f"ddk-catalogs/refspec/data/{digest(path)}/{path.name}"

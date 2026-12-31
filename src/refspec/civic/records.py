@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from contextlib import closing
 from urllib.parse import unquote
 
+from refspec.civic.agency_history import CONFLICTING_CODE, public_event
 from refspec.civic.cfr import REPO_ROOT
 from refspec.civic.crosswalks import SHARED_CGAC, account_matches, account_symbol, opm_parent, read_agency_crosswalks
 from refspec.subdivided_headings import narrower_heading
@@ -280,6 +281,10 @@ def read_atlas_links(db, records, lists, sources):
                 who = SPEAKERS.get((a, b)) or (SPEAKERS.get((a, None)) if a != b else None) or lists[a]["publisher"]
                 source = ("stated", who, date)
             here, there = records.ids[subject], records.ids[object_]
+            if out == "same" and {a, b} == {"agency", "regsgov"}:
+                pair = (here, there) if a == "agency" else (there, here)
+                if (records.key(pair[0]), records.key(pair[1])) in records.blocked_pairs:
+                    continue
             if out in ("wider", "tighter") and a != b and {a, b} <= SUBDIVIDED:
                 way = worded_direction(records.rows[here]["label"], records.rows[there]["label"])
                 if way:
@@ -440,7 +445,15 @@ def read_registry(db, folder, records, sources):
     }
     for match in table("agency-projection"):
         code = records.at(f"regsgov/{match['source_value']}")
-        code["x"]["basis"] = basis.get(match["basis"])
+        if (match["source_value"], match["org"]) == CONFLICTING_CODE:
+            code["x"]["unmatched"] = (
+                "Regulations.gov uses NSA for the National Security Agency. The Federal Register also uses "
+                "these initials for the National Shipping Authority, a different agency."
+            )
+            if match["org"] in rows:
+                records.blocked_pairs.add((records.key(records.ids[match["org"]]), "regsgov/NSA"))
+        else:
+            code["x"]["basis"] = basis.get(match["basis"])
     for item in table("agency-projection-unresolved"):
         code = records.at(f"regsgov/{item['source_value']}")
         code["x"]["unmatched"] = item["reasoning"]
@@ -510,7 +523,7 @@ def read_registry(db, folder, records, sources):
         rows[link["fr_resource"]]["x"]["lcnaf"] = [link["lcnaf_id"], link["wikidata_item"]]
     events = defaultdict(list)
     for event in table("agency-registry-events"):
-        events[(event["event_id"], event["effective_date"])].append(event)
+        events[(event["event_id"], event["effective_date"])].append(public_event(event))
     for (id_, date), group in events.items():
         story = {
             **({"open": True} if id_ in STILL_OPEN else {}),

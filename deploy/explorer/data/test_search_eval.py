@@ -103,6 +103,9 @@ def index(tmp_path_factory, registry):
     for key in (CFPB, FED, OSHA):
         row = agencies.at(key)
         records.add("agency", row["local"], row["label"]).update(row)
+    records.add("agency", "national-shipping-authority", "National Shipping Authority", code="NSA")
+    records.add("regsgov", "NSA", "National Security Agency/central Security Service", code="NSA")
+    records.blocked_pairs.add(("agency/national-shipping-authority", "regsgov/NSA"))
     fed = records.at(FED)
     assert any("consumer financial protection" in name for name in fed["partof"])
     assert not any("consumer financial protection" in name for name in fed["also"])
@@ -185,6 +188,7 @@ def test_exact_controls(index):
     want = {
         "consumer financial protection": CFPB,
         "CFPB": CFPB,
+        "NSA": "regsgov/NSA",
         "Housing": HOUSING,
         "OSHA": OSHA,
         "Mannite": "bncf/34785",
@@ -199,6 +203,7 @@ def test_exact_controls(index):
     assert {q: r["keys"][0] for q, r in found.items()} == want
     for q in ("Section 230", "Sec. 230", "FAST Act", "Marine spill prevention", "CFPB", "OSHA"):
         assert found[q]["exact"] == 1, q
+    assert "agency/national-shipping-authority" in found["NSA"]["keys"]
     assert found["Title IX"]["exact"] == 2
     assert found["Title IX"]["keys"][:2] == ["usc/20-1681", "law/92-318"]
     assert "usc/47-230" not in evaluate(index, ["SEC 230"])["SEC 230"]["keys"]
