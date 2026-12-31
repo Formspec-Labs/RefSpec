@@ -23,8 +23,7 @@ def test_every_order_has_a_title_and_a_president():
     orders = executive_orders()
     assert min(orders, key=builder.sort_key) == "7532"
     assert all(order.title and order.president and order.url.startswith("https:") for order in orders.values())
-    # The Archives print "April 1966" for this one, without a day.
-    assert [order.order for order in orders.values() if not order.signed] == ["11292"]
+    assert all(order.signed for order in orders.values())
     assert orders["9066"].title.startswith("Authorizing the Secretary of War")
     assert (orders["9066"].signed, orders["9066"].president) == ("1942-02-19", "Franklin D. Roosevelt")
     assert orders["8596"].signed == "1940-11-18"
@@ -113,6 +112,16 @@ def test_an_order_goes_by_its_printed_number_and_not_its_anchor(pages):
     page = "<a name=\"9819\"></a>9826 <br>Title of it<ul><li>Signed: January 31, 1947</li></ul>"
     assert [(number, anchor, title) for number, anchor, title, _ in builder.entries(page)] == [("9826", "9819", "Title of it")]
     assert pages["9826"][4] != "9826"
+
+
+def test_missing_signing_day_requires_the_matching_amendment_note(pages):
+    assert pages["11292"][1] is None
+    order = executive_orders()["11292"]
+    assert (order.signed, order.president, order.cite) == ("1966-08-01", "Lyndon B. Johnson", "31 FR 10447")
+    original = pages["11157"]
+    notes = [line.replace("EO 11292 ", "EO 11293 ") for line in original[5]]
+    with pytest.raises(SystemExit, match="date of EO 11292"):
+        builder.signed_on(pages | {"11157": (*original[:5], notes, original[6])})
 
 
 def test_a_misprinted_date_is_repaired_only_when_its_own_page_settles_it():

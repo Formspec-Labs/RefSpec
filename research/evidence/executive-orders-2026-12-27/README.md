@@ -20,7 +20,11 @@ network where it was written, so it has not run yet.
 ## Mistakes in the sources
 
 - Six printed dates cannot be right, such as "July 31, 1961" on the page for 1951: orders 8969, 9787, 9938, 10101,
-  10276 and 10681. The page's own year fits each. Order 11292 has no day, and its date is empty.
+  10276 and 10681. The page's own year fits each.
+- The 1966 entry for EO 11292 says “Signed: August 1966” and gives August 4 as the publication date.
+  The 1964 entry for EO 11157 lists EO 11292 under “Amended by” on August 1, 1966.
+  The [Archives’ notes on sections 104 and 206](../investigations-2026-08-24/inv-eo/nara/orders/eo-11157.html)
+  confirm that date and the same citation, 31 FR 10447.
 - Some links on a page carry another order's number, as at 9826. The printed number counts.
 - A few notes have an order act on a later one, such as "Amends: EO 13286" under 12977. The writer meant "Amended by".
   Such a note is left out, and the other order nearly always has the right one.

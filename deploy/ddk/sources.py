@@ -12,13 +12,16 @@ from hashlib import sha256
 from pathlib import Path
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+from refspec.atlas.agency_projection import ATLAS_SAME_ENTITY_AS
 from refspec.atlas.agency_registry_codes import (
     assert_no_test_fixture_row_locators,
     sanitize_fiscal_row_locator,
 )
 from refspec.atlas.us_civic_pack import ALL_SCHEME_LABELS
+from refspec.atlas.v3_registry_large import SKOS_RELATED
 from refspec.civic.agency_history import CONFLICTING_CODE, public_event
 from refspec.civic.tables import read_tables
 from refspec.parquet_layout import write_parquet_table
@@ -275,6 +278,39 @@ def sanitize_fiscal_code_table(table: pa.Table, table_name: str) -> pa.Table:
     return table.set_column(idx, field, pa.array(sanitized, type=field.type))
 
 
+# Atlas 3.1 keeps the publisher's directions. DDK also serves the reverse
+# traversal (SKOS S23), with the original statement ID recoverable verbatim.
+RELATED_INVERSE = "urn:refspec:ddk:skos-related-inverse:"
+
+
+def complete_related(table):
+    related = table.filter(pc.equal(table["predicate"], SKOS_RELATED))
+    pairs = {}
+    for row in related.to_pylist():
+        pairs.setdefault((row["subject"], row["object"]), row)
+    inverses = [
+        row
+        | {
+            "subject": target,
+            "object": source,
+            "statement_id": RELATED_INVERSE + row["statement_id"],
+            "assertion_kind": "DerivedRelation",
+            "derivation_rule": "https://www.w3.org/TR/skos-reference/#S23",
+        }
+        for (source, target), row in pairs.items()
+        if (target, source) not in pairs
+    ]
+    return pa.concat_tables([table, pa.Table.from_pylist(inverses, schema=table.schema)]) if inverses else table
+
+
+def validate_related(table):
+    related = table.filter(pc.equal(table["predicate"], SKOS_RELATED))
+    edges = set(zip(related["subject"].to_pylist(), related["object"].to_pylist(), strict=True))
+    for a, b in edges:
+        if not a or not b or (b, a) not in edges:
+            raise ValueError(f"Missing skos:related inverse for {a!r} -> {b!r}")
+
+
 def vocabulary(pack):
     with closing(sqlite3.connect(pack.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
         yield (
@@ -289,15 +325,13 @@ def vocabulary(pack):
                 raise ValueError(f"Unresolved dictionary keys in {source}")
             if name == "atlas-relations":
                 columns, rows = backfill_atlas_relation_effective_periods(columns, rows)
-            yield (
-                name,
-                pa.table(
-                    {
-                        field: pa.array(values, type=pa.string())
-                        for field, values in zip(columns, zip(*rows, strict=True), strict=True)
-                    }
-                ),
+            table = pa.table(
+                {
+                    field: pa.array(values, type=pa.string())
+                    for field, values in zip(columns, zip(*rows, strict=True), strict=True)
+                }
             )
+            yield name, complete_related(table) if name == "atlas-relations" else table
 
 
 def identifiers():
@@ -329,35 +363,67 @@ def prepare_published_usc_table(name: str, table: pa.Table) -> pa.Table:
     return table
 
 
-def with_fr_resource(projection, organizations, bridges):
-    """Keep the reviewed org. Only follow a unique identity link to a listed Federal Register agency."""
+def fr_resources(organizations, bridges):
+    """Direct Federal Register IDs and unique reviewed identities only (REF-089)."""
     listed = set(organizations["resource_iri"].to_pylist())
     matches = defaultdict(set)
     for row in bridges.select(["subject", "object", "relation"]).to_pylist():
-        if row["relation"] == "https://refspec.org/ns/atlas/v3#sameEntityAs" and row["subject"] in listed:
+        if row["relation"] == ATLAS_SAME_ENTITY_AS and row["subject"] in listed:
             matches[row["object"]].add(row["subject"])
-
-    def resolve(code, org):
-        # View 1.9 equates two different agencies on initials alone (issue 44).
-        if (code, org) == CONFLICTING_CODE:
-            return None
-        if org in listed:
-            return org
-        candidates = matches.get(org, ())
-        return next(iter(candidates)) if len(candidates) == 1 else None
-
-    values = [
-        resolve(row["source_value"], row["org"]) for row in projection.select(["source_value", "org"]).to_pylist()
-    ]
-    return projection.append_column("fr_resource", pa.array(values, type=pa.string()))
+    unique = {org: next(iter(ids)) for org, ids in matches.items() if len(ids) == 1}
+    return unique | {org: org for org in listed}
 
 
-def registry_tables(files):
-    """Read each sealed table once. Only derived DDK copies receive public locators and wording."""
-    tables = {name: pq.read_table(path) for name, path in files.items()}
+# The civic pack retains these exact endpoints. Agency Registry View 1.9
+# explicitly declined, withdrew or held their Federal Register bridges.
+PACK_ONLY = {
+    "CISA": "urn:ref:federal-hierarchy-org:500044551",
+    "EIB": "urn:ref:ecfr-agency:export-import-bank",
+    "MEXICO": "urn:ref:ecfr-agency:international-boundary-and-water-commission-united-states-and-mexico",
+    "MKU": "urn:ref:federal-hierarchy-org:300000070",
+}
+# No verified match in the reviewed OPM roster (unmatched-audit.tsv).
+FULL_ATLAS_ONLY = {
+    "urn:ref:opm-ehri-agency-subelement:HW00",
+    "urn:ref:opm-ehri-agency-subelement:ZP00",
+}
+
+
+def with_fr_resource(projection, identities):
+    fr, concepts = [], []
+    for row in projection.select(["source_value", "org"]).to_pylist():
+        code, org = row["source_value"], row["org"]
+        # Registry 1.9 confused National Security Agency with National Shipping Authority (issue 44).
+        conflict = (code, org) == CONFLICTING_CODE
+        agency = None if conflict else identities.get(org)
+        fr.append(agency)
+        concepts.append(agency or (org if PACK_ONLY.get(code) == org else None))
+        if not conflict and not concepts[-1]:
+            raise ValueError(f"No reviewed agency-projection target for {code}: {org}")
+    return projection.append_column("fr_resource", pa.array(fr, pa.string())).append_column(
+        "concept_resource", pa.array(concepts, pa.string())
+    )
+
+
+def with_spine_targets(spine, identities):
+    """Keep REF-112 target_resource and eligibility intact, including external targets."""
+    targets = []
+    for row in spine.select(["target_scheme", "target_resource"]).to_pylist():
+        scheme, target = row["target_scheme"], row["target_resource"]
+        if scheme == "agency":
+            if target not in identities and target not in FULL_ATLAS_ONLY:
+                raise ValueError(f"No reviewed civic-hub-policy-spine agency target for {target}")
+            targets.append(identities.get(target))
+        else:
+            targets.append(None if scheme == "lcsh" else target)
+    return spine.append_column("concept_resource", pa.array(targets, pa.string()))
+
+
+def registry_tables(tables, identities):
+    """Only derived DDK copies receive public locators and wording."""
     for name, table in tables.items():
         if name == "agency-projection":
-            table = with_fr_resource(table, tables["agency-registry-organizations"], tables["agency-registry-bridges"])
+            table = with_fr_resource(table, identities)
         elif name == "agency-registry-events":
             rows = table.to_pylist()
             validate_agency_registry_events(rows)
@@ -375,7 +441,9 @@ def registry_tables(files):
 def public_tables(cache, civic_sources_dir):
     files = registry(cache)
     pack = files.pop("vocabulary-pack")
-    yield from registry_tables(files)
+    tables = {name: pq.read_table(path) for name, path in files.items()}
+    identities = fr_resources(tables["agency-registry-organizations"], tables["agency-registry-bridges"])
+    yield from registry_tables(tables, identities)
     # Only reviewed distributions. Quarantine rows and native inputs stay out.
     for folder, pattern in (
         ("research/evidence/usc-section-oracle-2026-08-24", "usc-oracle-*.parquet"),
@@ -385,7 +453,8 @@ def public_tables(cache, civic_sources_dir):
             yield path.stem, prepare_published_usc_table(path.stem, pq.read_table(path))
     yield "identifier-definitions", pa.Table.from_pylist(list(identifiers()))
     yield from vocabulary(pack)
-    yield from read_tables().items()
+    for name, table in read_tables().items():
+        yield name, with_spine_targets(table, identities) if name == "civic-hub-policy-spine" else table
     yield from civic_tables(civic_sources_dir).items()
     yield from county_roster_tables().items()
     yield from courts_nos_tables(sources_dir=civic_sources_dir).items()

@@ -38,7 +38,7 @@ from publisher_discovery import (
     check_disclosure,
     dataset_target,
 )
-from sources import AGENT, BASE, PEERS, digest, inputs, peers
+from sources import AGENT, BASE, PEERS, digest, inputs, peers, validate_related
 
 from refspec.civic.tables import SCHEMAS
 
@@ -105,8 +105,8 @@ TABLES = {
         ),
         row="One agency code and the agency it was matched to.",
         technical_notes="One Regulations.gov code and its reviewed counterpart. Join on `fr_resource` for a direct or unique "
-        "same-agency match in the Federal Register. The registry’s NSA match conflicts with the agency name "
-        "on Regulations.gov, so this join leaves it out.",
+        "same-agency match in the Federal Register. Use `concept_resource` to include other rosters. "
+        "Both keys exclude the conflicting NSA match.",
         keys="source_value",
     ),
     "agency-projection-unresolved": Table(
@@ -261,7 +261,8 @@ TABLES = {
         row="One link between two terms.",
         technical_notes=(
             "One native relation, crosswalk assertion, derived relation or cross-ring link from a CFR part to a "
-            "Federal Register topic. The assertion kind distinguishes them."
+            "Federal Register topic. DDK adds missing skos:related inverses as DerivedRelation under SKOS S23. "
+            "Remove the urn:refspec:ddk:skos-related-inverse: prefix to recover the source statement ID."
         ),
         keys="statement_id",
     ),
@@ -522,9 +523,9 @@ TABLES = {
         row="One search link from a policy term or organization to a topic, heading or agency.",
         technical_notes=(
             "Read `relation` from the source. With `broadMatch` the target is broader, and with `narrowMatch` "
-            "it is narrower. Every `source_resource` opens a record in `atlas-concepts`. The 722 Library of Congress "
-            "heading links and 32 links to agencies in other federal rosters use identifiers from the full Atlas. "
-            "Use the target label and identifier to find those records in RefSpec Explorer."
+            "it is narrower. Follow `source_resource` and `concept_resource` into atlas-concepts. "
+            "The latter uses approved agency identities for 30 targets from other rosters. "
+            "The 722 heading links and two workforce codes need the full Atlas. Keep the reviewed `target_resource`."
         ),
         keys="candidate_id",
     ),
@@ -582,7 +583,7 @@ TABLES = {
             "The National Archives' disposition tables through 1993 and the Federal Register since. `state` is `revoked "
             "or replaced` when their notes say that a later order ended the whole order and none has put it back. "
             "Otherwise it is `not noted as revoked by another executive order`. A proclamation or a law can also end an order, and that is not "
-            "covered. `signed_on` is empty for order 11292, which the source prints without a day."
+            "covered. The amendment notes for order 11157 supply the signing day for order 11292."
         ),
         keys="executive_order",
     ),
@@ -725,6 +726,7 @@ LOOKUPS = [
     {"dataset": name, "fields": fields.split(), "cardinality": "one-to-many"}
     for name, fields in [
         (PROJECTION, "source_value"),
+        (PROJECTION, "concept_resource"),
         ("agency-projection-unresolved", "source_value"),
         (ORG, "slug"),
         (ORG, "fr_id"),
@@ -783,6 +785,7 @@ LOOKUPS = [
         ("civic-hub-policy-spine", "candidate_id"),
         ("civic-hub-policy-spine", "source_resource"),
         ("civic-hub-policy-spine", "target_resource"),
+        ("civic-hub-policy-spine", "concept_resource"),
         ("county-succession", "county_fips"),
         ("ecfr-agencies", "ecfr_agency"),
         ("cfr-part-agencies", "cfr_title cfr_part"),
@@ -831,6 +834,7 @@ CONCEPT = {
     # Registry IRIs and Federal Register slugs are different keys.
     (ORG, "resource_iri"): FR_RESOURCE,
     (PROJECTION, "fr_resource"): FR_RESOURCE,
+    (PROJECTION, "concept_resource"): ATLAS_RESOURCE,
     ("agency-anchors", "resource_iri"): FR_RESOURCE,
     ("agency-registry-aliases", "fr_resource"): FR_RESOURCE,
     ("agency-registry-bridges", "subject"): FR_RESOURCE,
@@ -877,6 +881,7 @@ CONCEPT = {
     ("subject-headings", "topic_resource"): ATLAS_RESOURCE,
     ("civic-hub-policy-spine", "source_resource"): ATLAS_RESOURCE,
     ("civic-hub-policy-spine", "target_resource"): ATLAS_RESOURCE,
+    ("civic-hub-policy-spine", "concept_resource"): ATLAS_RESOURCE,
     ("cfr-subjects", "date"): "urn:ddk:common:concept:publisher-date-text",
     # Both vintages occur here. Never treat every row as a current county.
     ("county-succession", "county_fips"): "urn:refspec:concept:county-succession-code",
@@ -946,6 +951,8 @@ INDUSTRY_COLUMNS = {
 COLUMNS = {
     PROJECTION: {
         "org": "Original agency identifier in the registry. It can come from a different roster.",
+        "evidence_records": "Open the row for the review evidence. SQL cannot read this nested field.",
+        "concept_resource": "Federal Register match or exact civic pack record for CISA, EIB, MEXICO or MKU. Empty for NSA.",
         "fr_resource": "Federal Register identifier, either directly from org or through one sameEntityAs bridge.",
     },
     "omb-agency-codes": {
@@ -962,6 +969,7 @@ COLUMNS = {
         "relation": "Exact, close, broader or narrower match, read from source to target.",
         "target_scheme": "Vocabulary or agency roster category that supplied the target.",
         "target_resource": "Identifier of the target record in the full Atlas.",
+        "concept_resource": "Local topic or agency for search. Empty for Library of Congress headings and OPM codes HW00 and ZP00.",
         "target_label": "Target name as recorded in the review.",
         "match_basis": "The two independent reviewers and the decision that records their method.",
         "eligibility": "Approved for search and discovery.",
@@ -1144,6 +1152,10 @@ def relationships(peer_catalogs=None):
         "Open the Congressional, GAO, or lobbying hub term.",
         required=True,
     )
+    for source in (PROJECTION, "civic-hub-policy-spine"):
+        yield relationship(
+            source, "concept_resource", CONCEPTS, "resource", "Open the matching civic record.", required=True
+        )
     for field, meaning in [
         ("topic_resource", "Open the Federal Register topic."),
         ("target_iri", "Open the matched entity when this release includes it."),
@@ -1290,10 +1302,222 @@ def annotate(prop, field):
         prop["physicalType"] = str(field.type)
 
 
+# ODCS usage and limitations describe what readers can do with this release.
+# The reviewed publisher records remain the authority for redistribution.
+AGENCY_SCOPE = (
+    "Registry 1.9 covers selected rosters. The underlying U.S. agency records are public domain under 17 U.S.C. § 105. "
+    "Credit Formspec Labs LLC under CC BY 4.0 for RefSpec crosswalks and annotations."
+)
+CODE_SCOPE = "This U.S. Code snapshot ends at 119-102. Its federal source is public domain under 17 U.S.C. § 105."
+ANNUAL_SCOPE = "Annual editions cover 1994–2024. Changes between editions may be missing."
+ATLAS_SCOPE = "The civic pack covers selected vocabularies. Check each publisher’s terms before redistribution."
+GUIDANCE = {
+    PROJECTION: (
+        "Join Regulations.gov codes to civic records using concept_resource.",
+        AGENCY_SCOPE + " The NSA code names two different agencies across rosters.",
+    ),
+    "agency-projection-unresolved": (
+        "Check why a code lacks a reviewed match.",
+        "An unmatched code can still name a real agency.",
+    ),
+    ORG: ("Look up a Federal Register agency by slug or numeric ID.", AGENCY_SCOPE),
+    "agency-registry-aliases": (
+        "Search other agency names within their recorded scope.",
+        "An alias may apply to only one roster or period.",
+    ),
+    "agency-registry-bridges": ("Follow approved identities across agency rosters.", AGENCY_SCOPE),
+    "agency-registry-current-successors": (
+        "Trace which agencies took over an agency’s duties.",
+        "A split can produce several successors. Keep historical IDs distinct.",
+    ),
+    "agency-registry-events": (
+        "Trace changes by effective date and check the evidence for each date.",
+        "One event may span several rows. The review date can differ from the effective date.",
+    ),
+    "agency-registry-non-emissions": (
+        "Check why a proposed link was withheld.",
+        "Some decisions are pending. These rows cannot establish identity.",
+    ),
+    "agency-registry-components": (
+        "Find CISA and its parent department.",
+        "Only CISA is covered. Its parent has a separate identity.",
+    ),
+    "agency-registry-lcnaf-links": (
+        "Find an agency’s Library of Congress authority record.",
+        "The review covered a selected batch. Check the separate terms for Wikidata identifiers.",
+    ),
+    "agency-registry-fiscal-codes": (
+        "Trace an agency code to its USAspending source row.",
+        "Agencies can share accounting codes. Confirm the holder and namespace.",
+    ),
+    "agency-registry-fiscal-code-residue": (
+        "Investigate fiscal codes left out of the agency matches.",
+        "These source rows lack an accepted assignment.",
+    ),
+    "agency-anchors": (
+        "Join congressional organization records by anchor.",
+        "An anchor refers to one Federal Register ID, even after succession.",
+    ),
+    "atlas-schemes": ("Identify the list that supplied a concept.", ATLAS_SCOPE),
+    CONCEPTS: ("Join labels and relationships by resource ID within the release.", ATLAS_SCOPE),
+    "atlas-labels": (
+        "Search names by language and role, then follow the resource ID.",
+        ATLAS_SCOPE + " Different records can share a label.",
+    ),
+    "atlas-relations": (
+        "Traverse subject and object IDs. Filter by assertion_kind to separate inferred links.",
+        ATLAS_SCOPE
+        + " A release or statement date may supply the start. Missing bounds are unknown. Count each related pair once.",
+    ),
+    "identifier-definitions": (
+        "Validate identifier formats using the full definition.",
+        "A valid format cannot establish that an identifier was issued. Credit Formspec Labs LLC under CC BY 4.0.",
+    ),
+    "usc-act-sections": (
+        "Follow a Table III classification to a Code section.",
+        "Classifications end at 119-73, earlier than the popular names index.",
+    ),
+    "usc-popular-names": (
+        "Follow a name or cross-reference to a law using table3_key.",
+        CODE_SCOPE + " A name can refer to part of a law.",
+    ),
+    "usc-oracle-chapters": ("Check a chapter number within its title.", CODE_SCOPE),
+    "usc-oracle-sections": (
+        "Check a section number and its status within a title.",
+        CODE_SCOPE + " Congress can reuse a section number.",
+    ),
+    "usc-oracle-subsections": ("Check a subsection path within a section.", CODE_SCOPE + " Appendices are excluded."),
+    "usc-oracle-ranges": (
+        "Check the printed bounds and status of a section range.",
+        CODE_SCOPE + " A range can include repealed sections.",
+    ),
+    "usc-oracle-annual-sections": ("Check a section by title, year and appendix flag.", ANNUAL_SCOPE),
+    "usc-oracle-annual-ranges": ("Compare printed section ranges across editions.", ANNUAL_SCOPE),
+    "laws": (
+        "Find the law behind a classification or citation.",
+        "Coverage before 1957 depends on House tables. Some names reflect model review.",
+    ),
+    "law-code-sections": (
+        "Trace a law to the sections it affected.",
+        "A placement can be historical. Check the table status and current Code.",
+    ),
+    "usc-section-laws": (
+        "Trace a section to the first law in its source credit.",
+        "Positive-law titles and Revised Statutes sections are excluded. Some names reflect model review.",
+    ),
+    "usc-section-names": (
+        "Find a section heading and check its status.",
+        "Annual editions can supply former numbers without headings. A number can have multiple headings.",
+    ),
+    "usc-section-moves": (
+        "Follow a former section number for the year cited.",
+        "Reused numbers and splits can lead to several destinations.",
+    ),
+    "usc-section-references": (
+        "Follow marked citations between Code sections.",
+        "Unmarked citations and editors’ notes are excluded.",
+    ),
+    "cfr-parts": (
+        "Locate a regulatory part by title, part and edition.",
+        "Retired parts may show the last known edition. Check state before relying on a heading.",
+    ),
+    "cfr-part-authorities": (
+        "Trace a part’s authority note and check the citation basis.",
+        "Part-level authority may apply to only some sections. Range and page matches are inferred.",
+    ),
+    "cfr-part-citations": (
+        "Follow references to other parts in authority notes.",
+        "Rule text and title 3 page citations are excluded.",
+    ),
+    "cfr-subjects": (
+        "Find final rules that supply missing subject assignments.",
+        "Coverage is limited to 72 parts absent from the subject index.",
+    ),
+    "subject-headings": (
+        "Find Library of Congress headings related to a Federal Register topic.",
+        "AI reviewers matched selected topics. Broader and narrower links are directional.",
+    ),
+    "civic-hub-policy-spine": (
+        "Use these links for search and discovery only. Follow concept_resource within the civic pack.",
+        "AI-reviewed matches do not establish identity. Library headings and OPM codes HW00 and ZP00 require the full Atlas.",
+    ),
+    "county-succession": (
+        "Trace a retired county code through its dated changes.",
+        "Effective dates and recording dates can differ. Splits can yield several successors.",
+    ),
+    "ecfr-agencies": (
+        "Find the office that writes rules and check the match basis.",
+        "AI reviewers distinguished the same office from its parent. Registry approval is separate.",
+    ),
+    "cfr-part-agencies": (
+        "Find writers for a part in force.",
+        "Several agencies can share a part. Federal Register links include model matches and chapter-based decisions.",
+    ),
+    "executive-orders": (
+        "Look up an order by number and compare signing and publication dates in the source.",
+        "Only numbers are available before 1937. Coverage runs through December 2026. Laws and proclamations can also end orders.",
+    ),
+    "executive-order-changes": (
+        "Trace later orders that changed or ended an earlier one.",
+        "Only actions documented in the captured order notes are included. Partial revocations count as changes.",
+    ),
+    "omb-control-numbers": (
+        "Look up an information collection and its latest captured request.",
+        "The January 2001 and November 2026 inventories cannot establish current approval.",
+    ),
+    "omb-agency-codes": (
+        "Identify the office behind a control number’s first four digits.",
+        "Some codes lack matches. A model match can identify the responsible agency instead of the office itself.",
+    ),
+    "naics": (
+        "Look up an industry by its code.",
+        "Coverage follows the 2022 U.S. classification. Codes can change across editions.",
+    ),
+    "naics-hierarchy": (
+        "Group industries by parent or sector.",
+        "RefSpec derives links from 2022 code prefixes and printed sector ranges.",
+    ),
+    "psc": (
+        "Classify purchases by product or service code.",
+        "Only codes active in the April 2025 manual are included.",
+    ),
+    "fec-codes": (
+        "Decode a committee field using both kind and code.",
+        "Only five code lists are covered. Some codes lack a published description.",
+    ),
+    "usc-titles": ("Look up the name of a numbered Code title.", "The index covers titles 1–52 and 54."),
+    "agency-crosswalks": (
+        "Find candidate Federal Register matches and inspect the supporting evidence.",
+        "AI reviewers proposed these links. Check the evidence before treating a match as an identity.",
+    ),
+    "fr-topic-entity-links": (
+        "Find candidate agencies and places for Federal Register topics.",
+        "These AI-reviewed links include close matches. Place targets require the full Atlas.",
+    ),
+    "us-states": (
+        "Look up state and territory codes for geographic joins.",
+        "Some jurisdictions have no entries in the county roster.",
+    ),
+    "us-counties": (
+        "Join county records by geographic code.",
+        "The 2022 roster covers active counties and equivalents in 56 survey jurisdictions.",
+    ),
+    "courtlistener-courts": (
+        "Look up courts by case-sensitive CourtListener ID.",
+        "This snapshot has missing fields. CourtListener has no explicit dataset reuse license on record.",
+    ),
+    "nature-of-suit-authorities": (
+        "Find citations printed for each nature-of-suit code.",
+        "Only explicit citations on form JS-044 are included. Repeated citations within a field count once.",
+    ),
+}
+
+
 def table_spec(name, path, key):
     parquet = pq.ParquetFile(path)
     schema = parquet.schema_arrow
     wording = TABLES[name]
+    usage, limitations = GUIDANCE[name]
     keys = wording.keys.split()
     key_sets = [keys] if keys else []
     if name == ORG:
@@ -1340,7 +1564,7 @@ def table_spec(name, path, key):
         "version": "2.0.0" if name == "fec-codes" and schema.field("description").nullable else "1.0.0",
         "status": "active",
         "domain": "RefSpec",
-        "description": {"purpose": wording.description},
+        "description": {"purpose": wording.description, "usage": usage, "limitations": limitations},
         **({"tags": [LINKING_TAG]} if name in LINKING_TABLES else {}),
         "schema": [
             {
@@ -1678,6 +1902,7 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
             f"civic-hub-policy-spine.source_resource has {len(missing)} unresolved values in "
             f"atlas-concepts.resource, including {min(map(repr, missing))}"
         )
+    validate_related(pq.read_table(by_name["atlas-relations"], columns=["subject", "predicate", "object"]))
     destination = dp.RemoteDestination(
         owned_prefix="s3://spicy-regs",
         release_prefix=f"{PREFIX}/releases",

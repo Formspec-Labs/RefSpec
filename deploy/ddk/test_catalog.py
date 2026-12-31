@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+from collections import defaultdict
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 import catalog as refspec_catalog
 import civic_lists
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 import pytest
 from catalog import (
@@ -34,6 +36,7 @@ from civic_lists import FR_TOPIC_PREFIX, PSC_WORKBOOK, committed_civic_tables, s
 from courts_nos_tables import COURTS_NOS_CAUTIONS, COURTS_NOS_TERMS, COURTS_NOS_UNKNOWNS
 from ddk.catalog_access import endpoint_matches_row
 from ddk.catalog_delivery import load_catalog_artifacts
+from ddk.documents import validate_document
 from publish import R2, stage_data
 from publisher_discovery import (
     DISCOVERY,
@@ -45,7 +48,20 @@ from publisher_discovery import (
 from publisher_discovery import (
     ROOT as DDK_ROOT,
 )
-from sources import PEERS, ROOT, digest, pinned, with_fr_resource
+from sources import (
+    PACK_ONLY,
+    PEERS,
+    RELATED_INVERSE,
+    ROOT,
+    SKOS_RELATED,
+    complete_related,
+    digest,
+    fr_resources,
+    pinned,
+    validate_related,
+    with_fr_resource,
+    with_spine_targets,
+)
 
 from refspec.atlas.agency_registry_codes import USASPENDING_AGENCY_CODES_PATH, USASPENDING_AGENCY_CODES_URL
 from refspec.atlas.v3_registry_alignments_subject import load_fr_topic_lcsh_mapping_release
@@ -289,6 +305,11 @@ def test_only_relations_require_concepts_and_cfr_sections_describe_ranges():
     assert not any(
         r["source"]["dataset"] == "atlas-concepts" and r["target"]["dataset"] == "atlas-relations" for r in links
     )
+    local = [r for r in links if r["source"]["paths"] == [[{"field": "concept_resource"}]]]
+    assert {r["source"]["dataset"] for r in local} == {"agency-projection", "civic-hub-policy-spine"}
+    for link in local:
+        assert link["target"] == {"dataset": "atlas-concepts", "paths": [[{"field": "resource"}]]}
+        assert (link["resolution"], link["nulls"]) == ("required", "skip")
     edges = [r for r in links if r["source"]["dataset"] == "atlas-relations"]
     assert {r["source"]["paths"][0][0]["field"] for r in edges} == {"subject", "object"}
     for edge in edges:
@@ -349,6 +370,110 @@ def test_laws_allow_missing_table3_keys_but_reject_repeated_values(tmp_path):
         table_spec("laws", path, path.name)
 
 
+def test_related_inverses_preserve_evidence_and_fail_closed():
+    def edge(src, dst, predicate=SKOS_RELATED):
+        return {
+            "statement_id": f"urn:test:{src}-{dst}",
+            "subject": src,
+            "object": dst,
+            "predicate": predicate,
+            "assertion_kind": "NativeRelationAssertion",
+            "derivation_rule": None,
+            "effective_period_start": "2025-04-01",
+            "effective_period_end": "2026-04-01",
+        }
+
+    original = [edge("a", "b"), edge("b", "a"), edge("b", "c"), edge("c", "d", SKOS_RELATED + "Match")]
+    schema = pa.schema([(k, pa.string()) for k in original[0]])
+    table = pa.Table.from_pylist(original, schema=schema)
+    with pytest.raises(ValueError, match="Missing skos:related inverse"):
+        validate_related(table)
+    closed = complete_related(table)
+    validate_related(closed)
+    assert closed.to_pylist() == [
+        *original,
+        edge("c", "b")
+        | {
+            "statement_id": RELATED_INVERSE + "urn:test:b-c",
+            "assertion_kind": "DerivedRelation",
+            "derivation_rule": "https://www.w3.org/TR/skos-reference/#S23",
+        },
+    ]
+    assert complete_related(closed).equals(closed)
+
+
+def test_packaged_thesaurus_gains_only_the_missing_reverse_directions():
+    from refspec.registry.federal_register_thesaurus_2025 import load_packaged_federal_register_thesaurus_2025
+
+    rows = [
+        (
+            link.relation_id,
+            link.source_concept_id,
+            SKOS_RELATED,
+            link.target_concept_id,
+            "NativeRelationAssertion",
+            None,
+        )
+        for link in load_packaged_federal_register_thesaurus_2025().related_references
+        if link.resolution_status == "resolved"
+    ]
+    fields = ("statement_id", "subject", "predicate", "object", "assertion_kind", "derivation_rule")
+    raw = pa.table({k: pa.array(v, pa.string()) for k, v in zip(fields, zip(*rows, strict=True), strict=True)})
+    closed = complete_related(raw)
+    assert len(raw) == 1_451 and len(closed) == 1_560
+    assert closed.slice(0, len(raw)).equals(raw)
+    validate_related(closed)
+    with pytest.raises(ValueError, match="Missing skos:related inverse"):
+        validate_related(closed.slice(0, len(closed) - 1))
+
+
+def test_agency_keys_preserve_held_decisions_and_reject_unknown_targets():
+    rows = [*PACK_ONLY.items(), ("NSA", "urn:ref:federal-register-agency:369")]
+    projection = pa.table(dict(zip(["source_value", "org"], zip(*rows, strict=True), strict=True)))
+    result = with_fr_resource(projection, {rows[-1][1]: rows[-1][1]})
+    assert result["fr_resource"].null_count == len(rows)
+    assert result["concept_resource"].to_pylist() == [*PACK_ONLY.values(), None]
+    with pytest.raises(ValueError, match="agency-projection target"):
+        with_fr_resource(pa.table({"source_value": ["OTHER"], "org": [PACK_ONLY["CISA"]]}), {})
+
+
+def test_spine_uses_reviewed_agencies_and_preserves_full_atlas_ids():
+    from refspec.civic.tables import SCHEMAS, as_table, civic_spine_rows
+
+    spine = as_table(civic_spine_rows(), SCHEMAS["civic-hub-policy-spine"])
+    epa = "urn:ref:federal-hierarchy-org:100081847"
+    external = {"urn:ref:opm-ehri-agency-subelement:" + code for code in ("HW00", "ZP00")}
+    sample = spine.filter(pc.is_in(spine["target_resource"], value_set=pa.array([epa, *external])))
+    identities = {epa: "urn:ref:federal-register-agency:145"}
+    resolved = with_spine_targets(sample, identities)
+    assert resolved.select(sample.column_names).equals(sample)
+    assert dict(
+        zip(resolved["target_resource"].to_pylist(), resolved["concept_resource"].to_pylist(), strict=True)
+    ) == {**identities, **dict.fromkeys(external)}
+    with pytest.raises(ValueError, match=epa):
+        with_spine_targets(sample, {})
+
+
+def _original_fr_keys(projection, organizations, bridges):
+    """Keep the reviewed org. Only follow a unique identity link to a listed Federal Register agency."""
+    listed = set(organizations["resource_iri"].to_pylist())
+    matches = defaultdict(set)
+    for row in bridges.select(["subject", "object", "relation"]).to_pylist():
+        if row["relation"] == "https://refspec.org/ns/atlas/v3#sameEntityAs" and row["subject"] in listed:
+            matches[row["object"]].add(row["subject"])
+
+    def resolve(code, org):
+        # View 1.9 equates two different agencies on initials alone (issue 44).
+        if (code, org) == ("NSA", "urn:ref:federal-register-agency:369"):
+            return None
+        if org in listed:
+            return org
+        candidates = matches.get(org, ())
+        return next(iter(candidates)) if len(candidates) == 1 else None
+
+    return [resolve(row["source_value"], row["org"]) for row in projection.select(["source_value", "org"]).to_pylist()]
+
+
 def test_agency_join_uses_only_unique_reviewed_identities():
     same = "https://refspec.org/ns/atlas/v3#sameEntityAs"
     shipping = "urn:ref:federal-register-agency:369"
@@ -363,9 +488,18 @@ def test_agency_join_uses_only_unique_reviewed_identities():
             "relation": [same, same, same, "partOf", same],
         }
     )
-    result = with_fr_resource(projection, orgs, bridges)
-    assert result["org"] == projection["org"]
-    assert result["fr_resource"].to_pylist() == ["fr1", "fr2", None, None, None, None]
+    identities = fr_resources(orgs, bridges)
+    assert [identities.get(org) for org in projection["org"].to_pylist()] == ["fr1", "fr2", None, None, None, shipping]
+    assert _original_fr_keys(projection, orgs, bridges) == ["fr1", "fr2", None, None, None, None]
+    # A new unmapped code now stops export instead of silently adding another null join.
+    for i in (2, 3, 4):
+        with pytest.raises(ValueError, match="agency-projection target"):
+            with_fr_resource(projection.slice(i, 1), identities)
+    admitted = projection.take([0, 1, 5])
+    result = with_fr_resource(admitted, identities)
+    assert result["org"] == admitted["org"]
+    assert result["fr_resource"].to_pylist() == _original_fr_keys(admitted, orgs, bridges)
+    assert result["concept_resource"] == result["fr_resource"]
     (link,) = (
         r for r in relationships() if r["source"]["dataset"] == "agency-projection" and r["target"]["dataset"] == ORG
     )
@@ -590,7 +724,11 @@ def test_release(tmp_path, monkeypatch, caplog):
         locators = pq.read_table(files_named(files, name), columns=["row_locator"])["row_locator"].to_pylist()
         assert len(locators) == count
         assert all(re.fullmatch(re.escape(USASPENDING_AGENCY_CODES_URL) + r"#row=[1-9]\d*", loc) for loc in locators)
-    agencies = pq.read_table(files_named(files, "agency-projection")).to_pylist()
+    projection = pq.read_table(files_named(files, "agency-projection"))
+    assert projection["fr_resource"].to_pylist() == _original_fr_keys(
+        projection, pq.read_table(files_named(files, ORG)), pq.read_table(files_named(files, "agency-registry-bridges"))
+    )
+    agencies = projection.to_pylist()
     assert sum(bool(r["fr_resource"]) and r["fr_resource"] != r["org"] for r in agencies) == 14
     assert {r["source_value"] for r in agencies if not r["fr_resource"]} == {"NSA", "CISA", "MEXICO", "MKU", "EIB"}
     for row in pq.read_table(files_named(files, "agency-registry-events")).to_pylist():
@@ -609,12 +747,21 @@ def test_release(tmp_path, monkeypatch, caplog):
     atlas = pq.read_table(tmp_path / "data/atlas-concepts.parquet", columns=["resource", "pref_label", "scheme"])
     concepts = set(atlas["resource"].to_pylist())
     spine = pq.read_table(files_named(files, "civic-hub-policy-spine"))
-    assert all(field.type == pa.string() and not field.nullable for field in spine.schema)
+    assert all(field.type == pa.string() and field.nullable == (field.name == "concept_resource") for field in spine.schema)
     assert set(spine["source_resource"].to_pylist()) <= concepts
     assert sum(target in concepts for target in spine["target_resource"].to_pylist()) == 412
     assert set(spine["eligibility"].to_pylist()) == {"rkaf:searchOnly"}
-    (source_link,) = [rel for rel in catalog["relationships"] if rel["source"]["dataset"] == "civic-hub-policy-spine"]
-    assert source_link["source"]["paths"] == [[{"field": "source_resource"}]]
+    assert {r["source_value"] for r in agencies if not r["concept_resource"]} == {"NSA"}
+    assert {r["concept_resource"] for r in agencies} - {None} <= concepts
+    agency_targets = [r for r in spine.to_pylist() if r["target_scheme"] == "agency"]
+    assert len(agency_targets) == 76
+    assert sum(r["target_resource"] != r["concept_resource"] for r in agency_targets if r["concept_resource"]) == 30
+    assert sum(bool(r["concept_resource"]) for r in agency_targets) == 74
+    assert set(spine["concept_resource"].to_pylist()) - {None} <= concepts
+    (source_link,) = [
+        rel for rel in catalog["relationships"] if rel["source"]["dataset"] == "civic-hub-policy-spine"
+        and rel["source"]["paths"] == [[{"field": "source_resource"}]]
+    ]
     assert source_link["target"]["dataset"] == "atlas-concepts"
     assert source_link["target"]["paths"] == [[{"field": "resource"}]]
     assert source_link["resolution"] == "required"
@@ -633,6 +780,11 @@ def test_release(tmp_path, monkeypatch, caplog):
     }
     assert sum(resource.startswith("urn:ref:federal-hierarchy-org:") for resource in concepts) == 2
     edges = pq.read_table(tmp_path / "data/atlas-relations.parquet")
+    related = edges.filter(pc.equal(edges["predicate"], SKOS_RELATED)).to_pylist()
+    assert len(related) == 3_112
+    assert sum(row["statement_id"].startswith(RELATED_INVERSE) for row in related) == 234
+    pairs = {(row["subject"], row["object"]) for row in related}
+    assert len(pairs) == len(related) and pairs == {(b, a) for a, b in pairs}
     assert set(edges["assertion_kind"].to_pylist()) == {
         "NativeRelationAssertion",
         "DerivedRelation",
@@ -1059,6 +1211,13 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
         cols = (table.keys.split() or ["id"]) + extras.get(name, [])
         pq.write_table(pa.table({key: pa.array([], type=pa.string()) for key in cols}), path)
         specs.append(table_spec(name, path, name + ".parquet"))
+    assert refspec_catalog.GUIDANCE.keys() == TABLES.keys()
+    for spec in specs:
+        assert validate_document(spec.contract) == [], spec.table_name
+        description = spec.contract["description"]
+        assert description["purpose"] == TABLES[spec.table_name].description
+        assert all(description[key].strip() for key in ("usage", "limitations"))
+        assert len(set(description.values())) == 3
     staged = discovery_extension(specs, require_all=True)
     assert staged["defaults"] == expected["defaults"]
     assert "No open license" in staged["defaults"]["terms"][0]["label"]
