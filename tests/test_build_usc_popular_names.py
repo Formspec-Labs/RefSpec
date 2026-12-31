@@ -45,24 +45,22 @@ def without_writer_stamp(data: bytes) -> bytes:
 
     return _WRITER_STAMP.sub(b"parquet-cpp-arrow version", data)
 
-#: What the frozen table becomes once
-#: :meth:`refspec.registry.act_resolution.ActIndex.from_artifact` applies
-#: ``normalize_popular_name`` to its two key columns on load
-#: (``act_resolution.py:499,501``) -- and, exactly, what this build derives.
+#: The loaded table before SpicyDocs normalized the SAFETEA-LU subtitle.
 #: Re-measured under the pinned pyarrow 25.0.1 on 2026-09-21; the 2026-08-31
 #: measurement of the same content was ``sha256:a8777c959adb...`` under the
 #: 23.0.0 writer, whose footer stamp is the only byte that moved.
 LOADED_DIGEST = "sha256:280e5d263af5140d3a81d04becc54c29725ac8dd314e853efb16fbab479e24e1"
 
-#: The four rows whose ``name_key`` the frozen table spells with a leading
-#: ``''`` that today's normalizer strips. ``act_resolution.py:495-499`` already
-#: names this population -- "a no-op for 20,861 of the pinned table's 20,865
-#: rows" -- and re-normalizes on load, which is why the two tables are one index.
+#: Item 10997 states this name on three rows. The other four changes are leading quotes.
+SAFETEA_LU = "Safe, Accountable, Flexible, Efficient Transportation Equity Act: A Legacy for Users"
 DELIBERATE_KEY_DIVERGENCES = (
-    "``Kick-Back'' Racket Act",
-    "``SPARS'' Act",
-    "``Seeing-Eye'' Dogs on Railroads Act",
-    "``Six Triple Eight'' Congressional Gold Medal Act of 2021",
+    (SAFETEA_LU, "also-known-as"),
+    (SAFETEA_LU, "cite"),
+    (SAFETEA_LU, "short-title-ref"),
+    ("``Kick-Back'' Racket Act", "see"),
+    ("``SPARS'' Act", "cite"),
+    ("``Seeing-Eye'' Dogs on Railroads Act", "cite"),
+    ("``Six Triple Eight'' Congressional Gold Medal Act of 2021", "cite"),
 )
 
 frozen_table_required = pytest.mark.pinned_input(
@@ -276,17 +274,16 @@ def test_a_name_stating_one_enacting_act_is_not_reported_as_ambiguous() -> None:
 @pinned_html_required
 @frozen_table_required
 def test_every_row_this_build_parses_is_a_row_the_frozen_table_states() -> None:
-    """All 20,865 derived rows match the frozen table; the only deltas are the four name_key spellings."""
+    """All 20,865 source paragraphs survive. Only the enumerated lookup keys change."""
 
     rows = builder.table_rows(builder.parse_popular_names(builder.read_pinned_html()).records)
     report = builder.compare_to_frozen(rows, FROZEN_TABLE)
 
     assert (report["derived_rows"], report["frozen_rows"]) == (20865, 20865)
     assert report["parsed_rows_identical"] is True
-    # The whole delta, enumerated: four derived keys, no parsed value.
-    assert report["rows_differing_only_in_a_derived_key"] == 4
+    assert report["rows_differing_only_in_a_derived_key"] == len(DELIBERATE_KEY_DIVERGENCES)
     assert {item["column"] for item in report["differences"]} == {"name_key"}
-    assert tuple(item["name"] for item in report["differences"]) == DELIBERATE_KEY_DIVERGENCES
+    assert tuple((item["name"], item["content_type"]) for item in report["differences"]) == DELIBERATE_KEY_DIVERGENCES
     assert report["all_differences_collapse_under_the_loader_normalizer"] is True
     assert report["rows_identical"] is False
 
@@ -295,16 +292,7 @@ def test_every_row_this_build_parses_is_a_row_the_frozen_table_states() -> None:
 @pinned_html_required
 @frozen_table_required
 def test_the_derived_table_is_the_frozen_one_after_the_loaders_own_normalization(tmp_path: Path) -> None:
-    """Byte-identity, once the loader's own normalization and the writer stamp are accounted for.
-
-    Three digests, and they settle where the four-row delta comes from. The
-    writer here reproduces the frozen bytes exactly from the frozen rows, apart
-    from the parquet footer's writer-version stamp -- the one byte range a
-    pyarrow bump moves (see ``without_writer_stamp``); and the derived table
-    equals the frozen table with ``normalize_popular_name`` applied to its key
-    columns -- which is what ``ActIndex.from_artifact`` does unconditionally on
-    load.
-    """
+    """Check the frozen bytes, current loader agreement and the historical loaded digest."""
 
     def digest(path: Path) -> str:
         return f"sha256:{hashlib.sha256(path.read_bytes()).hexdigest()}"
@@ -338,7 +326,17 @@ def test_the_derived_table_is_the_frozen_one_after_the_loaders_own_normalization
         builder.POPULAR_NAME_COLUMNS,
         builder.table_rows(builder.parse_popular_names(builder.read_pinned_html()).records),
     )
-    assert digest(derived) == digest(as_loaded) == LOADED_DIGEST
+    assert digest(derived) == digest(as_loaded)
+
+    # Undo only the subtitle change from SpicyDocs 2026-12-28.3 to check the original pin.
+    prior = pq.read_table(as_loaded).to_pylist()
+    for row in prior:
+        if row["name"] == SAFETEA_LU:
+            assert row["name_key"] == SAFETEA_LU.lower().replace("act: ", "act, ")
+            row["name_key"] = SAFETEA_LU.lower()
+    historical = tmp_path / "historical.parquet"
+    builder.write_parquet(historical, builder.POPULAR_NAME_COLUMNS, prior)
+    assert digest(historical) == LOADED_DIGEST
 
 
 @pytest.mark.slow

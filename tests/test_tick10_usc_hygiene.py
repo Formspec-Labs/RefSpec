@@ -390,7 +390,8 @@ def test_normalize_popular_name_balanced_probes_delegation_and_table_cleanup(
     assert (raw_unbalanced_names, raw_unbalanced_see) == (386, 27)
 
     cleaned, stats = clean_popular_names_table(raw)
-    assert cleaned.num_rows == 20_865
+    assert cleaned.num_rows == 20_863
+    assert stats["exact_duplicate_rows_dropped"] == 2
     assert cleaned.schema == raw.schema
     # 386 balanced trailing-parenthetical names + 9 TeX-quoted names + 3 subtitle rows.
     assert stats["name_keys_fixed"] >= 395
@@ -418,6 +419,42 @@ def test_normalize_popular_name_balanced_probes_delegation_and_table_cleanup(
     assert all(r["name_key"].endswith(")") for r in rows if r["name"] and r["name"].rstrip().endswith(")"))
 
 
+def test_popular_names_deduplicate_only_identical_export_rows() -> None:
+    raw = pq.read_table(POPULAR_NAMES_PARQUET)
+    cleaned, _ = clean_popular_names_table(raw)
+    counts = Counter(tuple(row.values()) for row in raw.to_pylist())
+    assert [(row[0], row[2], n) for row, n in counts.items() if n > 1] == [
+        ("PACT Act", "also-known-as", 2),
+        ("READ Act", "also-known-as", 2),
+    ]
+    # The other ten columns come from the source. Keep every distinct combination.
+    source = raw.drop(["name_key", "see_also_key"]).column_names
+    expected = {tuple(row.values()) for row in raw.select(source).to_pylist()}
+    actual = [tuple(row.values()) for row in cleaned.select(source).to_pylist()]
+    assert len(actual) == len(expected) and set(actual) == expected
+
+
+def test_popular_names_deduplicate_after_key_repair_and_preserve_metadata() -> None:
+    row = {
+        "name": "PACT Act",
+        "name_key": "pact act",
+        "see_also": None,
+        "see_also_key": None,
+        "usc_section": "375",
+        "division": None,
+        "page": 1,
+    }
+    rows = [row, dict(row, name_key="stale"), dict(row, usc_section="1"), dict(row, division=""), dict(row, page=2)]
+    raw = pa.Table.from_pylist(rows).replace_schema_metadata({"source": "test"})
+    cleaned, stats = clean_popular_names_table(raw)
+    assert stats == {"name_keys_fixed": 1, "see_also_keys_fixed": 0, "exact_duplicate_rows_dropped": 1}
+    assert cleaned.schema.equals(raw.schema, check_metadata=True)
+    assert cleaned.num_rows == 4
+    assert cleaned.equals(clean_popular_names_table(raw.take([4, 3, 2, 1, 0]))[0])
+    again, stats = clean_popular_names_table(cleaned)
+    assert again.equals(cleaned) and not any(stats.values())
+
+
 def test_ddk_prepare_published_usc_table_routes_all_three_fixes() -> None:
     sources = _load_ddk_sources()
     assert sources.prepare_published_usc_table(
@@ -427,7 +464,7 @@ def test_ddk_prepare_published_usc_table_routes_all_three_fixes() -> None:
         301_038
     )
     pop = sources.prepare_published_usc_table("usc-popular-names", pq.read_table(POPULAR_NAMES_PARQUET))
-    assert pop.num_rows == 20_865
+    assert pop.num_rows == 20_863
     assert sum(1 for k in pop.column("name_key").to_pylist() if k and k.count("(") != k.count(")")) == 0
     assert sum(1 for k in pop.column("see_also_key").to_pylist() if k and k.count("(") != k.count(")")) == 0
     passthrough = pa.table({"x": ["a"]})

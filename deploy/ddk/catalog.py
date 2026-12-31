@@ -313,7 +313,7 @@ TABLES = {
         ),
         row="One printed section or note about its status. A number can appear more than once.",
         technical_notes="One printed section or status marker at 119-102. A number may recur.",
-        keys="",
+        keys="title section status",
     ),
     "usc-oracle-subsections": Table(
         title="Subsections of the U.S. Code",
@@ -809,6 +809,21 @@ LOOKUPS = [
     ]
 ]
 LOOKUPS += COUNTY_ROSTER_LOOKUPS + COURTS_NOS_LOOKUPS
+# DDK uses the first declared key to address a row. Keep law first because some laws lack a Table III key.
+IDENTITIES = [
+    {
+        "dataset": dataset,
+        "kind": "key",
+        "scope": "dataset_version",
+        "meaning": meaning,
+        "fields": [{"path": [{"field": field}], "virtual": False, "physicalType": "string"}],
+    }
+    for dataset, field, meaning in [
+        (ORG, "slug", "Unique Federal Register agency slug in this registry version."),
+        ("laws", "law", "Address of the law in RefSpec."),
+        ("laws", "table3_key", "Unique Table III key when the House identifies the law."),
+    ]
+]
 CONCEPT = {
     (PROJECTION, "source_value"): AGENCY_CODE,
     ("agency-projection-unresolved", "source_value"): AGENCY_CODE,
@@ -851,6 +866,7 @@ CONCEPT = {
     ("usc-section-references", "cited_section"): "urn:refspec:concept:usc-cited-section",
     ("usc-popular-names", "table3_key"): "urn:refspec:concept:table3-act-key",
     ("usc-act-sections", "table3_key"): "urn:refspec:concept:table3-act-key",
+    ("laws", "table3_key"): "urn:refspec:concept:table3-act-key",
     ("cfr-parts", "citation"): "urn:ddk:regulatory:concept:cfr-reference",
     ("cfr-parts", "resource"): "urn:refspec:concept:cfr-part-resource",
     **{(name, "cfr_title"): CFR_TITLE for name in SCHEMAS if name.startswith("cfr-")},
@@ -1185,39 +1201,21 @@ def relationships(peer_catalogs=None):
         "Read labels in the available languages.",
         cardinality="one_to_many",
     )
-    yield relationship(
-        "usc-oracle-subsections",
-        "title section",
-        "usc-oracle-sections",
-        "title section",
-        "Find every entry for this section at the same release point.",
-        cardinality="many_to_many",
-    )
-    yield relationship(
-        "usc-oracle-annual-sections",
-        "title section",
-        "usc-oracle-sections",
-        "title section",
-        "Find the same main-text section number at release 119-102, including repealed or renumbered entries. "
-        "A reused number can refer to different text.",
-        cardinality="many_to_many",
-        source_when={"field": "appendix", "equals": False},
-    )
-    yield relationship(
-        "usc-popular-names",
-        "table3_key",
-        "usc-act-sections",
-        "table3_key",
-        "Find Table III classifications for the named Act.",
-        cardinality="many_to_many",
-    )
-    # Not every law has a Table III key, so it is no primary key.
-    for source, meaning in [
-        ("usc-popular-names", "Open the law that has this name."),
-        ("usc-act-sections", "Open the law that this section belongs to."),
-    ]:
-        yield relationship(source, "table3_key", "laws", "table3_key", meaning, cardinality="many_to_many")
+    # Title 10 retains both current and repealed entries for sections 2891 and 2892.
+    for source in ("usc-oracle-subsections", "usc-oracle-annual-sections", "law-code-sections"):
+        yield relationship(
+            source,
+            "title section",
+            "usc-oracle-sections",
+            "title section",
+            "Find the current entry for this number at release 119-102. A reused number can refer to different text.",
+            source_when={"field": "appendix", "equals": False} if source == "usc-oracle-annual-sections" else None,
+            target_when={"field": "status", "equals": "current"},
+        )
+    # A law can have many names and many sections. Resolve each to the law independently.
     for source, field, target, key, meaning in [
+        ("usc-popular-names", "table3_key", "laws", "table3_key", "Open the law that has this name."),
+        ("usc-act-sections", "table3_key", "laws", "table3_key", "Open the law that this section belongs to."),
         ("law-code-sections", "law", "laws", "law", "Open the law."),
         ("law-code-sections", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
         ("usc-section-laws", "law", "laws", "law", "Open the act that the section is part of."),
@@ -1300,8 +1298,12 @@ def table_spec(name, path, key):
     key_sets = [keys] if keys else []
     if name == ORG:
         key_sets.append(["slug"])
+    if name == "laws":
+        key_sets.append(["table3_key"])
     for fields in key_sets:
         columns = parquet.read(columns=fields)
+        if name == "laws" and fields == ["table3_key"]:
+            columns = columns.drop_null()  # Relationships skip laws with no Table III key.
         if (
             any(column.null_count for column in columns.columns)
             or columns.group_by(fields).aggregate([]).num_rows != columns.num_rows
@@ -1334,7 +1336,8 @@ def table_spec(name, path, key):
         "kind": "DataContract",
         "id": f"urn:refspec:odcs:{name}",
         "name": wording.title,
-        "version": "1.0.0",
+        # FEC v1 requires strings even when the publisher gives no explanation.
+        "version": "2.0.0" if name == "fec-codes" and schema.field("description").nullable else "1.0.0",
         "status": "active",
         "domain": "RefSpec",
         "description": {"purpose": wording.description},
@@ -1699,15 +1702,7 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
         local_parquet_paths=paths,
         imports=imports,
         peer_catalogs=bound,
-        identities=[
-            {
-                "dataset": ORG,
-                "kind": "key",
-                "scope": "dataset_version",
-                "meaning": "Unique Federal Register agency slug in this registry version.",
-                "fields": [{"path": [{"field": "slug"}], "virtual": False, "physicalType": "string"}],
-            }
-        ],
+        identities=IDENTITIES,
         relationships=list(relationships(peer_catalogs=bound)),
         extensions={
             dp.LOOKUP_KEYS_EXT: LOOKUPS,

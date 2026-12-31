@@ -44,7 +44,8 @@ def shorter(title, most=120):
 
 
 def quoted(text):
-    """GovInfo and the House print a quotation mark as "" or as in ``Buck''."""
+    """Keep the text of raised and lowered type and normalize GovInfo and House quotation marks."""
+    text = re.sub(r"</?su[bp]\s*>", "", text, flags=re.IGNORECASE)
     return re.sub(r'""|``|\'\'', '"', text)
 
 

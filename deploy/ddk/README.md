@@ -25,8 +25,10 @@ connected datasets. A DDK client can also follow a key to matching records with
   covers release point 119-102 and the annual editions for 1994–2024.
   In [the Act index](../../portfolio/distributions/usc-act-index-2026-08-22/receipt.json),
   the Act classifications use release point 119-73 and the popular names use
-  119-102. A section number can recur. The reader preserves
-  all matching records and keeps the release points separate.
+  119-102. Follow `table3_key` from a popular name or classification to `laws`.
+  A law can have several names and many sections. Links to `usc-oracle-sections`
+  select the current entry for a number. The table retains other statuses,
+  including repealed entries for numbers that Congress reused.
 - The [shared RefSpec readers](../../src/refspec/civic/tables.py) supply nineteen tables built from the checkout.
   They cover laws, U.S. Code sections, CFR parts, executive orders, form control numbers and county changes.
   AI models matched agencies in `ecfr-agencies`, `cfr-part-agencies` and `omb-agency-codes`,
@@ -50,7 +52,7 @@ connected datasets. A DDK client can also follow a key to matching records with
 | `naics` | 2,125 codes from the Census Bureau's 2022 North American Industry Classification System workbook. |
 | `naics-hierarchy` | The immediate parent and sector for each code. The workbook puts Manufacturing sector `31-33` directly before Food Manufacturing subsector `311` and industry group `3111`. RefSpec links `311` to the printed sector range and `3111` to `311`. |
 | `psc` | 2,344 active Product and Service Codes from the April 2025 workbook. |
-| `fec-codes` | 129 Federal Election Commission codes. Use both `kind` and `code` to identify a record. |
+| `fec-codes` | 129 Federal Election Commission codes. Use both `kind` and `code` to identify a record. Version 2 uses null for a missing `description`. Version 1 uses an empty string. |
 | `usc-titles` | 53 United States Code titles, numbered 1 through 52 and 54. Each `usc-section-names` record links to its title. |
 | `agency-crosswalks` | 467 AI-reviewed matches from SAM.gov and Office of Personnel Management entries to Federal Register agencies. Each row carries the basis and evidence for the match. |
 | `fr-topic-entity-links` | 76 AI-reviewed matches from Federal Register topics to agencies and places. All 76 topics and 22 agency targets are in the pinned civic pack. The 54 EuroVoc and Medical Subject Headings place targets resolve in the full Atlas. |
