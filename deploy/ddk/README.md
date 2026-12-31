@@ -56,7 +56,7 @@ connected datasets. A DDK client can also follow a key to matching records with
 | `usc-titles` | 53 United States Code titles, numbered 1 through 52 and 54. Each `usc-section-names` record links to its title. |
 | `agency-crosswalks` | 467 AI-reviewed matches from SAM.gov and Office of Personnel Management entries to Federal Register agencies. Each row carries the basis and evidence for the match. |
 | `fr-topic-entity-links` | 76 AI-reviewed matches from Federal Register topics to agencies and places. All 76 topics and 22 agency targets are in the pinned civic pack. The 54 EuroVoc and Medical Subject Headings place targets resolve in the full Atlas. |
-| `civic-hub-policy-spine` | 1,166 AI-reviewed search links from congressional policy areas and organization names, Government Accountability Office topics and lobbying disclosure issue codes (REF-112). Follow `source_resource` to the source in `atlas-concepts`. The full Atlas holds the targets for 722 links to 649 distinct Library of Congress headings and 32 links to agencies in rosters outside the civic pack. |
+| `civic-hub-policy-spine` | 1,166 AI-reviewed search links from congressional policy areas and organization names, Government Accountability Office topics and lobbying disclosure issue codes (REF-112). Follow `source_resource` to the source in `atlas-concepts`. Follow `concept_resource` for 368 topic links and 74 agency links. Use the full Atlas for the 722 links to 649 Library of Congress headings and the two unmatched workforce records. |
 
 The industry hierarchy uses code prefixes and sector ranges and records the rule version, edition
 and workbook digest. In the pinned DDK pack, `atlas-concepts` includes the Treasury account scheme
@@ -73,6 +73,52 @@ and graph neighbor lookups (`POST /api/graph`) for the `refspec` catalog. The
 static explorer in `deploy/explorer/` calls these endpoints when reachable and
 falls back immediately to its bundled ~330 KB gzip search and ties graph when
 offline.
+
+## Follow agency IDs in the civic pack
+
+Join `concept_resource` to `atlas-concepts.resource` in both tables. Keep
+`agency-projection.org` and `civic-hub-policy-spine.target_resource` when
+citing the original review. A shared label, parent or successor does not
+establish identity. The export follows only a listed Federal Register ID or
+a unique, approved `sameEntityAs` bridge.
+
+- In `agency-projection`, 18 of 321 codes use 17 IDs from other rosters.
+  ACL, ADF, CRB, DOE, DOL, EAB, FR, HHSIG, ICEB, IIO, LOC, OFR, PRC and USDAIG
+  have approved bridges. FR and OFR both name the Office of the Federal Register.
+  The four codes below keep their exact civic records and have no `fr_resource`.
+  Separately, both join keys are empty for NSA because the agency name conflicts
+  with the National Shipping Authority.
+- Of the 76 congressional organization links, 44 point directly to the Federal
+  Register. Approved bridges resolve all 26 SAM.gov and four eCFR targets.
+  The [unmatched roster review](../../research/evidence/agency-crosswalks-2026-12-28/unmatched-audit.tsv)
+  found no verified counterpart for the Interagency Council on Homelessness
+  (`HW00`) or the Commission on International Religious Freedom (`ZP00`).
+  Their workforce IDs stay available for full Atlas searches. All links remain
+  search-only, including the 30 with approved agency bridges.
+
+| Code | Civic record | Registry decision |
+| --- | --- | --- |
+| CISA | Federal Hierarchy 500044551 | Homeland Security is its parent. CISA has a separate component record. |
+| EIB | eCFR `export-import-bank` | The registry declined this bridge and retained USEIB for Federal Register 151. |
+| MEXICO | eCFR `international-boundary-and-water-commission-united-states-and-mexico` | The U.S. section is only part of the binational commission. |
+| MKU | Federal Hierarchy 300000070 | The registry held the proposed match to agency 296 for evidence of a statutory rename. |
+
+## Count related terms
+
+The [Atlas binding](../../bindings/atlas/3.1/README.md) preserves each
+publisher statement. For example, on printed page 88 of the
+[2025 thesaurus](https://www.archives.gov/files/federal-register/cfr/thesaurus-4-1-2025.pdf),
+National grasslands lists Natural resources and Public lands under “See also.”
+On page 104, Public lands lists National forests and National parks but omits
+National grasslands. The [topics API](https://www.federalregister.gov/api/v1/topics.json)
+also lists this pair in one direction.
+
+DDK adds 109 reverse links for the thesaurus and 125 for the topics API under
+[SKOS rule S23](https://www.w3.org/TR/skos-reference/#S23). The resulting
+3,112 directed rows represent 1,556 pairs. Filter `skos:related` rows to
+`NativeRelationAssertion` to recover all 2,878 original statements. DDK marks
+the inverses as `DerivedRelation`, copies the original date bounds and prefixes
+the source statement ID with `urn:refspec:ddk:skos-related-inverse:`.
 
 ## How records connect
 

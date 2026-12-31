@@ -199,6 +199,7 @@ def test_acquisition_rules_and_forms_lead_to_the_right_system(tables):
 def test_orders_and_forms_say_what_is_known_of_each(tables):
     orders = {row["executive_order"]: row for row in tables["executive-orders"]}
     assert orders["10340"]["title"] and orders["10340"]["president"] == "Harry S. Truman"
+    assert orders["11292"]["signed_on"] == "1966-08-01"
     assert orders["7523"]["title"] is None and orders["7523"]["name"] == "Executive Order 7523"
     assert orders["7532"]["state"] == "not noted as revoked by another executive order"
     laws = tables["laws"]

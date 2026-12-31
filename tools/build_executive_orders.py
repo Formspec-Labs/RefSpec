@@ -172,6 +172,14 @@ def signed_on(found):
             printed[number] = date(*found[number][1])
         except (TypeError, ValueError):
             printed[number] = None
+    # The 1966 table omits the day. The 1964 table dates the very same amendment
+    # under EO 11157. Match the complete item so an adjacent order cannot lend its date.
+    if "11292" in found and "Signed: August 1966" in found["11292"][5]:
+        notes = [item for line in found["11157"][5] if line.startswith("Amended by: ")
+                 for item in line.removeprefix("Amended by: ").split("; ") if item.startswith("EO 11292 ")]
+        if notes != ["EO 11292 , August 1, 1966"]:
+            raise SystemExit("Check the date of EO 11292 in the amendment notes for EO 11157")
+        printed["11292"] = date(*day(notes[0]))
     dates, repaired = {}, []
     for i, number in enumerate(numbers):
         near = sorted(printed[n] for n in numbers[max(0, i - 4) : i + 5] if n != number and printed[n])
