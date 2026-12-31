@@ -1,23 +1,21 @@
 # Vendored dependencies
 
-`spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl` and
-`spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl` supply shared source readers,
-shared citation grammar / identifier shapes / URN minting, executive-order
-field parsing, and bounded U.S. Code acquisition with validated archive member
-delivery.
+SpicyDocs commit `f2b3264ab4bb21dd9df6cb863e9aef1d0eb8b71a` supplies all three wheels.
 
-- `spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl`
-  SHA-256: `3bc0a65d4efb113a24470d752ec426bbffed5dab9edb327ab2316f5521d18969`.
-- `spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl`
-  SHA-256: `d60fb0c0760ac1da84d1284437ed867b3b62dfccfc341a74a01887ba7a1bc9b0`.
-- `spicy_docs_persons-0.1.3-py3-none-any.whl`
-  SHA-256: `edfd752a569c642afefd73ef749f652a1ddde93a1fd2b0d19c9b6e080347b5f7`
-  (zero-dependency pure-stdlib person name normalization, canonical nickname table, and closed-roster mention/speaker linker with `NIL`/`AMBIGUOUS` abstention; SpicyDocs commit `b671cf418cd8c8755cd030ac0910392a79b5b15f`).
-- Provider source: SpicyDocs commit `55acf82d9a2f99acc50804ffa2f2927b858ea538`
-  (2026-12-28.3 release: fixes CFR reverse-title U.S.C. misclassification, restores unclaimed reverse CFR title-only fallback and plural CFR range-end refusals, restores `_parse_authority_citation` compatibility shim, plus 2027/120th Congress bounds),
-  with `rulespec-artifacts==1.1.4` and `spicy-docs-citations==1.2.3+ss.kew8.20261228.3` selected via `[tool.uv] override-dependencies`. The Agenda producer reads executive orders
-  through the shared field API, and the eCFR authority-note reader preserves
-  the distinction between a U.S. Code title and its historical Appendix.
+- `spicy_docs-0.85.0+readers.20261231.2-py3-none-any.whl`
+  SHA-256: `53634467ec2c7a7e7447061516c819e2274ef488394e1035b2aa628e93bcee3c`.
+- `spicy_docs_citations-1.2.3+ss.kew8.20261231.2-py3-none-any.whl`
+  SHA-256: `514aea9639b3ad24f50fb9ac005ebf75586aebd545a8600ae504191687e03d10`.
+- `spicy_docs_persons-0.1.5-py3-none-any.whl`
+  SHA-256: `b1b96cde7a8ff08922b7b8512bbe58e64ac1b4c7a8ae06c09b460b4d6b1fbe00`.
+
+RefSpec uses the shared source readers and citation grammar. This release
+preserves parenthetical U.S. Code names and removes paired TeX quotes.
+The reader adds optional `workbooks` and `xlsx` extras. RefSpec still selects
+only `acquisition` and `pdf-pypdf`. The uv overrides select Rulespec Artifacts
+1.1.4 and the citation wheel above. SpicyEntities uses the standalone Persons
+wheel for name normalization and matching. RefSpec vendors it without adding
+a runtime dependency.
 
 Superseded SpicyDocs `0.85.0+readers.20261203.5` (SHA-256
 `f8521e9bd57b89fcc086eac779483d818cabc141eba7ee709c9cf9098b5f6f43`, SpicyDocs
@@ -41,16 +39,14 @@ Citations `1.2.2` SHA-256
 `177a8bbe503d544019fe6634de72c01b4987bfd8c25fe2f6ee67913be1241914`, SpicyDocs
 `c42b3123846121836f3a38bab7e8593fd5885369`) / `20261203.4` (SHA-256
 `7f1792cef787e0f38686bc73dd64f4bebb6b3d8077f25845a744230266705484`, SpicyDocs
-`28d74f90ed281c80d5e01d7a565ad4cb37dd8275`) wheels were removed when
-`0.85.0+readers.20261228.3` was pinned.
+`28d74f90ed281c80d5e01d7a565ad4cb37dd8275`) wheels have been removed.
 RefSpec 0.1.0.dev10 retains snapshot acceptance, normalization and interpretation.
 Its title cache records original HTTP facts; its corpus and annual tools process
 validated members without reopening ZIPs. See [U.S. Code inputs](../docs/uscode-acquisition.md).
 
 Python 3.12, PyArrow 25.0.1 and DuckDB 1.5.5 or later remain unchanged. Existing
 sealed artifacts are unchanged; comparing a new writer to older Parquet bytes
-requires a row comparison. RefSpec selects SpicyDocs 0.85.0+readers.20261228.3,
-SpicyDocs Citations 1.2.3+ss.kew8.20261228.3, SpicyDocs Persons 0.1.3, and Rulespec Artifacts 1.1.4. Sibling pins move on their own schedule, so read
+requires a row comparison. Sibling pins move on their own schedule, so read
 each repository's `pyproject.toml` rather than a list here; SpicySearch vendors
 RefSpec in optional groups only, and its runtime does not depend on RefSpec.
 

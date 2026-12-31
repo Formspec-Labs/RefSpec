@@ -258,20 +258,25 @@ def test_the_tables_carry_what_the_shared_grammar_reads(con) -> None:
     """One row per parsed citation, so a list reference is no longer head-only."""
 
     assert _one(con, "select count(*) from '{d}/unified_agenda_actions.parquet'") == 241_726
-    # 445,064 before the Title 3 compilation diversion and the list-item
-    # lookahead removed 213 fabricated rows ("3 CFR, 1977 Comp." read as part
-    # 1977; a list swallowing the next citation's number).
-    # 444,847 -> 445,087 at rebuild #16 (61bb05d0 "preserve complete CFR
-    # ranges through consumers"): +240, the range-coverage completion rows --
-    # 236 rows now carry cfr_part_end/cfr_end_part_is_plausible and 138 carry
-    # cfr_refusal, the columns that commit's schema declares.
-    assert _one(con, "select count(*) from '{d}/unified_agenda_cfr_references.parquet'") == 445_087
-    assert _one(
-        con,
-        "select count(*) from '{d}/unified_agenda_cfr_references.parquet' where cfr_section is not null",
-        # Rebuild #16 (61bb05d0): 106,941 -> 107,148 (+207), complete ranges
-        # now carry their end sections (91 rows state cfr_section_end).
-    ) == 107_148
+    # The October 2025 rule on federal financial assistance lists three
+    # parts before its single title. The last two account for 445,087 + 2.
+    refs = "from '{d}/unified_agenda_cfr_references.parquet'"
+    assert _rows(con, f"select cfr_title, cfr_part {refs} where rin='0960-AJ11' "
+                      "and publication_id='202510' order by citation_ordinal") == [
+        (2, "2300"), (2, "2336"), (2, "2339"),
+    ]
+    assert _row(con, f"select count(*), count(cfr_section) {refs}") == (445_089, 107_148)
+    # Six shortened ranges repeat the part implicitly. The chapter
+    # references use “et seq.” and never state a closing section.
+    assert _rows(con, f"select reference_text, cfr_part, cfr_section, cfr_part_end, cfr_section_end, count(*) "
+                      f"{refs} where reference_text in ('7 CFR 800.116-.118', '29 CFR 1910.1001-.1052') "
+                      "group by all order by cfr_part") == [
+        ("29 CFR 1910.1001-.1052", "1910", "1001", "1910", "1052", 2),
+        ("7 CFR 800.116-.118", "800", "116", "800", "118", 4),
+    ]
+    assert _rows(con, f"select cfr_title, cfr_part, cfr_section, cfr_refusal, count(*) {refs} "
+                      "where reference_text in ('5 CFR ch XXI et seq', '5 CFR ch XXI et seq.', '5 CFR ch. XXI et seq.') "
+                      "group by all") == [(5, None, None, "open_ended_reference_unresolved", 48)]
     # Damage is labelled, never filtered.
     assert _one(
         con,
@@ -999,7 +1004,7 @@ def test_the_year_less_lexicon_is_widened_by_four_names_and_refuses_634() -> Non
     """Measured against the pinned index, not asserted.
 
     The widening is the whole of item 4 that this checkout can honestly do:
-    5,292 year-less stems already answered, 638 collided, and reading the
+    5,289 year-less stems already answered, 638 collided, and reading the
     tool's renames turns exactly four of those into answers. It recovers review
     A's row 3 -- "Atomic Energy Act sec 275" is 42 U.S.C. 2022, "a lexicon miss
     (no year) wearing a parse-failure costume" -- and the Food Stamp Act's
@@ -1038,7 +1043,16 @@ def test_the_year_less_lexicon_is_widened_by_four_names_and_refuses_634() -> Non
     # The receipt counts the same population from the other end; the two
     # readings are held together here rather than one being trusted.
     stems = _yearless_stems(names)
-    assert sum(1 for acts in stems.values() if len(acts) == 1) == 5_292
+    # These three years are inside parenthetical titles. Dropping them
+    # from a truncated stored key used to create an unclosed stem.
+    for truncated, end in (
+        ("mccarran amendment (department of justice appropriation act", ", 1953)"),
+        ("nelson act (bankruptcy act", " of 1898)"),
+        ("oh! grab me act (embargo", " 1807)"),
+    ):
+        assert truncated + end in names
+        assert truncated not in stems
+    assert sum(1 for acts in stems.values() if len(acts) == 1) == 5_289
     assert sum(1 for stem, acts in stems.items() if len(acts) > 1 and stem not in widened) == 634
     assert sum(1 for stem, acts in stems.items() if len(acts) > 1 and stem in widened) == 4
 
@@ -1091,10 +1105,16 @@ def test_enacting_year_variants_require_agreement_and_preserve_existing_spelling
     index = ActIndex.from_artifact(root / "output/usc-act-index-2026-08-22")
     names = resolvable_act_names(root / "output/usc-act-index-2026-08-22")
     years = _act_enactment_years(index, _pl_roster())
+    assert "mccarran amendment (department of justice appropriation act, 1953)" not in years
+    assert "oh! grab me act (embargo 1807)" not in years
     assert len(years) == 3_991
     narrow = _act_name_spelling_closure(names, _act_name_resolver(index))
     widened = _act_name_spelling_closure(names, _act_name_resolver(index), years)
-    assert len(set(widened) - set(narrow)) == 11_928
+    # Original names restore the three dated spellings of each quoted
+    # or subtitled act that previously disagreed with the stored keys.
+    assert widened["spars act of 1941"] == "spars act"
+    assert widened["seeing-eye dogs on railroads act, 1937"] == "seeing-eye dogs on railroads act"
+    assert len(set(widened) - set(narrow)) == 11_934
     assert {
         '50 states commemorative coin program act', 'adult education and family literacy act',
         'internet tax nondiscrimination act', 'pact act', 'read act',
@@ -1133,6 +1153,24 @@ def test_the_initialism_operator_matches_how_the_corpus_abbreviates() -> None:
     assert _act_initialism("safe drinking water act") == "SDWA"
     assert _act_initialism("medicare improvements for patients and providers act of 2008") == "MIPPA"
     assert _act_initialism("federal insecticide, fungicide, and rodenticide act") == "FIFRA"
+
+
+@pytest.mark.no_artifact
+def test_agenda_retains_only_independently_supported_federal_readings() -> None:
+    from refspec.registry.unified_agenda_parquet import _agenda_authorities
+
+    code, revised = _agenda_authorities("R.S. 161: 5 U.S.C. 301")
+    assert (code.usc_title, code.usc_section, revised.revised_statute_section) == (5, "301", "161")
+    for state in ("R.S. 18:1309", "M.R.S. 161: 5 U.S.C. 301", "LSA-R.S. 18:1309"):
+        assert not any(c.revised_statute_section for c in _agenda_authorities(state))
+
+    printed = "Pub. L. 1014-410"
+    roster = ({(101, 410): "10/05/1990"}, {})
+    assert _agenda_authorities(printed, roster)[0].public_law == "1014-410"
+    assert _agenda_authorities(printed)[0].public_law is None
+    assert _agenda_authorities("Pub. L. 111-2013", roster)[0].public_law is None
+    ambiguous = ({(101, 410): "a", (104, 410): "b"}, {})
+    assert _agenda_authorities(printed, ambiguous)[0].public_law is None
 
 
 def test_separator_damaged_public_laws_recover_only_against_the_roster() -> None:
@@ -1460,7 +1498,7 @@ def test_the_receipt_names_the_code_that_wrote_it() -> None:
         for name, digest in recorded_producer["modules"].items():
             # This commit identifies RefSpec only. Dependency module bytes are
             # independently hashed above and qualified against the pinned wheel.
-            if name.startswith("spicy_docs."):
+            if name.startswith(("spicy_docs.", "spicy_docs_citations.")):
                 continue
             # A tracked SYMLINK stores its link text as the blob while
             # `_producer_module_source()` follows it and hashes the target, so
@@ -6625,7 +6663,7 @@ def test_the_receipt_census_covers_the_act_resolution(con) -> None:
         "classification_not_current": 1,
     }
     # The year-less lexicon, counted from the other end by the test above.
-    assert declared["actNameYearlessStemsAdmitted"] == 5_292
+    assert declared["actNameYearlessStemsAdmitted"] == 5_289
     assert declared["actNameYearlessStemsRefused"] == 634
     assert declared["actNameYearlessStemsMergedByRename"] == 4
     # At rebuild #11 (#44/45), a second rule -- ACT_CARRY_RULE, the box-run

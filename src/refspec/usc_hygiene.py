@@ -256,7 +256,13 @@ def _select_popular_name_normalizer() -> Callable[[object], str]:
     from spicy_docs.interpretation import citation_grammar as _sd_grammar
 
     upstream = _sd_grammar.normalize_popular_name
-    if upstream("Foo Act (1990)") == "foo act (1990)" and upstream("``SPARS'' Act") == "spars act":
+    # Counting parentheses can discard the matched year when a stray
+    # closing parenthesis precedes it. Require the pair to survive in place.
+    if (
+        upstream("Foo Act (1990)") == "foo act (1990)"
+        and upstream(")Foo Act (1990)") == "foo act (1990)"
+        and upstream("``SPARS'' Act") == "spars act"
+    ):
         return upstream
     return _normalize_popular_name_local
 
@@ -265,9 +271,8 @@ def normalize_popular_name_balanced(name: object) -> str:
     """Normalize a popular name while preserving balanced interior parentheses.
 
     Delegates directly to ``spicy_docs.interpretation.citation_grammar.normalize_popular_name``
-    when the installed wheel preserves balanced trailing parentheses and unwraps
-    TeX quotes; otherwise falls back to a self-contained stack-matched local
-    normalizer with GovInfo footnote stripping and TeX quote unwrapping.
+    when it preserves matched pairs even after a stray closing parenthesis
+    and unwraps TeX quotes. Otherwise use the local stack-based normalizer.
     """
     return _select_popular_name_normalizer()(name)
 

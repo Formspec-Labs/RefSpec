@@ -66,6 +66,9 @@ from refspec.registry.cfr_authority_notes import (
 from refspec.registry.cfr_authority_notes import VERDICTS as CFR_NOTE_VERDICTS
 from refspec.registry.citation_grammar import (
     _APPENDIX_MARKER,
+    _PUBLIC_LAW,
+    _REVISED_STATUTES,
+    _USC_STANDARD,
     CONGRESS_CURRENT,
     EO_HIGHEST_KNOWN,
     FR_PAGE_HIGHEST_KNOWN,
@@ -1112,9 +1115,23 @@ def _usc_occurrences(text):
     return by_coordinate
 
 
-def _agenda_authorities(text):
+def _agenda_authorities(text, pl_roster=None):
     """Preserve the original field order and append distinct printed readings."""
+    # The colon in 1076-AF36 separates two complete federal references.
+    # A state section such as R.S. 18:1309 has no Code citation on the right.
+    if ":" in text:
+        left, _, right = text.partition(":")
+        if _REVISED_STATUTES.fullmatch(left) and _USC_STANDARD.fullmatch(right.lstrip()):
+            text = f"{left};{right}"
     citations = parse_authority_citation(text)
+    # The shared reader declines impossible Congress numbers. Preserve a
+    # printed pair only when the roster independently supports one correction.
+    if pl_roster and len(citations) == 1 and citations[0].authority_type == "other":
+        match = _PUBLIC_LAW.fullmatch(text)
+        if match:
+            printed = f"{match['congress']}-{match['number']}"
+            if _public_law_correction(text, printed, pl_roster)[0]:
+                return (replace(citations[0], authority_type="public_law", public_law=printed, parse_status="ok"),)
     if _APPENDIX_WORD.search(text):
         variants = {}
         for old, new in _appendix_readings(text):
@@ -2374,7 +2391,9 @@ def _act_enactment_years(
 
     years: dict[str, str] = {}
     for name, table3_key in index.table3_key_by_name.items():
-        if _TRAILING_YEAR_DESIGNATOR.search(name):
+        # A parenthetical title can name a different year than enactment.
+        # McCarran's appropriation act says 1953 but passed in 1952.
+        if _TRAILING_YEAR_DESIGNATOR.search(name.removesuffix(")")):
             continue
         keys = {r.table3_key for r in index.name_candidates.get(name, ())} or {table3_key}
         found = {stated_year(key) for key in keys}
@@ -9453,7 +9472,7 @@ def build_unified_agenda_parquet(
                 # empty-branch here can silently drop a string.
                 next_box = record.legal_authorities[ordinal + 1] if ordinal + 1 < len(record.legal_authorities) else None
                 compilation_box = record.legal_authorities[ordinal + 2] if ordinal + 2 < len(record.legal_authorities) else None
-                parsed_authorities = list(_agenda_authorities(text))
+                parsed_authorities = list(_agenda_authorities(text, pl_roster))
                 # An authority the grammars cannot read may still be an
                 # act-relative citation — "Clean Air Act sec 112" — decidable
                 # only against the OLRC's own name index (the index IS the
@@ -10779,7 +10798,7 @@ def resolvable_act_names(act_index_dir: Path) -> frozenset[str]:
     """The OLRC name keys the act resolver can answer, read through the pin.
 
     A name is resolvable when the Popular Name Tool cites it (table3_key) or
-    aliases it (see_also_key). Reading through act_resolution's pinned loader
+    aliases it (see_also). Reading through act_resolution's pinned loader
     means a drifted artifact refuses here rather than silently changing which
     names the builder recovers.
     """
@@ -10787,9 +10806,9 @@ def resolvable_act_names(act_index_dir: Path) -> frozenset[str]:
     from refspec.registry.act_resolution import _read_pinned_parquet
 
     return frozenset(
-        row["name_key"]
+        normalize_popular_name(row["name"])
         for row in _read_pinned_parquet(Path(act_index_dir), "usc-popular-names.parquet")
-        if row["table3_key"] is not None or row["see_also_key"] is not None
+        if row["table3_key"] is not None or row["see_also"] is not None
     )
 
 

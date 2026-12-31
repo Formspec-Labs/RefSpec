@@ -51,17 +51,9 @@ def without_writer_stamp(data: bytes) -> bytes:
 #: 23.0.0 writer, whose footer stamp is the only byte that moved.
 LOADED_DIGEST = "sha256:280e5d263af5140d3a81d04becc54c29725ac8dd314e853efb16fbab479e24e1"
 
-#: Item 10997 states this name on three rows. The other four changes are leading quotes.
-SAFETEA_LU = "Safe, Accountable, Flexible, Efficient Transportation Equity Act: A Legacy for Users"
-DELIBERATE_KEY_DIVERGENCES = (
-    (SAFETEA_LU, "also-known-as"),
-    (SAFETEA_LU, "cite"),
-    (SAFETEA_LU, "short-title-ref"),
-    ("``Kick-Back'' Racket Act", "see"),
-    ("``SPARS'' Act", "cite"),
-    ("``Seeing-Eye'' Dogs on Railroads Act", "cite"),
-    ("``Six Triple Eight'' Congressional Gold Medal Act of 2021", "cite"),
-)
+# Exact ordered changes to both keys, including duplicate source statements.
+# Each entry binds the original name, statement kind, column, old key and new key.
+KEY_CHANGES_SHA256 = "57fb4579f2d893419289cd758e5e19494f9f4c289d1a5aa998488be129fc30bc"
 
 frozen_table_required = pytest.mark.pinned_input(
     not FROZEN_TABLE.exists(), reason=f"frozen popular-name table absent: {FROZEN_TABLE}"
@@ -281,9 +273,15 @@ def test_every_row_this_build_parses_is_a_row_the_frozen_table_states() -> None:
 
     assert (report["derived_rows"], report["frozen_rows"]) == (20865, 20865)
     assert report["parsed_rows_identical"] is True
-    assert report["rows_differing_only_in_a_derived_key"] == len(DELIBERATE_KEY_DIVERGENCES)
-    assert {item["column"] for item in report["differences"]} == {"name_key"}
-    assert tuple((item["name"], item["content_type"]) for item in report["differences"]) == DELIBERATE_KEY_DIVERGENCES
+    # 386 parenthetical names, 12 quoted names, 3 subtitle rows and 27 cross-references.
+    changes = [
+        (d["name"], d["content_type"], d["column"], d["frozen"], d["derived"]) for d in report["differences"]
+    ]
+    assert report["rows_differing_only_in_a_derived_key"] == 416
+    assert len(changes) == 428
+    assert sum(column == "see_also_key" for _, _, column, _, _ in changes) == 27
+    encoded = json.dumps(changes, ensure_ascii=False, separators=(",", ":")).encode()
+    assert hashlib.sha256(encoded).hexdigest() == KEY_CHANGES_SHA256
     assert report["all_differences_collapse_under_the_loader_normalizer"] is True
     assert report["rows_identical"] is False
 
@@ -313,8 +311,8 @@ def test_the_derived_table_is_the_frozen_one_after_the_loaders_own_normalization
         [
             {
                 **row,
-                "name_key": normalize_popular_name(row["name_key"]),
-                "see_also_key": normalize_popular_name(row["see_also_key"]) if row["see_also_key"] else None,
+                "name_key": normalize_popular_name(row["name"]),
+                "see_also_key": normalize_popular_name(row["see_also"]) if row["see_also"] else None,
             }
             for row in frozen
         ],
@@ -328,12 +326,9 @@ def test_the_derived_table_is_the_frozen_one_after_the_loaders_own_normalization
     )
     assert digest(derived) == digest(as_loaded)
 
-    # Undo only the subtitle change from SpicyDocs 2026-12-28.3 to check the original pin.
-    prior = pq.read_table(as_loaded).to_pylist()
-    for row in prior:
-        if row["name"] == SAFETEA_LU:
-            assert row["name_key"] == SAFETEA_LU.lower().replace("act: ", "act, ")
-            row["name_key"] = SAFETEA_LU.lower()
+    # The original loader stripped leading quotes on four stored keys.
+    # Keep that historical byte check independent of the current grammar.
+    prior = [{**row, "name_key": row["name_key"].lstrip("'")} for row in frozen]
     historical = tmp_path / "historical.parquet"
     builder.write_parquet(historical, builder.POPULAR_NAME_COLUMNS, prior)
     assert digest(historical) == LOADED_DIGEST

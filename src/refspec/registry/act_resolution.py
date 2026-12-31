@@ -653,17 +653,11 @@ class ActIndex:
         cited_names: set[str] = set()
         starts: dict[str, dict[str, int]] = {}
         for row in _read_pinned_parquet(directory, "usc-popular-names.parquet"):
-            # Normalized on the way in, not trusted as stored. The builder ran
-            # its own copy of this normalizer, and where the two disagree the
-            # stored key is one no query can spell: OLRC's four TeX-quoted
-            # names ("``SPARS'' Act") were sealed as ``''spars'' act``, which
-            # is not a fixed point of `normalize_popular_name`, so the index
-            # could classify three acts that no caller could ask for. This
-            # makes every key a fixed point by construction — a no-op for
-            # 20,861 of the pinned table's 20,865 rows.
-            name = normalize_popular_name(row["name_key"])
-            if row["see_also_key"]:
-                alias_by_name.setdefault(name, normalize_popular_name(row["see_also_key"]))
+            # The sealed keys lost closing parentheses and the original TeX
+            # quotes. Only the source strings can reproduce today's query keys.
+            name = normalize_popular_name(row["name"])
+            if row["see_also"]:
+                alias_by_name.setdefault(name, normalize_popular_name(row["see_also"]))
             if row["content_type"] != "cite":
                 continue
             cited_names.add(name)

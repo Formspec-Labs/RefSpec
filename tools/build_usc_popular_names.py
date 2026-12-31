@@ -285,10 +285,9 @@ def compare_to_frozen(rows: list[dict[str, Any]], frozen_table: Path) -> dict[st
     leaving out ``name_key`` and ``see_also_key`` -- the two columns that are
     not read but *derived*, by a normalizer that has changed since the frozen
     artifact was sealed. Where the derived columns differ,
-    ``normalized_agreement`` states whether the two spellings collapse to one
-    under the normalizer :class:`refspec.registry.act_resolution.ActIndex`
-    applies to that column on load (``act_resolution.py:499,501``), which is
-    what decides whether the difference can reach a consumer.
+    ``normalized_agreement`` states whether the loader recovers the derived
+    key from the frozen row's original name or cross-reference. The stored
+    keys have already lost punctuation that cannot be recovered from them.
     """
 
     frozen = pq.read_table(frozen_table).to_pylist()
@@ -311,20 +310,23 @@ def compare_to_frozen(rows: list[dict[str, Any]], frozen_table: Path) -> dict[st
         report["parsed_rows_only_in_frozen"] = sorted((frozen_parsed - derived_parsed).elements())
         return report
 
-    differing = [
-        {
-            "name": f["name"],
-            "content_type": f["content_type"],
-            "column": column,
-            "frozen": f[column],
-            "derived": d[column],
-            "normalized_agreement": normalize_popular_name(f[column]) == d[column],
-        }
-        for d, f in zip(sorted(rows, key=parsed_key), sorted(frozen, key=parsed_key), strict=True)
-        for column in ("name_key", "see_also_key")
-        if (d[column] or "") != (f[column] or "")
-    ]
-    report["rows_differing_only_in_a_derived_key"] = len(differing)
+    differing = []
+    changed_rows = 0
+    for d, f in zip(sorted(rows, key=parsed_key), sorted(frozen, key=parsed_key), strict=True):
+        before = len(differing)
+        for field in ("name", "see_also"):
+            column = f"{field}_key"
+            if (d[column] or "") != (f[column] or ""):
+                differing.append({
+                    "name": f["name"],
+                    "content_type": f["content_type"],
+                    "column": column,
+                    "frozen": f[column],
+                    "derived": d[column],
+                    "normalized_agreement": normalize_popular_name(f[field]) == d[column],
+                })
+        changed_rows += len(differing) != before
+    report["rows_differing_only_in_a_derived_key"] = changed_rows
     report["all_differences_collapse_under_the_loader_normalizer"] = all(
         item["normalized_agreement"] for item in differing
     )
@@ -403,7 +405,7 @@ def build(output_dir: Path, *, html_path: Path) -> dict:
                 "rows state both and every one agrees, 56 state only the prose, 0 state only the "
                 "query, 43 state neither, and none disagree. On this page the query is therefore a "
                 "second witness rather than extra reach -- the rule adds a check without moving a "
-                "value, which is why this build reproduces the frozen table exactly."
+                "value. The source columns match the frozen table."
             ),
             "see_target_rule": SEE_TARGET_RULE,
             "see_target_rule_derivation": (
