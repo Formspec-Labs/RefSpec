@@ -1,4 +1,5 @@
 import re
+from collections import Counter
 
 import duckdb
 import pytest
@@ -15,7 +16,20 @@ from extra import (
     what_is_linked,
 )
 from pages import Pages
-from read import Records, moved, passed_before, read_code_sections, read_enacted, read_laws, read_moves, section_order
+from read import (
+    Records,
+    code_law_names,
+    index_names,
+    law_address,
+    moved,
+    passed_before,
+    read_act_names,
+    read_code_sections,
+    read_enacted,
+    read_laws,
+    read_moves,
+    section_order,
+)
 
 from refspec.registry.cfr_authority_notes import Citation
 
@@ -103,6 +117,11 @@ def moves():
     return read_moves(duckdb.connect())
 
 
+@pytest.fixture(scope="module")
+def code_names():
+    return code_law_names()
+
+
 @pytest.mark.parametrize(
     ("law", "name"),
     [
@@ -135,11 +154,15 @@ def moves():
         ("107-372", "Public Law 107-372"),
         # A blank review rejects an index guess. The Code can still supply a name for the whole law.
         ("114-11", "Energy Efficiency Improvement Act of 2015"),
+        ("85-624", "Amendments to the Fish and Wildlife Coordination Act"),
         ("88-210", "Carl D. Perkins Career and Technical Education Act of 2006"),
         ("90-482", "Amendments to the Fishermen's Protective Act of 1967"),
         ("96-611", "Parental Kidnaping Prevention Act of 1980 (sections 6–10)"),
         ("106-580", "National Institute of Biomedical Imaging and Bioengineering Establishment Act"),
         ("1949-ch288", "Federal Property and Administrative Services Act of 1949"),
+        # A year added by the index is part of the name. An index mark is not.
+        ("1951-ch378", "Defense Housing and Community Facilities and Services Act"),
+        ("1914-ch323", "Clayton Act (Antitrust)"),
         # The first page names six bills, and GovInfo lists a rider printed 139 pages in.
         ("99-190", "Public Law 99-190"),
         # Its table of contents fills six pages, and every other name is a division's.
@@ -172,13 +195,38 @@ def test_a_title_stays_searchable_without_naming_the_law(records):
     assert not section[4]
 
 
-def test_sections_and_laws_agree_on_the_whole_law(records):
+def test_sections_and_laws_agree_on_the_whole_law(records, code_names):
     assert records.at("usc/20-2301")["x"]["of"][1] == records.at("law/88-210")["label"]
     current = "Volunteers in the National Forests and Public Lands Act"
     assert records.at("usc/16-558a")["x"]["of"][1] == records.at("law/92-300")["label"] == current
+    assert records.at("usc/43-2401")["x"]["of"][4] == "Rural Water Supply Act of 2006"
+    blank = {row["law"] for row in read_act_names() if not (row["name"] or row["part"] or row["first"])}
+    whole = {f"law/{law_address(k)}": name for k, (name, _) in code_names.items() if k in blank}
+    nested = Counter()
     for row in records.rows:
-        if (act := row["x"].get("of")) and act[4]:
-            assert act[4] in records.at(act[0])["label"], act
+        if not (act := row["x"].get("of")):
+            continue
+        law, name, _, _, within = act
+        if within:
+            assert within in index_names(records.at(law)["label"]), act
+        if law in whole:
+            assert records.at(law)["label"] == whole[law]
+            if name != whole[law]:
+                assert within == whole[law], act
+                nested[law] += 1
+    assert nested == {
+        "law/109-451": 23,
+        "law/100-607": 5,
+        "law/96-477": 4,
+        "law/107-295": 1,
+        "law/100-220": 1,
+        "law/99-58": 1,
+        "law/114-11": 1,
+    }
+
+
+def test_code_notes_can_limit_a_name_to_sections_with_through(code_names):
+    assert code_names["101-612"][0] == "Smith River National Recreation Area Act (sections 1–14)"
 
 
 def test_govinfo_quotes_survive_once_in_the_title_and_label(records):

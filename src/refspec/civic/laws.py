@@ -142,6 +142,15 @@ def read_act_names():
         return list(csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
+# The index distinguishes acts of one name, as in "Clayton Act (Antitrust)". Initials are the act's own.
+INDEX_MARK = re.compile(r" \((?=[^)]*[a-z])[^)]*\)(?= / |$)")
+
+
+def index_names(label):
+    """Each name in an index label, without the index's parenthetical marks."""
+    return INDEX_MARK.sub("", label).split(" / ")
+
+
 def code_law_names():
     """Keep a unique Code name for the whole act, and note whether section pages use it."""
     used = {(s.law, s.within or s.name) for s in section_laws().values()}
@@ -154,7 +163,7 @@ def code_law_names():
         # A note can name the earlier act being amended, or only a range of sections of this act.
         if "amended by this Act" in words:
             name = f"Amendments to the {name}"
-        elif span := re.search(r"Sections (\d+) to (\d+) of this Act", words):
+        elif span := re.search(r"Sections (\d+) (?:to|through) (\d+) of this Act", words):
             name = f"{name} (sections {span[1]}–{span[2]})"
         names[key] = name, (key, name) in used
     return names
@@ -199,8 +208,8 @@ def read_laws(db, records, *, index_only=False):
         newest[key].append(place)
     sections |= {key: places for key, places in newest.items() if key not in sections}
     enacted = read_enacted()
-    # The section table builder needs the index candidates before it applies the Code and the reviews itself.
     checked = {row["law"]: row for row in read_act_names() if not row["part"] and not row["first"]}
+    # The section table builder applies the Code itself, after rejecting the same index names as law pages.
     code_names = {} if index_only else code_law_names()
     row_of = {}
     for key in sorted(set(sections) | set(called) | set(enacted)):
@@ -220,12 +229,12 @@ def read_laws(db, records, *, index_only=False):
         named = [(*one[:4], where[one[4]]) for one in dated or (known if key in sections else ())]
         review = checked.get(key)
         code, used = code_names.get(key, (None, False))
-        if review and (review["name"] or not index_only):
+        if review:
             # A blank review rejects the index name even when GovInfo repeats it as the official title.
             title = review["name"] or code or law_name(key)
         else:
             title = None if twice else own_name(named, start, own, first)
-            if used and (not title or code not in title):
+            if used and (not title or code not in index_names(title)):
                 title = code
             # One short title is printed whole, as 'Guiding … Act" or the "GENIUS Act'.
             title = title or code or (law and law["short_title"].partition('"')[0]) or law_name(key)

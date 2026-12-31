@@ -26,7 +26,8 @@ connected datasets. A DDK client can also follow a key to matching records with
   They cover laws, U.S. Code sections, CFR parts, executive orders, form control numbers and county changes.
   AI models matched agencies in `ecfr-agencies`, `cfr-part-agencies` and `omb-agency-codes`,
   subjects in `subject-headings`, and selected act-name overrides and drops in `usc-section-laws`
-  (82 names, 51 drops) and `laws` (13 whole-law overrides).
+  (82 names, 51 drops) and `laws` (13 whole-law overrides, the same 51 drops).
+  When a dropped index name may cover only one title, both tables can still use a whole-law name from the U.S. Code.
   The FAR chapter attribution is a later RefSpec decision recorded in `match_basis`.
 - `cfr-subjects` links 72 parts missing from the subject index through 369 assignments from final rules.
   Follow `topic_resource` to the Federal Register topic in `atlas-concepts`. `subject-headings` holds the separate
