@@ -178,7 +178,10 @@ def section_rows(sections):
 
 def move_rows(db, sections):
     """Where a rewritten title put each old section, for laws of the years that can have used the old number."""
-    held = {(title, section.lower()): (int(title), section) for title, section in map(code_place, sections)}
+    # Annual editions also provide historical names. Keep their citations in now_at,
+    # but only link individual numbers listed at the release point.
+    listed = (row for row in sections if row["x"]["state"] != "gone")
+    held = {(title, section.lower()): (int(title), section) for title, section in map(code_place, listed)}
     for (title, section), moves in read_moves(db).items():
         for (first, last), places in moves:
             # None among the places means that some of the text has no section now, or none that the sources name.

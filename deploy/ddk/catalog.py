@@ -423,12 +423,11 @@ TABLES = {
             "Where the text of an old section went when Congress rewrote its title of the U.S. Code. Use it to follow "
             "a law or a citation that is older than the rewrite."
         ),
-        row="One old section and one place that holds its text now. An old section can have several.",
+        row="One former section, year interval and destination citation (now_at), including an unknown destination.",
         technical_notes=(
-            "The House's disposition tables and Table I, followed to the Code of release point 119-102. A row holds "
-            "for laws passed from `first_year` through `last_year`, because the same number meant other sections at "
-            "other times. An empty `first_year` means any year before. An empty `now_at` means that some or all of the "
-            "text was repealed or has no known place. `title` and `section` are empty when usc-section-names lacks the place."
+            "Group by former_title, former_section, first_year, last_year and now_at. The years are inclusive. "
+            "An empty first_year means no lower bound. The House tables can name a destination and also leave "
+            "some text unplaced (empty now_at). Only individual entries at 119-102 have title and section links."
         ),
         keys="",
     ),
@@ -984,8 +983,8 @@ COLUMNS = {
         "table3_key": LAW_KEY + " One law can hold many named acts.",
         "usc_title": "Title of the U.S. Code.",
         "usc_section": 'Section in that title. "note" means a note there, with no section number given.',
-        "see_also": "The other name to look up.",
-        "see_also_key": "That name in lower case with plain punctuation, to match `name_key`.",
+        "see_also": "Cross-reference text as printed by the House.",
+        "see_also_key": "Matching name_key, or empty when the text does not identify a single listed name.",
         "release_point": "The edition of the U.S. Code this came from, named for the last law it includes.",
         "division": "The lettered part of the law that is this act, when one law holds several.",
         **STATUTES,
@@ -1232,7 +1231,7 @@ def relationships(peer_catalogs=None):
         ("law-code-sections", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
         ("usc-section-laws", "law", "laws", "law", "Open the act that the section is part of."),
         ("usc-section-laws", "title section", "usc-section-names", "title section", "Open the U.S. Code section."),
-        ("usc-section-moves", "title section", "usc-section-names", "title section", "Open the section that holds the text now."),
+        ("usc-section-moves", "title section", "usc-section-names", "title section", "Open the destination and check its status."),
         ("usc-section-references", "title section", "usc-section-names", "title section", "Open the section that cites."),
         ("usc-section-references", "cited_title cited_section", "usc-section-names", "title section", "Open the cited section."),
         ("cfr-part-authorities", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
@@ -1258,7 +1257,8 @@ def relationships(peer_catalogs=None):
     ]:  # fmt: skip
         # A slug finds one organization, but the declared key of that table is its identifier.
         yield relationship(
-            source, field, target, key, meaning, cardinality="many_to_many" if target == ORG else "many_to_one"
+            source, field, target, key, meaning, cardinality="many_to_many" if target == ORG else "many_to_one",
+            required=source in {"usc-section-moves", "usc-section-references"},
         )
     for peer in ("spicygov", "spicyregs"):
         yield relationship(
@@ -1378,8 +1378,11 @@ GUIDANCE = {
         "Classifications end at 119-73, earlier than the popular names index.",
     ),
     "usc-popular-names": (
-        "Follow a name or cross-reference to a law using table3_key.",
-        CODE_SCOPE + " A name can refer to part of a law.",
+        "Match see_also_key to name_key, then follow table3_key to the law.",
+        (
+            CODE_SCOPE + " A name can refer to part of a law. A typo, a list of names or a Code citation can leave "
+            "see_also_key empty. The original see_also text remains."
+        ),
     ),
     "usc-oracle-chapters": ("Check a chapter number within its title.", CODE_SCOPE),
     "usc-oracle-sections": (
@@ -1411,11 +1414,18 @@ GUIDANCE = {
     ),
     "usc-section-moves": (
         "Follow a former section number for the year cited.",
-        "Reused numbers and splits can lead to several destinations.",
+        (
+            "Reused numbers and splits can lead to several destinations. Keep now_at even when title and section "
+            "are empty. Ten historical destinations appear only in repealed ranges at 119-102."
+        ),
     ),
     "usc-section-references": (
         "Follow marked citations between Code sections.",
-        "Unmarked citations and editors’ notes are excluded.",
+        (
+            "Unmarked citations and editors’ notes are excluded. At 119-102, 149 citations point to 114 historical "
+            "numbers absent from usc-oracle-sections. They match annual editions in usc-section-names with state "
+            "'gone'. A citation does not establish that the section is still in force."
+        ),
     ),
     "cfr-parts": (
         "Locate a regulatory part by title, part and edition.",
@@ -1524,12 +1534,17 @@ def table_spec(name, path, key):
         key_sets.append(["slug"])
     if name == "laws":
         key_sets.append(["table3_key"])
+    # A move's interval and destination can be open. Enforce uniqueness including
+    # nulls without declaring a non-null primary key or merging unplaced text.
+    if name == "usc-section-moves":
+        key_sets.append(["former_title", "former_section", "first_year", "last_year", "now_at"])
     for fields in key_sets:
         columns = parquet.read(columns=fields)
         if name == "laws" and fields == ["table3_key"]:
             columns = columns.drop_null()  # Relationships skip laws with no Table III key.
+        optional = {"first_year", "now_at"} if name == "usc-section-moves" else set()
         if (
-            any(column.null_count for column in columns.columns)
+            any(columns[field].null_count for field in fields if field not in optional)
             or columns.group_by(fields).aggregate([]).num_rows != columns.num_rows
         ):
             raise ValueError(f"Missing or repeated key in {name}: {fields}")
@@ -1845,7 +1860,6 @@ def discovery_extension(tables: list[dp.ExternalTableSpec], *, root: Path = ROOT
         [_source_record(spec) for spec in tables],
         root=root,
         require_all=require_all,
-        reviewed_additions=COURTS_NOS_TERMS,
     )
     # D36 covers the full Atlas. Scope its examples to the selected civic pack,
     # retaining the review hold, both scopes, links and the packaging-only grant.
@@ -1895,13 +1909,19 @@ def build(cache: Path, out: Path, prior=None, expected=None, *, civic_sources_di
         by_name[name] = path
     if {t.table_name for t in tables} != TABLES.keys():
         raise ValueError("Incomplete RefSpec table inventory")
-    sources = pq.read_table(by_name["civic-hub-policy-spine"], columns=["source_resource"])["source_resource"]
-    concepts = pq.read_table(by_name[CONCEPTS], columns=["resource"])["resource"]
-    if missing := set(sources.to_pylist()) - set(concepts.to_pylist()):
-        raise ValueError(
-            f"civic-hub-policy-spine.source_resource has {len(missing)} unresolved values in "
-            f"atlas-concepts.resource, including {min(map(repr, missing))}"
-        )
+    concepts = set(pq.read_table(by_name[CONCEPTS], columns=["resource"])["resource"].to_pylist())
+    for name, fields in (
+        ("civic-hub-policy-spine", ["source_resource", "concept_resource"]),
+        (PROJECTION, ["concept_resource"]),
+    ):
+        links = pq.read_table(by_name[name], columns=fields)
+        for field in fields:
+            values = links[field].drop_null() if field == "concept_resource" else links[field]
+            if missing := set(values.to_pylist()) - concepts:
+                raise ValueError(
+                    f"{name}.{field} has {len(missing)} unresolved values in "
+                    f"atlas-concepts.resource, including {min(map(repr, missing))}"
+                )
     validate_related(pq.read_table(by_name["atlas-relations"], columns=["subject", "predicate", "object"]))
     destination = dp.RemoteDestination(
         owned_prefix="s3://spicy-regs",

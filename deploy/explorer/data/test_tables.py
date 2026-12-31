@@ -1,11 +1,14 @@
 from collections import defaultdict
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from cfr import SUBJECTS, read_rows
 from read import Records
 from tables import SCHEMAS, as_table, cfr_place, read_tables
 from writers import CHAPTER_AGENCIES, CHAPTER_IS, load, read_writers
+
+from refspec.civic.laws import REFERENCES, USC
 
 
 @pytest.fixture(scope="module")
@@ -52,6 +55,47 @@ def test_every_link_ends_at_a_row_of_another_table(tables):
     ]:
         ends = {tuple(row[c] for c in columns) for row in tables[name]} - {(None,) * len(columns)}
         assert ends <= (held if len(columns) > 1 else {(key,) for key in held}), (name, columns)
+
+
+def test_moves_preserve_split_history_and_citations_to_repealed_ranges(tables):
+    moves = tables["usc-section-moves"]
+    listed = pq.read_table(USC / "usc-oracle-sections.parquet")
+    numbers = {
+        f"{title} U.S.C. § {section}": (title, section)
+        for title, section in zip(listed["title"].to_pylist(), listed["section"].to_pylist(), strict=True)
+    }
+    destinations = defaultdict(set)
+    for row in moves:
+        assert (row["title"], row["section"]) == numbers.get(row["now_at"], (None, None))
+        key = (row["former_title"], row["former_section"], row["first_year"], row["last_year"])
+        destinations[key].add(row["now_at"])
+    assert sum(map(len, destinations.values())) == len(moves) == 22_851
+    # Table I gives a destination for 10 § 198. The sources do not establish that it still holds the text.
+    assert destinations["10", "198", None, 1956] == {None, "50 U.S.C. § 64a"}
+    assert destinations["17", "1", None, 1947] == destinations["17", "1", 1948, 1976] == {None, "17 U.S.C. § 106"}
+    # The House prints these ten former destinations as two repealed ranges at 119-102.
+    unlinked = {(r["former_title"], r["former_section"], r["now_at"]) for r in moves if r["title"] is None}
+    for old, first, title, start, count in [("42", 5651, 34, 11141, 6), ("46", 454, 33, 1233, 4)]:
+        for offset in range(count):
+            assert (old, str(first + offset), f"{title} U.S.C. § {start + offset}") in unlinked
+
+
+def test_historical_citations_keep_the_exact_numbers_the_house_linked(tables):
+    gone = {(r["title"], r["section"]) for r in tables["usc-section-names"] if r["state"] == "gone"}
+    expected = {
+        (r["title"], r["section"], r["to_title"], r["to_section"])
+        for r in pq.read_table(REFERENCES).to_pylist()
+        if (r["to_title"], r["to_section"]) in gone
+    }
+    refs = tables["usc-section-references"]
+    actual = {
+        (r["title"], r["section"], r["cited_title"], r["cited_section"])
+        for r in refs
+        if (r["cited_title"], r["cited_section"]) in gone
+    }
+    assert actual == expected
+    assert (len(refs), len(actual), len({pair[2:] for pair in actual})) == (59_922, 149, 114)
+    assert (7, "518", 7, "1311") in actual  # Repealed with sections 1311 through 1314-1.
 
 
 def test_rule_subjects_preserve_every_assignment_and_its_source(tables):

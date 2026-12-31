@@ -277,6 +277,31 @@ def normalize_popular_name_balanced(name: object) -> str:
     return _select_popular_name_normalizer()(name)
 
 
+# The House index at 119-102 spells these pointers differently from their entries.
+# Keep the exceptions narrow. Dropping qualifiers or years generally can merge laws.
+_SEE_ALSO_VARIANTS = {
+    "miner's labor lien act": "miner's labor lien act (alaska)",
+    "pomerene bills of lading act": "pomerene bills of lading act (interstate commerce)",
+    "employee retirement income security act": "employee retirement income security act of 1974",
+    "webb-pomerene act": "webb-pomerene act (export trade)",
+    "frazier-lemke farm mortgage act": "frazier-lemke farm-mortgage act",
+    "norris-laguardia act": "norris-laguardia act (labor disputes)",
+    "norris-la guardia act": "norris-laguardia act (labor disputes)",
+    "valuation act (interstate commerce)": "valuation act",
+    "reclassification act of 1925": "reclassification act of 1925 (postal salaries)",
+    "steagall r.f.c. relief obligations act": "steagall r. f. c. relief obligations act",
+    "labor-management relations act, 1947": "labor management relations act, 1947",
+}
+
+
+def _see_also_key(target: str | None, names: set[str]) -> str | None:
+    """Prefer the stated entry. Never turn a typo, a list or a Code citation into a guessed name."""
+    if not target or target in names:
+        return target or None
+    candidate = _SEE_ALSO_VARIANTS.get(target, target.removeprefix("the "))
+    return candidate if candidate in names else None
+
+
 def clean_popular_names_table(table: pa.Table) -> tuple[pa.Table, dict[str, int]]:
     """Repair both lookup keys, then publish each distinct full row once in a stable order."""
     normalizer = _select_popular_name_normalizer()
@@ -284,6 +309,9 @@ def clean_popular_names_table(table: pa.Table) -> tuple[pa.Table, dict[str, int]
     for column in ("name", "see_also"):
         key = f"{column}_key"
         values = [normalizer(value) if value is not None else None for value in table[column].to_pylist()]
+        if column == "see_also":
+            names = set(table["name_key"].drop_null().to_pylist())
+            values = [_see_also_key(value, names) for value in values]
         changed = sum(old != new for old, new in zip(table[key].to_pylist(), values, strict=True))
         stats[f"{key}s_fixed"] = changed
         if changed:
