@@ -2,6 +2,7 @@
 
 import csv
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -9,8 +10,10 @@ import pyarrow.parquet as pq
 import pytest
 
 from refspec.atlas import v3_registry_alignments_entity as entity
+from refspec.atlas.agency_projection import build_agency_registry_view
 from refspec.atlas.parquet_artifact import file_sha256
 from refspec.atlas.parquet_view import MANIFEST_FILE, AtlasParquetViewError, seal_agency_registry_view
+from refspec.civic.agency_history import public_event
 from tools import build_agency_registry_view as tool
 from tools import independent_agency_codes
 from tools.assemble_agency_registry_batch_1 import content_digest
@@ -65,6 +68,21 @@ def test_approved_questions_match_native_records_and_filing_levels():
 @pytest.fixture(scope="module")
 def rosters():
     return tool.load_rosters()
+
+
+def test_public_notes_cover_every_decision_and_preserve_dates_parties_and_citations(rosters):
+    rows = build_agency_registry_view(tool.build_release(rosters, schema_version="1.9")).events
+    assert len(rows) == 39
+    internal = re.compile(r"the owner|sealed|REF-\d|\bG2\b|roster|GovMan|HTTP \d|(?<!\d )\bFR \d{1,3}\b", re.IGNORECASE)
+    for row in rows:
+        shown = public_event(row)
+        assert {key for key in row if shown[key] != row[key]} == {"date_basis", "reasoning"}
+        assert not internal.search(shown["date_basis"] + " " + shown["reasoning"])
+        if row["event_id"] == "event:fr510":
+            assert "earlier date" in shown["date_basis"]
+            assert ("broadcasting" if row["result"].endswith(":41") else "Secretary of State") in shown["reasoning"]
+        if row["event_id"] == "event:fr489":
+            assert all(term in shown["date_basis"] for term in ("July 21, 2011", "October 19, 2011", "82 FR 47083"))
 
 
 def test_group_a_is_the_only_delta(tmp_path, rosters):

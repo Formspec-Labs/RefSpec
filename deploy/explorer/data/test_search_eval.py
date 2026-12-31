@@ -9,11 +9,12 @@ import json
 import shutil
 import subprocess
 
+import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from build import FORMAT, MANIFEST_FILE
-from read import HERE, Records, law_address, read_section_laws
+from read import HERE, SCHEME, Records, law_address, read_atlas, read_section_laws
 from test_agency_crosswalks import _registry_records
 from test_agency_crosswalks import registry as registry
 from write import write
@@ -182,6 +183,61 @@ def index(tmp_path_factory, registry):
     assert [row[0] for row in headings] == ["sh85062603", "planning", "sh99005716"]
     (folder / MANIFEST_FILE).write_text(json.dumps(manifest))
     return folder
+
+
+def test_examples_use_current_house_parts_without_promoting_generic_labels(tmp_path):
+    records = Records()
+    for part, name in [
+        ("1-1", "Fees"),
+        ("1-2", "Forms"),
+        ("16-1512", "Requirements for Bicycles"),
+        ("21-1030", "Performance Standards for Microwave and Radio Frequency Emitting Products"),
+    ]:
+        records.add("cfr", part, name, code=part)
+    records.add("cfr", "7-1215", "Old popcorn rule", status="Not in the CFR now")
+    with (HERE / "lists.tsv").open() as source:
+        entry = next(r for r in csv.DictReader(source, delimiter="\t") if r["slug"] == "cfr")
+    manifest = write(records, {"cfr": dict(entry, source="", date="")}, [], tmp_path, {})
+    assert [row[0] for row in manifest["lists"][0]["best"]] == ["16-1512", "21-1030"]
+
+
+def test_split_crs_groups_and_older_getty_labels_reach_the_reader():
+    records = Records()
+    lists = {
+        "crs-subject": {"slug": "crs-subject", "scheme": "crs-legislative-subject-terms"},
+        "aat": {"slug": "aat", "scheme": "lc-external-getty-aat-endpoints"},
+    }
+    with duckdb.connect() as db:
+        db.execute("CREATE TABLE releases(id VARCHAR, identifier VARCHAR)")
+        db.execute(
+            "CREATE TABLE resources(id VARCHAR, scheme VARCHAR, release VARCHAR, definition VARCHAR, "
+            "notes VARCHAR[], notations VARCHAR[], record_status VARCHAR)"
+        )
+        db.execute("CREATE TABLE labels(resource VARCHAR, value VARCHAR, label_role VARCHAR, language VARCHAR)")
+        for key, name in [("a", "crs-legislative-subjects"), ("b", "crs-legislative-entities")]:
+            db.execute("INSERT INTO releases VALUES (?, ?)", [key, name])
+            db.execute(
+                "INSERT INTO resources VALUES (?, ?, ?, NULL, [], [], NULL)",
+                [key, SCHEME + lists["crs-subject"]["scheme"], key],
+            )
+        for number, first, second in [
+            ("300312159", "IEEE 80211@en-us", "IEEE 802.11"),
+            ("300014024", "fiber", "fiber@en-us"),
+        ]:
+            iri = "http://vocab.getty.edu/aat/" + number
+            db.execute(
+                "INSERT INTO resources VALUES (?, ?, 'aat', NULL, [], [], NULL)", [iri, SCHEME + lists["aat"]["scheme"]]
+            )
+            db.execute(
+                "INSERT INTO labels VALUES (?, ?, 'preferred', 'en'), (?, ?, 'alternate', 'en')",
+                [iri, first, iri, second],
+            )
+        read_atlas(db, records, lists)
+    assert records.at("crs-subject/a")["part"] == "CRS legislative subjects"
+    assert records.at("crs-subject/b")["part"] == "CRS legislative entities"
+    for key, label in [("aat/300312159", "IEEE 802.11"), ("aat/300014024", "fiber")]:
+        row = records.at(key)
+        assert (row["label"], row["lang"], row["alts"]) == (label, "en-us", [])
 
 
 def test_exact_controls(index):

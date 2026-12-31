@@ -182,6 +182,7 @@ export function House() {
           {({ says, writer, act, others, rule, topic, parts, inTopic, total }) => (
             <>
               <h2>{says}</h2>
+              <p class="quiet">Code of Federal Regulations (CFR)</p>
               <Rows rows={parts.slice(0, 1)} />
               <p>{writer && `Written by the ${writer}`}{act ? <> {writer ? 'under' : 'It cites'} <Act act={act} />{others > 0 && (others === 1 ? ' and another law' : ' and other laws')}.</> : <>{writer && '. '}<a href={url.record(rule)}>See the law behind it</a></>}</p>
               <p class="quiet">{inTopic ? (total > 1 ? `This is one of ${count(total)} regulations` : 'This is the only regulation') : `${count(total)} other ${total === 1 ? 'regulation is' : 'regulations are'}`} filed under “{topic}”.</p>

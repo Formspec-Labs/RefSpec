@@ -11022,7 +11022,12 @@ def _parse_lc_endpoint_capture(source_pin: SourcePin, payload: bytes) -> tuple[d
                         label=f"{source_pin.path} line {line_number}",
                     )
                     publisher_language = literal.group(2)
-                    language, rule = _LC_TARGET_LANGUAGE_RULES[targets[match.group(1)]]
+                    vocabulary = targets[match.group(1)]
+                    language, rule = _LC_TARGET_LANGUAGE_RULES[vocabulary]
+                    if vocabulary == "getty-aat" and publisher_language is None and literal.group(3) is None:
+                        suffix = re.fullmatch(r"(.+)@(en-us|en-gb)", value)
+                        if suffix:
+                            value, publisher_language = suffix.groups()
                     if publisher_language is not None:
                         language = publisher_language.lower()
                         rule = "publisherLanguageTag"
@@ -11091,7 +11096,22 @@ def _read_lc_external_target_endpoints(
                     continue
                 seen.add(key)
                 selected.append(row)
-            language_rules = {row[3] for row in rows}
+            if targets[resource] == "getty-aat" and len(selected) == 2:
+                # Check the two publisher spellings independently of the registry reader.
+                first, second = sorted(selected, key=lambda row: row[2])
+                if (
+                    first[2] == "en"
+                    and second[2] in {"en-us", "en-gb"}
+                    and (
+                        first[1] == second[1]
+                        or (
+                            resource == "http://vocab.getty.edu/aat/300312159"
+                            and (first[1], second[1]) == ("IEEE 802.11", "IEEE 80211")
+                        )
+                    )
+                ):
+                    selected = [(second[0], first[1], *second[2:])]
+            language_rules = {row[3] for row in selected}
             if len(language_rules) != 1 or not selected:
                 raise ValueError(f"{spec.name} endpoint language evidence differs: {resource}")
             native = {
@@ -11102,14 +11122,14 @@ def _read_lc_external_target_endpoints(
                         "languageDeterminedBy": rule,
                         "lineNumber": line_number,
                         "nativeStatement": native_statement,
-                        "publisherLanguageTagPresent": False,
+                        "publisherLanguageTagPresent": rule == "publisherLanguageTag",
                         "publisherPredicateIri": _LC_AUTHORITATIVE_LABEL,
                         "sourceRecordDigest": digest,
                         "value": value,
                     }
                     for line_number, value, language, rule, digest, native_statement in rows
                 ],
-                "publisherLanguageTagPresent": False,
+                "publisherLanguageTagPresent": "publisherLanguageTag" in language_rules,
                 "targetVocabulary": targets[resource],
             }
             digests = [row[4] for row in rows]

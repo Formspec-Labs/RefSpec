@@ -31,7 +31,7 @@ function Scope() {
   const kinds: [kind: string, counts: [href: string, n: number, one: string, more?: string][]][] = [
     ['Agencies', [[url.list('agency'), size('agency'), 'agency', 'agencies']]],
     ['Laws & U.S. Code', [[url.list('law'), size('law'), 'law'], [url.list('usc'), size('usc'), 'section']]],
-    ['Federal Regulations', [[url.list('cfr'), size('cfr'), 'CFR part']]],
+    ['Code of Federal Regulations', [[url.list('cfr'), size('cfr'), 'part']]],
     ['Subjects & Codes', [[url.list('fr-topic'), size('fr-topic'), 'subject'], ['/lists/?in=codes', codes, 'code']]],
   ];
   return (

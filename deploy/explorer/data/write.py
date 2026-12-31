@@ -4,6 +4,7 @@ import gzip
 import re
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from heapq import nsmallest
 
 import numpy as np
 import orjson
@@ -128,6 +129,22 @@ def law_riders(row):
     return riders - whole
 
 
+# Familiar subjects from the house. Only feature a part while it is in force.
+CFR_EXAMPLES = ("16-1512", "21-1030", "16-1507", "21-135", "7-1215", "47-79", "16-1750", "7-1214")
+
+
+def examples(name, found, records, number):
+    if name == "cfr":
+        featured = [
+            i
+            for part in CFR_EXAMPLES
+            if (i := records.keys.get(f"cfr/{part}")) is not None and not records.rows[i].get("status")
+        ]
+        if featured:
+            return featured
+    return nsmallest(8, found, key=number.get)
+
+
 def write(records, lists, sources, out, meta):
     rows = records.rows
     links = join_links(records)
@@ -235,7 +252,11 @@ def write(records, lists, sources, out, meta):
         secondary = riders.union(row.get("partof", ())) - primary
         # A Federal Register short name can conflict with the same Regulations.gov code.
         # Keep the agency searchable, but let the code's own record lead.
-        if row["list"] == "agency" and row["code"] and (records.key(i), f"regsgov/{row['code']}") in records.blocked_pairs:
+        if (
+            row["list"] == "agency"
+            and row["code"]
+            and (records.key(i), f"regsgov/{row['code']}") in records.blocked_pairs
+        ):
             primary.discard(row["code"])
             secondary.add(row["code"])
         part = row.get("part") or ""
@@ -340,7 +361,7 @@ def write(records, lists, sources, out, meta):
             "count": len(found), "pages": pages, "roots": len(roots),
             "parts": len({rows[i].get("part") for i in found}) if name in GROUPED else 0,
             "defined": sum(bool(rows[i].get("about")) for i in found),
-            "best": [[rows[i]["local"], rows[i]["label"], rows[i]["code"]] for i in sorted(found, key=number.get)[:8]],
+            "best": [[rows[i]["local"], rows[i]["label"], rows[i]["code"]] for i in examples(name, found, records, number)],
         })  # fmt: skip
     for job in todo:
         job.result()
