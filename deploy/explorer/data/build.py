@@ -28,7 +28,6 @@ from agrovoc_links import AGROVOC_EVIDENCE_FILES
 from cfr import AGENCIES, PARTS, REUSED, SUBJECTS, read_rows
 from extra import (
     ARCHIVES_DATE,
-    HISTORY,
     PACKAGE,
     read_authorities,
     read_closures,
@@ -78,6 +77,7 @@ from write import FORMAT, MANIFEST_FILE, write
 from writers import EVIDENCE, read_writers
 
 from refspec import section_laws
+from refspec.atlas.agency_history import HISTORY_FILES
 from refspec.civic import counties_roster
 from refspec.civic.counties import read_county_roster, read_state_roster
 from refspec.registry import executive_orders, omb_inventory
@@ -246,6 +246,7 @@ def graduated_source_paths() -> list[Path]:
     """Shared Python sources that affect the files served by Explorer."""
     return [
         PACKAGE / "text_norm.py",
+        PACKAGE / "atlas/agency_history.py",
         *sorted((PACKAGE / "civic").glob("*.py")),
         PACKAGE / "section_laws.py",
         PACKAGE / "subdivided_headings.py",
@@ -296,7 +297,7 @@ def build_version(pins, without):
         ACT_NAMES,
         SHORT_TITLES,
         CREDITS,
-        *sorted(HISTORY.glob("*.json")),
+        *(PACKAGE / path for path, _ in HISTORY_FILES),
         *sorted((PACKAGE / executive_orders.RESOURCE).glob("*.tsv")),
         PACKAGE / omb_inventory.AGENCY_RESOURCE,
         PACKAGE / section_laws.RESOURCE,

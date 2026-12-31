@@ -12,6 +12,7 @@ from write import MANIFEST_FILE
 
 GRADUATED_SOURCES = (
     "src/refspec/text_norm.py",
+    "src/refspec/atlas/agency_history.py",
     "src/refspec/section_laws.py",
     "src/refspec/subdivided_headings.py",
     "src/refspec/civic/__init__.py",

@@ -1,10 +1,13 @@
+import hashlib
 import json
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from refspec.atlas.agency_history import agency_history
 from refspec.atlas.v3_source_data import canonical_digest
 from tools import record_agency_history_terminations as terminations
+
+LITERACY = Path(__file__).resolve().parents[1] / "research/evidence/agency-history-2026-12-31"
 
 
 def test_doe_rename_and_symbol_are_dated_separately():
@@ -58,8 +61,7 @@ def test_literacy_institute_closed_before_its_authorizing_law_was_repealed():
     (fact,) = agency_history(348, as_of=date(2010, 9, 30))
     assert (fact["kind"], fact["effective"], fact["recipient"]) == ("termination", "2010-09-30", None)
     assert (fact["repeal"]["enacted"], fact["repeal"]["effective"]) == ("2014-07-22", "2015-07-01")
-    path = Path(__file__).resolve().parents[1] / "research/evidence/agency-history-2026-12-31/termination-claims.json"
-    (claim,) = json.loads(path.read_text())["claims"]
+    (claim,) = json.loads((LITERACY / "termination-claims.json").read_text())["claims"]
     assert claim.pop("claim_digest") == fact["reviewedClaim"] == canonical_digest(claim)
     assert fact["agency"] == claim["origin"]["fr_id"]
     for field in ("kind", "effective", "scope", "recipient"):
@@ -70,3 +72,27 @@ def test_literacy_institute_closed_before_its_authorizing_law_was_repealed():
         (fact["repeal"]["source"], claim["repeal"]["source"]),
     ):
         assert source == {"url": evidence["source_locator"], "sha256": evidence["source_digest"]}
+
+
+def test_literacy_sources_are_accounted_for_and_the_code_note_verifies_offline():
+    manifest = json.loads((LITERACY / "manifest.json").read_text())
+    (claim,) = json.loads((LITERACY / "termination-claims.json").read_text())["claims"]
+    sources = [claim["source"], claim["context"], claim["repeal"]["source"]]
+    captured = manifest["retained"] + manifest["pinned_not_retained"]
+    assert len(captured) == len(sources)
+    assert {item["url"]: item["sha256"] for item in captured} == {
+        source["source_record_id"]: source["source_digest"] for source in sources
+    }
+    for item in captured:
+        assert item["http_status"] == 200 and item["bytes"] > 0
+        assert datetime.fromisoformat(item["fetched_at"]).date() == date(2026, 12, 31)
+        assert item["url"].endswith("/" + item["file"])
+    for item in manifest["pinned_not_retained"]:
+        assert item["not_in_git"] and not (LITERACY / item["file"]).exists()
+    (note,) = manifest["retained"]
+    path = LITERACY / note["file"]
+    data = path.read_bytes()
+    assert note["url"] == claim["context"]["source_locator"]
+    assert len(data) == note["bytes"]
+    assert "sha256:" + hashlib.sha256(data).hexdigest() == note["sha256"]
+    assert claim["context"]["native_payload"]["text"] in terminations._text(path)

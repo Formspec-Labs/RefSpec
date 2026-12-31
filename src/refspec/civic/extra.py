@@ -7,6 +7,7 @@ from collections import Counter
 from csv import DictReader
 from urllib.parse import urlsplit
 
+from refspec.atlas.agency_history import reviewed_facts
 from refspec.civic.cfr import INDEX, PARTS, REPO_ROOT, REUSED, SUBJECTS, read_rows
 from refspec.civic.laws import law_address, section_order, sections_between
 from refspec.civic.pages import Pages
@@ -29,7 +30,6 @@ ARCHIVES_DATE = "2026-12-27"
 RUNS = "Office of Information and Regulatory Affairs"
 STARTS = "The number starts with this agency's code. Another agency may have taken the form over before or since."
 MATCHED = "RefSpec, one reader"
-HISTORY = REPO_ROOT / "src/refspec/resources/agency_history"
 PACKAGE = REPO_ROOT / "src/refspec"
 
 
@@ -568,12 +568,11 @@ def read_closures(records):
     if "agency" not in records.lists:
         return
     agencies = {row["x"]["fr"]: row for row in records.rows if row["list"] == "agency"}
-    for path in sorted(HISTORY.glob("*.json")):
-        for fact in json.loads(path.read_text())["facts"]:
-            if fact["kind"] == "termination" and fact["recipient"] is None:
-                row = agencies[fact["agency"]]
-                row["x"]["closed"] = [fact["effective"], fact["scope"], fact["source"]["url"]]
-                row["status"] = row["status"] or "Closed"
+    for fact in reviewed_facts():
+        if fact["kind"] == "termination" and fact["recipient"] is None:
+            row = agencies[fact["agency"]]
+            row["x"]["closed"] = [fact["effective"], fact["scope"], fact["source"]["url"]]
+            row["status"] = row["status"] or "Closed"
 
 
 INITIALS = re.compile(
