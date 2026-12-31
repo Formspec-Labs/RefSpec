@@ -1,18 +1,18 @@
 # Vendored dependencies
 
-SpicyDocs commit `589d324358ca158334eb87df97159f9c8e574c3c` supplies all three
+SpicyDocs commit `ddc0582885447f49e24644a2ff9cc5731e58beea` supplies all three
 wheels, built with `SOURCE_DATE_EPOCH=1700000000`.
 
-- `spicy_docs-0.85.0+readers.20261231.4-py3-none-any.whl`
-  SHA-256: `57e3994d1c0c5e28ea0b64d526924f843dd77332a4c4754587425f4af17421b0`.
-- `spicy_docs_citations-1.2.3+ss.kew8.20261231.4-py3-none-any.whl`
-  SHA-256: `4d105405c875c6bba585388c2c314a09947ccbbec4441f63b230a67a3baa09f8`.
-- `spicy_docs_persons-0.1.7-py3-none-any.whl`
-  SHA-256: `d6fe74e68b5ebabcaeb3ee06e3a1fb92421e25754bc9e2dfde4c78e6906faf8d`.
+- `spicy_docs-0.85.0+readers.20261231.5-py3-none-any.whl`
+  SHA-256: `257bf3f5c2520a61c91d89b83055ab7d76a737eb446e5f81c9154af692107a89`.
+- `spicy_docs_citations-1.2.3+ss.kew8.20261231.5-py3-none-any.whl`
+  SHA-256: `5ba72621e38d576307653667287ef596b843991bb023bbcd4e485aad8094e75a`.
+- `spicy_docs_persons-0.1.8-py3-none-any.whl`
+  SHA-256: `33cd06677c3eaed802f3a02740c2ea74df4208109f32748ce879a0ebd02d3540`.
 
-The citation reader checks executive order dates and recognizes labeled
-Federal Register document numbers. Unified Agenda receipts now include
-`register_documents`, which supplies the month names for those date checks.
+The citation reader distinguishes court case numbers from Federal Register
+document numbers. Unified Agenda receipts track the updated `_common` and
+`register_documents` modules.
 
 RefSpec selects the `acquisition` and `pdf-pypdf` extras. The uv overrides
 select Rulespec Artifacts 1.1.4 and the citation wheel above. SpicyEntities
