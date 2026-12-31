@@ -381,6 +381,21 @@ test('connect does not report an included common section as left out, and onlyCo
   }
 });
 
+test('a closed agency gives its end date once and keeps the explanation and source', async (t) => {
+  const server = await uiServer(t);
+  const { answerFor, Details } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');
+  const scope = 'The America COMPETES Act removed the law that had created it.';
+  const source = 'https://www.govinfo.gov/content/pkg/STATUTE-121/pdf/STATUTE-121-Pg572.pdf';
+  const item = { l: 0, k: 'technology-administration', n: 'Technology Administration', s: 'Closed',
+    x: { closed: ['2007-08-09', scope, source] } } as Item;
+  const props = { item, list: { slug: 'agency' } as List, edges: [], past: null, ended: true };
+  const details = Details(props);
+  assert.equal(textOf(answerFor(props).content), 'It ended on Aug 9, 2007.');
+  assert.doesNotMatch(textOf(details), /Aug 9, 2007/);
+  assert.ok(textOf(details).includes(scope));
+  assert.equal(findNodes(details, (v) => v.type === 'a' && v.props.href === source).length, 1);
+});
+
 test('a law named by a later act says so, and a title that GovInfo may have cut off is not called full', async (t) => {
   const server = await uiServer(t);
   const { answerFor, mayBeCut } = await server.ssrLoadModule('/src/record.tsx') as typeof import('./src/record.tsx');

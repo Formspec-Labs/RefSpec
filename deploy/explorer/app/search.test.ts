@@ -365,6 +365,10 @@ test('FromHouse never emits an empty stop box or nests inside a scoped single-li
   });
   const base = { compound: null, hasLive: false, onLive: () => {} };
 
+  const miss = load.SearchContents({ ...base, q: 'zzqx', found: { ...emptyFound(''), missing: ['zzqx'] } });
+  const [stop] = findNodes(miss, isStop);
+  assert.match(textOf(stop), /Nothing here says “zzqx”\.Check the spelling or try another word\./);
+
   // Unscoped question matching a house object: renders FromHouse, zero stop boxes, zero empty paragraphs.
   const asked = load.SearchContents({ ...base, q: 'is popcorn regulated', found: emptyFound('') });
   assert.equal(findNodes(asked, isFromHouse).length, 1);
@@ -392,6 +396,7 @@ test('FromHouse never emits an empty stop box or nests inside a scoped single-li
   assert.equal(findNodes(plainWithTries, isFromHouse).length, 1);
   const [stopWithTries] = findNodes(plainWithTries, isStop);
   assert.ok(stopWithTries);
+  assert.doesNotMatch(textOf(stopWithTries), /Check the spelling/);
   assert.equal(findNodes(stopWithTries, isFromHouse).length, 0);
   assert.equal(findNodes(stopWithTries, (v) => v.props.class === 'note').length, 0);
 });

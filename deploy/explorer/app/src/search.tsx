@@ -321,6 +321,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
               {list ? <p>Nothing in this list says “{q}”.</p> :
                 !thing && <p>No {scope && 'U.S. Civic Core '}record has every word of “{q}”{absent.length > 0 && `. Nothing here says ${absent.map((w) => `“${w}”`).join(' or ')}`}.</p>}
               {showTries && <p>{words.length ? <Tries tries={words} /> : <OneThing />}</p>}
+              {!showTries && !only && <p>Check the spelling or try another word.</p>}
               {only && <p><a href={url.search(q)}>Search every list</a></p>}
             </div>
           )}
