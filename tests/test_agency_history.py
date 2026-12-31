@@ -51,3 +51,22 @@ def test_reviewed_claims_rederive_through_canonical_digest():
     planted = dict(claims[0], effective="2004-09-30")
     planted.pop("claim_digest")
     assert canonical_digest(planted) != facts[0]["reviewedClaim"]
+
+
+def test_literacy_institute_closed_before_its_authorizing_law_was_repealed():
+    assert agency_history(348, as_of=date(2010, 9, 29)) == []
+    (fact,) = agency_history(348, as_of=date(2010, 9, 30))
+    assert (fact["kind"], fact["effective"], fact["recipient"]) == ("termination", "2010-09-30", None)
+    assert (fact["repeal"]["enacted"], fact["repeal"]["effective"]) == ("2014-07-22", "2015-07-01")
+    path = Path(__file__).resolve().parents[1] / "research/evidence/agency-history-2026-12-31/termination-claims.json"
+    (claim,) = json.loads(path.read_text())["claims"]
+    assert claim.pop("claim_digest") == fact["reviewedClaim"] == canonical_digest(claim)
+    assert fact["agency"] == claim["origin"]["fr_id"]
+    for field in ("kind", "effective", "scope", "recipient"):
+        assert fact[field] == claim[field]
+    for source, evidence in (
+        (fact["source"], claim["source"]),
+        (fact["contextSource"], claim["context"]),
+        (fact["repeal"]["source"], claim["repeal"]["source"]),
+    ):
+        assert source == {"url": evidence["source_locator"], "sha256": evidence["source_digest"]}

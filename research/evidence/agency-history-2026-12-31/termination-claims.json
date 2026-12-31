@@ -1,0 +1,49 @@
+{
+  "format": "refspec-agency-history-claims/1",
+  "claims": [
+    {
+      "kind": "termination",
+      "origin": {
+        "fr_id": 348,
+        "resource_iri": "urn:ref:federal-register-agency:348",
+        "name": "National Institute for Literacy"
+      },
+      "effective": "2010-09-30",
+      "recipient": null,
+      "scope": "The Department of Education took over the Institute’s adult education and literacy services. Congress later repealed the law that established the Institute (20 U.S.C. § 9252). The repeal took effect on July 1, 2015.",
+      "source": {
+        "source_record_id": "https://www.archives.gov/files/records-mgmt/rcs/schedules/independent-agencies/rg-0220/n1-220-95-014_sf115.pdf",
+        "source_locator": "https://www.archives.gov/files/records-mgmt/rcs/schedules/independent-agencies/rg-0220/n1-220-95-014_sf115.pdf",
+        "source_digest": "sha256:28cc33488e46ea802ab3104fa6d842c2743c7aef49e1d9121111539a49098a49",
+        "native_payload": {
+          "locator": "National Archives, N1-220-95-014, p. 1",
+          "text": "The National Institute for Literacy (NIFL) closed on September 30, 2010"
+        }
+      },
+      "context": {
+        "source_record_id": "https://www.govinfo.gov/content/pkg/USCODE-2024-title20/html/USCODE-2024-title20-chap73-subchapI-partA-subpart4-sec9251.htm",
+        "source_locator": "https://www.govinfo.gov/content/pkg/USCODE-2024-title20/html/USCODE-2024-title20-chap73-subchapI-partA-subpart4-sec9251.htm",
+        "source_digest": "sha256:1e826a8f8626c781681857d01f67aca6226521ca02939c1686bd326e8a742282",
+        "native_payload": {
+          "locator": "20 U.S.C. §§ 9251–9253 (2024), section 9252 and Effective Date of Repeal",
+          "text": "Repeal effective on the first day of the first full program year after July 22, 2014 (July 1, 2015)"
+        }
+      },
+      "repeal": {
+        "enacted": "2014-07-22",
+        "effective": "2015-07-01",
+        "source": {
+          "source_record_id": "https://www.govinfo.gov/content/pkg/PLAW-113publ128/html/PLAW-113publ128.htm",
+          "source_locator": "https://www.govinfo.gov/content/pkg/PLAW-113publ128/html/PLAW-113publ128.htm",
+          "source_digest": "sha256:45c1430a6b71795f75c20490a462a0f6b7f22e2c262ae94f7059f2165358e9e4",
+          "native_payload": {
+            "locator": "Workforce Innovation and Opportunity Act, Pub. L. 113-128, §§ 506(a), 511(a), 128 Stat. 1703–1705",
+            "text": "The Workforce Investment Act of 1998 (29 U.S.C. 2801 et seq.) is repealed."
+          }
+        }
+      },
+      "decision": "The National Archives dates the closure and the transfer of services. The transfer did not rename the Institute. The Code dates the later repeal of its statutory authority.",
+      "claim_digest": "sha256:aef74cd7b58a9d11bca9ddbca48872700c77e861abbc19b3623582b85ea23417"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ from typing import Any
 _FACTS = (
     ("resources/agency_history/2026-11-30.json", "b7e5ab314434b2eb1f8443ed1b623cf875c0b5db088b03f449f1de6d6fced028"),
     ("resources/agency_history/2026-12-05.json", "543b552a66862b0c22877495640fd9fe6538b54f698a10826c2132749267c902"),
+    ("resources/agency_history/2026-12-31.json", "23c5e825624a2df64248966c9c5e470c796906ede8dd8675d3fc323593b5d5c8"),
 )
 
 

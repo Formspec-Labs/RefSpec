@@ -4,8 +4,9 @@ import gzip
 import json
 
 import pytest
-from plain import INTERNAL, citation, event_key, name_note, notes, speak, speak_in, status
-from read import DEFINITIONS, ROOT
+from extra import read_closures
+from plain import INTERNAL, citation, event_key, name_note, notes, speak, speak_in, speak_plainly, status
+from read import DEFINITIONS, ROOT, Records
 from write import MANIFEST_FILE, pack
 
 
@@ -124,3 +125,20 @@ def test_a_renamed_agency_was_not_replaced():
     )
     assert status("new", {"events": [event]}, None) is None
     assert status("mines", {"ended": "It ended."}, None) == "Closed"
+
+
+def test_literacy_institute_is_closed_despite_the_registers_present_tense():
+    records = Records()
+    roster = ROOT / "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json"
+    for agency in json.loads(roster.read_text()):
+        records.add(
+            "agency", agency["slug"], agency["name"], about=agency["description"], status=None, x={"fr": agency["id"]}
+        )
+    read_closures(records)
+    speak_plainly(records)
+    institute = records.at("agency/national-institute-for-literacy")
+    assert institute["status"] == "Closed"
+    date, scope, url = institute["x"]["closed"]
+    assert date == "2010-09-30" and url.startswith("https://www.archives.gov/")
+    assert "20 U.S.C. § 9252" in scope and "July 1, 2015" in scope
+    assert not records.at("agency/education-department")["status"]

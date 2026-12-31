@@ -28,6 +28,7 @@ from agrovoc_links import AGROVOC_EVIDENCE_FILES
 from cfr import AGENCIES, PARTS, REUSED, SUBJECTS, read_rows
 from extra import (
     ARCHIVES_DATE,
+    HISTORY,
     PACKAGE,
     read_authorities,
     read_closures,
@@ -295,6 +296,7 @@ def build_version(pins, without):
         ACT_NAMES,
         SHORT_TITLES,
         CREDITS,
+        *sorted(HISTORY.glob("*.json")),
         *sorted((PACKAGE / executive_orders.RESOURCE).glob("*.tsv")),
         PACKAGE / omb_inventory.AGENCY_RESOURCE,
         PACKAGE / section_laws.RESOURCE,

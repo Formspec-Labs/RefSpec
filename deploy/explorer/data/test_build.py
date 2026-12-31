@@ -53,6 +53,7 @@ def test_version_includes_every_graduated_source():
         *CENSUS_INPUTS,
         "research/evidence/law-names-and-house-rules-2026-12-29/short-titles.tsv.xz",
         "research/evidence/law-names-and-house-rules-2026-12-29/credits.tsv.xz",
+        "src/refspec/resources/agency_history/2026-12-31.json",
     ),
 )
 def test_one_changed_source_byte_changes_the_explorer_version(monkeypatch, source):
