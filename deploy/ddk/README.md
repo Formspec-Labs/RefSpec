@@ -9,8 +9,13 @@ connected datasets. A DDK client can also follow a key to matching records with
 ## What the 56-table catalog covers
 
 - [The US civic core release](https://data.spicygov.ai/refspec/releases/abe73d03fd798e9acd3a49339a69c63b68d1528a889b24f97024cd08626d154c/release.json)
-  supplies Agency Registry View 1.9 and the SQLite vocabulary pack. DDK reads
-  the original agency Parquet files in place. The vocabulary export restores
+  supplies Agency Registry View 1.9 and the SQLite vocabulary pack. DDK writes separate
+  ZSTD Parquet files with page indexes. Fiscal row locators point to the USAspending
+  CSV and keep the original data row number. Agency histories use reader wording
+  and retain their evidence. On `agency-projection`, use `fr_resource` to join
+  to the Federal Register, directly or through a unique same-agency link. The
+  original `org` stays available. The join leaves out the conflicting NSA match
+  and codes with no approved counterpart. The vocabulary export restores
   full resource, label, source and statement identifiers from the pack.
   The **Vocabulary mappings** preset selects mapping assertions. Derived
   relations retain their own type and rule. `CrossRingRelationAssertion` rows

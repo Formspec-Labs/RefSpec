@@ -104,7 +104,9 @@ TABLES = {
             " matches were reviewed. Codes with no match are in Agency codes without a match."
         ),
         row="One agency code and the agency it was matched to.",
-        technical_notes="One Regulations.gov agency code and its reviewed counterpart, relation and evidence.",
+        technical_notes="One Regulations.gov code and its reviewed counterpart. Join on `fr_resource` for a direct or unique "
+        "same-agency match in the Federal Register. The registry’s NSA match conflicts with the agency name "
+        "on Regulations.gov, so this join leaves it out.",
         keys="source_value",
     ),
     "agency-projection-unresolved": Table(
@@ -337,7 +339,7 @@ TABLES = {
         title="U.S. Code sections by year, 1994 to 2024",
         description=(
             "Which section numbers were in force in each yearly edition of the U.S. Code from 1994 to 2024. The "
-            "text isn't included."
+            "text isn't included. Appendix numbers are separate from main-text section numbers."
         ),
         row="One section in one yearly edition.",
         technical_notes="One live section in a 1994–2024 annual edition, with title and appendix flag.",
@@ -369,15 +371,17 @@ TABLES = {
         title="U.S. Code sections that hold each law",
         description=(
             "Links each law to the U.S. Code sections that hold its text or a note about it, also when the text was "
-            "later moved to a new number. Each row says whether the text has since been repealed."
+            "later moved to a new number. Check the section’s current status separately."
         ),
         row="One part of one law and one section of the U.S. Code.",
         technical_notes=(
             "Table III and the House's classification tables, read against the Code of release point 119-102. `link` "
             "is `section` for the section's text, `note` for a note under it, and `moved` for text carried over when "
             "its title was rewritten. `table_status` is the table's own remark, such as `Rep.` for repealed or `Elim.` "
-            "for eliminated, and is empty for text in force. A range is spread over the sections between its ends. A "
-            "section whose source credit names only younger laws is left out. For moved text, `former_section_went_to` "
+            "for eliminated. A blank means no remark, even for a section that is no longer current. RefSpec adds "
+            "`removed by this law` for six entries the House marked repealed or omitted. A range covers the "
+            "sections between its ends. "
+            "A section whose source credit names only younger laws is left out. For moved text, `former_section_went_to` "
             "counts the places that took over the old section. Above 1, this section may hold other words of it."
         ),
         keys="",
@@ -458,7 +462,8 @@ TABLES = {
         title="Laws behind each part of the regulations",
         description=(
             "The laws, U.S. Code sections and executive orders that each part of the federal regulations gives as its "
-            "authority. Each row says whether the part names the source itself or RefSpec worked it out."
+            "authority. Filter on `basis = 'cited'` for direct citations. A section inside a cited range "
+            "may have no separate mention in the note."
         ),
         row="One part and one law, section or order. Only one of the three is filled.",
         technical_notes=(
@@ -615,13 +620,13 @@ TABLES = {
         title="Agency codes in form control numbers",
         description=(
             "The four digits that start a form's control number, with the office each stands for and the matching "
-            "Federal Register agency. An AI model made the matches by name, and no person has approved each one."
+            "Federal Register agency. See `match_basis` for how RefSpec matched each code."
         ),
         row="One agency code.",
         technical_notes=(
             "The code list of the Office of Information and Regulatory Affairs. `agency` is a Federal Register slug, and "
             "`agency_is` says whether it is the same office or the agency responsible for its work. Both are empty "
-            "for a code that no control number uses, and for four codes that the Federal Register has no agency for."
+            "when the code is unused or has no Federal Register match. Those rows also have no `match_basis`."
         ),
         keys="agency_code",
     ),
@@ -695,7 +700,7 @@ DERIVED_TABLES = (
         if name.startswith("atlas-") or name in {"agency-anchors", "identifier-definitions", *SCHEMAS}
     }
     | MODEL_TABLES
-    | {"naics-hierarchy"}
+    | {"naics-hierarchy", PROJECTION, "agency-registry-events"}
 )
 DERIVED_TABLES |= COURTS_NOS_DERIVED_TABLES
 PRESETS = [
@@ -703,7 +708,7 @@ PRESETS = [
         "id": "epa",
         "title": "Environmental Protection Agency",
         "dataset": PROJECTION,
-        "columns": ["source_value", "pref_label", "org", "relation", "basis"],
+        "columns": ["source_value", "pref_label", "org", "fr_resource", "relation", "basis"],
         "filters": [{"column": "source_value", "op": "eq", "value": "EPA"}],
         "limit": 5,
     },
@@ -810,7 +815,7 @@ CONCEPT = {
     (ORG, "slug"): FR_AGENCY,
     # Registry IRIs and Federal Register slugs are different keys.
     (ORG, "resource_iri"): FR_RESOURCE,
-    (PROJECTION, "org"): FR_RESOURCE,
+    (PROJECTION, "fr_resource"): FR_RESOURCE,
     ("agency-anchors", "resource_iri"): FR_RESOURCE,
     ("agency-registry-aliases", "fr_resource"): FR_RESOURCE,
     ("agency-registry-bridges", "subject"): FR_RESOURCE,
@@ -923,6 +928,16 @@ INDUSTRY_COLUMNS = {
     "source_sha256": "SHA-256 digest of the verified source workbook.",
 }
 COLUMNS = {
+    PROJECTION: {
+        "org": "Original agency identifier in the registry. It can come from a different roster.",
+        "fr_resource": "Federal Register identifier, either directly from org or through one sameEntityAs bridge.",
+    },
+    "omb-agency-codes": {
+        "match_basis": "How the agency match was made. Empty if there is no match.",
+    },
+    "law-code-sections": {
+        "table_status": "House remark or RefSpec’s ‘removed by this law’. Blank says nothing about current status.",
+    },
     "civic-hub-policy-spine": {
         "candidate_id": "Unique pair identifier in the December 2026 review.",
         "source_scheme": "Vocabulary that supplied the policy term or organization.",
@@ -1057,11 +1072,24 @@ def spicyentities_target(peer_catalog=None):
 
 
 def relationship(
-    source, field, target, key, meaning, peer=None, cardinality="many_to_one", target_when=None, *, required=False
+    source,
+    field,
+    target,
+    key,
+    meaning,
+    peer=None,
+    cardinality="many_to_one",
+    target_when=None,
+    *,
+    source_when=None,
+    required=False,
 ):
     def endpoint(name, fields):
         return {"dataset": name, "paths": [[{"field": f}] for f in fields.split()]}
 
+    origin = endpoint(source, field)
+    if source_when:
+        origin["when"] = dict(source_when)
     dest = endpoint(target, key)
     if target_when:
         dest["when"] = dict(target_when)
@@ -1069,7 +1097,7 @@ def relationship(
         dest["catalog"] = peer
     return {
         "id": f"urn:refspec:rel:{source}:{field.replace(' ', '-')}:{peer or 'local'}:{target}",
-        "source": endpoint(source, field),
+        "source": origin,
         "target": dest,
         "match": "equal",
         "cardinality": cardinality,
@@ -1107,7 +1135,7 @@ def relationships(peer_catalogs=None):
         yield relationship("fr-topic-entity-links", field, CONCEPTS, "resource", meaning)
     for table, field in [
         (ORG, "parent"),
-        (PROJECTION, "org"),
+        (PROJECTION, "fr_resource"),
         ("agency-registry-aliases", "fr_resource"),
         ("agency-registry-bridges", "subject"),
         ("agency-registry-current-successors", "original"),
@@ -1141,21 +1169,20 @@ def relationships(peer_catalogs=None):
         CONCEPTS, "scheme", "atlas-schemes", "scheme", "Open the vocabulary that contains this resource."
     )
     for source, field in [("atlas-labels", "resource"), ("atlas-relations", "subject"), ("atlas-relations", "object")]:
-        yield relationship(source, field, CONCEPTS, "resource", f"Open the {field} in the referenced vocabulary.")
+        yield relationship(
+            source,
+            field,
+            CONCEPTS,
+            "resource",
+            f"Open the {field} in the referenced vocabulary.",
+            required=source == "atlas-relations",
+        )
     yield relationship(
         CONCEPTS,
         "resource",
         "atlas-labels",
         "resource",
         "Read labels in the available languages.",
-        cardinality="one_to_many",
-    )
-    yield relationship(
-        CONCEPTS,
-        "resource",
-        "atlas-relations",
-        "subject",
-        "Inspect outgoing assertions and crosswalks.",
         cardinality="one_to_many",
     )
     yield relationship(
@@ -1171,8 +1198,10 @@ def relationships(peer_catalogs=None):
         "title section",
         "usc-oracle-sections",
         "title section",
-        "Find the same section number in the current U.S. Code. Repealed and renumbered sections have no match.",
+        "Find the same main-text section number at release 119-102, including repealed or renumbered entries. "
+        "A reused number can refer to different text.",
         cardinality="many_to_many",
+        source_when={"field": "appendix", "equals": False},
     )
     yield relationship(
         "usc-popular-names",
@@ -1198,7 +1227,7 @@ def relationships(peer_catalogs=None):
         ("usc-section-references", "cited_title cited_section", "usc-section-names", "title section", "Open the cited section."),
         ("cfr-part-authorities", "cfr_title cfr_part", "cfr-parts", "cfr_title cfr_part", "Open the part."),
         ("cfr-part-authorities", "law", "laws", "law", "Open the law that the part rests on."),
-        ("cfr-part-authorities", "usc_title usc_section", "usc-section-names", "title section", "Open the U.S. Code section that the part rests on."),
+        ("cfr-part-authorities", "usc_title usc_section", "usc-section-names", "title section", "Open the section. Filter on basis = 'cited' for direct citations. Other sections can fall inside a cited range."),
         ("cfr-part-authorities", "executive_order", "executive-orders", "executive_order", "Open the executive order that the part rests on."),
         ("executive-order-changes", "later_order", "executive-orders", "executive_order", "Open the later order."),
         ("executive-order-changes", "earlier_order", "executive-orders", "executive_order", "Open the order that was changed or ended."),
@@ -1498,7 +1527,7 @@ MATCHED_BY_MODELS = {
 }
 MATCHED_BY_ONE = {
     "summary": "An AI model matched the codes to the Federal Register's agencies.",
-    "details": "One Claude model matched them by name and read each match against both lists. No person approved each match.",
+    "details": "One Claude model made the initial matches by name. See match_basis for corrections. No person approved each match.",
 }
 
 MATCHED_HEADINGS = {
@@ -1585,12 +1614,42 @@ def _source_record(spec: dp.ExternalTableSpec) -> dict:
 
 
 def discovery_extension(tables: list[dp.ExternalTableSpec], *, root: Path = ROOT, require_all: bool = False) -> dict:
-    return apply_review(
+    discovery = apply_review(
         [_source_record(spec) for spec in tables],
         root=root,
         require_all=require_all,
         reviewed_additions=COURTS_NOS_TERMS,
     )
+    # D36 covers the full Atlas. Scope its examples to the selected civic pack,
+    # retaining the review hold, both scopes, links and the packaging-only grant.
+    for record in discovery["records"]:
+        if record["target"]["definition"]["object"] in {"atlas-schemes", CONCEPTS, "atlas-labels", "atlas-relations"}:
+            hold, upstream, packaging = record["terms"]
+            record["terms"] = [
+                hold,
+                upstream
+                | {
+                    "label": "Check each vocabulary’s reuse terms. Free Law Project has not stated "
+                    "reuse terms for the CourtListener courts in this pack."
+                },
+                packaging,
+            ]
+            record["cautions"] = [
+                {
+                    "summary": "Check each vocabulary before redistribution.",
+                    "details": "Use the scheme and source release to identify the publisher. "
+                    "RefSpec’s CC BY license covers its packaging and original metadata only.",
+                }
+            ]
+            record["unknowns"] = [
+                *COURTS_NOS_UNKNOWNS["courtlistener-courts"],
+                {
+                    "fact": "Redistribution clearance",
+                    "reason": "Check each scheme and release with its publisher. "
+                    "The CourtListener courts have no explicit dataset reuse license.",
+                },
+            ]
+    return discovery
 
 
 def discovery_record(spec: dp.ExternalTableSpec) -> dict:

@@ -233,6 +233,11 @@ def write(records, lists, sources, out, meta):
         riders = law_riders(row) - primary if row["list"] == "law" else set()
         primary.update(a[0] for a in row["alts"] if a[0] not in riders)
         secondary = riders.union(row.get("partof", ())) - primary
+        # A Federal Register short name can conflict with the same Regulations.gov code.
+        # Keep the agency searchable, but let the code's own record lead.
+        if row["list"] == "agency" and row["code"] and (records.key(i), f"regsgov/{row['code']}") in records.blocked_pairs:
+            primary.discard(row["code"])
+            secondary.add(row["code"])
         part = row.get("part") or ""
         preferred, other = set(), set(tokens(part.removeprefix("under "))) if part and part != SUBDIVISION else set()
         for marker, names, words in (("=", primary, preferred), ("~", secondary, other)):

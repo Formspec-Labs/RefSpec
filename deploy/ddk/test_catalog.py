@@ -32,6 +32,7 @@ from catalog import (
 )
 from civic_lists import FR_TOPIC_PREFIX, PSC_WORKBOOK, committed_civic_tables, source_directory, write_civic_tables
 from courts_nos_tables import COURTS_NOS_CAUTIONS, COURTS_NOS_TERMS, COURTS_NOS_UNKNOWNS
+from ddk.catalog_access import endpoint_matches_row
 from ddk.catalog_delivery import load_catalog_artifacts
 from publish import R2, stage_data
 from publisher_discovery import (
@@ -44,8 +45,9 @@ from publisher_discovery import (
 from publisher_discovery import (
     ROOT as DDK_ROOT,
 )
-from sources import PEERS, ROOT, digest, pinned
+from sources import PEERS, ROOT, digest, pinned, with_fr_resource
 
+from refspec.atlas.agency_registry_codes import USASPENDING_AGENCY_CODES_PATH, USASPENDING_AGENCY_CODES_URL
 from refspec.atlas.v3_registry_alignments_subject import load_fr_topic_lcsh_mapping_release
 from refspec.civic.subjects import SPINE_BUNDLE
 from refspec.registry.naics_psc_codes import NAICS_CODES_2022_XLSX, NaicsPscSourceDriftError
@@ -267,6 +269,101 @@ def test_links_have_their_own_ids_and_start_from_a_published_table():
         assert len(link["source"]["paths"]) == len(link["target"]["paths"])
 
 
+def test_only_relations_require_concepts_and_annual_appendices_do_not_join():
+    links = list(relationships())
+    assert not any(
+        r["source"]["dataset"] == "atlas-concepts" and r["target"]["dataset"] == "atlas-relations" for r in links
+    )
+    edges = [r for r in links if r["source"]["dataset"] == "atlas-relations"]
+    assert {r["source"]["paths"][0][0]["field"] for r in edges} == {"subject", "object"}
+    for edge in edges:
+        assert edge["target"] == {"dataset": "atlas-concepts", "paths": [[{"field": "resource"}]]}
+        assert (edge["cardinality"], edge["resolution"]) == ("many_to_one", "required")
+    (annual,) = (r for r in links if r["source"]["dataset"] == "usc-oracle-annual-sections")
+    assert annual["target"]["dataset"] == "usc-oracle-sections"
+    assert annual["source"]["paths"] == annual["target"]["paths"] == [[{"field": "title"}], [{"field": "section"}]]
+    assert endpoint_matches_row(annual["source"], {"appendix": False})
+    assert not endpoint_matches_row(annual["source"], {"appendix": True})
+    assert "have no match" not in annual["meaning"]
+    (sections,) = (
+        r
+        for r in links
+        if r["source"]["dataset"] == "cfr-part-authorities" and r["target"]["dataset"] == "usc-section-names"
+    )
+    assert "basis = 'cited'" in sections["meaning"]
+    assert "removed by this law" in TABLES["law-code-sections"].technical_notes
+
+
+def test_agency_join_uses_only_unique_reviewed_identities():
+    same = "https://refspec.org/ns/atlas/v3#sameEntityAs"
+    projection = pa.table({"source_value": ["A", "B", "C", "D", "E"], "org": ["fr1", "b", "c", "d", "e"]})
+    orgs = pa.table({"resource_iri": ["fr1", "fr2"]})
+    bridges = pa.table(
+        {
+            "subject": ["fr2", "fr1", "fr2", "fr2", "unknown"],
+            "object": ["b", "c", "c", "d", "e"],
+            "relation": [same, same, same, "partOf", same],
+        }
+    )
+    result = with_fr_resource(projection, orgs, bridges)
+    assert result["org"] == projection["org"]
+    assert result["fr_resource"].to_pylist() == ["fr1", "fr2", None, None, None]
+    (link,) = (
+        r for r in relationships() if r["source"]["dataset"] == "agency-projection" and r["target"]["dataset"] == ORG
+    )
+    assert link["source"]["paths"] == [[{"field": "fr_resource"}]]
+    assert link["target"]["paths"] == [[{"field": "resource_iri"}]]
+
+
+def assert_indexed_zstd(path):
+    metadata = pq.read_metadata(path)
+    for group in range(metadata.num_row_groups):
+        for i in range(metadata.num_columns):
+            col = metadata.row_group(group).column(i)
+            assert col.compression == "ZSTD", (path.name, col.path_in_schema)
+            assert col.has_column_index and col.has_offset_index, (path.name, col.path_in_schema)
+
+
+def test_registry_exports_never_pass_through_the_sealed_parquet(tmp_path, monkeypatch):
+    import sources
+
+    cache, out = tmp_path / "cache", tmp_path / "out"
+    cache.mkdir()
+    files = {}
+    fiscal = "agency-registry-fiscal-code-residue"
+    for name, columns in {
+        ORG: {"resource_iri": ["fr1"], "fr_id": [1]},
+        "agency-registry-bridges": {"subject": ["fr1"], "object": ["e1"], "relation": ["partOf"]},
+        "agency-projection": {"source_value": ["A"], "org": ["fr1"]},
+        fiscal: {"row_locator": [f"{USASPENDING_AGENCY_CODES_PATH}#row=19"]},
+        "agency-registry-events": {
+            "event_id": ["event:fr510"],
+            "originals": [["fr510"]],
+            "result": ["urn:ref:federal-register-agency:476"],
+            "date_basis": ["date review"],
+            "reasoning": ["the owner"],
+            "effective_date": ["1999-10-01"],
+        },
+    }.items():
+        files[name] = cache / f"{name}.parquet"
+        pq.write_table(pa.table(columns), files[name], compression="snappy", write_page_index=False)
+    before = {name: digest(path) for name, path in files.items()}
+    monkeypatch.setattr(sources, "registry", lambda _: files | {"vocabulary-pack": None})
+    outputs = {}
+    for name, path, key in sources.inputs(cache, out):
+        assert path.parent == out
+        assert key == f"{PREFIX}/data/{digest(path)}/{path.name}"
+        assert_indexed_zstd(path)
+        outputs[name] = pq.read_table(path)
+        if name == "agency-anchors":
+            break
+    assert {name: digest(path) for name, path in files.items()} == before
+    assert outputs[fiscal]["row_locator"].to_pylist() == [f"{USASPENDING_AGENCY_CODES_URL}#row=19"]
+    event = outputs["agency-registry-events"].to_pylist()[0]
+    assert "Secretary of State" in event["reasoning"] and "earlier date" in event["date_basis"]
+    assert event["effective_date"] == "1999-10-01"
+
+
 def test_every_table_has_lookup_keys_and_typed_fields():
     assert len(TABLES) == 56
     keys = {(entry["dataset"], tuple(entry["fields"])) for entry in LOOKUPS}
@@ -423,6 +520,19 @@ def test_release(tmp_path, monkeypatch, caplog):
         "civic-hub-policy-spine": 1166,
     }.items():
         assert pq.read_metadata(files_named(files, name)).num_rows == count
+    for path in files.values():
+        assert path.parent == tmp_path / "data"
+        assert_indexed_zstd(path)
+    assert pq.read_metadata(files_named(files, "usc-oracle-subsections")).num_rows == 159_845
+    for name, count in [("agency-registry-fiscal-code-residue", 809), ("agency-registry-fiscal-codes", 2161)]:
+        locators = pq.read_table(files_named(files, name), columns=["row_locator"])["row_locator"].to_pylist()
+        assert len(locators) == count
+        assert all(re.fullmatch(re.escape(USASPENDING_AGENCY_CODES_URL) + r"#row=[1-9]\d*", loc) for loc in locators)
+    agencies = pq.read_table(files_named(files, "agency-projection")).to_pylist()
+    assert sum(bool(r["fr_resource"]) and r["fr_resource"] != r["org"] for r in agencies) == 14
+    assert {r["source_value"] for r in agencies if not r["fr_resource"]} == {"NSA", "CISA", "MEXICO", "MKU", "EIB"}
+    for row in pq.read_table(files_named(files, "agency-registry-events")).to_pylist():
+        assert not re.search(r"the owner|sealed name|REF-072|G2 date-basis", row["date_basis"] + row["reasoning"])
     columns = {path.stem: set(pq.read_schema(path).names) for path in files.values()}
     for entry in LOOKUPS:
         assert set(entry["fields"]) <= columns[entry["dataset"]]
@@ -544,7 +654,7 @@ def test_discovery_extension_binds_exact_contract_digests_and_honest_atlas_terms
     assert "17 U.S.C." in by_obj["usc-oracle-sections"]["terms"][0]["label"]
     atlas_terms = by_obj["atlas-concepts"]["terms"]
     assert atlas_terms[0] == disc["defaults"]["terms"][0]
-    assert "DOE/OSTI" in atlas_terms[1]["label"]
+    assert "CourtListener" in atlas_terms[1]["label"]
     assert by_obj["atlas-concepts"]["cautions"]
     assert by_obj["atlas-concepts"]["unknowns"]
 
@@ -894,17 +1004,31 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
     held = set()
     for prior in expected["records"]:
         record = actual.pop(prior["target"]["datasetId"])
-        assert record["terms"] == prior["terms"]
         assert record["publishers"] == prior["publishers"]
-        assert record.get("unknowns") == prior.get("unknowns")
+        name = prior["target"]["definition"]["object"]
+        if name.startswith("atlas-"):
+            # Only the examples change. Preserve the D36 hold and packaging grant verbatim.
+            hold, upstream, packaging = prior["terms"]
+            current_hold, current_upstream, current_packaging = record["terms"]
+            assert (current_hold, current_packaging) == (hold, packaging)
+            assert current_upstream | {"label": upstream["label"]} == upstream
+            assert (
+                "Free Law Project has not stated reuse terms for the CourtListener courts" in current_upstream["label"]
+            )
+            assert "notStated" in record["unknowns"][0]["reason"]
+            assert "packaging" in record["cautions"][0]["details"]
+            for absent in ("FAST", "ELSST", "MeSH", "DOE/OSTI"):
+                assert absent not in json.dumps(record)
+        else:
+            assert record["terms"] == prior["terms"]
+            assert record.get("unknowns") == prior.get("unknowns")
         if prior["target"]["definition"]["object"] in {"ecfr-agencies", "cfr-part-agencies"}:
             current, earlier = record["cautions"]
             assert "match_basis" in current["details"]
             assert earlier["summary"].startswith("Earlier publisher warning.")
             assert earlier["details"] == prior["cautions"][0]["details"]
         if any(u["fact"] == "Redistribution clearance" for u in record.get("unknowns", [])):
-            held.add(prior["target"]["definition"]["object"])
-            assert record["cautions"] == prior["cautions"]
+            held.add(name)
     assert len(expected["records"]) == 40
     assert held == {"atlas-concepts", "atlas-schemes", "atlas-labels", "atlas-relations"}
     unreviewed = {k: r for k, r in actual.items() if r["target"]["definition"]["object"] not in COURTS_NOS_TERMS}
