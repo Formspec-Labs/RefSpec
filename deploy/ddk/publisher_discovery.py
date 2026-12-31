@@ -9,8 +9,8 @@ from ddk.documents import json_dumps
 DISCOVERY = "urn:ddk:publisher:discovery"
 PROJECT = {"id": "urn:refspec:project:public", "version": "1.0.0"}
 ROOT = Path(__file__).parent
-# D3_CLEAR_430_D36_REVIEWS. Only a new review can change the default, exceptions or holds.
-REVIEW_SHA256 = "a1fb0f7e5fa803c0370753af7228a15d96d1c183e2d5f86c80bdc802fe900d31"
+# The 40 D36 records plus catalog additions. Only a new review can change terms or holds.
+REVIEW_SHA256 = "c2821fcd1645132c5f219c7cf3fd536e37ca2cb6e0c0e8fa8959cea8833407f6"
 
 
 def reviewed_discovery(root: Path) -> dict:
@@ -46,11 +46,9 @@ def apply_review(
     *,
     root: Path = ROOT,
     require_all: bool = False,
-    reviewed_additions: dict[str, list[dict]] | None = None,
 ) -> dict:
-    """Keep current credits and cautions. Tables outside the review inherit review-only terms."""
+    """Keep current credits and cautions. Records without terms inherit the review-only default."""
     review = reviewed_discovery(root)
-    additions = reviewed_additions or {}
     by_name = {r["target"]["definition"]["object"]: r for r in review["records"]}
     seen = set()
     merged = []
@@ -62,12 +60,7 @@ def apply_review(
             raise ValueError(f"Duplicate discovery target for {name}")
         seen.add(target["datasetId"])
         if name not in by_name:
-            if target["datasetId"] != f"urn:ddk:dataset:{name}":
-                raise ValueError(f"Unreviewed terms or dataset identity for {name}")
-            if "terms" in record and record["terms"] != additions.get(name):
-                raise ValueError(f"Unreviewed terms or dataset identity for {name}")
-            merged.append(record)
-            continue
+            raise ValueError(f"Missing discovery record for {name}")
         approved = by_name.pop(name)
         expected = approved["target"]
         binding = expected["definition"] | {"sourceSha256": definition["sourceSha256"]}
@@ -75,9 +68,9 @@ def apply_review(
             raise ValueError(f"Discovery identity changed for {name}")
         # The current builder owns credits and model warnings. D3 adds the Atlas
         # restrictions, the unresolved rights notices and the exact scoped terms.
-        if any(term not in approved["terms"] for term in record.get("terms", [])):
+        if any(term not in approved.get("terms", ()) for term in record.get("terms", [])):
             raise ValueError(f"Review conflicting terms for {name}")
-        result = approved | record | {"terms": approved["terms"]}
+        result = approved | {key: value for key, value in record.items() if key != "terms"}
         for field in ("publishers", "cautions", "unknowns"):
             if field not in approved or field not in record:
                 continue

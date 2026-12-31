@@ -6,7 +6,7 @@ import importlib.util
 import json
 import sys
 import zipfile
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from types import ModuleType
 
@@ -395,7 +395,8 @@ def test_normalize_popular_name_balanced_probes_delegation_and_table_cleanup(
     assert cleaned.schema == raw.schema
     # 386 balanced trailing-parenthetical names + 12 TeX-quoted rows + 3 subtitle rows.
     assert stats["name_keys_fixed"] == 401
-    assert stats["see_also_keys_fixed"] == 27
+    # Two of the 25 broken pointers also had a missing closing parenthesis.
+    assert stats["see_also_keys_fixed"] == 27 + 25 - 2
 
     rows = cleaned.to_pylist()
     assert all(r["name_key"].count("(") == r["name_key"].count(")") for r in rows if r["name_key"])
@@ -417,6 +418,71 @@ def test_normalize_popular_name_balanced_probes_delegation_and_table_cleanup(
         and ": " not in r["name"]
     )
     assert all(r["name_key"].endswith(")") for r in rows if r["name"] and r["name"].rstrip().endswith(")"))
+
+
+def test_popular_name_pointers_resolve_to_existing_entries_or_keep_only_the_text() -> None:
+    raw = pq.read_table(POPULAR_NAMES_PARQUET)
+    cleaned, _ = clean_popular_names_table(raw)
+    rows = cleaned.to_pylist()
+    names = {r["name_key"] for r in rows}
+    pointers = [r for r in rows if r["see_also"]]
+    assert len(pointers) == 597
+    assert {r["see_also_key"] for r in rows} - {None} <= names
+    # Compare with the previous direct normalization on every real pointer.
+    changes = {
+        r["name"]: r["see_also_key"]
+        for r in pointers
+        if r["see_also_key"] != normalize_popular_name_balanced(r["see_also"])
+    }
+    assert {name for name, key in changes.items() if key is None} == {
+        "Canal Zone Code",  # The source prints "Panana Canal Code".
+        "Civil Relief Act (Soldiers and Sailors)",
+        "Farm Research Act",
+        "Insurrection Act",  # A Code chapter, not a popular name.
+        "Lea-Wagner Act",
+        "Moratorium Act",
+        "Newlands Act (Irrigation)",
+        "OBRA",
+        "PATRIOT Act",
+        "Wagner-Lea Act",
+    }
+    # Check the law behind each spelling against the House cite rows.
+    acts = defaultdict(set)
+    for row in rows:
+        if row["table3_key"]:
+            acts[row["name_key"]].add(row["table3_key"])
+    expected = {
+        "Alaska Miner's Labor Lien Act": "1910:422",
+        "Bill of Lading Act (Interstate and Foreign Commerce)": "1916:415",
+        "ERISA": "93-406",
+        "Export Trade Act": "1918:50",
+        "Farm Bankruptcy Act": "1934:869",
+        "Farm Mortgage Act": "1934:869",
+        "Federal Anti-Injunction Act": "1932:90",
+        "Fess-Kenyon Act": "1920:219",
+        "Improving Emergency Communications Act of 2007": "110-53",
+        "Labor Disputes Act": "1932:90",
+        "Physical Valuation of Property Act": "1913:92",
+        "Postal Salary Classification Act of 1925": "1925:368",
+        "R.F.C. Relief Obligations Act": "1938:32",
+        "Taft-Hartley Act": "1947:120",
+        "Webb Exporter Combination Act": "1918:50",
+    }
+    assert {name: acts[key] for name, key in changes.items() if key} == {name: {law} for name, law in expected.items()}
+    again, stats = clean_popular_names_table(cleaned)
+    assert again.equals(cleaned) and not any(stats.values())
+
+
+def test_popular_name_pointer_prefers_an_exact_entry_and_never_invents_a_target() -> None:
+    raw = pq.read_table(POPULAR_NAMES_PARQUET, filters=[("name", "=", "ERISA")])
+    (pointer,) = raw.to_pylist()
+    target = pointer["see_also"]
+    dated = "Employee Retirement Income Security Act of 1974"
+    for names, expected in [([], None), ([dated], dated.lower()), ([dated, target], target.lower())]:
+        entries = [pointer, *({"name": name} for name in names)]
+        cleaned, _ = clean_popular_names_table(pa.Table.from_pylist(entries, schema=raw.schema))
+        (row,) = [r for r in cleaned.to_pylist() if r["name"] == "ERISA"]
+        assert (row["see_also"], row["see_also_key"]) == (target, expected)
 
 
 def test_popular_names_deduplicate_only_identical_export_rows() -> None:

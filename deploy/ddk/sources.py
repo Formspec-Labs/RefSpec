@@ -307,6 +307,8 @@ def validate_related(table):
     related = table.filter(pc.equal(table["predicate"], SKOS_RELATED))
     edges = set(zip(related["subject"].to_pylist(), related["object"].to_pylist(), strict=True))
     for a, b in edges:
+        if a == b:
+            raise ValueError(f"skos:related self-loop for {a!r}")
         if not a or not b or (b, a) not in edges:
             raise ValueError(f"Missing skos:related inverse for {a!r} -> {b!r}")
 

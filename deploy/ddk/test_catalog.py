@@ -351,6 +351,32 @@ def test_oracle_links_select_one_current_entry_and_exclude_annual_appendices():
             assert "have no match" not in link["meaning"]
 
 
+def test_code_links_require_a_section_name_and_explain_historical_targets():
+    links = [r for r in relationships() if r["source"]["dataset"] in {"usc-section-moves", "usc-section-references"}]
+    assert len(links) == 3
+    for link in links:
+        assert link["target"]["dataset"] == "usc-section-names"
+        assert (link["resolution"], link["nulls"]) == ("required", "skip")
+    assert "gone" in refspec_catalog.GUIDANCE["usc-section-references"][1]
+    assert "now_at" in refspec_catalog.GUIDANCE["usc-section-moves"][1]
+
+
+def test_move_key_includes_the_destination_even_when_the_link_is_empty(tmp_path):
+    name = "usc-section-moves"
+    path = tmp_path / f"{name}.parquet"
+    # These two rows would collide on the nullable title and section.
+    rows = [
+        {"former_title": "10", "former_section": "198", "last_year": 1956, "now_at": cite}
+        for cite in (None, "50 U.S.C. § 64a")
+    ]
+    schema = pa.schema(refspec_catalog.SCHEMAS[name])
+    pq.write_table(pa.Table.from_pylist(rows, schema=schema), path)
+    table_spec(name, path, path.name)
+    pq.write_table(pa.Table.from_pylist([*rows, rows[0]], schema=schema), path)
+    with pytest.raises(ValueError, match="repeated key.*now_at"):
+        table_spec(name, path, path.name)
+
+
 def test_popular_names_and_classifications_each_resolve_to_one_law():
     links = [r for r in relationships() if r["source"]["dataset"] in {"usc-popular-names", "usc-act-sections"}]
     assert sorted(r["source"]["dataset"] for r in links) == ["usc-act-sections", "usc-popular-names"]
@@ -388,6 +414,8 @@ def test_related_inverses_preserve_evidence_and_fail_closed():
     table = pa.Table.from_pylist(original, schema=schema)
     with pytest.raises(ValueError, match="Missing skos:related inverse"):
         validate_related(table)
+    with pytest.raises(ValueError, match="skos:related self-loop"):
+        validate_related(pa.Table.from_pylist([edge("a", "a")], schema=schema))
     closed = complete_related(table)
     validate_related(closed)
     assert closed.to_pylist() == [
@@ -623,22 +651,32 @@ def files_named(files, name):
     return next(path for path in files.values() if path.stem == name)
 
 
-def test_catalog_rejects_an_unresolved_policy_spine_source(tmp_path, monkeypatch):
-    inputs = {
-        "atlas-concepts": pa.table({"resource": ["urn:ref:gao-topic:education"]}),
-        "civic-hub-policy-spine": pa.table(
-            {"candidate_id": ["candidate"], "source_resource": ["urn:ref:gao-topic:unresolved"]}
-        ),
+@pytest.mark.parametrize(
+    ("dataset", "field"),
+    [
+        ("civic-hub-policy-spine", "source_resource"),
+        ("civic-hub-policy-spine", "concept_resource"),
+        ("agency-projection", "concept_resource"),
+    ],
+)
+def test_catalog_rejects_an_unresolved_concept(tmp_path, monkeypatch, dataset, field):
+    known = "urn:ref:gao-topic:education"
+    empty = pa.array([None], type=pa.string())
+    rows = {
+        "atlas-concepts": {"resource": [known]},
+        "civic-hub-policy-spine": {"candidate_id": ["candidate"], "source_resource": [known], "concept_resource": empty},
+        "agency-projection": {"source_value": ["NSA"], "concept_resource": empty},
     }
+    rows[dataset][field] = ["urn:ref:gao-topic:unresolved"]
     files = []
-    for name, table in inputs.items():
+    for name, columns in rows.items():
         path = tmp_path / f"{name}.parquet"
-        pq.write_table(table, path)
+        pq.write_table(pa.table(columns), path)
         files.append((name, path, path.name))
-    monkeypatch.setattr(refspec_catalog, "TABLES", {name: TABLES[name] for name in inputs})
+    monkeypatch.setattr(refspec_catalog, "TABLES", {name: TABLES[name] for name in rows})
     monkeypatch.setattr(refspec_catalog, "peers", lambda cache: {})
     monkeypatch.setattr(refspec_catalog, "inputs", lambda *args, **kwargs: files)
-    with pytest.raises(ValueError, match=r"civic-hub-policy-spine\.source_resource.*urn:ref:gao-topic:unresolved"):
+    with pytest.raises(ValueError, match=rf"{dataset}\.{field}.*urn:ref:gao-topic:unresolved"):
         build(tmp_path, tmp_path / "out")
 
 
@@ -1186,9 +1224,9 @@ def test_agency_registry_events_acyclicity_and_disjoint_check():
         )
 
 
-def test_d36_public_files_match_the_reviewed_d3_bytes():
+def test_discovery_preserves_the_reviewed_d36_records_and_grant():
     for filename, expected_sha in (
-        ("refspec.discovery.json", "a1fb0f7e5fa803c0370753af7228a15d96d1c183e2d5f86c80bdc802fe900d31"),
+        ("refspec.discovery.json", "c2821fcd1645132c5f219c7cf3fd536e37ca2cb6e0c0e8fa8959cea8833407f6"),
         ("refspec.policy_grant.json", "4345d11ec627081e0df17eaecaa7ee7ecd1540e253138760dc7d663a1c02c9c9"),
     ):
         path = DDK_ROOT / filename
@@ -1196,6 +1234,22 @@ def test_d36_public_files_match_the_reviewed_d3_bytes():
         assert not path.is_symlink() and sha256(raw).hexdigest() == expected_sha
         assert str(Path.home()).encode() + b"/" not in raw
         assert not re.search(rb"(?i)file://|https?://[^/\s]+@|[?&](?:api[_-]?key|token|signature)=", raw)
+
+    # The original D36 file, before the catalog additions, remains byte-for-byte reproducible.
+    data = reviewed_discovery(DDK_ROOT)
+    data["records"] = data["records"][:40]
+    original = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+    assert sha256(original.encode()).hexdigest() == "a1fb0f7e5fa803c0370753af7228a15d96d1c183e2d5f86c80bdc802fe900d31"
+
+
+def test_discovery_names_every_catalog_table_exactly_once():
+    records = json.loads((DDK_ROOT / "refspec.discovery.json").read_bytes())["records"]
+    assert sorted(r["target"]["definition"]["object"] for r in records) == sorted(TABLES)
+    for record in records:
+        target = record["target"]
+        name = target["definition"]["object"]
+        assert target["datasetId"] == f"urn:ddk:dataset:{name}"
+        assert target["definition"]["contractId"] == f"urn:refspec:odcs:{name}"
 
 
 def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
@@ -1206,10 +1260,15 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
     assert apply_review(records, require_all=True) == expected
     path = tmp_path / "empty.parquet"
     specs = []
-    extras = {ORG: ["slug"], "laws": ["table3_key"], "fec-codes": ["description"]}
     for name, table in TABLES.items():
-        cols = (table.keys.split() or ["id"]) + extras.get(name, [])
-        pq.write_table(pa.table({key: pa.array([], type=pa.string()) for key in cols}), path)
+        if name in refspec_catalog.SCHEMAS:
+            schema = pa.schema(refspec_catalog.SCHEMAS[name])
+        elif name in civic_lists.CIVIC_SCHEMAS:
+            schema = civic_lists.CIVIC_SCHEMAS[name]
+        else:
+            cols = (table.keys.split() or ["id"]) + (["slug"] if name == ORG else [])
+            schema = pa.schema([(key, pa.string()) for key in cols])
+        pq.write_table(schema.empty_table(), path)
         specs.append(table_spec(name, path, name + ".parquet"))
     assert refspec_catalog.GUIDANCE.keys() == TABLES.keys()
     for spec in specs:
@@ -1225,7 +1284,7 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
     assert len(actual) == len(TABLES)
     held = set()
     for prior in expected["records"]:
-        record = actual.pop(prior["target"]["datasetId"])
+        record = actual[prior["target"]["datasetId"]]
         assert record["publishers"] == prior["publishers"]
         name = prior["target"]["definition"]["object"]
         if name.startswith("atlas-"):
@@ -1242,7 +1301,7 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
             for absent in ("FAST", "ELSST", "MeSH", "DOE/OSTI"):
                 assert absent not in json.dumps(record)
         else:
-            assert record["terms"] == prior["terms"]
+            assert record.get("terms") == prior.get("terms")
             assert record.get("unknowns") == prior.get("unknowns")
         if prior["target"]["definition"]["object"] in {"ecfr-agencies", "cfr-part-agencies"}:
             current, earlier = record["cautions"]
@@ -1251,12 +1310,13 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
             assert earlier["details"] == prior["cautions"][0]["details"]
         if any(u["fact"] == "Redistribution clearance" for u in record.get("unknowns", [])):
             held.add(name)
-    assert len(expected["records"]) == 40
     assert held == {"atlas-concepts", "atlas-schemes", "atlas-labels", "atlas-relations"}
-    unreviewed = {k: r for k, r in actual.items() if r["target"]["definition"]["object"] not in COURTS_NOS_TERMS}
-    assert unreviewed and all("terms" not in r for r in unreviewed.values())
+    for addition in expected["records"][40:]:
+        name = addition["target"]["definition"]["object"]
+        if name not in COURTS_NOS_TERMS:
+            assert "terms" not in actual[addition["target"]["datasetId"]]
     for name in ("subject-headings", "civic-hub-policy-spine"):
-        record = unreviewed[f"urn:ddk:dataset:{name}"]
+        record = actual[f"urn:ddk:dataset:{name}"]
         assert record["cautions"]
         assert all(set(publisher) == {"name", "url"} for publisher in record["publishers"])
     for name, expected_terms in COURTS_NOS_TERMS.items():
@@ -1288,6 +1348,11 @@ def test_d36_refuses_a_missing_target_changed_identity_and_withheld_extension(tm
     records = data["records"][1:]
     with pytest.raises(ValueError, match="Missing reviewed datasets"):
         apply_review(records, require_all=True)
+    with pytest.raises(ValueError, match="Missing discovery record"):
+        apply_review([{"target": {"datasetId": "urn:ddk:dataset:extra", "definition": {"object": "extra"}}}])
+    inherited = next(r for r in records if "terms" not in r)
+    with pytest.raises(ValueError, match="conflicting terms"):
+        apply_review([inherited | {"terms": [{"scope": "data", "label": "unreviewed"}]}])
     records[0]["target"]["datasetId"] = "urn:other:dataset"
     with pytest.raises(ValueError, match="identity changed"):
         apply_review(records)
