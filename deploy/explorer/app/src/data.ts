@@ -384,7 +384,16 @@ async function exactNames(split: string[]) {
     const rows = await titles(found);
     // When a title names both a section and its act, lead with the section.
     const usc = listNumber('usc');
-    const priority = new Map(found.map((n, i) => [n, 2 * Number(!!rows[i].status) + Number(rows[i].list !== usc)]));
+    // The index puts a disputed agency abbreviation among secondary names.
+    // Lead with the issuing roster's code, even when a subject has the same alias.
+    const agency = listNumber('agency');
+    const disputed = rows.some((t, i) => i >= ids.length && t.list === agency && t.code?.toLowerCase() === name);
+    const regsgov = listNumber('regsgov');
+    const priority = new Map(found.map((n, i) => {
+      const t = rows[i];
+      const first = t.list === usc || (disputed && t.list === regsgov && t.local.toLowerCase() === name);
+      return [n, 2 * Number(!!t.status) + Number(!first)];
+    }));
     const activeFirst = (a: number, b: number) => priority.get(a)! - priority.get(b)!;
     ids.sort(activeFirst);
     secondary.sort(activeFirst);

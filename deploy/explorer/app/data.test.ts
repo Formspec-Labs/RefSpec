@@ -276,6 +276,7 @@ test('the current index resolves agency, authorized heading and legal controls',
   const target = {
     'consumer financial protection': 'agency/consumer-financial-protection-bureau',
     CFPB: 'agency/consumer-financial-protection-bureau',
+    NSA: 'regsgov/NSA',
     OSHA: 'agency/occupational-safety-and-health-administration',
     Housing: 'lcsh/sh85062603',
     'Section 230': 'usc/47-230',
@@ -294,6 +295,8 @@ test('the current index resolves agency, authorized heading and legal controls',
     }
   }
   const keys = async (ids: number[]) => (await titles(ids)).map((t) => `${manifest.lists[t.list].slug}/${t.local}`);
+  assert.deepEqual(await keys((await search('NSA')).exact), ['regsgov/NSA', 'eurovoc/c_eb0b5431']);
+  assert.equal((await keys((await search('National Shipping Authority')).exact))[0], 'agency/national-shipping-authority');
   assert.deepEqual(await keys((await search('Title IX')).exact), ['usc/20-1681', 'law/92-318']);
   assert.ok(!(await keys((await search('SEC 230')).all)).includes('usc/47-230'));
   assert.ok((await keys((await search('FAST Act')).exact)).includes('law/114-94'));
