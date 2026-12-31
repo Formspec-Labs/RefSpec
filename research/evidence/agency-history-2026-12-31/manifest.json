@@ -1,0 +1,39 @@
+{
+  "captured_by": "RefSpec agency history review, December 31, 2026. Downloaded directly from the National Archives and GovInfo.",
+  "retained": [
+    {
+      "file": "USCODE-2024-title20-chap73-subchapI-partA-subpart4-sec9251.htm",
+      "url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title20/html/USCODE-2024-title20-chap73-subchapI-partA-subpart4-sec9251.htm",
+      "http_status": 200,
+      "bytes": 3114,
+      "sha256": "sha256:1e826a8f8626c781681857d01f67aca6226521ca02939c1686bd326e8a742282",
+      "fetched_at": "2026-12-31T08:08:10Z",
+      "acquisition_path": "raw/USCODE-2024-title20-chap73-subchapI-partA-subpart4-sec9251.htm",
+      "supports": "agency_history termination FR 348"
+    }
+  ],
+  "pinned_not_retained": [
+    {
+      "file": "n1-220-95-014_sf115.pdf",
+      "url": "https://www.archives.gov/files/records-mgmt/rcs/schedules/independent-agencies/rg-0220/n1-220-95-014_sf115.pdf",
+      "http_status": 200,
+      "bytes": 379511,
+      "sha256": "sha256:28cc33488e46ea802ab3104fa6d842c2743c7aef49e1d9121111539a49098a49",
+      "fetched_at": "2026-12-31T08:08:09Z",
+      "acquisition_path": "raw/n1-220-95-014_sf115.pdf",
+      "supports": "agency_history termination FR 348",
+      "not_in_git": "The records schedule contains personal contact information."
+    },
+    {
+      "file": "PLAW-113publ128.htm",
+      "url": "https://www.govinfo.gov/content/pkg/PLAW-113publ128/html/PLAW-113publ128.htm",
+      "http_status": 200,
+      "bytes": 1140509,
+      "sha256": "sha256:45c1430a6b71795f75c20490a462a0f6b7f22e2c262ae94f7059f2165358e9e4",
+      "fetched_at": "2026-12-31T08:08:10Z",
+      "acquisition_path": "raw/PLAW-113publ128.htm",
+      "supports": "agency_history termination FR 348",
+      "not_in_git": "The full public law exceeds one megabyte. The retained Code note identifies the repealing section and its effective date."
+    }
+  ]
+}

@@ -1540,11 +1540,12 @@ CAUTIONS = {
         ),
     },
     "laws": {
-        "summary": "13 whole-law names in this table use Claude-checked overrides from names.tsv.",
+        "summary": "RefSpec uses 13 Claude-checked whole-law names and drops 51 index names without individual verification.",
         "details": (
-            "For 13 laws (whole-law rows without a part filter in "
-            "research/evidence/law-names-and-house-rules-2026-12-29/names.tsv), read_laws() uses the "
-            "Claude-checked name instead of the House popular-names heuristic. No person approved each override."
+            "The 13 overrides in research/evidence/law-names-and-house-rules-2026-12-29/names.tsv did not receive "
+            "individual human review. The 51 blank entries flag House index names that may cover only one title. "
+            "For those laws, RefSpec uses a unique whole-law short title from the U.S. Code when available. "
+            "Otherwise it shows the law number or chapter."
         ),
     },
 }

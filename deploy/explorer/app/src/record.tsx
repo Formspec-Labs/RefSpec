@@ -393,7 +393,7 @@ function Former({ one: [title, first, last, then, moved] }: { one: NonNullable<E
 }
 
 /** The sections that only some kinds of record have. */
-function Details({ item, list, edges, past, ended }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null; ended: boolean }) {
+export function Details({ item, list, edges, past, ended }: { item: Item; list: List; edges: Edge[]; past: Awaited<ReturnType<typeof history>> | null; ended: boolean }) {
   const x = item.x ?? {};
   const rules = inGroup(edges, 'regulations', 'allows', 'writes');
   const spanned = inGroup(edges, 'spanned');
@@ -401,7 +401,7 @@ function Details({ item, list, edges, past, ended }: { item: Item; list: List; e
   return (
     <>
       {past && past.events.length > 0 && <Section title="What happened, step by step"><Timeline events={past.events} county={list.slug === 'county'} /></Section>}
-      {x.closed && <Section title="How it ended"><p>It ended on {day(x.closed[0])}. {x.closed[1]} <a href={x.closed[2]}>See the record</a></p></Section>}
+      {x.closed && <Section title="How it ended"><p>{x.closed[1]} <a href={x.closed[2]}>See the record</a></p></Section>}
       {x.cite && <p class="quiet">Published at {x.cite}</p>}
       {item.m && <p class="try">MeSH tree numbers {item.m.map((tree) => <code>{tree}</code>)}</p>}
       {x.authority && (

@@ -2,11 +2,15 @@
 
 import gzip
 import json
+import shutil
 
 import pytest
-from plain import INTERNAL, citation, event_key, name_note, notes, speak, speak_in, status
-from read import DEFINITIONS, ROOT
+from extra import read_closures
+from plain import INTERNAL, citation, event_key, name_note, notes, speak, speak_in, speak_plainly, status
+from read import DEFINITIONS, ROOT, Records
 from write import MANIFEST_FILE, pack
+
+from refspec.atlas import agency_history
 
 
 def test_every_plain_text_passes_its_own_guard():
@@ -124,3 +128,45 @@ def test_a_renamed_agency_was_not_replaced():
     )
     assert status("new", {"events": [event]}, None) is None
     assert status("mines", {"ended": "It ended."}, None) == "Closed"
+
+
+@pytest.fixture
+def agencies():
+    records = Records()
+    roster = ROOT / "tests/fixtures/federal_register_native_controls/fr-agencies-2026-12-05.json"
+    for agency in json.loads(roster.read_text()):
+        records.add(
+            "agency", agency["slug"], agency["name"], about=agency["description"], status=None, x={"fr": agency["id"]}
+        )
+    return records
+
+
+def test_closures_only_use_reviewed_history(agencies, monkeypatch, tmp_path):
+    history = tmp_path / "resources/agency_history"
+    shutil.copytree(ROOT / "src/refspec/resources/agency_history", history)
+    monkeypatch.setattr(agency_history, "files", lambda package: tmp_path)
+    (history / "unreviewed.json").write_text("unreviewed")
+    read_closures(agencies)
+    target = history / "2026-12-31.json"
+    target.write_bytes(target.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="agency history differs"):
+        read_closures(agencies)
+
+
+def test_closure_explanations_stand_alone_without_a_date_sentence(agencies):
+    read_closures(agencies)
+    speak_plainly(agencies)
+    for slug, text in notes()["closed"].items():
+        assert agencies.at(f"agency/{slug}")["x"]["closed"][1] == text
+        assert text and "on this day" not in text.lower()
+
+
+def test_literacy_institute_is_closed_despite_the_registers_present_tense(agencies):
+    read_closures(agencies)
+    speak_plainly(agencies)
+    institute = agencies.at("agency/national-institute-for-literacy")
+    assert institute["status"] == "Closed"
+    date, scope, url = institute["x"]["closed"]
+    assert date == "2010-09-30" and url.startswith("https://www.archives.gov/")
+    assert "20 U.S.C. § 9252" in scope and "July 1, 2015" in scope
+    assert not agencies.at("agency/education-department")["status"]

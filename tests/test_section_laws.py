@@ -13,6 +13,12 @@ def test_the_resource_is_what_the_evidence_gives():
     assert (builder.ROOT / "src/refspec" / RESOURCE).read_bytes() == builder.build()
 
 
+def test_empty_fields_keep_their_tabs_and_values_have_no_padding():
+    for line in (builder.ROOT / "src/refspec" / RESOURCE).read_text().splitlines():
+        fields = line.split("\t")
+        assert len(fields) == 7 and all(value == value.strip() for value in fields), line
+
+
 @pytest.mark.parametrize(
     ("credit", "read"),
     [

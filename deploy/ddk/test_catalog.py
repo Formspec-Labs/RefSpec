@@ -313,7 +313,10 @@ def test_section_laws_and_laws_carry_model_check_cautions(tmp_path):
         records[name] = discovery_record(table_spec(name, path, path.name))
     assert "82" in records["usc-section-laws"]["cautions"][0]["details"]
     assert "51" in records["usc-section-laws"]["cautions"][0]["details"]
-    assert "13" in records["laws"]["cautions"][0]["summary"]
+    caution = records["laws"]["cautions"][0]
+    assert "13 Claude-checked whole-law names" in caution["summary"]
+    assert "51 index names without individual verification" in caution["summary"]
+    assert "unique whole-law short title from the U.S. Code" in caution["details"]
 
 
 def test_reject_writes_outside_prefix_or_without_precondition(tmp_path):

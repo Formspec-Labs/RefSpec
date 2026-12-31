@@ -1,1 +1,3 @@
 *.bin binary
+# Closing tabs represent empty fields. test_section_laws checks all seven fields for stray whitespace.
+src/refspec/resources/section_laws/2026-08-24.tsv whitespace=-blank-at-eol

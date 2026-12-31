@@ -12,6 +12,7 @@ from write import MANIFEST_FILE
 
 GRADUATED_SOURCES = (
     "src/refspec/text_norm.py",
+    "src/refspec/atlas/agency_history.py",
     "src/refspec/section_laws.py",
     "src/refspec/subdivided_headings.py",
     "src/refspec/civic/__init__.py",
@@ -46,7 +47,16 @@ def test_version_includes_every_graduated_source():
     assert {build.ROOT / source for source in GRADUATED_SOURCES} == set(build.graduated_source_paths())
 
 
-@pytest.mark.parametrize("source", (*GRADUATED_SOURCES, *CENSUS_INPUTS))
+@pytest.mark.parametrize(
+    "source",
+    (
+        *GRADUATED_SOURCES,
+        *CENSUS_INPUTS,
+        "research/evidence/law-names-and-house-rules-2026-12-29/short-titles.tsv.xz",
+        "research/evidence/law-names-and-house-rules-2026-12-29/credits.tsv.xz",
+        "src/refspec/resources/agency_history/2026-12-31.json",
+    ),
+)
 def test_one_changed_source_byte_changes_the_explorer_version(monkeypatch, source):
     before = build.build_version({}, [])
     target = build.ROOT / source

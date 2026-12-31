@@ -6291,10 +6291,10 @@ title	section	law	act_section	name	also	within
 15	80b-19	1940:686	219	Investment Advisers Act of 1940		
 15	80b-20	1940:686	220	Investment Advisers Act of 1940		
 15	80b-21	1940:686	221	Investment Advisers Act of 1940		
-15	80c	96-477	502	Omnibus Small Business Capital Formation Act of 1980		
-15	80c-1	96-477	503	Omnibus Small Business Capital Formation Act of 1980		
-15	80c-2	96-477	504	Omnibus Small Business Capital Formation Act of 1980		
-15	80c-3	96-477	506	Omnibus Small Business Capital Formation Act of 1980		
+15	80c	96-477	502	Omnibus Small Business Capital Formation Act of 1980		Small Business Investment Incentive Act of 1980
+15	80c-1	96-477	503	Omnibus Small Business Capital Formation Act of 1980		Small Business Investment Incentive Act of 1980
+15	80c-2	96-477	504	Omnibus Small Business Capital Formation Act of 1980		Small Business Investment Incentive Act of 1980
+15	80c-3	96-477	506	Omnibus Small Business Capital Formation Act of 1980		Small Business Investment Incentive Act of 1980
 15	141	1922:346	1	China Trade Act, 1922		
 15	142	1922:346	2	China Trade Act, 1922		
 15	143	1922:346	3	China Trade Act, 1922		
@@ -9957,7 +9957,7 @@ title	section	law	act_section	name	also	within
 16	460s-12	89-668	13	Pictured Rocks National Lakeshore Act		
 16	460s-13	89-668	14	Pictured Rocks National Lakeshore Act		
 16	460s-14	104-333	203	Omnibus Parks and Public Lands Management Act of 1996		
-16	460s-15	107-295	437	Omnibus Maritime and Coast Guard Improvements Act of 2002		
+16	460s-15	107-295	437	Omnibus Maritime and Coast Guard Improvements Act of 2002		Maritime Transportation Security Act of 2002
 16	460t	89-664	1	Bighorn Canyon National Recreation Area Act		
 16	460t-1	89-664	2	Bighorn Canyon National Recreation Area Act		
 16	460t-2	89-664	3	Bighorn Canyon National Recreation Area Act		
@@ -10676,13 +10676,13 @@ title	section	law	act_section	name	also	within
 16	556i	119-74		Commerce, Justice, Science; Energy and Water Development; and Interior and Environment Appropriations Act, 2026		
 16	557	1925:457	4			
 16	557a	1932:331				
-16	558a	92-300	2	Volunteers in the National Forests Act of 1972		
-16	558b	92-300	3	Volunteers in the National Forests Act of 1972		
-16	558c	92-300	4	Volunteers in the National Forests Act of 1972		
-16	558d	92-300	5	Volunteers in the National Forests Act of 1972		
-16	558e	92-300	6	Volunteers in the National Forests Act of 1972		
-16	558f	92-300	7	Volunteers in the National Forests Act of 1972		
-16	558g	92-300	8	Volunteers in the National Forests Act of 1972		
+16	558a	92-300	2	Volunteers in the National Forests and Public Lands Act		
+16	558b	92-300	3	Volunteers in the National Forests and Public Lands Act		
+16	558c	92-300	4	Volunteers in the National Forests and Public Lands Act		
+16	558d	92-300	5	Volunteers in the National Forests and Public Lands Act		
+16	558e	92-300	6	Volunteers in the National Forests and Public Lands Act		
+16	558f	92-300	7	Volunteers in the National Forests and Public Lands Act		
+16	558g	92-300	8	Volunteers in the National Forests and Public Lands Act		
 16	559	1905:1405				
 16	559a	1944:412	201	Department of Agriculture Organic Act of 1944		
 16	559b	99-570	15002	National Forest System Drug Control Act of 1986		Anti-Drug Abuse Act of 1986
@@ -22116,7 +22116,7 @@ title	section	law	act_section	name	also	within
 33	1910	96-478	11	Act to Prevent Pollution from Ships		
 33	1911	96-478	15	Act to Prevent Pollution from Ships		
 33	1912	96-478	17	Act to Prevent Pollution from Ships		
-33	1913	100-220	2201	Marine Plastic Pollution Research and Control Act of 1987		
+33	1913	100-220	2201	Marine Plastic Pollution Research and Control Act of 1987		United States-Japan Fishery Agreement Approval Act of 1987
 33	1951	109-449	2	Marine Debris Act		
 33	1952	109-449	101	Marine Debris Act		
 33	1953	109-449	102	Marine Debris Act		
@@ -24548,11 +24548,11 @@ title	section	law	act_section	name	also	within
 42	300dd-32	1944:373	2432	Public Health Service Act		
 42	300dd-33	1944:373	2433	Public Health Service Act		
 42	300ee	1944:373		Public Health Service Act		
-42	300ee-1	100-607	252	AIDS Amendments of 1988		
-42	300ee-2	100-607	253	AIDS Amendments of 1988		
-42	300ee-3	100-607	254	AIDS Amendments of 1988		
-42	300ee-4	100-607	255	AIDS Amendments of 1988		
-42	300ee-5	100-607	256	AIDS Amendments of 1988		
+42	300ee-1	100-607	252	AIDS Amendments of 1988		Health Omnibus Programs Extension of 1988
+42	300ee-2	100-607	253	AIDS Amendments of 1988		Health Omnibus Programs Extension of 1988
+42	300ee-3	100-607	254	AIDS Amendments of 1988		Health Omnibus Programs Extension of 1988
+42	300ee-4	100-607	255	AIDS Amendments of 1988		Health Omnibus Programs Extension of 1988
+42	300ee-5	100-607	256	AIDS Amendments of 1988		Health Omnibus Programs Extension of 1988
 42	300ee-11	1944:373		Public Health Service Act		
 42	300ee-12	1944:373		Public Health Service Act		
 42	300ee-13	1944:373		Public Health Service Act		
@@ -31064,29 +31064,29 @@ title	section	law	act_section	name	also	within
 43	2304	106-248	205	Federal Land Transaction Facilitation Act		
 43	2305	106-248	206	Federal Land Transaction Facilitation Act		
 43	2306	106-248	207	Federal Land Transaction Facilitation Act		
-43	2401	109-451	102	Reclamation Rural Water Supply Act of 2006		
-43	2402	109-451	103	Reclamation Rural Water Supply Act of 2006		
-43	2403	109-451	104	Reclamation Rural Water Supply Act of 2006		
-43	2404	109-451	105	Reclamation Rural Water Supply Act of 2006		
-43	2405	109-451	106	Reclamation Rural Water Supply Act of 2006		
-43	2406	109-451	107	Reclamation Rural Water Supply Act of 2006		
-43	2407	109-451	108	Reclamation Rural Water Supply Act of 2006		
-43	2408	109-451	109	Reclamation Rural Water Supply Act of 2006		
-43	2409	109-451	110	Reclamation Rural Water Supply Act of 2006		
-43	2421	109-451	202	Twenty-First Century Water Works Act		
-43	2422	109-451	203	Twenty-First Century Water Works Act		
-43	2423	109-451	204	Twenty-First Century Water Works Act		
-43	2424	109-451	205	Twenty-First Century Water Works Act		
-43	2425	109-451	206	Twenty-First Century Water Works Act		
-43	2426	109-451	207	Twenty-First Century Water Works Act		
-43	2427	109-451	208	Twenty-First Century Water Works Act		
-43	2428	109-451	209	Twenty-First Century Water Works Act		
-43	2429	109-451	210	Twenty-First Century Water Works Act		
-43	2430	109-451	211	Twenty-First Century Water Works Act		
-43	2431	109-451	212	Twenty-First Century Water Works Act		
-43	2432	109-451	213	Twenty-First Century Water Works Act		
-43	2433	109-451	214	Twenty-First Century Water Works Act		
-43	2434	109-451	215	Twenty-First Century Water Works Act		
+43	2401	109-451	102	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2402	109-451	103	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2403	109-451	104	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2404	109-451	105	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2405	109-451	106	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2406	109-451	107	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2407	109-451	108	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2408	109-451	109	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2409	109-451	110	Reclamation Rural Water Supply Act of 2006		Rural Water Supply Act of 2006
+43	2421	109-451	202	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2422	109-451	203	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2423	109-451	204	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2424	109-451	205	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2425	109-451	206	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2426	109-451	207	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2427	109-451	208	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2428	109-451	209	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2429	109-451	210	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2430	109-451	211	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2431	109-451	212	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2432	109-451	213	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2433	109-451	214	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
+43	2434	109-451	215	Twenty-First Century Water Works Act		Rural Water Supply Act of 2006
 43	2505	1891:561	7	Timber Culture Repeal Act		
 43	2506	1891:559				
 43	2507	1904:503	1			

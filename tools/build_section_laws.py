@@ -5,8 +5,8 @@
 ``credits.tsv.xz`` holds the first law of every source credit. The name of an act comes from one of three places. The
 narrowest wins, so a name for one title of a law beats the name of the whole law, and then the first of these:
 
-1. ``names.tsv``, the names that a reader checked. A row with no name drops one that the index gives for a whole law and
-   that names only a title of it.
+1. ``names.tsv``, the names that a reader checked. A blank whole-law row rejects the index name. The Code can still
+   supply the whole law's name, even if it happens to match that index entry.
 2. ``short-titles.tsv.xz``, the words of the Code itself: "This title may be cited as ...".
 3. The name that the explorer's reader finds for the whole law (REF-095), mostly in the House's index.
 """
@@ -21,6 +21,8 @@ import duckdb
 from refspec.civic.laws import (
     ADDED,
     CREDITS,
+    INDEX_MARK,
+    index_names,
     law_name,
     number_of,
     quoted,
@@ -39,10 +41,6 @@ INDEX = ROOT / "portfolio/distributions/usc-act-index-2026-08-22/usc-popular-nam
 
 # Titles that Congress enacted as law. Their first credit is the law that rewrote the title, which nobody cites.
 ENACTED = {1, 3, 4, 5, 9, 10, 11, 13, 14, 17, 18, 23, 26, 28, 31, 32, 35, 36, 37, 38, 39, 40, 41, 44, 46, 49, 51, 54}
-
-
-# The index marks two acts of one name, as in "Clayton Act (Antitrust)". Initials in brackets are the act's own.
-MARK = re.compile(r" \((?=[^)]*[a-z])[^)]*\)(?= / |$)")
 
 
 def read_names():
@@ -66,10 +64,10 @@ def whole_names(db):
         ).fetchall()
     }
     names = {}
-    for key, row in read_laws(db, Records()).items():
+    for key, row in read_laws(db, Records(), index_only=True).items():
         if not row["code"] or row["label"].startswith(law_name(key)):
             continue
-        name, also, *_ = *re.sub(MARK, "", row["label"]).split(" / "), ""
+        name, also, *_ = *index_names(row["label"]), ""
         # A later year is right for an act that was renamed, and those have a place in the Code. Else it is misfiled.
         year = re.search(r"\b(\d{4})$", name)
         made = int(key[:4]) if ":" in key else 1789 + 2 * int(key.partition("-")[0])
@@ -91,7 +89,8 @@ def strays(db, whole):
         f"""SELECT table3_key, name, usc_title, usc_section FROM '{INDEX}'
         WHERE content_type = 'cite' AND table3_key IS NOT NULL AND usc_title IS NOT NULL"""
     ).fetchall():
-        places.setdefault((law, re.sub(MARK, "", quoted(name))), set()).add((title, re.sub(r"\W+$", "", section or "").lower()))
+        key = law, INDEX_MARK.sub("", quoted(name))
+        places.setdefault(key, set()).add((title, re.sub(r"\W+$", "", section or "").lower()))
     for row in rows(CREDITS):
         if credit := read_credit(row["first"]):
             sections.setdefault(credit[0], []).append(
@@ -160,12 +159,11 @@ def build() -> bytes:
                     width = span[1] - span[0] if span else 10**6
                     fits.append((not span and not its_part, width, -len(its_part), rank, name, (law, its_part, span)))
         used |= {fit[5] for fit in fits if fit[3] == 0}
-        dropped = any(fit[3] == 0 and not fit[4][0] for fit in fits)
         name = min((fit for fit in fits if fit[4][0]), default=None)
         alone = name and name[3] == 1 and section.isdigit() and name[5][2] == (number, number)
         # The law's own name: a checked one, one that the Code tells, or the index's.
         own = min((fit for fit in fits if fit[0] and fit[4][0]), default=None)
-        own = own[4] if own else ("", "") if dropped or place in astray else whole.get(law, ("", ""))
+        own = own[4] if own else ("", "") if place in astray else whole.get(law, ("", ""))
         name = name[4] if name else own
         # "Pub. L. 98-473, § 101(c) [title I, § 100]" is section 100 of the bill that the law passed, not of the law.
         # An act that is one section of its law, such as § 1256 of a defense law, has no section of that number either.
