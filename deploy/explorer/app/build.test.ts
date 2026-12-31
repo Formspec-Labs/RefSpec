@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { build, createLogger, createServer } from 'vite';
 import { DATA_BASE, isExternalDataBase, resolveDataBase } from './src/config.ts';
 import type { Near, Ties } from './src/connect.ts';
@@ -105,6 +106,52 @@ test('Vite embeds numbered manifests locally and leaves all data out of the exte
   }), /No JavaScript chunk uses VITE_DATA_BASE/);
   process.env.VITE_DATA_BASE = '//host/path';
   await assert.rejects(bundle, /VITE_DATA_BASE/);
+});
+
+test('built HTML pages include the hostname-gated Cloudflare Web Analytics loader without an unguarded script tag', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'explorer-analytics-'));
+  const outDir = join(root, 'dist');
+  const before = process.env.VITE_DATA_BASE;
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true });
+    if (before === undefined) delete process.env.VITE_DATA_BASE;
+    else process.env.VITE_DATA_BASE = before;
+  });
+  process.env.VITE_DATA_BASE = external;
+  await build({
+    configFile, envDir: root, build: { outDir, emptyOutDir: true }, logLevel: 'silent',
+  });
+  for (const page of ['index.html', 'search/index.html', '404.html']) {
+    const html = readFileSync(join(outDir, page), 'utf8');
+    assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=\s*["']?[^"'>]*cloudflareinsights\.com/i, page);
+    assert.doesNotMatch(html, /<script\b[^>]*\bdata-cf-beacon\b/i, page);
+    const head = html.match(/<head>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+    const inlineScripts = [...head.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+    const loader = inlineScripts.find((code) => code.includes('cloudflareinsights.com'));
+    assert.ok(loader, `Expected inline Cloudflare Web Analytics loader in ${page}`);
+    assert.ok(loader.includes("location.hostname !== 'ref.formspec.org'"), page);
+    assert.ok(loader.includes('26cb6307c7324d39a74b7d94fbd4066c'), page);
+    const runLoader = (hostname: string) => {
+      const appended: { tag: string; type?: string; src?: string; attrs: Record<string, string> }[] = [];
+      const document = {
+        createElement: (tag: string) => {
+          const attrs: Record<string, string> = {};
+          return { tag, attrs, setAttribute: (k: string, v: string) => { attrs[k] = v; } };
+        },
+        head: { appendChild: (el: (typeof appended)[number]) => appended.push(el) },
+      };
+      runInNewContext(loader, { location: { hostname }, document });
+      return appended;
+    };
+    assert.deepEqual(runLoader('localhost'), [], page);
+    assert.deepEqual(runLoader('ref.formspec.org.example.com'), [], page);
+    const prod = runLoader('ref.formspec.org');
+    assert.equal(prod.length, 1, page);
+    assert.equal(prod[0].tag, 'script', page);
+    assert.equal(prod[0].type, 'module', page);
+    assert.equal(prod[0].src, 'https://static.cloudflareinsights.com/beacon.min.js', page);
+    assert.equal(prod[0].attrs['data-cf-beacon'], '{"token":"26cb6307c7324d39a74b7d94fbd4066c"}', page);
+  }
 });
 
 // Freeze both the dated source and the complete first-page lookup made by c7db82ca5.

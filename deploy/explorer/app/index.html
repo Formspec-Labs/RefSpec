@@ -8,6 +8,18 @@
     <meta name="theme-color" content="#fdfbf4" />
     <script>try { document.documentElement.dataset.mode = localStorage.getItem("mode") || "light" } catch {}</script>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <!-- Cloudflare Web Analytics -->
+    <script>
+      (() => {
+        if (location.hostname !== 'ref.formspec.org') return;
+        const s = document.createElement('script');
+        s.type = 'module';
+        s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+        s.setAttribute('data-cf-beacon', '{"token":"26cb6307c7324d39a74b7d94fbd4066c"}');
+        document.head.appendChild(s);
+      })();
+    </script>
+    <!-- End Cloudflare Web Analytics -->
   </head>
   <body>
     <div id="app"></div>
