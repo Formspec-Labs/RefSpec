@@ -22,6 +22,7 @@ DEPENDENCIES = {
     "spicy_docs_citations.grammars.federal_register",
     "spicy_docs_citations.grammars.proposed_usc",
     "spicy_docs_citations.keys",
+    "spicy_docs_citations.register_documents",
     "spicy_docs_citations.repair.rin",
     "spicy_docs_citations.repair.timetable",
     "spicy_docs.interpretation.identifier_shapes",
@@ -49,6 +50,7 @@ def test_dependency_drift_changes_receipt_without_changing_receiver(monkeypatch,
     for name, marker in (
         ("spicy_docs.sources.unified_agenda.records", "changed_reader.py"),
         ("spicy_docs_citations.grammars.act_relative", "changed_act_relative.py"),
+        ("spicy_docs_citations.register_documents", "changed_order_months.py"),
     ):
         before = builder._producer_block()["modules"]
         replacement = tmp_path / marker
