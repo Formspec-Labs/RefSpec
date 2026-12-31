@@ -68,7 +68,7 @@ from refspec.registry.infrastructure.artifact_serialization import (
     scan_text_for_secrets,
 )
 from refspec.storage import canonical_json
-from refspec.usc_hygiene import deduplicate_act_section_rows, normalize_usc_title
+from refspec.usc_hygiene import deduplicate_act_section_rows, normalize_usc_title, row_sort_key
 
 
 def scan_text(
@@ -303,7 +303,7 @@ def _write_parquet(path: Path, columns: tuple[str, ...], rows: list[dict[str, An
 
     import pyarrow as pa
 
-    ordered = sorted(rows, key=lambda row: tuple("" if row.get(c) is None else str(row[c]) for c in columns))
+    ordered = sorted(rows, key=lambda row: row_sort_key(row, columns))
     table = pa.table(
         {c: pa.array([None if r.get(c) is None else str(r[c]) for r in ordered], pa.string()) for c in columns}
     )
@@ -448,6 +448,38 @@ def build(
                     }
                 )
                 continue
+            normalized_title, title_issue = normalize_usc_title(record.usc_title)
+            if title_issue == "usc_title_appendix_normalized":
+                appendix_titles_normalized += 1
+                quarantine.append(
+                    {
+                        "source": "table3_bulk_xml",
+                        "reason": title_issue,
+                        "table3_key": act.table3_key,
+                        "raw_value": f"{record.act_section} -> {record.usc_title} -> {normalized_title}",
+                    }
+                )
+            elif title_issue is not None:
+                title_placeholders_quarantined += 1
+                if record.statutes_at_large_page is not None and _is_stated_span(record.statutes_at_large_page):
+                    page_spans_stated += 1
+                quarantine.append(
+                    {
+                        "source": "table3_bulk_xml",
+                        "reason": title_issue,
+                        "table3_key": act.table3_key,
+                        "raw_value": canonical_json(
+                            {
+                                "act_section": record.act_section,
+                                "statutes_at_large_page": record.statutes_at_large_page,
+                                "usc_title": record.usc_title,
+                                "usc_section": record.usc_section,
+                                "status": record.status,
+                            }
+                        ),
+                    }
+                )
+                continue
             page = record.statutes_at_large_page
             if page is not None:
                 first = _FIRST_PAGE.match(page)
@@ -476,36 +508,6 @@ def build(
                     page = first.group(1)
                 else:
                     page = first.group(1)
-            normalized_title, title_issue = normalize_usc_title(record.usc_title)
-            if title_issue == "usc_title_appendix_normalized":
-                appendix_titles_normalized += 1
-                quarantine.append(
-                    {
-                        "source": "table3_bulk_xml",
-                        "reason": title_issue,
-                        "table3_key": act.table3_key,
-                        "raw_value": f"{record.act_section} -> {record.usc_title} -> {normalized_title}",
-                    }
-                )
-            elif title_issue is not None:
-                title_placeholders_quarantined += 1
-                quarantine.append(
-                    {
-                        "source": "table3_bulk_xml",
-                        "reason": title_issue,
-                        "table3_key": act.table3_key,
-                        "raw_value": canonical_json(
-                            {
-                                "act_section": record.act_section,
-                                "statutes_at_large_page": page,
-                                "usc_title": record.usc_title,
-                                "usc_section": record.usc_section,
-                                "status": record.status,
-                            }
-                        ),
-                    }
-                )
-                continue
             section_rows.append(
                 {
                     "table3_key": act.table3_key,
@@ -753,6 +755,8 @@ BULK_SOURCE_RETAINED_AT = "corpora/supply-2026-09-02/blobs/sha256/<bulk_source_d
 PRODUCER_MODULES: tuple[str, ...] = (
     "usc_act_index",
     "act_resolution",
+    "refspec.usc_hygiene",
+    "refspec.parquet_layout",
     "spicy_docs.sources.uscode.table3",
     "spicy_docs.reading.xml",
 )
@@ -768,7 +772,7 @@ def _producer_module_path(name: str) -> Path:
     refusal.
     """
 
-    if name.startswith("spicy_docs."):
+    if name.startswith(("spicy_docs.", "refspec.")):
         try:
             return producer_module_source(name)
         except ValueError as error:

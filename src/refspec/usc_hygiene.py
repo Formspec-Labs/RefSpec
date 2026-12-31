@@ -8,16 +8,18 @@ neither the Atlas ``source_module`` transitive import closures nor the
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import pyarrow as pa
 
 # Match /us/usc/t<title>/s<section>/<sub_id> strictly, rejecting longer USLM
-# structural prefixes (st, sch, spt, sd, subtitle, subch, subpt, subd) whose
-# leading ``s`` collided with the old ``/s([^"/]+)`` regex.
+# structural prefixes (st, sch, spt, sd, subtitle, subch, subchapter, subpt,
+# subpart, subd, subdivision) whose leading ``s`` collided with ``/s([^"/]+)``.
 USLM_SUBSECTION_IDENTIFIER_RE = re.compile(
-    rb'identifier="/us/usc/t(\d+)/s(?!(?:t|ch|pt|d|ubtitle|ubch|ubpt|ubd)(?=[A-Za-z0-9]))([^"/]+)/([a-zA-Z0-9]+)"'
+    rb'identifier="/us/usc/t(\d+)/s'
+    rb"(?!(?:t|ch|pt|d|ubtitle|ubch(?:apter)?|ubpt|ubpart|ubd(?:ivision)?)(?:[A-Za-z0-9\-]|/))"
+    rb'([^"/]+)/([a-zA-Z0-9]+)"'
 )
 
 _UNICODE_DASHES = str.maketrans(dict.fromkeys("‐‑‒–—―−\x96\x97", "-"))
@@ -26,21 +28,30 @@ _UNICODE_DASHES = str.maketrans(dict.fromkeys("‐‑‒–—―−\x96\x97", "
 # detect leaked structural coordinates by both truncated container prefix in
 # ``section`` and child container prefix in ``sub``.
 _LEAKED_STRUCTURAL_SECTION_RE = re.compile(
-    r"^(?:t(?:[ivxlcdm]+|[a-z])|ch[0-9a-z]+|pt[0-9a-z]+|d[0-9a-z]+)$",
+    r"^(?:t(?:[ivxlcdm]+|[0-9]+|[a-z]|-[a-z0-9]+)|ch[0-9a-z]+|pt[0-9a-z]+|d[0-9a-z]+)$",
     re.IGNORECASE,
 )
 _STRUCTURAL_CHILD_SUB_RE = re.compile(
-    r"^(?:ch|pt|d|sch|spt|sd)[0-9ivxlcdma-z]*$",
+    r"^(?:ch|pt|d|sch|spt|sd)[0-9ivxlcdma-z]*$|^s[0-9]+[a-z0-9\-]*$",
     re.IGNORECASE,
 )
 
-_NUMERIC_USC_TITLE_RE = re.compile(r"^[1-9]\d?$")
-_APP_USC_TITLE_RE = re.compile(r"^[1-9]\d? App\.$")
-_COMPACT_APP_USC_TITLE_RE = re.compile(r"^([1-9]\d?)A$")
+_MAX_USC_TITLE = 54
+_RESERVED_USC_TITLES = frozenset({53})
+_NUMERIC_USC_TITLE_RE = re.compile(r"^([1-9]\d?)$")
+_APP_USC_TITLE_RE = re.compile(r"^([1-9]\d?)\s+App\.$", re.IGNORECASE)
+_COMPACT_APP_USC_TITLE_RE = re.compile(r"^([1-9]\d?)A$", re.IGNORECASE)
 _CROSS_REF_USC_TITLE_RE = re.compile(r"^see\s+\S", re.IGNORECASE)
 
-_EDGE_NON_PAREN_LEFT = re.compile(r'^[\s"\'“”]+')
-_EDGE_NON_PAREN_RIGHT = re.compile(r'[\s,;:."\'“”]+$')
+_CURLY_APOSTROPHE_RE = re.compile(r"[’‘`]")
+_TEX_QUOTED_SPAN_RE = re.compile(r"''([^'\n]+?)''")
+_WRAPPED_PROPER_HYPHEN_RE = re.compile(
+    r"(?<!\w)([A-Z][a-z]*)-[ \t]*\r?\n[ \t]*(?:(?:[1-9]|[12]\d|30)[ \t]+)?(?=[A-Z][a-z])"
+)
+_ACT_SUBTITLE_SEPARATOR_RE = re.compile(r"(?<=\bact)\s*:\s+(?=\S)", re.IGNORECASE)
+_EDGE_NON_PAREN_LEFT_RE = re.compile(r'^[\s"\'“”]+')
+_EDGE_NON_PAREN_RIGHT_RE = re.compile(r'[\s,;:."\'“”]+$')
+_FOOTNOTE_TAIL_RE = re.compile(r'[\s,;:."\'“”]*(?:\[\d{1,4}\]|\[\[\d{1,4}\]\]|\\\d{1,4}\\)[\s,;:."\'“”]*$')
 
 
 def extract_uslm_subsections(data: bytes) -> set[tuple[int, str, str]]:
@@ -56,7 +67,7 @@ def extract_uslm_subsections(data: bytes) -> set[tuple[int, str, str]]:
 
 
 def is_uslm_structural_prefix_leak(section: str | None, sub: str | None) -> bool:
-    """Return True when an oracle ``(section, sub)`` row came from a subtitle/subchapter/subpart."""
+    """Return True when an oracle ``(section, sub)`` row came from a structural container."""
     if not section or not sub:
         return False
     return bool(_LEAKED_STRUCTURAL_SECTION_RE.fullmatch(section) and _STRUCTURAL_CHILD_SUB_RE.fullmatch(sub))
@@ -73,23 +84,38 @@ def filter_subsection_oracle_table(table: pa.Table) -> tuple[pa.Table, int]:
     return table.filter(pa.array(keep, type=pa.bool_())), dropped
 
 
+def _is_valid_usc_title_number(raw: str) -> bool:
+    number = int(raw)
+    return 1 <= number <= _MAX_USC_TITLE and number not in _RESERVED_USC_TITLES
+
+
 def normalize_usc_title(title: str | None) -> tuple[str | None, str | None]:
     """Validate/normalize a Table III ``usc_title``, returning ``(title, reason)``.
 
-    Compact appendix notations such as ``"18A"`` normalize to ``"18 App."`` with
-    reason ``"usc_title_appendix_normalized"``. Cross-reference placeholders such
-    as ``"see 10"`` and other non-title strings return ``(None, reason)`` so
-    callers can quarantine rather than publish invalid title codes.
+    Enforces valid U.S. Code title bounds (1..54 excluding never-enacted 53).
+    Canonicalizes case-insensitive ``"18 App."`` / ``"18 app."`` to ``"18 App."``,
+    normalizes compact appendix notations such as ``"18A"`` / ``"18a"`` to
+    ``"18 App."`` with reason ``"usc_title_appendix_normalized"``, and flags
+    cross-reference placeholders such as ``"see 10"`` or unrecognized/out-of-range
+    values so callers can quarantine rather than publish invalid title codes.
     """
     if title is None:
         return None, None
     cleaned = title.strip()
     if not cleaned:
         return None, None
-    if _NUMERIC_USC_TITLE_RE.fullmatch(cleaned) or _APP_USC_TITLE_RE.fullmatch(cleaned):
-        return cleaned, None
+    numeric = _NUMERIC_USC_TITLE_RE.fullmatch(cleaned)
+    if numeric is not None:
+        return (cleaned, None) if _is_valid_usc_title_number(numeric.group(1)) else (None, "usc_title_unrecognized")
+    explicit_app = _APP_USC_TITLE_RE.fullmatch(cleaned)
+    if explicit_app is not None:
+        if not _is_valid_usc_title_number(explicit_app.group(1)):
+            return None, "usc_title_unrecognized"
+        return f"{explicit_app.group(1)} App.", None
     compact_app = _COMPACT_APP_USC_TITLE_RE.fullmatch(cleaned)
     if compact_app is not None:
+        if not _is_valid_usc_title_number(compact_app.group(1)):
+            return None, "usc_title_unrecognized"
         return f"{compact_app.group(1)} App.", "usc_title_appendix_normalized"
     if _CROSS_REF_USC_TITLE_RE.match(cleaned):
         return None, "usc_title_cross_reference"
@@ -100,8 +126,9 @@ def _row_key(row: dict[str, Any], columns: Sequence[str]) -> tuple[str | None, .
     return tuple(None if row.get(col) is None else str(row[col]) for col in columns)
 
 
-def _row_sort_key(row: dict[str, Any], columns: Sequence[str]) -> tuple[str, ...]:
-    return tuple("" if row.get(col) is None else str(row[col]) for col in columns)
+def row_sort_key(row: dict[str, Any], columns: Sequence[str]) -> tuple[tuple[int, str], ...]:
+    """Order rows deterministically, placing ``None`` strictly before ``""``."""
+    return tuple((0, "") if row.get(col) is None else (1, str(row[col])) for col in columns)
 
 
 def deduplicate_act_section_rows(
@@ -109,7 +136,7 @@ def deduplicate_act_section_rows(
     columns: Sequence[str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Deterministically remove exact full-row duplicates while preserving every distinct row."""
-    ordered = sorted(rows, key=lambda row: _row_sort_key(row, columns))
+    ordered = sorted(rows, key=lambda row: row_sort_key(row, columns))
     unique: list[dict[str, Any]] = []
     duplicates: list[dict[str, Any]] = []
     seen: set[tuple[str | None, ...]] = set()
@@ -121,6 +148,10 @@ def deduplicate_act_section_rows(
             seen.add(key)
             unique.append(row)
     return unique, duplicates
+
+
+def _is_string_type(arrow_type: pa.DataType) -> bool:
+    return pa.types.is_string(arrow_type) or pa.types.is_large_string(arrow_type) or pa.types.is_string_view(arrow_type)
 
 
 def clean_act_sections_table(table: pa.Table) -> tuple[pa.Table, dict[str, int]]:
@@ -150,51 +181,107 @@ def clean_act_sections_table(table: pa.Table) -> tuple[pa.Table, dict[str, int]]
     unique, duplicates = deduplicate_act_section_rows(kept, columns)
     stats["exact_duplicate_rows_dropped"] = len(duplicates)
     arrays = {
-        col: pa.array([None if r.get(col) is None else str(r[col]) for r in unique], type=table.schema.field(col).type)
+        col: pa.array(
+            [
+                None
+                if r.get(col) is None
+                else (str(r[col]) if _is_string_type(table.schema.field(col).type) else r[col])
+                for r in unique
+            ],
+            type=table.schema.field(col).type,
+        )
         for col in columns
     }
     return pa.table(arrays, schema=table.schema), stats
 
 
-def _strip_edge_punctuation_preserving_balanced_parens(text: str) -> str:
-    text = _EDGE_NON_PAREN_LEFT.sub("", _EDGE_NON_PAREN_RIGHT.sub("", text))
-    while text.endswith(")") and text.count(")") > text.count("("):
-        text = _EDGE_NON_PAREN_RIGHT.sub("", text[:-1])
-    while text.startswith("(") and text.count("(") > text.count(")"):
-        text = _EDGE_NON_PAREN_LEFT.sub("", text[1:])
+def _matched_paren_pairs(text: str) -> dict[int, int]:
+    stack: list[int] = []
+    pairs: dict[int, int] = {}
+    for idx, ch in enumerate(text):
+        if ch == "(":
+            stack.append(idx)
+        elif ch == ")" and stack:
+            opener = stack.pop()
+            pairs[opener] = idx
+            pairs[idx] = opener
+    return pairs
+
+
+def _strip_edge_non_paren_and_footnotes(text: str) -> str:
+    while text:
+        updated = _EDGE_NON_PAREN_LEFT_RE.sub("", text)
+        updated = _FOOTNOTE_TAIL_RE.sub("", updated)
+        updated = _EDGE_NON_PAREN_RIGHT_RE.sub("", updated)
+        if updated == text:
+            return updated
+        text = updated
     return text
 
 
-def normalize_popular_name_balanced(name: object) -> str:
-    """Normalize a popular name without stripping balanced trailing/leading parentheses.
+def _strip_unmatched_and_wrapping_parens(text: str) -> str:
+    while text:
+        prev = text
+        text = _strip_edge_non_paren_and_footnotes(text)
+        if not text:
+            break
+        pair_of = _matched_paren_pairs(text)
+        left = 0
+        while left < len(text) and text[left] in "()" and left not in pair_of:
+            left += 1
+        right = len(text)
+        while right > left and text[right - 1] in "()" and (right - 1) not in pair_of:
+            right -= 1
+        if left > 0 or right < len(text):
+            text = text[left:right]
+            continue
+        if text[0] == "(" and pair_of.get(0) == len(text) - 1:
+            text = text[1:-1]
+            continue
+        if text == prev:
+            break
+    return text
 
-    Works around the upstream edge-strip regex in
-    ``spicy_docs_citations.grammars.act_relative._NAME_EDGE`` which drops a
-    closing ``)`` even when paired with an interior ``(``.
-    """
+
+def _normalize_popular_name_local(name: object) -> str:
+    text = _CURLY_APOSTROPHE_RE.sub("'", str(name or "").translate(_UNICODE_DASHES))
+    text = _WRAPPED_PROPER_HYPHEN_RE.sub(r"\1-", text)
+    text = _TEX_QUOTED_SPAN_RE.sub(r"\1", text)
+    text = _strip_unmatched_and_wrapping_parens(text)
+    text = _ACT_SUBTITLE_SEPARATOR_RE.sub(", ", text)
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _select_popular_name_normalizer() -> Callable[[object], str]:
     from spicy_docs.interpretation import citation_grammar as _sd_grammar
 
-    ns = _sd_grammar.normalize_popular_name.__globals__
-    text = ns["_CURLY_APOSTROPHE"].sub("'", ns["_normalize_dashes"](str(name or "")))
-    wrapped = ns.get("_PROPER_NAME_WITH_WRAPPED_HYPHEN")
-    if wrapped is not None:
-        text = wrapped.sub(r"\1-", text)
-    text = _strip_edge_punctuation_preserving_balanced_parens(text)
-    subtitle = ns.get("_ACT_SUBTITLE_SEPARATOR")
-    if subtitle is not None:
-        text = subtitle.sub(", ", text)
-    return re.sub(r"\s+", " ", text).strip().lower()
+    upstream = _sd_grammar.normalize_popular_name
+    if upstream("Foo Act (1990)") == "foo act (1990)" and upstream("``SPARS'' Act") == "spars act":
+        return upstream
+    return _normalize_popular_name_local
+
+
+def normalize_popular_name_balanced(name: object) -> str:
+    """Normalize a popular name while preserving balanced interior parentheses.
+
+    Delegates directly to ``spicy_docs.interpretation.citation_grammar.normalize_popular_name``
+    when the installed wheel preserves balanced trailing parentheses and unwraps
+    TeX quotes; otherwise falls back to a self-contained stack-matched local
+    normalizer with GovInfo footnote stripping and TeX quote unwrapping.
+    """
+    return _select_popular_name_normalizer()(name)
 
 
 def clean_popular_names_table(table: pa.Table) -> tuple[pa.Table, dict[str, int]]:
     """Recompute ``name_key`` and ``see_also_key`` from raw names preserving balanced parens."""
+    normalizer = _select_popular_name_normalizer()
     names = table.column("name").to_pylist()
     old_name_keys = table.column("name_key").to_pylist()
     see_alsos = table.column("see_also").to_pylist()
     old_see_also_keys = table.column("see_also_key").to_pylist()
 
-    new_name_keys = [normalize_popular_name_balanced(name) if name is not None else None for name in names]
-    new_see_also_keys = [normalize_popular_name_balanced(val) if val is not None else None for val in see_alsos]
+    new_name_keys = [normalizer(name) if name is not None else None for name in names]
+    new_see_also_keys = [normalizer(val) if val is not None else None for val in see_alsos]
 
     name_keys_fixed = sum(1 for old, new in zip(old_name_keys, new_name_keys, strict=True) if old != new)
     see_also_keys_fixed = sum(1 for old, new in zip(old_see_also_keys, new_see_also_keys, strict=True) if old != new)
@@ -230,4 +317,5 @@ __all__ = [
     "is_uslm_structural_prefix_leak",
     "normalize_popular_name_balanced",
     "normalize_usc_title",
+    "row_sort_key",
 ]

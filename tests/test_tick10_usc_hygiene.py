@@ -1,4 +1,4 @@
-"""Tick 10 (T10-M5) regressions: USLM subsection regex, Table III dedup/titles, popular-name parens, and Parquet layout."""
+"""Tick 10 (T10-M5) regressions: USLM subsection regex, Table III dups/titles, popular-name parens, and Parquet layout."""
 
 from __future__ import annotations
 
@@ -67,13 +67,18 @@ def test_uslm_subsection_regex_accepts_sections_and_rejects_structural_prefixes(
         b'<part identifier="/us/usc/t10/stA/ptI"/>'
         b'<chapter identifier="/us/usc/t14/stI/ch1"/>'
         b'<chapter identifier="/us/usc/t42/stIII/ch35"/>'
+        b'<part identifier="/us/usc/t42/st-A/pt1"/>'
+        b'<subsection identifier="/us/usc/t42/st/a"/>'
         b'<chapter identifier="/us/usc/t42/subtitleA/ch1"/>'
         b'<section identifier="/us/usc/t10/schI/s101"/>'
         b'<section identifier="/us/usc/t10/subchI/s101"/>'
+        b'<section identifier="/us/usc/t10/subchapterI/s101"/>'
         b'<section identifier="/us/usc/t42/sptA/s101"/>'
         b'<section identifier="/us/usc/t42/subptA/s101"/>'
+        b'<section identifier="/us/usc/t42/subpartA/s101"/>'
         b'<section identifier="/us/usc/t42/sdA/s101"/>'
         b'<section identifier="/us/usc/t42/subdA/s101"/>'
+        b'<section identifier="/us/usc/t42/subdivisionA/s101"/>'
         b'<section identifier="/us/usc/t42/ch1/s101"/>'
         b'<section identifier="/us/usc/t42/ptA/s101"/>'
         b"</uscDoc>"
@@ -94,7 +99,12 @@ def test_filter_subsection_oracle_table_removes_exact_364_structural_prefix_leak
     assert is_uslm_structural_prefix_leak("tiii", "ch37") is True
     assert is_uslm_structural_prefix_leak("ta", "pti") is True
     assert is_uslm_structural_prefix_leak("ti", "da") is True
+    assert is_uslm_structural_prefix_leak("t1", "ch1") is True
+    assert is_uslm_structural_prefix_leak("chi", "s101") is True
+    assert is_uslm_structural_prefix_leak("pta", "s101") is True
+    assert is_uslm_structural_prefix_leak("da", "s101") is True
     assert is_uslm_structural_prefix_leak("1", "ch1") is False
+    assert is_uslm_structural_prefix_leak("1", "s101") is False
     assert is_uslm_structural_prefix_leak("a", "a") is False
     assert is_uslm_structural_prefix_leak("379j-21", "a") is False
 
@@ -114,12 +124,21 @@ def test_filter_subsection_oracle_table_removes_exact_364_structural_prefix_leak
     assert all(not r["section"].startswith("t") for r in cleaned.to_pylist())
 
 
-def test_normalize_usc_title_and_act_section_deduplication_unit() -> None:
+def test_normalize_usc_title_bounds_case_and_act_section_deduplication_determinism() -> None:
     assert normalize_usc_title(None) == (None, None)
     assert normalize_usc_title("") == (None, None)
+    assert normalize_usc_title("1") == ("1", None)
     assert normalize_usc_title("42") == ("42", None)
+    assert normalize_usc_title("54") == ("54", None)
+    assert normalize_usc_title("53") == (None, "usc_title_unrecognized")
+    assert normalize_usc_title("55") == (None, "usc_title_unrecognized")
+    assert normalize_usc_title("99") == (None, "usc_title_unrecognized")
+    assert normalize_usc_title("99A") == (None, "usc_title_unrecognized")
+    assert normalize_usc_title("53A") == (None, "usc_title_unrecognized")
     assert normalize_usc_title("50 App.") == ("50 App.", None)
+    assert normalize_usc_title("18 app.") == ("18 App.", None)
     assert normalize_usc_title("18A") == ("18 App.", "usc_title_appendix_normalized")
+    assert normalize_usc_title("18a") == ("18 App.", "usc_title_appendix_normalized")
     assert normalize_usc_title("see 10") == (None, "usc_title_cross_reference")
     assert normalize_usc_title("See 42") == (None, "usc_title_cross_reference")
     assert normalize_usc_title("bogus title") == (None, "usc_title_unrecognized")
@@ -134,16 +153,47 @@ def test_normalize_usc_title_and_act_section_deduplication_unit() -> None:
         "statutes_at_large_volume": "114",
         "statutes_at_large_page": "2763",
     }
+    empty_status = {**base, "status": ""}
     distinct_status = {**base, "status": "Rep."}
     distinct_section = {**base, "usc_section": "1395m nt"}
-    unique, dropped = deduplicate_act_section_rows(
-        [base, dict(base), distinct_status, distinct_section, dict(base)], cols
+
+    fwd_input = [base, empty_status, dict(base), distinct_status, distinct_section, dict(empty_status)]
+    fwd_unique, fwd_dropped = deduplicate_act_section_rows(fwd_input, cols)
+    rev_unique, rev_dropped = deduplicate_act_section_rows(list(reversed(fwd_input)), cols)
+    assert fwd_unique == rev_unique
+    assert fwd_dropped == rev_dropped
+    assert len(fwd_unique) == 4
+    assert len(fwd_dropped) == 2
+    assert [r["status"] for r in fwd_unique if r["usc_section"] == "1395l nt"] == [None, "", "Rep."]
+
+
+def test_clean_act_sections_table_preserves_non_string_columns() -> None:
+    schema = pa.schema(
+        [
+            pa.field("table3_key", pa.string()),
+            pa.field("usc_title", pa.string()),
+            pa.field("statutes_at_large_page", pa.int64()),
+        ]
     )
-    assert len(unique) == 3
-    assert len(dropped) == 2
-    assert distinct_status in unique
-    assert distinct_section in unique
-    assert base in unique
+    table = pa.table(
+        {
+            "table3_key": ["116-182", "116-182", "102-190"],
+            "usc_title": ["18a", "18A", "see 10"],
+            "statutes_at_large_page": [894, 894, 1465],
+        },
+        schema=schema,
+    )
+    cleaned, stats = clean_act_sections_table(table)
+    assert cleaned.schema == schema
+    assert stats == {
+        "appendix_titles_normalized": 2,
+        "usc_title_cross_reference_dropped": 1,
+        "usc_title_unrecognized_dropped": 0,
+        "exact_duplicate_rows_dropped": 1,
+    }
+    assert cleaned.to_pylist() == [
+        {"table3_key": "116-182", "usc_title": "18 App.", "statutes_at_large_page": 894},
+    ]
 
 
 def test_clean_act_sections_table_removes_all_exact_duplicates_and_fixes_titles() -> None:
@@ -207,7 +257,7 @@ def test_usc_act_index_build_deduplicates_handles_titles_and_writes_zstd_page_in
         b" </record>\n"
         b" <record id='r5' sequence='5' usckey='10'>\n"
         b"  <act-section>1045</act-section>\n"
-        b"  <statutes-at-large-page>1465</statutes-at-large-page>\n"
+        b"  <statutes-at-large-page>1465-1466</statutes-at-large-page>\n"
         b"  <united-states-code-title>see 10</united-states-code-title>\n"
         b"  <united-states-code-section>2350j</united-states-code-section>\n"
         b" </record>\n"
@@ -239,11 +289,20 @@ def test_usc_act_index_build_deduplicates_handles_titles_and_writes_zstd_page_in
     assert receipt["measured"]["appendix_titles_normalized"] == 1
     assert receipt["measured"]["usc_title_placeholders_quarantined"] == 1
     assert receipt["measured"]["exact_duplicate_rows_dropped"] == 1
+    # A dropped 'see 10' record with a page span is still counted in raw spans stated,
+    # never narrowed or double-quarantined as statutes_at_large_page_span_narrowed.
+    assert receipt["measured"]["page_spans_stated"] == 1
+    assert receipt["measured"]["page_spans_narrowed_to_first_page"] == 0
     assert receipt["coverage"]["quarantine_reasons"] == {
         "exact_duplicate_row": 1,
         "usc_title_appendix_normalized": 1,
         "usc_title_cross_reference": 1,
     }
+    assert {"refspec.usc_hygiene", "refspec.parquet_layout"} <= set(receipt["producers"])
+    quarantine_rows = pq.read_table(out_dir / "quarantine.parquet").to_pylist()
+    xref = [r for r in quarantine_rows if r["reason"] == "usc_title_cross_reference"]
+    assert len(xref) == 1
+    assert json.loads(xref[0]["raw_value"])["statutes_at_large_page"] == "1465-1466"
 
     sections_path = out_dir / "usc-act-sections.parquet"
     pf = pq.ParquetFile(sections_path)
@@ -264,22 +323,60 @@ def test_usc_act_index_build_deduplicates_handles_titles_and_writes_zstd_page_in
     ]
 
 
-def test_normalize_popular_name_balanced_preserves_balanced_parens_and_cleans_table() -> None:
-    assert normalize_popular_name_balanced("Abolition of Slavery Act (Territories)") == (
-        "abolition of slavery act (territories)"
-    )
-    assert normalize_popular_name_balanced("Employers' Liability Act (1908) (Railroads)") == (
-        "employers' liability act (1908) (railroads)"
-    )
-    assert normalize_popular_name_balanced("7(a) Real Estate Appraisal Harmonization Act") == (
-        "7(a) real estate appraisal harmonization act"
-    )
-    assert normalize_popular_name_balanced("``SPARS'' Act") == "spars'' act"
-    assert normalize_popular_name_balanced("Foo Bar)") == "foo bar"
-    assert normalize_popular_name_balanced("(Foo Bar") == "foo bar"
-    assert normalize_popular_name_balanced("Foo (Bar)).") == "foo (bar)"
+def test_normalize_popular_name_balanced_probes_delegation_and_table_cleanup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import spicy_docs.interpretation.citation_grammar as sd_grammar
 
     from refspec.registry.citation_grammar import normalize_popular_name
+
+    # Stack-matched balanced parens, outer wrappers, footnotes, and TeX quote unwrapping.
+    cases = (
+        ("Abolition of Slavery Act (Territories)", "abolition of slavery act (territories)"),
+        ("Employers' Liability Act (1908) (Railroads)", "employers' liability act (1908) (railroads)"),
+        ("7(a) Real Estate Appraisal Harmonization Act", "7(a) real estate appraisal harmonization act"),
+        ("Foo Act (1990)", "foo act (1990)"),
+        (")Foo Act (1990)", "foo act (1990)"),
+        ("(Foo) Act (Bar", "(foo) act (bar"),
+        (")Foo Act(", "foo act"),
+        ("Foo ) Act (", "foo ) act"),
+        ("Foo Act (1990) (", "foo act (1990)"),
+        ("(Foo Act)", "foo act"),
+        ("((Foo Act))", "foo act"),
+        ("Foo Bar)", "foo bar"),
+        ("(Foo Bar", "foo bar"),
+        ("Foo (Bar)).", "foo (bar)"),
+        ("Foo Act (1990) [12].", "foo act (1990)"),
+        ("Foo Act [[3]]", "foo act"),
+        ("Foo Act \\4\\", "foo act"),
+        ("Foo Act) [12]", "foo act"),
+        ("``SPARS'' Act", "spars act"),
+        ("``Seeing-Eye'' Dogs on Railroads Act", "seeing-eye dogs on railroads act"),
+        (
+            "Safe, Accountable, Flexible, Efficient Transportation Equity Act: A Legacy for Users",
+            "safe, accountable, flexible, efficient transportation equity act, a legacy for users",
+        ),
+    )
+    for raw_name, expected in cases:
+        got = normalize_popular_name_balanced(raw_name)
+        assert got == expected, (raw_name, got, expected)
+        assert normalize_popular_name_balanced(got) == got, raw_name
+
+    # Delegate directly to upstream when upstream already satisfies both probes.
+    called_with: list[object] = []
+
+    def _fixed_upstream(value: object) -> str:
+        called_with.append(value)
+        if value == "Foo Act (1990)":
+            return "foo act (1990)"
+        if value == "``SPARS'' Act":
+            return "spars act"
+        return f"delegated:{value}"
+
+    monkeypatch.setattr(sd_grammar, "normalize_popular_name", _fixed_upstream)
+    assert normalize_popular_name_balanced("Example Act") == "delegated:Example Act"
+    assert "Example Act" in called_with
+    monkeypatch.undo()
 
     raw = pq.read_table(POPULAR_NAMES_PARQUET)
     assert raw.num_rows == 20_865
@@ -295,22 +392,28 @@ def test_normalize_popular_name_balanced_preserves_balanced_parens_and_cleans_ta
     cleaned, stats = clean_popular_names_table(raw)
     assert cleaned.num_rows == 20_865
     assert cleaned.schema == raw.schema
-    # 386 balanced trailing-parenthetical names + 4 stale TeX-quoted keys (+ 3 subtitle rows on 20261228.3+).
-    assert stats["name_keys_fixed"] >= 390
+    # 386 balanced trailing-parenthetical names + 9 TeX-quoted names + 3 subtitle rows.
+    assert stats["name_keys_fixed"] >= 395
     assert stats["see_also_keys_fixed"] == 27
 
     rows = cleaned.to_pylist()
     assert all(r["name_key"].count("(") == r["name_key"].count(")") for r in rows if r["name_key"])
     assert all(r["see_also_key"].count("(") == r["see_also_key"].count(")") for r in rows if r["see_also_key"])
+    assert all("``" not in r["name_key"] and "''" not in r["name_key"] for r in rows if r["name_key"])
     assert all(normalize_popular_name_balanced(r["name_key"]) == r["name_key"] for r in rows if r["name_key"])
     assert all(
         normalize_popular_name_balanced(r["see_also_key"]) == r["see_also_key"] for r in rows if r["see_also_key"]
     )
-    # Exact parity with active spicy_docs normalize_popular_name on all names not ending with ')'.
+    # Exact parity with active spicy_docs normalize_popular_name on names without parens/TeX/subtitle edges.
     assert all(
         r["name_key"] == normalize_popular_name(r["name"])
         for r in rows
-        if r["name"] and not r["name"].rstrip().endswith(")")
+        if r["name"]
+        and not r["name"].rstrip().endswith(")")
+        and not r["name"].lstrip().startswith("(")
+        and "``" not in r["name"]
+        and "''" not in r["name"]
+        and ": " not in r["name"]
     )
     assert all(r["name_key"].endswith(")") for r in rows if r["name"] and r["name"].rstrip().endswith(")"))
 
