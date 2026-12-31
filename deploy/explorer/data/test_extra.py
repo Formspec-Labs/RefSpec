@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 import pytest
-from extra import STARTS, read_forms, read_orders, read_other_names
+from extra import STARTS, read_control_numbers, read_forms, read_orders, read_other_names
 from read import Records
 
 from refspec.registry.omb_inventory import agency_codes
@@ -107,6 +107,27 @@ def test_a_form_leads_to_its_agency_and_says_how(linked):
     assert len(sources("1615-0047")) == len(sources(old)) == 2
     assert len(sources("1615-0047") & sources(old)) == 1
     assert found["0693-0103"]["runby"].keys() == {agency_codes()["0693"].agency}
+
+
+def test_forms_use_the_reviewed_office_for_the_latest_request_or_historical_prefix(linked):
+    _, found = linked
+    offices = {
+        "0584": "food-and-nutrition-administration",
+        "0608": "economic-analysis-bureau",
+        "0712": "navy-department",
+        "0915": "health-resources-and-services-administration",
+        "1293": "veterans-employment-and-training-service",
+        "1515": "customs-service",
+    }
+    checked = defaultdict(int)
+    for number, requests, code, before in read_control_numbers():
+        if code not in offices or (code == "0584" and not requests):
+            continue
+        if code == "1515":
+            assert before and not requests
+        assert found[number]["runby"].keys() == {offices[code]}
+        checked[code] += 1
+    assert checked == {"0584": 50, "0608": 22, "0712": 13, "0915": 75, "1293": 8, "1515": 98}
 
 
 def test_an_office_that_the_federal_register_lacks_is_named_on_the_form(linked):
