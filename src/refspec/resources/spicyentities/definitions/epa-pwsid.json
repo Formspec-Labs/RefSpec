@@ -1,0 +1,39 @@
+{
+  "description": "EPA Safe Drinking Water Information System (SDWIS) public water system identifier (PWSID) with a two-letter prefix and seven letters or digits.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z]{2}[A-Z0-9]{7}$"
+  },
+  "examples": [
+    "TX1010013",
+    "CA1234567"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:environment:concept:epa-pwsid"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Match quarterly SDWIS records by PWSID and SUBMISSIONYEARQUARTER. The identifier names a water system. A system can serve multiple counties and operate multiple sampling facilities. Never infer county FIPS or an NPDES permit from PWSID. Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://echo.epa.gov/tools/data-downloads/sdwis-download-summary"
+    }
+  ]
+}

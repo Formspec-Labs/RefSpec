@@ -1,0 +1,39 @@
+{
+  "description": "Power plant code (ORISPL) used in EPA Clean Air Markets Program Data (CAMPD) and U.S. Energy Information Administration (EIA) plant data.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[1-9][0-9]{0,5}$"
+  },
+  "examples": [
+    "3",
+    "55248"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:environment:concept:epa-orispl"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Scope the plant code to the program and reporting period. Verify the plant crosswalk and unit before comparing emissions. Ownership and generating units can change while a plant retains the same code. Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://api.epa.gov/easey/emissions-mgmt/swagger-json"
+    }
+  ]
+}

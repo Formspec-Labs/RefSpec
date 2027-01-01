@@ -15,6 +15,9 @@ Shared Python keys for SpicyEntities, SpicyCongress, and SpicyGov:
   `Cd118Key`, `Cd119Key`, `Cd120Key`, `Zcta5Key`, `OcdDivisionIdKey`
 - USDA agricultural geography & inspection:
   `NassAkAgAreaKey`, `NassPrAgRegionKey`, `FsisEstNumberKey`
+- EPA program records:
+  `EpaFrsRegistryIdKey`, `EpaNpdesIdKey`, `EpaPwsidKey`, `EpaOrisplKey`,
+  `EpaFifraRegNoKey`, `EpaGhgrpIdKey`, `EpaSemsSiteIdKey`
 - congressional-tech witness appearances: `WitnessAppearanceKey` (`df92b930964b5e43`)
 - Cross-stack bridges: `RegulatoryLegislativeBridgeKey` (`ACF-2026-0595:119-hr-1:statutory_authority`)
 
@@ -31,7 +34,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal, Self
 
 from spicy_docs.interpretation.iri_minting import (
     _publication_day,
@@ -100,7 +103,14 @@ __all__ = [
     "CONCEPT_CT_TOWN_FIPS",
     "CONCEPT_DOTGOV_DOMAIN",
     "CONCEPT_EIN",
+    "CONCEPT_EPA_FIFRA_REG_NO",
     "CONCEPT_EPA_FRS_ID",
+    "CONCEPT_EPA_FRS_REGISTRY_ID",
+    "CONCEPT_EPA_GHGRP_ID",
+    "CONCEPT_EPA_NPDES_ID",
+    "CONCEPT_EPA_ORISPL",
+    "CONCEPT_EPA_PWSID",
+    "CONCEPT_EPA_SEMS_SITE_ID",
     "CONCEPT_EPA_TRI_FACILITY_ID",
     "CONCEPT_EVENT_ID",
     "CONCEPT_FARA_REG_ID",
@@ -160,7 +170,14 @@ __all__ = [
     "DOTGOV_DOMAIN_PATTERN",
     "EAVS_STATE_ABBRS",
     "EIN_PATTERN",
+    "EPA_FIFRA_REG_NO_PATTERN",
     "EPA_FRS_ID_PATTERN",
+    "EPA_FRS_REGISTRY_ID_PATTERN",
+    "EPA_GHGRP_ID_PATTERN",
+    "EPA_NPDES_ID_PATTERN",
+    "EPA_ORISPL_PATTERN",
+    "EPA_PWSID_PATTERN",
+    "EPA_SEMS_SITE_ID_PATTERN",
     "EPA_TRI_FACILITY_ID_PATTERN",
     "FARA_REG_ID_PATTERN",
     "FCC_FRN_PATTERN",
@@ -191,6 +208,7 @@ __all__ = [
     "NASS_PR_AG_REGION_NAMES",
     "NASS_PR_AG_REGION_PATTERN",
     "NONVOTING_CONGRESSIONAL_STATE_FIPS",
+    "NON_MERGE_KEY_SYSTEMS",
     "NPI_PATTERN",
     "OCD_DIVISION_ID_PATTERN",
     "OCD_ORGANIZATION_ID_PATTERN",
@@ -274,7 +292,14 @@ __all__ = [
     "DocketKey",
     "DotgovDomainKey",
     "EinKey",
+    "EpaFifraRegNoKey",
     "EpaFrsIdKey",
+    "EpaFrsRegistryIdKey",
+    "EpaGhgrpIdKey",
+    "EpaNpdesIdKey",
+    "EpaOrisplKey",
+    "EpaPwsidKey",
+    "EpaSemsSiteIdKey",
     "EpaTriFacilityIdKey",
     "FaraRegIdKey",
     "FccFrnKey",
@@ -319,6 +344,14 @@ __all__ = [
 ]
 
 _DEFINITIONS = load_all_definitions()
+
+# A person or organization may share a value or have more than one. Consumers
+# can check the scheme name without maintaining a second list of exceptions.
+NON_MERGE_KEY_SYSTEMS: frozenset[str] = frozenset(
+    name
+    for name, definition in _DEFINITIONS.items()
+    if {"vendor": "refspec", "property": "multiplicity", "value": "multiple"} in definition["customProperties"]
+)
 
 
 def _pattern(name: str) -> str:
@@ -392,7 +425,14 @@ DOTGOV_DOMAIN_PATTERN = _pattern("dotgov-domain")
 OCD_PERSON_ID_PATTERN = _pattern("ocd-person-id")
 OCD_ORGANIZATION_ID_PATTERN = _pattern("ocd-organization-id")
 FCC_FRN_PATTERN = _pattern("fcc-frn")
+EPA_FIFRA_REG_NO_PATTERN = _pattern("epa-fifra-reg-no")
 EPA_FRS_ID_PATTERN = _pattern("epa-frs-id")
+EPA_FRS_REGISTRY_ID_PATTERN = _pattern("epa-frs-registry-id")
+EPA_GHGRP_ID_PATTERN = _pattern("epa-ghgrp-id")
+EPA_NPDES_ID_PATTERN = _pattern("epa-npdes-id")
+EPA_ORISPL_PATTERN = _pattern("epa-orispl")
+EPA_PWSID_PATTERN = _pattern("epa-pwsid")
+EPA_SEMS_SITE_ID_PATTERN = _pattern("epa-sems-site-id")
 EPA_TRI_FACILITY_ID_PATTERN = _pattern("epa-tri-facility-id")
 STATE_CHARTER_ID_PATTERN = _pattern("state-charter-id")
 PUBLISHER_DATE_TEXT_PATTERN = _pattern("publisher-date-text")
@@ -481,7 +521,14 @@ CONCEPT_DOTGOV_DOMAIN = _concept("dotgov-domain")
 CONCEPT_OCD_PERSON_ID = _concept("ocd-person-id")
 CONCEPT_OCD_ORGANIZATION_ID = _concept("ocd-organization-id")
 CONCEPT_FCC_FRN = _concept("fcc-frn")
+CONCEPT_EPA_FIFRA_REG_NO = _concept("epa-fifra-reg-no")
 CONCEPT_EPA_FRS_ID = _concept("epa-frs-id")
+CONCEPT_EPA_FRS_REGISTRY_ID = _concept("epa-frs-registry-id")
+CONCEPT_EPA_GHGRP_ID = _concept("epa-ghgrp-id")
+CONCEPT_EPA_NPDES_ID = _concept("epa-npdes-id")
+CONCEPT_EPA_ORISPL = _concept("epa-orispl")
+CONCEPT_EPA_PWSID = _concept("epa-pwsid")
+CONCEPT_EPA_SEMS_SITE_ID = _concept("epa-sems-site-id")
 CONCEPT_EPA_TRI_FACILITY_ID = _concept("epa-tri-facility-id")
 CONCEPT_STATE_CHARTER_ID = _concept("state-charter-id")
 CONCEPT_WITNESS_KEY = _concept("ct-witness-appearance-key")
@@ -2706,6 +2753,89 @@ class FccFrnKey:
                 raw,
             )
         return cls(frn=cleaned.zfill(10))
+
+
+@dataclass(frozen=True, slots=True)
+class _EpaProgramKey:
+    """Validate the source string within its program. Equal text can name unrelated records."""
+
+    canonical_id: str
+    scheme: ClassVar[str]
+    pattern: ClassVar[re.Pattern[str]]
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.canonical_id,
+            pattern=self.pattern,
+            code=f"KEY-{self.scheme.upper()}-FORMAT",
+            label=self.scheme,
+            message=f"{self.scheme} must match {self.pattern.pattern}",
+        )
+
+    @classmethod
+    def parse(cls, raw: str) -> Self:
+        return cls(canonical_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaFrsRegistryIdKey(_EpaProgramKey):
+    """Full FRS REGISTRY_ID. The older EpaFrsIdKey covers the 1100-prefixed subset."""
+
+    scheme = "epa-frs-registry-id"
+    pattern = re.compile(EPA_FRS_REGISTRY_ID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaNpdesIdKey(_EpaProgramKey):
+    """National Pollutant Discharge Elimination System permit."""
+
+    scheme = "epa-npdes-id"
+    pattern = re.compile(EPA_NPDES_ID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaPwsidKey(_EpaProgramKey):
+    """Public water system. The prefix alone cannot identify the counties served."""
+
+    scheme = "epa-pwsid"
+    pattern = re.compile(EPA_PWSID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaOrisplKey(_EpaProgramKey):
+    """Power plant code. Verify the reporting period and unit before joining emissions."""
+
+    scheme = "epa-orispl"
+    pattern = re.compile(EPA_ORISPL_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaFifraRegNoKey(_EpaProgramKey):
+    """Pesticide registration with an optional supplemental distributor number."""
+
+    scheme = "epa-fifra-reg-no"
+    pattern = re.compile(EPA_FIFRA_REG_NO_PATTERN)
+
+    @property
+    def base_epa_reg_no(self) -> str:
+        """Count distinct Company-Product pairs while retaining each full registration."""
+        return "-".join(self.canonical_id.split("-")[:2])
+
+
+@dataclass(frozen=True, slots=True)
+class EpaGhgrpIdKey(_EpaProgramKey):
+    """Greenhouse Gas Reporting Program facility."""
+
+    scheme = "epa-ghgrp-id"
+    pattern = re.compile(EPA_GHGRP_ID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaSemsSiteIdKey(_EpaProgramKey):
+    """Superfund site code from the EPA_ID field or its twelve-character equivalent."""
+
+    scheme = "epa-sems-site-id"
+    pattern = re.compile(EPA_SEMS_SITE_ID_PATTERN)
 
 
 @dataclass(frozen=True, slots=True)

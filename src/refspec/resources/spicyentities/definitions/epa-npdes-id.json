@@ -1,0 +1,39 @@
+{
+  "description": "EPA National Pollutant Discharge Elimination System (NPDES) permit identifier, published as NPDES_ID or EXTERNAL_PERMIT_NMBR.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z]{2}[A-Z0-9]{7}$"
+  },
+  "examples": [
+    "NC0001234",
+    "CAG010001"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:environment:concept:epa-npdes-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "A permit can appear in many inspection and enforcement records. Match within the NPDES program and check the permit period. The same text in a water system identifier has a different meaning. Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://echo.epa.gov/tools/data-downloads/icis-npdes-download-summary"
+    }
+  ]
+}

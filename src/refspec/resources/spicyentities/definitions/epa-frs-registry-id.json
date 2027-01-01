@@ -1,0 +1,39 @@
+{
+  "description": "The Environmental Protection Agency (EPA) Facility Registry Service (FRS) REGISTRY_ID identifies a facility with twelve digits.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{12}$"
+  },
+  "examples": [
+    "110000350174",
+    "110070492183"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:environment:concept:epa-frs-registry-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Keep the full REGISTRY_ID, including leading zeros. The older epa-frs-id scheme accepts only the 1100 prefix. Registry records can merge or split. Verify both PGM_SYS_ACRONYM and PGM_SYS_ID against the same release before linking programs. Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.epa.gov/frs"
+    }
+  ]
+}

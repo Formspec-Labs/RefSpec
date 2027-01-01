@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 98
+    assert len(definitions) == 105
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -274,6 +274,14 @@ assert entities.OcdOrganizationIdKey.parse("ocd-organization/11112222-3333-4444-
 assert entities.FccFrnKey.parse("0001234567").canonical_id == "0001234567"
 assert entities.EpaFrsIdKey.parse("110000350174").canonical_id == "110000350174"
 assert entities.EpaTriFacilityIdKey.parse("77536DXNLL2401S").canonical_id == "77536DXNLL2401S"
+assert entities.EpaFifraRegNoKey.parse("67702-6-11204").base_epa_reg_no == "67702-6"
+for epa_cls in (
+    entities.EpaFrsRegistryIdKey, entities.EpaNpdesIdKey, entities.EpaPwsidKey,
+    entities.EpaOrisplKey, entities.EpaFifraRegNoKey, entities.EpaGhgrpIdKey, entities.EpaSemsSiteIdKey,
+):
+    assert epa_cls.scheme in entities.NON_MERGE_KEY_SYSTEMS
+    example = entities.load_definition(epa_cls.scheme)["examples"][0]
+    assert epa_cls.parse(example).canonical_id == example
 assert entities.StateCharterIdKey.parse("US-CT|0001234").charter_number == "0001234"
 assert entities.NassAkAgAreaKey.parse("02010").area_name == "Aleutian Islands"
 assert entities.NassPrAgRegionKey.parse("72001").region_name == "Utuado"
