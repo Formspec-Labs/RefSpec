@@ -161,6 +161,11 @@ __all__ = [
     "CONCEPT_STATE_CHARTER_ID",
     "CONCEPT_STATE_FIPS",
     "CONCEPT_UEI",
+    "CONCEPT_USDA_AMS_LMR_SLUG",
+    "CONCEPT_USDA_FAS_COMMODITY_CODE",
+    "CONCEPT_USDA_FSA_PROGRAM_CODE",
+    "CONCEPT_USDA_NRCS_PRACTICE_CODE",
+    "CONCEPT_USDA_RMA_PLAN_CODE",
     "CONCEPT_WHD_CASE_ID",
     "CONCEPT_WITNESS_KEY",
     "CONCEPT_ZCTA5",
@@ -279,6 +284,12 @@ __all__ = [
     "URI_PREFIX_SPICYGOV_DOCKET",
     "URI_PREFIX_SPICYGOV_DOCUMENT",
     "URI_PREFIX_UEI",
+    "USDA_AMS_LMR_SLUG_PATTERN",
+    "USDA_FAS_COMMODITY_CODE_PATTERN",
+    "USDA_FSA_PROGRAM_CODE_PATTERN",
+    "USDA_NON_MERGE_KEY_SYSTEMS",
+    "USDA_NRCS_PRACTICE_CODE_PATTERN",
+    "USDA_RMA_PLAN_CODE_PATTERN",
     "USPS_MILITARY_STATE_ABBRS",
     "VALID_BILL_TYPES",
     "VALID_CHAMBERS",
@@ -355,6 +366,11 @@ __all__ = [
     "StateCharterIdKey",
     "StateFipsKey",
     "UeiKey",
+    "UsdaAmsLmrSlugKey",
+    "UsdaFasCommodityCodeKey",
+    "UsdaFsaProgramCodeKey",
+    "UsdaNrcsPracticeCodeKey",
+    "UsdaRmaPlanCodeKey",
     "WhdCaseIdKey",
     "WitnessAppearanceKey",
     "Zcta5Key",
@@ -465,6 +481,11 @@ ZCTA5_PATTERN = _pattern("zcta5")
 OCD_DIVISION_ID_PATTERN = _pattern("ocd-division-id")
 NASS_AK_AG_AREA_PATTERN = _pattern("nass-ak-ag-area")
 NASS_PR_AG_REGION_PATTERN = _pattern("nass-pr-ag-region")
+USDA_AMS_LMR_SLUG_PATTERN = _pattern("usda-ams-lmr-slug")
+USDA_FAS_COMMODITY_CODE_PATTERN = _pattern("usda-fas-commodity-code")
+USDA_FSA_PROGRAM_CODE_PATTERN = _pattern("usda-fsa-program-code")
+USDA_NRCS_PRACTICE_CODE_PATTERN = _pattern("usda-nrcs-practice-code")
+USDA_RMA_PLAN_CODE_PATTERN = _pattern("usda-rma-plan-code")
 FSIS_EST_NUMBER_PATTERN = _pattern("fsis-est-number")
 OSHA_ACTIVITY_NR_PATTERN = _pattern("osha-activity-nr")
 WHD_CASE_ID_PATTERN = _pattern("whd-case-id")
@@ -565,6 +586,11 @@ CONCEPT_ZCTA5 = _concept("zcta5")
 CONCEPT_OCD_DIVISION_ID = _concept("ocd-division-id")
 CONCEPT_NASS_AK_AG_AREA = _concept("nass-ak-ag-area")
 CONCEPT_NASS_PR_AG_REGION = _concept("nass-pr-ag-region")
+CONCEPT_USDA_AMS_LMR_SLUG = _concept("usda-ams-lmr-slug")
+CONCEPT_USDA_FAS_COMMODITY_CODE = _concept("usda-fas-commodity-code")
+CONCEPT_USDA_FSA_PROGRAM_CODE = _concept("usda-fsa-program-code")
+CONCEPT_USDA_NRCS_PRACTICE_CODE = _concept("usda-nrcs-practice-code")
+CONCEPT_USDA_RMA_PLAN_CODE = _concept("usda-rma-plan-code")
 CONCEPT_FSIS_EST_NUMBER = _concept("fsis-est-number")
 CONCEPT_OSHA_ACTIVITY_NR = _concept("osha-activity-nr")
 CONCEPT_WHD_CASE_ID = _concept("whd-case-id")
@@ -3413,3 +3439,74 @@ REGULATORY_LEGISLATIVE_BRIDGE_DEFINITION: dict[str, Any] = {
         {"vendor": "ddk", "property": "conceptKind", "value": "identifier"},
     ],
 }
+
+
+@dataclass(frozen=True, slots=True)
+class _UsdaCode:
+    """Codes are distinct by scheme even where their lexical forms coincide."""
+
+    canonical_id: str
+    scheme: ClassVar[str]
+    pattern: ClassVar[re.Pattern[str]]
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.canonical_id,
+            pattern=self.pattern,
+            code=f"KEY-{self.scheme.upper()}-FORMAT",
+            label=self.scheme,
+            message=f"Invalid canonical {self.scheme}",
+        )
+
+    @classmethod
+    def parse(cls, raw: str) -> Self:
+        return cls(raw)
+
+
+class UsdaAmsLmrSlugKey(_UsdaCode):
+    """AMS report slug or numeric Market Analysis and Reporting Services report ID."""
+
+    __slots__ = ()
+    scheme = "usda-ams-lmr-slug"
+    pattern = re.compile(USDA_AMS_LMR_SLUG_PATTERN)
+
+
+class UsdaFasCommodityCodeKey(_UsdaCode):
+    """Foreign Agricultural Service Export Sales Reporting or Production, Supply and Distribution commodity code."""
+
+    __slots__ = ()
+    scheme = "usda-fas-commodity-code"
+    pattern = re.compile(USDA_FAS_COMMODITY_CODE_PATTERN)
+
+
+class UsdaFsaProgramCodeKey(_UsdaCode):
+    """Canonical Farm Service Agency program abbreviation."""
+
+    __slots__ = ()
+    scheme = "usda-fsa-program-code"
+    pattern = re.compile(USDA_FSA_PROGRAM_CODE_PATTERN)
+
+
+class UsdaNrcsPracticeCodeKey(_UsdaCode):
+    """Natural Resources Conservation Service conservation practice standard code with optional letter suffix."""
+
+    __slots__ = ()
+    scheme = "usda-nrcs-practice-code"
+    pattern = re.compile(USDA_NRCS_PRACTICE_CODE_PATTERN)
+
+
+class UsdaRmaPlanCodeKey(_UsdaCode):
+    """Risk Management Agency two-digit insurance plan code."""
+
+    __slots__ = ()
+    scheme = "usda-rma-plan-code"
+    pattern = re.compile(USDA_RMA_PLAN_CODE_PATTERN)
+
+
+USDA_NON_MERGE_KEY_SYSTEMS = frozenset({
+    UsdaAmsLmrSlugKey.scheme,
+    UsdaFasCommodityCodeKey.scheme,
+    UsdaFsaProgramCodeKey.scheme,
+    UsdaNrcsPracticeCodeKey.scheme,
+    UsdaRmaPlanCodeKey.scheme,
+})
