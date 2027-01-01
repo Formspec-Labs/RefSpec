@@ -32,10 +32,13 @@ from refspec.spicyentities import (
     CONCEPT_EPA_TRI_FACILITY_ID,
     CONCEPT_FARA_REG_ID,
     CONCEPT_FCC_FRN,
+    CONCEPT_FSIS_EST_NUMBER,
     CONCEPT_GLEIF_RA_ENTITY_ID,
     CONCEPT_ISO_BIC,
     CONCEPT_ISO_MIC,
     CONCEPT_LDA_LOBBYIST_ID,
+    CONCEPT_NASS_AK_AG_AREA,
+    CONCEPT_NASS_PR_AG_REGION,
     CONCEPT_OCD_DIVISION_ID,
     CONCEPT_OCD_ORGANIZATION_ID,
     CONCEPT_OCD_PERSON_ID,
@@ -64,11 +67,17 @@ from refspec.spicyentities import (
     EPA_TRI_FACILITY_ID_PATTERN,
     FARA_REG_ID_PATTERN,
     FCC_FRN_PATTERN,
+    FSIS_EST_NUMBER_PATTERN,
+    FSIS_GRANT_TYPE_NAMES,
     GLEIF_RA_ENTITY_ID_PATTERN,
     INVERTED_BILL_DEFINITION,
     ISO_BIC_PATTERN,
     ISO_MIC_PATTERN,
     LDA_LOBBYIST_ID_PATTERN,
+    NASS_AK_AG_AREA_NAMES,
+    NASS_AK_AG_AREA_PATTERN,
+    NASS_PR_AG_REGION_NAMES,
+    NASS_PR_AG_REGION_PATTERN,
     OCD_DIVISION_ID_PATTERN,
     OCD_ORGANIZATION_ID_PATTERN,
     OCD_PERSON_ID_PATTERN,
@@ -116,12 +125,15 @@ from refspec.spicyentities import (
     FecCandidateKey,
     FecCommitteeKey,
     FjcJudgeKey,
+    FsisEstNumberKey,
     GleifRaEntityKey,
     GovInfoPackageKey,
     IsoBicKey,
     IsoMicKey,
     KeyErrorDiagnostic,
     LdaLobbyistIdKey,
+    NassAkAgAreaKey,
+    NassPrAgRegionKey,
     NpiKey,
     OcdDivisionIdKey,
     OcdOrganizationIdKey,
@@ -1591,3 +1603,128 @@ def test_geography_parsers_and_frozen_regex_oracle_divergences(
         if oracle_accepts != key_accepts:
             observed.add(raw)
     assert observed == expected_divergences
+
+
+# ---------------------------------------------------------------------------
+# USDA agricultural geography and FSIS inspection keys
+# ---------------------------------------------------------------------------
+
+
+def test_nass_ak_ag_area_key_from_sample_and_county_isolation() -> None:
+    sample = json.loads((Path(__file__).with_name("fixtures") / "nass-ak-ag-areas-sample.json").read_bytes())
+    assert NASS_AK_AG_AREA_PATTERN == "^(02010|02020|02090|02110|02122)$"
+    assert NASS_AK_AG_AREA_PATTERN == load_definition("nass-ak-ag-area")["logicalTypeOptions"]["pattern"]
+    assert CONCEPT_NASS_AK_AG_AREA == "urn:ddk:usda:concept:nass-ak-ag-area"
+    assert _multiplicity("nass-ak-ag-area") == "once_per_entity"
+    assert len(NASS_AK_AG_AREA_NAMES) == 5
+
+    for value in sample["valid_ids"].values():
+        key = NassAkAgAreaKey.parse(value)
+        assert key.canonical_id == key.area_code == value
+        assert key.state_fips == "02"
+        assert key.area_name == NASS_AK_AG_AREA_NAMES[value]
+
+    for bad in sample["invalid_ids"]:
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            NassAkAgAreaKey.parse(bad)
+        assert (exc.value.code, exc.value.key_value) == ("KEY-NASS-AK-AG-AREA-FORMAT", bad)
+
+    # Strict type isolation: overlapping 5-digit strings never compare equal across NASS AK and Census county keys.
+    for overlapping in ("02020", "02090", "02110", "02122"):
+        nass_key = NassAkAgAreaKey.parse(overlapping)
+        assert nass_key != CountyFips2020Key.parse(overlapping)
+        assert nass_key != CountyFips2022Key.parse(overlapping)
+    assert NassAkAgAreaKey.parse("02010").area_name == "Aleutian Islands"
+    assert not hasattr(NassAkAgAreaKey, "uri")
+    assert not hasattr(NassAkAgAreaKey, "from_slug")
+
+
+def test_nass_pr_ag_region_key_from_sample_and_county_isolation() -> None:
+    sample = json.loads((Path(__file__).with_name("fixtures") / "nass-pr-ag-regions-sample.json").read_bytes())
+    assert NASS_PR_AG_REGION_PATTERN == "^7200[1-8]$"
+    assert NASS_PR_AG_REGION_PATTERN == load_definition("nass-pr-ag-region")["logicalTypeOptions"]["pattern"]
+    assert CONCEPT_NASS_PR_AG_REGION == "urn:ddk:usda:concept:nass-pr-ag-region"
+    assert _multiplicity("nass-pr-ag-region") == "once_per_entity"
+    assert len(NASS_PR_AG_REGION_NAMES) == 8
+    assert NASS_PR_AG_REGION_NAMES["72001"] == "Utuado"
+    assert NASS_PR_AG_REGION_NAMES["72005"] == "Caguas"
+    assert NASS_PR_AG_REGION_NAMES["72008"] == "San German"
+
+    for value in sample["valid_ids"].values():
+        key = NassPrAgRegionKey.parse(value)
+        assert key.canonical_id == key.region_code == value
+        assert key.state_fips == "72"
+        assert key.region_name == NASS_PR_AG_REGION_NAMES[value]
+
+    for bad in sample["invalid_ids"]:
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            NassPrAgRegionKey.parse(bad)
+        assert (exc.value.code, exc.value.key_value) == ("KEY-NASS-PR-AG-REGION-FORMAT", bad)
+
+    # Strict type isolation on colliding Census PR municipio codes (Adjuntas 72001, Aguada 72003, Aguadilla 72005, Aguas Buenas 72007).
+    for colliding in ("72001", "72003", "72005", "72007"):
+        nass_key = NassPrAgRegionKey.parse(colliding)
+        assert nass_key != CountyFips2020Key.parse(colliding)
+        assert nass_key != CountyFips2022Key.parse(colliding)
+    assert not hasattr(NassPrAgRegionKey, "uri")
+    assert not hasattr(NassPrAgRegionKey, "from_slug")
+
+
+def test_fsis_est_number_key_from_sample_and_raw_mpi_normalization() -> None:
+    sample = json.loads((Path(__file__).with_name("fixtures") / "fsis-est-numbers-sample.json").read_bytes())
+    assert FSIS_EST_NUMBER_PATTERN == load_definition("fsis-est-number")["logicalTypeOptions"]["pattern"]
+    assert CONCEPT_FSIS_EST_NUMBER == "urn:ddk:usda:concept:fsis-est-number"
+    assert _multiplicity("fsis-est-number") == "multiple"
+    assert set(FSIS_GRANT_TYPE_NAMES) == {"M", "P", "G", "V", "I"}
+
+    for value in sample["valid_ids"].values():
+        key = FsisEstNumberKey.parse(value)
+        assert key.canonical_id == key.est_number == value
+        assert key.grants == tuple(value.split("+"))
+        assert all(gt in FSIS_GRANT_TYPE_NAMES for gt in key.grant_types)
+
+    smithfield = FsisEstNumberKey.parse("M17D+P7613+V17D")
+    assert smithfield.is_composite is True
+    assert smithfield.grants == ("M17D", "P7613", "V17D")
+    assert smithfield.grant_types == ("M", "P", "V")
+    assert FsisEstNumberKey.parse("M1234A").is_composite is False
+
+    for raw, expected in sample["raw_mpi_normalization_cases"].items():
+        assert FsisEstNumberKey.from_mpi_raw(raw).canonical_id == expected
+
+    for bad in sample["invalid_ids"]:
+        with pytest.raises(KeyErrorDiagnostic) as exc:
+            FsisEstNumberKey.parse(bad)
+        assert (exc.value.code, exc.value.key_value) == ("KEY-FSIS-EST-NUMBER-FORMAT", bad)
+
+    with pytest.raises(KeyErrorDiagnostic) as exc:
+        FsisEstNumberKey.from_mpi_raw(1234)  # type: ignore[arg-type]
+    assert exc.value.code == "KEY-FSIS-EST-NUMBER-FORMAT"
+
+    assert not hasattr(FsisEstNumberKey, "uri")
+    assert not hasattr(FsisEstNumberKey, "from_slug")
+
+
+@pytest.mark.parametrize(
+    ("key_cls", "code"),
+    [
+        (NassAkAgAreaKey, "KEY-NASS-AK-AG-AREA-FORMAT"),
+        (NassPrAgRegionKey, "KEY-NASS-PR-AG-REGION-FORMAT"),
+        (FsisEstNumberKey, "KEY-FSIS-EST-NUMBER-FORMAT"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("bad_value", "expected_type"),
+    [
+        (2020, "int"),
+        (True, "bool"),
+        (None, "NoneType"),
+    ],
+)
+def test_usda_keys_refuse_non_string_values(
+    key_cls: type, code: str, bad_value: object, expected_type: str
+) -> None:
+    with pytest.raises(KeyErrorDiagnostic) as exc:
+        key_cls.parse(bad_value)  # type: ignore[arg-type]
+    assert exc.value.code == code
+    assert f"must be a str, got {expected_type}" in str(exc.value)

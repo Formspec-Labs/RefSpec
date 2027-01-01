@@ -13,6 +13,8 @@ Shared Python keys for SpicyEntities, SpicyCongress, and SpicyGov:
 - U.S. civic geography & election divisions:
   `StateAbbrKey`, `StateFipsKey`, `CountyFips2020Key`, `CountyFips2022Key`, `CtTownFipsKey`,
   `Cd118Key`, `Cd119Key`, `Cd120Key`, `Zcta5Key`, `OcdDivisionIdKey`
+- USDA agricultural geography & inspection:
+  `NassAkAgAreaKey`, `NassPrAgRegionKey`, `FsisEstNumberKey`
 - congressional-tech witness appearances: `WitnessAppearanceKey` (`df92b930964b5e43`)
 - Cross-stack bridges: `RegulatoryLegislativeBridgeKey` (`ACF-2026-0595:119-hr-1:statutory_authority`)
 
@@ -107,6 +109,7 @@ __all__ = [
     "CONCEPT_FEC_COMMITTEE_ID",
     "CONCEPT_FEDERAL_REGISTER_DOC",
     "CONCEPT_FJC_NID",
+    "CONCEPT_FSIS_EST_NUMBER",
     "CONCEPT_GLEIF_RA_ENTITY_ID",
     "CONCEPT_GOVINFO_PACKAGE_ID",
     "CONCEPT_ISO_BIC",
@@ -114,6 +117,8 @@ __all__ = [
     "CONCEPT_LDA_CLIENT_ID",
     "CONCEPT_LDA_LOBBYIST_ID",
     "CONCEPT_LDA_REGISTRANT_ID",
+    "CONCEPT_NASS_AK_AG_AREA",
+    "CONCEPT_NASS_PR_AG_REGION",
     "CONCEPT_NPI",
     "CONCEPT_OCD_DIVISION_ID",
     "CONCEPT_OCD_ORGANIZATION_ID",
@@ -166,6 +171,8 @@ __all__ = [
     "FEDERAL_REGISTER_DOC_DEFINITION",
     "FEDERAL_REGISTER_DOC_PATTERN",
     "FJC_NID_PATTERN",
+    "FSIS_EST_NUMBER_PATTERN",
+    "FSIS_GRANT_TYPE_NAMES",
     "GLEIF_RA_ENTITY_ID_PATTERN",
     "GOVINFO_ISSUE_PACKAGE_PATTERN",
     "GOVINFO_PACKAGE_DEFINITION",
@@ -179,6 +186,10 @@ __all__ = [
     "LDA_CLIENT_ID_PATTERN",
     "LDA_LOBBYIST_ID_PATTERN",
     "LDA_REGISTRANT_ID_PATTERN",
+    "NASS_AK_AG_AREA_NAMES",
+    "NASS_AK_AG_AREA_PATTERN",
+    "NASS_PR_AG_REGION_NAMES",
+    "NASS_PR_AG_REGION_PATTERN",
     "NONVOTING_CONGRESSIONAL_STATE_FIPS",
     "NPI_PATTERN",
     "OCD_DIVISION_ID_PATTERN",
@@ -271,12 +282,15 @@ __all__ = [
     "FecCommitteeKey",
     "FederalRegisterDocKey",
     "FjcJudgeKey",
+    "FsisEstNumberKey",
     "GleifRaEntityKey",
     "GovInfoPackageKey",
     "IsoBicKey",
     "IsoMicKey",
     "KeyErrorDiagnostic",
     "LdaLobbyistIdKey",
+    "NassAkAgAreaKey",
+    "NassPrAgRegionKey",
     "NpiKey",
     "OcdDivisionIdKey",
     "OcdOrganizationIdKey",
@@ -393,6 +407,9 @@ CD_119_PATTERN = _pattern("cd-119")
 CD_120_PATTERN = _pattern("cd-120")
 ZCTA5_PATTERN = _pattern("zcta5")
 OCD_DIVISION_ID_PATTERN = _pattern("ocd-division-id")
+NASS_AK_AG_AREA_PATTERN = _pattern("nass-ak-ag-area")
+NASS_PR_AG_REGION_PATTERN = _pattern("nass-pr-ag-region")
+FSIS_EST_NUMBER_PATTERN = _pattern("fsis-est-number")
 
 # Patterns with no packaged JSON definition. The legacy inverted bill form is
 # Python-only. The GovInfo Python key is deliberately WIDER than the pinned
@@ -421,6 +438,9 @@ _CD_119_RE = re.compile(CD_119_PATTERN)
 _CD_120_RE = re.compile(CD_120_PATTERN)
 _ZCTA5_RE = re.compile(ZCTA5_PATTERN)
 _OCD_DIVISION_ID_RE = re.compile(OCD_DIVISION_ID_PATTERN)
+_NASS_AK_AG_AREA_RE = re.compile(NASS_AK_AG_AREA_PATTERN)
+_NASS_PR_AG_REGION_RE = re.compile(NASS_PR_AG_REGION_PATTERN)
+_FSIS_EST_NUMBER_RE = re.compile(FSIS_EST_NUMBER_PATTERN)
 
 # Concept URNs, read from the packaged definitions, and external authority links
 WIKIDATA_BIOGUIDE_ID = "https://www.wikidata.org/entity/P1157"
@@ -475,6 +495,9 @@ CONCEPT_CD_119 = _concept("cd-119")
 CONCEPT_CD_120 = _concept("cd-120")
 CONCEPT_ZCTA5 = _concept("zcta5")
 CONCEPT_OCD_DIVISION_ID = _concept("ocd-division-id")
+CONCEPT_NASS_AK_AG_AREA = _concept("nass-ak-ag-area")
+CONCEPT_NASS_PR_AG_REGION = _concept("nass-pr-ag-region")
+CONCEPT_FSIS_EST_NUMBER = _concept("fsis-est-number")
 CONCEPT_BILL_ID = _concept("bill-id")
 CONCEPT_ROLL_CALL_ID = _concept("roll-call-id")
 CONCEPT_BIOGUIDE_ID = _concept("bioguide-id")
@@ -596,6 +619,31 @@ _CD_2020_CYCLE_MAX_DISTRICT: dict[str, int] = {
     "31": 3, "32": 4, "33": 2, "34": 12, "35": 3, "36": 26, "37": 14, "39": 15,
     "40": 5, "41": 6, "42": 17, "44": 2, "45": 7, "47": 9, "48": 38, "49": 4,
     "51": 11, "53": 10, "54": 2, "55": 8,
+}
+# Closed USDA NASS non-Census agricultural area vocabularies (never join into us-counties / county-fips-*).
+NASS_AK_AG_AREA_NAMES: dict[str, str] = {
+    "02010": "Aleutian Islands",
+    "02020": "Anchorage",
+    "02090": "Fairbanks",
+    "02110": "Juneau",
+    "02122": "Kenai Peninsula",
+}
+NASS_PR_AG_REGION_NAMES: dict[str, str] = {
+    "72001": "Utuado",
+    "72002": "Arecibo",
+    "72003": "Mayaguez",
+    "72004": "Ponce",
+    "72005": "Caguas",
+    "72006": "Naranjito",
+    "72007": "Lares",
+    "72008": "San German",
+}
+FSIS_GRANT_TYPE_NAMES: dict[str, str] = {
+    "M": "Meat",
+    "P": "Poultry",
+    "G": "Egg Products",
+    "V": "Voluntary Inspection",
+    "I": "Import Inspection",
 }
 
 
@@ -2800,6 +2848,142 @@ class StateCharterIdKey:
                 repr((jurisdiction, charter_number)),
             )
         return cls(state_charter_id=f"{jurisdiction}|{charter_number}")
+
+
+@dataclass(frozen=True, slots=True)
+class NassAkAgAreaKey:
+    """Closed five-value USDA NASS Alaska Agricultural Census Area code.
+
+    Validates only `02010`, `02020`, `02090`, `02110`, and `02122`. These are
+    non-Census agricultural reporting aggregates (`02010` reuses the retired
+    Aleutian Islands code; `02020` aggregates Mat-Su `02170` and neighboring
+    boroughs) and must never be joined into `county-fips-2020`,
+    `county-fips-2022`, or `us-counties`.
+    """
+
+    area_code: str
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.area_code,
+            pattern=_NASS_AK_AG_AREA_RE,
+            code="KEY-NASS-AK-AG-AREA-FORMAT",
+            label="NASS Alaska agricultural area code",
+            message="NASS Alaska agricultural area code must be one of 02010, 02020, 02090, 02110, 02122",
+        )
+
+    @property
+    def state_fips(self) -> Literal["02"]:
+        return "02"
+
+    @property
+    def area_name(self) -> str:
+        return NASS_AK_AG_AREA_NAMES[self.area_code]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.area_code
+
+    @classmethod
+    def parse(cls, raw: str) -> NassAkAgAreaKey:
+        return cls(area_code=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class NassPrAgRegionKey:
+    """Closed eight-value USDA NASS Puerto Rico Agricultural Region code (`72001`-`72008`).
+
+    Identifies NASS agricultural regions (`72001` Utuado through `72008` San
+    German) whose 5-digit strings silently collide with unrelated Census PR
+    municipios (`72001` Adjuntas, `72003` Aguada, `72005` Aguadilla, `72007`
+    Aguas Buenas). Must never join into `county-fips-2020`, `county-fips-2022`,
+    or `us-counties`.
+    """
+
+    region_code: str
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.region_code,
+            pattern=_NASS_PR_AG_REGION_RE,
+            code="KEY-NASS-PR-AG-REGION-FORMAT",
+            label="NASS Puerto Rico agricultural region code",
+            message="NASS Puerto Rico agricultural region code must match ^7200[1-8]$",
+        )
+
+    @property
+    def state_fips(self) -> Literal["72"]:
+        return "72"
+
+    @property
+    def region_name(self) -> str:
+        return NASS_PR_AG_REGION_NAMES[self.region_code]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.region_code
+
+    @classmethod
+    def parse(cls, raw: str) -> NassPrAgRegionKey:
+        return cls(region_code=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class FsisEstNumberKey:
+    """Canonical USDA FSIS MPI establishment number (`[GMPVI]<digits>[A-Z]{0,2}` joined by `+`).
+
+    Non-merge `multiple` facility/grant identifier: one corporate parent can
+    operate many federally inspected establishments and establishment numbers
+    can transfer on plant ownership changes. Strict `parse()` requires the
+    whitespace-free canonical string (`M1234+P1234`); use `from_mpi_raw()` at
+    ingest to collapse raw MPI CSV spacing around `+` (`M1234 + P1234`).
+    """
+
+    est_number: str
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.est_number,
+            pattern=_FSIS_EST_NUMBER_RE,
+            code="KEY-FSIS-EST-NUMBER-FORMAT",
+            label="FSIS establishment number",
+            message="FSIS establishment number must match canonical '+'-joined [GMPVI][1-9][0-9]{0,5}[A-Z]{0,2} tokens",
+        )
+
+    @property
+    def grants(self) -> tuple[str, ...]:
+        """Individual grant tokens in canonical order (e.g. `('M17D', 'P7613', 'V17D')`)."""
+        return tuple(self.est_number.split("+"))
+
+    @property
+    def grant_types(self) -> tuple[str, ...]:
+        """Leading grant-type prefix codes (`M`, `P`, `G`, `V`, `I`) for each token."""
+        return tuple(grant[0] for grant in self.grants)
+
+    @property
+    def is_composite(self) -> bool:
+        """True when the establishment holds multiple '+'-joined grants."""
+        return "+" in self.est_number
+
+    @property
+    def canonical_id(self) -> str:
+        return self.est_number
+
+    @classmethod
+    def parse(cls, raw: str) -> FsisEstNumberKey:
+        return cls(est_number=raw)
+
+    @classmethod
+    def from_mpi_raw(cls, raw: str) -> FsisEstNumberKey:
+        """Normalize raw FSIS MPI Directory whitespace around '+' into canonical form."""
+        if not isinstance(raw, str):
+            raise KeyErrorDiagnostic(
+                "KEY-FSIS-EST-NUMBER-FORMAT",
+                f"FSIS establishment number must be a str, got {type(raw).__name__}",
+                repr(raw),
+            )
+        normalized = "+".join(part.strip() for part in raw.strip().split("+"))
+        return cls(est_number=normalized)
 
 
 @dataclass(frozen=True, slots=True)

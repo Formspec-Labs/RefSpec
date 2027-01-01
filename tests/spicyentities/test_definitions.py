@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 95
+    assert len(definitions) == 98
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -275,6 +275,12 @@ assert entities.FccFrnKey.parse("0001234567").canonical_id == "0001234567"
 assert entities.EpaFrsIdKey.parse("110000350174").canonical_id == "110000350174"
 assert entities.EpaTriFacilityIdKey.parse("77536DXNLL2401S").canonical_id == "77536DXNLL2401S"
 assert entities.StateCharterIdKey.parse("US-CT|0001234").charter_number == "0001234"
+assert entities.NassAkAgAreaKey.parse("02010").area_name == "Aleutian Islands"
+assert entities.NassPrAgRegionKey.parse("72001").region_name == "Utuado"
+assert entities.FsisEstNumberKey.parse("M17D+P7613+V17D").grants == ("M17D", "P7613", "V17D")
+for usda_cls in (entities.NassAkAgAreaKey, entities.NassPrAgRegionKey, entities.FsisEstNumberKey):
+    assert not hasattr(usda_cls, "uri")
+    assert not hasattr(usda_cls, "from_slug")
 bridge = entities.RegulatoryLegislativeBridgeKey.parse("ACF-2026-0595:119-hr-1:subject_reference")
 assert bridge.uri.endswith("ACF-2026-0595:119-hr-1:subject_reference")
 
@@ -343,7 +349,8 @@ def test_identifier_scheme_registry_fields() -> None:
                  "cms-pac-id", "sec-crd-number", "sec-adv-file-number",
                  "ocd-person-id", "ocd-organization-id", "fcc-frn",
                  "state-charter-id", "state-abbr", "state-fips", "county-fips-2020", "county-fips-2022",
-                 "cd-118", "cd-119", "cd-120", "zcta5", "ocd-division-id"):
+                 "cd-118", "cd-119", "cd-120", "zcta5", "ocd-division-id",
+                 "nass-ak-ag-area", "nass-pr-ag-region"):
         assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
     # Phase 2 evidence: LDA House IDs collide upstream (ss-cx8b); Bioguide re-issues
     # retired IDs (ss-azfz); ICPSR changes on party switch; page titles rename;
@@ -355,7 +362,7 @@ def test_identifier_scheme_registry_fields() -> None:
                    "icpsr-id", "wikipedia-title", "ballotpedia-title", "house-history-id", "sec-series-id",
                    "fpds-agency-code", "omb-agency-bureau-code", "federal-hierarchy-org-id", "lcnaf-id",
                    "cms-ccn", "gleif-ra-entity-id", "iso-bic", "iso-mic",
-                   "dotgov-domain", "epa-frs-id", "epa-tri-facility-id"):
+                   "dotgov-domain", "epa-frs-id", "epa-tri-facility-id", "fsis-est-number"):
         assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
     # The schemes whose values are reused or shared say so.
     for noted in ("uei", "ein", "house-committee-code", "fjc-nid", "lda-client-id", "lda-lobbyist-id",
@@ -369,7 +376,8 @@ def test_identifier_scheme_registry_fields() -> None:
                   "ocd-person-id", "ocd-organization-id", "fcc-frn", "epa-frs-id", "epa-tri-facility-id",
                   "state-charter-id", "state-abbr", "state-fips",
                   "county-fips-2020", "county-fips-2022", "ct-town-fips", "cd-118", "cd-119", "cd-120",
-                  "zcta5", "ocd-division-id"):
+                  "zcta5", "ocd-division-id",
+                  "nass-ak-ag-area", "nass-pr-ag-region", "fsis-est-number"):
         assert _refspec_props(definitions[noted], "usageNote"), noted
 
     # Ratified ADJUDICATION D8 Amendment (2026-12-23): lda-registrant-id stays multiple and names all 4 House collisions.
@@ -770,3 +778,55 @@ def test_census_geography_and_docket_definitions_authorities_and_ring_isolation(
     assert "ANSI/ISO" in state_note and "USPS Pub 28" in state_note
     zcta_note = " ".join(_refspec_props(load_definition("zcta5"), "usageNote"))
     assert "unique single-organization ZIP" in zcta_note
+
+
+def test_usda_scheme_patterns_match_identically_in_duckdb_re2_and_python() -> None:
+    """All three USDA scheme regexes are RE2-clean, agree between DuckDB RE2 and Python re, and isolate NASS geo."""
+    import duckdb
+
+    fixture_map = {
+        "nass-ak-ag-area": "nass-ak-ag-areas-sample.json",
+        "nass-pr-ag-region": "nass-pr-ag-regions-sample.json",
+        "fsis-est-number": "fsis-est-numbers-sample.json",
+    }
+    con = duckdb.connect()
+    try:
+        for name, fixture_name in fixture_map.items():
+            fx = json.loads((FIXTURES / fixture_name).read_bytes())
+            defn = load_definition(name)
+            pattern = defn["logicalTypeOptions"]["pattern"]
+            # RE2-clean guard: no shorthand classes or lookarounds.
+            for forbidden in ("\\d", "\\w", "\\s", "(?=", "(?!", "(?<=", "(?<!"):
+                assert forbidden not in pattern, (name, forbidden)
+            compiled = re.compile(pattern)
+            for value in fx["valid_ids"].values():
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is True and re2_hit is True, (name, value)
+            for value in fx["invalid_ids"]:
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is False and re2_hit is False, (name, value)
+    finally:
+        con.close()
+
+    # Zero concept URN collisions with Census county definitions or us-counties.
+    census_county_concepts = {
+        definition_concept_urn(load_definition("county-fips-2020")),
+        definition_concept_urn(load_definition("county-fips-2022")),
+        "urn:ddk:geography:concept:county-geoid",
+        "urn:ddk:geography:concept:us-counties",
+    }
+    for stem in ("nass-ak-ag-area", "nass-pr-ag-region", "fsis-est-number"):
+        defn = load_definition(stem)
+        concept = definition_concept_urn(defn)
+        assert concept == f"urn:ddk:usda:concept:{stem}"
+        assert concept not in census_county_concepts
+
+    ak_note = " ".join(_refspec_props(load_definition("nass-ak-ag-area"), "usageNote"))
+    assert "02010" in ak_note and "02020" in ak_note and "02170" in ak_note
+    assert "county-fips-2020" in ak_note and "county-fips-2022" in ak_note
+    pr_note = " ".join(_refspec_props(load_definition("nass-pr-ag-region"), "usageNote"))
+    assert "Utuado" in pr_note and "Adjuntas" in pr_note and "Aguadilla" in pr_note and "us-counties" in pr_note
+    fsis_note = " ".join(_refspec_props(load_definition("fsis-est-number"), "usageNote"))
+    assert "NON_MERGE_KEY_SYSTEMS" in fsis_note and "M1234+P1234" in fsis_note

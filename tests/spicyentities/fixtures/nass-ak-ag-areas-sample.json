@@ -1,0 +1,31 @@
+{
+  "source": "USDA NASS 2022 Census of Agriculture Alaska reporting areas (Esri Living Atlas USDA_Census_of_Agriculture_2022_All/FeatureServer/0 live audit 2026-12-31).",
+  "selection": "Exact closed set of 5 NASS Alaska Agricultural Census Areas (02010 Aleutian Islands, 02020 Anchorage, 02090 Fairbanks, 02110 Juneau, 02122 Kenai Peninsula) alongside rejected standard Census Alaska boroughs (Mat-Su 02170, Aleutians East 02013, Aleutians West 02016, Chugach 02063, Copper River 02066, Kusilvak 02158, Valdez-Cordova 02261), unpadded values, non-AK FIPS, whitespace, and non-ASCII digits.",
+  "valid_ids": {
+    "aleutian_islands_retired_fips": "02010",
+    "anchorage_ag_area_aggregates_matsu": "02020",
+    "fairbanks_ag_area": "02090",
+    "juneau_ag_area": "02110",
+    "kenai_peninsula_ag_area": "02122"
+  },
+  "invalid_ids": [
+    "",
+    "2010",
+    "02013",
+    "02016",
+    "02063",
+    "02066",
+    "02158",
+    "02170",
+    "02261",
+    "02000",
+    "02999",
+    "01001",
+    "72001",
+    " 02020",
+    "02020 ",
+    "02020\n",
+    "020200",
+    "٠٢٠٢٠"
+  ]
+}

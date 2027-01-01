@@ -1,0 +1,46 @@
+{
+  "description": "Five-digit USDA NASS Puerto Rico Agricultural Region code from the closed eight-region set (72001 Utuado through 72008 San German) used in Census of Agriculture outlying-area releases.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^7200[1-8]$"
+  },
+  "examples": [
+    "72001",
+    "72002",
+    "72005",
+    "72007",
+    "72008"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:usda:concept:nass-pr-ag-region"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Closed eight-value vocabulary for USDA NASS Puerto Rico Agricultural Regions (72001 Utuado, 72002 Arecibo, 72003 Mayaguez, 72004 Ponce, 72005 Caguas, 72006 Naranjito, 72007 Lares, 72008 San German). Raw 5-digit strings silently collide with unrelated Census Puerto Rico municipio FIPS codes (72001 Adjuntas, 72003 Aguada, 72005 Aguadilla, 72007 Aguas Buenas; whereas Utuado municipio is 72141 and Caguas municipio is 72025). Never assert owl:sameAs or join into county-fips-2020, county-fips-2022, or us-counties."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.nass.usda.gov/AgCensus/"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.nass.usda.gov/Publications/AgCensus/2022/Full_Report/Outlying_Areas/Puerto_Rico/"
+    }
+  ]
+}
