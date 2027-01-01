@@ -27,7 +27,7 @@
     {
       "vendor": "refspec",
       "property": "usageNote",
-      "value": "Match quarterly SDWIS records by PWSID and SUBMISSIONYEARQUARTER. The identifier names a water system. A system can serve multiple counties and operate multiple sampling facilities. Never infer county FIPS or an NPDES permit from PWSID. Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
+      "value": "This scheme covers state and territory prefixes only. Preserve Tribal PWSIDs with numeric EPA region prefixes 01 through 10 in the source field, outside this scheme. Match quarterly SDWIS records by PWSID and SUBMISSIONYEARQUARTER. The identifier names a water system. A system can serve multiple counties and operate multiple sampling facilities. Never infer county FIPS or an NPDES permit from PWSID. Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
     }
   ],
   "authoritativeDefinitions": [

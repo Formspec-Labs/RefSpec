@@ -27,7 +27,7 @@ from refspec import spicyentities as keys
             "epa-pwsid",
             keys.EpaPwsidKey,
             ["TX1010013", "PR00000A1"],
-            ["06037", "T11010013", "tx1010013", "TX101001", "TX10100134", "TX10100-3", "TX10100é3"],
+            ["06037", "010106001", "10A123456", "T11010013", "tx1010013", "TX101001", "TX10100134", "TX10100-3", "TX10100é3"],
         ),
         (
             "epa-orispl",
@@ -74,6 +74,8 @@ def test_epa_identifier_parity(scheme, parser, valid, invalid):
     assert metadata["multiplicity"] == "multiple"
     assert scheme in keys.NON_MERGE_KEY_SYSTEMS
     assert "NON_MERGE_KEY_SYSTEMS" in metadata["usageNote"]
+    if scheme == "epa-pwsid":
+        assert "Tribal" in metadata["usageNote"] and "01 through 10" in metadata["usageNote"]
     assert definition["authoritativeDefinitions"]
 
     bad_text = [*invalid, "", f" {valid[0]}", f"{valid[0]}\n", f"{valid[0]}\u00a0"]
