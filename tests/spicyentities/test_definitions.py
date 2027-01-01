@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 105
+    assert len(definitions) == 110
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -285,6 +285,12 @@ for epa_cls in (
 assert entities.StateCharterIdKey.parse("US-CT|0001234").charter_number == "0001234"
 assert entities.NassAkAgAreaKey.parse("02010").area_name == "Aleutian Islands"
 assert entities.NassPrAgRegionKey.parse("72001").region_name == "Utuado"
+assert entities.OshaActivityNrKey.parse("11494119").canonical_id == "11494119"
+assert entities.WhdCaseIdKey.parse("1428484").canonical_id == "1428484"
+assert entities.OflcCaseNumberKey.parse("G-100-12345-123456").canonical_id == "G-100-12345-123456"
+assert entities.NlrbCaseNumberKey.parse("01-CA-315875").canonical_id == "01-CA-315875"
+assert entities.OlmsFileNumberKey.parse("000-197").canonical_id == "000-197"
+assert "nlrb-case-number" in entities.NON_MERGE_KEY_SYSTEMS
 assert entities.FsisEstNumberKey.parse("M17D+P7613+V17D").grants == ("M17D", "P7613", "V17D")
 for usda_cls in (entities.NassAkAgAreaKey, entities.NassPrAgRegionKey, entities.FsisEstNumberKey):
     assert not hasattr(usda_cls, "uri")
