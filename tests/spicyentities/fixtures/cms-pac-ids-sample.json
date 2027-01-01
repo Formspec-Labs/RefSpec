@@ -1,0 +1,38 @@
+{
+  "source": "data.cms.gov DCAT-US 3 PECOS Hospital/SNF/HHA/Hospice Enrollments, All Owners, and CHOW releases (observed 2026-12-23)",
+  "series": [
+    "Hospital Enrollments",
+    "Skilled Nursing Facility Enrollments",
+    "Skilled Nursing Facility All Owners",
+    "Home Health Agency Enrollments",
+    "Hospice Enrollments",
+    "Hospice All Owners",
+    "Skilled Nursing Facility Change of Ownership"
+  ],
+  "selection": "representative live 10-digit organization PAC IDs including leading-zero values (0143493197, 0446168215, 0840777934) and high-digit values across provider types",
+  "valid_ids": {
+    "leading_zero_snf_owner": "0143493197",
+    "leading_zero_hospice_owner": "0446168215",
+    "leading_zero_snf_chow_seller": "0840777934",
+    "hospital_enrollee": "1254236839",
+    "hospice_enrollee": "3274440268",
+    "hha_enrollee": "6800703877",
+    "snf_chow_buyer": "9537151691",
+    "snf_enrollee": "9830283464"
+  },
+  "invalid_ids": [
+    "",
+    "42198374",
+    "840777934",
+    " 0840777934",
+    "0840777934 ",
+    "0840777934\n",
+    "12345678901",
+    "PAC0000001",
+    "084077793A",
+    "0840-77793"
+  ],
+  "rejected_semantic_ids": [
+    "0000000000"
+  ]
+}

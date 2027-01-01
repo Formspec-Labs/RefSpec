@@ -1,0 +1,22 @@
+{
+  "source": "data.spicygov.ai publication.v2.json family sam-exclusions generation ff5e3e33412a69b49d13abf9df58f304552d08c6d34a7a11fbccb46ea4a18810 (published 2026-11-25T17:05:46Z), read 2026-12-23",
+  "files": {
+    "sam_exclusion_observations.parquet": "12ef0b9f21e9636fc9a2b06a7d7026c98ea86ccb03da8ab30e6694679c77c9ce"
+  },
+  "selection": "non-individual exclusion record native_ids across Firm, Special Entity Designation, and Vessel rows (excluding 133,936 Individual rows)",
+  "valid_ids": {
+    "special_entity_ofac": "46f774dc-79c1-4a03-b480-21a39b3069c8",
+    "special_entity_opm": "c11dcac9-e974-4e97-9350-077d697b8909",
+    "firm_min": "00083574-a41a-47c4-8cf3-f444c6fb9a7b",
+    "firm_max": "ffea9a1a-ac5d-4b50-a813-621ecdc56f48",
+    "vessel_min": "00121d08-ab78-468b-a2d7-6475ca6985bd",
+    "vessel_max": "fff7cbe5-af6c-4a3c-b796-a8b27e060066"
+  },
+  "invalid_ids": [
+    "",
+    "-leading-dash",
+    "_leading_underscore",
+    "contains space",
+    "contains/slash"
+  ]
+}

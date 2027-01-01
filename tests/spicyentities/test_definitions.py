@@ -42,7 +42,7 @@ def test_definitions_bundle_rebuild_and_standalone_consumer(tmp_path: Path) -> N
         subprocess.run([sys.executable, tool, "build", dest], check=True)
     bundle = first / name
     data = bundle.read_bytes()
-    assert len(data) < 100_000 and data == (second / name).read_bytes()
+    assert len(data) < 200_000 and data == (second / name).read_bytes()
     assert json.loads(data) == {"schemaVersion": 1, "definitions": source}
     digest = sha256(data).hexdigest()
     for dest in (first, second):
@@ -115,7 +115,7 @@ def test_definitions_bundle_rebuild_and_standalone_consumer(tmp_path: Path) -> N
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 81
+    assert len(definitions) == 119
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"
@@ -341,6 +341,44 @@ for geo_or_docket_cls in (
     assert not hasattr(geo_or_docket_cls, "from_slug")
 assert entities.ScdbJusticeIdKey.parse("118").canonical_id == "118"
 assert entities.SenateNominationIdKey.parse("119-pn-730-68").part_number == 68
+assert entities.CongressionalInstitutionIdKey.parse("us-senate").uri == "urn:ref:congressional-institution:us-senate"
+assert entities.FaraRegIdKey.parse("7812").canonical_id == "7812"
+assert entities.OfacUidKey.parse("4632").canonical_id == "4632"
+assert entities.SamExclusionIdKey.parse("46f774dc-79c1-4a03-b480-21a39b3069c8").canonical_id == "46f774dc-79c1-4a03-b480-21a39b3069c8"
+assert entities.CmsPacIdKey.parse("0840777934").uri == "urn:ref:cms-pac-id:0840777934"
+assert entities.CmsCcnKey.parse("077229").uri == "urn:ref:cms-ccn:077229"
+assert entities.GleifRaEntityKey.parse("RA000744|US|35444").ra_code == "RA000744"
+assert entities.IsoBicKey.parse("CHASUS33XXX").is_branch is True
+assert entities.IsoMicKey.parse("XNYS").canonical_id == "XNYS"
+assert entities.SecCrdNumberKey.parse("104518").uri == "urn:sec:crd:104518"
+assert entities.SecAdvFileNumberKey.parse("802-74518").adviser_type == "ERA"
+assert entities.DotgovDomainKey.parse("cisa.gov").canonical_id == "cisa.gov"
+assert entities.OcdPersonIdKey.parse("ocd-person/00018a08-3a14-4d62-9214-2d845f5080f1").canonical_id.startswith("ocd-person/")
+assert entities.OcdOrganizationIdKey.parse("ocd-organization/11112222-3333-4444-8555-666677778888").canonical_id.startswith("ocd-organization/")
+assert entities.FccFrnKey.parse("0001234567").canonical_id == "0001234567"
+assert entities.EpaFrsIdKey.parse("110000350174").canonical_id == "110000350174"
+assert entities.EpaTriFacilityIdKey.parse("77536DXNLL2401S").canonical_id == "77536DXNLL2401S"
+assert entities.EpaFifraRegNoKey.parse("67702-6-11204").base_epa_reg_no == "67702-6"
+for epa_cls in (
+    entities.EpaFrsRegistryIdKey, entities.EpaNpdesIdKey, entities.EpaPwsidKey,
+    entities.EpaOrisplKey, entities.EpaFifraRegNoKey, entities.EpaGhgrpIdKey, entities.EpaSemsSiteIdKey,
+):
+    assert epa_cls.scheme in entities.NON_MERGE_KEY_SYSTEMS
+    example = entities.load_definition(epa_cls.scheme)["examples"][0]
+    assert epa_cls.parse(example).canonical_id == example
+assert entities.StateCharterIdKey.parse("US-CT|0001234").charter_number == "0001234"
+assert entities.NassAkAgAreaKey.parse("02010").area_name == "Aleutian Islands"
+assert entities.NassPrAgRegionKey.parse("72001").region_name == "Utuado"
+assert entities.OshaActivityNrKey.parse("11494119").canonical_id == "11494119"
+assert entities.WhdCaseIdKey.parse("1428484").canonical_id == "1428484"
+assert entities.OflcCaseNumberKey.parse("G-100-12345-123456").canonical_id == "G-100-12345-123456"
+assert entities.NlrbCaseNumberKey.parse("01-CA-315875").canonical_id == "01-CA-315875"
+assert entities.OlmsFileNumberKey.parse("000-197").canonical_id == "000-197"
+assert "nlrb-case-number" in entities.NON_MERGE_KEY_SYSTEMS
+assert entities.FsisEstNumberKey.parse("M17D+P7613+V17D").grants == ("M17D", "P7613", "V17D")
+for usda_cls in (entities.NassAkAgAreaKey, entities.NassPrAgRegionKey, entities.FsisEstNumberKey):
+    assert not hasattr(usda_cls, "uri")
+    assert not hasattr(usda_cls, "from_slug")
 bridge = entities.RegulatoryLegislativeBridgeKey.parse("ACF-2026-0595:119-hr-1:subject_reference")
 assert bridge.uri.endswith("ACF-2026-0595:119-hr-1:subject_reference")
 
@@ -404,31 +442,43 @@ def test_identifier_scheme_registry_fields() -> None:
 
     # The merge-guard anchors the design review named, pinned explicitly.
     for safe in (
-        "gov-unit-id",
         "bioguide-id",
-        "sec-cik",
-        "uei",
-        "npi",
-        "fjc-nid",
-        "wikidata-qid",
-        "lei",
-        "ipeds-unitid",
-        "thomas-committee-id",
-        "pacer-pcl-court-id",
-        "courtlistener-person-id",
-        "courtlistener-docket-id",
-        "scdb-justice-id",
-        "state-abbr",
-        "state-fips",
-        "county-fips-2020",
-        "county-fips-2022",
         "cd-118",
         "cd-119",
         "cd-120",
+        "cms-pac-id",
+        "congressional-institution-id",
+        "county-fips-2020",
+        "county-fips-2022",
+        "courtlistener-docket-id",
+        "courtlistener-person-id",
+        "fara-reg-id",
+        "fcc-frn",
+        "fjc-nid",
+        "gov-unit-id",
+        "ipeds-unitid",
+        "lei",
+        "nass-ak-ag-area",
+        "nass-pr-ag-region",
+        "npi",
+        "ocd-division-id",
+        "ocd-organization-id",
+        "ocd-person-id",
+        "ofac-uid",
+        "pacer-pcl-court-id",
+        "scdb-justice-id",
+        "sec-adv-file-number",
+        "sec-cik",
+        "sec-crd-number",
         "sldl",
         "sldu",
+        "state-abbr",
+        "state-charter-id",
+        "state-fips",
+        "thomas-committee-id",
+        "uei",
+        "wikidata-qid",
         "zcta5",
-        "ocd-division-id",
     ):
         assert _refspec_props(definitions[safe], "multiplicity") == ["once_per_entity"], safe
     # Phase 2 evidence: LDA House IDs collide upstream (ss-cx8b); Bioguide re-issues
@@ -436,67 +486,102 @@ def test_identifier_scheme_registry_fields() -> None:
     # LDA lobbyist IDs repeat across filings and Senate nominations are event-keys (REF-086);
     # CT towns span two 10-digit COUSUB GEOIDs across legacy counties and 2022+ Planning Regions.
     for unsafe in (
-        "census-cog-id",
-        "fec-candidate-id",
-        "ein",
-        "house-committee-code",
-        "lda-client-id",
-        "lda-lobbyist-id",
-        "federal-register-document-number",
-        "lda-registrant-id",
+        "ballotpedia-title",
         "bioguide-previous-id",
+        "census-cog-id",
+        "cms-ccn",
         "ct-town-fips",
         "ct-witness-appearance-key",
-        "senate-nomination-id",
-        "icpsr-id",
-        "wikipedia-title",
-        "ballotpedia-title",
-        "house-history-id",
-        "sec-series-id",
-        "fpds-agency-code",
-        "omb-agency-bureau-code",
+        "dotgov-domain",
+        "ein",
+        "epa-frs-id",
+        "epa-tri-facility-id",
+        "fec-candidate-id",
         "federal-hierarchy-org-id",
+        "federal-register-document-number",
+        "fpds-agency-code",
+        "fsis-est-number",
+        "gleif-ra-entity-id",
+        "house-committee-code",
+        "house-history-id",
+        "icpsr-id",
+        "iso-bic",
+        "iso-mic",
         "lcnaf-id",
+        "lda-client-id",
+        "lda-lobbyist-id",
+        "lda-registrant-id",
+        "omb-agency-bureau-code",
+        "sam-exclusion-id",
+        "sec-series-id",
+        "senate-nomination-id",
+        "wikipedia-title",
     ):
         assert _refspec_props(definitions[unsafe], "multiplicity") == ["multiple"], unsafe
     # The schemes whose values are reused or shared say so.
     for noted in (
-        "uei",
-        "ein",
-        "house-committee-code",
-        "fjc-nid",
-        "lda-client-id",
-        "lda-lobbyist-id",
-        "lda-registrant-id",
+        "ballotpedia-title",
         "bioguide-id",
         "bioguide-previous-id",
-        "icpsr-id",
-        "ipeds-unitid",
-        "wikipedia-title",
-        "ballotpedia-title",
-        "lcnaf-id",
-        "federal-hierarchy-org-id",
-        "fjc-court-id",
-        "ct-witness-appearance-key",
-        "courtlistener-docket-id",
-        "courtlistener-person-id",
-        "scdb-justice-id",
-        "senate-nomination-id",
-        "state-abbr",
-        "state-fips",
-        "county-fips-2020",
-        "county-fips-2022",
-        "ct-town-fips",
         "cd-118",
         "cd-119",
         "cd-120",
-        "sldu",
-        "sldl",
         "census-cog-id",
-        "zcta5",
+        "cms-ccn",
+        "cms-pac-id",
+        "congressional-institution-id",
+        "county-fips-2020",
+        "county-fips-2022",
+        "courtlistener-docket-id",
+        "courtlistener-person-id",
+        "ct-town-fips",
+        "ct-witness-appearance-key",
+        "dotgov-domain",
+        "ein",
+        "epa-frs-id",
+        "epa-tri-facility-id",
+        "fara-reg-id",
+        "fcc-frn",
+        "federal-hierarchy-org-id",
+        "fjc-court-id",
+        "fjc-nid",
+        "fsis-est-number",
+        "gleif-ra-entity-id",
+        "house-committee-code",
+        "icpsr-id",
+        "ipeds-unitid",
+        "iso-bic",
+        "iso-mic",
+        "lcnaf-id",
+        "lda-client-id",
+        "lda-lobbyist-id",
+        "lda-registrant-id",
+        "nass-ak-ag-area",
+        "nass-pr-ag-region",
         "ocd-division-id",
+        "ocd-organization-id",
+        "ocd-person-id",
+        "ofac-uid",
+        "sam-exclusion-id",
+        "scdb-justice-id",
+        "sec-adv-file-number",
+        "sec-crd-number",
+        "senate-nomination-id",
+        "sldl",
+        "sldu",
+        "state-abbr",
+        "state-charter-id",
+        "state-fips",
+        "uei",
+        "wikipedia-title",
+        "zcta5",
     ):
         assert _refspec_props(definitions[noted], "usageNote"), noted
+
+    # Ratified ADJUDICATION D8 Amendment (2026-12-23): lda-registrant-id stays multiple and names all 4 House collisions.
+    lda_reg_note, = _refspec_props(definitions["lda-registrant-id"], "usageNote")
+    for token in ("37155", "39431", "39636", "40030", "2026-12-23", "ADJUDICATION D8 Amendment"):
+        assert token in lda_reg_note, token
 
 
 def test_fiscal_codes_are_namespaced_and_shared_codes_are_attributes() -> None:
@@ -568,6 +653,40 @@ def test_ref086_person_scheme_patterns_match_identically_in_duckdb_re2_and_pytho
     import duckdb
 
     cases = {
+        "org-id": (
+            [
+                "org:3m-company",
+                "org:550e8400-e29b-41d4-a716-446655440000",
+                "ref_org:0123456789abcdef",
+                "ref_org:abc-123",
+            ],
+            [
+                "",
+                "org:",
+                "ref_org:",
+                "person:abc",
+                "ref_person:0123456789abcdef",
+                "org:BAD",
+                "ref_org:bad_id",
+            ],
+        ),
+        "person-id": (
+            [
+                "person:nancy-pelosi",
+                "person:550e8400-e29b-41d4-a716-446655440000",
+                "ref_person:0123456789abcdef",
+                "ref_person:abc-123",
+            ],
+            [
+                "",
+                "person:",
+                "ref_person:",
+                "org:epa",
+                "ref_org:0123456789abcdef",
+                "person:BAD",
+                "ref_person:bad_id",
+            ],
+        ),
         "lda-lobbyist-id": (
             ["1", "15922", "156021"],
             ["", "0", "01", "-1", " 1", "1 ", "1\n", "12a", "١٢٣"],
@@ -612,6 +731,133 @@ def test_ref086_person_scheme_patterns_match_identically_in_duckdb_re2_and_pytho
                 py_hit = bool(compiled.fullmatch(value))
                 re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
                 assert py_hit is False and re2_hit is False, (name, value)
+    finally:
+        con.close()
+
+
+def test_wave2_scheme_patterns_match_identically_in_duckdb_re2_and_python() -> None:
+    """All four Wave 2 scheme regexes compile cleanly in DuckDB RE2 and agree with Python re."""
+    import duckdb
+
+    congress_fx = json.loads((FIXTURES / "congressional-institution-ids-sample.json").read_bytes())
+    fara_fx = json.loads((FIXTURES / "fara-reg-ids-sample.json").read_bytes())
+    ofac_fx = json.loads((FIXTURES / "ofac-uids-sample.json").read_bytes())
+    sam_excl_fx = json.loads((FIXTURES / "sam-exclusion-ids-sample.json").read_bytes())
+
+    cases = {
+        "congressional-institution-id": (
+            list(congress_fx["valid_ids"].keys()),
+            list(congress_fx["invalid_examples"]),
+        ),
+        "fara-reg-id": (
+            list(fara_fx["valid_ids"].values()),
+            list(fara_fx["invalid_ids"]),
+        ),
+        "ofac-uid": (
+            list(ofac_fx["valid_ids"].values()),
+            list(ofac_fx["invalid_ids"]),
+        ),
+        "sam-exclusion-id": (
+            list(sam_excl_fx["valid_ids"].values()),
+            list(sam_excl_fx["invalid_ids"]),
+        ),
+    }
+    con = duckdb.connect()
+    try:
+        for name, (positives, negatives) in cases.items():
+            pattern = load_definition(name)["logicalTypeOptions"]["pattern"]
+            compiled = re.compile(pattern)
+            for value in positives:
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is True and re2_hit is True, (name, value)
+            for value in negatives:
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is False and re2_hit is False, (name, value)
+    finally:
+        con.close()
+
+
+def test_wave3_scheme_patterns_match_identically_in_duckdb_re2_and_python() -> None:
+    """All 13 Wave 3 scheme regexes compile cleanly in DuckDB RE2 and agree with Python re."""
+    import duckdb
+
+    fixture_map = {
+        "cms-pac-id": "cms-pac-ids-sample.json",
+        "cms-ccn": "cms-ccns-sample.json",
+        "gleif-ra-entity-id": "gleif-ra-entity-ids-sample.json",
+        "iso-bic": "iso-bics-sample.json",
+        "iso-mic": "iso-mics-sample.json",
+        "sec-crd-number": "sec-crd-numbers-sample.json",
+        "sec-adv-file-number": "sec-adv-file-numbers-sample.json",
+        "dotgov-domain": "dotgov-domains-sample.json",
+        "ocd-person-id": "ocd-person-ids-sample.json",
+        "ocd-organization-id": "ocd-organization-ids-sample.json",
+        "fcc-frn": "fcc-frns-sample.json",
+        "epa-frs-id": "epa-frs-ids-sample.json",
+        "epa-tri-facility-id": "epa-tri-facility-ids-sample.json",
+    }
+    con = duckdb.connect()
+    try:
+        for name, fixture_name in fixture_map.items():
+            fx = json.loads((FIXTURES / fixture_name).read_bytes())
+            pattern = load_definition(name)["logicalTypeOptions"]["pattern"]
+            compiled = re.compile(pattern)
+            for value in fx["valid_ids"].values():
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is True and re2_hit is True, (name, value)
+            for value in fx["invalid_ids"]:
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is False and re2_hit is False, (name, value)
+    finally:
+        con.close()
+
+
+def test_wave4_scheme_patterns_match_identically_in_duckdb_re2_and_python() -> None:
+    """Wave 4 state-charter-id regex compiles cleanly in DuckDB RE2 and agrees with Python re."""
+    import duckdb
+
+    fx = json.loads((FIXTURES / "state-charter-ids-sample.json").read_bytes())
+    pattern = load_definition("state-charter-id")["logicalTypeOptions"]["pattern"]
+    compiled = re.compile(pattern)
+    con = duckdb.connect()
+    try:
+        for value in fx["valid_ids"].values():
+            py_hit = bool(compiled.fullmatch(value))
+            re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+            assert py_hit is True and re2_hit is True, value
+        for value in fx["invalid_ids"]:
+            py_hit = bool(compiled.fullmatch(value))
+            re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+            assert py_hit is False and re2_hit is False, value
+        for key_name, value in fx["parser_semantic_rejections"].items():
+            if key_name == "note":
+                continue
+            py_hit = bool(compiled.fullmatch(value))
+            re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+            assert py_hit is True and re2_hit is True, value
+    finally:
+        con.close()
+
+
+def test_epa_tri_w_pos5_trifd_duckdb_re2_parity() -> None:
+    """Post-2009 EPA TRI-MEweb 'W'-at-position-5 TRIFDs match identically in Python re and DuckDB RE2."""
+    import duckdb
+
+    pattern = load_definition("epa-tri-facility-id")["logicalTypeOptions"]["pattern"]
+    assert pattern == "^[0-9]{4}[0-9A-Z][A-Z0-9]{10}$"
+    compiled = re.compile(pattern)
+    con = duckdb.connect()
+    try:
+        for valid in ("0096WMLNSDCALLE", "3131WLDCST881HD", "77536DXNLL2401S"):
+            assert bool(compiled.fullmatch(valid)) is True
+            assert bool(con.execute("SELECT regexp_full_match(?, ?)", [valid, pattern]).fetchone()[0]) is True
+        for invalid in ("0096wMLNSDCALLE", "009W0MLNSDCALLE", "ABCDE1234567890"):
+            assert bool(compiled.fullmatch(invalid)) is False
+            assert bool(con.execute("SELECT regexp_full_match(?, ?)", [invalid, pattern]).fetchone()[0]) is False
     finally:
         con.close()
 
@@ -779,3 +1025,55 @@ def test_census_geography_and_docket_definitions_authorities_and_ring_isolation(
     assert "ANSI/ISO" in state_note and "USPS Pub 28" in state_note
     zcta_note = " ".join(_refspec_props(load_definition("zcta5"), "usageNote"))
     assert "unique single-organization ZIP" in zcta_note
+
+
+def test_usda_scheme_patterns_match_identically_in_duckdb_re2_and_python() -> None:
+    """All three USDA scheme regexes are RE2-clean, agree between DuckDB RE2 and Python re, and isolate NASS geo."""
+    import duckdb
+
+    fixture_map = {
+        "nass-ak-ag-area": "nass-ak-ag-areas-sample.json",
+        "nass-pr-ag-region": "nass-pr-ag-regions-sample.json",
+        "fsis-est-number": "fsis-est-numbers-sample.json",
+    }
+    con = duckdb.connect()
+    try:
+        for name, fixture_name in fixture_map.items():
+            fx = json.loads((FIXTURES / fixture_name).read_bytes())
+            defn = load_definition(name)
+            pattern = defn["logicalTypeOptions"]["pattern"]
+            # RE2-clean guard: no shorthand classes or lookarounds.
+            for forbidden in ("\\d", "\\w", "\\s", "(?=", "(?!", "(?<=", "(?<!"):
+                assert forbidden not in pattern, (name, forbidden)
+            compiled = re.compile(pattern)
+            for value in fx["valid_ids"].values():
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is True and re2_hit is True, (name, value)
+            for value in fx["invalid_ids"]:
+                py_hit = bool(compiled.fullmatch(value))
+                re2_hit = bool(con.execute("SELECT regexp_full_match(?, ?)", [value, pattern]).fetchone()[0])
+                assert py_hit is False and re2_hit is False, (name, value)
+    finally:
+        con.close()
+
+    # Zero concept URN collisions with Census county definitions or us-counties.
+    census_county_concepts = {
+        definition_concept_urn(load_definition("county-fips-2020")),
+        definition_concept_urn(load_definition("county-fips-2022")),
+        "urn:ddk:geography:concept:county-geoid",
+        "urn:ddk:geography:concept:us-counties",
+    }
+    for stem in ("nass-ak-ag-area", "nass-pr-ag-region", "fsis-est-number"):
+        defn = load_definition(stem)
+        concept = definition_concept_urn(defn)
+        assert concept == f"urn:ddk:usda:concept:{stem}"
+        assert concept not in census_county_concepts
+
+    ak_note = " ".join(_refspec_props(load_definition("nass-ak-ag-area"), "usageNote"))
+    assert "02010" in ak_note and "02020" in ak_note and "02170" in ak_note
+    assert "county-fips-2020" in ak_note and "county-fips-2022" in ak_note
+    pr_note = " ".join(_refspec_props(load_definition("nass-pr-ag-region"), "usageNote"))
+    assert "Utuado" in pr_note and "Adjuntas" in pr_note and "Aguadilla" in pr_note and "us-counties" in pr_note
+    fsis_note = " ".join(_refspec_props(load_definition("fsis-est-number"), "usageNote"))
+    assert "NON_MERGE_KEY_SYSTEMS" in fsis_note and "M1234+P1234" in fsis_note

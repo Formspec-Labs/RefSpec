@@ -1,0 +1,25 @@
+{
+  "source": "CISA GetGov dotgov-data current-full.csv schema fixture (Wave 3D Phase A)",
+  "selection": "canonical federal, state, local, tribal, and single-label .gov domains alongside invalid non-canonical and non-.gov forms",
+  "valid_ids": {
+    "federal_cisa": "cisa.gov",
+    "federal_epa": "epa.gov",
+    "federal_subdomain": "data.census.gov",
+    "state_domain": "ca.gov",
+    "local_city": "austintexas.gov",
+    "hyphenated_local": "miami-dade.gov",
+    "single_char_label": "a.gov"
+  },
+  "invalid_ids": [
+    "",
+    "CISA.GOV",
+    "https://cisa.gov",
+    "example.com",
+    ".gov",
+    "-bad.gov",
+    "bad-.gov",
+    "two..dots.gov",
+    "has space.gov",
+    "cisa.gov."
+  ]
+}

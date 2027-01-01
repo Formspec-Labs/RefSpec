@@ -1,0 +1,20 @@
+{
+  "source": "USAC Open Data E-Rate Socrata FRN schema fixture (Wave 3D Phase A)",
+  "selection": "10-digit leading-zero-preserving TEXT FCC FRNs alongside invalid unpadded, non-numeric, and over-length values (semantic sentinel 0000000000 is rejected by parser/key validation)",
+  "valid_ids": {
+    "leading_zero_provider": "0001234567",
+    "leading_zero_school": "0018432109",
+    "high_frn": "9876543210"
+  },
+  "semantically_rejected_ids": [
+    "0000000000"
+  ],
+  "invalid_ids": [
+    "",
+    "1234567",
+    "00012345678",
+    "000123456A",
+    "000-123-4567",
+    " 0001234567 "
+  ]
+}

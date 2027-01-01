@@ -6,7 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 
 NAME = "definitions-bundle.v1.json"
-MAX_BYTES = 100_000
+MAX_BYTES = 200_000
 
 
 def build(output: Path) -> None:

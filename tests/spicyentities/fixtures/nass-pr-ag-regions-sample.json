@@ -1,0 +1,34 @@
+{
+  "source": "USDA NASS 2022 Census of Agriculture Puerto Rico Agricultural Regions (Esri Living Atlas USDA_Census_of_Agriculture_2022_All/FeatureServer/0 live audit 2026-12-31).",
+  "selection": "Exact closed set of 8 NASS Puerto Rico Agricultural Regions (72001 Utuado through 72008 San German) that silently collide with unrelated Census PR municipios (72001 Adjuntas, 72003 Aguada, 72005 Aguadilla, 72007 Aguas Buenas), alongside rejected Census PR municipios outside 72001-72008 (Arecibo 72013, Caguas 72025, Ponce 72113, San German 72125, San Juan 72127, Utuado 72141), sentinels, whitespace, and non-ASCII digits.",
+  "valid_ids": {
+    "utuado_region_collides_with_census_adjuntas": "72001",
+    "arecibo_region": "72002",
+    "mayaguez_region_collides_with_census_aguada": "72003",
+    "ponce_region": "72004",
+    "caguas_region_collides_with_census_aguadilla": "72005",
+    "naranjito_region": "72006",
+    "lares_region_collides_with_census_aguas_buenas": "72007",
+    "san_german_region": "72008"
+  },
+  "invalid_ids": [
+    "",
+    "72000",
+    "72009",
+    "72010",
+    "72013",
+    "72025",
+    "72113",
+    "72125",
+    "72127",
+    "72141",
+    "72999",
+    "02010",
+    "7200",
+    "720010",
+    " 72001",
+    "72001 ",
+    "72001\n",
+    "٧٢٠٠١"
+  ]
+}

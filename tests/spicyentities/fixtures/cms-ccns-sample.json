@@ -1,0 +1,34 @@
+{
+  "source": "data.cms.gov DCAT-US 3 PECOS Hospital/SNF/HHA/Hospice Enrollments and CHOW releases (observed 2026-12-23)",
+  "series": [
+    "Hospital Enrollments",
+    "Skilled Nursing Facility Enrollments",
+    "Home Health Agency Enrollments",
+    "Hospice Enrollments",
+    "Hospital Change of Ownership",
+    "Skilled Nursing Facility Change of Ownership"
+  ],
+  "selection": "representative live 6-character CMS Certification Numbers including leading-zero CT HHA (077229), shared SNF CHOW slot (295066), Hospital/SNF/Hospice numeric CCNs, and alphanumeric specialty unit CCNs",
+  "valid_ids": {
+    "leading_zero_hha": "077229",
+    "hospital_mi": "230142",
+    "hospital_in_chow_buyer": "150056",
+    "hospital_in_chow_seller": "150161",
+    "hospice_ks": "171523",
+    "snf_chow_shared_slot": "295066",
+    "snf_ri": "415029",
+    "alphanumeric_specialty_unit": "05A123",
+    "alphanumeric_rehab_unit": "01T001"
+  },
+  "invalid_ids": [
+    "",
+    "77229",
+    "0772291",
+    " 077229",
+    "077229 ",
+    "077229\n",
+    "05a123",
+    "05-123",
+    "05_123"
+  ]
+}

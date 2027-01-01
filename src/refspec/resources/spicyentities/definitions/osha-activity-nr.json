@@ -1,0 +1,44 @@
+{
+  "description": "DOL Occupational Safety and Health Administration (OSHA) inspection activity number from the OSHA Information System (OIS) ACTIVITY_NR field.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[1-9][0-9]{0,8}$"
+  },
+  "examples": [
+    "11494119",
+    "107525263",
+    "300953445"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:labor:concept:osha-activity-nr"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "An inspection can have several citations. Preserve REPORTING_ID separately as the responsible office. Do not match a WHD case by its digits. This scheme belongs in NON_MERGE_KEY_SYSTEMS. Never merge organizations on it alone."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://data.dol.gov/data-catalog/OSHA/inspection/OSHA_inspection.zip"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.osha.gov/help/inspection-search-help"
+    }
+  ]
+}

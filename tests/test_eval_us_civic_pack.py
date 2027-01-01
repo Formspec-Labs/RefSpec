@@ -67,3 +67,28 @@ def test_hybrid_check_gates_requires_keep(tmp_path, monkeypatch, hybrid_recall, 
     assert receipt["gates_passed"] is (status == 0)
     for key, file in (("pack_sha256", pack), ("sidecar_sha256", sidecar)):
         assert receipt[key] == "sha256:" + hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def test_compact_backend_binds_the_snapshot_digest(tmp_path, monkeypatch):
+    import sys
+    from types import ModuleType
+
+    source = tmp_path / "sidecar.vpack"
+    source.write_bytes(b"compact")
+    digest = "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest()
+    package = ModuleType("fast_shared")
+    bridge = ModuleType("fast_shared.refspec_bridge")
+    calls = []
+
+    def open_compact(path, **kwargs):
+        calls.append((path, kwargs))
+        return nullcontext("compact")
+
+    bridge.CompactRetrievalSemanticIndex = SimpleNamespace(from_vpack=open_compact)
+    monkeypatch.setitem(sys.modules, "fast_shared", package)
+    monkeypatch.setitem(sys.modules, "fast_shared.refspec_bridge", bridge)
+    with evaluator._open_index(source, digest, "fast-silicon") as index:
+        assert index == "compact"
+    assert calls == [(source, {"trusted_sidecar_digest": digest, "use_metal": False})]
+    with pytest.raises(SystemExit):
+        evaluator.main(["pack", "--vpack-backend", "fast-silicon"])

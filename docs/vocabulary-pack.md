@@ -94,6 +94,9 @@ pack = AtlasVocabularyPack.open(
 # Transparent lookup with spelling correction metadata & disambiguation breadcrumbs
 resp = pack.lookup_with_meta_sync("medciare", limit=5)
 
+# Each response retains its original query, correction, tier and ranked concepts.
+rows = pack.lookup_batch_with_meta_sync(["medciare", "flood insurance"], limit=5)
+
 # Offline concept-to-concept similarity (uses stored .vpack vectors; zero query encoder needed!)
 sim = pack.similar_sync(resp["concepts"][0], limit=5, exclude_same_scheme=True)
 
@@ -104,6 +107,25 @@ mentions = pack.extract_concepts_sync(
     max_unigram_doc_freq=250,
 )
 ```
+
+### Looking up several terms
+
+Use `lookup_batch_with_meta_sync` when the terms are already available. The pack
+applies the same scheme filter and lookup options to all terms. Pass
+`query_vectors` in input order to reuse embeddings. A `None` entry uses the
+configured encoder, or lexical lookup alone when there is no encoder.
+
+The pack groups up to 16 queries at a time. A compatible injected index such as
+`CompactRetrievalSemanticIndex` can search their vectors together through
+`search_rids_batch`. A scalar index continues to receive individual searches.
+Identifier responses bypass vector search. Each term keeps its own spelling,
+ranking, and fallback decisions.
+
+The civic evaluator uses Atlas by default. To exercise the optional CPU path,
+run `tools/eval_us_civic_pack.py` with `--vpack-backend fast-silicon`, a
+self-contained `--vpack`, and the matching local `--embedder-url` and
+`--model-id`. This option requires `fast_shared` in the evaluator environment.
+The evaluator records the selected backend and the digest of its input copy.
 
 ### CLI
 

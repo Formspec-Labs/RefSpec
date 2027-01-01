@@ -4964,3 +4964,106 @@ def test_pack_carries_every_tracked_cfr_subject_assignment(tmp_path: Path) -> No
     manifest = build_vocabulary_pack(source, path, trusted_manifest_digest=pin, pack_profile="us-civic-core")
     assert manifest.cross_ring_edge_count == len(links) == rosters.CFR_SUBJECT_INDEX_EXPECTED_CROSS_RING_RELATIONS
     assert _packed_cross_ring_edges(path) == set(links)
+
+
+def test_lookup_batch_aligns_vectors_preserves_filters_and_rejects_short_replies(tmp_path: Path) -> None:
+    view, digest = _write_compact_fixture(tmp_path / "view")
+    path = tmp_path / "vocab.sqlite"
+    manifest = build_vocabulary_pack(
+        view, path, trusted_manifest_digest=digest, schemes=(S_EURO, S_FR), languages=("en",),
+    )
+    with sqlite3.connect(path) as con:
+        rids = dict(con.execute("SELECT id, rid FROM resources"))
+    euro = rids["http://eurovoc.europa.eu/3027"]
+    medicare = rids["urn:ref:fr:medicare"]
+    calls = []
+
+    class Index:
+        pack_sha256 = manifest.pack_sha256
+        source_manifest_digest = digest
+        pack_id = manifest.pack_id
+        model_id = "batch"
+        dimensions = 2
+        recommended_min_cosine = None
+
+        def vector_for_rid(self, rid):
+            return None
+
+        def search_rids(self, vector, **kwargs):
+            return [(medicare if vector[0] else euro, 0.91)] if kwargs["min_cosine"] <= 0.91 else []
+
+    class Batch(Index):
+        def search_rids_batch(self, vectors, **kwargs):
+            calls.append((len(vectors), kwargs))
+            # Ignore the mask deliberately to exercise the pack's second scheme check.
+            return [self.search_rids(v, **kwargs) for v in vectors]
+
+    class Encoder:
+        model_id = "batch"
+        dimensions = 2
+
+        def encode_query(self, text):
+            if text == "offline":
+                raise ConnectionError("offline")
+            return [1, 0]
+
+    queries = ["unlisted", "offline", "computer crime", "other"] * 5
+    vectors = [None, None, None, [0, 1]] * 5
+    with AtlasVocabularyPack.open(path) as base:
+        assert base.lookup_batch_with_meta_sync([]) == []
+        assert base.lookup_batch_with_meta_sync(queries) == [base.lookup_with_meta_sync(q) for q in queries]
+        for bad in ("one", ["valid", " "], ["a" * 201]):
+            with pytest.raises(VocabularyInputError):
+                base.lookup_batch_with_meta_sync(bad)
+        with pytest.raises(VocabularyInputError):
+            base.lookup_batch_with_meta_sync(queries, query_vectors=[])
+        policy = LookupPolicy(fallback_on_encoder_error=True)
+        scalar = base.with_dependencies(semantic_index=Index(), query_encoder=Encoder(), lookup_policy=policy)
+        hybrid = base.with_dependencies(semantic_index=Batch(), query_encoder=Encoder(), lookup_policy=policy)
+        opts = {"min_cosine": 0.8, "nprobe": 7, "include_context": True, "group_identical_labels": False}
+        expected = [
+            scalar.lookup_with_meta_sync(q, query_vector=v, **opts) for q, v in zip(queries, vectors, strict=True)
+        ]
+        assert hybrid.lookup_batch_with_meta_sync(queries, query_vectors=vectors, **opts) == expected
+        assert [size for size, _ in calls] == [12, 3]
+        assert all(kw["nprobe"] == 7 and kw["min_cosine"] == 0.8 for _, kw in calls)
+        assert expected[0]["concepts"][0]["id"] == "urn:ref:fr:medicare"
+        assert expected[1]["tier"] == "empty"
+        assert expected[2]["concepts"][0]["id"] == "http://eurovoc.europa.eu/3027"
+        assert expected[3]["concepts"][0]["id"] == "http://eurovoc.europa.eu/3027"
+        filtered = hybrid.lookup_batch_with_meta_sync(queries, schemes=iter([S_EURO]), query_vectors=vectors, **opts)
+        mask = calls[-1][1]["allowed_rids"]
+        assert mask[euro] and not mask[medicare]
+        assert filtered[0]["concepts"] == []
+        assert all(hit["scheme"] == S_EURO for row in filtered for hit in row["concepts"])
+        strict = hybrid.with_dependencies(lookup_policy=LookupPolicy(fallback_on_encoder_error=False))
+        with pytest.raises(VocabularyPackError, match="offline"):
+            strict.lookup_batch_with_meta_sync(queries)
+
+        class ReusingEncoder(Encoder):
+            def __init__(self):
+                self.buffer = [0, 0]
+
+            def encode_query(self, text):
+                self.buffer[:] = [1, 0] if text == "first" else [0, 1]
+                return self.buffer
+
+        reused = hybrid.with_dependencies(query_encoder=ReusingEncoder())
+        pair = reused.lookup_batch_with_meta_sync(["first", "second"])
+        assert [row["concepts"][0]["id"] for row in pair] == [
+            "urn:ref:fr:medicare", "http://eurovoc.europa.eu/3027",
+        ]
+
+        class Short(Batch):
+            def search_rids_batch(self, vectors, **kwargs):
+                return [[]]
+
+        with pytest.raises(VocabularyPackError, match="one hit list"):
+            hybrid.with_dependencies(semantic_index=Short()).lookup_batch_with_meta_sync(["one", "two"])
+
+        class Narrow(Batch):
+            def search_rids_batch(self, vectors, *, top_k):
+                raise AssertionError("cannot forward the threshold")
+
+        legacy = hybrid.with_dependencies(semantic_index=Narrow())
+        assert legacy.lookup_batch_with_meta_sync(queries, query_vectors=vectors, **opts) == expected

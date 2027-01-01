@@ -1,0 +1,23 @@
+{
+  "source": "data.spicygov.ai publication.v2.json family ofac-sanctions generation 913afbe2206b2bcf1f89acecaa062a7bc0959f994cd7197d444db78ea1dfb05d (published 2026-12-22T22:20:49Z), read 2026-12-23",
+  "files": {
+    "ofac_entity_observations.parquet": "fd2637dc35989f04959adc832419a6c3d42ff0ae494cbd8bf8a7c34cba586a9e"
+  },
+  "selection": "observed bounds and non-individual classification examples across 20,121 observation rows (20,028 distinct entity_ids; 0 non-digit values)",
+  "valid_ids": {
+    "min_entity": "36",
+    "entity_with_relationships": "4632",
+    "entity_with_identifiers": "6824",
+    "vessel_min": "4238",
+    "vessel_with_imo": "4243",
+    "aircraft_min": "15432",
+    "max_entity": "59430"
+  },
+  "invalid_ids": [
+    "",
+    " 4632",
+    "SDN-4632",
+    "4632A",
+    "12345678901"
+  ]
+}

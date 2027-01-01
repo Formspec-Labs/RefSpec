@@ -1,0 +1,17 @@
+{
+  "source": "OpenStates / Open Civic Data people YAML repository schema fixture (CC0-1.0, Wave 3D Phase A)",
+  "selection": "canonical lowercase UUIDv4 ocd-organization identifiers for state legislatures, chambers, and committees alongside invalid forms",
+  "valid_ids": {
+    "state_legislature": "ocd-organization/11112222-3333-4444-8555-666677778888",
+    "state_chamber": "ocd-organization/f47ac10b-58cc-4372-a567-0e02b2c3d479",
+    "state_committee": "ocd-organization/01234567-89ab-4cde-8f01-23456789abcd"
+  },
+  "invalid_ids": [
+    "",
+    "ocd-person/11112222-3333-4444-8555-666677778888",
+    "ocd-organization/11112222-3333-4444-8555-66667777888G",
+    "ocd-organization/11112222-3333-4444-8555-66667777888",
+    "ocd-organization/F47AC10B-58CC-4372-A567-0E02B2C3D479",
+    "11112222-3333-4444-8555-666677778888"
+  ]
+}

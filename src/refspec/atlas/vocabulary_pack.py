@@ -92,6 +92,7 @@ _MAX_LOOKUP_LIMIT = 50
 _MAX_RELATED_LIMIT = 50
 _MAX_MASK_CACHE_ENTRIES = 64
 _HYDRATE_CHUNK_SIZE = 400
+_LOOKUP_BATCH_SIZE = 16
 
 _REFERENCE_KEYS = frozenset({"id", "scheme", "release"})
 _SPAN_BREAK_RE = re.compile(r"[,;.:()\[\]\r\n]")
@@ -1006,16 +1007,16 @@ class AtlasVocabularyPack:
     def _effective_min_cosine(self, min_cosine: float | None) -> float:
         return self._effective_min_cosine_with_source(min_cosine)[0]
 
-    def _call_semantic_search(
+    def _search_vectors(
         self,
-        query_vector: Sequence[float],
+        vectors: Sequence[Sequence[float]],
         *,
         top_k: int,
         min_cosine: float,
         nprobe: int,
         allowed_rids: Any = None,
         scale_threshold_for_subset: bool = False,
-    ) -> list[tuple[int, float]]:
+    ) -> list[list[tuple[int, float]]]:
         assert self._semantic_index is not None
         caps = self._sem_caps
         kwargs: dict[str, Any] = {"top_k": top_k}
@@ -1027,14 +1028,26 @@ class AtlasVocabularyPack:
             kwargs["allowed_rids"] = allowed_rids
         if scale_threshold_for_subset and caps.supports_scale_threshold_for_subset:
             kwargs["scale_threshold_for_subset"] = True
-        raw = self._semantic_index.search_rids(query_vector, **kwargs)
+        batch = getattr(self._semantic_index, "search_rids_batch", None) if len(vectors) > 1 else None
+        if callable(batch):
+            # A narrower optional method must never silently drop a filter or policy.
+            try:
+                inspect.signature(batch).bind(vectors, **kwargs)
+            except (TypeError, ValueError):
+                batch = None
+        if callable(batch):
+            rows = list(batch(vectors, **kwargs))
+            if len(rows) != len(vectors) or any(row is None for row in rows):
+                raise VocabularyPackError("invalid_batch", "semantic search must return one hit list per vector")
+        else:
+            rows = [self._semantic_index.search_rids(vec, **kwargs) for vec in vectors]
         if not caps.supports_min_cosine:
-            raw = [(rid, sc) for rid, sc in raw if sc >= min_cosine]
+            rows = [[(rid, sc) for rid, sc in row if sc >= min_cosine] for row in rows]
         if allowed_rids is not None and not caps.supports_allowed_rids:
             checker = _prepare_allowed_checker(allowed_rids)
             if checker is not None:
-                raw = [(rid, sc) for rid, sc in raw if checker(int(rid))]
-        return raw
+                rows = [[(rid, sc) for rid, sc in row if checker(int(rid))] for row in rows]
+        return rows
 
     # ------------------------------------------------------------------
     # Hydration, Context Breadcrumbs & Spelling Recovery Helpers
@@ -1568,8 +1581,36 @@ class AtlasVocabularyPack:
     ) -> dict[str, Any]:
         """Lookup returning concepts alongside transparent ``correctedQuery`` and ``tier`` metadata."""
 
-        if not isinstance(query, str) or not query.strip() or len(query) > _QUERY_LIMIT:
-            raise VocabularyInputError("invalid_query", f"query must be non-empty text of at most {_QUERY_LIMIT} chars")
+        return self.lookup_batch_with_meta_sync(
+            [query], limit, schemes=schemes, query_vectors=[query_vector],
+            group_identical_labels=group_identical_labels, include_context=include_context,
+            min_cosine=min_cosine, nprobe=nprobe,
+        )[0]
+
+    def lookup_batch_with_meta_sync(
+        self,
+        queries: Sequence[str],
+        limit: int = 10,
+        *,
+        schemes: Iterable[str] | None = None,
+        query_vectors: Sequence[Sequence[float] | None] | None = None,
+        group_identical_labels: bool | None = None,
+        include_context: bool | None = None,
+        min_cosine: float | None = None,
+        nprobe: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return one lookup response per query, in order, with shared lookup options.
+
+        Supply aligned vectors or leave entries as None to use the configured
+        encoder. Only eligible vectors are grouped for optional search_rids_batch.
+        """
+        if isinstance(queries, (str, bytes)):
+            raise VocabularyInputError("invalid_query", "queries must be a sequence of strings")
+        for query in queries:
+            if not isinstance(query, str) or not query.strip() or len(query) > _QUERY_LIMIT:
+                raise VocabularyInputError("invalid_query", f"query must be non-empty text of at most {_QUERY_LIMIT} chars")
+        if query_vectors is not None and len(query_vectors) != len(queries):
+            raise VocabularyInputError("invalid_vectors", "provide one vector or None per query")
         limit = _normalize_limit(limit, maximum=_MAX_LOOKUP_LIMIT, name="limit")
 
         lp = self._lookup_policy
@@ -1587,19 +1628,7 @@ class AtlasVocabularyPack:
             req_schemes = _normalize_schemes(schemes)
             allowed_sids = {self._sid_by_scheme[s] for s in req_schemes if s in self._sid_by_scheme}
             if not allowed_sids:
-                return {"concepts": [], "query": query, "correctedQuery": None, "tier": "empty"}
-
-        q_clean = query.strip()
-        routed = self._civic_identifier_lookup(query, allowed_sids, include_context=use_context, limit=limit)
-        if routed is not None:
-            return routed
-        ql = normalize_text(q_clean)
-        ql_legacy_raw = q_clean.lower()
-        exact_keys: tuple[str, ...] = (
-            (ql, ql_legacy_raw) if (self.schema_version == "2" and ql_legacy_raw != ql) else (ql,)
-        )
-        tokens = _tokenize(q_clean)
-        unique_tokens = list(dict.fromkeys(tokens))
+                return [{"concepts": [], "query": q, "correctedQuery": None, "tier": "empty"} for q in queries]
 
         # Fetch deeper candidate pool whenever reranker or label grouping will re-score/collapse hits!
         needs_rerank_pool = self._candidate_reranker is not None
@@ -1607,15 +1636,67 @@ class AtlasVocabularyPack:
             min(max(limit * 4, 48), 100) if needs_rerank_pool else (min(limit * 3, 60) if use_grouping else limit)
         )
 
-        active_vec: Sequence[float] | None = query_vector
-        if active_vec is None and self._semantic_index is not None and self._query_encoder is not None:
-            try:
-                active_vec = self._query_encoder.encode_query(q_clean)
-            except Exception as exc:
-                if not lp.fallback_on_encoder_error:
-                    raise VocabularyPackError("encoder_failed", f"query encoder failed: {exc}") from exc
-                active_vec = None
-        will_use_semantic = active_vec is not None and self._semantic_index is not None
+        dense_depth = max(fetch_limit * 3, 80 if needs_rerank_pool else 40)
+        results: list[dict[str, Any]] = []
+        for start in range(0, len(queries), _LOOKUP_BATCH_SIZE):
+            block = queries[start : start + _LOOKUP_BATCH_SIZE]
+            routed: dict[int, dict[str, Any]] = {}
+            vectors: dict[int, Sequence[float]] = {}
+            for i, query in enumerate(block):
+                direct = self._civic_identifier_lookup(query, allowed_sids, include_context=use_context, limit=limit)
+                if direct is not None:
+                    routed[i] = direct
+                    continue
+                if self._semantic_index is None:
+                    continue
+                vec = None if query_vectors is None else query_vectors[start + i]
+                if vec is None and self._query_encoder is not None:
+                    try:
+                        vec = self._query_encoder.encode_query(query.strip())
+                        # Some encoders reuse one output buffer across calls.
+                        if len(block) > 1 and vec is not None:
+                            vec = tuple(vec)
+                    except Exception as exc:
+                        if not lp.fallback_on_encoder_error:
+                            raise VocabularyPackError("encoder_failed", f"query encoder failed: {exc}") from exc
+                        continue
+                if vec is not None:
+                    vectors[i] = vec
+
+            # Never hold a SQLite connection during encoding or vector search.
+            dense: dict[int, list[tuple[int, float]]] = {}
+            if vectors:
+                rows = self._search_vectors(
+                    list(vectors.values()), top_k=dense_depth, min_cosine=eff_min_cosine, nprobe=eff_nprobe,
+                    allowed_rids=self._build_allowed_rids_mask(allowed_sids) if allowed_sids is not None else None,
+                    scale_threshold_for_subset=using_recommended_min,
+                )
+                dense = dict(zip(vectors, rows, strict=True))
+            for i, query in enumerate(block):
+                if i in routed:
+                    results.append(routed[i])
+                else:
+                    results.append(self._finish_lookup(
+                        query, limit, allowed_sids=allowed_sids, use_context=use_context, use_grouping=use_grouping,
+                        fetch_limit=fetch_limit, dense_raw=dense.get(i),
+                    ))
+        return results
+
+    def _finish_lookup(
+        self, query: str, limit: int, *, allowed_sids: set[int] | None, use_context: bool,
+        use_grouping: bool, fetch_limit: int, dense_raw: list[tuple[int, float]] | None,
+    ) -> dict[str, Any]:
+        lp = self._lookup_policy
+        needs_rerank_pool = self._candidate_reranker is not None
+        will_use_semantic = dense_raw is not None
+        q_clean = query.strip()
+        ql = normalize_text(q_clean)
+        ql_legacy_raw = q_clean.lower()
+        exact_keys: tuple[str, ...] = (
+            (ql, ql_legacy_raw) if (self.schema_version == "2" and ql_legacy_raw != ql) else (ql,)
+        )
+        tokens = _tokenize(q_clean)
+        unique_tokens = list(dict.fromkeys(tokens))
 
         sorted_sids = sorted(allowed_sids) if allowed_sids is not None else None
         s_ph = ",".join("?" for _ in sorted_sids) if sorted_sids is not None else ""
@@ -1660,7 +1741,6 @@ class AtlasVocabularyPack:
         # Tier 0-2 lexical retrieval under one borrowed SQLite connection.
         bm25_rids: list[int] = []
         bm25_set: set[int] = set()
-        allowed_mask: bytes | None = None
 
         with self._pool.borrow() as con:
             # Filter before ranking; agency packs cap distinct results, not raw label rows.
@@ -1800,24 +1880,9 @@ class AtlasVocabularyPack:
                     if bm25_rids and winning_tier == "empty":
                         winning_tier = "bm25_or"
 
-            if will_use_semantic and allowed_sids is not None:
-                allowed_mask = self._build_allowed_rids_mask(allowed_sids, con=con)
-
-        # Optional Tier-1 Semantic Retrieval runs outside SQLite borrow BEFORE Tier-3 spelling so
-        # cross-lingual queries (e.g. "embarazo" -> "Pregnancy", "carpeta" -> folder) are NEVER
-        # hard-overridden by near-edit lexical false friends!
+        # Fuse semantic hits before spelling to protect cross-lingual matches.
         dense_hits: list[tuple[int, float]] = []
-        if will_use_semantic:
-            assert active_vec is not None and self._semantic_index is not None
-            dense_depth = max(fetch_limit * 3, 80) if needs_rerank_pool else max(fetch_limit * 3, 40)
-            dense_raw = self._call_semantic_search(
-                active_vec,
-                top_k=dense_depth,
-                min_cosine=eff_min_cosine,
-                nprobe=eff_nprobe,
-                allowed_rids=allowed_mask,
-                scale_threshold_for_subset=using_recommended_min,
-            )
+        if dense_raw is not None:
             if allowed_sids is not None:
                 dense_hits = [(rid, sc) for rid, sc in dense_raw if self._rid_matches_sids(rid, allowed_sids)]
             else:
@@ -2232,8 +2297,8 @@ class AtlasVocabularyPack:
         if seed_vec is None:
             return []
 
-        raw_hits = self._call_semantic_search(
-            seed_vec,
+        (raw_hits,) = self._search_vectors(
+            [seed_vec],
             top_k=max(limit * 4, 40) + 1,
             min_cosine=eff_min_cos,
             nprobe=eff_nprobe,

@@ -1,0 +1,25 @@
+{
+  "source": "SEC Investment Adviser Public Disclosure (IAPD) / FOIA Form ADV Part 1 Organization CRD# specification (https://www.sec.gov/foia/docs/invafoia.htm)",
+  "selection": "structural bounds and representative SEC RIA/ERA firm Organization CRD numbers across 1-digit through 8-digit positive integer range",
+  "valid_ids": {
+    "min_1_digit": "1",
+    "established_ria": "104518",
+    "large_ria": "107105",
+    "multi_strategy_ria": "149777",
+    "exempt_reporting_adviser": "288378",
+    "max_8_digit": "99999999"
+  },
+  "invalid_ids": [
+    "",
+    "0",
+    "0104518",
+    "-104518",
+    "104518 ",
+    " 104518",
+    "104518\n",
+    "CRD-104518",
+    "104518a",
+    "100000000",
+    "١٢٣٤٥"
+  ]
+}

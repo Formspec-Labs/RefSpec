@@ -1,0 +1,24 @@
+{
+  "source": "data.spicygov.ai publication.v2.json family fara generation 5f4e62b9e0585667c67c30fb2718fc14e4716e7becd96209daf73fb7a39e9304 (published 2026-12-20T11:26:33Z), read 2026-12-23",
+  "files": {
+    "fara_registrants.parquet": "faeaf67968a29db3f52581af18538d472afe2072167524513499691dccbfc726",
+    "fara_foreign_principals.parquet": "6781664273df75f4b81cfc5371dd0787b8c59067d3dff57d059a4f7d1a95cd25",
+    "fara_short_forms.parquet": "d5b57ac1d805a860bd78ec6ee42d8d1055ba1f47ba7cdcd83b605f6b402c3ea0"
+  },
+  "selection": "observed minimum/maximum and status bounds across 7,117 registrant rows (7,116 distinct registration numbers; 0 non-digit values)",
+  "valid_ids": {
+    "min_1_digit": "1",
+    "terminated_3_digit": "998",
+    "open_3_digit": "991",
+    "open_4_digit_min": "1032",
+    "recent_corporate": "7805",
+    "max_4_digit": "7812"
+  },
+  "invalid_ids": [
+    "",
+    "7812 ",
+    " 7812",
+    "FARA-7812",
+    "1234567"
+  ]
+}

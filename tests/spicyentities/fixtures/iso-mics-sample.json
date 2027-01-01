@@ -1,0 +1,24 @@
+{
+  "source": "ISO 10383 Market Identifier Code specification and GLEIF MIC-to-LEI relationship file schema",
+  "selection": "Valid 4-character operating and segment MICs plus lowercase, short/long, punctuation, and whitespace negatives.",
+  "valid_ids": {
+    "nyse_operating": "XNYS",
+    "nasdaq_operating": "XNAS",
+    "nyse_arca": "ARCX",
+    "iex_exchange": "IEXG",
+    "cboe_bzx": "BATS",
+    "alphanumeric_segment": "B2B1"
+  },
+  "invalid_ids": [
+    "",
+    "XNY",
+    "XNYSE",
+    "xnys",
+    "XN-S",
+    "XN S",
+    " XNYS",
+    "XNYS ",
+    "XNYS\n",
+    "XN_S"
+  ]
+}

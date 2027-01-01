@@ -1,0 +1,39 @@
+{
+  "description": "SAM.gov Exclusions native record identifier (sam_exclusion_observations.native_id), e.g. 46f774dc-79c1-4a03-b480-21a39b3069c8.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+  },
+  "examples": [
+    "46f774dc-79c1-4a03-b480-21a39b3069c8",
+    "c11dcac9-e974-4e97-9350-077d697b8909"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:procurement:concept:sam-exclusion-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "SAM.gov exclusion record identifier. Multiplicity is multiple because one organization may hold sequential or concurrent exclusions across agencies; never use as a standalone merge key, and exclude natural-person Individual debarments from public export."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://sam.gov/data-services/Exclusions/"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "source": "Wave 4A U.S. state secretary-of-state business registry charter formats anchored on Connecticut Socrata Business Registry (https://data.ct.gov/Business/Business-Registry/n7gp-d28j) plus the 10 Phase-2 free bulk states (NY, FL, WA, CO, IN, OR, NC, PA, TX, WI) and DC.",
+  "selection": "Composite US-<STATE>|<charter_number> identifiers exercising leading-zero preservation (US-CT|0001234, US-NY|0000145821, US-TX|0801234567), alphanumeric prefixes (US-FL|L24000012345, US-WI|C012345), hyphens/dots/underscores; invalid cases verify bare numeric IDs, lowercase states, whitespace, extra pipes, trailing newlines, and over-64-char payloads fail identically in Python re.fullmatch and DuckDB RE2 regexp_full_match.",
+  "valid_ids": {
+    "ct_leading_zero_llc": "US-CT|0001234",
+    "ct_alphanumeric": "US-CT|0009876-A",
+    "ny_dos_id_leading_zero": "US-NY|0000145821",
+    "fl_sunbiz_llc": "US-FL|L24000012345",
+    "wa_ubi": "US-WA|604123456",
+    "co_sos_id": "US-CO|19871004512",
+    "in_sos_id": "US-IN|202101011456789",
+    "or_registry_hyphen": "US-OR|001234-99",
+    "nc_sos_id_dot": "US-NC|0001234.1",
+    "pa_entity_id": "US-PA|7123456",
+    "tx_franchise_leading_zero": "US-TX|0801234567",
+    "wi_dfi_corp": "US-WI|C012345",
+    "dc_extuid": "US-DC|EXTUID_12345"
+  },
+  "invalid_ids": [
+    "",
+    "0001234",
+    "CT|0001234",
+    "US-ct|0001234",
+    "US-12|0001234",
+    "US-CONN|0001234",
+    "US-CT|",
+    "US-CT|0001 234",
+    "US-CT|0001\t234",
+    "US-CT|0001\r234",
+    "US-CT|0001|234",
+    "US-CT|0001/234",
+    " US-CT|0001234",
+    "US-CT|0001234 ",
+    "US-CT|0001234\n",
+    "US-CT|00000000000000000000000000000000000000000000000000000000000000001"
+  ],
+  "parser_semantic_rejections": {
+    "float_coerced_ct": "US-CT|1234.0",
+    "float_coerced_ny": "US-NY|145821.00",
+    "note": "Dots are permitted in the RefSpec regex for registries with legitimate dotted sub-identifiers (e.g. US-NC|0001234.1), while ingest parsers semantically reject ^[0-9]+\\.0+$ float-coercion artifacts."
+  }
+}

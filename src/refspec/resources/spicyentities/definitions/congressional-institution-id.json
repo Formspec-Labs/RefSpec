@@ -1,0 +1,44 @@
+{
+  "description": "Canonical institutional identifier for bicameral United States legislative institutions (Congress and its two chambers) lacking Federal Register agency slugs.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(?:us-congress|us-senate|us-house-of-representatives)$"
+  },
+  "examples": [
+    "us-congress",
+    "us-senate",
+    "us-house-of-representatives"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:legislative:concept:congressional-institution-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Closed three-value vocabulary for the United States Congress and its two constitutional chambers; generic catch-all committee/branch buckets are excluded."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.congress.gov/"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.senate.gov/"
+    }
+  ]
+}

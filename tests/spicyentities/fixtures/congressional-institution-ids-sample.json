@@ -1,0 +1,71 @@
+{
+  "source": "data.spicygov.ai publication.v2.json family lobbying-filings generation 74a1717bc40c0f4f1b779891dffa06ca8da20f63b5bbec2402f872010fee78f6 and Library of Congress Name Authority File (LCNAF), verified 2026-12-23",
+  "files": {
+    "lobbying_activity_lobbyists.parquet": "9c108cc39a4c2466dd99f60e3b9050ab7fca52a05c858dd1f4effdbabac3c992",
+    "former_official_mentions.parquet": "7d6880e3910a43e2537603c58037bb9568bd956e7a1436dcf7e9b010fd77448b"
+  },
+  "selection": "closed three-value constitutional vocabulary for Congress and its two chambers, LCNAF authority pairings, mapped LDA covered-office mentions, and permanently excluded catch-all buckets",
+  "valid_ids": {
+    "us-congress": {
+      "canonical_name": "United States Congress",
+      "lcnaf_id": "n79006865",
+      "parent_id": null,
+      "lda_covered_office_mention": "lda-covered-office:6ae0ba3483948b30",
+      "former_official_edge_count": 1737
+    },
+    "us-senate": {
+      "canonical_name": "United States Senate",
+      "lcnaf_id": "n79022861",
+      "parent_id": "us-congress",
+      "lda_covered_office_mention": "lda-covered-office:b96bb61f9d0aa9ae",
+      "former_official_edge_count": 2756
+    },
+    "us-house-of-representatives": {
+      "canonical_name": "United States House of Representatives",
+      "federal_agency_slug": "u-s-house-of-representatives",
+      "parent_id": "us-congress",
+      "note": "Attached as a secondary identifier onto the existing federal_agencies:u-s-house-of-representatives entity rather than minting a duplicate."
+    }
+  },
+  "excluded_catchall_buckets": {
+    "lda-covered-office:51bd0c34fab2999c": {
+      "label": "United States House Committee",
+      "edge_count": 580,
+      "reason": "Generic committee catch-all bucket; never an institutional entity."
+    },
+    "lda-covered-office:8148af07d183d05c": {
+      "label": "United States Senate Committee",
+      "edge_count": 545,
+      "reason": "Generic committee catch-all bucket; never an institutional entity."
+    },
+    "lda-covered-office:4d30c6073cfbff13": {
+      "label": "United States Congressional Committee",
+      "edge_count": 155,
+      "reason": "Generic committee catch-all bucket; collides by name with FEC PAC C00084749."
+    },
+    "lda-covered-office:67ed3cdbe0b8005f": {
+      "label": "United States Executive Branch",
+      "edge_count": 114,
+      "reason": "Generic branch catch-all bucket; never an institutional entity."
+    },
+    "lda-covered-office:e593ebddb2dcfdbb": {
+      "label": "United States Federal Judiciary",
+      "edge_count": 4,
+      "reason": "Generic branch catch-all bucket; never an institutional entity."
+    }
+  },
+  "invalid_examples": [
+    "",
+    "US-SENATE",
+    "us_senate",
+    "us-house",
+    "u-s-house-of-representatives",
+    "us-senate-committee",
+    "us-house-committee",
+    "us-congressional-committee",
+    "us-executive-branch",
+    "us-federal-judiciary",
+    " us-senate",
+    "us-senate "
+  ]
+}

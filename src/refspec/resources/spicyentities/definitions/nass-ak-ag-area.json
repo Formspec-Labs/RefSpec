@@ -1,0 +1,46 @@
+{
+  "description": "Five-digit USDA NASS Alaska Agricultural Census Area code from the closed five-area set (02010 Aleutian Islands, 02020 Anchorage, 02090 Fairbanks, 02110 Juneau, 02122 Kenai Peninsula) used in Census of Agriculture county-level releases.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(02010|02020|02090|02110|02122)$"
+  },
+  "examples": [
+    "02010",
+    "02020",
+    "02090",
+    "02110",
+    "02122"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:usda:concept:nass-ak-ag-area"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "once_per_entity"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Closed five-value vocabulary for USDA NASS Alaska Agricultural Census Areas collapsing Alaska's 30 Census boroughs and census areas into five non-Census agricultural reporting areas: 02010 reuses the retired pre-1988 Aleutian Islands FIPS code (split by Census into 02013 Aleutians East and 02016 Aleutians West), and 02020 Anchorage Area aggregates Matanuska-Susitna Borough (02170) and neighboring areas rather than matching Census Anchorage Municipality (02020). Never assert owl:sameAs or join raw 5-digit strings into county-fips-2020, county-fips-2022, or us-counties."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.nass.usda.gov/AgCensus/"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.nass.usda.gov/Publications/AgCensus/2022/Full_Report/Volume_1,_Chapter_2_County_Level/Alaska/"
+    }
+  ]
+}

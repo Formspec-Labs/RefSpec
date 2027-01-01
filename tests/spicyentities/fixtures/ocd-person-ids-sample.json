@@ -1,0 +1,17 @@
+{
+  "source": "OpenStates / Open Civic Data people YAML repository schema fixture (CC0-1.0, Wave 3D Phase A)",
+  "selection": "canonical lowercase UUIDv4 ocd-person identifiers alongside malformed prefix, uppercase hex, and wrong-namespace examples",
+  "valid_ids": {
+    "legislator_a": "ocd-person/00018a08-3a14-4d62-9214-2d845f5080f1",
+    "legislator_b": "ocd-person/a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+    "legislator_c": "ocd-person/ffffffff-ffff-4fff-8fff-ffffffffffff"
+  },
+  "invalid_ids": [
+    "",
+    "ocd-organization/00018a08-3a14-4d62-9214-2d845f5080f1",
+    "ocd-person/00018A08-3A14-4D62-9214-2D845F5080F1",
+    "ocd-person/not-a-uuid",
+    "00018a08-3a14-4d62-9214-2d845f5080f1",
+    "ocd-person/00018a08-3a14-4d62-9214-2d845f5080f1/extra"
+  ]
+}

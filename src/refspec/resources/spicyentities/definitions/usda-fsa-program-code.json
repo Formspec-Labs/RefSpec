@@ -1,0 +1,50 @@
+{
+  "description": "Canonical Farm Service Agency program abbreviation.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(?:ARC-CO|ARC-IC|PLC|DMC|CRP|LFP|ELAP|LIP|NAP|ERP|ECAP|MFP|CFAP)$"
+  },
+  "examples": [
+    "ARC-CO",
+    "ARC-IC",
+    "PLC",
+    "DMC",
+    "CRP",
+    "LFP",
+    "ELAP",
+    "LIP",
+    "NAP",
+    "ERP",
+    "ECAP",
+    "MFP",
+    "CFAP"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:usda:concept:fsa-program-code"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "NON_MERGE_KEY_SYSTEMS. These shared codes cannot identify an organization. Map payment file codes using the program list for the reporting year. The county and individual ARC elections are separate."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.fsa.usda.gov/resources/programs/arc-plc/program-data"
+    }
+  ]
+}

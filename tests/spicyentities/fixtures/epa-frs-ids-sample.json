@@ -1,0 +1,17 @@
+{
+  "source": "EPA Facility Registry Service (FRS) / TRI Basic Data Files schema fixture (Wave 3D Phase A)",
+  "selection": "canonical 12-digit 1100-prefixed EPA FRS facility IDs alongside wrong-prefix, short, long, and alphanumeric invalid values",
+  "valid_ids": {
+    "facility_tx": "110000350174",
+    "facility_mi": "110070492183",
+    "facility_zero_tail": "110000000001"
+  },
+  "invalid_ids": [
+    "",
+    "120000350174",
+    "11000035017",
+    "1100003501749",
+    "11000035017A",
+    "1100-0035-0174"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "description": "Canonical USDA FSIS Meat, Poultry, and Egg Product Inspection (MPI) establishment number consisting of one or more '+'-joined grant tokens ([GMPVI]<digits>[optional 1-2 uppercase letter suffix]), e.g. M1234, P17764, G1183, V18337, I271, M1234A, or M17D+P7613+V17D.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[GMPVI][1-9][0-9]{0,5}[A-Z]{0,2}(?:\\+[GMPVI][1-9][0-9]{0,5}[A-Z]{0,2})*$"
+  },
+  "examples": [
+    "M1234",
+    "P17764",
+    "G1183",
+    "V18337",
+    "I271",
+    "M17D+P7613+V17D"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:usda:concept:fsis-est-number"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "USDA FSIS Meat (M), Poultry (P), Egg Products (G), Voluntary Inspection (V), and Import (I) establishment number from the MPI Directory. Normalize raw MPI CSV whitespace around '+' (e.g. 'M1234 + P1234' -> 'M1234+P1234') before emitting canonical values. Multiplicity is multiple (NON_MERGE_KEY_SYSTEMS): a single corporate parent operates many inspected plants and establishment numbers can transfer across legal owners on plant sale; never mint establishments as Tier-1 organizations or auto-merge parent corporations solely on fsis-est-number."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.fsis.usda.gov/inspection/establishments/meat-poultry-and-egg-product-inspection-directory"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.fsis.usda.gov/science-data/data-sets-visualizations/meat-poultry-and-egg-product-inspection-directory"
+    }
+  ]
+}

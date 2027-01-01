@@ -1,0 +1,50 @@
+{
+  "source": "USDA FSIS Meat, Poultry, and Egg Product Inspection (MPI) Directory establishment number conventions (verified examples: Mountaire Farms M1234+P1234, Smithfield Sioux Falls M17D+P7613+V17D, JBS Beardstown M85B, Tyson Amarillo M245E, JBS Marshalltown M3S+V3S, Abbyland M1633+P17764+V1633, Deb-El G1183+V1183, Papetti G1028, A.N. Deringer I271 and V18337).",
+  "selection": "Canonical single-grant and '+'-joined multi-grant FSIS establishment numbers covering all five grant prefixes (M, P, G, V, I), 1-to-6-digit numeric bodies, optional 1-to-2 uppercase ASCII letter suffixes, and multi-grant chains without spaces; invalid cases verify lowercase, leading zeros, unknown prefixes, raw MPI spaces around '+', hyphens, trailing/doubled '+', overlong digits/suffixes, and non-ASCII digits fail identically in Python re.fullmatch and DuckDB RE2 regexp_full_match.",
+  "valid_ids": {
+    "meat_simple": "M1234",
+    "poultry_simple": "P1234",
+    "egg_products": "G1028",
+    "voluntary_inspection": "V18337",
+    "import_establishment": "I271",
+    "meat_letter_suffix": "M1234A",
+    "meat_jbs_beardstown": "M85B",
+    "meat_tyson_amarillo": "M245E",
+    "meat_two_letter_suffix": "M1234AB",
+    "dual_meat_poultry": "M1234+P1234",
+    "dual_meat_voluntary": "M3S+V3S",
+    "dual_egg_voluntary": "G1183+V1183",
+    "triple_smithfield": "M17D+P7613+V17D",
+    "triple_abbyland": "M1633+P17764+V1633",
+    "single_digit_grant": "M1",
+    "six_digit_grant": "P123456"
+  },
+  "invalid_ids": [
+    "",
+    "1234",
+    "X1234",
+    "m1234",
+    "M1234a",
+    "M0",
+    "M01234",
+    "P00123",
+    "M1234 + P1234",
+    "M1234-P1234",
+    "M1234+",
+    "+M1234",
+    "M1234++P1234",
+    "M1234ABC",
+    "M1234567",
+    "M1234A1",
+    " M1234",
+    "M1234 ",
+    "M1234\n",
+    "M١٢٣٤"
+  ],
+  "raw_mpi_normalization_cases": {
+    "M1234 + P1234": "M1234+P1234",
+    "M17D + P7613 + V17D": "M17D+P7613+V17D",
+    "  G1183  +  V1183  ": "G1183+V1183",
+    "M85B": "M85B"
+  }
+}

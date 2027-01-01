@@ -1,0 +1,26 @@
+{
+  "source": "ISO 9362 Business Identifier Code specification and GLEIF BIC-to-LEI relationship file schema",
+  "selection": "Valid 8-character primary and 11-character branch BIC codes plus malformed length, lowercase, non-ASCII, and whitespace edge cases.",
+  "valid_ids": {
+    "jpmorgan_primary_8": "CHASUS33",
+    "jpmorgan_head_office_11": "CHASUS33XXX",
+    "bofa_primary_8": "BOFAUS3N",
+    "citibank_head_office_11": "CITIUS33XXX",
+    "deutsche_bank_de_8": "DEUTDEFF",
+    "hsbc_uk_branch_11": "MIDLGB22123"
+  },
+  "invalid_ids": [
+    "",
+    "CHASUS3",
+    "CHASUS33X",
+    "CHASUS33XX",
+    "CHASUS33XXXX",
+    "chasus33",
+    "1234US33",
+    "CHAS1233",
+    "CHASUS33 ",
+    " CHASUS33",
+    "CHASUS33\n",
+    "CHAS-S33"
+  ]
+}

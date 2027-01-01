@@ -13,6 +13,13 @@ Shared Python keys for SpicyEntities, SpicyCongress, and SpicyGov:
 - U.S. civic geography & election divisions:
   `StateAbbrKey`, `StateFipsKey`, `CountyFips2020Key`, `CountyFips2022Key`, `CtTownFipsKey`,
   `Cd118Key`, `Cd119Key`, `Cd120Key`, `SlduKey`, `SldlKey`, `CensusCogIdKey`, `Zcta5Key`, `OcdDivisionIdKey`
+- USDA agricultural geography & inspection:
+  `NassAkAgAreaKey`, `NassPrAgRegionKey`, `FsisEstNumberKey`
+- EPA program records:
+  `EpaFrsRegistryIdKey`, `EpaNpdesIdKey`, `EpaPwsidKey`, `EpaOrisplKey`,
+  `EpaFifraRegNoKey`, `EpaGhgrpIdKey`, `EpaSemsSiteIdKey`
+- Labor investigations, applications, dockets and disclosures:
+  `OshaActivityNrKey`, `WhdCaseIdKey`, `OflcCaseNumberKey`, `NlrbCaseNumberKey`, `OlmsFileNumberKey`
 - congressional-tech witness appearances: `WitnessAppearanceKey` (`df92b930964b5e43`)
 - Cross-stack bridges: `RegulatoryLegislativeBridgeKey` (`ACF-2026-0595:119-hr-1:statutory_authority`)
 
@@ -78,6 +85,8 @@ __all__ = [
     "CENSUS_STATE_FIPS_TO_ABBR",
     "CENSUS_TIGER_GEOGRAPHY_AUTHORITY_URI",
     "CFR_REFERENCE_PATTERN",
+    "CMS_CCN_PATTERN",
+    "CMS_PAC_ID_PATTERN",
     "CONCEPT_BILL_ID",
     "CONCEPT_BIOGUIDE_ID",
     "CONCEPT_CD_118",
@@ -85,7 +94,10 @@ __all__ = [
     "CONCEPT_CD_120",
     "CONCEPT_CENSUS_COG_ID",
     "CONCEPT_CFR_REFERENCE",
+    "CONCEPT_CMS_CCN",
+    "CONCEPT_CMS_PAC_ID",
     "CONCEPT_COMMITTEE_CODE",
+    "CONCEPT_CONGRESSIONAL_INSTITUTION_ID",
     "CONCEPT_COUNTY_FIPS_2020",
     "CONCEPT_COUNTY_FIPS_2022",
     "CONCEPT_COURTLISTENER_CLUSTER_ID",
@@ -93,20 +105,45 @@ __all__ = [
     "CONCEPT_COURTLISTENER_DOCKET_ID",
     "CONCEPT_COURTLISTENER_PERSON_ID",
     "CONCEPT_CT_TOWN_FIPS",
+    "CONCEPT_DOTGOV_DOMAIN",
     "CONCEPT_EIN",
+    "CONCEPT_EPA_FIFRA_REG_NO",
+    "CONCEPT_EPA_FRS_ID",
+    "CONCEPT_EPA_FRS_REGISTRY_ID",
+    "CONCEPT_EPA_GHGRP_ID",
+    "CONCEPT_EPA_NPDES_ID",
+    "CONCEPT_EPA_ORISPL",
+    "CONCEPT_EPA_PWSID",
+    "CONCEPT_EPA_SEMS_SITE_ID",
+    "CONCEPT_EPA_TRI_FACILITY_ID",
     "CONCEPT_EVENT_ID",
+    "CONCEPT_FARA_REG_ID",
+    "CONCEPT_FCC_FRN",
     "CONCEPT_FEC_CANDIDATE_ID",
     "CONCEPT_FEC_COMMITTEE_ID",
     "CONCEPT_FEDERAL_REGISTER_DOC",
     "CONCEPT_FJC_NID",
+    "CONCEPT_FSIS_EST_NUMBER",
+    "CONCEPT_GLEIF_RA_ENTITY_ID",
     "CONCEPT_GOVINFO_PACKAGE_ID",
     "CONCEPT_GOV_UNIT_ID",
+    "CONCEPT_ISO_BIC",
+    "CONCEPT_ISO_MIC",
     "CONCEPT_LDA_CLIENT_ID",
     "CONCEPT_LDA_LOBBYIST_ID",
     "CONCEPT_LDA_REGISTRANT_ID",
+    "CONCEPT_NASS_AK_AG_AREA",
+    "CONCEPT_NASS_PR_AG_REGION",
+    "CONCEPT_NLRB_CASE_NUMBER",
     "CONCEPT_NPI",
     "CONCEPT_OCD_DIVISION_ID",
+    "CONCEPT_OCD_ORGANIZATION_ID",
+    "CONCEPT_OCD_PERSON_ID",
+    "CONCEPT_OFAC_UID",
+    "CONCEPT_OFLC_CASE_NUMBER",
+    "CONCEPT_OLMS_FILE_NUMBER",
     "CONCEPT_ORG_ID",
+    "CONCEPT_OSHA_ACTIVITY_NR",
     "CONCEPT_PERSON_ID",
     "CONCEPT_PUBLISHER_DATE_TEXT",
     "CONCEPT_REGULATORY_AGENCY_CODE",
@@ -117,16 +154,27 @@ __all__ = [
     "CONCEPT_RIN",
     "CONCEPT_ROLL_CALL_ID",
     "CONCEPT_RULEMAKING_ID",
+    "CONCEPT_SAM_EXCLUSION_ID",
     "CONCEPT_SCDB_JUSTICE_ID",
+    "CONCEPT_SEC_ADV_FILE_NUMBER",
     "CONCEPT_SEC_CIK",
+    "CONCEPT_SEC_CRD_NUMBER",
     "CONCEPT_SENATE_NOMINATION_ID",
     "CONCEPT_SLDL",
     "CONCEPT_SLDU",
     "CONCEPT_STATE_ABBR",
+    "CONCEPT_STATE_CHARTER_ID",
     "CONCEPT_STATE_FIPS",
     "CONCEPT_UEI",
+    "CONCEPT_USDA_AMS_LMR_SLUG",
+    "CONCEPT_USDA_FAS_COMMODITY_CODE",
+    "CONCEPT_USDA_FSA_PROGRAM_CODE",
+    "CONCEPT_USDA_NRCS_PRACTICE_CODE",
+    "CONCEPT_USDA_RMA_PLAN_CODE",
+    "CONCEPT_WHD_CASE_ID",
     "CONCEPT_WITNESS_KEY",
     "CONCEPT_ZCTA5",
+    "CONGRESSIONAL_INSTITUTION_ID_PATTERN",
     "COUNTY_FIPS_2020_PATTERN",
     "COUNTY_FIPS_2022_PATTERN",
     "COURTLISTENER_CLUSTER_ID_PATTERN",
@@ -136,8 +184,20 @@ __all__ = [
     "CT_LEGACY_COUNTY_FIPS",
     "CT_PLANNING_REGION_FIPS",
     "CT_TOWN_FIPS_PATTERN",
+    "DOTGOV_DOMAIN_PATTERN",
     "EAVS_STATE_ABBRS",
     "EIN_PATTERN",
+    "EPA_FIFRA_REG_NO_PATTERN",
+    "EPA_FRS_ID_PATTERN",
+    "EPA_FRS_REGISTRY_ID_PATTERN",
+    "EPA_GHGRP_ID_PATTERN",
+    "EPA_NPDES_ID_PATTERN",
+    "EPA_ORISPL_PATTERN",
+    "EPA_PWSID_PATTERN",
+    "EPA_SEMS_SITE_ID_PATTERN",
+    "EPA_TRI_FACILITY_ID_PATTERN",
+    "FARA_REG_ID_PATTERN",
+    "FCC_FRN_PATTERN",
     "FEC_CANDIDATE_DEFINITION",
     "FEC_CANDIDATE_PATTERN",
     "FEC_COMMITTEE_DEFINITION",
@@ -145,6 +205,9 @@ __all__ = [
     "FEDERAL_REGISTER_DOC_DEFINITION",
     "FEDERAL_REGISTER_DOC_PATTERN",
     "FJC_NID_PATTERN",
+    "FSIS_EST_NUMBER_PATTERN",
+    "FSIS_GRANT_TYPE_NAMES",
+    "GLEIF_RA_ENTITY_ID_PATTERN",
     "GOVINFO_ISSUE_PACKAGE_PATTERN",
     "GOVINFO_PACKAGE_DEFINITION",
     "GOVINFO_PACKAGE_PATTERN",
@@ -154,14 +217,28 @@ __all__ = [
     "HOUSE_EVENT_ID_PATTERN",
     "INVERTED_BILL_DEFINITION",
     "INVERTED_BILL_PATTERN",
+    "ISO_BIC_PATTERN",
+    "ISO_MIC_PATTERN",
     "LDA_CLIENT_ID_PATTERN",
     "LDA_LOBBYIST_ID_PATTERN",
     "LDA_REGISTRANT_ID_PATTERN",
+    "NASS_AK_AG_AREA_NAMES",
+    "NASS_AK_AG_AREA_PATTERN",
+    "NASS_PR_AG_REGION_NAMES",
+    "NASS_PR_AG_REGION_PATTERN",
+    "NLRB_CASE_NUMBER_PATTERN",
     "NONVOTING_CONGRESSIONAL_STATE_FIPS",
+    "NON_MERGE_KEY_SYSTEMS",
     "NPI_PATTERN",
     "OCD_DIVISION_ID_PATTERN",
+    "OCD_ORGANIZATION_ID_PATTERN",
+    "OCD_PERSON_ID_PATTERN",
+    "OFAC_UID_PATTERN",
+    "OFLC_CASE_NUMBER_PATTERN",
+    "OLMS_FILE_NUMBER_PATTERN",
     "ORG_ID_DEFINITION",
     "ORG_ID_PATTERN",
+    "OSHA_ACTIVITY_NR_PATTERN",
     "PERSON_ID_DEFINITION",
     "PERSON_ID_PATTERN",
     "PUBLISHER_DATE_TEXT_PATTERN",
@@ -178,17 +255,24 @@ __all__ = [
     "ROLL_CALL_DEFINITION",
     "ROLL_CALL_PATTERN",
     "RULEMAKING_ID_PATTERN",
+    "SAM_EXCLUSION_ID_PATTERN",
     "SAM_STRICT_UEI_PATTERN",
     "SCDB_JUSTICE_ID_PATTERN",
+    "SEC_ADV_FILE_NUMBER_PATTERN",
     "SEC_CIK_PATTERN",
+    "SEC_CRD_NUMBER_PATTERN",
     "SENATE_NOMINATION_ID_PATTERN",
     "SLDL_PATTERN",
     "SLDU_PATTERN",
     "STATE_ABBR_PATTERN",
+    "STATE_CHARTER_ID_PATTERN",
     "STATE_FIPS_PATTERN",
     "UEI_DEFINITION",
     "UEI_PATTERN",
     "URI_PREFIX_BILL",
+    "URI_PREFIX_CMS_CCN",
+    "URI_PREFIX_CMS_PAC_ID",
+    "URI_PREFIX_CONGRESSIONAL_INSTITUTION",
     "URI_PREFIX_EIN",
     "URI_PREFIX_FEC_CANDIDATE",
     "URI_PREFIX_FEC_COMMITTEE",
@@ -202,15 +286,24 @@ __all__ = [
     "URI_PREFIX_REGULATORY_LEGISLATIVE_BRIDGE",
     "URI_PREFIX_RIN",
     "URI_PREFIX_ROLL_CALL",
+    "URI_PREFIX_SEC_ADV_FILE",
     "URI_PREFIX_SEC_CIK",
+    "URI_PREFIX_SEC_CRD",
     "URI_PREFIX_SPICYGOV_COMMENT",
     "URI_PREFIX_SPICYGOV_DOCKET",
     "URI_PREFIX_SPICYGOV_DOCUMENT",
     "URI_PREFIX_UEI",
+    "USDA_AMS_LMR_SLUG_PATTERN",
+    "USDA_FAS_COMMODITY_CODE_PATTERN",
+    "USDA_FSA_PROGRAM_CODE_PATTERN",
+    "USDA_NON_MERGE_KEY_SYSTEMS",
+    "USDA_NRCS_PRACTICE_CODE_PATTERN",
+    "USDA_RMA_PLAN_CODE_PATTERN",
     "USPS_MILITARY_STATE_ABBRS",
     "VALID_BILL_TYPES",
     "VALID_CHAMBERS",
     "VALID_STATE_ABBRS",
+    "WHD_CASE_ID_PATTERN",
     "WIKIDATA_BIOGUIDE_ID",
     "WITNESS_KEY_PATTERN",
     "ZCTA5_PATTERN",
@@ -220,25 +313,53 @@ __all__ = [
     "Cd119Key",
     "Cd120Key",
     "CensusCogIdKey",
+    "CmsCcnKey",
+    "CmsPacIdKey",
     "CongressBillKey",
+    "CongressionalInstitutionIdKey",
     "CountyFips2020Key",
     "CountyFips2022Key",
     "CourtListenerDocketIdKey",
     "CourtListenerPersonIdKey",
     "CtTownFipsKey",
     "DocketKey",
+    "DotgovDomainKey",
     "EinKey",
+    "EpaFifraRegNoKey",
+    "EpaFrsIdKey",
+    "EpaFrsRegistryIdKey",
+    "EpaGhgrpIdKey",
+    "EpaNpdesIdKey",
+    "EpaOrisplKey",
+    "EpaPwsidKey",
+    "EpaSemsSiteIdKey",
+    "EpaTriFacilityIdKey",
+    "FaraRegIdKey",
+    "FccFrnKey",
     "FecCandidateKey",
     "FecCommitteeKey",
     "FederalRegisterDocKey",
     "FjcJudgeKey",
+    "FsisEstNumberKey",
+    "GleifRaEntityKey",
     "GovInfoPackageKey",
     "GovernmentUnitKey",
+    "IsoBicKey",
+    "IsoMicKey",
     "KeyErrorDiagnostic",
     "LdaLobbyistIdKey",
+    "NassAkAgAreaKey",
+    "NassPrAgRegionKey",
+    "NlrbCaseNumberKey",
     "NpiKey",
     "OcdDivisionIdKey",
+    "OcdOrganizationIdKey",
+    "OcdPersonIdKey",
+    "OfacUidKey",
+    "OflcCaseNumberKey",
+    "OlmsFileNumberKey",
     "OrganizationKey",
+    "OshaActivityNrKey",
     "PersonKey",
     "RegulatoryCommentKey",
     "RegulatoryDocketKey",
@@ -246,19 +367,36 @@ __all__ = [
     "RegulatoryLegislativeBridgeKey",
     "RinKey",
     "RollCallKey",
+    "SamExclusionIdKey",
     "ScdbJusticeIdKey",
+    "SecAdvFileNumberKey",
     "SecCikKey",
+    "SecCrdNumberKey",
     "SenateNominationIdKey",
     "SldlKey",
     "SlduKey",
     "StateAbbrKey",
+    "StateCharterIdKey",
     "StateFipsKey",
     "UeiKey",
+    "UsdaAmsLmrSlugKey",
+    "UsdaFasCommodityCodeKey",
+    "UsdaFsaProgramCodeKey",
+    "UsdaNrcsPracticeCodeKey",
+    "UsdaRmaPlanCodeKey",
+    "WhdCaseIdKey",
     "WitnessAppearanceKey",
     "Zcta5Key",
 ]
 
 _DEFINITIONS = load_all_definitions()
+# A person or organization may share a value or have more than one. Consumers
+# can check the scheme name without maintaining a second list of exceptions.
+NON_MERGE_KEY_SYSTEMS: frozenset[str] = frozenset(
+    name
+    for name, definition in _DEFINITIONS.items()
+    if {"vendor": "refspec", "property": "multiplicity", "value": "multiple"} in definition.get("customProperties", ())
+)
 
 
 def _pattern(name: str) -> str:
@@ -319,6 +457,31 @@ COURTLISTENER_DOCKET_ID_PATTERN = _pattern("courtlistener-docket-id")
 COURTLISTENER_PERSON_ID_PATTERN = _pattern("courtlistener-person-id")
 SCDB_JUSTICE_ID_PATTERN = _pattern("scdb-justice-id")
 SENATE_NOMINATION_ID_PATTERN = _pattern("senate-nomination-id")
+CONGRESSIONAL_INSTITUTION_ID_PATTERN = _pattern("congressional-institution-id")
+FARA_REG_ID_PATTERN = _pattern("fara-reg-id")
+OFAC_UID_PATTERN = _pattern("ofac-uid")
+SAM_EXCLUSION_ID_PATTERN = _pattern("sam-exclusion-id")
+CMS_PAC_ID_PATTERN = _pattern("cms-pac-id")
+CMS_CCN_PATTERN = _pattern("cms-ccn")
+GLEIF_RA_ENTITY_ID_PATTERN = _pattern("gleif-ra-entity-id")
+ISO_BIC_PATTERN = _pattern("iso-bic")
+ISO_MIC_PATTERN = _pattern("iso-mic")
+SEC_CRD_NUMBER_PATTERN = _pattern("sec-crd-number")
+SEC_ADV_FILE_NUMBER_PATTERN = _pattern("sec-adv-file-number")
+DOTGOV_DOMAIN_PATTERN = _pattern("dotgov-domain")
+OCD_PERSON_ID_PATTERN = _pattern("ocd-person-id")
+OCD_ORGANIZATION_ID_PATTERN = _pattern("ocd-organization-id")
+FCC_FRN_PATTERN = _pattern("fcc-frn")
+EPA_FIFRA_REG_NO_PATTERN = _pattern("epa-fifra-reg-no")
+EPA_FRS_ID_PATTERN = _pattern("epa-frs-id")
+EPA_FRS_REGISTRY_ID_PATTERN = _pattern("epa-frs-registry-id")
+EPA_GHGRP_ID_PATTERN = _pattern("epa-ghgrp-id")
+EPA_NPDES_ID_PATTERN = _pattern("epa-npdes-id")
+EPA_ORISPL_PATTERN = _pattern("epa-orispl")
+EPA_PWSID_PATTERN = _pattern("epa-pwsid")
+EPA_SEMS_SITE_ID_PATTERN = _pattern("epa-sems-site-id")
+EPA_TRI_FACILITY_ID_PATTERN = _pattern("epa-tri-facility-id")
+STATE_CHARTER_ID_PATTERN = _pattern("state-charter-id")
 PUBLISHER_DATE_TEXT_PATTERN = _pattern("publisher-date-text")
 WITNESS_KEY_PATTERN = _pattern("ct-witness-appearance-key")
 STATE_ABBR_PATTERN = _pattern("state-abbr")
@@ -334,6 +497,19 @@ SLDL_PATTERN = _pattern("sldl")
 SLDU_PATTERN = _pattern("sldu")
 ZCTA5_PATTERN = _pattern("zcta5")
 OCD_DIVISION_ID_PATTERN = _pattern("ocd-division-id")
+NASS_AK_AG_AREA_PATTERN = _pattern("nass-ak-ag-area")
+NASS_PR_AG_REGION_PATTERN = _pattern("nass-pr-ag-region")
+USDA_AMS_LMR_SLUG_PATTERN = _pattern("usda-ams-lmr-slug")
+USDA_FAS_COMMODITY_CODE_PATTERN = _pattern("usda-fas-commodity-code")
+USDA_FSA_PROGRAM_CODE_PATTERN = _pattern("usda-fsa-program-code")
+USDA_NRCS_PRACTICE_CODE_PATTERN = _pattern("usda-nrcs-practice-code")
+USDA_RMA_PLAN_CODE_PATTERN = _pattern("usda-rma-plan-code")
+FSIS_EST_NUMBER_PATTERN = _pattern("fsis-est-number")
+OSHA_ACTIVITY_NR_PATTERN = _pattern("osha-activity-nr")
+WHD_CASE_ID_PATTERN = _pattern("whd-case-id")
+OFLC_CASE_NUMBER_PATTERN = _pattern("oflc-case-number")
+NLRB_CASE_NUMBER_PATTERN = _pattern("nlrb-case-number")
+OLMS_FILE_NUMBER_PATTERN = _pattern("olms-file-number")
 
 # Patterns with no packaged JSON definition. The legacy inverted bill form is
 # Python-only. The GovInfo Python key is deliberately WIDER than the pinned
@@ -363,6 +539,9 @@ _CD_120_RE = re.compile(CD_120_PATTERN)
 _CENSUS_COG_ID_RE = re.compile(CENSUS_COG_ID_PATTERN)
 _ZCTA5_RE = re.compile(ZCTA5_PATTERN)
 _OCD_DIVISION_ID_RE = re.compile(OCD_DIVISION_ID_PATTERN)
+_NASS_AK_AG_AREA_RE = re.compile(NASS_AK_AG_AREA_PATTERN)
+_NASS_PR_AG_REGION_RE = re.compile(NASS_PR_AG_REGION_PATTERN)
+_FSIS_EST_NUMBER_RE = re.compile(FSIS_EST_NUMBER_PATTERN)
 
 # Concept URNs, read from the packaged definitions, and external authority links
 WIKIDATA_BIOGUIDE_ID = "https://www.wikidata.org/entity/P1157"
@@ -389,6 +568,31 @@ CONCEPT_COURTLISTENER_DOCKET_ID = _concept("courtlistener-docket-id")
 CONCEPT_COURTLISTENER_PERSON_ID = _concept("courtlistener-person-id")
 CONCEPT_SCDB_JUSTICE_ID = _concept("scdb-justice-id")
 CONCEPT_SENATE_NOMINATION_ID = _concept("senate-nomination-id")
+CONCEPT_CONGRESSIONAL_INSTITUTION_ID = _concept("congressional-institution-id")
+CONCEPT_FARA_REG_ID = _concept("fara-reg-id")
+CONCEPT_OFAC_UID = _concept("ofac-uid")
+CONCEPT_SAM_EXCLUSION_ID = _concept("sam-exclusion-id")
+CONCEPT_CMS_PAC_ID = _concept("cms-pac-id")
+CONCEPT_CMS_CCN = _concept("cms-ccn")
+CONCEPT_GLEIF_RA_ENTITY_ID = _concept("gleif-ra-entity-id")
+CONCEPT_ISO_BIC = _concept("iso-bic")
+CONCEPT_ISO_MIC = _concept("iso-mic")
+CONCEPT_SEC_CRD_NUMBER = _concept("sec-crd-number")
+CONCEPT_SEC_ADV_FILE_NUMBER = _concept("sec-adv-file-number")
+CONCEPT_DOTGOV_DOMAIN = _concept("dotgov-domain")
+CONCEPT_OCD_PERSON_ID = _concept("ocd-person-id")
+CONCEPT_OCD_ORGANIZATION_ID = _concept("ocd-organization-id")
+CONCEPT_FCC_FRN = _concept("fcc-frn")
+CONCEPT_EPA_FIFRA_REG_NO = _concept("epa-fifra-reg-no")
+CONCEPT_EPA_FRS_ID = _concept("epa-frs-id")
+CONCEPT_EPA_FRS_REGISTRY_ID = _concept("epa-frs-registry-id")
+CONCEPT_EPA_GHGRP_ID = _concept("epa-ghgrp-id")
+CONCEPT_EPA_NPDES_ID = _concept("epa-npdes-id")
+CONCEPT_EPA_ORISPL = _concept("epa-orispl")
+CONCEPT_EPA_PWSID = _concept("epa-pwsid")
+CONCEPT_EPA_SEMS_SITE_ID = _concept("epa-sems-site-id")
+CONCEPT_EPA_TRI_FACILITY_ID = _concept("epa-tri-facility-id")
+CONCEPT_STATE_CHARTER_ID = _concept("state-charter-id")
 CONCEPT_WITNESS_KEY = _concept("ct-witness-appearance-key")
 CONCEPT_STATE_ABBR = _concept("state-abbr")
 CONCEPT_STATE_FIPS = _concept("state-fips")
@@ -403,6 +607,19 @@ CONCEPT_SLDL = _concept("sldl")
 CONCEPT_SLDU = _concept("sldu")
 CONCEPT_ZCTA5 = _concept("zcta5")
 CONCEPT_OCD_DIVISION_ID = _concept("ocd-division-id")
+CONCEPT_NASS_AK_AG_AREA = _concept("nass-ak-ag-area")
+CONCEPT_NASS_PR_AG_REGION = _concept("nass-pr-ag-region")
+CONCEPT_USDA_AMS_LMR_SLUG = _concept("usda-ams-lmr-slug")
+CONCEPT_USDA_FAS_COMMODITY_CODE = _concept("usda-fas-commodity-code")
+CONCEPT_USDA_FSA_PROGRAM_CODE = _concept("usda-fsa-program-code")
+CONCEPT_USDA_NRCS_PRACTICE_CODE = _concept("usda-nrcs-practice-code")
+CONCEPT_USDA_RMA_PLAN_CODE = _concept("usda-rma-plan-code")
+CONCEPT_FSIS_EST_NUMBER = _concept("fsis-est-number")
+CONCEPT_OSHA_ACTIVITY_NR = _concept("osha-activity-nr")
+CONCEPT_WHD_CASE_ID = _concept("whd-case-id")
+CONCEPT_OFLC_CASE_NUMBER = _concept("oflc-case-number")
+CONCEPT_NLRB_CASE_NUMBER = _concept("nlrb-case-number")
+CONCEPT_OLMS_FILE_NUMBER = _concept("olms-file-number")
 CONCEPT_BILL_ID = _concept("bill-id")
 CONCEPT_ROLL_CALL_ID = _concept("roll-call-id")
 CONCEPT_BIOGUIDE_ID = _concept("bioguide-id")
@@ -433,6 +650,7 @@ CONCEPT_REGULATORY_LEGISLATIVE_BRIDGE = "urn:ddk:bridge:concept:regulatory-legis
 URI_PREFIX_PERSON = "urn:spicyentities:person:"
 URI_PREFIX_ORG = "urn:spicyentities:org:"
 URI_PREFIX_BILL = "urn:congress:bill:"
+URI_PREFIX_CONGRESSIONAL_INSTITUTION = "urn:ref:congressional-institution:"
 URI_PREFIX_ROLL_CALL = "urn:congress:rollcall:"
 URI_PREFIX_MEMBER = "urn:congress:member:bioguide:"
 URI_PREFIX_GPO_PACKAGE = "urn:gpo:package:"
@@ -443,6 +661,10 @@ URI_PREFIX_FEC_COMMITTEE = "urn:fec:committee:"
 URI_PREFIX_UEI = "urn:ref:sam-entity:uei:"
 URI_PREFIX_EIN = "urn:irs:ein:"
 URI_PREFIX_SEC_CIK = "urn:sec:cik:"
+URI_PREFIX_SEC_CRD = "urn:sec:crd:"
+URI_PREFIX_SEC_ADV_FILE = "urn:sec:adv-file:"
+URI_PREFIX_CMS_PAC_ID = "urn:ref:cms-pac-id:"
+URI_PREFIX_CMS_CCN = "urn:ref:cms-ccn:"
 URI_PREFIX_NPI = "urn:ref:nppes-provider:"
 URI_PREFIX_FJC_JUDGE = "urn:fjc:judge:"
 URI_PREFIX_SPICYGOV_DOCKET = "urn:spicygov:docket:"
@@ -520,6 +742,31 @@ _CD_2020_CYCLE_MAX_DISTRICT: dict[str, int] = {
     "40": 5, "41": 6, "42": 17, "44": 2, "45": 7, "47": 9, "48": 38, "49": 4,
     "51": 11, "53": 10, "54": 2, "55": 8,
 }
+# Closed USDA NASS non-Census agricultural area vocabularies (never join into us-counties / county-fips-*).
+NASS_AK_AG_AREA_NAMES: dict[str, str] = {
+    "02010": "Aleutian Islands",
+    "02020": "Anchorage",
+    "02090": "Fairbanks",
+    "02110": "Juneau",
+    "02122": "Kenai Peninsula",
+}
+NASS_PR_AG_REGION_NAMES: dict[str, str] = {
+    "72001": "Utuado",
+    "72002": "Arecibo",
+    "72003": "Mayaguez",
+    "72004": "Ponce",
+    "72005": "Caguas",
+    "72006": "Naranjito",
+    "72007": "Lares",
+    "72008": "San German",
+}
+FSIS_GRANT_TYPE_NAMES: dict[str, str] = {
+    "M": "Meat",
+    "P": "Poultry",
+    "G": "Egg Products",
+    "V": "Voluntary Inspection",
+    "I": "Import Inspection",
+}
 
 
 def _split_prefix(raw: str, prefixes: tuple[str, ...]) -> tuple[str, str]:
@@ -554,37 +801,42 @@ class PersonKey:
     person_id: str
 
     def __post_init__(self) -> None:
-        prefix, cleaned = _split_prefix(self.person_id.translate(_DASHES), (URI_PREFIX_PERSON,))
-        if prefix:
+        prefix, cleaned = _split_prefix(
+            self.person_id.translate(_DASHES),
+            (URI_PREFIX_PERSON, "urn:spicyentities:ref_person:"),
+        )
+        if prefix == URI_PREFIX_PERSON:
             cleaned = f"person:{cleaned}"
+        elif prefix == "urn:spicyentities:ref_person:":
+            cleaned = f"ref_person:{cleaned}"
         norm = cleaned.lower()
         if not re.fullmatch(PERSON_ID_PATTERN, norm):
             raise KeyErrorDiagnostic(
                 "KEY-PERSON-FORMAT",
-                "Person ID must match 'person:<lowercase-slug-or-uuid>'",
+                "Person ID must match '(person|ref_person):<lowercase-slug-or-uuid>'",
                 self.person_id,
             )
         object.__setattr__(self, "person_id", norm)
 
     @property
     def slug(self) -> str:
-        """Slug or UUID body after `person:`."""
+        """Slug or UUID body after `person:` or `ref_person:`."""
         return self.person_id.split(":", 1)[1]
 
     @property
     def is_uuid(self) -> bool:
-        """True when the body after `person:` is a canonical 36-character UUID."""
+        """True when the body after `person:` / `ref_person:` is a canonical 36-character UUID."""
         return bool(_UUID_SLUG_RE.fullmatch(self.slug))
 
     @property
     def canonical_id(self) -> str:
-        """Canonical format: `person:<slug/uuid>`."""
+        """Canonical format: `person:<slug/uuid>` or `ref_person:<hash>`."""
         return self.person_id
 
     @property
     def uri(self) -> str:
-        """Formal URI: `urn:spicyentities:person:<slug/uuid>`."""
-        return f"{URI_PREFIX_PERSON}{self.slug}"
+        """Formal URI: `urn:spicyentities:<person|ref_person>:<slug/uuid>`."""
+        return f"urn:spicyentities:{self.person_id}"
 
     @classmethod
     def parse(cls, raw: str) -> PersonKey:
@@ -602,37 +854,42 @@ class OrganizationKey:
     org_id: str
 
     def __post_init__(self) -> None:
-        prefix, cleaned = _split_prefix(self.org_id.translate(_DASHES), (URI_PREFIX_ORG,))
-        if prefix:
+        prefix, cleaned = _split_prefix(
+            self.org_id.translate(_DASHES),
+            (URI_PREFIX_ORG, "urn:spicyentities:ref_org:"),
+        )
+        if prefix == URI_PREFIX_ORG:
             cleaned = f"org:{cleaned}"
+        elif prefix == "urn:spicyentities:ref_org:":
+            cleaned = f"ref_org:{cleaned}"
         norm = cleaned.lower()
         if not re.fullmatch(ORG_ID_PATTERN, norm):
             raise KeyErrorDiagnostic(
                 "KEY-ORG-FORMAT",
-                "Organization ID must match 'org:<lowercase-slug-or-uuid>'",
+                "Organization ID must match '(org|ref_org):<lowercase-slug-or-uuid>'",
                 self.org_id,
             )
         object.__setattr__(self, "org_id", norm)
 
     @property
     def slug(self) -> str:
-        """Slug or UUID body after `org:`."""
+        """Slug or UUID body after `org:` or `ref_org:`."""
         return self.org_id.split(":", 1)[1]
 
     @property
     def is_uuid(self) -> bool:
-        """True when the body after `org:` is a canonical 36-character UUID."""
+        """True when the body after `org:` / `ref_org:` is a canonical 36-character UUID."""
         return bool(_UUID_SLUG_RE.fullmatch(self.slug))
 
     @property
     def canonical_id(self) -> str:
-        """Canonical format: `org:<slug/uuid>`."""
+        """Canonical format: `org:<slug/uuid>` or `ref_org:<hash>`."""
         return self.org_id
 
     @property
     def uri(self) -> str:
-        """Formal URI: `urn:spicyentities:org:<slug/uuid>`."""
-        return f"{URI_PREFIX_ORG}{self.slug}"
+        """Formal URI: `urn:spicyentities:<org|ref_org>:<slug/uuid>`."""
+        return f"urn:spicyentities:{self.org_id}"
 
     @classmethod
     def parse(cls, raw: str) -> OrganizationKey:
@@ -2183,6 +2440,1017 @@ class SenateNominationIdKey:
 
 
 @dataclass(frozen=True, slots=True)
+class CongressionalInstitutionIdKey:
+    """Canonical bicameral U.S. legislative institution identifier (`us-congress`, `us-senate`,
+    `us-house-of-representatives`).
+
+    Closed three-value vocabulary (`once_per_entity`); generic catch-all committee and branch
+    buckets are refused. Values are validated verbatim without case folding or whitespace
+    stripping, except for stripping the canonical `urn:ref:congressional-institution:` URN prefix.
+    """
+
+    institution_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.institution_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-CONGRESSIONAL-INSTITUTION-FORMAT",
+                f"Congressional institution ID must be a str, got {type(self.institution_id).__name__}",
+                repr(self.institution_id),
+            )
+        value = self.institution_id.removeprefix(URI_PREFIX_CONGRESSIONAL_INSTITUTION)
+        if not re.fullmatch(CONGRESSIONAL_INSTITUTION_ID_PATTERN, value):
+            raise KeyErrorDiagnostic(
+                "KEY-CONGRESSIONAL-INSTITUTION-FORMAT",
+                "Congressional institution ID must be 'us-congress', 'us-senate', or 'us-house-of-representatives'",
+                self.institution_id,
+            )
+        object.__setattr__(self, "institution_id", value)
+
+    @property
+    def canonical_id(self) -> str:
+        return self.institution_id
+
+    @property
+    def uri(self) -> str:
+        """Formal URI: `urn:ref:congressional-institution:<id>`."""
+        return f"{URI_PREFIX_CONGRESSIONAL_INSTITUTION}{self.canonical_id}"
+
+    @classmethod
+    def parse(cls, raw: str) -> CongressionalInstitutionIdKey:
+        return cls(institution_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class FaraRegIdKey:
+    """DOJ Foreign Agents Registration Act (FARA) numeric registrant identifier (e.g. `1`, `991`, `7812`).
+
+    Multiplicity is `once_per_entity` for corporate FARA registrants (solo-individual registrants
+    are held out of corporate organization anchoring). Values are validated verbatim as 1 to 6
+    ASCII digits (preserving leading zeros if present; no whitespace folding). DOJ publishes no
+    instance URN, so this key mints none.
+    """
+
+    fara_reg_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.fara_reg_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-FARA-REG-FORMAT",
+                f"FARA registration ID must be a str, got {type(self.fara_reg_id).__name__}",
+                repr(self.fara_reg_id),
+            )
+        if not re.fullmatch(FARA_REG_ID_PATTERN, self.fara_reg_id):
+            raise KeyErrorDiagnostic(
+                "KEY-FARA-REG-FORMAT",
+                "FARA registration ID must be 1 to 6 ASCII digits with no whitespace",
+                self.fara_reg_id,
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.fara_reg_id
+
+    @classmethod
+    def parse(cls, raw: str) -> FaraRegIdKey:
+        return cls(fara_reg_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class OfacUidKey:
+    """U.S. Treasury OFAC unique numeric entity identifier (UID, e.g. `36`, `4632`, `59430`).
+
+    Multiplicity is `once_per_entity`; individual natural-person SDN entries stay strictly
+    internal_evidence_only while non-individual entities, vessels, and aircraft anchor public
+    sanctioned-organization records. Values are validated verbatim as 1 to 10 ASCII digits with
+    no whitespace folding; OFAC publishes no instance URN, so this key mints none.
+    """
+
+    ofac_uid: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.ofac_uid, str):
+            raise KeyErrorDiagnostic(
+                "KEY-OFAC-UID-FORMAT",
+                f"OFAC UID must be a str, got {type(self.ofac_uid).__name__}",
+                repr(self.ofac_uid),
+            )
+        if not re.fullmatch(OFAC_UID_PATTERN, self.ofac_uid):
+            raise KeyErrorDiagnostic(
+                "KEY-OFAC-UID-FORMAT",
+                "OFAC UID must be 1 to 10 ASCII digits with no whitespace",
+                self.ofac_uid,
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.ofac_uid
+
+    @classmethod
+    def parse(cls, raw: str) -> OfacUidKey:
+        return cls(ofac_uid=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class SamExclusionIdKey:
+    """SAM.gov Exclusions native record identifier (e.g. `46f774dc-79c1-4a03-b480-21a39b3069c8`).
+
+    Multiplicity is `multiple` because one organization may hold sequential or concurrent
+    exclusions across agencies; never use as a standalone merge key, and exclude natural-person
+    Individual debarments from public export. Values are validated verbatim without folding;
+    SAM.gov Exclusions publishes no instance URN, so this key mints none.
+    """
+
+    sam_exclusion_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.sam_exclusion_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-SAM-EXCLUSION-FORMAT",
+                f"SAM exclusion ID must be a str, got {type(self.sam_exclusion_id).__name__}",
+                repr(self.sam_exclusion_id),
+            )
+        if not re.fullmatch(SAM_EXCLUSION_ID_PATTERN, self.sam_exclusion_id):
+            raise KeyErrorDiagnostic(
+                "KEY-SAM-EXCLUSION-FORMAT",
+                "SAM exclusion ID must match ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ with no whitespace",
+                self.sam_exclusion_id,
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.sam_exclusion_id
+
+    @classmethod
+    def parse(cls, raw: str) -> SamExclusionIdKey:
+        return cls(sam_exclusion_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class CmsPacIdKey:
+    """CMS 10-digit zero-padded PECOS Associate Control (PAC) ID (e.g. `0840777934`).
+
+    Multiplicity is `once_per_entity` on Medicare-enrolled provider organizations and
+    corporate owners (`TYPE - OWNER = 'O'`; individual owners stay internal). Values must
+    already be 10-digit zero-padded ASCII text (rejecting unpadded numbers, whitespace,
+    and the all-zero sentinel `0000000000`). Use `from_unpadded()` only at raw CSV ingest
+    when zero-padding PECOS integer exports.
+    """
+
+    pac_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.pac_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-CMS-PAC-ID-FORMAT",
+                f"CMS PAC ID must be a str, got {type(self.pac_id).__name__}",
+                repr(self.pac_id),
+            )
+        value = self.pac_id.removeprefix(URI_PREFIX_CMS_PAC_ID)
+        if not re.fullmatch(CMS_PAC_ID_PATTERN, value) or value == "0000000000":
+            raise KeyErrorDiagnostic(
+                "KEY-CMS-PAC-ID-FORMAT",
+                "CMS PAC ID must be a 10-digit zero-padded numeric string and never '0000000000'",
+                self.pac_id,
+            )
+        object.__setattr__(self, "pac_id", value)
+
+    @property
+    def canonical_id(self) -> str:
+        return self.pac_id
+
+    @property
+    def uri(self) -> str:
+        """Formal URI: `urn:ref:cms-pac-id:<pac_id>`."""
+        return f"{URI_PREFIX_CMS_PAC_ID}{self.canonical_id}"
+
+    @classmethod
+    def parse(cls, raw: str) -> CmsPacIdKey:
+        return cls(pac_id=raw)
+
+    @classmethod
+    def from_unpadded(cls, raw: str) -> CmsPacIdKey:
+        """Zero-pad a raw 1-to-10-digit PECOS CSV PAC ID string to canonical 10-digit text."""
+        if not isinstance(raw, str):
+            raise KeyErrorDiagnostic(
+                "KEY-CMS-PAC-ID-FORMAT",
+                f"CMS PAC ID must be a str, got {type(raw).__name__}",
+                repr(raw),
+            )
+        cleaned = raw.strip()
+        if not re.fullmatch(r"[0-9]{1,10}", cleaned) or int(cleaned) == 0:
+            raise KeyErrorDiagnostic(
+                "KEY-CMS-PAC-ID-FORMAT",
+                "Raw CMS PAC ID must be 1 to 10 ASCII digits and non-zero",
+                raw,
+            )
+        return cls(pac_id=cleaned.zfill(10))
+
+
+@dataclass(frozen=True, slots=True)
+class CmsCcnKey:
+    """CMS 6-character Certification Number (CCN / Medicare Provider Number, e.g. `077229`).
+
+    Hard non-merge key (`multiple`): identifies a certified facility slot that transfers
+    across legal operators during changes of ownership (CHOW), never a legal entity merge key.
+    """
+
+    ccn: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.ccn, str):
+            raise KeyErrorDiagnostic(
+                "KEY-CMS-CCN-FORMAT",
+                f"CMS CCN must be a str, got {type(self.ccn).__name__}",
+                repr(self.ccn),
+            )
+        value = self.ccn.removeprefix(URI_PREFIX_CMS_CCN)
+        if not re.fullmatch(CMS_CCN_PATTERN, value):
+            raise KeyErrorDiagnostic(
+                "KEY-CMS-CCN-FORMAT",
+                "CMS CCN must be 6 uppercase ASCII alphanumerics with leading zeros preserved",
+                self.ccn,
+            )
+        object.__setattr__(self, "ccn", value)
+
+    @property
+    def canonical_id(self) -> str:
+        return self.ccn
+
+    @property
+    def uri(self) -> str:
+        """Formal URI: `urn:ref:cms-ccn:<ccn>`."""
+        return f"{URI_PREFIX_CMS_CCN}{self.canonical_id}"
+
+    @classmethod
+    def parse(cls, raw: str) -> CmsCcnKey:
+        return cls(ccn=raw)
+
+
+_GLEIF_RA_SENTINELS = frozenset({"RA888888", "RA999999"})
+
+
+@dataclass(frozen=True, slots=True)
+class GleifRaEntityKey:
+    """Composite GLEIF Level 1 Registration Authority entity key (`<ra_code>|<jurisdiction>|<native_id>`).
+
+    Prevents bare numeric charter collisions across registries (e.g. FDIC `RA000744` vs
+    Colorado SOS `RA000599`, Illinois SOS `RA000608`, Delaware DOC `RA000602`, SEC EDGAR
+    `RA000665`). Rejects sentinel RA codes `RA888888` and `RA999999`.
+    """
+
+    ra_entity_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.ra_entity_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-GLEIF-RA-ENTITY-FORMAT",
+                f"GLEIF RA entity ID must be a str, got {type(self.ra_entity_id).__name__}",
+                repr(self.ra_entity_id),
+            )
+        if not re.fullmatch(GLEIF_RA_ENTITY_ID_PATTERN, self.ra_entity_id):
+            raise KeyErrorDiagnostic(
+                "KEY-GLEIF-RA-ENTITY-FORMAT",
+                "GLEIF RA entity ID must match '<ra_code>|<jurisdiction>|<native_id>' without whitespace",
+                self.ra_entity_id,
+            )
+        if self.ra_entity_id.split("|", 1)[0] in _GLEIF_RA_SENTINELS:
+            raise KeyErrorDiagnostic(
+                "KEY-GLEIF-RA-ENTITY-SENTINEL",
+                "GLEIF sentinel RA codes RA888888 and RA999999 are refused",
+                self.ra_entity_id,
+            )
+
+    @property
+    def ra_code(self) -> str:
+        return self.ra_entity_id.split("|", 2)[0]
+
+    @property
+    def jurisdiction(self) -> str:
+        return self.ra_entity_id.split("|", 2)[1]
+
+    @property
+    def native_id(self) -> str:
+        return self.ra_entity_id.split("|", 2)[2]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.ra_entity_id
+
+    @classmethod
+    def parse(cls, raw: str) -> GleifRaEntityKey:
+        return cls(ra_entity_id=raw)
+
+    @classmethod
+    def from_parts(cls, ra_code: str, jurisdiction: str, native_id: str) -> GleifRaEntityKey:
+        if not (isinstance(ra_code, str) and isinstance(jurisdiction, str) and isinstance(native_id, str)):
+            raise KeyErrorDiagnostic(
+                "KEY-GLEIF-RA-ENTITY-FORMAT",
+                "GLEIF RA entity parts must all be str values",
+                repr((ra_code, jurisdiction, native_id)),
+            )
+        return cls(ra_entity_id=f"{ra_code}|{jurisdiction}|{native_id}")
+
+
+@dataclass(frozen=True, slots=True)
+class IsoBicKey:
+    """ISO 9362 Business Identifier Code (8-char primary or 11-char branch code, e.g. `CHASUS33`)."""
+
+    bic: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.bic, str):
+            raise KeyErrorDiagnostic(
+                "KEY-ISO-BIC-FORMAT",
+                f"ISO BIC must be a str, got {type(self.bic).__name__}",
+                repr(self.bic),
+            )
+        if not re.fullmatch(ISO_BIC_PATTERN, self.bic):
+            raise KeyErrorDiagnostic(
+                "KEY-ISO-BIC-FORMAT",
+                "ISO BIC must match 8- or 11-character uppercase ISO 9362 grammar",
+                self.bic,
+            )
+
+    @property
+    def is_branch(self) -> bool:
+        return len(self.bic) == 11
+
+    @property
+    def canonical_id(self) -> str:
+        return self.bic
+
+    @classmethod
+    def parse(cls, raw: str) -> IsoBicKey:
+        return cls(bic=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class IsoMicKey:
+    """ISO 10383 4-character Market Identifier Code (e.g. `XNYS`, `XNAS`)."""
+
+    mic: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.mic, str):
+            raise KeyErrorDiagnostic(
+                "KEY-ISO-MIC-FORMAT",
+                f"ISO MIC must be a str, got {type(self.mic).__name__}",
+                repr(self.mic),
+            )
+        if not re.fullmatch(ISO_MIC_PATTERN, self.mic):
+            raise KeyErrorDiagnostic(
+                "KEY-ISO-MIC-FORMAT",
+                "ISO MIC must be 4 uppercase ASCII alphanumeric characters",
+                self.mic,
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.mic
+
+    @classmethod
+    def parse(cls, raw: str) -> IsoMicKey:
+        return cls(mic=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class SecCrdNumberKey:
+    """SEC IAPD / FINRA Organization CRD number (1 to 8 digits, no leading zeros, e.g. `104518`)."""
+
+    crd_number: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.crd_number, str):
+            raise KeyErrorDiagnostic(
+                "KEY-SEC-CRD-FORMAT",
+                f"SEC CRD number must be a str, got {type(self.crd_number).__name__}",
+                repr(self.crd_number),
+            )
+        value = self.crd_number.removeprefix(URI_PREFIX_SEC_CRD)
+        if not re.fullmatch(SEC_CRD_NUMBER_PATTERN, value):
+            raise KeyErrorDiagnostic(
+                "KEY-SEC-CRD-FORMAT",
+                "SEC CRD number must be a positive 1-to-8-digit ASCII integer without leading zeros",
+                self.crd_number,
+            )
+        object.__setattr__(self, "crd_number", value)
+
+    @property
+    def canonical_id(self) -> str:
+        return self.crd_number
+
+    @property
+    def uri(self) -> str:
+        """Formal URI: `urn:sec:crd:<crd_number>`."""
+        return f"{URI_PREFIX_SEC_CRD}{self.canonical_id}"
+
+    @classmethod
+    def parse(cls, raw: str) -> SecCrdNumberKey:
+        return cls(crd_number=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class SecAdvFileNumberKey:
+    """SEC Form ADV file number covering both RIAs (`801-*`) and ERAs (`802-*`)."""
+
+    adv_file_number: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.adv_file_number, str):
+            raise KeyErrorDiagnostic(
+                "KEY-SEC-ADV-FILE-FORMAT",
+                f"SEC ADV file number must be a str, got {type(self.adv_file_number).__name__}",
+                repr(self.adv_file_number),
+            )
+        value = self.adv_file_number.removeprefix(URI_PREFIX_SEC_ADV_FILE)
+        if not re.fullmatch(SEC_ADV_FILE_NUMBER_PATTERN, value):
+            raise KeyErrorDiagnostic(
+                "KEY-SEC-ADV-FILE-FORMAT",
+                "SEC ADV file number must match ^80[12]-[1-9][0-9]{0,6}$",
+                self.adv_file_number,
+            )
+        object.__setattr__(self, "adv_file_number", value)
+
+    @property
+    def adviser_type(self) -> Literal["RIA", "ERA"]:
+        return "RIA" if self.adv_file_number.startswith("801-") else "ERA"
+
+    @property
+    def canonical_id(self) -> str:
+        return self.adv_file_number
+
+    @property
+    def uri(self) -> str:
+        """Formal URI: `urn:sec:adv-file:<adv_file_number>`."""
+        return f"{URI_PREFIX_SEC_ADV_FILE}{self.canonical_id}"
+
+    @classmethod
+    def parse(cls, raw: str) -> SecAdvFileNumberKey:
+        return cls(adv_file_number=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class DotgovDomainKey:
+    """Lowercase ASCII canonical `.gov` domain from CISA GetGov (non-merge `multiple` key)."""
+
+    domain: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.domain, str):
+            raise KeyErrorDiagnostic(
+                "KEY-DOTGOV-DOMAIN-FORMAT",
+                f".gov domain must be a str, got {type(self.domain).__name__}",
+                repr(self.domain),
+            )
+        if not re.fullmatch(DOTGOV_DOMAIN_PATTERN, self.domain):
+            raise KeyErrorDiagnostic(
+                "KEY-DOTGOV-DOMAIN-FORMAT",
+                ".gov domain must be a lowercase canonical ASCII hostname ending in '.gov'",
+                self.domain,
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.domain
+
+    @classmethod
+    def parse(cls, raw: str) -> DotgovDomainKey:
+        return cls(domain=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class OcdPersonIdKey:
+    """Open Civic Data / OpenStates canonical UUIDv4 person identifier (`ocd-person/<uuid>`)."""
+
+    ocd_person_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.ocd_person_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-OCD-PERSON-FORMAT",
+                f"OCD person ID must be a str, got {type(self.ocd_person_id).__name__}",
+                repr(self.ocd_person_id),
+            )
+        if not re.fullmatch(OCD_PERSON_ID_PATTERN, self.ocd_person_id):
+            raise KeyErrorDiagnostic(
+                "KEY-OCD-PERSON-FORMAT",
+                "OCD person ID must match 'ocd-person/<lowercase-uuid>'",
+                self.ocd_person_id,
+            )
+
+    @property
+    def uuid(self) -> str:
+        return self.ocd_person_id.split("/", 1)[1]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.ocd_person_id
+
+    @classmethod
+    def parse(cls, raw: str) -> OcdPersonIdKey:
+        return cls(ocd_person_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class OcdOrganizationIdKey:
+    """Open Civic Data / OpenStates canonical UUIDv4 organization identifier (`ocd-organization/<uuid>`)."""
+
+    ocd_organization_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.ocd_organization_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-OCD-ORGANIZATION-FORMAT",
+                f"OCD organization ID must be a str, got {type(self.ocd_organization_id).__name__}",
+                repr(self.ocd_organization_id),
+            )
+        if not re.fullmatch(OCD_ORGANIZATION_ID_PATTERN, self.ocd_organization_id):
+            raise KeyErrorDiagnostic(
+                "KEY-OCD-ORGANIZATION-FORMAT",
+                "OCD organization ID must match 'ocd-organization/<lowercase-uuid>'",
+                self.ocd_organization_id,
+            )
+
+    @property
+    def uuid(self) -> str:
+        return self.ocd_organization_id.split("/", 1)[1]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.ocd_organization_id
+
+    @classmethod
+    def parse(cls, raw: str) -> OcdOrganizationIdKey:
+        return cls(ocd_organization_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class FccFrnKey:
+    """10-digit leading-zero-preserving TEXT FCC Registration Number (FRN, e.g. `0001234567`).
+
+    Strictly validated as 10-digit ASCII text (never int64) and rejects the all-zero
+    sentinel `0000000000`. Use `from_unpadded()` only at raw ingest if zero-padding
+    source strings.
+    """
+
+    frn: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.frn, str):
+            raise KeyErrorDiagnostic(
+                "KEY-FCC-FRN-FORMAT",
+                f"FCC FRN must be a str, got {type(self.frn).__name__}",
+                repr(self.frn),
+            )
+        if not re.fullmatch(FCC_FRN_PATTERN, self.frn) or self.frn == "0000000000":
+            raise KeyErrorDiagnostic(
+                "KEY-FCC-FRN-FORMAT",
+                "FCC FRN must be a 10-digit leading-zero-preserving numeric string and never '0000000000'",
+                self.frn,
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.frn
+
+    @classmethod
+    def parse(cls, raw: str) -> FccFrnKey:
+        return cls(frn=raw)
+
+    @classmethod
+    def from_unpadded(cls, raw: str) -> FccFrnKey:
+        """Zero-pad a raw 1-to-10-digit FRN string to canonical 10-digit text."""
+        if not isinstance(raw, str):
+            raise KeyErrorDiagnostic(
+                "KEY-FCC-FRN-FORMAT",
+                f"FCC FRN must be a str, got {type(raw).__name__}",
+                repr(raw),
+            )
+        cleaned = raw.strip()
+        if not re.fullmatch(r"[0-9]{1,10}", cleaned) or int(cleaned) == 0:
+            raise KeyErrorDiagnostic(
+                "KEY-FCC-FRN-FORMAT",
+                "Raw FCC FRN must be 1 to 10 ASCII digits and non-zero",
+                raw,
+            )
+        return cls(frn=cleaned.zfill(10))
+
+
+@dataclass(frozen=True, slots=True)
+class _EpaProgramKey:
+    """Validate the source string within its program. Equal text can name unrelated records."""
+
+    canonical_id: str
+    scheme: ClassVar[str]
+    pattern: ClassVar[re.Pattern[str]]
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.canonical_id,
+            pattern=self.pattern,
+            code=f"KEY-{self.scheme.upper()}-FORMAT",
+            label=self.scheme,
+            message=f"{self.scheme} must match {self.pattern.pattern}",
+        )
+
+    @classmethod
+    def parse(cls, raw: str) -> Self:
+        return cls(canonical_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaFrsRegistryIdKey(_EpaProgramKey):
+    """Full FRS REGISTRY_ID. The older EpaFrsIdKey covers the 1100-prefixed subset."""
+
+    scheme = "epa-frs-registry-id"
+    pattern = re.compile(EPA_FRS_REGISTRY_ID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaNpdesIdKey(_EpaProgramKey):
+    """National Pollutant Discharge Elimination System permit."""
+
+    scheme = "epa-npdes-id"
+    pattern = re.compile(EPA_NPDES_ID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaPwsidKey(_EpaProgramKey):
+    """Public water system. The prefix alone cannot identify the counties served."""
+
+    scheme = "epa-pwsid"
+    pattern = re.compile(EPA_PWSID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaOrisplKey(_EpaProgramKey):
+    """Power plant code. Verify the reporting period and unit before joining emissions."""
+
+    scheme = "epa-orispl"
+    pattern = re.compile(EPA_ORISPL_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaFifraRegNoKey(_EpaProgramKey):
+    """Pesticide registration with an optional supplemental distributor number."""
+
+    scheme = "epa-fifra-reg-no"
+    pattern = re.compile(EPA_FIFRA_REG_NO_PATTERN)
+
+    @property
+    def base_epa_reg_no(self) -> str:
+        """Count distinct Company-Product pairs while retaining each full registration."""
+        return "-".join(self.canonical_id.split("-")[:2])
+
+
+@dataclass(frozen=True, slots=True)
+class EpaGhgrpIdKey(_EpaProgramKey):
+    """Greenhouse Gas Reporting Program facility."""
+
+    scheme = "epa-ghgrp-id"
+    pattern = re.compile(EPA_GHGRP_ID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaSemsSiteIdKey(_EpaProgramKey):
+    """Superfund site code from the EPA_ID field or its twelve-character equivalent."""
+
+    scheme = "epa-sems-site-id"
+    pattern = re.compile(EPA_SEMS_SITE_ID_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaFrsIdKey:
+    """EPA Facility Registry Service 12-digit identifier starting with `1100` (non-merge `multiple` key)."""
+
+    frs_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.frs_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-EPA-FRS-FORMAT",
+                f"EPA FRS ID must be a str, got {type(self.frs_id).__name__}",
+                repr(self.frs_id),
+            )
+        if not re.fullmatch(EPA_FRS_ID_PATTERN, self.frs_id):
+            raise KeyErrorDiagnostic(
+                "KEY-EPA-FRS-FORMAT",
+                "EPA FRS ID must match ^1100[0-9]{8}$",
+                self.frs_id,
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.frs_id
+
+    @classmethod
+    def parse(cls, raw: str) -> EpaFrsIdKey:
+        return cls(frs_id=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class EpaTriFacilityIdKey:
+    """EPA TRI 15-character facility identifier (`[0-9]{4}[0-9A-Z][A-Z0-9]{10}`, non-merge `multiple` key)."""
+
+    tri_facility_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.tri_facility_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-EPA-TRI-FACILITY-FORMAT",
+                f"EPA TRI facility ID must be a str, got {type(self.tri_facility_id).__name__}",
+                repr(self.tri_facility_id),
+            )
+        if not re.fullmatch(EPA_TRI_FACILITY_ID_PATTERN, self.tri_facility_id):
+            raise KeyErrorDiagnostic(
+                "KEY-EPA-TRI-FACILITY-FORMAT",
+                "EPA TRI facility ID must match ^[0-9]{4}[0-9A-Z][A-Z0-9]{10}$",
+                self.tri_facility_id,
+            )
+
+    @property
+    def canonical_id(self) -> str:
+        return self.tri_facility_id
+
+    @classmethod
+    def parse(cls, raw: str) -> EpaTriFacilityIdKey:
+        return cls(tri_facility_id=raw)
+
+
+_VALID_STATE_CHARTER_JURISDICTIONS: frozenset[str] = frozenset(
+    f"US-{code}"
+    for code in (
+        "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
+        "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
+        "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+        "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+        "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
+        "DC", "PR", "VI", "GU", "AS", "MP",
+    )
+)
+_FLOAT_COERCED_CHARTER_RE = re.compile(r"^[0-9]+\.0+$")
+
+
+@dataclass(frozen=True, slots=True)
+class StateCharterIdKey:
+    """Composite jurisdiction-scoped U.S. state charter identifier (`US-<STATE>|<charter_number>`).
+
+    Validates an exact 2-letter USPS state, D.C., or territory jurisdiction
+    (`US-AL`..`US-WY`, `US-DC`, `US-PR`, `US-VI`, `US-GU`, `US-AS`, `US-MP`),
+    preserves leading zeros verbatim as text, and rejects float-coerced numeric
+    strings such as `US-CT|1234.0` or `US-NY|145821.00`.
+    """
+
+    state_charter_id: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.state_charter_id, str):
+            raise KeyErrorDiagnostic(
+                "KEY-STATE-CHARTER-FORMAT",
+                f"State charter ID must be a str, got {type(self.state_charter_id).__name__}",
+                repr(self.state_charter_id),
+            )
+        if not re.fullmatch(STATE_CHARTER_ID_PATTERN, self.state_charter_id):
+            raise KeyErrorDiagnostic(
+                "KEY-STATE-CHARTER-FORMAT",
+                "State charter ID must match '^US-[A-Z]{2}\\|[A-Za-z0-9._-]{1,64}$'",
+                self.state_charter_id,
+            )
+        jurisdiction, charter_number = self.state_charter_id.split("|", 1)
+        if jurisdiction not in _VALID_STATE_CHARTER_JURISDICTIONS:
+            raise KeyErrorDiagnostic(
+                "KEY-STATE-CHARTER-JURISDICTION",
+                "State charter jurisdiction must be a valid 2-letter USPS state, D.C., or territory code",
+                self.state_charter_id,
+            )
+        if _FLOAT_COERCED_CHARTER_RE.fullmatch(charter_number):
+            raise KeyErrorDiagnostic(
+                "KEY-STATE-CHARTER-FLOAT-COERCED",
+                "State charter number must not be a float-coerced numeric string (*.0)",
+                self.state_charter_id,
+            )
+
+    @property
+    def jurisdiction(self) -> str:
+        return self.state_charter_id.split("|", 1)[0]
+
+    @property
+    def state_code(self) -> str:
+        return self.jurisdiction[3:]
+
+    @property
+    def charter_number(self) -> str:
+        return self.state_charter_id.split("|", 1)[1]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.state_charter_id
+
+    @classmethod
+    def parse(cls, raw: str) -> StateCharterIdKey:
+        return cls(state_charter_id=raw)
+
+    @classmethod
+    def from_parts(cls, jurisdiction: str, charter_number: str) -> StateCharterIdKey:
+        if not (isinstance(jurisdiction, str) and isinstance(charter_number, str)):
+            raise KeyErrorDiagnostic(
+                "KEY-STATE-CHARTER-FORMAT",
+                "State charter ID parts must all be str values",
+                repr((jurisdiction, charter_number)),
+            )
+        return cls(state_charter_id=f"{jurisdiction}|{charter_number}")
+
+
+@dataclass(frozen=True, slots=True)
+class NassAkAgAreaKey:
+    """Closed five-value USDA NASS Alaska Agricultural Census Area code.
+
+    Validates only `02010`, `02020`, `02090`, `02110`, and `02122`. These are
+    non-Census agricultural reporting aggregates (`02010` reuses the retired
+    Aleutian Islands code; `02020` aggregates Mat-Su `02170` and neighboring
+    boroughs) and must never be joined into `county-fips-2020`,
+    `county-fips-2022`, or `us-counties`.
+    """
+
+    area_code: str
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.area_code,
+            pattern=_NASS_AK_AG_AREA_RE,
+            code="KEY-NASS-AK-AG-AREA-FORMAT",
+            label="NASS Alaska agricultural area code",
+            message="NASS Alaska agricultural area code must be one of 02010, 02020, 02090, 02110, 02122",
+        )
+
+    @property
+    def state_fips(self) -> Literal["02"]:
+        return "02"
+
+    @property
+    def area_name(self) -> str:
+        return NASS_AK_AG_AREA_NAMES[self.area_code]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.area_code
+
+    @classmethod
+    def parse(cls, raw: str) -> NassAkAgAreaKey:
+        return cls(area_code=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class NassPrAgRegionKey:
+    """Closed eight-value USDA NASS Puerto Rico Agricultural Region code (`72001`-`72008`).
+
+    Identifies NASS agricultural regions (`72001` Utuado through `72008` San
+    German) whose 5-digit strings silently collide with unrelated Census PR
+    municipios (`72001` Adjuntas, `72003` Aguada, `72005` Aguadilla, `72007`
+    Aguas Buenas). Must never join into `county-fips-2020`, `county-fips-2022`,
+    or `us-counties`.
+    """
+
+    region_code: str
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.region_code,
+            pattern=_NASS_PR_AG_REGION_RE,
+            code="KEY-NASS-PR-AG-REGION-FORMAT",
+            label="NASS Puerto Rico agricultural region code",
+            message="NASS Puerto Rico agricultural region code must match ^7200[1-8]$",
+        )
+
+    @property
+    def state_fips(self) -> Literal["72"]:
+        return "72"
+
+    @property
+    def region_name(self) -> str:
+        return NASS_PR_AG_REGION_NAMES[self.region_code]
+
+    @property
+    def canonical_id(self) -> str:
+        return self.region_code
+
+    @classmethod
+    def parse(cls, raw: str) -> NassPrAgRegionKey:
+        return cls(region_code=raw)
+
+
+@dataclass(frozen=True, slots=True)
+class FsisEstNumberKey:
+    """Canonical USDA FSIS MPI establishment number (`[GMPVI]<digits>[A-Z]{0,2}` joined by `+`).
+
+    Non-merge `multiple` facility/grant identifier: one corporate parent can
+    operate many federally inspected establishments and establishment numbers
+    can transfer on plant ownership changes. Strict `parse()` requires the
+    whitespace-free canonical string (`M1234+P1234`); use `from_mpi_raw()` at
+    ingest to collapse raw MPI CSV spacing around `+` (`M1234 + P1234`).
+    """
+
+    est_number: str
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.est_number,
+            pattern=_FSIS_EST_NUMBER_RE,
+            code="KEY-FSIS-EST-NUMBER-FORMAT",
+            label="FSIS establishment number",
+            message="FSIS establishment number must match canonical '+'-joined [GMPVI][1-9][0-9]{0,5}[A-Z]{0,2} tokens",
+        )
+
+    @property
+    def grants(self) -> tuple[str, ...]:
+        """Individual grant tokens in canonical order (e.g. `('M17D', 'P7613', 'V17D')`)."""
+        return tuple(self.est_number.split("+"))
+
+    @property
+    def grant_types(self) -> tuple[str, ...]:
+        """Leading grant-type prefix codes (`M`, `P`, `G`, `V`, `I`) for each token."""
+        return tuple(grant[0] for grant in self.grants)
+
+    @property
+    def is_composite(self) -> bool:
+        """True when the establishment holds multiple '+'-joined grants."""
+        return "+" in self.est_number
+
+    @property
+    def canonical_id(self) -> str:
+        return self.est_number
+
+    @classmethod
+    def parse(cls, raw: str) -> FsisEstNumberKey:
+        return cls(est_number=raw)
+
+    @classmethod
+    def from_mpi_raw(cls, raw: str) -> FsisEstNumberKey:
+        """Normalize raw FSIS MPI Directory whitespace around '+' into canonical form."""
+        if not isinstance(raw, str):
+            raise KeyErrorDiagnostic(
+                "KEY-FSIS-EST-NUMBER-FORMAT",
+                f"FSIS establishment number must be a str, got {type(raw).__name__}",
+                repr(raw),
+            )
+        normalized = "+".join(part.strip() for part in raw.strip().split("+"))
+        return cls(est_number=normalized)
+
+
+@dataclass(frozen=True, slots=True)
+class _LaborKey:
+    """Keep each source in a distinct type even where the digits coincide."""
+
+    canonical_id: str
+    scheme: ClassVar[str]
+    pattern: ClassVar[re.Pattern[str]]
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.canonical_id,
+            pattern=self.pattern,
+            code=f"KEY-{self.scheme.upper()}-FORMAT",
+            label=self.scheme,
+            message=f"{self.scheme} must match {self.pattern.pattern}",
+        )
+
+    @classmethod
+    def parse(cls, raw: str) -> Self:
+        return cls(raw)
+
+
+class OshaActivityNrKey(_LaborKey):
+    __slots__ = ()
+    scheme = "osha-activity-nr"
+    pattern = re.compile(OSHA_ACTIVITY_NR_PATTERN)
+
+
+class WhdCaseIdKey(_LaborKey):
+    __slots__ = ()
+    scheme = "whd-case-id"
+    pattern = re.compile(WHD_CASE_ID_PATTERN)
+
+
+class OflcCaseNumberKey(_LaborKey):
+    __slots__ = ()
+    scheme = "oflc-case-number"
+    pattern = re.compile(OFLC_CASE_NUMBER_PATTERN)
+
+
+class NlrbCaseNumberKey(_LaborKey):
+    __slots__ = ()
+    scheme = "nlrb-case-number"
+    pattern = re.compile(NLRB_CASE_NUMBER_PATTERN)
+
+
+class OlmsFileNumberKey(_LaborKey):
+    __slots__ = ()
+    scheme = "olms-file-number"
+    pattern = re.compile(OLMS_FILE_NUMBER_PATTERN)
+
+
+@dataclass(frozen=True, slots=True)
 class RegulatoryDocumentKey:
     """Regulations.gov document identifier from a publisher document field.
 
@@ -2401,3 +3669,74 @@ REGULATORY_LEGISLATIVE_BRIDGE_DEFINITION: dict[str, Any] = {
         {"vendor": "ddk", "property": "conceptKind", "value": "identifier"},
     ],
 }
+
+
+@dataclass(frozen=True, slots=True)
+class _UsdaCode:
+    """Codes are distinct by scheme even where their lexical forms coincide."""
+
+    canonical_id: str
+    scheme: ClassVar[str]
+    pattern: ClassVar[re.Pattern[str]]
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.canonical_id,
+            pattern=self.pattern,
+            code=f"KEY-{self.scheme.upper()}-FORMAT",
+            label=self.scheme,
+            message=f"Invalid canonical {self.scheme}",
+        )
+
+    @classmethod
+    def parse(cls, raw: str) -> Self:
+        return cls(raw)
+
+
+class UsdaAmsLmrSlugKey(_UsdaCode):
+    """AMS report slug or numeric Market Analysis and Reporting Services report ID."""
+
+    __slots__ = ()
+    scheme = "usda-ams-lmr-slug"
+    pattern = re.compile(USDA_AMS_LMR_SLUG_PATTERN)
+
+
+class UsdaFasCommodityCodeKey(_UsdaCode):
+    """Foreign Agricultural Service Export Sales Reporting or Production, Supply and Distribution commodity code."""
+
+    __slots__ = ()
+    scheme = "usda-fas-commodity-code"
+    pattern = re.compile(USDA_FAS_COMMODITY_CODE_PATTERN)
+
+
+class UsdaFsaProgramCodeKey(_UsdaCode):
+    """Canonical Farm Service Agency program abbreviation."""
+
+    __slots__ = ()
+    scheme = "usda-fsa-program-code"
+    pattern = re.compile(USDA_FSA_PROGRAM_CODE_PATTERN)
+
+
+class UsdaNrcsPracticeCodeKey(_UsdaCode):
+    """Natural Resources Conservation Service conservation practice standard code with optional letter suffix."""
+
+    __slots__ = ()
+    scheme = "usda-nrcs-practice-code"
+    pattern = re.compile(USDA_NRCS_PRACTICE_CODE_PATTERN)
+
+
+class UsdaRmaPlanCodeKey(_UsdaCode):
+    """Risk Management Agency two-digit insurance plan code."""
+
+    __slots__ = ()
+    scheme = "usda-rma-plan-code"
+    pattern = re.compile(USDA_RMA_PLAN_CODE_PATTERN)
+
+
+USDA_NON_MERGE_KEY_SYSTEMS = frozenset({
+    UsdaAmsLmrSlugKey.scheme,
+    UsdaFasCommodityCodeKey.scheme,
+    UsdaFsaProgramCodeKey.scheme,
+    UsdaNrcsPracticeCodeKey.scheme,
+    UsdaRmaPlanCodeKey.scheme,
+})

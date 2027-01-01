@@ -1,0 +1,30 @@
+{
+  "source": "SEC FOIA Information About Registered Investment Advisers (801-*) and Exempt Reporting Advisers (802-*) Form ADV Part 1 file number specification (https://www.sec.gov/foia/docs/invafoia.htm)",
+  "selection": "structural bounds and representative SEC 801-* RIA and 802-* PE/VC ERA file numbers across 1-digit through 7-digit suffix range",
+  "valid_ids": {
+    "ria_min_1_digit": "801-1",
+    "ria_5_digit": "801-48408",
+    "ria_5_digit_alt": "801-56972",
+    "ria_max_7_digit": "801-9999999",
+    "era_min_1_digit": "802-1",
+    "era_5_digit": "802-74518",
+    "era_6_digit": "802-119824",
+    "era_max_7_digit": "802-9999999"
+  },
+  "invalid_ids": [
+    "",
+    "800-48408",
+    "803-48408",
+    "801-0",
+    "801-048408",
+    "802-074518",
+    "801-10000000",
+    "802-10000000",
+    "80148408",
+    "801-48408 ",
+    " 801-48408",
+    "801-48408\n",
+    "801-abc",
+    "801-١٢٣٤"
+  ]
+}

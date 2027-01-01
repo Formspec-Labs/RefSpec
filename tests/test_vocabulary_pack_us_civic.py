@@ -139,6 +139,8 @@ def test_civic_exact_omb_inventory_lookup(published_civic):
         miss = pack.lookup_with_meta_sync("OMB Control Number 9999-9999")
         assert miss["unexplainedReason"] == "omb_control_number_not_in_inventory"
         assert miss["ombInventory"]["report_date"] == "2026-11-29"
+        mixed = ["0693-0103", "OMB Control Number 0693-0103", "FERC ZX26-20-000", "Medicare"]
+        assert pack.lookup_batch_with_meta_sync(mixed) == [pack.lookup_with_meta_sync(q) for q in mixed]
         assert "ombInventory" not in pack.lookup_with_meta_sync("0693-0103")
         assert "ombInventory" not in pack.lookup_with_meta_sync("OMB Control Number 0693-0103", schemes=(S_FR,))
 

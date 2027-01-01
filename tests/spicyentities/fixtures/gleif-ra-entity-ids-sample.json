@@ -1,0 +1,30 @@
+{
+  "source": "GLEIF Golden Copy Level 1 LEI-CDF snapshot 2026-12-04T08:00:00Z (20261204-0800-gleif-goldencopy-lei2-golden-copy.csv, sha256 d5046b4251f43b2ec9e3f21683f316fec7400e25c7012f8579cf4fea3c6979b3)",
+  "selection": "Composite (ra_code|jurisdiction|native_id) tuples spanning FDIC (RA000744), SEC EDGAR (RA000665), Colorado SOS (RA000599), Illinois SOS (RA000608), Delaware DOC (RA000602), and non-US registries; invalid cases verify bare numeric IDs, whitespace, extra pipes, and bad RA prefixes fail closed.",
+  "valid_ids": {
+    "fdic_us_national_bank": "RA000744|US|35444",
+    "fdic_us_il_bank": "RA000744|US-IL|15565",
+    "fdic_us_co_bank": "RA000744|US-CO|57741",
+    "sec_edgar_cik": "RA000665|US|0001052118",
+    "colorado_sos_llc": "RA000599|US-CO|20031326986",
+    "illinois_sos_llc": "RA000608|US-IL|18839113",
+    "delaware_doc_corp": "RA000602|US-DE|3728562",
+    "uk_companies_house": "RA000585|GB|00041424"
+  },
+  "invalid_ids": [
+    "",
+    "35444",
+    "RA000744|35444",
+    "RA000744|US|35444|EXTRA",
+    "RA000744|US|35 444",
+    "RA000744|US|35\t444",
+    "RA000744|US|35\r444",
+    "RA000744|us|35444",
+    "RA00744|US|35444",
+    "FDIC|US|35444",
+    "RA000744|US|",
+    "RA000744|US-1234|35444",
+    " RA000744|US|35444",
+    "RA000744|US|35444\n"
+  ]
+}

@@ -57,10 +57,9 @@ def _run(pack_path: Path, fixture: dict, index: Any = None, encoder: Any = None)
         pack_path, semantic_index=index, query_encoder=encoder, lookup_policy=LookupPolicy(fallback_on_encoder_error=False),
     ) as pack:
         opened = perf_counter()
-        results = [
-            _score(case, pack.lookup_with_meta_sync(case["query"], limit=3), fixture)
-            for case in fixture["queries"]
-        ]
+        cases = fixture["queries"]
+        rows = pack.lookup_batch_with_meta_sync([case["query"] for case in cases], limit=3)
+        results = [_score(case, row, fixture) for case, row in zip(cases, rows, strict=True)]
     return {
         "arm": "lexical" if index is None else "hybrid",
         "top3": sum(item["matched"] for item in results),
@@ -89,6 +88,16 @@ def _paired(passes: list[dict], n_paraphrases: int) -> dict:
     }
 
 
+def _open_index(path: Path, digest: str, backend: str):
+    if backend == "fast-silicon":
+        from fast_shared.refspec_bridge import CompactRetrievalSemanticIndex
+
+        return CompactRetrievalSemanticIndex.from_vpack(path, trusted_sidecar_digest=digest, use_metal=False)
+    from refspec.atlas.vocabulary_vectors import AtlasSemanticSidecar
+
+    return AtlasSemanticSidecar.open(path)
+
+
 def _evaluate(args: argparse.Namespace, scratch: Path) -> dict[str, Any]:
     def snapshot(source: Path, name: str) -> tuple[Path, str]:
         _reject_symlink_path(source, error_code="invalid_eval_input", label=name)
@@ -107,12 +116,12 @@ def _evaluate(args: argparse.Namespace, scratch: Path) -> dict[str, Any]:
     }
     if args.vpack:
         from refspec.atlas.local_embeddings import LocalEmbeddingEncoder
-        from refspec.atlas.vocabulary_vectors import AtlasSemanticSidecar
 
         sidecar, report["sidecar_sha256"] = snapshot(args.vpack, "vocabulary-pack.vpack")
+        report["vpack_backend"] = args.vpack_backend
         for _ in range(2):
             with (
-                AtlasSemanticSidecar.open(sidecar) as index,
+                _open_index(sidecar, report["sidecar_sha256"], args.vpack_backend) as index,
                 LocalEmbeddingEncoder(args.embedder_url, args.model_id, index.dimensions) as encoder,
             ):
                 passes.append(_run(pack_path, fixture, index, encoder))
@@ -132,9 +141,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json-out", type=Path)
     parser.add_argument("--check-gates", action="store_true")
     parser.add_argument("--vpack", type=Path)
+    parser.add_argument(
+        "--vpack-backend", choices=("atlas", "fast-silicon"), default="atlas",
+        help="Select fast-silicon for CPU batch search on a self-contained compact vpack",
+    )
     parser.add_argument("--embedder-url")
     parser.add_argument("--model-id", default="google/embeddinggemma-2")
     args = parser.parse_args(argv)
+    if args.vpack_backend != "atlas" and not args.vpack:
+        parser.error("--vpack-backend fast-silicon requires --vpack")
     if bool(args.vpack) != bool(args.embedder_url):
         parser.error("--vpack and --embedder-url must be supplied together")
 
