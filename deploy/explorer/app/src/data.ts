@@ -540,14 +540,12 @@ function mergePostings(group: Posting[]): Posting {
   return { all, field, df: all.length };
 }
 
-/** Walk up to six loaded lists. Score each record once without storing their union. */
-async function softMatches(words: string[], postings: Posting[]) {
-  // An isolated digit in a code and spellings whose forms() sets overlap are not independent evidence.
+function groupWordFamilies(words: string[], postings: Posting[], minLength = 1): Posting[] {
   const parent = words.map((_, i) => i);
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   const owner = new Map<string, number>();
   words.forEach((word, i) => {
-    if (word.length < 2) return;
+    if (word.length < minLength) return;
     for (const form of forms(word)) {
       const seen = owner.get(form);
       if (seen === undefined) owner.set(form, find(i));
@@ -556,13 +554,19 @@ async function softMatches(words: string[], postings: Posting[]) {
   });
   const groups = new Map<number, Posting[]>();
   words.forEach((word, i) => {
-    if (word.length < 2) return;
+    if (word.length < minLength) return;
     const root = find(i);
     const group = groups.get(root);
     if (group) group.push(postings[i]);
     else groups.set(root, [postings[i]]);
   });
-  const terms = [...groups.values()].map(mergePostings);
+  return [...groups.values()].map(mergePostings);
+}
+
+/** Walk up to six loaded lists. Score each record once without storing their union. */
+async function softMatches(words: string[], postings: Posting[]) {
+  // An isolated digit in a code and spellings whose forms() sets overlap are not independent evidence.
+  const terms = groupWordFamilies(words, postings, 2);
   const known = terms.filter((term) => term.df > 0);
   if (known.length < 2) return [];
   const seeds = known.filter(rareTerm).sort((a, b) => a.df - b.df).slice(0, 6);
@@ -625,14 +629,24 @@ export async function search(text: string): Promise<Results> {
   const residual = withoutCitations(text, spans);
   const name = words(text);
   // A standalone word like “OR” can be a code. Only strip stop words in phrases.
-  const split = (residual === text ? name : words(residual)).filter((word) => name.length === 1 || !STOP.has(word));
+  let split = (residual === text ? name : words(residual)).filter((word) => name.length === 1 || !STOP.has(word));
+  let preCited: Awaited<ReturnType<typeof citedRecords>> | undefined;
   if (!split.length || yearOnly(text)) {
-    const { numbers } = await citedRecords(text, false, spans);
-    return { exact: numbers, all: numbers.slice(), missing: [] };
+    preCited = await citedRecords(text, false, spans);
+    const fallback = residual !== text && !spans.length && !yearOnly(text)
+      ? name.filter((word) => name.length === 1 || !STOP.has(word))
+      : [];
+    if (preCited.numbers.length || !fallback.length) {
+      return { exact: preCited.numbers, all: preCited.numbers.slice(), missing: [] };
+    }
+    // A standalone NNNN-NNNN string (e.g. 1939-1945 or ISSN) that misses omb-form/ falls back to lexical tokens.
+    split = fallback;
   }
   const distinct = [...new Set(split)];
   const [cited, names, terms] = await Promise.all([
-    citedRecords(text, false, spans), exactNames(name), Promise.all(distinct.map((word) => holding(word))),
+    preCited ? Promise.resolve(preCited) : citedRecords(text, false, spans),
+    exactNames(name),
+    Promise.all(distinct.map((word) => holding(word))),
   ]);
   const exact = [...new Set([...cited.numbers, ...names.ids.filter((n) => !names.hidden.has(n))])];
   const seen = new Set([...exact, ...names.hidden]);
@@ -667,7 +681,8 @@ export async function search(text: string): Promise<Results> {
   const flags: Pick<Results, 'partial' | 'soft' | 'corrected'> = {};
   if (count < 10 && terms.length >= 2) {
     const before = count;
-    if (terms.length >= 3) add(quorum(terms, split.length), terms);
+    const grouped = groupWordFamilies(distinct, terms);
+    if (grouped.length >= 3) add(quorum(grouped, grouped.length), grouped);
     // Keep the short-query spelling guard. One unknown word can change the whole question.
     if (count < 10 && (terms.length >= 4 || terms.every((term) => term.df))) {
       const strong = count;

@@ -197,6 +197,20 @@ test('merging overlapping form families keeps the union of postings regardless o
   }
 });
 
+test('quorum merges overlapping plural families and non-OMB year ranges fall back lexically', async (t) => {
+  await index(t, {
+    tax: [0, 1], taxe: [0, 1], taxes: [0, 1],
+    veto: [2, 3], vetos: [2, 3], vetoes: [2, 3],
+    bus: [4, 5], buse: [4, 5], buses: [4, 5],
+    maple: [9],
+    '1939': [7, 8], '1945': [8],
+  });
+  assert.deepEqual((await search('tax taxe taxes zqxvj')).all, []);
+  assert.deepEqual((await search('veto vetos vetoes zqxvj')).all, []);
+  assert.deepEqual((await search('the bus buses maple')).all, []);
+  assert.deepEqual((await search('1939-1945')).all, [8]);
+});
+
 // Frozen strict check from before the compound matcher shared its per-word predicate.
 function previousTitled(text: string, title: string) {
   const said = tokens(title);
