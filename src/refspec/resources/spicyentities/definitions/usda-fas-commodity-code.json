@@ -1,0 +1,40 @@
+{
+  "description": "Foreign Agricultural Service Export Sales Reporting or Production, Supply and Distribution commodity code.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(?:[0-9]{1,4}|[0-9]{7})$"
+  },
+  "examples": [
+    "104",
+    "0577400",
+    "0440000"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:usda:concept:fas-commodity-code"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "NON_MERGE_KEY_SYSTEMS. These shared codes cannot identify an organization. Keep the original digit width and source system. Do not equate codes across series or interpret them as tariff classifications."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://apps.fas.usda.gov/OpenData/"
+    }
+  ]
+}

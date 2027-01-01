@@ -1,0 +1,42 @@
+{
+  "description": "AMS report slug or numeric Market Analysis and Reporting Services report ID.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(?:LM_[A-Z]{2}[0-9]{3}|[1-9][0-9]{0,8})$"
+  },
+  "examples": [
+    "LM_CT150",
+    "LM_CT151",
+    "LM_XB403",
+    "LM_HG201",
+    "2477"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:usda:concept:ams-lmr-slug"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "NON_MERGE_KEY_SYSTEMS. These shared codes cannot identify an organization. Identify a report series separately from its observation date, section and geography."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://mpr.datamart.ams.usda.gov/"
+    }
+  ]
+}

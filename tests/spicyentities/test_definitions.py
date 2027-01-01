@@ -34,7 +34,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_packaged_definition_shapes_and_examples() -> None:
     definitions = load_all_definitions()
     assert tuple(definitions) == list_definitions() == EXPECTED_DEFINITION_NAMES
-    assert len(definitions) == 98
+    assert len(definitions) == 103
     concepts = set()
     for name, definition in definitions.items():
         assert definition["logicalType"] == "string"

@@ -1,0 +1,45 @@
+{
+  "description": "Risk Management Agency two-digit insurance plan code.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(?:[0-9]{2})$"
+  },
+  "examples": [
+    "01",
+    "02",
+    "03",
+    "13",
+    "31",
+    "32",
+    "76",
+    "81"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:usda:concept:rma-plan-code"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "NON_MERGE_KEY_SYSTEMS. These shared codes cannot identify an organization. Preserve leading zeros. Interpret plan names using the applicable crop year code list."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.rma.usda.gov/tools-reports/summary-of-business"
+    }
+  ]
+}
