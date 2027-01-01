@@ -1,0 +1,48 @@
+{
+  "description": "DOL Office of Labor-Management Standards (OLMS) filer number for LM-10 employers, LM-20 and LM-21 consultants, and LM-2 labor organizations.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(?:[CE]-[0-9]{5}|[0-9]{3}-[0-9]{3})$"
+  },
+  "examples": [
+    "C-01234",
+    "E-01234",
+    "000-197"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:labor:concept:olms-file-number"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Keep the C (consultant) or E (employer) prefix and leading zeros. A filer can submit many reports and amendments. Retain report identity separately and never use the number to identify individuals. This scheme belongs in NON_MERGE_KEY_SYSTEMS. Never merge organizations on it alone."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://olmsapps.dol.gov/Disclosure/OrderSR.jsp?ReportId=LM20"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://olmsapps.dol.gov/Disclosure/OrderSR.jsp?ReportId=LM10"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://olmsapps.dol.gov/query/orgReport.do?rptForm=LM2Form&rptId=923620"
+    }
+  ]
+}

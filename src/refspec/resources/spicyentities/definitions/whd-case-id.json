@@ -1,0 +1,40 @@
+{
+  "description": "DOL Wage and Hour Division (WHD) WHISARD enforcement case number from CASE_ID, written as a positive ASCII integer.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[1-9][0-9]*$"
+  },
+  "examples": [
+    "1428484",
+    "1784005",
+    "1460300"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:labor:concept:whd-case-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "The identifier groups findings within one case. It cannot establish a unique employer or worker. A matching OSHA activity number has a different meaning. This scheme belongs in NON_MERGE_KEY_SYSTEMS. Never merge organizations on it alone."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://data.dol.gov/data-catalog/WHD/enforcement/WHD_enforcement.zip"
+    }
+  ]
+}

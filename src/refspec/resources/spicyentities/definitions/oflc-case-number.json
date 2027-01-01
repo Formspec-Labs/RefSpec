@@ -1,0 +1,55 @@
+{
+  "description": "DOL Office of Foreign Labor Certification (OFLC) case number for H-2A, H-2B, Labor Condition Applications and permanent labor certification (PERM).",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^(?:(?:H-[34]00|I-20[0-3]|G-10[01])-[0-9]{5}-[0-9]{6}|[AC]-[0-9]{5}-[0-9]{5})$"
+  },
+  "examples": [
+    "H-300-21238-548879",
+    "H-400-18267-651956",
+    "I-200-23123-123456",
+    "A-18043-42507",
+    "C-08001-12345",
+    "G-100-12345-123456"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:labor:concept:oflc-case-number"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Keep the program prefix and leading zeros. Legacy PERM used Atlanta (A) or Chicago (C) processing centers. The Foreign Labor Application Gateway (FLAG) uses G for PERM. An Addendum B worksite repeats the application key. Count certified positions once per case. This scheme belongs in NON_MERGE_KEY_SYSTEMS. Never merge organizations on it alone."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://flag.dol.gov/case-status-search"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.dol.gov/agencies/eta/foreign-labor/performance"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/PW_FY16_Record_Layout.pdf"
+    },
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/PERM_FY19_Record_Layout.pdf"
+    }
+  ]
+}

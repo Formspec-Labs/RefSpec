@@ -15,6 +15,8 @@ Shared Python keys for SpicyEntities, SpicyCongress, and SpicyGov:
   `Cd118Key`, `Cd119Key`, `Cd120Key`, `Zcta5Key`, `OcdDivisionIdKey`
 - USDA agricultural geography & inspection:
   `NassAkAgAreaKey`, `NassPrAgRegionKey`, `FsisEstNumberKey`
+- Labor investigations, applications, dockets and disclosures:
+  `OshaActivityNrKey`, `WhdCaseIdKey`, `OflcCaseNumberKey`, `NlrbCaseNumberKey`, `OlmsFileNumberKey`
 - congressional-tech witness appearances: `WitnessAppearanceKey` (`df92b930964b5e43`)
 - Cross-stack bridges: `RegulatoryLegislativeBridgeKey` (`ACF-2026-0595:119-hr-1:statutory_authority`)
 
@@ -31,7 +33,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal, Self
 
 from spicy_docs.interpretation.iri_minting import (
     _publication_day,
@@ -119,12 +121,16 @@ __all__ = [
     "CONCEPT_LDA_REGISTRANT_ID",
     "CONCEPT_NASS_AK_AG_AREA",
     "CONCEPT_NASS_PR_AG_REGION",
+    "CONCEPT_NLRB_CASE_NUMBER",
     "CONCEPT_NPI",
     "CONCEPT_OCD_DIVISION_ID",
     "CONCEPT_OCD_ORGANIZATION_ID",
     "CONCEPT_OCD_PERSON_ID",
     "CONCEPT_OFAC_UID",
+    "CONCEPT_OFLC_CASE_NUMBER",
+    "CONCEPT_OLMS_FILE_NUMBER",
     "CONCEPT_ORG_ID",
+    "CONCEPT_OSHA_ACTIVITY_NR",
     "CONCEPT_PERSON_ID",
     "CONCEPT_PUBLISHER_DATE_TEXT",
     "CONCEPT_REGULATORY_AGENCY_CODE",
@@ -145,6 +151,7 @@ __all__ = [
     "CONCEPT_STATE_CHARTER_ID",
     "CONCEPT_STATE_FIPS",
     "CONCEPT_UEI",
+    "CONCEPT_WHD_CASE_ID",
     "CONCEPT_WITNESS_KEY",
     "CONCEPT_ZCTA5",
     "CONGRESSIONAL_INSTITUTION_ID_PATTERN",
@@ -190,14 +197,19 @@ __all__ = [
     "NASS_AK_AG_AREA_PATTERN",
     "NASS_PR_AG_REGION_NAMES",
     "NASS_PR_AG_REGION_PATTERN",
+    "NLRB_CASE_NUMBER_PATTERN",
     "NONVOTING_CONGRESSIONAL_STATE_FIPS",
+    "NON_MERGE_KEY_SYSTEMS",
     "NPI_PATTERN",
     "OCD_DIVISION_ID_PATTERN",
     "OCD_ORGANIZATION_ID_PATTERN",
     "OCD_PERSON_ID_PATTERN",
     "OFAC_UID_PATTERN",
+    "OFLC_CASE_NUMBER_PATTERN",
+    "OLMS_FILE_NUMBER_PATTERN",
     "ORG_ID_DEFINITION",
     "ORG_ID_PATTERN",
+    "OSHA_ACTIVITY_NR_PATTERN",
     "PERSON_ID_DEFINITION",
     "PERSON_ID_PATTERN",
     "PUBLISHER_DATE_TEXT_PATTERN",
@@ -254,6 +266,7 @@ __all__ = [
     "VALID_BILL_TYPES",
     "VALID_CHAMBERS",
     "VALID_STATE_ABBRS",
+    "WHD_CASE_ID_PATTERN",
     "WIKIDATA_BIOGUIDE_ID",
     "WITNESS_KEY_PATTERN",
     "ZCTA5_PATTERN",
@@ -291,12 +304,16 @@ __all__ = [
     "LdaLobbyistIdKey",
     "NassAkAgAreaKey",
     "NassPrAgRegionKey",
+    "NlrbCaseNumberKey",
     "NpiKey",
     "OcdDivisionIdKey",
     "OcdOrganizationIdKey",
     "OcdPersonIdKey",
     "OfacUidKey",
+    "OflcCaseNumberKey",
+    "OlmsFileNumberKey",
     "OrganizationKey",
+    "OshaActivityNrKey",
     "PersonKey",
     "RegulatoryCommentKey",
     "RegulatoryDocketKey",
@@ -314,11 +331,21 @@ __all__ = [
     "StateCharterIdKey",
     "StateFipsKey",
     "UeiKey",
+    "WhdCaseIdKey",
     "WitnessAppearanceKey",
     "Zcta5Key",
 ]
 
 _DEFINITIONS = load_all_definitions()
+# Derive the guard from the same metadata delivered to non-Python consumers.
+NON_MERGE_KEY_SYSTEMS = frozenset(
+    name
+    for name, definition in _DEFINITIONS.items()
+    if any(
+        prop["vendor"] == "refspec" and prop["property"] == "multiplicity" and prop["value"] == "multiple"
+        for prop in definition.get("customProperties", ())
+    )
+)
 
 
 def _pattern(name: str) -> str:
@@ -410,6 +437,11 @@ OCD_DIVISION_ID_PATTERN = _pattern("ocd-division-id")
 NASS_AK_AG_AREA_PATTERN = _pattern("nass-ak-ag-area")
 NASS_PR_AG_REGION_PATTERN = _pattern("nass-pr-ag-region")
 FSIS_EST_NUMBER_PATTERN = _pattern("fsis-est-number")
+OSHA_ACTIVITY_NR_PATTERN = _pattern("osha-activity-nr")
+WHD_CASE_ID_PATTERN = _pattern("whd-case-id")
+OFLC_CASE_NUMBER_PATTERN = _pattern("oflc-case-number")
+NLRB_CASE_NUMBER_PATTERN = _pattern("nlrb-case-number")
+OLMS_FILE_NUMBER_PATTERN = _pattern("olms-file-number")
 
 # Patterns with no packaged JSON definition. The legacy inverted bill form is
 # Python-only. The GovInfo Python key is deliberately WIDER than the pinned
@@ -498,6 +530,11 @@ CONCEPT_OCD_DIVISION_ID = _concept("ocd-division-id")
 CONCEPT_NASS_AK_AG_AREA = _concept("nass-ak-ag-area")
 CONCEPT_NASS_PR_AG_REGION = _concept("nass-pr-ag-region")
 CONCEPT_FSIS_EST_NUMBER = _concept("fsis-est-number")
+CONCEPT_OSHA_ACTIVITY_NR = _concept("osha-activity-nr")
+CONCEPT_WHD_CASE_ID = _concept("whd-case-id")
+CONCEPT_OFLC_CASE_NUMBER = _concept("oflc-case-number")
+CONCEPT_NLRB_CASE_NUMBER = _concept("nlrb-case-number")
+CONCEPT_OLMS_FILE_NUMBER = _concept("olms-file-number")
 CONCEPT_BILL_ID = _concept("bill-id")
 CONCEPT_ROLL_CALL_ID = _concept("roll-call-id")
 CONCEPT_BIOGUIDE_ID = _concept("bioguide-id")
@@ -2984,6 +3021,58 @@ class FsisEstNumberKey:
             )
         normalized = "+".join(part.strip() for part in raw.strip().split("+"))
         return cls(est_number=normalized)
+
+
+@dataclass(frozen=True, slots=True)
+class _LaborKey:
+    """Keep each source in a distinct type even where the digits coincide."""
+
+    canonical_id: str
+    scheme: ClassVar[str]
+    pattern: ClassVar[re.Pattern[str]]
+
+    def __post_init__(self) -> None:
+        _require_strict_pattern(
+            self.canonical_id,
+            pattern=self.pattern,
+            code=f"KEY-{self.scheme.upper()}-FORMAT",
+            label=self.scheme,
+            message=f"{self.scheme} must match {self.pattern.pattern}",
+        )
+
+    @classmethod
+    def parse(cls, raw: str) -> Self:
+        return cls(raw)
+
+
+class OshaActivityNrKey(_LaborKey):
+    __slots__ = ()
+    scheme = "osha-activity-nr"
+    pattern = re.compile(OSHA_ACTIVITY_NR_PATTERN)
+
+
+class WhdCaseIdKey(_LaborKey):
+    __slots__ = ()
+    scheme = "whd-case-id"
+    pattern = re.compile(WHD_CASE_ID_PATTERN)
+
+
+class OflcCaseNumberKey(_LaborKey):
+    __slots__ = ()
+    scheme = "oflc-case-number"
+    pattern = re.compile(OFLC_CASE_NUMBER_PATTERN)
+
+
+class NlrbCaseNumberKey(_LaborKey):
+    __slots__ = ()
+    scheme = "nlrb-case-number"
+    pattern = re.compile(NLRB_CASE_NUMBER_PATTERN)
+
+
+class OlmsFileNumberKey(_LaborKey):
+    __slots__ = ()
+    scheme = "olms-file-number"
+    pattern = re.compile(OLMS_FILE_NUMBER_PATTERN)
 
 
 @dataclass(frozen=True, slots=True)
