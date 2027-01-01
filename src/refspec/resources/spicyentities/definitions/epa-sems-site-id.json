@@ -1,0 +1,38 @@
+{
+  "description": "EPA Superfund Enterprise Management System (SEMS) twelve-character site identifier, published as EPA_ID or an equivalent SITE_ID.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[A-Z]{2}[A-Z0-9]{10}$"
+  },
+  "examples": [
+    "NED981713837"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:environment:concept:epa-sems-site-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Use the EPA site code, keeping internal numeric database identifiers separate. A site may include several operable units and responsible parties. Verify the SEMS program record before a facility link. Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://www.epa.gov/superfund/superfund-data-and-reports"
+    }
+  ]
+}

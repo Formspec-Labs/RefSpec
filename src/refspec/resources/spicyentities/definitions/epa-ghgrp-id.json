@@ -1,0 +1,38 @@
+{
+  "description": "Seven-digit EPA Greenhouse Gas Reporting Program (GHGRP) facility identifier.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[0-9]{7}$"
+  },
+  "examples": [
+    "1000001"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:environment:concept:epa-ghgrp-id"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Keep reporting year, subpart and gas alongside the facility identifier. Verify the E-GGRT program record before linking to a Facility Registry Service site. The facility may change operators. Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://data.epa.gov/efservice/V_GHG_EMITTER_SUBPART/ROWS/0:1/CSV"
+    }
+  ]
+}

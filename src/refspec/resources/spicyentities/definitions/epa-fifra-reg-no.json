@@ -1,0 +1,39 @@
+{
+  "description": "EPA pesticide registration number under the Federal Insecticide, Fungicide, and Rodenticide Act (FIFRA), in Company-Product or Company-Product-Distributor form.",
+  "logicalType": "string",
+  "logicalTypeOptions": {
+    "pattern": "^[1-9][0-9]{0,5}-[1-9][0-9]{0,4}(?:-[1-9][0-9]{0,4})?$"
+  },
+  "examples": [
+    "67702-6",
+    "67702-6-11204"
+  ],
+  "customProperties": [
+    {
+      "vendor": "ddk",
+      "property": "concept",
+      "value": "urn:ddk:environment:concept:epa-fifra-reg-no"
+    },
+    {
+      "vendor": "ddk",
+      "property": "conceptKind",
+      "value": "identifier"
+    },
+    {
+      "vendor": "refspec",
+      "property": "multiplicity",
+      "value": "multiple"
+    },
+    {
+      "vendor": "refspec",
+      "property": "usageNote",
+      "value": "Preserve the full registration for distributor records. Set base_epa_reg_no to the first two parts and count distinct base registrations. EPA pairs distributor 67702-6-11204 (epadistno) with primary registration 67702-6 (sec3rinum). Never merge organizations on this key (NON_MERGE_KEY_SYSTEMS)."
+    }
+  ],
+  "authoritativeDefinitions": [
+    {
+      "type": "canonicalUrl",
+      "url": "https://ordspub.epa.gov/ords/pesticides/cswu/pplsdist/67702-6-11204"
+    }
+  ]
+}
