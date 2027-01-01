@@ -3,6 +3,7 @@ import { connect, isAct, linkOf, namedAuthorities, offers, openers, shares, slug
 import { listOf, manifest, record } from './data.ts';
 import { explorerKeyForDataset } from './ddkLive.ts';
 import type { LiveGraphHop, LiveGraphPath } from './fastGraph.ts';
+import { drainColdShardBytes, trackAction } from './telemetry.ts';
 import { Kind, lined, Rows, Section, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { capital, count, day, KINDS, many, ONLY_FIRST, said, tie } from './words.ts';
 
@@ -342,7 +343,27 @@ function Result({ answer }: { answer: Answer }) {
 
 export function Connect({ a, b }: { a: string; b: string }) {
   useTitle('How are these two connected?');
-  const found = useLoad(async () => (a && b && a !== b ? connect(a, b) : null), [a, b]);
+  const found = useLoad(async (isCurrent) => {
+    if (!a || !b || a === b) return null;
+    drainColdShardBytes();
+    const started = performance.now();
+    const answer = await connect(a, b);
+    if (isCurrent()) {
+      const result_count = answer && answer.found.kind !== 'none' ? answer.found.ways.length : 0;
+      trackAction({
+        surface: 'connect',
+        route_template: '/connect/',
+        action_name: 'connect_solve',
+        engine_path: 'connect-static',
+        item_id: answer ? answer.found.kind : 'missing',
+        status: answer ? (answer.found.kind === 'none' ? 'zero' : 'ok') : 'missing',
+        result_count,
+        bytes: drainColdShardBytes(),
+        latency_ms: Math.round(performance.now() - started),
+      });
+    }
+    return answer;
+  }, [a, b]);
   const without = (key: string) => (key ? url.connect('', key).replace('a=&', '') : '/connect/');
   return (
     <>

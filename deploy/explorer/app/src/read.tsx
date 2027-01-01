@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { inList, type Idea } from './ideas.ts';
 import { readPassage, type Piece } from './passage.ts';
 import { codeOf, Definition, LANGUAGES } from './idea.tsx';
+import { trackAction } from './telemetry.ts';
 import { lined, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { isAppendix } from './text.ts';
 import { many } from './words.ts';
@@ -61,7 +62,27 @@ let draft = SAMPLE;
 export function Read() {
   useTitle('What is this text about?');
   const [text, setText] = useState(draft);
-  const pieces = useLoad(() => readPassage(text), [text]);
+  const pieces = useLoad(async (isCurrent) => {
+    const started = performance.now();
+    const result = await readPassage(text);
+    if (isCurrent()) {
+      const ideas = new Set<string>();
+      const refs = new Set<string>();
+      for (const piece of result.pieces) {
+        if (piece.idea) ideas.add(piece.idea.k);
+        if (piece.key) refs.add(piece.key);
+        else if (piece.ambiguous) refs.add(piece.text);
+      }
+      trackAction({
+        surface: 'read',
+        route_template: '/read/',
+        action_name: 'read_passage',
+        result_count: ideas.size + refs.size,
+        latency_ms: Math.round(performance.now() - started),
+      });
+    }
+    return result;
+  }, [text]);
   return (
     <>
       <h1>What is this text about?</h1>

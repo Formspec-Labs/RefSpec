@@ -1,4 +1,5 @@
 import { DATA_BASE } from './config.ts';
+import { classifyRefSpecRoute, recordColdShardBytes, trackDataPerf } from './telemetry.ts';
 import { citation, dice, fold, forms, place as filed, stem, tokens, yearOnly } from './text.ts';
 
 export type Group =
@@ -109,14 +110,41 @@ export let manifest: Manifest;
 const numbers = new Map<string, number>();
 
 export async function start() {
-  // The name carries the format, so that a page a browser kept from before a change of format stops instead of misreading.
-  const response = await fetch(`${DATA_BASE}${MANIFEST_FILE}`, { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`manifest: ${response.status}`);
-  manifest = await response.json();
-  numbers.clear();
-  held.clear();
-  broad.clear();
-  manifest.lists.forEach((list, i) => numbers.set(list.slug, i));
+  const started = performance.now();
+  const route_template = typeof location !== 'undefined' ? classifyRefSpecRoute(location.pathname, location.search).route_template : '';
+  let httpStatus = 0;
+  try {
+    // The name carries the format, so that a page a browser kept from before a change of format stops instead of misreading.
+    const response = await fetch(`${DATA_BASE}${MANIFEST_FILE}`, { cache: 'no-cache' });
+    httpStatus = response.status ?? 0;
+    if (!response.ok) throw new Error(`manifest: ${response.status}`);
+    manifest = await response.json();
+    numbers.clear();
+    held.clear();
+    broad.clear();
+    manifest.lists.forEach((list, i) => numbers.set(list.slug, i));
+    const len = Number(response.headers?.get?.('content-length') ?? 0);
+    trackDataPerf({
+      surface: 'boot',
+      route_template,
+      engine_path: 'r2-shard',
+      status: 'ok',
+      http_status: httpStatus || undefined,
+      bytes: Number.isFinite(len) && len > 0 ? len : undefined,
+      latency_ms: Math.round(performance.now() - started),
+    });
+  } catch (err) {
+    const name = (err as { name?: unknown } | null)?.name;
+    trackDataPerf({
+      surface: 'boot',
+      route_template,
+      engine_path: 'r2-shard',
+      status: httpStatus >= 400 ? 'http_error' : typeof name === 'string' && name ? name : 'error',
+      http_status: httpStatus || undefined,
+      latency_ms: Math.round(performance.now() - started),
+    });
+    throw err;
+  }
 }
 
 export const listNumber = (slug: string) => numbers.get(slug) ?? -1;
@@ -129,9 +157,11 @@ export function bytes(name: string): Promise<ArrayBuffer> {
   let file = held.get(name);
   if (file) held.delete(name);
   else {
-    file = fetch(`${DATA_BASE}${manifest.version}/${name}.bin`).then((response) => {
+    file = fetch(`${DATA_BASE}${manifest.version}/${name}.bin`).then(async (response) => {
       if (!response.ok || !response.body) throw new Error(`${name}: ${response.status}`);
-      return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      const buf = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      recordColdShardBytes(buf.byteLength);
+      return buf;
     });
     file.catch(() => held.delete(name));
   }

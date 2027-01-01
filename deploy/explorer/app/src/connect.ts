@@ -1,6 +1,7 @@
 import { bytes, hasEnded, history, listNumber, listOf, listsOfAll, manifest, namesFor, record, results, samBridge, search, titles, type AgencyEvent, type Group, type Item, type Ref, type Source, type Title } from './data.ts';
 import { ddkNodeKey, ddkTargetForSlug, DEFAULT_DDK_LIVE_TIMEOUT_MS } from './ddkLive.ts';
 import { liveGraphPathsWithStatus, type LiveGraphPath, type LiveGraphPathsStatus } from './fastGraph.ts';
+import { trackDataPerf } from './telemetry.ts';
 import { ideaNamed, ideasFor, memberKey, topicMembers } from './ideas.ts';
 import { many, namedLawLinks } from './words.ts';
 export { ddkNodeKey };
@@ -242,15 +243,37 @@ export function watchLivePaths(a: string, b: string, kind: Found['kind'], show: 
   const start = catalogNode(a), target = catalogNode(b);
   if (!start || !target) return;
   const controller = new AbortController();
+  const started = performance.now();
   liveGraphPathsWithStatus({ start, target, direction: 'both', maxHops: 4, limit: 3 }, {
     timeoutMs: DEFAULT_DDK_LIVE_TIMEOUT_MS, signal: controller.signal,
   }).then((found) => {
-    if (controller.signal.aborted || !found) return;
+    if (controller.signal.aborted) return;
+    const latency_ms = Math.round(performance.now() - started);
+    if (!found) {
+      trackDataPerf({ surface: 'connect', route_template: '/connect/', engine_path: 'connect-live', status: 'error', latency_ms });
+      return;
+    }
     const paths = found.paths.filter(({ hops }) =>
       !hops.slice(0, -1).some(({ target }) => GEOGRAPHY_DATASETS.has(target.dataset)));
     const note = liveNote({ ...found, paths });
+    trackDataPerf({
+      surface: 'connect',
+      route_template: '/connect/',
+      engine_path: 'connect-live',
+      status: paths.length ? 'ok' : note ? 'partial' : 'zero',
+      latency_ms,
+    });
     if (paths.length || note) show(paths, note);
-  }).catch(() => {}); // A live lookup never replaces the static answer.
+  }).catch(() => {
+    if (controller.signal.aborted) return;
+    trackDataPerf({
+      surface: 'connect',
+      route_template: '/connect/',
+      engine_path: 'connect-live',
+      status: 'error',
+      latency_ms: Math.round(performance.now() - started),
+    });
+  }); // A live lookup never replaces the static answer.
   return () => controller.abort();
 }
 

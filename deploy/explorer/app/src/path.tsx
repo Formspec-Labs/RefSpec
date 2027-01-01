@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { manifest } from './data.ts';
 import { goalDistances, ideaGraph, ideaIndexOf, ideaNamed, ideaOf, ideaSuggest, listOfMember, memberKey, paths, solution, solveIdeaPath, type Near } from './ideas.ts';
 import { LANGUAGES, StepName, Tags } from './idea.tsx';
+import { trackAction } from './telemetry.ts';
 import { lined, url, useLoad, useTitle, Wait } from './ui.tsx';
 import { many, NEAR, NEAR_EXAMPLE } from './words.ts';
 
@@ -202,8 +203,26 @@ function Game({ best, next, custom }: { best: Near[]; next: () => void; custom?:
   const steps = walk.length - 1;
   const least = best.length - 1;
   const won = here[0] === best[least][0];
+  useEffect(() => {
+    if (!won) return;
+    trackAction({
+      surface: 'path',
+      route_template: '/path/',
+      action_name: 'path_win',
+      item_id: custom ? 'custom' : 'saved',
+      result_count: steps,
+      status: steps <= least ? 'optimal' : 'ok',
+    });
+  }, [won]);
   const copy = () => {
     const text = walk.map(([, name, via]) => via ? `${name} (via ${via})` : name).join(' > ');
+    trackAction({
+      surface: 'path',
+      route_template: '/path/',
+      action_name: 'copy_citation',
+      item_id: 'path_trail',
+      result_count: steps,
+    });
     navigator.clipboard.writeText(text).then(() => setCopied('Copied.'), () => setCopied(text));
   };
   const again = () => {

@@ -12,6 +12,7 @@ import { Ask } from './question.tsx';
 import { ListPage, Lists } from './lists.tsx';
 import { Record } from './record.tsx';
 import { Search } from './search.tsx';
+import { classifyRefSpecRoute, isCrossSiteHost, trackAction, trackViewOpen } from './telemetry.ts';
 import { SearchBox, useLoad, useTitle, Wait } from './ui.tsx';
 import { QUESTIONS } from './words.ts';
 
@@ -84,6 +85,7 @@ function App() {
   const [at, setAt] = useState(() => new URL(location.href));
   const main = useRef<HTMLElement>(null);
   const moved = useRef(false);
+  const lastView = useRef('');
   const ready = useLoad(start, []);
 
   const go = (next: URL) => {
@@ -95,8 +97,21 @@ function App() {
   useEffect(() => {
     const click = (event: MouseEvent) => {
       const link = (event.target as Element).closest?.('a');
-      if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (link.origin !== location.origin || link.target || link.hasAttribute('download')) return;
+      if (!link || event.defaultPrevented || event.button) return;
+      if (link.origin !== location.origin) {
+        if (/^https?:$/.test(link.protocol) && link.hostname) {
+          const host = link.hostname.toLowerCase();
+          const { route_template } = classifyRefSpecRoute(location.pathname, location.search);
+          trackAction({
+            surface: route_template === '/' ? 'home' : route_template.split('/')[1] || 'link',
+            route_template,
+            action_name: isCrossSiteHost(host) ? 'cross_site' : 'outbound_source',
+            item_id: host,
+          });
+        }
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
       if (link.hash && link.pathname + link.search === location.pathname + location.search) return;
       event.preventDefault();
       go(new URL(link.href));
@@ -129,6 +144,13 @@ function App() {
   // After a move, a screen reader starts at the new page rather than at the old link.
   useEffect(() => {
     if (moved.current) main.current?.focus({ preventScroll: true });
+    const route = classifyRefSpecRoute(at.pathname, at.search);
+    const key = `${route.route_template}\0${route.item_id}`;
+    if (key === lastView.current) return;
+    const referrer_kind = lastView.current ? 'internal' : undefined;
+    lastView.current = key;
+    const surface = route.route_template === '/' ? 'home' : route.route_template.split('/')[1] || 'page';
+    trackViewOpen({ ...route, surface, referrer_kind });
   }, [at]);
 
   return (

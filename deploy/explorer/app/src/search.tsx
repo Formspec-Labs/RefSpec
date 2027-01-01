@@ -8,6 +8,7 @@ import { ideaNamed, NAMED_COLLECTIONS, otherTopics, shouldShowIdeaFirst } from '
 import { IdeaView, LANGUAGES } from './idea.tsx';
 import { calledLine, FromHouse, lineOf, OneThing, subjectLines, subjectsOf, Titled, titledRules, Tries } from './question.tsx';
 import { rowItem, Rows, SearchBox, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
+import { drainColdShardBytes, newSearchId, trackClientError, trackDataPerf, trackResultClick, trackSearch } from './telemetry.ts';
 import { citation, fold, isAppendix } from './text.ts';
 import { asks, meanings, tries } from './tries.ts';
 import { capital, count, many } from './words.ts';
@@ -92,7 +93,7 @@ function More({ numbers, line = lineOf }: { numbers: number[]; line?: (title: Ti
     <Wait on={rows}>
       {(found) => (
         <>
-          <Rows rows={found.map((t) => line(t))} start={1000} key={shown} />
+          <Rows rows={found.map((t) => line(t))} start={1000} key={shown} resultKind="record" />
           {numbers.length > shown && <button type="button" class="more" onClick={() => setShown(shown + STEP * 2)}>Show more of {count(numbers.length)}</button>}
         </>
       )}
@@ -127,19 +128,30 @@ function SubjectPage({ numbers, offset, exact, q, next }: {
 }) {
   const [shown, setShown] = useState(STEP);
   const rows = useLoad(() => subjectWindow(numbers, offset), [numbers, offset]);
-  const item = (row: SubjectRow) => rowItem(exact.has(row.number) ? calledLine(row, q) : lineOf(row));
+  const item = (row: SubjectRow, rank: number) => {
+    const line = exact.has(row.number) ? calledLine(row, q) : lineOf(row);
+    return rowItem({
+      ...line,
+      onPick: () => trackResultClick({
+        item_id: line.key,
+        result_kind: line.key.split('/')[0] || 'subject',
+        rank,
+      }),
+    });
+  };
   return (
     <Wait on={rows}>
       {(groups) => (
         <>
           <ul class="rows">
-            {groups.slice(0, shown).map(([first, ...others]) => {
-              const lead = item(first);
+            {groups.slice(0, shown).map(([first, ...others], i) => {
+              const rank = offset + i + 1;
+              const lead = item(first, rank);
               if (!others.length) return lead;
               return cloneElement(lead, {}, lead.props.children,
                 <details key="related-records">
                   <summary>Show {many(others.length, 'more record')} for “{first.label}”</summary>
-                  <ul class="rows">{others.map(item)}</ul>
+                  <ul class="rows">{others.map((other) => item(other, rank))}</ul>
                 </details>,
               );
             })}
@@ -184,8 +196,12 @@ function CompoundCard({ answer }: { answer: CompoundAnswer }) {
         ? <>These regulations cite {authorities.length === 1 ? 'it' : 'them'} by name. Other regulations may cite related U.S. Code sections.</>
         : 'Based on the Explorer’s published regulation links.'}
         {residual && <> See what matched “{residual}” under each regulation.</>}</p>
-      <Rows rows={parts.map(({ key, local, name, via }) => ({ key, label: name, code: local.replace('-', ' CFR '), note: via && <small>{via}</small> }))} start={5} />
-      {connectUrl && <p><a href={connectUrl}>Open in Connect →</a></p>}
+      <Rows rows={parts.map(({ key, local, name, via }) => ({ key, label: name, code: local.replace('-', ' CFR '), note: via && <small>{via}</small> }))} start={5} resultKind="compound" />
+      {connectUrl && <p><a href={connectUrl} onClick={() => trackResultClick({
+        item_id: anchors.map(({ key }) => key).join('+').slice(0, 96),
+        result_kind: 'connect',
+        rank: 1,
+      })}>Open in Connect →</a></p>}
     </section>
   );
 }
@@ -199,11 +215,11 @@ function Fits({ value }: { value: string }) {
       key: `id/${local}`, label, note: examples.length > 0 && <small>Such as {examples.slice(0, 2).join(' or ')}</small>,
     });
     return <>
-      {listed.length > 0 && <><h2>{value} is a listed example of {many(listed.length, 'kind')} of ID</h2><Rows rows={listed.map(row)} /></>}
+      {listed.length > 0 && <><h2>{value} is a listed example of {many(listed.length, 'kind')} of ID</h2><Rows rows={listed.map(row)} resultKind="id" /></>}
       {shaped.length > 0 && <>
         <h2>{value} {listed.length ? 'also ' : ''}fits the format of {many(shaped.length, 'kind')} of ID</h2>
         <p class="quiet">Matching a format does not prove what it is.</p>
-        <Rows rows={shaped.map(row)} start={5} />
+        <Rows rows={shaped.map(row)} start={5} resultKind="id" />
       </>}
     </>;
   }}</Wait>;
@@ -215,21 +231,56 @@ function LiveMatches({ q, only, all, onState }: { q: string; only: string; all: 
   useEffect(() => {
     const civic = only === CIVIC_CORE;
     const target = only && !civic ? ddkTargetForSlug(only) : null;
-    if (!q || (only && !civic && !target)) {
+    if (!q || q.trim().length < 2 || (only && !civic && !target)) {
       setHits([]);
       onState(false);
       return;
     }
     const controller = new AbortController();
     let active = true;
+    const started = performance.now();
+    const filters = only ? `list=${only}` : '';
     liveSearchForList(q, only, { signal: controller.signal }).then(async (found) => {
-      if (!active) return;
-      const live = (found ?? []).filter((hit) => civic ? isCivicList(listNumber(hit.listSlug)) : !only || hit.listSlug === only);
+      if (!active || controller.signal.aborted) return;
+      const latency_ms = Math.round(performance.now() - started);
+      if (found === null) {
+        onState(false);
+        trackClientError({
+          surface: 'search',
+          route_template: '/search/',
+          engine_path: 'ddk-search',
+          status: 'live_failed',
+          filters,
+          latency_ms,
+        });
+        return;
+      }
+      const live = found.filter((hit) => civic ? isCivicList(listNumber(hit.listSlug)) : !only || hit.listSlug === only);
       const filtered = await additionalHits(live, all);
-      if (!active) return;
+      if (!active || controller.signal.aborted) return;
       setHits(filtered);
       onState(filtered.length > 0);
-    }).catch(() => { if (active) onState(false); });
+      trackDataPerf({
+        surface: 'search',
+        route_template: '/search/',
+        engine_path: 'ddk-search',
+        status: filtered.length > 0 ? 'ok' : 'zero',
+        filters,
+        latency_ms,
+      });
+    }).catch((err: unknown) => {
+      if (!active || controller.signal.aborted) return;
+      onState(false);
+      const name = (err as { name?: unknown } | null)?.name;
+      trackClientError({
+        surface: 'search',
+        route_template: '/search/',
+        engine_path: 'ddk-search',
+        status: typeof name === 'string' && name ? name : 'Error',
+        filters,
+        latency_ms: Math.round(performance.now() - started),
+      });
+    });
     return () => {
       active = false;
       controller.abort();
@@ -241,7 +292,7 @@ function LiveMatches({ q, only, all, onState }: { q: string; only: string; all: 
   return (
     <>
       <h2>Live catalog matches</h2>
-      <Rows rows={visible.map((h) => ({ key: h.key, label: h.label, code: h.code, note: h.snippet ? <small>{h.snippet}</small> : undefined }))} start={12} />
+      <Rows rows={visible.map((h) => ({ key: h.key, label: h.label, code: h.code, note: h.snippet ? <small>{h.snippet}</small> : undefined }))} start={12} resultKind="live" enginePath="ddk-search" />
     </>
   );
 }
@@ -278,10 +329,10 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
       {inScope.length > 0 && corrected && <p class="note">Showing results for “{corrected}”.</p>}
       {inScope.length > 0 && partial && <p class="note">Some results match most of the words in “{matchedText}”.</p>}
       {inScope.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{matchedText}”. <Tries tries={words} /></p>}
-      {from && <><h2>The regulation you came from</h2><Rows rows={[{ key: `cfr/${from.k}`, label: capital(from.n), code: from.c }]} /></>}
+      {from && <><h2>The regulation you came from</h2><Rows rows={[{ key: `cfr/${from.k}`, label: capital(from.n), code: from.c }]} resultKind="cfr" /></>}
       {asks(q) && !list && <FromHouse q={q} />}
-      {rules && !named && rules.subjects.length > 0 && <><h2>Subjects with regulations</h2><Rows rows={subjectLines(rules.subjects, q)} start={4} /></>}
-      {rules && !named && !rules.subjects.length && rules.others.length > 0 && <><h2>Nearby subjects with regulations</h2><Rows rows={subjectLines(rules.others.map((topic) => ({ topic })), q)} start={4} /></>}
+      {rules && !named && rules.subjects.length > 0 && <><h2>Subjects with regulations</h2><Rows rows={subjectLines(rules.subjects, q)} start={4} resultKind="fr-topic" /></>}
+      {rules && !named && !rules.subjects.length && rules.others.length > 0 && <><h2>Nearby subjects with regulations</h2><Rows rows={subjectLines(rules.others.map((topic) => ({ topic })), q)} start={4} resultKind="fr-topic" /></>}
       {rules && !named && <Titled q={q} {...rules} start={4} />}
       {idea && ideaFirst && (
         <>
@@ -338,7 +389,26 @@ function SearchResults({ q, found }: { q: string; found: Found }) {
 }
 
 function SearchQuery({ q, only, rule }: { q: string; only: string; rule: string }) {
-  const found = useLoad(() => find(q, only, rule), [q, only, rule]);
+  const found = useLoad(async (isCurrent) => {
+    drainColdShardBytes();
+    const started = performance.now();
+    const result = await find(q, only, rule);
+    if (isCurrent()) {
+      trackSearch({
+        surface: 'search',
+        route_template: '/search/',
+        query_norm: q,
+        engine_path: 'r2-shard',
+        result_count: result.inScope.length,
+        status: result.inScope.length === 0 ? 'zero' : 'ok',
+        bytes: drainColdShardBytes(),
+        latency_ms: Math.round(performance.now() - started),
+        search_id: newSearchId(),
+        filters: only ? `list=${only}` : '',
+      });
+    }
+    return result;
+  }, [q, only, rule]);
   return <Wait on={found}>{(result) => <SearchResults q={q} found={result} />}</Wait>;
 }
 

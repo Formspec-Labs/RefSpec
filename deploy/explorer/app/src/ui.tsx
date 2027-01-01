@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { listNumber, manifest, type List } from './data.ts';
+import { classifyRefSpecRoute, trackClientError, trackResultClick } from './telemetry.ts';
 import { COLLECTIONS, count, many, QUESTIONS, type Question as Asked } from './words.ts';
 
 export const url = {
@@ -20,14 +21,24 @@ export const url = {
 export type Loaded<T> = { state: 'wait' } | { state: 'failed' } | { state: 'ready'; value: T };
 
 /** Loads for the given inputs. An answer to an earlier question is dropped. */
-export function useLoad<T>(load: () => Promise<T>, inputs: unknown[]): Loaded<T> {
+export function useLoad<T>(load: (isCurrent: () => boolean) => Promise<T>, inputs: unknown[]): Loaded<T> {
   const [found, setFound] = useState<Loaded<T>>({ state: 'wait' });
   useEffect(() => {
     let current = true;
     setFound({ state: 'wait' });
-    load().then(
-      (value) => current && setFound({ state: 'ready', value }),
-      () => current && setFound({ state: 'failed' }),
+    load(() => current).then(
+      (value) => { if (current) setFound({ state: 'ready', value }); },
+      (err: unknown) => {
+        if (!current) return;
+        setFound({ state: 'failed' });
+        const route_template = typeof location !== 'undefined' ? classifyRefSpecRoute(location.pathname, location.search).route_template : '';
+        const name = (err as { name?: unknown } | null)?.name;
+        trackClientError({
+          surface: route_template === '/' ? 'home' : route_template.split('/')[1] || 'load',
+          route_template,
+          status: typeof name === 'string' && name ? name : 'Error',
+        });
+      },
     );
     return () => void (current = false);
   }, inputs);
@@ -106,7 +117,7 @@ export function Preview<T>({ items, label = '', children }: {
   );
 }
 
-export interface Line { key: string; id?: string; label: string; code?: string | 0 | null; part?: string | null; note?: ComponentChildren }
+export interface Line { key: string; id?: string; label: string; code?: string | 0 | null; part?: string | null; note?: ComponentChildren; onPick?: () => void }
 
 /** Codes that only repeat the address of a library record are noise beside its name. */
 const PLAIN = new Set(['lcsh', 'mesh', 'law', 'usc', 'fast', 'eurovoc']);
@@ -119,7 +130,7 @@ const said = (row: Line) => Boolean(row.code) && !PLAIN.has(row.key.split('/')[0
 
 export const rowItem = (row: Line) => (
   <li key={row.id ?? `${row.key}\0${row.label}`}>
-    <a class="row" href={url.record(row.key)}>
+    <a class="row" href={url.record(row.key)} onClick={row.onPick}>
       <b>{lined(row.label, row.key)}</b>{said(row) && <>{' '}<code>{row.code}</code></>}
       {row.part && <small>{row.part}</small>}
       {row.note}
@@ -128,13 +139,24 @@ export const rowItem = (row: Line) => (
 );
 
 /** Ruled rows. Shows a few, then the rest in steps, so that a list of thousands stays quick. */
-export function Rows({ rows, start = 8 }: { rows: Line[]; start?: number }) {
+export function Rows({ rows, start = 8, resultKind, enginePath }: { rows: Line[]; start?: number; resultKind?: string; enginePath?: string }) {
   const [shown, setShown] = useState(rows.length <= start + 1 ? rows.length : start);
   const left = rows.length - shown;
+  const render = resultKind
+    ? (row: Line, i: number) => rowItem({
+      ...row,
+      onPick: () => trackResultClick({
+        item_id: row.key,
+        result_kind: resultKind === 'record' ? (row.key.split('/')[0] || 'record') : resultKind,
+        rank: i + 1,
+        engine_path: enginePath,
+      }),
+    })
+    : rowItem;
   return (
     <>
       <ul class="rows">
-        {rows.slice(0, shown).map(rowItem)}
+        {rows.slice(0, shown).map(render)}
       </ul>
       {left > 0 && (
         <button type="button" class="more" onClick={() => setShown(shown + 200)}>

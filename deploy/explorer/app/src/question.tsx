@@ -1,6 +1,7 @@
 import { fits, listNumber, listsOfAll, manifest, nearest, record, search, titles, type Title } from './data.ts';
 import { thingIn } from './house.tsx';
 import { ideaOf, ideaSuggest, otherTopics, type Idea, type Topic } from './ideas.ts';
+import { drainColdShardBytes, newSearchId, trackResultClick, trackSearch } from './telemetry.ts';
 import { fold, titled, tokens } from './text.ts';
 import { asks, meanings, titleRules, tries } from './tries.ts';
 import { Kind, Rows, SearchBox, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
@@ -26,7 +27,7 @@ export const calledLine = (title: Title, q: string): Line => {
 const idKey = (local: string) => `id/${local}`;
 
 /** Kinds of ID that a value could be. Listed examples are stronger than a matching format, so they come first. */
-export function Fits({ value, none }: { value: string; none?: string }) {
+export function Fits({ value, none, resultKind }: { value: string; none?: string; resultKind?: string }) {
   const found = useLoad(() => fits(value), [value]);
   return (
     <Wait on={found}>
@@ -40,12 +41,12 @@ export function Fits({ value, none }: { value: string; none?: string }) {
         return (
           <>
             {none && !listed.length && !shaped.length && <p class="note stop">{none} <a href="/list/?id=id">See every kind of ID number</a>, or <a href={`/search/?q=${encodeURIComponent(value)}`}>search for “{value}”</a>.</p>}
-            {listed.length > 0 && <><h2>{value} is a listed example of {many(listed.length, 'kind')} of ID</h2><Rows rows={listed.map(row)} /></>}
+            {listed.length > 0 && <><h2>{value} is a listed example of {many(listed.length, 'kind')} of ID</h2><Rows rows={listed.map(row)} resultKind={resultKind} /></>}
             {shaped.length > 0 && (
               <>
                 <h2>It {listed.length ? 'also ' : ''}fits the format of {many(shaped.length, 'kind')} of ID</h2>
                 <p class="quiet">Matching a format does not prove what it is.</p>
-                <Rows rows={shaped.map(row)} start={5} />
+                <Rows rows={shaped.map(row)} start={5} resultKind={resultKind} />
               </>
             )}
           </>
@@ -99,11 +100,11 @@ export async function titledRules(text: string, all: number[], lists: Uint8Array
 
 export const Titled = ({ q, said, renamed, start = 12 }: Awaited<ReturnType<typeof titledRules>> & { q: string; start?: number }) => (
   <>
-    {said.length > 0 && <><h2>Regulations with “{q}” in the title</h2><Rows rows={said.map((t) => lineOf(t, false))} start={start} /></>}
+    {said.length > 0 && <><h2>Regulations with “{q}” in the title</h2><Rows rows={said.map((t) => lineOf(t, false))} start={start} resultKind="cfr" /></>}
     {renamed.length > 0 && (
       <>
         <h2>Regulations with a related name</h2>
-        <Rows rows={renamed.map(([part, label, code, name]) => ({ key: `cfr/${part}`, label, code, note: <small>Matches “{name}”</small> }))} start={start} />
+        <Rows rows={renamed.map(([part, label, code, name]) => ({ key: `cfr/${part}`, label, code, note: <small>Matches “{name}”</small> }))} start={start} resultKind="cfr" />
       </>
     )}
   </>
@@ -162,18 +163,37 @@ export function subjectsOf(idea: Idea | null, second: Idea | null): Subject[] {
 }
 
 function Covering({ question, q }: { question: Question; q: string }) {
-  const found = useLoad(() => covering(q), [q]);
+  const found = useLoad(async (isCurrent) => {
+    drainColdShardBytes();
+    const started = performance.now();
+    const result = await covering(q);
+    if (isCurrent()) {
+      const result_count = result.subjects.length + result.narrower.length + result.said.length + result.renamed.length;
+      trackSearch({
+        surface: 'question',
+        route_template: question.path,
+        query_norm: q,
+        engine_path: 'r2-shard',
+        result_count,
+        status: result_count === 0 ? 'zero' : 'ok',
+        bytes: drainColdShardBytes(),
+        latency_ms: Math.round(performance.now() - started),
+        search_id: newSearchId(),
+      });
+    }
+    return result;
+  }, [q]);
   return (
     <Wait on={found}>
       {({ subjects, narrower, named, said, renamed, others, words, none }) => (
         <>
           {(asks(q) || none) && <FromHouse q={q} />}
-          {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={subjectLines(subjects, q)} /></>}
+          {subjects.length > 0 && <><h2>Subjects that match “{q}”</h2><Rows rows={subjectLines(subjects, q)} resultKind="fr-topic" /></>}
           {narrower.length > 0 && (
             <>
               <p class="note">No regulation is filed under “{named}” itself.</p>
               <h2>More specific subjects with federal regulations</h2>
-              <ul class="rows">{narrower.map(([key, name, rules]) => <li key={key}><a class="row" href={url.idea(key)}><b>{name}</b><small>{many(rules, 'regulation')}</small></a></li>)}</ul>
+              <ul class="rows">{narrower.map(([key, name, rules], i) => <li key={key}><a class="row" href={url.idea(key)} onClick={() => trackResultClick({ item_id: key, result_kind: 'idea', rank: i + 1 })}><b>{name}</b><small>{many(rules, 'regulation')}</small></a></li>)}</ul>
             </>
           )}
           {none && thingIn(q) && words.length > 0 && <p class="note"><Tries tries={words} path={question.path} /></p>}
@@ -181,7 +201,7 @@ function Covering({ question, q }: { question: Question; q: string }) {
             <p class="note stop">No regulation title or subject here has “{q}”. {words.length ? <Tries tries={words} path={question.path} /> : asks(q) ? <OneThing path={question.path} /> : !others.length && 'Try another word.'} {!others.length && <a href="/list/?id=fr-topic">Browse every subject</a>}</p>
           )}
           <Titled q={q} said={said} renamed={renamed} />
-          {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={subjectLines(others.map((topic) => ({ topic })), q)} /></>}
+          {others.length > 0 && <><h2>Other subjects to try</h2><Rows rows={subjectLines(others.map((topic) => ({ topic })), q)} resultKind="fr-topic" /></>}
         </>
       )}
     </Wait>
@@ -193,7 +213,26 @@ const Examples = ({ question }: { question: Question }) => <><h2>Try one of thes
 export function Ask({ question, q }: { question: Question; q: string }) {
   useTitle(q ? `${q}: ${question.ask}` : question.ask);
   const covers = question.path === '/rules/';
-  const found = useLoad(async () => (q && !covers ? answers(question, q) : null), [question, q]);
+  const found = useLoad(async (isCurrent) => {
+    if (!q || covers) return null;
+    drainColdShardBytes();
+    const started = performance.now();
+    const result = await answers(question, q);
+    if (isCurrent()) {
+      trackSearch({
+        surface: 'question',
+        route_template: question.path,
+        query_norm: q,
+        engine_path: 'r2-shard',
+        result_count: result.rows.length,
+        status: result.rows.length === 0 ? 'zero' : 'ok',
+        bytes: drainColdShardBytes(),
+        latency_ms: Math.round(performance.now() - started),
+        search_id: newSearchId(),
+      });
+    }
+    return result;
+  }, [question, q]);
   const guess = question.path === '/code/';
   return (
     <>
@@ -203,12 +242,12 @@ export function Ask({ question, q }: { question: Question; q: string }) {
         {(result) =>
           result ? (
             <>
-              {result.rows.length > 0 && <><h2>{guess ? 'Records with exactly this name or code' : `Matches for “${q}”`}</h2><Rows rows={result.rows.map((t) => lineOf(t, question.lists.length !== 1))} start={guess ? 8 : 12} /></>}
+              {result.rows.length > 0 && <><h2>{guess ? 'Records with exactly this name or code' : `Matches for “${q}”`}</h2><Rows rows={result.rows.map((t) => lineOf(t, question.lists.length !== 1))} start={guess ? 8 : 12} resultKind="record" /></>}
               {!result.rows.length && !guess && <>
                 <p class="note stop">{question.none} <Tries tries={result.tries} path={question.path} /> <a href={url.search(q)}>Search everything for “{q}”</a>, or <a href={url.list(question.lists[0])}>browse the list</a>.</p>
                 <Examples question={question} />
               </>}
-              {guess && <Fits value={q} none={result.rows.length ? undefined : question.none} />}
+              {guess && <Fits value={q} none={result.rows.length ? undefined : question.none} resultKind="id" />}
             </>
           ) : guess ? (
             <>
