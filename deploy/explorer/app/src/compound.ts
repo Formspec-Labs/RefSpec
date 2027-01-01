@@ -1,5 +1,5 @@
 import { json, manifest } from './data.ts';
-import { fold, titled, tokens } from './text.ts';
+import { fold, inTitle, STOP, titled, tokens, withoutCitations } from './text.ts';
 import { meanings } from './tries.ts';
 import { url } from './ui.tsx';
 
@@ -27,8 +27,7 @@ const CUES = new Map([
   ...['order', 'orders'].map((word) => [word, 'eo'] as const),
 ]);
 
-const STOP_WORDS = new Set('of the for on in and or to a an about with from by at'.split(' '));
-const CODE_WORDS = new Set([...STOP_WORDS, ...'id who aid us it is as do go so no all ice'.split(' ')]);
+const CODE_WORDS = new Set([...STOP, ...'about id aid us go so no all ice'.split(' ')]);
 const TOPIC = 'fr-topic/';
 
 function indexTies({ things, parts, up, writers = [], wide: stops }: TiesData) {
@@ -77,13 +76,17 @@ function indexTies({ things, parts, up, writers = [], wide: stops }: TiesData) {
   }
 
   const byThing: (number[] | undefined)[] = Array(things.length);
-  parts.forEach(([, , named], part) => {
+  // Count a word once per regulation in the ties file. No word shards are needed.
+  const frequency = new Map<string, number>();
+  parts.forEach(([, name, named], part) => {
+    for (const word of new Set(fold(name).split(' '))) frequency.set(word, (frequency.get(word) ?? 0) + 1);
     for (const thing of named) {
       if (civic[thing] && !wide.has(thing)) (byThing[thing] ??= []).push(part);
     }
   });
 
-  return { things, parts, wide, children, byThing, names, codes, topics, maxWords };
+  const rare = (word: string) => Math.log(parts.length / (frequency.get(fold(word)) ?? parts.length)) >= 2.5;
+  return { things, parts, wide, children, byThing, names, codes, topics, maxWords, rare };
 }
 
 type Index = ReturnType<typeof indexTies>;
@@ -127,7 +130,7 @@ function understand(text: string, { names, codes, things, maxWords }: Index) {
     }
     const cue = CUES.get(word);
     if (cue) targetType = cue === 'cfr' ? targetType ?? cue : cue;
-    else if (STOP_WORDS.has(word) || word === 'rulemaking') boilerplate = true;
+    else if (STOP.has(word) || word === 'about' || word === 'rulemaking') boilerplate = true;
     else remaining.push({ word });
     at++;
   }
@@ -170,9 +173,10 @@ async function subjectAnchor(words: string[], index: Index) {
   }
 }
 
-function matches(index: Index, part: number, residual: string, evidence: Awaited<ReturnType<typeof ideaEvidence>>) {
+function matches(index: Index, part: number, residual: string, words: string[], evidence: Awaited<ReturnType<typeof ideaEvidence>>) {
   const [local, name, named] = index.parts[part];
-  if (titled(residual, name)) return { score: 4, via: 'Words in the regulation title' };
+  const overlap = words.filter(inTitle(name));
+  if (overlap.length === words.length) return { score: 4, via: 'Words in the regulation title' };
   const alias = evidence.parts.get(local);
   if (alias) return { score: 3, via: `Title uses “${alias}”` };
 
@@ -186,10 +190,14 @@ function matches(index: Index, part: number, residual: string, evidence: Awaited
       return { score: 2, via: `Federal Register topic “${label}”` };
     }
   }
+
+  // A partial title comes after a complete title, alias, authority or topic.
+  if (overlap.some(index.rare)) return { score: overlap.length / words.length, via: `Title matches “${overlap.join(' ')}”` };
 }
 
 /** Find regulations using only the published ties and names from the Idea files. */
 export async function compoundSearch(text: string): Promise<CompoundAnswer | null> {
+  text = withoutCitations(text);
   if (tokens(text).length < 2 || !manifest.ties) return null;
   const index = await loadIndex(manifest.ties);
   const { anchors, targetType, remaining, boilerplate } = understand(text, index);
@@ -202,7 +210,8 @@ export async function compoundSearch(text: string): Promise<CompoundAnswer | nul
     residualWords.push(...subject.rest);
   } else {
     for (const { word, topic } of remaining) {
-      if (topic === undefined) residualWords.push(word);
+      // A broad topic such as "privacy" can qualify an agency's titles, never anchor them.
+      if (topic === undefined || index.wide.has(topic)) residualWords.push(word);
       else anchors.add(topic);
     }
   }
@@ -216,9 +225,10 @@ export async function compoundSearch(text: string): Promise<CompoundAnswer | nul
   if (!candidates.length) return null;
 
   const residual = residualWords.join(' ');
+  const words = [...new Set(residualWords)];
   const evidence = await ideaEvidence(residual);
   const ranked = candidates.flatMap((part) => {
-    const match = residual ? matches(index, part, residual, evidence) : { score: 0, via: undefined };
+    const match = residual ? matches(index, part, residual, words, evidence) : { score: 0, via: undefined };
     if (!match) return [];
     const [local, name] = index.parts[part];
     const offices = [...new Set(paths.map((path) => path.get(part)).filter(Boolean))];

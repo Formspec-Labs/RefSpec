@@ -9,7 +9,7 @@ import { IdeaView, LANGUAGES } from './idea.tsx';
 import { calledLine, FromHouse, lineOf, OneThing, subjectLines, subjectsOf, Titled, titledRules, Tries } from './question.tsx';
 import { rowItem, Rows, SearchBox, url, useLoad, useTitle, Wait, type Line } from './ui.tsx';
 import { drainColdShardBytes, newSearchId, trackClientError, trackDataPerf, trackResultClick, trackSearch } from './telemetry.ts';
-import { citation, fold, isAppendix } from './text.ts';
+import { citation, citationsIn, fold, isAppendix } from './text.ts';
 import { asks, meanings, tries } from './tries.ts';
 import { capital, count, many } from './words.ts';
 
@@ -41,7 +41,7 @@ export function splitRecords(exact: number[], rest: number[], lists: Uint8Array)
 export function codeForFits(text: string): string | undefined {
   const words = text.trim().split(/\s+/).map((word) => word.replace(/^[("'“‘\[]+|[)"'”’\],;:!?\.]+$/g, ''));
   if (words.length === 1) return /\d/.test(words[0]) ? words[0] : undefined;
-  if (citation(text).length || citation(words.join(' ')).length) return undefined;
+  if (!citationsIn(text).next().done || citation(words.join(' ')).length) return undefined;
   return words.findLast(
     (word) => /\d/.test(word) && !/^\d{1,4}$/.test(word) && /^[\p{L}\p{N}]+(?:[-._/][\p{L}\p{N}]+)*$/u.test(word),
   );
@@ -82,7 +82,7 @@ export async function find(text: string, only: string, rule = '') {
     rules.renamed = rules.renamed.filter(([part]) => part !== rule);
   }
   const sections = only ? null : splitRecords(exact, rest, lists);
-  const checkCompound = !focused && (!found.exact.length || found.all.length === found.exact.length);
+  const checkCompound = !focused && (!found.exact.length || found.all.length === found.exact.length || !citationsIn(text).next().done);
   return { ...found, only, inScope, words: suggestions ?? [], rules, idea, from, checkCompound, exact, rest, exactCollections, sections, sizes: [...sizes].sort((a, b) => b[1] - a[1]) };
 }
 
@@ -179,7 +179,7 @@ function RecordMatches({ exact, rest, q, inside = false }: { exact: number[]; re
       {exact.length > 0 && <>{isAppendix(q)
         ? <><Heading>U.S. Code title</Heading><p class="quiet">This edition has no separate appendix records.</p></>
         : <Heading>Exact {exact.length === 1 ? 'match' : 'matches'}</Heading>}<More numbers={exact} line={(title) => calledLine(title, q)} /></>}
-      {rest.length > 0 && <><Heading>{exact.length ? 'Also contains' : 'Results for'} “{q}”</Heading><p class="quiet">{many(rest.length, 'record')}</p><More numbers={rest} /></>}
+      {rest.length > 0 && <><Heading>{exact.length ? 'Other results for' : 'Results for'} “{q}”</Heading><p class="quiet">{many(rest.length, 'record')}</p><More numbers={rest} /></>}
     </>
   );
 }
@@ -309,6 +309,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
   const civicMatches = sections ? sections.civic.exact.length + sections.civic.rest.length : scope ? inScope.length : 0;
   const ideaFirst = shouldShowIdeaFirst(Boolean(idea), exactCollections, idea?.foreign, idea, civicMatches);
   const matchedText = corrected ?? q;
+  const regulationMatches = compound && <CompoundCard key={q} answer={compound} />;
   const language = LANGUAGES.find(([slug]) => slug === idea?.foreign)?.[1];
   // Regulations come first, except when the search names an agency, a law or a regulation.
   const named = exactCollections.some((collection) => NAMED_COLLECTIONS.has(collection));
@@ -327,7 +328,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
         ))}
       </nav>
       {inScope.length > 0 && corrected && <p class="note">Showing results for “{corrected}”.</p>}
-      {inScope.length > 0 && partial && <p class="note">Some results match most of the words in “{matchedText}”.</p>}
+      {inScope.length > 0 && partial && <p class="note">Some results match {found.soft ? 'only part of' : 'most of the words in'} “{matchedText}”.</p>}
       {inScope.length > 0 && words.length > 0 && <p class="note">Only names in other languages match “{matchedText}”. <Tries tries={words} /></p>}
       {from && <><h2>The regulation you came from</h2><Rows rows={[{ key: `cfr/${from.k}`, label: capital(from.n), code: from.c }]} resultKind="cfr" /></>}
       {asks(q) && !list && <FromHouse q={q} />}
@@ -341,7 +342,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
           <h2 id="records">Every record for “{matchedText}”</h2>
         </>
       )}
-      {compound && <CompoundCard key={q} answer={compound} />}
+      {!exact.length && regulationMatches}
       {sections?.library.length
         ? <>
           {sections.civic.exact.length + sections.civic.rest.length > 0 && (
@@ -356,6 +357,7 @@ export function SearchContents({ q, found, compound, hasLive, onLive }: {
           </section>
         </>
         : <RecordMatches key={JSON.stringify([q, only])} q={matchedText} exact={exact} rest={rest} />}
+      {exact.length > 0 && regulationMatches}
       {code && <Fits key={code} value={code} />}
       <LiveMatches q={q} only={only} all={all} onState={onLive} />
       {idea && !ideaFirst && (

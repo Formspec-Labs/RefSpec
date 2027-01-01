@@ -8,6 +8,9 @@ export function tokens(text: string): string[] {
   return folded.replace(/['’ʼ`]/g, '').replace(INITIALS, '$1').match(/[\p{L}\p{N}]+/gu) ?? [];
 }
 
+export const STOP = new Set(('a an and are as at be by can do does for from how i in is it my of on or our that the their this to '
+  + 'was were what when where which who why will with would you your').split(' '));
+
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   for (let bit = 0; bit < 8; bit++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
   return n;
@@ -42,6 +45,18 @@ const justYear = new RegExp(`^\\s*${year.source}\\s*$`, 'i');
 const spans = new RegExp(`\\b(?!${year.source})(?:${inProse.map((re) => re.source).join('|')})(?![\\p{L}\\p{N}])`, 'giu');
 export const yearOnly = (text: string) => justYear.test(text);
 export const citationsIn = (text: string) => text.matchAll(spans);
+
+/** Leave surrounding words intact, even when the same citation occurs twice. */
+export function withoutCitations(text: string, matches = [...citationsIn(text)]): string {
+  if (!matches.length) return BARE_CONTROL.exec(text.trim())?.[0] === text.trim() ? '' : text;
+  const pieces = [];
+  let from = 0;
+  for (const match of matches) {
+    pieces.push(text.slice(from, match.index));
+    from = match.index + match[0].length;
+  }
+  return [...pieces, text.slice(from)].join(' ');
+}
 
 const ABBREVIATED = /(?:\b(?:\p{Lu}|No|Nos|Inc|Dr|Mr|Ms|Mrs|St|Jr|Pub|Stat|Sec|Jan|Feb|Aug|Sept|Oct|Nov|Dec))\.$/u;
 /** How an agency began or where it sits is not what it does. */
@@ -145,10 +160,14 @@ export function stem(word: string): string | null {
   return cut.length > 3 ? cut : null;
 }
 
-/** Whether a title has every word of the text, in one spelling or another. */
-export function titled(text: string, title: string): boolean {
+/** Test a word against the spellings and stems in one title. */
+export function inTitle(title: string) {
   const said = tokens(title);
   const words = new Set(said);
   const stems = new Set(said.map(stem));
-  return tokens(text).every((word) => forms(word).some((form) => words.has(form)) || (stem(word) !== null && stems.has(stem(word))));
+  stems.delete(null);
+  return (word: string) => forms(word).some((form) => words.has(form)) || stems.has(stem(word));
 }
+
+/** Whether a title has every word of the text, in one spelling or another. */
+export const titled = (text: string, title: string) => tokens(text).every(inTitle(title));

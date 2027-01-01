@@ -1,6 +1,6 @@
 import { DATA_BASE } from './config.ts';
 import { classifyRefSpecRoute, recordColdShardBytes, trackDataPerf } from './telemetry.ts';
-import { citation, dice, fold, forms, place as filed, stem, tokens, yearOnly } from './text.ts';
+import { citation, citationsIn, dice, fold, forms, place as filed, stem, STOP, tokens, withoutCitations, yearOnly } from './text.ts';
 
 export type Group =
   | 'use' | 'usedfor' | 'parent' | 'children' | 'same' | 'close' | 'wider' | 'tighter' | 'nearby' | 'group'
@@ -357,7 +357,7 @@ export async function nearest(word: string): Promise<string | null> {
 }
 
 export interface Results {
-  /** Records whose name, synonym or code is exactly the search. */
+  /** Cited records first, then exact names, synonyms and codes. */
   exact: number[];
   all: number[];
   missing: string[];
@@ -365,6 +365,8 @@ export interface Results {
   corrected?: string;
   /** Some results match only part of the query. */
   partial?: boolean;
+  /** The last tier can match fewer than 60% of the words. */
+  soft?: boolean;
 }
 
 // The search page, spelling suggestions and regulation finder can all ask for
@@ -375,8 +377,17 @@ function copyResults(result: Results): Results {
   return { ...result, exact: result.exact.slice(), all: result.all.slice(), missing: result.missing.slice() };
 }
 
-/** Resolve only citations that exist in this release. A shared first page can name several laws. */
-export async function citedRecords(text: string, single = false): Promise<{ numbers: number[]; key?: string; ambiguous?: boolean }> {
+interface Cited { numbers: number[]; key?: string; ambiguous?: boolean }
+
+/** Resolve each span independently, trying its most specific address first. */
+export async function citedRecords(text: string, single = false, spans = [...citationsIn(text)]): Promise<Cited> {
+  if (single || !spans.length) return resolveCitation(text, single);
+  const references = new Set(spans.map(([span]) => span));
+  const found = await Promise.all([...references].map((span) => resolveCitation(span, false)));
+  return found.length === 1 ? found[0] : { numbers: [...new Set(found.flatMap((hit) => hit.numbers))] };
+}
+
+async function resolveCitation(text: string, single: boolean): Promise<Cited> {
   const keys = citation(text);
   if (keys[0]?.startsWith('stat/')) {
     const pages = (await import('../statutes.ts')).default;
@@ -445,9 +456,8 @@ export async function additionalHits<T extends { key: string }>(live: T[], numbe
   return live.filter((_, i) => !duplicate[i]);
 }
 
-const STOP = new Set(('a an and are as at be by can do does for from how i in is it my of on or our that the their this to '
-  + 'was were what when where which who why will with would you your').split(' '));
 const idf = ({ df }: Posting) => Math.log((manifest.count + 1) / (df + 0.5));
+const rareTerm = (term: Posting) => term.df > 0 && idf(term) >= 2.5;
 
 function intersection(terms: Posting[]) {
   if (terms.length === 1) return terms[0].all;
@@ -458,7 +468,7 @@ function intersection(terms: Posting[]) {
 function quorum(terms: Posting[], queryLength: number) {
   if (queryLength <= 3 && terms.some((term) => !term.df)) return [];
   const needed = Math.ceil(0.6 * terms.length);
-  const rare = terms.filter((term) => term.df && idf(term) >= 2.5);
+  const rare = terms.filter(rareTerm);
   const minimum = queryLength >= 4 ? 3 : 1;
   if (rare.length < minimum || terms.filter((t) => t.df).length < needed) return [];
   const hits = new Map<number, number>();
@@ -471,7 +481,7 @@ function quorum(terms: Posting[], queryLength: number) {
 }
 
 /** Binary field frequencies. Normalize first, then saturate once per query term. */
-function bm25f(terms: Posting[], lengths: Uint8Array) {
+function bm25f(terms: Posting[], lengths: Uint8Array, minimum = 0) {
   const weights = terms.map(idf);
   const prior = 0.35 * Math.min(1, ...weights);
   return (n: number) => {
@@ -480,13 +490,16 @@ function bm25f(terms: Posting[], lengths: Uint8Array) {
     // a secondary match (1) plus the entire static prior (at most 0.35).
     const primary = 4 / Math.min(2, 0.4 + 0.6 * length / manifest.avgLength);
     let score = prior * (1 - n / manifest.count);
+    let matched = 0;
     for (let i = 0; i < terms.length; i++) {
       const field = terms[i].field[n];
       if (!field) continue;
+      matched++;
       const tf = field === PRIMARY ? primary : 1;
       score += weights[i] * (2.2 * tf) / (1.2 + tf);
     }
-    return score;
+    if (!minimum) return score;
+    return matched >= minimum ? score + matched / terms.length : -Infinity;
   };
 }
 
@@ -495,12 +508,12 @@ interface Scored { n: number; score: number }
 const byScore = (a: Scored, b: Scored) => b.score - a.score || a.n - b.n;
 
 /** Keep the best 60 through each batch. The rest still count toward list filters and pagination. */
-function best(ids: number[], score: (n: number) => number) {
+function best(ids: Iterable<number>, score: (n: number) => number) {
   const top: Scored[] = [];
   let cutoff: Scored | undefined;
   for (const n of ids) {
     const value = score(n);
-    if (cutoff && (value < cutoff.score || (value === cutoff.score && n > cutoff.n))) continue;
+    if (value === -Infinity || (cutoff && (value < cutoff.score || (value === cutoff.score && n > cutoff.n)))) continue;
     top.push({ n, score: value });
     if (top.length === 2 * TOP) {
       top.sort(byScore).length = TOP;
@@ -508,6 +521,29 @@ function best(ids: number[], score: (n: number) => number) {
     }
   }
   return top.sort(byScore).slice(0, TOP);
+}
+
+/** Walk up to six loaded lists. Score each record once without storing their union. */
+async function softMatches(words: string[], postings: Posting[]) {
+  // An isolated digit in a code and two spellings of one word are not independent evidence.
+  const families = new Map<string, Posting>();
+  words.forEach((word, i) => {
+    if (word.length > 1) families.set(fold(word), postings[i]);
+  });
+  const terms = [...families.values()];
+  if (terms.length < 2) return [];
+  const seeds = terms.filter(rareTerm).sort((a, b) => a.df - b.df).slice(0, 6);
+  if (!seeds.length) return [];
+  const minimum = seeds.length === 1 && idf(seeds[0]) >= 5 ? 1 : 2;
+  if (minimum === postings.length) return []; // The strict intersection already has every such hit.
+  function* candidates() {
+    for (const [i, seed] of seeds.entries()) {
+      const earlier = seeds.slice(0, i);
+      for (const n of seed.all) if (!earlier.some((term) => term.field[n])) yield n;
+    }
+  }
+  const score = bm25f(terms, new Uint8Array(await bytes('len')), minimum);
+  return best(candidates(), score).map(({ n }) => n);
 }
 
 /** Preserve the order of exact aliases. Rank only within each remaining tier. */
@@ -548,12 +584,19 @@ export async function search(text: string): Promise<Results> {
   const cached = broad.get(text);
   if (cached) return copyResults(cached);
   const index = manifest;
-  // Expand the punctuated abbreviation before tokenization loses the dot in "Sec.".
-  const split = tokens(text.replace(/^\s*[Ss]ec\.\s+(?=\d)/, 'section '));
-  if (!split.length || yearOnly(text)) return { exact: [], all: [], missing: [] };
+  const spans = [...citationsIn(text)];
+  // Keep the full name for exact lookup. Expand "Sec." before tokenization loses its dot.
+  const words = (s: string) => tokens(s.replace(/^\s*[Ss]ec\.\s+(?=\d)/, 'section '));
+  const residual = withoutCitations(text, spans);
+  const name = words(text);
+  const split = (residual === text ? name : words(residual)).filter((word) => !STOP.has(word));
+  if (!split.length || yearOnly(text)) {
+    const { numbers } = await citedRecords(text, false, spans);
+    return { exact: numbers, all: numbers.slice(), missing: [] };
+  }
   const distinct = [...new Set(split)];
   const [cited, names, terms] = await Promise.all([
-    citedRecords(text), exactNames(split), Promise.all(distinct.map((word) => holding(word))),
+    citedRecords(text, false, spans), exactNames(name), Promise.all(distinct.map((word) => holding(word))),
   ]);
   const exact = [...new Set([...cited.numbers, ...names.ids.filter((n) => !names.hidden.has(n))])];
   const seen = new Set([...exact, ...names.hidden]);
@@ -585,11 +628,16 @@ export async function search(text: string): Promise<Results> {
     add(intersection(expanded), expanded, true);
     if (prefix.df && missing.includes(last)) missing.splice(missing.indexOf(last), 1);
   }
-  const content = terms.filter((_, i) => !STOP.has(distinct[i]));
-  const flags: Pick<Results, 'partial' | 'corrected'> = {};
-  if (count < 10 && content.length >= 3) {
+  const flags: Pick<Results, 'partial' | 'soft' | 'corrected'> = {};
+  if (count < 10 && terms.length >= 2) {
     const before = count;
-    add(quorum(content, split.length), content);
+    if (terms.length >= 3) add(quorum(terms, split.length), terms);
+    // Keep the short-query spelling guard. One unknown word can change the whole question.
+    if (count < 10 && (terms.length >= 4 || terms.every((term) => term.df))) {
+      const strong = count;
+      add(await softMatches(distinct, terms));
+      if (count > strong) flags.soft = true;
+    }
     if (count > before) flags.partial = true;
   }
   if (!count && missing.length) {
