@@ -1,6 +1,6 @@
 [project]
 name = "refspec"
-version = "0.1.0.dev33"
+version = "0.1.0.dev34"
 description = "Reference implementation and bindings for the Regulatory Evidence Framework"
 readme = "README.md"
 license = "Apache-2.0 AND MIT"
