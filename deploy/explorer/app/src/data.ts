@@ -528,12 +528,16 @@ async function softMatches(words: string[], postings: Posting[]) {
   // An isolated digit in a code and two spellings of one word are not independent evidence.
   const families = new Map<string, Posting>();
   words.forEach((word, i) => {
-    if (word.length > 1) families.set(fold(word), postings[i]);
+    if (word.length < 2) return;
+    const shortest = forms(word).reduce((a, b) => a.length <= b.length ? a : b);
+    families.set(shortest, postings[i]);
   });
   const terms = [...families.values()];
-  if (terms.length < 2) return [];
-  const seeds = terms.filter(rareTerm).sort((a, b) => a.df - b.df).slice(0, 6);
-  if (!seeds.length) return [];
+  const known = terms.filter((term) => term.df > 0);
+  if (known.length < 2) return [];
+  const seeds = known.filter(rareTerm).sort((a, b) => a.df - b.df).slice(0, 6);
+  // Missing words still count toward coverage, but rule out a lone rare seed.
+  if (!seeds.length || (seeds.length === 1 && postings.some((term) => !term.df))) return [];
   const minimum = seeds.length === 1 && idf(seeds[0]) >= 5 ? 1 : 2;
   if (minimum === postings.length) return []; // The strict intersection already has every such hit.
   function* candidates() {
@@ -589,7 +593,8 @@ export async function search(text: string): Promise<Results> {
   const words = (s: string) => tokens(s.replace(/^\s*[Ss]ec\.\s+(?=\d)/, 'section '));
   const residual = withoutCitations(text, spans);
   const name = words(text);
-  const split = (residual === text ? name : words(residual)).filter((word) => !STOP.has(word));
+  // A standalone word like “OR” can be a code. Only strip stop words in phrases.
+  const split = (residual === text ? name : words(residual)).filter((word) => name.length === 1 || !STOP.has(word));
   if (!split.length || yearOnly(text)) {
     const { numbers } = await citedRecords(text, false, spans);
     return { exact: numbers, all: numbers.slice(), missing: [] };

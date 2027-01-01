@@ -77,10 +77,16 @@ test('embedded citations lead, even when the exact record lacks the surrounding 
   assert.deepEqual(await citedRecords('71 Stat. 4', true), { numbers: [], ambiguous: true });
 });
 
-test('stop words do not veto a title, inflate coverage or become results by themselves', async (t) => {
-  const files = await index(t, { the: [3], of: [3], and: [3], safety: [1, 2], food: [1, 3] }, { '=the': 3, '=food and safety': 4 });
-  for (const q of ['the', 'of the and', 'the and the', 'how do I']) assert.deepEqual((await search(q)).all, []);
+test('stop words drop out of phrases but a single word can be an exact name or code', async (t) => {
+  const files = await index(t, { the: [3], of: [3], and: [3], safety: [1, 2], food: [1, 3] },
+    { '=the': 3, '=food and safety': 4, '=who': 5, '=or': 6, '=in': 7 });
+  for (const q of ['of the and', 'the and the', 'how do I']) assert.deepEqual((await search(q)).all, []);
   assert.deepEqual(files, []);
+  assert.deepEqual((await search('the')).exact, [3]);
+  assert.deepEqual((await search('of')).all, [3]);
+  assert.deepEqual((await search('WHO')).exact, [5]);
+  assert.deepEqual((await search('OR')).exact, [6]);
+  assert.deepEqual((await search('IN')).exact, [7]);
   assert.deepEqual(await search('what is the safety of food'), { exact: [], all: [1], missing: [] });
   assert.deepEqual((await search('food and safety')).all, [4, 1]);
   assert.deepEqual((await search('food and saf')).all, [1]);
@@ -140,10 +146,19 @@ test('only one very rare seed may stand alone and the fallback returns at most o
   assert.deepEqual((await search('ordinary unique additional')).all, []);
   assert.deepEqual((await search('amber jade quartz opal')).all, range(60));
   for (const q of ['zqxvj', 'ordinary qxzv', 'unique qxzv', 'unique qxzv qzvx', 'ordinary amber zqxvj',
-    'ordinary xxyyz qqvxx zqxvj', 'unique uniques quartz opal', 'unique 4 quartz opal']) {
+    'ordinary xxyyz qqvxx zqxvj', 'unique xxyyz qqvxx zqxvj', 'unique ordinary qqvxx zqxvj',
+    'ordinary amber qqvxx zqxvj', 'unique uniques quartz opal', 'unique 4 quartz opal']) {
     const result = await search(q);
     assert.deepEqual(result.all, [], q);
     assert.ok(!result.partial && !result.corrected, q);
+  }
+});
+
+test('an -es plural cannot corroborate its singular even when other rare seeds exist', async (t) => {
+  await index(t, { tax: range(10), branch: range(10), veto: range(10), maple: [10], cedar: [11] });
+  for (const pair of ['tax taxes', 'branch branches', 'veto vetoes']) {
+    assert.deepEqual((await search(pair + ' zqxvj yxxqz')).all, [], pair);
+    assert.deepEqual((await search(pair + ' maple cedar')).all, [], pair);
   }
 });
 
