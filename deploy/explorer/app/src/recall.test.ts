@@ -155,10 +155,45 @@ test('only one very rare seed may stand alone and the fallback returns at most o
 });
 
 test('an -es plural cannot corroborate its singular even when other rare seeds exist', async (t) => {
-  await index(t, { tax: range(10), branch: range(10), veto: range(10), maple: [10], cedar: [11] });
-  for (const pair of ['tax taxes', 'branch branches', 'veto vetoes']) {
-    assert.deepEqual((await search(pair + ' zqxvj yxxqz')).all, [], pair);
-    assert.deepEqual((await search(pair + ' maple cedar')).all, [], pair);
+  await index(t, {
+    tax: range(10), branch: range(10), veto: range(10),
+    buses: range(10), gases: range(10), viruses: range(10), statuses: range(10),
+    censuses: range(10), surpluses: range(10), irises: range(10), taxes: range(10),
+    maple: [10], cedar: [11],
+  });
+  const pairs: [string, string][] = [
+    ['tax', 'taxes'], ['taxe', 'taxes'], ['tax', 'taxe'], ['branch', 'branches'],
+    ['veto', 'vetoes'], ['veto', 'vetos'], ['bus', 'buses'], ['gas', 'gases'],
+    ['virus', 'viruses'], ['status', 'statuses'], ['census', 'censuses'],
+    ['surplus', 'surpluses'], ['iris', 'irises'],
+  ];
+  for (const [a, b] of pairs) {
+    for (const pair of [`${a} ${b}`, `${b} ${a}`]) {
+      assert.deepEqual((await search(pair + ' zqxvj yxxqz')).all, [], pair);
+      assert.deepEqual((await search(pair + ' maple cedar')).all, [], pair);
+    }
+  }
+});
+
+test('merging overlapping form families keeps the union of postings regardless of query order', async (t) => {
+  await index(t, {
+    veto: [1], vetoes: [0],
+    bus: [5], buse: [6],
+    maple: [0, 2, 5, 6], cedar: [3],
+    ordinary: range(95, 10), common: range(95, 10),
+    heroes: [4],
+  });
+  for (const q of ['veto vetos maple cedar', 'vetos veto maple cedar']) {
+    assert.deepEqual((await search(q)).all, [0], q);
+  }
+  for (const q of ['veto vetos zqxvj yxxqz', 'vetos veto zqxvj yxxqz']) {
+    assert.deepEqual((await search(q)).all, [], q);
+  }
+  for (const q of ['bus buses maple cedar', 'buses bus maple cedar']) {
+    assert.deepEqual((await search(q)).all, [5, 6], q);
+  }
+  for (const q of ['hero heros ordinary common', 'heros hero ordinary common']) {
+    assert.deepEqual((await search(q)).all, [4], q);
   }
 });
 

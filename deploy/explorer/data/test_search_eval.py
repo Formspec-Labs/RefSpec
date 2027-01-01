@@ -52,12 +52,12 @@ globalThis.fetch = async path => new Response(readFileSync(join(process.argv[1],
 await start();
 const results = {};
 for (const text of JSON.parse(readFileSync(0, 'utf8'))) {
-  const { exact, all, corrected, partial } = await search(text);
+  const { exact, all, corrected, partial, soft } = await search(text);
   const rows = await titles(all.slice(0, 60));
   results[text] = {
     keys: rows.map(t => manifest.lists[t.list].slug + '/' + t.local),
     count: all.length, exact: exact.length, unique: new Set(all).size,
-    parts: rows.map(t => t.part), corrected, partial,
+    parts: rows.map(t => t.part), corrected, partial, soft,
   };
 }
 console.log(JSON.stringify(results));
@@ -300,6 +300,7 @@ def test_gates_quorum_and_distinct_term_recovery(index):
             "orchard permit review zqvxx",
             "public health orchard zqvxx",
             "public health and orchard",
+            "public health and orchard zqvxx",
             "orchad",
             "orchard orchad",
             "orchad permit",
@@ -312,14 +313,20 @@ def test_gates_quorum_and_distinct_term_recovery(index):
     assert found["la"]["count"] == 0
     assert found["marine spi"]["keys"][0] == "fr-topic/preferred"
     assert not found["marine and zqvxx"]["keys"] and not found["marine spill zqvxx"]["keys"]
-    assert not found["marine spill zqvxx yxxqz"]["keys"]  # Two of four falls short of 60%.
+    soft = found["marine spill zqvxx yxxqz"]
+    # Two independent rare terms in a 4-word query recover via soft matches (below 60% quorum).
+    assert soft["partial"] and soft["soft"] and soft["exact"] == 0
+    assert set(soft["keys"]) == {"agency/alias", "agency/parent", "fr-topic/preferred", "fr-topic/long"}
     assert not found["spxll"]["keys"]  # One edit from spill, but only two shared bigrams.
     assert found["orchard permit review"]["count"] == 10
     assert "partial" not in found["orchard permit review"]
     partial = found["orchard permit review zqvxx"]
-    assert partial["partial"] and partial["exact"] == 0 and partial["count"] == 10
+    assert partial["partial"] and "soft" not in partial and partial["exact"] == 0 and partial["count"] == 10
     assert not found["public health orchard zqvxx"]["keys"]  # Three hits, but only one rare term.
-    assert not found["public health and orchard"]["keys"]  # A stopword cannot lower the rare-term threshold.
+    # Stop words drop out of phrases, so all three content words match strictly without partial fallback.
+    assert found["public health and orchard"]["keys"] == ["fr-topic/two-common"]
+    assert "partial" not in found["public health and orchard"]
+    assert not found["public health and orchard zqvxx"]["keys"]  # A stopword still cannot bypass the rare-term guard.
     assert found["orchad"]["count"] == 12 and found["orchad permit"]["count"] == 11
     assert found["orchad"]["corrected"] == "orchard" and found["orchad"]["exact"] == 0
     assert found["orchad permit"]["corrected"] == "orchard permit"

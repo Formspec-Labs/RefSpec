@@ -523,21 +523,52 @@ function best(ids: Iterable<number>, score: (n: number) => number) {
   return top.sort(byScore).slice(0, TOP);
 }
 
+function mergePostings(group: Posting[]): Posting {
+  const active = group.filter((term) => term.df > 0);
+  if (active.length <= 1) return active[0] ?? group[0];
+  const total = active.reduce((sum, term) => sum + term.df, 0);
+  const field: Record<number, number> = total > BROAD ? new Uint8Array(manifest.count) : Object.create(null);
+  const all: number[] = [];
+  for (const term of active) {
+    for (const n of term.all) {
+      const current = field[n] ?? 0;
+      const next = term.field[n];
+      if (!current) all.push(n);
+      if (next > current) field[n] = next;
+    }
+  }
+  return { all, field, df: all.length };
+}
+
 /** Walk up to six loaded lists. Score each record once without storing their union. */
 async function softMatches(words: string[], postings: Posting[]) {
-  // An isolated digit in a code and two spellings of one word are not independent evidence.
-  const families = new Map<string, Posting>();
+  // An isolated digit in a code and spellings whose forms() sets overlap are not independent evidence.
+  const parent = words.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const owner = new Map<string, number>();
   words.forEach((word, i) => {
     if (word.length < 2) return;
-    const shortest = forms(word).reduce((a, b) => a.length <= b.length ? a : b);
-    families.set(shortest, postings[i]);
+    for (const form of forms(word)) {
+      const seen = owner.get(form);
+      if (seen === undefined) owner.set(form, find(i));
+      else parent[find(seen)] = find(i);
+    }
   });
-  const terms = [...families.values()];
+  const groups = new Map<number, Posting[]>();
+  words.forEach((word, i) => {
+    if (word.length < 2) return;
+    const root = find(i);
+    const group = groups.get(root);
+    if (group) group.push(postings[i]);
+    else groups.set(root, [postings[i]]);
+  });
+  const terms = [...groups.values()].map(mergePostings);
   const known = terms.filter((term) => term.df > 0);
   if (known.length < 2) return [];
   const seeds = known.filter(rareTerm).sort((a, b) => a.df - b.df).slice(0, 6);
   // Missing words still count toward coverage, but rule out a lone rare seed.
-  if (!seeds.length || (seeds.length === 1 && postings.some((term) => !term.df))) return [];
+  const hasMissing = terms.some((term) => !term.df) || words.some((word, i) => word.length < 2 && !postings[i].df);
+  if (!seeds.length || (seeds.length === 1 && hasMissing)) return [];
   const minimum = seeds.length === 1 && idf(seeds[0]) >= 5 ? 1 : 2;
   if (minimum === postings.length) return []; // The strict intersection already has every such hit.
   function* candidates() {
