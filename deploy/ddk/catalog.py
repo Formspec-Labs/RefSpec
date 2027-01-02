@@ -1106,6 +1106,7 @@ def relationship(
     *,
     source_when=None,
     required=False,
+    id_suffix=None,
 ):
     def endpoint(name, fields):
         return {"dataset": name, "paths": [[{"field": f}] for f in fields.split()]}
@@ -1118,8 +1119,11 @@ def relationship(
         dest["when"] = dict(target_when)
     if peer:
         dest["catalog"] = peer
+    rel_id = f"urn:refspec:rel:{source}:{field.replace(' ', '-')}:{peer or 'local'}:{target}"
+    if id_suffix:
+        rel_id = f"{rel_id}:{id_suffix}"
     return {
-        "id": f"urn:refspec:rel:{source}:{field.replace(' ', '-')}:{peer or 'local'}:{target}",
+        "id": rel_id,
         "source": origin,
         "target": dest,
         "match": "equal",
@@ -1213,6 +1217,7 @@ def relationships(peer_catalogs=None):
         cardinality="one_to_many",
     )
     # Title 10 retains both current and repealed entries for sections 2891 and 2892.
+    # Mint `:current` URNs so adding `when` filters never mutates previously published join IDs in place.
     for source in ("usc-oracle-subsections", "usc-oracle-annual-sections", "law-code-sections"):
         yield relationship(
             source,
@@ -1222,6 +1227,7 @@ def relationships(peer_catalogs=None):
             "Find the current entry for this number at release 119-102. A reused number can refer to different text.",
             source_when={"field": "appendix", "equals": False} if source == "usc-oracle-annual-sections" else None,
             target_when={"field": "status", "equals": "current"},
+            id_suffix="current",
         )
     # A law can have many names and many sections. Resolve each to the law independently.
     for source, field, target, key, meaning in [

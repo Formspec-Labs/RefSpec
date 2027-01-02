@@ -341,6 +341,7 @@ def test_oracle_links_select_one_current_entry_and_exclude_annual_appendices():
     ]
     for link in links:
         source, target = link["source"], link["target"]
+        assert link["id"].endswith(":local:usc-oracle-sections:current")
         assert link["cardinality"] == "many_to_one"
         assert source["paths"] == target["paths"] == [[{"field": "title"}], [{"field": "section"}]]
         assert target["when"] == {"field": "status", "equals": "current"}

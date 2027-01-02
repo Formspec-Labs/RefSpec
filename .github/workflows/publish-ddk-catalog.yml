@@ -1,0 +1,156 @@
+name: Publish RefSpec DDK Catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the rehearsed catalog to public R2 and advance ddk-catalogs/refspec/current.json
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-refspec-ddk-catalog
+  cancel-in-progress: false
+
+jobs:
+  publish-ddk-catalog:
+    name: Rehearse and publish RefSpec DDK catalog
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up RefSpec and pinned inputs
+        uses: ./.github/actions/pinned-setup
+        with:
+          r2-access-key-id: ${{ secrets.REFSPEC_R2_ACCESS_KEY_ID }}
+          r2-secret-access-key: ${{ secrets.REFSPEC_R2_SECRET_ACCESS_KEY }}
+
+      - name: Restore DDK release and peer cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ddk-cache
+          key: refspec-ddk-cache-${{ hashFiles('deploy/ddk/peers.json', 'deploy/ddk/sources.py') }}
+          restore-keys: refspec-ddk-cache-
+
+      - name: Fetch live prior pointer and ETag immediately before rehearsal
+        id: prior
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/prior.json" <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+
+          out = Path(sys.argv[1])
+          url = "https://data.spicygov.ai/ddk-catalogs/refspec/current.json"
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "User-Agent": "RefSpec-DDK/1.0",
+                  "Cache-Control": "no-cache",
+                  "Accept-Encoding": "identity",
+              },
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  body = resp.read()
+                  etag = (resp.headers.get("ETag") or "").strip().strip('"')
+                  if not etag:
+                      raise SystemExit("Live pointer response omitted ETag header")
+                  out.write_bytes(body)
+                  release_id = json.loads(body).get("release_id", "")
+          except urllib.error.HTTPError as exc:
+              if exc.code == 404:
+                  etag = ""
+                  release_id = ""
+              else:
+                  raise
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"has_prior={'true' if etag else 'false'}\n")
+              fh.write(f"etag={etag}\n")
+              fh.write(f"release_id={release_id}\n")
+          print(f"Live prior release_id={release_id or 'absent'} etag={etag or 'absent'}")
+          PY
+
+      - name: Rehearse RefSpec DDK catalog build and verify gates
+        id: rehearse
+        working-directory: deploy/ddk
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ddk-cache"
+          ARGS=(--cache "$RUNNER_TEMP/ddk-cache" --output "$RUNNER_TEMP/ddk-rehearsal")
+          if [[ "${{ steps.prior.outputs.has_prior }}" == "true" ]]; then
+            ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "${{ steps.prior.outputs.etag }}")
+          fi
+          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}" \
+            | tee "$RUNNER_TEMP/rehearsal.json"
+          LOCK_SHA="$(jq -r '.lock' "$RUNNER_TEMP/rehearsal.json")"
+          RELEASE_ID="$(jq -r '.release' "$RUNNER_TEMP/rehearsal.json")"
+          REHEARSAL="$(jq -r '.rehearsal' "$RUNNER_TEMP/rehearsal.json")"
+          if [[ "$REHEARSAL" != "dry_run_accepted" || ! "$LOCK_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Rehearsal did not return dry_run_accepted with a valid lock SHA-256."
+            exit 1
+          fi
+          echo "lock_sha=${LOCK_SHA}" >> "$GITHUB_OUTPUT"
+          echo "release_id=${RELEASE_ID}" >> "$GITHUB_OUTPUT"
+          echo "### RefSpec DDK Rehearsal" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Candidate release: \`${RELEASE_ID}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Candidate lock: \`${LOCK_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Prior release: \`${{ steps.prior.outputs.release_id || 'absent' }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify required R2 write secrets before publish
+        if: inputs.publish == true
+        env:
+          HAS_KEY: ${{ secrets.R2_ACCESS_KEY_ID != '' }}
+          HAS_SECRET: ${{ secrets.R2_SECRET_ACCESS_KEY != '' }}
+          HAS_ENDPOINT: ${{ secrets.R2_ENDPOINT != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$HAS_KEY" != "true" || "$HAS_SECRET" != "true" || "$HAS_ENDPOINT" != "true" ]]; then
+            echo "::error::Missing R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, or R2_ENDPOINT secret."
+            exit 1
+          fi
+
+      - name: Publish rehearsed RefSpec DDK catalog to R2 and verify readback
+        if: inputs.publish == true
+        working-directory: deploy/ddk
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+        run: |
+          set -euo pipefail
+          unset SPICYGOV_RAW_ROOT R2_ALLOW_SHRINK R2_MIN_SIZE_RATIO
+          ARGS=(
+            --cache "$RUNNER_TEMP/ddk-cache"
+            --output "$RUNNER_TEMP/ddk-published"
+            --publish "${{ steps.rehearse.outputs.lock_sha }}"
+          )
+          if [[ "${{ steps.prior.outputs.has_prior }}" == "true" ]]; then
+            ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "${{ steps.prior.outputs.etag }}")
+          fi
+          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}" \
+            | tee "$RUNNER_TEMP/publish.json"
+          echo "- Published status: \`$(jq -r '.publication // "unknown"' "$RUNNER_TEMP/publish.json")\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload rehearsal and publication receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: refspec-ddk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/rehearsal.json
+            ${{ runner.temp }}/publish.json
+            ${{ runner.temp }}/ddk-published/publication.json
+          if-no-files-found: ignore
+          retention-days: 14
