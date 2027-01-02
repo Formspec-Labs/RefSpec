@@ -48,6 +48,7 @@ from publisher_discovery import (
 from publisher_discovery import (
     ROOT as DDK_ROOT,
 )
+from rulemaking_posture_tables import RULEMAKING_POSTURE_SCHEMAS, RULEMAKING_POSTURE_TERMS
 from sources import (
     PACK_ONLY,
     PEERS,
@@ -586,7 +587,7 @@ def test_registry_exports_never_pass_through_the_sealed_parquet(tmp_path, monkey
 
 
 def test_every_table_has_lookup_keys_and_typed_fields():
-    assert len(TABLES) == 56
+    assert len(TABLES) == 57
     keys = {(entry["dataset"], tuple(entry["fields"])) for entry in LOOKUPS}
     assert len(keys) == len(LOOKUPS)
     assert {name for name, _ in keys} == {name for name, _ in CONCEPT} == TABLES.keys()
@@ -732,7 +733,7 @@ def test_release(tmp_path, monkeypatch, caplog):
         row["extensions"][PUBLISHER_DISCOVERY_EXT] for row in projects if PUBLISHER_DISCOVERY_EXT in row["extensions"]
     ]
     records = {row["target"]["definition"]["object"]: row for row in discovery["records"]}
-    assert len(discovery["records"]) == 56 and records.keys() == TABLES.keys()
+    assert len(discovery["records"]) == 57 and records.keys() == TABLES.keys()
     for record in records.values():
         assert record["publishers"]
         assert all(set(publisher) == {"name", "url"} for publisher in record["publishers"])
@@ -1227,7 +1228,7 @@ def test_agency_registry_events_acyclicity_and_disjoint_check():
 
 def test_discovery_preserves_the_reviewed_d36_records_and_grant():
     for filename, expected_sha in (
-        ("refspec.discovery.json", "c2821fcd1645132c5f219c7cf3fd536e37ca2cb6e0c0e8fa8959cea8833407f6"),
+        ("refspec.discovery.json", "fe9bc1be834cf53f600c759665c01cd42351e98f08c67e07e4f8fd782a0d049f"),
         ("refspec.policy_grant.json", "4345d11ec627081e0df17eaecaa7ee7ecd1540e253138760dc7d663a1c02c9c9"),
     ):
         path = DDK_ROOT / filename
@@ -1266,6 +1267,8 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
             schema = pa.schema(refspec_catalog.SCHEMAS[name])
         elif name in civic_lists.CIVIC_SCHEMAS:
             schema = civic_lists.CIVIC_SCHEMAS[name]
+        elif name in RULEMAKING_POSTURE_SCHEMAS:
+            schema = RULEMAKING_POSTURE_SCHEMAS[name]
         else:
             cols = (table.keys.split() or ["id"]) + (["slug"] if name == ORG else [])
             schema = pa.schema([(key, pa.string()) for key in cols])
@@ -1314,13 +1317,13 @@ def test_all_reviewed_terms_match_d3_and_new_tables_require_review(tmp_path):
     assert held == {"atlas-concepts", "atlas-schemes", "atlas-labels", "atlas-relations"}
     for addition in expected["records"][40:]:
         name = addition["target"]["definition"]["object"]
-        if name not in COURTS_NOS_TERMS:
+        if name not in COURTS_NOS_TERMS and name not in RULEMAKING_POSTURE_TERMS:
             assert "terms" not in actual[addition["target"]["datasetId"]]
     for name in ("subject-headings", "civic-hub-policy-spine"):
         record = actual[f"urn:ddk:dataset:{name}"]
         assert record["cautions"]
         assert all(set(publisher) == {"name", "url"} for publisher in record["publishers"])
-    for name, expected_terms in COURTS_NOS_TERMS.items():
+    for name, expected_terms in (COURTS_NOS_TERMS | RULEMAKING_POSTURE_TERMS).items():
         assert actual[f"urn:ddk:dataset:{name}"]["terms"] == expected_terms
 
 

@@ -10,7 +10,7 @@ DISCOVERY = "urn:ddk:publisher:discovery"
 PROJECT = {"id": "urn:refspec:project:public", "version": "1.0.0"}
 ROOT = Path(__file__).parent
 # The 40 D36 records plus catalog additions. Only a new review can change terms or holds.
-REVIEW_SHA256 = "c2821fcd1645132c5f219c7cf3fd536e37ca2cb6e0c0e8fa8959cea8833407f6"
+REVIEW_SHA256 = "fe9bc1be834cf53f600c759665c01cd42351e98f08c67e07e4f8fd782a0d049f"
 
 
 def reviewed_discovery(root: Path) -> dict:

@@ -38,6 +38,19 @@ from publisher_discovery import (
     check_disclosure,
     dataset_target,
 )
+from rulemaking_posture_tables import (
+    RULEMAKING_POSTURE,
+    RULEMAKING_POSTURE_ATTRIBUTE_CONCEPTS,
+    RULEMAKING_POSTURE_CAUTIONS,
+    RULEMAKING_POSTURE_COLUMNS,
+    RULEMAKING_POSTURE_CONCEPTS,
+    RULEMAKING_POSTURE_DERIVED_TABLES,
+    RULEMAKING_POSTURE_LOOKUPS,
+    RULEMAKING_POSTURE_PUBLISHERS,
+    RULEMAKING_POSTURE_RELATIONSHIPS,
+    RULEMAKING_POSTURE_TABLES,
+    RULEMAKING_POSTURE_TERMS,
+)
 from sources import AGENT, BASE, PEERS, digest, inputs, peers, validate_related
 
 from refspec.civic.tables import SCHEMAS
@@ -681,6 +694,7 @@ TABLES = {
     ),
     **COUNTY_ROSTER_TABLES,
     **COURTS_NOS_TABLES,
+    **RULEMAKING_POSTURE_TABLES,
 }
 # Tables whose matches were made by models, not by a rule or a publisher.
 MODEL_TABLES = {
@@ -702,7 +716,7 @@ DERIVED_TABLES = (
     | MODEL_TABLES
     | {"naics-hierarchy", PROJECTION, "agency-registry-events"}
 )
-DERIVED_TABLES |= COURTS_NOS_DERIVED_TABLES
+DERIVED_TABLES |= COURTS_NOS_DERIVED_TABLES | RULEMAKING_POSTURE_DERIVED_TABLES
 PRESETS = [
     {
         "id": "epa",
@@ -810,7 +824,7 @@ LOOKUPS = [
         ("fr-topic-entity-links", "target_iri"),
     ]
 ]
-LOOKUPS += COUNTY_ROSTER_LOOKUPS + COURTS_NOS_LOOKUPS
+LOOKUPS += COUNTY_ROSTER_LOOKUPS + COURTS_NOS_LOOKUPS + RULEMAKING_POSTURE_LOOKUPS
 # DDK uses the first declared key to address a row. Keep law first because some laws lack a Table III key.
 IDENTITIES = [
     {
@@ -917,6 +931,7 @@ CONCEPT = {
     ("fr-topic-entity-links", "target_iri"): ATLAS_RESOURCE,
     **COUNTY_ROSTER_CONCEPTS,
     **COURTS_NOS_CONCEPTS,
+    **RULEMAKING_POSTURE_CONCEPTS,
 }
 ATTRIBUTE_CONCEPTS: set[str] = (
     {
@@ -929,6 +944,7 @@ ATTRIBUTE_CONCEPTS: set[str] = (
     }
     | COUNTY_ROSTER_ATTRIBUTE_CONCEPTS
     | COURTS_NOS_ATTRIBUTE_CONCEPTS
+    | RULEMAKING_POSTURE_ATTRIBUTE_CONCEPTS
 )
 
 
@@ -1049,6 +1065,7 @@ COLUMNS = {
     },
     **COUNTY_ROSTER_COLUMNS,
     **COURTS_NOS_COLUMNS,
+    **RULEMAKING_POSTURE_COLUMNS,
 }
 
 
@@ -1139,6 +1156,7 @@ def relationship(
 def relationships(peer_catalogs=None):
     yield from COUNTY_ROSTER_RELATIONSHIPS
     yield from COURTS_NOS_RELATIONSHIPS
+    yield from RULEMAKING_POSTURE_RELATIONSHIPS
     for field, meaning in [
         ("code", "Open the published industry code."),
         ("parent_code", "Open the code's immediate parent."),
@@ -1526,6 +1544,12 @@ GUIDANCE = {
         "Find citations printed for each nature-of-suit code.",
         "Only explicit citations on form JS-044 are included. Repeated citations within a field count once.",
     ),
+    RULEMAKING_POSTURE: (
+        "Check collector_type, oira_posture, cra_exempt, submit_target_kind, and portal_url before displaying comment counts or OIRA logs.",
+        AGENCY_SCOPE
+        + " EO 14215 (Feb. 18, 2025) affects independent agencies historically excluded under EO 12866 § 3(b). "
+        "Verify each notice's ADDRESSES section.",
+    ),
 }
 
 
@@ -1668,6 +1692,7 @@ PUBLISHERS = {
     "usc-titles": [LAWS[0]],
     **COUNTY_ROSTER_PUBLISHERS,
     **COURTS_NOS_PUBLISHERS,
+    **RULEMAKING_POSTURE_PUBLISHERS,
 }
 RULES = [
     {"name": "Office of the Federal Register (final rules)", "url": "https://www.federalregister.gov/documents/current"}
@@ -1787,6 +1812,7 @@ MATCHED_HEADINGS = {
 }
 CAUTIONS = {
     **COURTS_NOS_CAUTIONS,
+    **RULEMAKING_POSTURE_CAUTIONS,
     "omb-agency-codes": MATCHED_BY_ONE,
     "subject-headings": MATCHED_HEADINGS,
     "civic-hub-policy-spine": {
@@ -1833,11 +1859,12 @@ def _source_record(spec: dp.ExternalTableSpec) -> dict:
     record = {"target": dataset_target(spec)}
     caution = CAUTIONS.get(name, MATCHED_BY_MODELS if name in MODEL_TABLES else None)
     cautions = {"cautions": caution if isinstance(caution, list) else [caution]} if caution else {}
-    if name in COURTS_NOS_TERMS:
+    if name in COURTS_NOS_TERMS or name in RULEMAKING_POSTURE_TERMS:
+        terms = COURTS_NOS_TERMS[name] if name in COURTS_NOS_TERMS else RULEMAKING_POSTURE_TERMS[name]
         return {
             **record,
             "publishers": PUBLISHERS[name],
-            "terms": COURTS_NOS_TERMS[name],
+            "terms": terms,
             **cautions,
             **({"unknowns": COURTS_NOS_UNKNOWNS[name]} if name in COURTS_NOS_UNKNOWNS else {}),
         }

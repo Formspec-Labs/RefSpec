@@ -1,0 +1,1194 @@
+{
+  "viewManifestSha256": "sha256:33eff691dd5ca0157d68484c7d06f8d65761ece54114bd8b3d7e06d8d422559c",
+  "organizations": [
+    {
+      "resource_iri": "urn:ref:federal-register-agency:103",
+      "fr_id": 103,
+      "slug": "defense-department",
+      "name": "Defense Department",
+      "short_name": "DOD",
+      "parent": null,
+      "regulations_gov_codes": [
+        "DOD"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:116",
+      "fr_id": 116,
+      "slug": "drug-enforcement-administration",
+      "name": "Drug Enforcement Administration",
+      "short_name": "DEA",
+      "parent": "urn:ref:federal-register-agency:268",
+      "regulations_gov_codes": [
+        "DEA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:12",
+      "fr_id": 12,
+      "slug": "agriculture-department",
+      "name": "Agriculture Department",
+      "short_name": "USDA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "USDA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:126",
+      "fr_id": 126,
+      "slug": "education-department",
+      "name": "Education Department",
+      "short_name": "ED",
+      "parent": null,
+      "regulations_gov_codes": [
+        "ED"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:131",
+      "fr_id": 131,
+      "slug": "employee-benefits-security-administration",
+      "name": "Employee Benefits Security Administration",
+      "short_name": "EBSA",
+      "parent": "urn:ref:federal-register-agency:271",
+      "regulations_gov_codes": [
+        "EBSA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:136",
+      "fr_id": 136,
+      "slug": "energy-department",
+      "name": "Energy Department",
+      "short_name": "DOE",
+      "parent": null,
+      "regulations_gov_codes": [],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:142",
+      "fr_id": 142,
+      "slug": "engineers-corps",
+      "name": "Engineers Corps",
+      "short_name": "COE",
+      "parent": "urn:ref:federal-register-agency:103",
+      "regulations_gov_codes": [
+        "COE"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:145",
+      "fr_id": 145,
+      "slug": "environmental-protection-agency",
+      "name": "Environmental Protection Agency",
+      "short_name": "EPA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "EPA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:147",
+      "fr_id": 147,
+      "slug": "equal-employment-opportunity-commission",
+      "name": "Equal Employment Opportunity Commission",
+      "short_name": "EEOC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "EEOC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:149",
+      "fr_id": 149,
+      "slug": "executive-office-for-immigration-review",
+      "name": "Executive Office for Immigration Review",
+      "short_name": "EOIR",
+      "parent": "urn:ref:federal-register-agency:268",
+      "regulations_gov_codes": [
+        "EOIR"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:154",
+      "fr_id": 154,
+      "slug": "farm-credit-administration",
+      "name": "Farm Credit Administration",
+      "short_name": "FCA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FCA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:157",
+      "fr_id": 157,
+      "slug": "farm-service-agency",
+      "name": "Farm Service Agency",
+      "short_name": "FSA",
+      "parent": "urn:ref:federal-register-agency:12",
+      "regulations_gov_codes": [
+        "FSA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:159",
+      "fr_id": 159,
+      "slug": "federal-aviation-administration",
+      "name": "Federal Aviation Administration",
+      "short_name": "FAA",
+      "parent": "urn:ref:federal-register-agency:492",
+      "regulations_gov_codes": [
+        "FAA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:161",
+      "fr_id": 161,
+      "slug": "federal-communications-commission",
+      "name": "Federal Communications Commission",
+      "short_name": "FCC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FCC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:164",
+      "fr_id": 164,
+      "slug": "federal-deposit-insurance-corporation",
+      "name": "Federal Deposit Insurance Corporation",
+      "short_name": "FDIC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FDIC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:165",
+      "fr_id": 165,
+      "slug": "federal-election-commission",
+      "name": "Federal Election Commission",
+      "short_name": "FEC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FEC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:166",
+      "fr_id": 166,
+      "slug": "federal-emergency-management-agency",
+      "name": "Federal Emergency Management Agency",
+      "short_name": "FEMA",
+      "parent": "urn:ref:federal-register-agency:227",
+      "regulations_gov_codes": [
+        "FEMA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:167",
+      "fr_id": 167,
+      "slug": "federal-energy-regulatory-commission",
+      "name": "Federal Energy Regulatory Commission",
+      "short_name": "FERC",
+      "parent": "urn:ref:federal-register-agency:136",
+      "regulations_gov_codes": [
+        "FERC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:170",
+      "fr_id": 170,
+      "slug": "federal-highway-administration",
+      "name": "Federal Highway Administration",
+      "short_name": "FHWA",
+      "parent": "urn:ref:federal-register-agency:492",
+      "regulations_gov_codes": [
+        "FHWA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:174",
+      "fr_id": 174,
+      "slug": "federal-housing-finance-agency",
+      "name": "Federal Housing Finance Agency",
+      "short_name": "FHFA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FHFA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:178",
+      "fr_id": 178,
+      "slug": "federal-maritime-commission",
+      "name": "Federal Maritime Commission",
+      "short_name": "FMC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FMC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:18",
+      "fr_id": 18,
+      "slug": "alcohol-and-tobacco-tax-and-trade-bureau",
+      "name": "Alcohol and Tobacco Tax and Trade Bureau",
+      "short_name": "TTB",
+      "parent": "urn:ref:federal-register-agency:497",
+      "regulations_gov_codes": [
+        "TTB"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:181",
+      "fr_id": 181,
+      "slug": "federal-motor-carrier-safety-administration",
+      "name": "Federal Motor Carrier Safety Administration",
+      "short_name": "FMCSA",
+      "parent": "urn:ref:federal-register-agency:492",
+      "regulations_gov_codes": [
+        "FMCSA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:185",
+      "fr_id": 185,
+      "slug": "federal-railroad-administration",
+      "name": "Federal Railroad Administration",
+      "short_name": "FRA",
+      "parent": "urn:ref:federal-register-agency:492",
+      "regulations_gov_codes": [
+        "FRA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:188",
+      "fr_id": 188,
+      "slug": "federal-reserve-system",
+      "name": "Federal Reserve System",
+      "short_name": "FRS",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FRS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:19",
+      "fr_id": 19,
+      "slug": "alcohol-tobacco-firearms-and-explosives-bureau",
+      "name": "Alcohol, Tobacco, Firearms, and Explosives Bureau",
+      "short_name": "ATF",
+      "parent": "urn:ref:federal-register-agency:268",
+      "regulations_gov_codes": [
+        "ATF"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:192",
+      "fr_id": 192,
+      "slug": "federal-trade-commission",
+      "name": "Federal Trade Commission",
+      "short_name": "FTC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FTC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:193",
+      "fr_id": 193,
+      "slug": "federal-transit-administration",
+      "name": "Federal Transit Administration",
+      "short_name": "FTA",
+      "parent": "urn:ref:federal-register-agency:492",
+      "regulations_gov_codes": [
+        "FTA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:194",
+      "fr_id": 194,
+      "slug": "financial-crimes-enforcement-network",
+      "name": "Financial Crimes Enforcement Network",
+      "short_name": "TD",
+      "parent": "urn:ref:federal-register-agency:497",
+      "regulations_gov_codes": [
+        "FINCEN"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:197",
+      "fr_id": 197,
+      "slug": "fish-and-wildlife-service",
+      "name": "Fish and Wildlife Service",
+      "short_name": "FWS",
+      "parent": "urn:ref:federal-register-agency:253",
+      "regulations_gov_codes": [
+        "FWS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:199",
+      "fr_id": 199,
+      "slug": "food-and-drug-administration",
+      "name": "Food and Drug Administration",
+      "short_name": "FDA",
+      "parent": "urn:ref:federal-register-agency:221",
+      "regulations_gov_codes": [
+        "FDA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:200",
+      "fr_id": 200,
+      "slug": "food-and-nutrition-service",
+      "name": "Food and Nutrition Service",
+      "short_name": "FNS",
+      "parent": "urn:ref:federal-register-agency:12",
+      "regulations_gov_codes": [
+        "FNS"
+      ],
+      "current_successors": [
+        "urn:ref:federal-register-agency:625"
+      ]
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:201",
+      "fr_id": 201,
+      "slug": "food-safety-and-inspection-service",
+      "name": "Food Safety and Inspection Service",
+      "short_name": "FSIS",
+      "parent": "urn:ref:federal-register-agency:12",
+      "regulations_gov_codes": [
+        "FSIS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:203",
+      "fr_id": 203,
+      "slug": "foreign-assets-control-office",
+      "name": "Foreign Assets Control Office",
+      "short_name": "OFAC",
+      "parent": "urn:ref:federal-register-agency:497",
+      "regulations_gov_codes": [
+        "OFAC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:209",
+      "fr_id": 209,
+      "slug": "forest-service",
+      "name": "Forest Service",
+      "short_name": "FS",
+      "parent": "urn:ref:federal-register-agency:12",
+      "regulations_gov_codes": [
+        "FS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:210",
+      "fr_id": 210,
+      "slug": "general-services-administration",
+      "name": "General Services Administration",
+      "short_name": "GSA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "GSA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:215",
+      "fr_id": 215,
+      "slug": "government-ethics-office",
+      "name": "Government Ethics Office",
+      "short_name": "OGE",
+      "parent": null,
+      "regulations_gov_codes": [
+        "GEO"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:221",
+      "fr_id": 221,
+      "slug": "health-and-human-services-department",
+      "name": "Health and Human Services Department",
+      "short_name": "HHS",
+      "parent": null,
+      "regulations_gov_codes": [
+        "HHS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:227",
+      "fr_id": 227,
+      "slug": "homeland-security-department",
+      "name": "Homeland Security Department",
+      "short_name": "DHS",
+      "parent": null,
+      "regulations_gov_codes": [
+        "DHS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:228",
+      "fr_id": 228,
+      "slug": "housing-and-urban-development-department",
+      "name": "Housing and Urban Development Department",
+      "short_name": "HUD",
+      "parent": null,
+      "regulations_gov_codes": [
+        "HUD"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:23",
+      "fr_id": 23,
+      "slug": "antitrust-division",
+      "name": "Antitrust Division",
+      "short_name": "ANTITRUST",
+      "parent": "urn:ref:federal-register-agency:268",
+      "regulations_gov_codes": [
+        "ATR"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:234",
+      "fr_id": 234,
+      "slug": "indian-affairs-bureau",
+      "name": "Indian Affairs Bureau",
+      "short_name": "BIA",
+      "parent": "urn:ref:federal-register-agency:253",
+      "regulations_gov_codes": [
+        "BIA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:241",
+      "fr_id": 241,
+      "slug": "industry-and-security-bureau",
+      "name": "Industry and Security Bureau",
+      "short_name": "BIS",
+      "parent": "urn:ref:federal-register-agency:54",
+      "regulations_gov_codes": [
+        "BIS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:253",
+      "fr_id": 253,
+      "slug": "interior-department",
+      "name": "Interior Department",
+      "short_name": "DOI",
+      "parent": null,
+      "regulations_gov_codes": [
+        "DOI"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:254",
+      "fr_id": 254,
+      "slug": "internal-revenue-service",
+      "name": "Internal Revenue Service",
+      "short_name": "IRS",
+      "parent": "urn:ref:federal-register-agency:497",
+      "regulations_gov_codes": [
+        "IRS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:261",
+      "fr_id": 261,
+      "slug": "international-trade-administration",
+      "name": "International Trade Administration",
+      "short_name": "ITA",
+      "parent": "urn:ref:federal-register-agency:54",
+      "regulations_gov_codes": [
+        "ITA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:262",
+      "fr_id": 262,
+      "slug": "international-trade-commission",
+      "name": "International Trade Commission",
+      "short_name": "ITC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "ITC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:268",
+      "fr_id": 268,
+      "slug": "justice-department",
+      "name": "Justice Department",
+      "short_name": "DOJ",
+      "parent": null,
+      "regulations_gov_codes": [
+        "DOJ"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:271",
+      "fr_id": 271,
+      "slug": "labor-department",
+      "name": "Labor Department",
+      "short_name": "DOL",
+      "parent": null,
+      "regulations_gov_codes": [],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:275",
+      "fr_id": 275,
+      "slug": "land-management-bureau",
+      "name": "Land Management Bureau",
+      "short_name": "BLM",
+      "parent": "urn:ref:federal-register-agency:253",
+      "regulations_gov_codes": [
+        "BLM"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:280",
+      "fr_id": 280,
+      "slug": "management-and-budget-office",
+      "name": "Management and Budget Office",
+      "short_name": "OMB",
+      "parent": null,
+      "regulations_gov_codes": [
+        "OMB"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:288",
+      "fr_id": 288,
+      "slug": "mine-safety-and-health-administration",
+      "name": "Mine Safety and Health Administration",
+      "short_name": "MSHA",
+      "parent": "urn:ref:federal-register-agency:271",
+      "regulations_gov_codes": [
+        "MSHA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:304",
+      "fr_id": 304,
+      "slug": "national-archives-and-records-administration",
+      "name": "National Archives and Records Administration",
+      "short_name": "NARA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "NARA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:335",
+      "fr_id": 335,
+      "slug": "national-credit-union-administration",
+      "name": "National Credit Union Administration",
+      "short_name": "NCUA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "NCUA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:345",
+      "fr_id": 345,
+      "slug": "national-highway-traffic-safety-administration",
+      "name": "National Highway Traffic Safety Administration",
+      "short_name": "NHTSA",
+      "parent": "urn:ref:federal-register-agency:492",
+      "regulations_gov_codes": [
+        "NHTSA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:353",
+      "fr_id": 353,
+      "slug": "national-institutes-of-health",
+      "name": "National Institutes of Health",
+      "short_name": "NIH",
+      "parent": "urn:ref:federal-register-agency:221",
+      "regulations_gov_codes": [
+        "NIH"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:355",
+      "fr_id": 355,
+      "slug": "national-labor-relations-board",
+      "name": "National Labor Relations Board",
+      "short_name": "NLRB",
+      "parent": null,
+      "regulations_gov_codes": [
+        "NLRB"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:361",
+      "fr_id": 361,
+      "slug": "national-oceanic-and-atmospheric-administration",
+      "name": "National Oceanic and Atmospheric Administration",
+      "short_name": "NOAA",
+      "parent": "urn:ref:federal-register-agency:54",
+      "regulations_gov_codes": [
+        "NOAA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:362",
+      "fr_id": 362,
+      "slug": "national-park-service",
+      "name": "National Park Service",
+      "short_name": "NPS",
+      "parent": "urn:ref:federal-register-agency:253",
+      "regulations_gov_codes": [
+        "NPS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:366",
+      "fr_id": 366,
+      "slug": "national-science-foundation",
+      "name": "National Science Foundation",
+      "short_name": "NSF",
+      "parent": null,
+      "regulations_gov_codes": [
+        "NSF"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:374",
+      "fr_id": 374,
+      "slug": "national-transportation-safety-board",
+      "name": "National Transportation Safety Board",
+      "short_name": "NTSB",
+      "parent": null,
+      "regulations_gov_codes": [
+        "NTSB"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:383",
+      "fr_id": 383,
+      "slug": "nuclear-regulatory-commission",
+      "name": "Nuclear Regulatory Commission",
+      "short_name": "NRC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "NRC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:386",
+      "fr_id": 386,
+      "slug": "occupational-safety-and-health-administration",
+      "name": "Occupational Safety and Health Administration",
+      "short_name": "OSHA",
+      "parent": "urn:ref:federal-register-agency:271",
+      "regulations_gov_codes": [
+        "OSHA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:402",
+      "fr_id": 402,
+      "slug": "patent-and-trademark-office",
+      "name": "Patent and Trademark Office",
+      "short_name": "PTO",
+      "parent": "urn:ref:federal-register-agency:54",
+      "regulations_gov_codes": [
+        "PTO"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:406",
+      "fr_id": 406,
+      "slug": "personnel-management-office",
+      "name": "Personnel Management Office",
+      "short_name": "OPM",
+      "parent": null,
+      "regulations_gov_codes": [
+        "OPM"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:408",
+      "fr_id": 408,
+      "slug": "pipeline-and-hazardous-materials-safety-administration",
+      "name": "Pipeline and Hazardous Materials Safety Administration",
+      "short_name": "PHMSA",
+      "parent": "urn:ref:federal-register-agency:492",
+      "regulations_gov_codes": [
+        "PHMSA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:409",
+      "fr_id": 409,
+      "slug": "postal-regulatory-commission",
+      "name": "Postal Regulatory Commission",
+      "short_name": "PRC",
+      "parent": null,
+      "regulations_gov_codes": [],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:410",
+      "fr_id": 410,
+      "slug": "postal-service",
+      "name": "Postal Service",
+      "short_name": "USPS",
+      "parent": null,
+      "regulations_gov_codes": [
+        "USPS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:44",
+      "fr_id": 44,
+      "slug": "centers-for-disease-control-and-prevention",
+      "name": "Centers for Disease Control and Prevention",
+      "short_name": "CDC",
+      "parent": "urn:ref:federal-register-agency:221",
+      "regulations_gov_codes": [
+        "CDC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:446",
+      "fr_id": 446,
+      "slug": "reclamation-bureau",
+      "name": "Reclamation Bureau",
+      "short_name": "BOR",
+      "parent": "urn:ref:federal-register-agency:253",
+      "regulations_gov_codes": [
+        "BOR"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:45",
+      "fr_id": 45,
+      "slug": "centers-for-medicare-medicaid-services",
+      "name": "Centers for Medicare & Medicaid Services",
+      "short_name": "CMS",
+      "parent": "urn:ref:federal-register-agency:221",
+      "regulations_gov_codes": [
+        "CMS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:454",
+      "fr_id": 454,
+      "slug": "risk-management-agency",
+      "name": "Risk Management Agency",
+      "short_name": "RMA",
+      "parent": "urn:ref:federal-register-agency:12",
+      "regulations_gov_codes": [
+        "RMA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:466",
+      "fr_id": 466,
+      "slug": "securities-and-exchange-commission",
+      "name": "Securities and Exchange Commission",
+      "short_name": "SEC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "SEC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:468",
+      "fr_id": 468,
+      "slug": "small-business-administration",
+      "name": "Small Business Administration",
+      "short_name": "SBA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "SBA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:470",
+      "fr_id": 470,
+      "slug": "social-security-administration",
+      "name": "Social Security Administration",
+      "short_name": "SSA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "SSA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:476",
+      "fr_id": 476,
+      "slug": "state-department",
+      "name": "State Department",
+      "short_name": "DOS",
+      "parent": null,
+      "regulations_gov_codes": [
+        "DOS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:481",
+      "fr_id": 481,
+      "slug": "surface-transportation-board",
+      "name": "Surface Transportation Board",
+      "short_name": "STB",
+      "parent": null,
+      "regulations_gov_codes": [
+        "STB"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:491",
+      "fr_id": 491,
+      "slug": "trade-representative-office-of-united-states",
+      "name": "Trade Representative, Office of United States",
+      "short_name": "USTR",
+      "parent": null,
+      "regulations_gov_codes": [
+        "USTR"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:492",
+      "fr_id": 492,
+      "slug": "transportation-department",
+      "name": "Transportation Department",
+      "short_name": "DOT",
+      "parent": null,
+      "regulations_gov_codes": [
+        "DOT"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:494",
+      "fr_id": 494,
+      "slug": "transportation-security-administration",
+      "name": "Transportation Security Administration",
+      "short_name": "TSA",
+      "parent": "urn:ref:federal-register-agency:227",
+      "regulations_gov_codes": [
+        "TSA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:497",
+      "fr_id": 497,
+      "slug": "treasury-department",
+      "name": "Treasury Department",
+      "short_name": "TREAS",
+      "parent": null,
+      "regulations_gov_codes": [
+        "TREAS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:499",
+      "fr_id": 499,
+      "slug": "u-s-citizenship-and-immigration-services",
+      "name": "U.S. Citizenship and Immigration Services",
+      "short_name": "USCIS",
+      "parent": "urn:ref:federal-register-agency:227",
+      "regulations_gov_codes": [
+        "USCIS"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:501",
+      "fr_id": 501,
+      "slug": "u-s-customs-and-border-protection",
+      "name": "U.S. Customs and Border Protection",
+      "short_name": "USCBP",
+      "parent": "urn:ref:federal-register-agency:227",
+      "regulations_gov_codes": [
+        "USCBP"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:515",
+      "fr_id": 515,
+      "slug": "united-states-sentencing-commission",
+      "name": "United States Sentencing Commission",
+      "short_name": "USSC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "USSC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:520",
+      "fr_id": 520,
+      "slug": "veterans-affairs-department",
+      "name": "Veterans Affairs Department",
+      "short_name": "VA",
+      "parent": null,
+      "regulations_gov_codes": [
+        "VA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:524",
+      "fr_id": 524,
+      "slug": "wage-and-hour-division",
+      "name": "Wage and Hour Division",
+      "short_name": "WHD",
+      "parent": "urn:ref:federal-register-agency:271",
+      "regulations_gov_codes": [
+        "WHD"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:53",
+      "fr_id": 53,
+      "slug": "coast-guard",
+      "name": "Coast Guard",
+      "short_name": "USCG",
+      "parent": "urn:ref:federal-register-agency:227",
+      "regulations_gov_codes": [
+        "USCG"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:539",
+      "fr_id": 539,
+      "slug": "federal-acquisition-regulation-system",
+      "name": "Federal Acquisition Regulation System",
+      "short_name": "FAR",
+      "parent": null,
+      "regulations_gov_codes": [
+        "FAR"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:54",
+      "fr_id": 54,
+      "slug": "commerce-department",
+      "name": "Commerce Department",
+      "short_name": "DOC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "DOC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:573",
+      "fr_id": 573,
+      "slug": "consumer-financial-protection-bureau",
+      "name": "Consumer Financial Protection Bureau",
+      "short_name": "CFPB",
+      "parent": null,
+      "regulations_gov_codes": [
+        "CFPB"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:575",
+      "fr_id": 575,
+      "slug": "ocean-energy-management-bureau",
+      "name": "Ocean Energy Management Bureau",
+      "short_name": "BOEM",
+      "parent": "urn:ref:federal-register-agency:253",
+      "regulations_gov_codes": [
+        "BOEM"
+      ],
+      "current_successors": [
+        "urn:ref:federal-register-agency:627"
+      ]
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:576",
+      "fr_id": 576,
+      "slug": "safety-and-environmental-enforcement-bureau",
+      "name": "Safety and Environmental Enforcement Bureau",
+      "short_name": "BSEE",
+      "parent": "urn:ref:federal-register-agency:253",
+      "regulations_gov_codes": [
+        "BSEE"
+      ],
+      "current_successors": [
+        "urn:ref:federal-register-agency:627"
+      ]
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:625",
+      "fr_id": 625,
+      "slug": "food-and-nutrition-administration",
+      "name": "Food and Nutrition Administration",
+      "short_name": "FNA",
+      "parent": "urn:ref:federal-register-agency:12",
+      "regulations_gov_codes": [
+        "FNA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:627",
+      "fr_id": 627,
+      "slug": "marine-minerals-administration",
+      "name": "Marine Minerals Administration",
+      "short_name": "MMA",
+      "parent": "urn:ref:federal-register-agency:253",
+      "regulations_gov_codes": [
+        "MMA"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:77",
+      "fr_id": 77,
+      "slug": "commodity-futures-trading-commission",
+      "name": "Commodity Futures Trading Commission",
+      "short_name": "CFTC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "CFTC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:80",
+      "fr_id": 80,
+      "slug": "comptroller-of-the-currency",
+      "name": "Comptroller of the Currency",
+      "short_name": "OCC",
+      "parent": "urn:ref:federal-register-agency:497",
+      "regulations_gov_codes": [
+        "OCC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:84",
+      "fr_id": 84,
+      "slug": "consumer-product-safety-commission",
+      "name": "Consumer Product Safety Commission",
+      "short_name": "CPSC",
+      "parent": null,
+      "regulations_gov_codes": [
+        "CPSC"
+      ],
+      "current_successors": []
+    },
+    {
+      "resource_iri": "urn:ref:federal-register-agency:97",
+      "fr_id": 97,
+      "slug": "defense-acquisition-regulations-system",
+      "name": "Defense Acquisition Regulations System",
+      "short_name": "DARS",
+      "parent": "urn:ref:federal-register-agency:103",
+      "regulations_gov_codes": [
+        "DARS"
+      ],
+      "current_successors": []
+    }
+  ],
+  "components": [
+    {
+      "resource_iri": "urn:ref:federal-hierarchy-org:500044551",
+      "name": "Cybersecurity and Infrastructure Security Agency",
+      "regulations_gov_code": "CISA",
+      "parent": "urn:ref:federal-register-agency:227",
+      "former_name": "National Protection and Programs Directorate",
+      "renamed_on": "2018-11-16",
+      "alias_id": "alias:cybersecurity-and-infrastructure-security-agency",
+      "source_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title6/html/USCODE-2024-title6-chap1-subchapXVIII-partA-sec652.htm",
+      "source_sha256": "sha256:7805546da7b8bac4091a88a962c8e56b6138eade6203db25a54e44493f595283"
+    }
+  ]
+}
