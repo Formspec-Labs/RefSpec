@@ -88,18 +88,25 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ddk-cache"
-          ARGS=(--cache "$RUNNER_TEMP/ddk-cache" --output "$RUNNER_TEMP/ddk-rehearsal")
+          rm -f "$RUNNER_TEMP/rehearsal.json"
+          ARGS=(
+            --cache "$RUNNER_TEMP/ddk-cache"
+            --output "$RUNNER_TEMP/ddk-rehearsal"
+            --json-out "$RUNNER_TEMP/rehearsal.json"
+          )
           if [[ "${{ steps.prior.outputs.has_prior }}" == "true" ]]; then
             ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "${{ steps.prior.outputs.etag }}")
           fi
-          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}" \
-            | tee "$RUNNER_TEMP/rehearsal.log"
-          tail -n 1 "$RUNNER_TEMP/rehearsal.log" > "$RUNNER_TEMP/rehearsal.json"
-          LOCK_SHA="$(jq -r '.lock' "$RUNNER_TEMP/rehearsal.json")"
-          RELEASE_ID="$(jq -r '.release' "$RUNNER_TEMP/rehearsal.json")"
-          REHEARSAL="$(jq -r '.rehearsal' "$RUNNER_TEMP/rehearsal.json")"
-          if [[ "$REHEARSAL" != "dry_run_accepted" || ! "$LOCK_SHA" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Rehearsal did not return dry_run_accepted with a valid lock SHA-256."
+          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}"
+          if [[ ! -s "$RUNNER_TEMP/rehearsal.json" ]] || ! jq -e 'type == "object"' "$RUNNER_TEMP/rehearsal.json" >/dev/null 2>&1; then
+            echo "::error::publish.py did not write a valid JSON object to rehearsal.json."
+            exit 1
+          fi
+          LOCK_SHA="$(jq -r '.lock // ""' "$RUNNER_TEMP/rehearsal.json")"
+          RELEASE_ID="$(jq -r '.release // ""' "$RUNNER_TEMP/rehearsal.json")"
+          REHEARSAL="$(jq -r '.rehearsal // ""' "$RUNNER_TEMP/rehearsal.json")"
+          if [[ "$REHEARSAL" != "dry_run_accepted" || ! "$LOCK_SHA" =~ ^[0-9a-f]{64}$ || -z "$RELEASE_ID" ]]; then
+            echo "::error::Rehearsal did not return dry_run_accepted with a valid lock SHA-256 and release ID."
             exit 1
           fi
           echo "lock_sha=${LOCK_SHA}" >> "$GITHUB_OUTPUT"
@@ -132,18 +139,28 @@ jobs:
         run: |
           set -euo pipefail
           unset SPICYGOV_RAW_ROOT R2_ALLOW_SHRINK R2_MIN_SIZE_RATIO
+          rm -f "$RUNNER_TEMP/publish.json"
           ARGS=(
             --cache "$RUNNER_TEMP/ddk-cache"
             --output "$RUNNER_TEMP/ddk-published"
             --publish "${{ steps.rehearse.outputs.lock_sha }}"
+            --json-out "$RUNNER_TEMP/publish.json"
           )
           if [[ "${{ steps.prior.outputs.has_prior }}" == "true" ]]; then
             ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "${{ steps.prior.outputs.etag }}")
           fi
-          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}" \
-            | tee "$RUNNER_TEMP/publish.log"
-          tail -n 1 "$RUNNER_TEMP/publish.log" > "$RUNNER_TEMP/publish.json"
-          echo "- Published status: \`$(jq -r '.publication // "unknown"' "$RUNNER_TEMP/publish.json")\`" >> "$GITHUB_STEP_SUMMARY"
+          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}"
+          if [[ ! -s "$RUNNER_TEMP/publish.json" ]] || ! jq -e 'type == "object"' "$RUNNER_TEMP/publish.json" >/dev/null 2>&1; then
+            echo "::error::publish.py did not write a valid JSON object to publish.json."
+            exit 1
+          fi
+          PUBLISHED_STATUS="$(jq -r '.publication // ""' "$RUNNER_TEMP/publish.json")"
+          PUBLISHED_RELEASE="$(jq -r '.release // ""' "$RUNNER_TEMP/publish.json")"
+          if [[ "$PUBLISHED_RELEASE" != "${{ steps.rehearse.outputs.release_id }}" || ( "$PUBLISHED_STATUS" != "published_public_readback" && "$PUBLISHED_STATUS" != "already_published_public_readback" ) ]]; then
+            echo "::error::Publication did not return a readback-verified status for the rehearsed release (status='${PUBLISHED_STATUS}', release='${PUBLISHED_RELEASE}')."
+            exit 1
+          fi
+          echo "- Published status: \`${PUBLISHED_STATUS}\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload rehearsal and publication receipts
         if: always()

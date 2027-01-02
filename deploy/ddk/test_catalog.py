@@ -9,9 +9,11 @@ from collections import defaultdict
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 
 import catalog as refspec_catalog
 import civic_lists
+import publish as refspec_publish
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
@@ -1364,3 +1366,139 @@ def test_d36_refuses_a_missing_target_changed_identity_and_withheld_extension(tm
     assert DISCOVERY not in row["extensions"]
     with pytest.raises(ValueError, match="discovery grant"):
         check_disclosure(tmp_path, data)
+
+
+def test_publish_main_isolates_stdout_and_writes_rehearsal_json_out(tmp_path, monkeypatch, capsys):
+    lock_sha = "e" * 64
+    release_id = "9" * 64
+    fake_bundle = SimpleNamespace(
+        plan="plan",
+        destination="dest",
+        release_id=release_id,
+        lock_sha256=lock_sha,
+    )
+
+    def fake_build(cache, out, prior, expected):
+        print("  779 popular names point nowhere in the source and are left out")
+        print("  741 laws found by page, 9 misprinted law numbers set right, 1,064 other parts cited")
+        return fake_bundle, {}
+
+    def fake_dry_run(*args, **kwargs):
+        print("diagnostic dry-run message")
+        return {"status": "dry_run_accepted"}
+
+    monkeypatch.setattr(refspec_publish, "build", fake_build)
+    monkeypatch.setattr(refspec_publish.dp, "dry_run_remote_publication", fake_dry_run)
+
+    json_out = tmp_path / "receipts" / "rehearsal.json"
+    refspec_publish.main(
+        [
+            "--cache",
+            str(tmp_path / "cache"),
+            "--output",
+            str(tmp_path / "out"),
+            "--json-out",
+            str(json_out),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    assert "741 laws found by page" not in captured.out
+    assert "741 laws found by page" in captured.err
+    assert "diagnostic dry-run message" in captured.err
+    expected = {"release": release_id, "lock": lock_sha, "rehearsal": "dry_run_accepted"}
+    assert json.loads(captured.out) == expected
+    assert json.loads(json_out.read_text(encoding="utf-8")) == expected
+
+
+def test_publish_main_publish_mode_routes_diagnostics_and_fails_closed(tmp_path, monkeypatch, capsys):
+    lock_sha = "a" * 64
+    release_id = "b" * 64
+    fake_bundle = SimpleNamespace(
+        plan="plan",
+        destination="dest",
+        release_id=release_id,
+        lock_sha256=lock_sha,
+    )
+
+    def fake_build(cache, out, prior, expected):
+        print("  741 laws found by page, 9 misprinted law numbers set right, 1,064 other parts cited")
+        return fake_bundle, {}
+
+    def fake_dry_run(*args, **kwargs):
+        return {"status": "dry_run_accepted"}
+
+    class FakeR2:
+        def __init__(self):
+            print("r2 init diagnostic")
+
+    def fake_stage_data(store, paths):
+        print("stage data diagnostic")
+
+    def fake_publish(*args, **kwargs):
+        print("publish readback diagnostic")
+        return {
+            "status": "published_public_readback",
+            "readback": {
+                "release_id": release_id,
+                "lock_sha256": lock_sha,
+                "etag": "etag-1",
+                "catalog_artifacts": ["current.json"],
+            },
+            "parquet_referenced": 56,
+        }
+
+    monkeypatch.setattr(refspec_publish, "build", fake_build)
+    monkeypatch.setattr(refspec_publish.dp, "dry_run_remote_publication", fake_dry_run)
+    monkeypatch.setattr(refspec_publish, "R2", FakeR2)
+    monkeypatch.setattr(refspec_publish, "stage_data", fake_stage_data)
+    monkeypatch.setattr(refspec_publish.dp, "publish_and_verify_remote_publication", fake_publish)
+
+    json_out = tmp_path / "publish.json"
+    out_dir = tmp_path / "published-out"
+    refspec_publish.main(
+        [
+            "--cache",
+            str(tmp_path / "cache"),
+            "--output",
+            str(out_dir),
+            "--publish",
+            lock_sha,
+            "--json-out",
+            str(json_out),
+        ]
+    )
+
+    captured = capsys.readouterr()
+    lines = captured.out.splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[0]) == {"release": release_id, "lock": lock_sha, "rehearsal": "dry_run_accepted"}
+    assert json.loads(lines[1]) == {"release": release_id, "publication": "published_public_readback"}
+    assert "741 laws found by page" in captured.err
+    assert "r2 init diagnostic" in captured.err
+    assert "stage data diagnostic" in captured.err
+    assert "publish readback diagnostic" in captured.err
+    assert json.loads(json_out.read_text(encoding="utf-8")) == {
+        "release": release_id,
+        "publication": "published_public_readback",
+    }
+    assert json.loads((out_dir / "publication.json").read_text(encoding="utf-8"))["status"] == (
+        "published_public_readback"
+    )
+
+    # Negative control: mismatched --publish lock fails before writing --json-out.
+    bad_json_out = tmp_path / "bad-publish.json"
+    with pytest.raises(ValueError, match="exact rehearsed release"):
+        refspec_publish.main(
+            [
+                "--cache",
+                str(tmp_path / "cache"),
+                "--output",
+                str(tmp_path / "bad-out"),
+                "--publish",
+                "f" * 64,
+                "--json-out",
+                str(bad_json_out),
+            ]
+        )
+    assert not bad_json_out.exists()
