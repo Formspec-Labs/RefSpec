@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 from contextlib import redirect_stdout
 from hashlib import sha256
 from pathlib import Path
@@ -95,6 +96,20 @@ def publication_summary(receipt):
     }
 
 
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    target = path.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(payload) + "\n")
+        os.replace(tmp_path, target)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
@@ -129,7 +144,7 @@ def main(argv=None):
         )
     summary = {"release": bundle.release_id, "lock": bundle.lock_sha256, "rehearsal": dry["status"]}
     print(json.dumps(summary), flush=True)
-    if args.publish:
+    if args.publish is not None:
         if args.publish != bundle.lock_sha256 or dry["status"] != "dry_run_accepted":
             raise ValueError("Publish the exact rehearsed release only")
         with redirect_stdout(sys.stderr):
@@ -146,9 +161,7 @@ def main(argv=None):
         summary = {"release": bundle.release_id, "publication": receipt["status"]}
         print(json.dumps(summary), flush=True)
     if args.json_out:
-        json_out = args.json_out.resolve()
-        json_out.parent.mkdir(parents=True, exist_ok=True)
-        json_out.write_text(json.dumps(summary) + "\n", encoding="utf-8")
+        _write_json_atomic(args.json_out, summary)
 
 
 if __name__ == "__main__":

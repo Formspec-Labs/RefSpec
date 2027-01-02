@@ -1438,14 +1438,14 @@ def test_publish_main_publish_mode_routes_diagnostics_and_fails_closed(tmp_path,
     def fake_publish(*args, **kwargs):
         print("publish readback diagnostic")
         return {
-            "status": "published_public_readback",
+            "status": "committed",
             "readback": {
                 "release_id": release_id,
                 "lock_sha256": lock_sha,
                 "etag": "etag-1",
                 "catalog_artifacts": ["current.json"],
             },
-            "parquet_referenced": 56,
+            "parquet_referenced": ["ddk-catalogs/refspec/data/example.parquet"],
         }
 
     monkeypatch.setattr(refspec_publish, "build", fake_build)
@@ -1473,32 +1473,67 @@ def test_publish_main_publish_mode_routes_diagnostics_and_fails_closed(tmp_path,
     lines = captured.out.splitlines()
     assert len(lines) == 2
     assert json.loads(lines[0]) == {"release": release_id, "lock": lock_sha, "rehearsal": "dry_run_accepted"}
-    assert json.loads(lines[1]) == {"release": release_id, "publication": "published_public_readback"}
+    assert json.loads(lines[1]) == {"release": release_id, "publication": "committed"}
     assert "741 laws found by page" in captured.err
     assert "r2 init diagnostic" in captured.err
     assert "stage data diagnostic" in captured.err
     assert "publish readback diagnostic" in captured.err
     assert json.loads(json_out.read_text(encoding="utf-8")) == {
         "release": release_id,
-        "publication": "published_public_readback",
+        "publication": "committed",
     }
-    assert json.loads((out_dir / "publication.json").read_text(encoding="utf-8"))["status"] == (
-        "published_public_readback"
-    )
+    pub_summary = json.loads((out_dir / "publication.json").read_text(encoding="utf-8"))
+    assert pub_summary["status"] == "committed"
+    assert pub_summary["parquet_referenced"] == ["ddk-catalogs/refspec/data/example.parquet"]
 
-    # Negative control: mismatched --publish lock fails before writing --json-out.
-    bad_json_out = tmp_path / "bad-publish.json"
-    with pytest.raises(ValueError, match="exact rehearsed release"):
+    # Negative controls: mismatched or empty --publish lock fails closed before writing --json-out or publication.json.
+    for idx, bad_lock in enumerate(("f" * 64, "")):
+        bad_json_out = tmp_path / f"bad-publish-{idx}.json"
+        bad_out_dir = tmp_path / f"bad-out-{idx}"
+        with pytest.raises(ValueError, match="exact rehearsed release"):
+            refspec_publish.main(
+                [
+                    "--cache",
+                    str(tmp_path / "cache"),
+                    "--output",
+                    str(bad_out_dir),
+                    "--publish",
+                    bad_lock,
+                    "--json-out",
+                    str(bad_json_out),
+                ]
+            )
+        assert not bad_json_out.exists()
+        assert not (bad_out_dir / "publication.json").exists()
+
+    # Negative control: mid-publish failure writes neither --json-out nor publication.json and restores sys.stdout.
+    def failing_publish(*args, **kwargs):
+        print("mid-publish diagnostic before failure")
+        raise RuntimeError("simulated R2 CAS failure")
+
+    monkeypatch.setattr(refspec_publish.dp, "publish_and_verify_remote_publication", failing_publish)
+    capsys.readouterr()
+    failed_json_out = tmp_path / "failed-publish.json"
+    failed_out_dir = tmp_path / "failed-out"
+    stdout_before = sys.stdout
+    with pytest.raises(RuntimeError, match="simulated R2 CAS failure"):
         refspec_publish.main(
             [
                 "--cache",
                 str(tmp_path / "cache"),
                 "--output",
-                str(tmp_path / "bad-out"),
+                str(failed_out_dir),
                 "--publish",
-                "f" * 64,
+                lock_sha,
                 "--json-out",
-                str(bad_json_out),
+                str(failed_json_out),
             ]
         )
-    assert not bad_json_out.exists()
+    assert sys.stdout is stdout_before
+    assert not failed_json_out.exists()
+    assert not (failed_out_dir / "publication.json").exists()
+    print("post-failure stdout check")
+    after_failure = capsys.readouterr()
+    assert "mid-publish diagnostic before failure" in after_failure.err
+    assert "mid-publish diagnostic before failure" not in after_failure.out
+    assert "post-failure stdout check" in after_failure.out
