@@ -20,8 +20,8 @@ from refspec import spicyentities as keys
         (
             "epa-npdes-id",
             keys.EpaNpdesIdKey,
-            ["NC0001234", "CAG010001"],
-            ["N00001234", "nc0001234", "NC000123", "NC00012345", "CA-010001", "CAg010001", "CAÉ010001"],
+            ["NC0001234", "CAG010001", "01R10I04Y", "04R10I001", "10R10I001"],
+            ["N00001234", "00R10I001", "11R10I001", "nc0001234", "NC000123", "NC00012345", "CA-010001", "CAg010001", "CAÉ010001"],
         ),
         (
             "epa-pwsid",

@@ -1,12 +1,13 @@
 {
-  "description": "EPA National Pollutant Discharge Elimination System (NPDES) permit identifier, published as NPDES_ID or EXTERNAL_PERMIT_NMBR.",
+  "description": "EPA National Pollutant Discharge Elimination System (NPDES) permit identifier, published as NPDES_ID or EXTERNAL_PERMIT_NMBR, prefixed by a two-letter state/territory code or a two-digit EPA region (01 through 10) for EPA-administered permits.",
   "logicalType": "string",
   "logicalTypeOptions": {
-    "pattern": "^[A-Z]{2}[A-Z0-9]{7}$"
+    "pattern": "^(?:[A-Z]{2}|0[1-9]|10)[A-Z0-9]{7}$"
   },
   "examples": [
     "NC0001234",
-    "CAG010001"
+    "CAG010001",
+    "01R10I04Y"
   ],
   "customProperties": [
     {
