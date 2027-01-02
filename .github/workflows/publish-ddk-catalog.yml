@@ -93,7 +93,8 @@ jobs:
             ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "${{ steps.prior.outputs.etag }}")
           fi
           uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}" \
-            | tee "$RUNNER_TEMP/rehearsal.json"
+            | tee "$RUNNER_TEMP/rehearsal.log"
+          tail -n 1 "$RUNNER_TEMP/rehearsal.log" > "$RUNNER_TEMP/rehearsal.json"
           LOCK_SHA="$(jq -r '.lock' "$RUNNER_TEMP/rehearsal.json")"
           RELEASE_ID="$(jq -r '.release' "$RUNNER_TEMP/rehearsal.json")"
           REHEARSAL="$(jq -r '.rehearsal' "$RUNNER_TEMP/rehearsal.json")"
@@ -140,7 +141,8 @@ jobs:
             ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "${{ steps.prior.outputs.etag }}")
           fi
           uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}" \
-            | tee "$RUNNER_TEMP/publish.json"
+            | tee "$RUNNER_TEMP/publish.log"
+          tail -n 1 "$RUNNER_TEMP/publish.log" > "$RUNNER_TEMP/publish.json"
           echo "- Published status: \`$(jq -r '.publication // "unknown"' "$RUNNER_TEMP/publish.json")\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload rehearsal and publication receipts
