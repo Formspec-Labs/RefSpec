@@ -3,6 +3,9 @@
 import argparse
 import json
 import os
+import sys
+import tempfile
+from contextlib import redirect_stdout
 from hashlib import sha256
 from pathlib import Path
 
@@ -93,14 +96,29 @@ def publication_summary(receipt):
     }
 
 
-def main():
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    target = path.resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(payload) + "\n")
+        os.replace(tmp_path, target)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--prior", type=Path, help="Saved current.json for the release being replaced.")
     parser.add_argument("--prior-etag", help="ETag of the saved pointer, required with --prior.")
     parser.add_argument("--publish", metavar="REHEARSED_LOCK_SHA256")
-    args = parser.parse_args()
+    parser.add_argument("--json-out", type=Path, help="Write the final JSON summary object to this file.")
+    args = parser.parse_args(argv)
     if bool(args.prior) != bool(args.prior_etag):
         parser.error("--prior and --prior-etag must be supplied together")
     out = args.output.resolve()
@@ -112,32 +130,38 @@ def main():
         if previous
         else dp.ExpectedPointer.absent()
     )
-    bundle, paths = build(args.cache.resolve(), out, prior, expected)
-    dry = dp.dry_run_remote_publication(
-        bundle.plan,
-        destination=bundle.destination,
-        member_paths=paths,
-        user_agent=AGENT,
-        live_pointer_bytes=previous,
-        live_pointer_etag=args.prior_etag,
-        expected_prior_release_id=prior,
-        receipt_out_dir=out / "dry",
-    )
-    print(json.dumps({"release": bundle.release_id, "lock": bundle.lock_sha256, "rehearsal": dry["status"]}))
-    if args.publish:
+    with redirect_stdout(sys.stderr):
+        bundle, paths = build(args.cache.resolve(), out, prior, expected)
+        dry = dp.dry_run_remote_publication(
+            bundle.plan,
+            destination=bundle.destination,
+            member_paths=paths,
+            user_agent=AGENT,
+            live_pointer_bytes=previous,
+            live_pointer_etag=args.prior_etag,
+            expected_prior_release_id=prior,
+            receipt_out_dir=out / "dry",
+        )
+    summary = {"release": bundle.release_id, "lock": bundle.lock_sha256, "rehearsal": dry["status"]}
+    print(json.dumps(summary), flush=True)
+    if args.publish is not None:
         if args.publish != bundle.lock_sha256 or dry["status"] != "dry_run_accepted":
             raise ValueError("Publish the exact rehearsed release only")
-        store = R2()
-        stage_data(store, paths)
-        receipt = dp.publish_and_verify_remote_publication(
-            bundle,
-            storage=store,
-            user_agent=AGENT,
-            verify_member_bytes=True,
-            receipt_out_dir=out / "published",
-        )
+        with redirect_stdout(sys.stderr):
+            store = R2()
+            stage_data(store, paths)
+            receipt = dp.publish_and_verify_remote_publication(
+                bundle,
+                storage=store,
+                user_agent=AGENT,
+                verify_member_bytes=True,
+                receipt_out_dir=out / "published",
+            )
         (out / "publication.json").write_text(json.dumps(publication_summary(receipt), indent=2) + "\n")
-        print(json.dumps({"release": bundle.release_id, "publication": receipt["status"]}))
+        summary = {"release": bundle.release_id, "publication": receipt["status"]}
+        print(json.dumps(summary), flush=True)
+    if args.json_out:
+        _write_json_atomic(args.json_out, summary)
 
 
 if __name__ == "__main__":

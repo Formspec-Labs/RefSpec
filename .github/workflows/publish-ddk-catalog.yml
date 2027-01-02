@@ -85,21 +85,32 @@ jobs:
       - name: Rehearse RefSpec DDK catalog build and verify gates
         id: rehearse
         working-directory: deploy/ddk
+        env:
+          HAS_PRIOR: ${{ steps.prior.outputs.has_prior }}
+          PRIOR_ETAG: ${{ steps.prior.outputs.etag }}
+          PRIOR_RELEASE_ID: ${{ steps.prior.outputs.release_id }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ddk-cache"
-          ARGS=(--cache "$RUNNER_TEMP/ddk-cache" --output "$RUNNER_TEMP/ddk-rehearsal")
-          if [[ "${{ steps.prior.outputs.has_prior }}" == "true" ]]; then
-            ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "${{ steps.prior.outputs.etag }}")
+          rm -f "$RUNNER_TEMP/rehearsal.json"
+          ARGS=(
+            --cache "$RUNNER_TEMP/ddk-cache"
+            --output "$RUNNER_TEMP/ddk-rehearsal"
+            --json-out "$RUNNER_TEMP/rehearsal.json"
+          )
+          if [[ "$HAS_PRIOR" == "true" ]]; then
+            ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "$PRIOR_ETAG")
           fi
-          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}" \
-            | tee "$RUNNER_TEMP/rehearsal.log"
-          tail -n 1 "$RUNNER_TEMP/rehearsal.log" > "$RUNNER_TEMP/rehearsal.json"
-          LOCK_SHA="$(jq -r '.lock' "$RUNNER_TEMP/rehearsal.json")"
-          RELEASE_ID="$(jq -r '.release' "$RUNNER_TEMP/rehearsal.json")"
-          REHEARSAL="$(jq -r '.rehearsal' "$RUNNER_TEMP/rehearsal.json")"
-          if [[ "$REHEARSAL" != "dry_run_accepted" || ! "$LOCK_SHA" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Rehearsal did not return dry_run_accepted with a valid lock SHA-256."
+          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}"
+          if [[ ! -s "$RUNNER_TEMP/rehearsal.json" ]] || ! jq -se 'length == 1 and (.[0] | type == "object")' "$RUNNER_TEMP/rehearsal.json" >/dev/null 2>&1; then
+            echo "::error::publish.py did not write a valid JSON object to rehearsal.json."
+            exit 1
+          fi
+          LOCK_SHA="$(jq -r '.lock // ""' "$RUNNER_TEMP/rehearsal.json")"
+          RELEASE_ID="$(jq -r '.release // ""' "$RUNNER_TEMP/rehearsal.json")"
+          REHEARSAL="$(jq -r '.rehearsal // ""' "$RUNNER_TEMP/rehearsal.json")"
+          if [[ "$REHEARSAL" != "dry_run_accepted" || ! "$LOCK_SHA" =~ ^[0-9a-f]{64}$ || -z "$RELEASE_ID" ]]; then
+            echo "::error::Rehearsal did not return dry_run_accepted with a valid lock SHA-256 and release ID."
             exit 1
           fi
           echo "lock_sha=${LOCK_SHA}" >> "$GITHUB_OUTPUT"
@@ -107,7 +118,7 @@ jobs:
           echo "### RefSpec DDK Rehearsal" >> "$GITHUB_STEP_SUMMARY"
           echo "- Candidate release: \`${RELEASE_ID}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- Candidate lock: \`${LOCK_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Prior release: \`${{ steps.prior.outputs.release_id || 'absent' }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Prior release: \`${PRIOR_RELEASE_ID:-absent}\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify required R2 write secrets before publish
         if: inputs.publish == true
@@ -129,21 +140,35 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          REHEARSED_LOCK_SHA: ${{ steps.rehearse.outputs.lock_sha }}
+          REHEARSED_RELEASE_ID: ${{ steps.rehearse.outputs.release_id }}
+          HAS_PRIOR: ${{ steps.prior.outputs.has_prior }}
+          PRIOR_ETAG: ${{ steps.prior.outputs.etag }}
         run: |
           set -euo pipefail
           unset SPICYGOV_RAW_ROOT R2_ALLOW_SHRINK R2_MIN_SIZE_RATIO
+          rm -f "$RUNNER_TEMP/publish.json"
           ARGS=(
             --cache "$RUNNER_TEMP/ddk-cache"
             --output "$RUNNER_TEMP/ddk-published"
-            --publish "${{ steps.rehearse.outputs.lock_sha }}"
+            --publish "$REHEARSED_LOCK_SHA"
+            --json-out "$RUNNER_TEMP/publish.json"
           )
-          if [[ "${{ steps.prior.outputs.has_prior }}" == "true" ]]; then
-            ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "${{ steps.prior.outputs.etag }}")
+          if [[ "$HAS_PRIOR" == "true" ]]; then
+            ARGS+=(--prior "$RUNNER_TEMP/prior.json" --prior-etag "$PRIOR_ETAG")
           fi
-          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}" \
-            | tee "$RUNNER_TEMP/publish.log"
-          tail -n 1 "$RUNNER_TEMP/publish.log" > "$RUNNER_TEMP/publish.json"
-          echo "- Published status: \`$(jq -r '.publication // "unknown"' "$RUNNER_TEMP/publish.json")\`" >> "$GITHUB_STEP_SUMMARY"
+          uv run --with-requirements requirements.txt python publish.py "${ARGS[@]}"
+          if [[ ! -s "$RUNNER_TEMP/publish.json" ]] || ! jq -se 'length == 1 and (.[0] | type == "object")' "$RUNNER_TEMP/publish.json" >/dev/null 2>&1; then
+            echo "::error::publish.py did not write a valid JSON object to publish.json."
+            exit 1
+          fi
+          PUBLISHED_STATUS="$(jq -r '.publication // ""' "$RUNNER_TEMP/publish.json")"
+          PUBLISHED_RELEASE="$(jq -r '.release // ""' "$RUNNER_TEMP/publish.json")"
+          if [[ "$PUBLISHED_RELEASE" != "$REHEARSED_RELEASE_ID" || "$PUBLISHED_STATUS" != "committed" ]]; then
+            echo "::error::Publication did not return committed status for the rehearsed release (status='${PUBLISHED_STATUS}', release='${PUBLISHED_RELEASE}')."
+            exit 1
+          fi
+          echo "- Published status: \`${PUBLISHED_STATUS}\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload rehearsal and publication receipts
         if: always()
