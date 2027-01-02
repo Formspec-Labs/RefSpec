@@ -1545,9 +1545,10 @@ GUIDANCE = {
         "Only explicit citations on form JS-044 are included. Repeated citations within a field count once.",
     ),
     RULEMAKING_POSTURE: (
-        "Check collector_type, oira_posture, cra_exempt, submit_target_kind, and portal_url before displaying comment counts or OIRA logs.",
+        "Filter sub_office_name IS NULL for the org-level default (or match posture_id/agency_code for sub-office overrides such as dos-ddtc), then check collector_type, oira_posture, cra_exempt, submit_target_kind, and portal_url before displaying comment counts or OIRA logs.",
         AGENCY_SCOPE
         + " EO 14215 (Feb. 18, 2025) affects independent agencies historically excluded under EO 12866 § 3(b). "
+        "Treasury/IRS tax rules reflect the 2018 -> June 2023 -> July 2025 Treasury–OMB MOA timeline. "
         "Verify each notice's ADDRESSES section.",
     ),
 }

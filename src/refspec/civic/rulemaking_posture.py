@@ -46,6 +46,7 @@ OIRA_POSTURES = frozenset(
         "exempt_judicial_branch",
         "exempt_foreign_military_affairs",
         "exempt_moa_2023",
+        "treasury_omb_moa_conditional",
         "exempt_legislative_branch",
         "partial_sub_office_exempt",
     }
@@ -297,7 +298,11 @@ def validate_posture_row(raw: Mapping[str, Any], source_sha256: str) -> dict[str
         raise RulemakingPostureError(f"{ctx}: oira_exempt=True requires exemption_basis")
     if oira_exempt and oira_posture == "covered":
         raise RulemakingPostureError(f"{ctx}: oira_exempt=True cannot have oira_posture='covered'")
-    if not oira_exempt and oira_posture not in {"covered", "partial_sub_office_exempt"}:
+    if not oira_exempt and oira_posture not in {
+        "covered",
+        "partial_sub_office_exempt",
+        "treasury_omb_moa_conditional",
+    }:
         raise RulemakingPostureError(f"{ctx}: oira_exempt=False conflicts with oira_posture={oira_posture!r}")
     if cra_exempt and not exemption_basis:
         raise RulemakingPostureError(f"{ctx}: cra_exempt=True requires exemption_basis")
@@ -462,6 +467,45 @@ def read_rulemaking_posture(
         rows.append(row)
 
     rows.sort(key=lambda r: r["posture_id"])
+
+    # Enforce unambiguous lookup precedence for shared agency IRIs / Regulations.gov codes.
+    seen_agency_codes: dict[str, str] = {}
+    default_by_iri: dict[tuple[str, str], str] = {}
+    default_by_regs_code: dict[str, str] = {}
+    for row in rows:
+        pid = row["posture_id"]
+        code = row["agency_code"]
+        if code in seen_agency_codes:
+            raise RulemakingPostureError(
+                f"Duplicate agency_code {code!r} across posture rows {seen_agency_codes[code]!r} and {pid!r}"
+            )
+        seen_agency_codes[code] = pid
+        if row["sub_office_name"] is None:
+            iri_key = (row["agency_registry_table"], row["agency_resource_iri"])
+            if iri_key in default_by_iri:
+                raise RulemakingPostureError(
+                    f"Duplicate org-default row (sub_office_name is None) for {iri_key!r}: "
+                    f"{default_by_iri[iri_key]!r} and {pid!r}"
+                )
+            default_by_iri[iri_key] = pid
+            regs_code = row["regulations_gov_code"]
+            if regs_code is not None:
+                if regs_code in default_by_regs_code:
+                    raise RulemakingPostureError(
+                        f"Duplicate org-default row for regulations_gov_code {regs_code!r}: "
+                        f"{default_by_regs_code[regs_code]!r} and {pid!r}"
+                    )
+                default_by_regs_code[regs_code] = pid
+
+    for row in rows:
+        if row["sub_office_name"] is not None:
+            iri_key = (row["agency_registry_table"], row["agency_resource_iri"])
+            if iri_key not in default_by_iri:
+                raise RulemakingPostureError(
+                    f"posture[{row['posture_id']}]: sub-office row requires an org-default row "
+                    f"(sub_office_name is None) for {iri_key!r}"
+                )
+
     if (organizations is None) != (components is None):
         raise RulemakingPostureError("Provide both organizations and components together for FK validation")
     if organizations is not None and components is not None:

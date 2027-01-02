@@ -131,10 +131,22 @@ def test_covers_all_required_non_fdms_exempt_and_cabinet_portals(registry_subset
     assert by_id["dos-ddtc"]["fdms_participant"] is False
     assert by_id["dos-ddtc"]["oira_exempt"] is True
 
-    assert by_id["irs"]["oira_exempt"] is True
-    assert by_id["irs"]["oira_posture"] == "exempt_moa_2023"
+    assert by_id["irs"]["oira_exempt"] is False
+    assert by_id["irs"]["oira_posture"] == "treasury_omb_moa_conditional"
+    assert "Apr. 11, 2018" in by_id["irs"]["exemption_basis"]
     assert "June 9, 2023" in by_id["irs"]["exemption_basis"]
+    assert "July 2025" in by_id["irs"]["exemption_basis"]
     assert by_id["irs"]["portal_url"] == "https://www.irs.gov/irb"
+    assert "July 2025" in by_id["treas"]["exemption_basis"]
+
+    assert {"2000-", "2020-", "2040-", "2050-", "2060-", "2070-"} <= set(by_id["epa"]["rin_prefixes"])
+    assert {"1900-", "1901-", "1904-", "1990-", "1994-"} <= set(by_id["doe"]["rin_prefixes"])
+    assert "1902-" not in by_id["doe"]["rin_prefixes"]
+    assert "1902-" in by_id["ferc"]["rin_prefixes"]
+    assert any(
+        p["url"] == "https://www.usace.army.mil/Missions/Civil-Works/Regulatory-Program-and-Permits/"
+        for p in by_id["usace"]["sub_regulatory_portals"]
+    )
 
     assert by_id["occ"]["oira_exempt"] is True
     assert "3502(5)" in by_id["occ"]["exemption_basis"]
@@ -300,6 +312,38 @@ def test_negative_controls_reject_duplicate_id_and_duplicate_json_key(tmp_path, 
 def test_requires_both_registry_tables_together_for_fk_check(registry_subset):
     with pytest.raises(rp.RulemakingPostureError, match="both organizations and components"):
         rp.read_rulemaking_posture(organizations=registry_subset["organizations"])
+
+
+def test_negative_controls_reject_ambiguous_shared_keys_and_orphan_sub_office(tmp_path, posture_doc):
+    # Duplicate agency_code across distinct posture_id rows
+    dup_code = copy.deepcopy(posture_doc)
+    extra = copy.deepcopy(next(e for e in dup_code["entries"] if e["posture_id"] == "sec"))
+    extra["posture_id"] = "sec-copy"
+    dup_code["entries"].append(extra)
+    with pytest.raises(rp.RulemakingPostureError, match="Duplicate agency_code"):
+        rp.read_rulemaking_posture(_write_mutated(tmp_path, dup_code))
+
+    # Duplicate org-default row (sub_office_name is None) sharing the same IRI
+    dup_default = copy.deepcopy(posture_doc)
+    sec_alt = copy.deepcopy(next(e for e in dup_default["entries"] if e["posture_id"] == "sec"))
+    sec_alt["posture_id"] = "sec-alt"
+    sec_alt["agency_code"] = "SEC-ALT"
+    dup_default["entries"].append(sec_alt)
+    with pytest.raises(rp.RulemakingPostureError, match="Duplicate org-default row"):
+        rp.read_rulemaking_posture(_write_mutated(tmp_path, dup_default))
+
+    # Duplicate org-default row sharing the same regulations_gov_code across different IRIs
+    dup_regs = copy.deepcopy(posture_doc)
+    cftc_row = next(e for e in dup_regs["entries"] if e["posture_id"] == "cftc")
+    cftc_row["regulations_gov_code"] = "SEC"
+    with pytest.raises(rp.RulemakingPostureError, match="Duplicate org-default row for regulations_gov_code"):
+        rp.read_rulemaking_posture(_write_mutated(tmp_path, dup_regs))
+
+    # Sub-office row without a paired org-default row for the same IRI
+    orphan_sub = copy.deepcopy(posture_doc)
+    orphan_sub["entries"] = [e for e in orphan_sub["entries"] if e["posture_id"] != "dos"]
+    with pytest.raises(rp.RulemakingPostureError, match="sub-office row requires an org-default row"):
+        rp.read_rulemaking_posture(_write_mutated(tmp_path, orphan_sub))
 
 
 def test_source_sha256_matches_raw_file_bytes():

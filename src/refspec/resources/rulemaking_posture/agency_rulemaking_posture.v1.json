@@ -733,11 +733,11 @@
       "collector_type": "mixed_fdms_and_off_fdms",
       "indexed_status": "indexed_fdms",
       "fdms_participant": true,
-      "oira_exempt": true,
-      "oira_posture": "exempt_moa_2023",
+      "oira_exempt": false,
+      "oira_posture": "treasury_omb_moa_conditional",
       "cra_exempt": false,
       "submit_target_kind": "regulations_gov",
-      "exemption_basis": "2023 Treasury–OMB Memorandum of Agreement (June 9, 2023; rescinds 2018 MOA) removes standard tax regulations from mandatory OIRA review",
+      "exemption_basis": "Treasury–OMB MOA 3-era regime: Apr. 11, 2018 MOA required OIRA review for significant tax rules; June 9, 2023 MOA broadly exempted tax rules (2023–July 2025); July 2025 MOA rescinded 2023 MOA and reinstated OIRA review for tax rules meeting $100M non-revenue effect, interagency-inconsistency, or novel-issue triggers",
       "portal_url": "https://www.irs.gov/irb",
       "comment_email": null,
       "rin_prefixes": [
@@ -765,10 +765,10 @@
           "label": "Treasury Tax Policy",
           "url": "https://home.treasury.gov/policy-issues/tax-policy",
           "doc_types": "Tax policy & MOA context",
-          "note": "Treasury tax guidance and regulatory policy."
+          "note": "Treasury tax guidance and regulatory review context (2018, June 2023, and July 2025 MOAs)."
         }
       ],
-      "scope_note": "IRS NPRMs appear on Regulations.gov, while standard tax regulations are exempt from OIRA review under the June 9, 2023 Treasury–OMB MOA. Sub-regulatory guidance publishes in irs.gov/irb.",
+      "scope_note": "IRS NPRMs appear on Regulations.gov. OIRA review logs are sparse for 2023–July 2025 under the June 9, 2023 Treasury–OMB MOA, but the July 2025 MOA rescinded that exemption and reinstated review for significant tax regulations (>= $100M non-revenue effect, interagency inconsistency, or novel issues). Sub-regulatory guidance publishes in irs.gov/irb.",
       "source_urls": [
         "https://www.federalregister.gov/agencies",
         "https://www.irs.gov/irb"
@@ -1234,7 +1234,12 @@
       "portal_url": "https://www.epa.gov/laws-regulations",
       "comment_email": null,
       "rin_prefixes": [
-        "2000-"
+        "2000-",
+        "2020-",
+        "2040-",
+        "2050-",
+        "2060-",
+        "2070-"
       ],
       "docket_id_hints": [
         "EPA-HQ-OAR-YYYY-NNNN",
@@ -1814,7 +1819,7 @@
       "oira_posture": "partial_sub_office_exempt",
       "cra_exempt": false,
       "submit_target_kind": "regulations_gov",
-      "exemption_basis": "Sub-offices vary: IRS tax regs follow 2023 Treasury–OMB MOA; OFAC invokes 5 U.S.C. § 553(a)(1); OCC is enumerated in 44 U.S.C. § 3502(5)",
+      "exemption_basis": "Sub-offices vary: IRS tax regs follow the conditional July 2025 Treasury–OMB MOA (replacing the June 9, 2023 exemption); OFAC invokes 5 U.S.C. § 553(a)(1); OCC is enumerated in 44 U.S.C. § 3502(5)",
       "portal_url": "https://home.treasury.gov/",
       "comment_email": null,
       "rin_prefixes": [
@@ -2221,7 +2226,14 @@
       "morning_pi_parent_tag_only": false,
       "has_airworthiness_noise_toggle": false,
       "routine_noise_note": null,
-      "sub_regulatory_portals": [],
+      "sub_regulatory_portals": [
+        {
+          "label": "USACE Regulatory Program & CWA § 404 Permits",
+          "url": "https://www.usace.army.mil/Missions/Civil-Works/Regulatory-Program-and-Permits/",
+          "doc_types": "§ 404 permits & district public notices",
+          "note": "Clean Water Act § 404 regulatory program, nationwide permits, and state-assumption info."
+        }
+      ],
       "scope_note": "USACE nationwide permits appear on Regulations.gov; individual Clean Water Act § 404 public notices publish via district offices and usace.army.mil.",
       "source_urls": [
         "https://www.federalregister.gov/agencies",
@@ -4457,7 +4469,13 @@
       "exemption_basis": null,
       "portal_url": "https://www.energy.gov/",
       "comment_email": null,
-      "rin_prefixes": [],
+      "rin_prefixes": [
+        "1900-",
+        "1901-",
+        "1904-",
+        "1990-",
+        "1994-"
+      ],
       "docket_id_hints": [],
       "state_delegation_flag": null,
       "state_delegation_note": null,

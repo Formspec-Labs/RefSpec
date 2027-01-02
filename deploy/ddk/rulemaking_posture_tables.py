@@ -39,9 +39,13 @@ RULEMAKING_POSTURE_TABLES = {
         row="One agency or sub-office rulemaking posture record joined to the RefSpec agency registry.",
         technical_notes=(
             "Each row binds via agency_resource_iri and agency_registry_table to agency-registry-organizations or "
-            "agency-registry-components (CISA). Historical EO 12866 § 3(b) exemptions for 44 U.S.C. § 3502(5) "
-            "independent agencies are annotated alongside Executive Order 14215 (Feb. 18, 2025). Check "
-            "current_successor_iris for reorganized agencies (such as FNS -> FNA and BOEM/BSEE -> MMA)."
+            "agency-registry-components (CISA). Lookup precedence: filter sub_office_name IS NULL for an org-level "
+            "default row (unique per IRI and per non-null regulations_gov_code); match posture_id, agency_code, or "
+            "search_aliases for sub-office overrides (such as dos-ddtc or dod-dha). Historical EO 12866 § 3(b) "
+            "exemptions for 44 U.S.C. § 3502(5) independent agencies are annotated alongside Executive Order 14215 "
+            "(Feb. 18, 2025). Treasury/IRS tax regulations use treasury_omb_moa_conditional reflecting the 2018 -> "
+            "June 9, 2023 -> July 2025 Treasury–OMB MOA timeline. Check current_successor_iris for reorganized "
+            "agencies (such as FNS -> FNA and BOEM/BSEE -> MMA)."
         ),
         keys="posture_id",
     ),
@@ -89,7 +93,7 @@ RULEMAKING_POSTURE_COLUMNS = {
         "indexed_status": "Default public comment index status so apps never render empty off-FDMS portals as zero comments.",
         "fdms_participant": "True when formal notice-and-comment rulemaking dockets are collected on Regulations.gov (FDMS).",
         "oira_exempt": "True when rules are exempt from standard EO 12866 OIRA review logs; check oira_posture for EO 14215 scope notes.",
-        "oira_posture": "Structured OIRA review posture distinguishing statutory, judicial, foreign-affairs, 2023 MOA, and EO 14215 updates.",
+        "oira_posture": "Structured OIRA review posture distinguishing statutory, judicial, foreign-affairs, conditional Treasury–OMB MOA, and EO 14215 updates.",
         "cra_exempt": "True when the entity is exempt from the Congressional Review Act (USSC under 5 U.S.C. § 804(1); USPS under 39 U.S.C. § 410(a)).",
         "submit_target_kind": "Official public comment destination kind: regulations_gov, reginfo_omb_30day, agency_portal, or email_only_per_notice.",
         "exemption_basis": "Statutory, Executive Order, GAO decision, or MOA citation explaining any exemption.",
@@ -143,6 +147,15 @@ RULEMAKING_POSTURE_CAUTIONS = {
                 "Agencies listed in 44 U.S.C. § 3502(5) were historically excluded from EO 12866 OIRA review "
                 "(1993–Feb. 2025). EO 14215 directed extension of EO 12866 review to independent regulatory agencies "
                 "except Federal Reserve monetary policy. Read oira_exempt together with oira_posture and exemption_basis."
+            ),
+        },
+        {
+            "summary": "Treasury/IRS tax-rule OIRA status follows a three-era MOA timeline (2018, June 2023, July 2025).",
+            "details": (
+                "The April 11, 2018 MOA subjected significant tax rules (>= $100M non-revenue annual effect, "
+                "interagency inconsistency, or novel legal/policy issues) to OIRA review. The June 9, 2023 MOA "
+                "broadly exempted tax rules (2023–July 2025). In July 2025, Treasury and OMB rescinded the 2023 "
+                "MOA and reinstated OIRA review for significant tax regulations meeting those triggers."
             ),
         },
         {

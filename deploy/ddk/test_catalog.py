@@ -1228,7 +1228,7 @@ def test_agency_registry_events_acyclicity_and_disjoint_check():
 
 def test_discovery_preserves_the_reviewed_d36_records_and_grant():
     for filename, expected_sha in (
-        ("refspec.discovery.json", "fe9bc1be834cf53f600c759665c01cd42351e98f08c67e07e4f8fd782a0d049f"),
+        ("refspec.discovery.json", "a96f552980bd751c389c2a760354a18662b26221dc0bce65ad358904266839b7"),
         ("refspec.policy_grant.json", "4345d11ec627081e0df17eaecaa7ee7ecd1540e253138760dc7d663a1c02c9c9"),
     ):
         path = DDK_ROOT / filename
