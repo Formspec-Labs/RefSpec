@@ -36,10 +36,12 @@ if __package__:
     from .civic_lists import civic_tables
     from .county_roster_tables import county_roster_tables
     from .courts_nos_tables import courts_nos_tables
+    from .rulemaking_posture_tables import rulemaking_posture_tables
 else:
     from civic_lists import civic_tables
     from county_roster_tables import county_roster_tables
     from courts_nos_tables import courts_nos_tables
+    from rulemaking_posture_tables import rulemaking_posture_tables
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -460,6 +462,10 @@ def public_tables(cache, civic_sources_dir):
     yield from civic_tables(civic_sources_dir).items()
     yield from county_roster_tables().items()
     yield from courts_nos_tables(sources_dir=civic_sources_dir).items()
+    yield from rulemaking_posture_tables(
+        organizations=tables["agency-registry-organizations"].to_pylist(),
+        components=tables["agency-registry-components"].to_pylist(),
+    ).items()
 
 
 def inputs(cache, out, *, civic_sources_dir=None):
